@@ -33,11 +33,13 @@ Run from the repository root:
 npm ci
 npm run verify
 npm run pack:smoke
+engram portable-check .engram
 git diff --check
 git status --short --branch
 ```
 
 `npm run pack:smoke` verifies the three package tarballs and installs them together in a clean temporary project.
+Release commits must include the current portable `.engram` artifacts: `graph.json`, `graph.html`, `GRAPH_REPORT.md`, `manifest.json`, `cost.json`, and `.engram_runtime.json`. Do not commit local lifecycle files such as `.engram/cache/`, `.engram/branch.json`, `.engram/worktree.json`, or `.engram/needs_update`.
 
 ## Versioning
 
