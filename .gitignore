@@ -9,3 +9,12 @@ coverage/
 .env
 .env.*
 !.env.example
+
+# Local tool state
+.playwright-mcp/
+.engram/.engram_*.json
+.engram/.engram_node
+.engram/.engram_runtime_script
+.engram/branch.json
+.engram/worktree.json
+.engram/cache/
