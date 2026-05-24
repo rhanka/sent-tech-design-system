@@ -18,3 +18,9 @@ coverage/
 .engram/branch.json
 .engram/worktree.json
 .engram/cache/
+
+# Agent & CLI states
+.gemini/
+.agents/
+.antigravitycli/
+.claude/
