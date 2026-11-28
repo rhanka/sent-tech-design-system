@@ -139,9 +139,17 @@ const GEOMETRY: Record<string, Record<string, string>> = {
     linkDashDashed: "8 6",
     linkDashDotted: "2 5",
     edgeCornerRadius: "16px",
-    edgeLabelSize: "18px",
+    edgeLabelSize: "22px",
     edgeLabelFontSize: "18px",
     edgeLabelLineHeight: "22px",
+    r7EdgeLabelLineHeight: "28px",
+    r7EdgeLabelFontWeight: "600",
+    r7EdgeLabelEmphasisFontWeight: "700",
+    labelPaddingInline: "20px",
+    labelPaddingBlock: "10px",
+    labelRadius: "9px",
+    labelBorderWidthR7: "1.5px",
+    labelBorderEmphasisWidthR7: "3.5px",
     controlIconSize: "var(--st-component-button-anatomy-density-sm-fontSize)",
     controlGap: "var(--st-spacing-1)",
     fullscreenPadding: "var(--st-spacing-4)",
@@ -215,7 +223,20 @@ describe("diagram tokens — frozen Appendix A values", () => {
     expect(css).toContain(`--st-component-diagramScene-linkEmphasisStroke: ${component.diagramScene.linkEmphasisStroke};`);
     expect(css).toContain("--st-component-diagramScene-linkEmphasisStrokeWidth: 5px;");
     expect(css).toContain("--st-component-diagramScene-edgeCornerRadius: 16px;");
-    expect(css).toContain("--st-component-diagramScene-edgeLabelSize: 18px;");
+    expect(css).toContain("--st-component-diagramScene-edgeLabelSize: 22px;");
+    expect(css).toContain("--st-component-diagramScene-edgeLabelFontSize: 18px;");
+    expect(css).toContain("--st-component-diagramScene-edgeLabelLineHeight: 22px;");
+    expect(css).toContain("--st-component-diagramScene-r7EdgeLabelLineHeight: 28px;");
+    expect(css).toContain("--st-component-diagramScene-r7EdgeLabelFontWeight: 600;");
+    expect(css).toContain("--st-component-diagramScene-r7EdgeLabelEmphasisFontWeight: 700;");
+    expect(css).toContain("--st-component-diagramScene-labelPaddingInline: 20px;");
+    expect(css).toContain("--st-component-diagramScene-labelPaddingBlock: 10px;");
+    expect(css).toContain("--st-component-diagramScene-labelRadius: 9px;");
+    expect(component.diagramScene.labelBorderR7).toBe(semantic.text.primary);
+    expect(componentDark.diagramScene.labelBorderR7).toBe(semanticDark.text.primary);
+    expect(css).toContain(`--st-component-diagramScene-labelBorderR7: ${component.diagramScene.labelBorderR7};`);
+    expect(css).toContain("--st-component-diagramScene-labelBorderWidthR7: 1.5px;");
+    expect(css).toContain("--st-component-diagramScene-labelBorderEmphasisWidthR7: 3.5px;");
   });
 
   it("diagram depth surfaces alternate per nesting depth in both themes (DE-1 addendum 1)", () => {
