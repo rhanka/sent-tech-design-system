@@ -16,15 +16,27 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   DEFAULT_EDGE_CORNER_RADIUS,
+  DEFAULT_EDGE_LABEL_FONT_SIZE,
+  DEFAULT_EDGE_LABEL_LINE_HEIGHT,
   DEFAULT_EDGE_LABEL_SIZE,
   DEFAULT_LINK_EMPHASIS_STROKE_WIDTH,
   DEFAULT_LINK_PRIMARY_STROKE_WIDTH,
   DEFAULT_LINK_RELATED_STROKE_WIDTH,
   DEFAULT_LINK_STROKE_WIDTH,
+  DEFAULT_R7_EDGE_LABEL_BORDER_WIDTH,
+  DEFAULT_R7_EDGE_LABEL_EMPHASIS_BORDER_WIDTH,
+  DEFAULT_R7_EDGE_LABEL_EMPHASIS_WEIGHT,
+  DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT,
+  DEFAULT_R7_EDGE_LABEL_MAX_WIDTH,
+  DEFAULT_R7_EDGE_LABEL_PADDING_X,
+  DEFAULT_R7_EDGE_LABEL_PADDING_Y,
+  DEFAULT_R7_EDGE_LABEL_RADIUS,
+  DEFAULT_R7_EDGE_LABEL_SIZE,
+  DEFAULT_R7_EDGE_LABEL_WEIGHT,
   isR7ConnectorPresentation,
 } from "../../src/index.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
+import { layoutScene, resolveEdgeLabelSizeToken, resolveScene } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { hCondInput } from "../layout/dc2a/h-cond.js";
 import { flowFixture } from "../../test-support/flowFixture.js";
@@ -98,7 +110,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     const biggerLabel = thicker.scene.labels.find((l) => l.occurrence === baseLabel.occurrence)!;
     expect(biggerLabel.box.width).toBeGreaterThan(baseLabel.box.width);
     expect(biggerLabel.box.height).toBeGreaterThan(baseLabel.box.height);
-    expect(biggerLabel.box.height).toBeCloseTo(baseLabel.box.height * (24 / 18), 4);
+    expect(biggerLabel.box.height).toBeCloseTo(28 * (24 / 22) + 20, 4);
   });
 
   it("recomputes footer connector cutouts and label clearance from linkStrokeWidth on r7 scenes", () => {
@@ -514,5 +526,94 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
       },
     });
     expect(untitled.svg).toContain('<text data-scene-occurrence="occurrence:e.legend" data-authored-legend=""');
+  });
+
+  it("measures r7 edge label pills at 22px, 28px line-height, 20x10 padding, and 160px max text width while preserving v1 and compact legends (DE3-L5a)", () => {
+    expect(DEFAULT_R7_EDGE_LABEL_SIZE).toBe(22);
+    expect(DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT).toBe(28);
+    expect(DEFAULT_R7_EDGE_LABEL_WEIGHT).toBe(600);
+    expect(DEFAULT_R7_EDGE_LABEL_EMPHASIS_WEIGHT).toBe(700);
+    expect(DEFAULT_R7_EDGE_LABEL_PADDING_X).toBe(20);
+    expect(DEFAULT_R7_EDGE_LABEL_PADDING_Y).toBe(10);
+    expect(DEFAULT_R7_EDGE_LABEL_RADIUS).toBe(9);
+    expect(DEFAULT_R7_EDGE_LABEL_BORDER_WIDTH).toBe(1.5);
+    expect(DEFAULT_R7_EDGE_LABEL_EMPHASIS_BORDER_WIDTH).toBe(3.5);
+    expect(DEFAULT_R7_EDGE_LABEL_MAX_WIDTH).toBe(160);
+    expect(DEFAULT_EDGE_LABEL_SIZE).toBe(18);
+    expect(DEFAULT_EDGE_LABEL_FONT_SIZE).toBe(18);
+    expect(DEFAULT_EDGE_LABEL_LINE_HEIGHT).toBe(22);
+
+    expect(resolveEdgeLabelSizeToken(22, 18)).toBe(22);
+    expect(resolveEdgeLabelSizeToken(undefined, undefined)).toBeUndefined();
+    expect(resolveEdgeLabelSizeToken(22, 24)).toBe(24);
+    expect(resolveEdgeLabelSizeToken(27, 18)).toBe(27);
+    expect(resolveEdgeLabelSizeToken(18, 18)).toBe(18);
+    expect(resolveEdgeLabelSizeToken(18, 24)).toBe(24);
+
+    const baseFixture = r7NestedFixture();
+    const wrappedRel = "relation:lnk-10";
+    const wrappedOcc = occurrenceRef("lnk-10");
+    const existingRel = baseFixture.document.relations[wrappedRel]!;
+    const doc = {
+      ...baseFixture.document,
+      relations: {
+        ...baseFixture.document.relations,
+        [wrappedRel]: {
+          ...existingRel,
+          attributes: {
+            ...existingRel.attributes,
+            label: { kind: "text" as const, value: "Sends telemetry events across gateway" },
+          },
+        },
+      },
+    };
+    const r7Input = {
+      ...baseFixture,
+      document: doc,
+      presentation: {
+        ...baseFixture.presentation,
+        relations: {
+          [wrappedRel]: { emphasis: "emphasis" as const },
+        },
+      },
+      measureLines,
+      collapsed: [] as const,
+    };
+    const laidOut = layoutScene(r7Input);
+    if (laidOut.status !== "laid-out") throw new Error(`expected laid-out: ${JSON.stringify(laidOut)}`);
+    const scene = resolveScene(laidOut, r7Input);
+
+    const singleLabel = scene.labels.find((l) => l.occurrence !== wrappedOcc && !l.bundle && l.lines.length === 1);
+    expect(singleLabel).toBeDefined();
+    expect(singleLabel!.box.height).toBe(48);
+    expect(singleLabel!.box.width).toBeLessThanOrEqual(200);
+    expect(singleLabel!.emphasis).toBeUndefined();
+
+    const wrappedLabel = scene.labels.find((l) => l.occurrence === wrappedOcc);
+    expect(wrappedLabel).toBeDefined();
+    expect(wrappedLabel!.lines.length).toBeGreaterThanOrEqual(2);
+    expect(wrappedLabel!.box.width).toBeLessThanOrEqual(200);
+    expect(wrappedLabel!.box.height).toBe(wrappedLabel!.lines.length * 28 + 20);
+    expect(wrappedLabel!.emphasis).toBe(true);
+
+    // Explicitly passing edgeLabelSize: 22 (as CSS token default does) produces identical pill boxes and keeps compact 18px legend.
+    const explicit22Input = { ...r7Input, metrics: { edgeLabelSize: 22 } };
+    const laidOut22 = layoutScene(explicit22Input);
+    if (laidOut22.status !== "laid-out") throw new Error("expected laid-out");
+    const scene22 = resolveScene(laidOut22, explicit22Input);
+    expect(scene22.labels).toEqual(scene.labels);
+    if (scene.linkLegend !== undefined) {
+      expect(scene22.linkLegend?.fontSize).toBe(18);
+      expect(scene22.linkLegend?.rect.width).toBe(scene.linkLegend.rect.width);
+    }
+
+    // v1 preserves exact 18/22 unpadded label boxes.
+    const v1Fixture = nestedZoneFixture({ outside: true });
+    const v1LaidOut = layoutScene({ ...v1Fixture, measureLines, collapsed: [] });
+    if (v1LaidOut.status !== "laid-out") throw new Error("expected laid-out");
+    const v1Scene = resolveScene(v1LaidOut, { ...v1Fixture, measureLines });
+    const v1Single = v1Scene.labels.find((l) => l.lines.length === 1)!;
+    expect(v1Single.box.height).toBe(22);
+    expect(v1Single.emphasis).toBeUndefined();
   });
 });

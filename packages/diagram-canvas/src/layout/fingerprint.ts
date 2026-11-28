@@ -15,7 +15,7 @@
  * the engine as numbers (§6.2), so a token change changes the fingerprint in
  * the call that observes it, with no token-version export.
  */
-import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_R7_EDGE_LABEL_SIZE } from "../camera.js";
 import { isR7ConnectorPresentation } from "../r7Mode.js";
 import { isLayoutGroup, resolveRowGaps, type LayoutGroup, type LayoutHints } from "./hints.js";
 import type { LayoutMeasurements } from "./measure.js";
@@ -90,10 +90,11 @@ export function layoutFingerprintInputs(input: LayoutFingerprintInput): Readonly
   const slotSpacing =
     options.metrics?.slotSpacing ??
     (r7Routing ? Math.max(routeSpacing, baseSlotSpacing) : baseSlotSpacing);
+  const defaultEdgeLabelSize = r7Routing ? DEFAULT_R7_EDGE_LABEL_SIZE : DEFAULT_EDGE_LABEL_SIZE;
   const edgeLabelSize =
     metrics.edgeLabelSize !== undefined && Number.isFinite(metrics.edgeLabelSize) && metrics.edgeLabelSize > 0
       ? metrics.edgeLabelSize
-      : DEFAULT_EDGE_LABEL_SIZE;
+      : defaultEdgeLabelSize;
   return {
     engine: LAYOUT_ENGINE_VERSION,
     flows: options.flows,

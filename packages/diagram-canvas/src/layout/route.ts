@@ -249,10 +249,65 @@ export function labelDetour(input: {
     }
   }
   if (best === undefined && input.allowLoop) {
-    for (const x1 of input.xs) {
-      for (const y1 of input.ys) {
-        for (const x2 of input.xs) {
+    const within = request.within;
+    const loopXs = within === undefined ? input.xs : input.xs.filter((x) => x >= within.x && x <= within.x + within.width);
+    const loopYs = within === undefined ? input.ys : input.ys.filter((y) => y >= within.y && y <= within.y + within.height);
+    const hitsShape = (a: Vec2, b: Vec2): boolean =>
+      shapes.some((r) =>
+        a.y === b.y
+          ? a.y > r.y && a.y < r.y + r.height && Math.max(Math.min(a.x, b.x), r.x) < Math.min(Math.max(a.x, b.x), r.x + r.width)
+          : a.x > r.x && a.x < r.x + r.width && Math.max(Math.min(a.y, b.y), r.y) < Math.min(Math.max(a.y, b.y), r.y + r.height),
+      );
+    const middleLegClear = (a: Vec2, b: Vec2): boolean => {
+      if (hitsShape(a, b)) return false;
+      const minX = Math.min(a.x, b.x);
+      const maxX = Math.max(a.x, b.x);
+      const minY = Math.min(a.y, b.y);
+      const maxY = Math.max(a.y, b.y);
+      if (borderClearance > 0) {
+        for (const r of shapes) {
+          const dx = maxX < r.x ? r.x - maxX : minX > r.x + r.width ? minX - (r.x + r.width) : 0;
+          const dy = maxY < r.y ? r.y - maxY : minY > r.y + r.height ? minY - (r.y + r.height) : 0;
+          if (Math.hypot(dx, dy) < borderClearance - SPACING_EPS) return false;
+        }
+        for (const z of passableZones) {
+          if (Math.abs(a.y - b.y) <= SPACING_EPS && Math.abs(a.x - b.x) > SPACING_EPS) {
+            const y = (a.y + b.y) / 2;
+            const dx = maxX < z.x ? z.x - maxX : minX > z.x + z.width ? minX - (z.x + z.width) : 0;
+            if (Math.hypot(dx, Math.abs(y - z.y)) < borderClearance - SPACING_EPS
+              || Math.hypot(dx, Math.abs(y - (z.y + z.height))) < borderClearance - SPACING_EPS) return false;
+          } else if (Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) > SPACING_EPS) {
+            const x = (a.x + b.x) / 2;
+            const dy = maxY < z.y ? z.y - maxY : minY > z.y + z.height ? minY - (z.y + z.height) : 0;
+            if (Math.hypot(Math.abs(x - z.x), dy) < borderClearance - SPACING_EPS
+              || Math.hypot(Math.abs(x - (z.x + z.width)), dy) < borderClearance - SPACING_EPS) return false;
+          }
+        }
+      }
+      if (sharesSamePair(a, b, earlier) || crossesSamePair(a, b, earlier)) return false;
+      if (routeSpacing > 0 && violatesParallelSpacing(a, b, allFixed, routeSpacing)) return false;
+      return true;
+    };
+    const tailClear = new Map<string, boolean>();
+    const isTailClear = (x2: number, y1: number): boolean => {
+      if (y1 === t.y || x2 === t.x) return true;
+      const key = `${x2},${y1}`;
+      let ok = tailClear.get(key);
+      if (ok === undefined) {
+        ok = !hitsShape({ x: x2, y: y1 }, { x: x2, y: t.y }) && !hitsShape({ x: x2, y: t.y }, t);
+        tailClear.set(key, ok);
+      }
+      return ok;
+    };
+    for (const x1 of loopXs) {
+      for (const y1 of loopYs) {
+        if (x1 !== s.x && y1 !== s.y) {
+          if (hitsShape(s, { x: x1, y: s.y })) continue;
+          if (y1 !== t.y && !middleLegClear({ x: x1, y: s.y }, { x: x1, y: y1 })) continue;
+        }
+        for (const x2 of loopXs) {
           if (x2 === x1) continue;
+          if (!isTailClear(x2, y1) || hitsShape({ x: x1, y: y1 }, { x: x2, y: y1 })) continue;
           tryRoute([{ x: x1, y: s.y }, { x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: t.y }]);
         }
       }

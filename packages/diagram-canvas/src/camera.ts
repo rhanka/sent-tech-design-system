@@ -22,6 +22,26 @@ export const DEFAULT_EDGE_LABEL_SIZE = 18;
 export const DEFAULT_EDGE_LABEL_FONT_SIZE = DEFAULT_EDGE_LABEL_SIZE;
 /** World line box of an edge label, px (token `diagramScene.edgeLabelLineHeight`). */
 export const DEFAULT_EDGE_LABEL_LINE_HEIGHT = 22;
+/** World font size of an r7 edge label pill, px (token `diagramScene.edgeLabelSize`, DE3-L5a). */
+export const DEFAULT_R7_EDGE_LABEL_SIZE = 22;
+/** World line box of an r7 edge label pill, px (token `diagramScene.r7EdgeLabelLineHeight`, DE3-L5a). */
+export const DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT = 28;
+/** Font weight of a resting r7 edge label pill (token `diagramScene.r7EdgeLabelFontWeight`). */
+export const DEFAULT_R7_EDGE_LABEL_WEIGHT = 600;
+/** Font weight of an emphasized r7 edge label pill (token `diagramScene.r7EdgeLabelEmphasisFontWeight`). */
+export const DEFAULT_R7_EDGE_LABEL_EMPHASIS_WEIGHT = 700;
+/** Inline padding of an r7 edge label pill, world px (token `diagramScene.labelPaddingInline`). */
+export const DEFAULT_R7_EDGE_LABEL_PADDING_X = 20;
+/** Block padding of an r7 edge label pill, world px (token `diagramScene.labelPaddingBlock`). */
+export const DEFAULT_R7_EDGE_LABEL_PADDING_Y = 10;
+/** Corner radius of an r7 edge label pill, world px (token `diagramScene.labelRadius`). */
+export const DEFAULT_R7_EDGE_LABEL_RADIUS = 9;
+/** Stroke width of a resting r7 edge label pill, px (token `diagramScene.labelBorderWidthR7`). */
+export const DEFAULT_R7_EDGE_LABEL_BORDER_WIDTH = 1.5;
+/** Stroke width of an emphasized r7 edge label pill, px (token `diagramScene.labelBorderEmphasisWidthR7`). */
+export const DEFAULT_R7_EDGE_LABEL_EMPHASIS_BORDER_WIDTH = 3.5;
+/** Max wrapped text width of an r7 edge label pill at 22 px, world px (DE3-L5a). */
+export const DEFAULT_R7_EDGE_LABEL_MAX_WIDTH = 160;
 /** Dedicated resting connector stroke width, CSS px (token `diagramScene.linkStrokeWidth`, DE-2 / DE3-L2a). */
 export const DEFAULT_LINK_STROKE_WIDTH = 3.5;
 /** Related flow connector stroke width, CSS px (token `diagramScene.linkRelatedStrokeWidth`, DE-2 / DE3-L2a). */

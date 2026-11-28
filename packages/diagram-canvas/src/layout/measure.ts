@@ -9,6 +9,14 @@ import { DIAGRAM_SCENE_SPACING as spacing } from './spacing.generated.js';
  */
 import type { EntityRef, OccurrenceRef } from "@sentropic/diagram-core";
 
+import {
+  DEFAULT_EDGE_LABEL_SIZE,
+  DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT,
+  DEFAULT_R7_EDGE_LABEL_MAX_WIDTH,
+  DEFAULT_R7_EDGE_LABEL_PADDING_X,
+  DEFAULT_R7_EDGE_LABEL_PADDING_Y,
+  DEFAULT_R7_EDGE_LABEL_SIZE,
+} from "../camera.js";
 import type { TextRole } from "./types.js";
 
 export type { TextRole };
@@ -67,22 +75,26 @@ export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & { readonl
 /**
  * Scale an injected `LineMeasurer` for the `edge-label` role when a caller
  * overrides `metrics.edgeLabelSize` away from the default 18 px token size
- * (REQ-R7-11). Returns `measureLines` unchanged at the default size.
+ * (REQ-R7-11), or measure r7 pill line boxes at 22 px / 28 px line-height
+ * when `pillLineHeight` is provided (DE3-L5a).
  */
 export function scaleEdgeLabelMeasurer(
   measureLines: LineMeasurer,
   edgeLabelSize: number | undefined,
-  baseSize: number = 18,
+  baseSize: number = DEFAULT_EDGE_LABEL_SIZE,
+  pillLineHeight?: number,
 ): LineMeasurer {
-  if (
-    edgeLabelSize === undefined ||
-    !Number.isFinite(edgeLabelSize) ||
-    edgeLabelSize <= 0 ||
-    Math.abs(edgeLabelSize - baseSize) < 1e-9
-  ) {
+  const validSize =
+    edgeLabelSize !== undefined && Number.isFinite(edgeLabelSize) && edgeLabelSize > 0
+      ? edgeLabelSize
+      : undefined;
+  if (pillLineHeight === undefined && (validSize === undefined || Math.abs(validSize - baseSize) < 1e-9)) {
     return measureLines;
   }
-  const scale = edgeLabelSize / baseSize;
+  const resolvedSize = validSize ?? DEFAULT_R7_EDGE_LABEL_SIZE;
+  const scale = resolvedSize / baseSize;
+  const resolvedLineHeight =
+    pillLineHeight === undefined ? undefined : pillLineHeight * (resolvedSize / DEFAULT_R7_EDGE_LABEL_SIZE);
   const scaled: LineMeasurer = (request: MeasureRequest): LineLayout => {
     if (request.role !== "edge-label") return measureLines(request);
     const availableWidth = Number.isFinite(request.availableWidth)
@@ -92,10 +104,67 @@ export function scaleEdgeLabelMeasurer(
     return {
       ...measured,
       width: measured.width * scale,
-      height: measured.height * scale,
+      height:
+        resolvedLineHeight === undefined
+          ? measured.height * scale
+          : measured.lines.length * resolvedLineHeight,
     };
   };
   return scaled;
+}
+
+/** Measure a non-bundle edge label (with r7 160 px wrap and 20×10 pill padding when `r7Pill`). */
+export function measureEdgeLabelPill(
+  measureLines: LineMeasurer,
+  text: string,
+  options: {
+    readonly r7Pill: boolean;
+    readonly edgeLabelSize?: number;
+    readonly legacyWidth: number;
+  },
+): LineLayout {
+  if (!options.r7Pill) {
+    const legacyMeasurer = scaleEdgeLabelMeasurer(measureLines, options.edgeLabelSize, DEFAULT_EDGE_LABEL_SIZE);
+    return legacyMeasurer({
+      text,
+      role: "edge-label",
+      availableWidth: options.legacyWidth,
+      allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
+      folded: false,
+    });
+  }
+  const resolvedSize =
+    options.edgeLabelSize !== undefined && Number.isFinite(options.edgeLabelSize) && options.edgeLabelSize > 0
+      ? options.edgeLabelSize
+      : DEFAULT_R7_EDGE_LABEL_SIZE;
+  const lineScale = resolvedSize / DEFAULT_R7_EDGE_LABEL_SIZE;
+  const pillMeasurer = scaleEdgeLabelMeasurer(
+    measureLines,
+    resolvedSize,
+    DEFAULT_EDGE_LABEL_SIZE,
+    DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT,
+  );
+  const measured = pillMeasurer({
+    text,
+    role: "edge-label",
+    availableWidth: DEFAULT_R7_EDGE_LABEL_MAX_WIDTH * lineScale,
+    allocatedLines: 2,
+    folded: false,
+  });
+  return {
+    ...measured,
+    width: measured.width + 2 * DEFAULT_R7_EDGE_LABEL_PADDING_X,
+    height: measured.height + 2 * DEFAULT_R7_EDGE_LABEL_PADDING_Y,
+  };
+}
+
+/** Preserve compact 18 px legend font at the r7 22 px default while honouring explicit overrides. */
+export function resolveLegendEdgeLabelFontSize(
+  edgeLabelSize: number | undefined,
+  r7Pill: boolean,
+): number | undefined {
+  if (r7Pill && edgeLabelSize === DEFAULT_R7_EDGE_LABEL_SIZE) return undefined;
+  return edgeLabelSize;
 }
 
 export interface EntityMeasurementInput {
