@@ -74,23 +74,42 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(v1Rendered.svg).toContain('stroke-width="1.5"');
     expect(v1Rendered.svg).toContain('<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--st-component-diagramScene-edgeStroke, #64748b)"/></marker>');
     expect(v1Rendered.svg).not.toContain('data-connector-mode="r7"');
+    expect(v1Rendered.svg).not.toContain('rx="9"');
+    expect(v1Rendered.svg).toContain('stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"');
 
     const fixture = r7NestedFixture();
     const base = renderSceneSvg({ ...fixture, measureLines, collapsed: [] });
+    const emphFixture = {
+      ...fixture,
+      presentation: {
+        ...fixture.presentation,
+        relations: { "relation:lnk-01": { emphasis: "emphasis" as const } },
+      },
+    };
+    const emphSvg = renderSceneSvg({ ...emphFixture, measureLines, collapsed: [] });
+    expect(emphSvg.svg).toContain('data-connector-mode="r7" data-emphasis="true"');
+    expect(emphSvg.svg).toContain('font-weight="700"');
+    expect(emphSvg.svg).toContain('stroke-width="3.5"');
     expect(base.scene.r7Connectors).toBe(true);
     expect(base.svg).toContain('data-connector-mode="r7"');
     expect(base.svg).toContain('stroke="var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"');
     expect(base.svg).toContain('stroke-width="3.5"');
     expect(base.svg).toContain('<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"/></marker>');
     expect(base.svg).toContain('vector-effect="non-scaling-stroke"');
-    expect(base.svg).toContain('font-size="18"');
+    expect(base.svg).toContain('font-size="22"');
+    expect(base.svg).toContain('font-weight="600"');
+    expect(base.svg).toContain('rx="9"');
+    expect(base.svg).toContain('stroke="var(--st-component-diagramScene-labelBorderR7, #0f172a)"');
     expect(base.svg).toContain("--st-component-diagramScene-linkStroke:#0f172a");
     expect(base.svg).toContain("--st-component-diagramScene-linkStrokeWidth:3.5px");
     expect(base.svg).toContain("--st-component-diagramScene-linkRelatedStrokeWidth:3.5px");
     expect(base.svg).toContain("--st-component-diagramScene-linkEmphasisStroke:");
     expect(base.svg).toContain("--st-component-diagramScene-linkEmphasisStrokeWidth:5px");
     expect(base.svg).toContain("--st-component-diagramScene-edgeCornerRadius:16px");
-    expect(base.svg).toContain("--st-component-diagramScene-edgeLabelSize:18px");
+    expect(base.svg).toContain("--st-component-diagramScene-edgeLabelSize:22px");
+    expect(base.svg).toContain("--st-component-diagramScene-r7EdgeLabelLineHeight:28px");
+    expect(base.svg).toContain("--st-component-diagramScene-labelRadius:9px");
+    expect(base.svg).toContain("--st-component-diagramScene-labelBorderR7:#0f172a");
     expect(base.svg).toContain('data-connector-part="head"');
     expect(base.svg).not.toContain('data-scene-edge="occurrence:lnk-0" d="');
     // Pin DE3-L2a r7 label positions under 3.5 px paintClearance.

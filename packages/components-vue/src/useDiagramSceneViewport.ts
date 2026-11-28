@@ -1,5 +1,5 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue';
-import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isR7ConnectorPresentation, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { clampZoom, DEFAULT_MIN_READABLE_SCALE, DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT, DEFAULT_R7_EDGE_LABEL_SIZE, FIT_ASPECT, isR7ConnectorPresentation, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
@@ -122,10 +122,12 @@ export function useDiagramSceneViewport(
             const value = lengthToken("--st-component-diagramScene-" + key, style, lengthContext);
             if (value !== undefined && Number.isFinite(value)) values[key] = value;
           }
-          const edgeLabelSize = resolveEdgeLabelSizeToken(
-            lengthToken("--st-component-diagramScene-edgeLabelSize", style, lengthContext),
-            lengthToken("--st-component-diagramScene-edgeLabelFontSize", style, lengthContext),
-          );
+          const edgeLabelSize = isProcess.value
+            ? undefined
+            : resolveEdgeLabelSizeToken(
+                lengthToken("--st-component-diagramScene-edgeLabelSize", style, lengthContext),
+                lengthToken("--st-component-diagramScene-edgeLabelFontSize", style, lengthContext),
+              );
           if (edgeLabelSize !== undefined) values.edgeLabelSize = edgeLabelSize;
         }
 
@@ -453,11 +455,18 @@ export function useDiagramSceneViewport(
         mountedViewport = undefined;
     });
 
-    const edgeLabelLineHeight = computed(() => scaleEdgeLabelMeasurer(measureLines.value, r7Mode.value ? effectiveMetrics.value.edgeLabelSize : undefined)({ text: 'Mg', role: 'edge-label', availableWidth: 400, allocatedLines: 1, folded: false }).height);
+    const r7PillMode = computed(() => r7Mode.value && !isProcess.value);
+    const defaultEdgeLabelSizeForMode = computed(() => r7PillMode.value ? DEFAULT_R7_EDGE_LABEL_SIZE : DEFAULT_EDGE_LABEL_SIZE);
+    const edgeLabelLineHeight = computed(() => scaleEdgeLabelMeasurer(
+        measureLines.value,
+        r7Mode.value ? effectiveMetrics.value.edgeLabelSize : undefined,
+        DEFAULT_EDGE_LABEL_SIZE,
+        r7PillMode.value ? DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT : undefined,
+    )({ text: 'Mg', role: 'edge-label', availableWidth: 400, allocatedLines: 1, folded: false }).height);
     const metricPaintVars = computed(() =>
         !r7Mode.value ? "" :
         (props.metrics?.edgeLabelSize !== undefined ||
-            (effectiveMetrics.value.edgeLabelSize !== undefined && effectiveMetrics.value.edgeLabelSize !== DEFAULT_EDGE_LABEL_SIZE)
+            (effectiveMetrics.value.edgeLabelSize !== undefined && effectiveMetrics.value.edgeLabelSize !== defaultEdgeLabelSizeForMode.value)
             ? `;--st-diagram-edge-label-size:${effectiveMetrics.value.edgeLabelSize}px`
             : '') +
         (props.metrics?.linkStrokeWidth !== undefined ? `;--st-diagram-link-stroke-width:${props.metrics.linkStrokeWidth}px` : '') +
@@ -467,7 +476,7 @@ export function useDiagramSceneViewport(
     const overviewLabelPaintVars = computed(() => {
         const size = scene.value?.overviewEdgeLabelSize;
         if (size === undefined) return "";
-        const lineHeight = edgeLabelLineHeight.value * size / (effectiveMetrics.value.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE);
+        const lineHeight = edgeLabelLineHeight.value * size / (effectiveMetrics.value.edgeLabelSize ?? defaultEdgeLabelSizeForMode.value);
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
     const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : isProcess.value ? '' : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
