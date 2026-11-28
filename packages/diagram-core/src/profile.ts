@@ -15,7 +15,7 @@
  * field and refuse to rely on them.
  */
 
-import type { AttributeSchema, QuantitySchema, TextSchema } from "./attributes.js";
+import { isScalarAttributeKind, type AttributeSchema, type QuantitySchema, type TextSchema } from "./attributes.js";
 import { stableStringify, type DeclarationAdapter } from "./bindings.js";
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import { validateChainPredicates } from "./chain-profile.js";
@@ -716,9 +716,21 @@ export function qualifyAttributeSchema(schema: AttributeSchema, schemaPath: stri
   // grammar or bound refused at the item would otherwise pass qualification
   // and have its match exception absorbed at value time (M3 §5.8).
   if (schema.kind === "collection") {
-    const item = schema.item;
-    if (item.kind === "text" || item.kind === "quantity") {
-      return qualifyScalarShape(item, `${schemaPath}.item`, schema.name);
+    const item = schema.item as { readonly kind?: unknown } | undefined;
+    if (!isScalarAttributeKind(item?.kind)) {
+      const itemKind = typeof item?.kind === "string" ? item.kind : "unknown";
+      return [
+        diagnostic({
+          code: "type-definition-conflict",
+          path: `${schemaPath}.item`,
+          message: `collection schema for ${schema.name} requires a scalar item kind, got ${itemKind}`,
+          refs: [],
+          details: { check: "collection-item-not-scalar", attribute: schema.name, itemKind },
+        }),
+      ];
+    }
+    if (schema.item.kind === "text" || schema.item.kind === "quantity") {
+      return qualifyScalarShape(schema.item, `${schemaPath}.item`, schema.name);
     }
     return [];
   }
