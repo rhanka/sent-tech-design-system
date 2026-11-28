@@ -2044,7 +2044,7 @@ function projectedEndpointDiagnostic(
     const profile = options.registry.get(entity.profile);
     if (profile === undefined) return undefined;
     const resolution = resolver.resolve(profile, entity.type);
-    return resolution.ok ? resolution.resolved.container || entityTypeOf(profile, entity.type)?.foldable === true : undefined;
+    return resolution.ok ? resolution.resolved.container || resolution.resolved.foldable : undefined;
   };
   if (refKindOf(semantic) === "relation") {
     if (internal.get(sourceId) !== endpoint.occurrence) return projected("projection-not-folded");
@@ -2472,7 +2472,7 @@ export function validateView(
           entity === undefined || profile === undefined
             ? undefined
             : resolver.resolve(profile, entity.type);
-        if (resolution !== undefined && resolution.ok && !resolution.resolved.container && entityTypeOf(profile!, entity!.type)?.foldable !== true) {
+        if (resolution !== undefined && resolution.ok && !resolution.resolved.container && !resolution.resolved.foldable) {
           diagnostics.push(
             diagnostic({
               code: "occurrence-endpoint-mismatch",

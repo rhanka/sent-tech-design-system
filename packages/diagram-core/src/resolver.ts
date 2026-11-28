@@ -33,6 +33,8 @@ export interface ResolvedType {
   readonly schemas: readonly AttributeSchema[];
   /** Inherited container capability; never acquired by geometry. */
   readonly container: boolean;
+  /** Inherited foldability; declarable on abstract types and inherited by concrete subtypes. */
+  readonly foldable: boolean;
   /** Whether the queried id itself is an abstract profile type. */
   readonly abstract: boolean;
 }
@@ -117,6 +119,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
     const path: string[] = [];
     const onPath = new Set<string>();
     let container = false;
+    let foldable = false;
 
     interface Frame {
       readonly id: string;
@@ -137,14 +140,18 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
           }
         }
       } else {
-        if (entityTypeOf(profile, node.id)?.container === true) {
+        const declared = entityTypeOf(profile, node.id);
+        if (declared?.container === true) {
           container = true;
+        }
+        if (declared?.foldable === true) {
+          foldable = true;
         }
         // A profile subtype redeclaring an inherited attribute with an
         // incompatible schema refuses resolution instead of silently
         // retaining the first schema; the caller reports the typed refusal
         // and skips the follow-on value checks for that chain.
-        const ownAttributes = entityTypeOf(profile, node.id)?.attributes ?? [];
+        const ownAttributes = declared?.attributes ?? [];
         for (const schema of ownAttributes) {
           if (!inheritedNames.has(schema.name)) continue;
           const inherited = merged.filter((candidate) => candidate.name === schema.name);
@@ -263,6 +270,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
         familyType,
         schemas: merged,
         container,
+        foldable,
         abstract: startDeclared?.abstract === true,
       },
     };
