@@ -8,6 +8,8 @@
     clampZoom,
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
+    DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT,
+    DEFAULT_R7_EDGE_LABEL_SIZE,
     FIT_ASPECT,
     isR7ConnectorPresentation,
     zoomReadout,
@@ -745,10 +747,12 @@
         const value = lengthTokenValue("--st-component-diagramScene-" + key, style, lengthContext);
         if (value !== undefined && Number.isFinite(value)) values[key] = value;
       }
-      const edgeLabelSize = resolveEdgeLabelSizeToken(
-        lengthTokenValue("--st-component-diagramScene-edgeLabelSize", style, lengthContext),
-        lengthTokenValue("--st-component-diagramScene-edgeLabelFontSize", style, lengthContext),
-      );
+      const edgeLabelSize = isProcess
+        ? undefined
+        : resolveEdgeLabelSizeToken(
+            lengthTokenValue("--st-component-diagramScene-edgeLabelSize", style, lengthContext),
+            lengthTokenValue("--st-component-diagramScene-edgeLabelFontSize", style, lengthContext),
+          );
       if (edgeLabelSize !== undefined) values.edgeLabelSize = edgeLabelSize;
     }
 
@@ -1303,11 +1307,18 @@
   const pointsOf = (points: readonly { readonly x: number; readonly y: number }[]): string =>
     points.map((point) => `${point.x},${point.y}`).join(" ");
 
-  const edgeLabelLineHeight = $derived(scaleEdgeLabelMeasurer(lineMeasurer, r7Mode ? effectiveMetrics.edgeLabelSize : undefined)({ text: "Mg", role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false }).height);
+  const r7PillMode = $derived(r7Mode && !isProcess);
+  const defaultEdgeLabelSizeForMode = $derived(r7PillMode ? DEFAULT_R7_EDGE_LABEL_SIZE : DEFAULT_EDGE_LABEL_SIZE);
+  const edgeLabelLineHeight = $derived(scaleEdgeLabelMeasurer(
+    lineMeasurer,
+    r7Mode ? effectiveMetrics.edgeLabelSize : undefined,
+    DEFAULT_EDGE_LABEL_SIZE,
+    r7PillMode ? DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT : undefined,
+  )({ text: "Mg", role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false }).height);
   const metricPaintVars = $derived(
     !r7Mode ? "" :
     (metrics?.edgeLabelSize !== undefined ||
-      (effectiveMetrics.edgeLabelSize !== undefined && effectiveMetrics.edgeLabelSize !== DEFAULT_EDGE_LABEL_SIZE)
+      (effectiveMetrics.edgeLabelSize !== undefined && effectiveMetrics.edgeLabelSize !== defaultEdgeLabelSizeForMode)
       ? `;--st-diagram-edge-label-size:${effectiveMetrics.edgeLabelSize}px`
       : "") +
     (metrics?.linkStrokeWidth !== undefined ? `;--st-diagram-link-stroke-width:${metrics.linkStrokeWidth}px` : "") +
@@ -1317,7 +1328,7 @@
   const overviewLabelPaintVars = $derived.by(() => {
     const size = scene?.overviewEdgeLabelSize;
     if (size === undefined) return "";
-    const lineHeight = edgeLabelLineHeight * size / (effectiveMetrics.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE);
+    const lineHeight = edgeLabelLineHeight * size / (effectiveMetrics.edgeLabelSize ?? defaultEdgeLabelSizeForMode);
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
@@ -1573,7 +1584,9 @@
               <div
                 class="st-diagramSceneFigure-edgeLabel"
                 data-scene-label={edgeLabel.occurrence}
-                data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
+                data-connector-mode={scene.r7Connectors && !scene.processConnectors && !edgeLabel.erd ? "r7" : undefined}
+                data-emphasis={scene.r7Connectors && !scene.processConnectors && edgeLabel.emphasis ? "true" : undefined}
+                data-bundle-label={edgeLabel.bundle !== undefined ? "true" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
                 style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${animating ? `;opacity:${eased}` : ""}`}
@@ -1867,8 +1880,23 @@
     white-space: nowrap;
   }
   .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"] {
-    font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px))));
-    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, 22px));
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, 22px)));
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-r7EdgeLabelLineHeight, 28px)));
+    line-height: var(--st-diagram-edge-label-line-height);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"]:not([data-bundle-label="true"]) {
+    border-radius: var(--st-component-diagramScene-labelRadius, 9px);
+    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderWidthR7, 1.5px) var(--st-component-diagramScene-labelBorderR7, var(--st-semantic-text-primary, #0f172a));
+    font-weight: var(--st-component-diagramScene-r7EdgeLabelFontWeight, 600);
+    padding: var(--st-component-diagramScene-labelPaddingBlock, 10px) var(--st-component-diagramScene-labelPaddingInline, 20px);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"][data-emphasis="true"]:not([data-bundle-label="true"]) {
+    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderEmphasisWidthR7, 3.5px) var(--st-component-diagramScene-labelBorderR7, var(--st-semantic-text-primary, #0f172a));
+    font-weight: var(--st-component-diagramScene-r7EdgeLabelEmphasisFontWeight, 700);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"][data-bundle-label="true"] {
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
+    --st-diagram-edge-label-line-height: var(--st-component-diagramScene-edgeLabelLineHeight, 22px);
     line-height: var(--st-diagram-edge-label-line-height);
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }

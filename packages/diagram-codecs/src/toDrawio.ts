@@ -153,7 +153,7 @@ function vertexStyle(node: SceneNodeModel): string {
   return `rounded=1;whiteSpace=wrap;html=1;fillColor=${fill};strokeColor=${BOX_STROKE};strokeWidth=2;`;
 }
 
-function edgeStyle(edge: SceneEdgeModel): string {
+function edgeStyle(edge: SceneEdgeModel, hasPillLabel: boolean): string {
   const emphasized = edge.emphasis === "emphasis";
   const restingStroke = edge.r7 === true ? R7_EDGE_STROKE : EDGE_STROKE;
   const restingWidth = edge.r7 === true ? "3.5" : edge.arrowhead === "none" ? "3" : "2.5";
@@ -162,6 +162,10 @@ function edgeStyle(edge: SceneEdgeModel): string {
   style += `strokeWidth=${emphasized ? (edge.r7 === true ? "5" : "3.5") : restingWidth};`;
   const dash = connectorDashArray(edge.strokeStyle);
   if (dash !== undefined) style += `dashed=1;dashPattern=${dash};`;
+  if (edge.r7 === true && hasPillLabel) {
+    style +=
+      `labelBackgroundColor=#ffffff;labelBorderColor=${R7_EDGE_STROKE};fontColor=${R7_EDGE_STROKE};fontSize=22;fontStyle=1;spacingTop=10;spacingBottom=10;spacingLeft=20;spacingRight=20;`;
+  }
   // Flow and ERD markers are drawn by the scene as extra geometry; like the
   // SVG renderer, those edges carry no registry arrowhead here either.
   if (edge.markers === undefined && edge.directed !== true) {
@@ -210,14 +214,20 @@ export function toDrawio(scene: SceneModel, options: ToDrawioOptions = {}): stri
     );
     lines.push("</mxCell>");
   }
+  const labelByOccurrence = new Map(scene.labels.map((label) => [label.occurrence, label]));
   for (const edge of scene.edges) {
     const source = endpointNode(edge.points, "first", nodes);
     const target = endpointNode(edge.points, "last", nodes);
     const sourceAttr = source !== undefined ? ` source="${escapeAttr(source.occurrence)}"` : "";
     const targetAttr = target !== undefined ? ` target="${escapeAttr(target.occurrence)}"` : "";
     const waypoints = edge.points.slice(1, edge.points.length - 1);
+    const label = labelByOccurrence.get(edge.occurrence);
+    const r7LabelText =
+      edge.r7 === true && label !== undefined && label.bundle === undefined && label.lines.length > 0
+        ? label.lines.join("\n")
+        : "";
     lines.push(
-      `<mxCell id="${escapeAttr(edge.occurrence)}" value="" style="${escapeAttr(edgeStyle(edge))}" edge="1" parent="1"${sourceAttr}${targetAttr}>`,
+      `<mxCell id="${escapeAttr(edge.occurrence)}" value="${r7LabelText === "" ? "" : escapeAttr(escapeHtml(r7LabelText))}" style="${escapeAttr(edgeStyle(edge, r7LabelText !== ""))}" edge="1" parent="1"${sourceAttr}${targetAttr}>`,
     );
     if (waypoints.length === 0) {
       lines.push('<mxGeometry relative="1" as="geometry"/>');

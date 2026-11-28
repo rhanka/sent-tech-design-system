@@ -17,6 +17,8 @@ import {
   PROJECTED_CHAIN_ZONES,
   projectedChainFixture,
 } from "../../diagram-canvas/test-support/projectedChainFixture.js";
+import { nestedZoneFixture } from "../../diagram-canvas/test-support/nestedZoneFixture.js";
+import { r7ConnectorsFixture } from "../../diagram-canvas/test-support/r7ConnectorsFixture.js";
 import { toDrawio, toSvg } from "../src/index.js";
 
 function sceneInput(
@@ -333,5 +335,54 @@ describe("toDrawio", () => {
     expect(cellTag(xml, "occurrence:e.planner")).toContain("fillColor=#e8f5e9;");
     expect(cellTag(xml, "occurrence:e.renderer")).toMatch(/fillColor=#[0-9a-f]{6};/);
     expect(cellTag(xml, "occurrence:e.handoff")).toContain("fillColor=#ffffff;");
+  });
+
+  it("emits r7 pill styling and non-bundle labels on r7 edges in toDrawio while keeping v1 byte-identical", () => {
+    const base = projectedChainFixture();
+    const fixture = r7ConnectorsFixture(false);
+    const result = layoutScene({
+      document: fixture.document as unknown as SceneLayoutInput["document"],
+      presentation: fixture.presentation,
+      registry: base.registry,
+      bindings: base.bindings,
+      measureLines: base.measureLines,
+      collapsed: [],
+    });
+    if (result.status !== "laid-out") throw new Error("expected laid-out");
+    const r7Scene = resolveScene(result, {
+      document: fixture.document as unknown as SceneLayoutInput["document"],
+      presentation: fixture.presentation,
+      measureLines: base.measureLines,
+    });
+    const r7Xml = toDrawio(r7Scene);
+    const labeledEdge = r7Scene.edges.find((e) => e.r7 === true && r7Scene.labels.some((l) => l.occurrence === e.occurrence && l.bundle === undefined))!;
+    expect(labeledEdge).toBeDefined();
+    const tag = cellTag(r7Xml, labeledEdge.occurrence);
+    expect(tag).toContain("labelBackgroundColor=#ffffff;");
+    expect(tag).toContain("labelBorderColor=#0f172a;");
+    expect(tag).toContain("fontColor=#0f172a;");
+    expect(tag).toContain("fontSize=22;");
+    expect(tag).toContain("fontStyle=1;");
+    expect(tag).toContain("spacingTop=10;spacingBottom=10;spacingLeft=20;spacingRight=20;");
+    expect(cellAttr(r7Xml, labeledEdge.occurrence, "value")).not.toBe("");
+
+    const v1Fixture = nestedZoneFixture({ outside: true });
+    const v1LaidOut = layoutScene({
+      document: v1Fixture.document as unknown as SceneLayoutInput["document"],
+      presentation: v1Fixture.presentation,
+      registry: v1Fixture.registry,
+      bindings: v1Fixture.bindings,
+      measureLines: base.measureLines,
+      collapsed: [],
+    });
+    if (v1LaidOut.status !== "laid-out") throw new Error("expected v1 laid-out");
+    const v1Scene = resolveScene(v1LaidOut, {
+      document: v1Fixture.document as unknown as SceneLayoutInput["document"],
+      presentation: v1Fixture.presentation,
+      measureLines: base.measureLines,
+    });
+    const v1Xml = toDrawio(v1Scene);
+    expect(v1Xml).not.toContain("labelBackgroundColor=#ffffff;");
+    expect(v1Xml).not.toContain("fontSize=22;");
   });
 });

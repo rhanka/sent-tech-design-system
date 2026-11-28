@@ -561,4 +561,35 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     expect(topPx).toBe(maxKeyRelBottom + headerGap);
     expect(rowGap).toBe(6);
   });
+
+  it("DE3-L5a: renders r7 edge label pill chrome (28px line-height, radius, border, weight, emphasis) across DiagramSceneFigure and DiagramNumberedScene", async () => {
+    const r7 = r7ConnectorsFixture(false);
+    const view = render({
+      document: r7.document,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: r7.presentation,
+      measureLines: flowMeasure,
+      collapsed: [],
+    } as DiagramSceneFigureProps);
+    await tick();
+    const viewport = view.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
+    expect(viewport.style.getPropertyValue("--st-diagram-label-line-height")).toBe("28px");
+    const labels = [...view.container.querySelectorAll<HTMLElement>("[data-scene-label]")];
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.every((el) => el.getAttribute("data-connector-mode") === "r7")).toBe(true);
+    expect(labels.some((el) => el.getAttribute("data-emphasis") === "true")).toBe(true);
+    expect(labels.some((el) => parseFloat(el.style.height) === 48)).toBe(true);
+
+    const here = dirname(fileURLToPath(import.meta.url));
+    const vueBase = readFileSync(resolve(here, "./DiagramSceneFigureBase.vue"), "utf8");
+    const vueNumbered = readFileSync(resolve(here, "./DiagramNumberedScene.vue"), "utf8");
+    expect(vueBase).toContain("--st-component-diagramScene-labelRadius");
+    expect(vueBase).toContain("--st-component-diagramScene-labelBorderR7");
+    expect(vueBase).toContain("--st-component-diagramScene-labelBorderWidthR7");
+    expect(vueBase).toContain("--st-component-diagramScene-labelBorderEmphasisWidthR7");
+    expect(vueBase).toContain("--st-component-diagramScene-r7EdgeLabelFontWeight");
+    expect(vueBase).toContain("--st-component-diagramScene-r7EdgeLabelEmphasisFontWeight");
+    expect(vueNumbered).toContain("data-emphasis");
+  });
 });

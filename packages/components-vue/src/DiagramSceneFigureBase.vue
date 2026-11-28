@@ -418,7 +418,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               </div>
               </template>
               </template>
-              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined"
+              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-connector-mode="scene.r7Connectors && !scene.processConnectors && !edgeLabel.erd ? 'r7' : undefined" :data-emphasis="scene.r7Connectors && !scene.processConnectors && edgeLabel.emphasis ? 'true' : undefined" :data-bundle-label="edgeLabel.bundle !== undefined ? 'true' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined"
                 :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
@@ -640,8 +640,23 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     white-space: nowrap;
   }
   .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"] {
-    font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px))));
-    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, 22px));
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, 22px)));
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-r7EdgeLabelLineHeight, 28px)));
+    line-height: var(--st-diagram-edge-label-line-height);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"]:not([data-bundle-label="true"]) {
+    border-radius: var(--st-component-diagramScene-labelRadius, 9px);
+    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderWidthR7, 1.5px) var(--st-component-diagramScene-labelBorderR7, var(--st-semantic-text-primary, #0f172a));
+    font-weight: var(--st-component-diagramScene-r7EdgeLabelFontWeight, 600);
+    padding: var(--st-component-diagramScene-labelPaddingBlock, 10px) var(--st-component-diagramScene-labelPaddingInline, 20px);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"][data-emphasis="true"]:not([data-bundle-label="true"]) {
+    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderEmphasisWidthR7, 3.5px) var(--st-component-diagramScene-labelBorderR7, var(--st-semantic-text-primary, #0f172a));
+    font-weight: var(--st-component-diagramScene-r7EdgeLabelEmphasisFontWeight, 700);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"][data-bundle-label="true"] {
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
+    --st-diagram-edge-label-line-height: var(--st-component-diagramScene-edgeLabelLineHeight, 22px);
     line-height: var(--st-diagram-edge-label-line-height);
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }

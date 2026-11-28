@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render } from "@testing-library/svelte";
 import { tick } from "svelte";
@@ -555,5 +556,47 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     // Divider sits at maxKeyRelBottom + headerGap (= topOffset - rowGap), not topOffset.
     expect(topPx).toBe(maxKeyRelBottom + headerGap);
     expect(rowGap).toBe(6);
+  });
+
+  it("DE3-L5a: renders r7 edge label pill chrome (28px line-height, radius, border, weight, emphasis) while leaving v1 untouched", async () => {
+    const r7 = r7ConnectorsFixture(false);
+    const view = render(DiagramSceneFigure, {
+      document: r7.document,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: r7.presentation,
+      measureLines: flowMeasure,
+      collapsed: [],
+    } as DiagramSceneFigureProps);
+    await tick();
+    const viewport = view.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
+    expect(viewport.style.getPropertyValue("--st-diagram-label-line-height")).toBe("28px");
+    const labels = [...view.container.querySelectorAll<HTMLElement>("[data-scene-label]")];
+    expect(labels.length).toBeGreaterThan(0);
+    expect(labels.every((el) => el.getAttribute("data-connector-mode") === "r7")).toBe(true);
+    expect(labels.some((el) => el.getAttribute("data-emphasis") === "true")).toBe(true);
+    expect(labels.some((el) => parseFloat(el.style.height) === 48)).toBe(true);
+
+    const svelteSource = readFileSync("src/lib/DiagramSceneFigure.svelte", "utf8");
+    expect(svelteSource).toContain("--st-component-diagramScene-labelRadius");
+    expect(svelteSource).toContain("--st-component-diagramScene-labelBorderR7");
+    expect(svelteSource).toContain("--st-component-diagramScene-labelBorderWidthR7");
+    expect(svelteSource).toContain("--st-component-diagramScene-labelBorderEmphasisWidthR7");
+    expect(svelteSource).toContain("--st-component-diagramScene-r7EdgeLabelFontWeight");
+    expect(svelteSource).toContain("--st-component-diagramScene-r7EdgeLabelEmphasisFontWeight");
+
+    const v1 = nestedZoneFixture({ outside: true });
+    const v1View = render(DiagramSceneFigure, {
+      document: v1.document,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: v1.presentation,
+      measureLines: flowMeasure,
+      collapsed: [],
+    } as DiagramSceneFigureProps);
+    await tick();
+    const v1Labels = [...v1View.container.querySelectorAll<HTMLElement>("[data-scene-label]")];
+    expect(v1Labels.every((el) => el.getAttribute("data-connector-mode") === null)).toBe(true);
+    expect(v1Labels.every((el) => el.getAttribute("data-emphasis") === null)).toBe(true);
   });
 });
