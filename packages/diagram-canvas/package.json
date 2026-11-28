@@ -62,7 +62,7 @@
   "main": "./dist/index.js",
   "sideEffects": false,
   "dependencies": {
-    "@sentropic/diagram-core": "0.7.0"
+    "@sentropic/diagram-core": "0.8.0"
   },
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",
