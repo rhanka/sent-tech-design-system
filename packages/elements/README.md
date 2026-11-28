@@ -171,8 +171,15 @@ cannot work around them:
 Content parity with the owner `renderHtml` is witnessed on the
 presentation-valid fixtures (`tests/focus-renderer-l6.test.ts`); inputs the
 owner presentation gate refuses (long bodies, legacy documents) still render
-their sections, ids and outcome from the input. Diagrams render as the
-fenced fallback until a diagram renderer exists.
+their sections, ids and outcome from the input.
+
+For Focus `erd@1` diagrams parsed from Mermaid `erDiagram`:
+- Canonical diagrams without attribute blocks (`CUSTOMER ||--o{ ORDER : places`
+  or bare entity declarations) are accepted and receive a default `id` primary
+  key port per entity.
+- Entities with an attribute block must declare **exactly one** `PK` field;
+  composite primary keys (multiple `PK` fields on one entity) are not supported
+  by `erd@1` and are explicitly refused (`erd-multiple-pk`).
 
 ### `st-bpmn-canvas` (`BpmnCanvas`)
 

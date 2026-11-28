@@ -247,9 +247,17 @@ function createProcessDirectionExtension(direction: "TB"): Record<string, unknow
 
 /** Validate a Focus diagram scene against the allowlisted profiles via the diagram-canvas bridge. */
 function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
-  const fail = (reason?: string): never =>
-    refuse(reason ?? "Unsupported diagram-core document: expected generic@1, generic@2, archimate@2, process@1 or erd@1 without views or geometry");
   const { documentId, schemaVersion, revision, profileRefs, typeDefinitions, entities, relations, ports, resources, extensions } = scene;
+  const isNewProfile =
+    Array.isArray(profileRefs) &&
+    profileRefs.some((ref) => ref === "erd@1" || ref === "generic@2" || ref === "archimate@2");
+  const fail = (reason?: string): never =>
+    refuse(
+      reason ??
+        (isNewProfile
+          ? "Unsupported diagram-core document: expected generic@1, generic@2, archimate@2, process@1 or erd@1 without views or geometry"
+          : "Unsupported diagram-core document: expected generic@1 or process@1 without views, geometry or layout hints"),
+    );
   if (!closed(scene, ["documentId", "schemaVersion", "revision", "profileRefs", "typeDefinitions", "entities", "relations", "ports", "resources", "extensions"]) ||
       typeof documentId !== "string" || !documentId.startsWith("document:") ||
       !closed(schemaVersion, ["major", "minor"]) || schemaVersion.major !== 1 || schemaVersion.minor !== 1 ||
@@ -489,11 +497,20 @@ function parseErdFieldLine(line: string, entityName: string, ordinal: number, re
   return { name, dataType, pk, hasFk, ...(explicitFk === undefined ? {} : { explicitFk }), nullable, ordinal };
 }
 
-/** Parse a Mermaid `erDiagram` subset into an `erd@1` scene with `relation:<from>.<to>` IDs. */
+/**
+ * Parse a Mermaid `erDiagram` subset into an `erd@1` scene with `relation:<from>.<to>` IDs.
+ *
+ * Subset limits:
+ * - Canonical `erDiagram` without attribute blocks (`CUSTOMER ||--o{ ORDER : places` or bare entity lines)
+ *   is accepted by synthesising a single `id` PK port per attribute-less entity.
+ * - Entities with an attribute block must declare exactly one `PK` field; `erd@1` does not support
+ *   composite primary keys (multiple `PK` fields on one entity are refused with `erd-multiple-pk`).
+ */
 function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): Record<string, unknown> {
   const entitiesMeta = new Map<string, { readonly displayName: string; readonly fields: ParsedErdField[] }>();
   const parsedRelations: ParsedErdRelation[] = [];
   let currentEntity: string | undefined;
+  let hasAttributeBlock = false;
 
   for (const line of lines) {
     if (currentEntity !== undefined) {
@@ -508,6 +525,7 @@ function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): R
 
     const emptyBlock = /^([A-Za-z][A-Za-z0-9_-]*)(?:\["([^"<>\n]+)"\])?\s*\{\s*\}$/.exec(line);
     if (emptyBlock !== null) {
+      hasAttributeBlock = true;
       const name = emptyBlock[1]!;
       if (entitiesMeta.has(name)) refuse(`Duplicate diagram entity: ${name}`);
       entitiesMeta.set(name, { displayName: emptyBlock[2] ?? name, fields: [] });
@@ -516,6 +534,7 @@ function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): R
 
     const blockStart = /^([A-Za-z][A-Za-z0-9_-]*)(?:\["([^"<>\n]+)"\])?\s*\{$/.exec(line);
     if (blockStart !== null) {
+      hasAttributeBlock = true;
       const name = blockStart[1]!;
       if (entitiesMeta.has(name)) refuse(`Duplicate diagram entity: ${name}`);
       entitiesMeta.set(name, { displayName: blockStart[2] ?? name, fields: [] });
@@ -535,10 +554,24 @@ function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): R
       continue;
     }
 
+    const bareEntity = /^([A-Za-z][A-Za-z0-9_-]*)(?:\["([^"<>\n]+)"\])?$/.exec(line);
+    if (bareEntity !== null) {
+      const name = bareEntity[1]!;
+      if (entitiesMeta.has(name)) refuse(`Duplicate diagram entity: ${name}`);
+      entitiesMeta.set(name, { displayName: bareEntity[2] ?? name, fields: [] });
+      continue;
+    }
+
     refuse(`Unsupported erDiagram line: ${line}`);
   }
 
   if (currentEntity !== undefined) refuse(`Unclosed erDiagram entity block: ${currentEntity}`);
+  if (!hasAttributeBlock) {
+    for (const rel of parsedRelations) {
+      if (!entitiesMeta.has(rel.from)) entitiesMeta.set(rel.from, { displayName: rel.from, fields: [] });
+      if (!entitiesMeta.has(rel.to)) entitiesMeta.set(rel.to, { displayName: rel.to, fields: [] });
+    }
+  }
   if (entitiesMeta.size === 0 || entitiesMeta.size > 80 || parsedRelations.length > 240) {
     refuse("Diagram needs 1–80 entities and at most 240 relationships");
   }
@@ -553,7 +586,11 @@ function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): R
       type: "entity",
       attributes: { name: { kind: "text", value: meta.displayName } },
     };
-    const pkField = meta.fields.find((field) => field.pk);
+    const effectiveFields = meta.fields.length === 0
+      ? [{ name: "id", dataType: "id", pk: true, hasFk: false, nullable: false, ordinal: 0 }]
+      : meta.fields;
+    if (meta.fields.length === 0) meta.fields.push(effectiveFields[0]!);
+    const pkField = effectiveFields.find((field) => field.pk);
     if (pkField !== undefined) pkPortByEntity.set(name, `port:${name}.${pkField.name}`);
   }
 
@@ -571,14 +608,14 @@ function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): R
       return normField === `${lower}_id` || normField === `${lower}id` || normField.startsWith(`${lower}_`);
     });
     if (byName !== undefined) return pkPortByEntity.get(byName);
-    const parentCandidate = parsedRelations.find((rel) =>
-      (rel.to === owner && (rel.fromCardinality === "1" || rel.fromCardinality === "0..1")) ||
-      (rel.from === owner && (rel.toCardinality === "1" || rel.toCardinality === "0..1")),
-    );
-    if (parentCandidate !== undefined) {
-      const target = parentCandidate.to === owner ? parentCandidate.from : parentCandidate.to;
-      return pkPortByEntity.get(target);
-    }
+    const parentTarget = parsedRelations
+      .flatMap((rel) => {
+        if (rel.to === owner && (rel.fromCardinality === "1" || rel.fromCardinality === "0..1")) return [rel.from];
+        if (rel.from === owner && (rel.toCardinality === "1" || rel.toCardinality === "0..1")) return [rel.to];
+        return [];
+      })
+      .find((target) => pkPortByEntity.has(target));
+    if (parentTarget !== undefined) return pkPortByEntity.get(parentTarget);
     return candidates.length === 1 ? pkPortByEntity.get(candidates[0]!) : undefined;
   };
 
@@ -667,6 +704,17 @@ function parseErDiagram(lines: readonly string[], id: string, refuse: Refuse): R
     resources: {},
     extensions: [],
   };
+}
+
+export function lowerErDiagram(source: string, id: string): Record<string, unknown> {
+  const refuse: Refuse = (message) => {
+    throw new DossierDiagramError(id, "diagram-source-unsupported", message);
+  };
+  const lines = source.trim().split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("%%"));
+  if (lines[0] !== "erDiagram") {
+    return refuse("Unsupported erDiagram header");
+  }
+  return parseErDiagram(lines.slice(1), id, refuse);
 }
 
 function parseMermaidSource(source: string, id: string, refuse: Refuse): Record<string, unknown> {

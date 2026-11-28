@@ -15,12 +15,13 @@
     `relation:<from>.<to>` IDs, mount accessible `renderErdTable` under the SVG,
     and add strict-CSP styles for `.st-diagramErdCard` and `.st-diagramErdTable`.
   - L2b: admit `generic@2`, `archimate@2`, opt-in `diagram-presentation@2`
-    (`v2`, `align: "center"`, `r7`, auto link legend), and `ds-layout-hints@2`
+    (`v2`, optional `align` (`"left"` | `"center"`, renderer default `"left"`),
+    `r7`, auto link legend), and `ds-layout-hints@2`
     (`stage-columns`), keeping `generic@1` and `ecosystem:*` default bytes
     unchanged.
   - Bump `@sentropic/design-system-elements` to `0.6.0`, align the
     `@sentropic/design-system-vue` peer pin, `package-lock.json`, `README.md`,
-    `docs/release.md`, component-index artifacts, and third-party notices.
+    `docs/release.md`, and component-index artifacts.
 
 ## Unreleased — Diagram Core 0.8.0 (engram findings)
 
