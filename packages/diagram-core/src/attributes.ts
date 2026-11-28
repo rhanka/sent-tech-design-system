@@ -19,6 +19,20 @@ import { type RefKind, refKindOf } from "./refs.js";
 export type ScalarAttributeKind = "text" | "boolean" | "date" | "quantity" | "enum" | "reference";
 export type AttributeKind = ScalarAttributeKind | "collection" | "struct";
 
+const SCALAR_ATTRIBUTE_KINDS: ReadonlySet<string> = new Set([
+  "text",
+  "boolean",
+  "date",
+  "quantity",
+  "enum",
+  "reference",
+]);
+
+/** True when `kind` is one of the scalar attribute kinds admissible inside a collection. */
+export function isScalarAttributeKind(kind: unknown): kind is ScalarAttributeKind {
+  return typeof kind === "string" && SCALAR_ATTRIBUTE_KINDS.has(kind);
+}
+
 export type ScalarAttributeValue =
   | { readonly kind: "text"; readonly value: string }
   | { readonly kind: "boolean"; readonly value: boolean }
@@ -308,6 +322,18 @@ function validateScalar(
       }
       return [];
     }
+    default: {
+      const unexpectedKind = (schema as { readonly kind?: unknown }).kind;
+      const seenKind = typeof unexpectedKind === "string" ? unexpectedKind : "unknown";
+      return [
+        diagnostic({
+          code: "attribute-type-mismatch",
+          path,
+          message: `collection attribute ${attributeName} requires scalar items, got ${seenKind}`,
+          details: { expectedKind: "scalar", seenKind },
+        }),
+      ];
+    }
   }
 }
 
@@ -322,6 +348,18 @@ export function validateAttributeValue(
   path: string,
 ): readonly Diagnostic[] {
   if (schema.kind === "collection") {
+    const itemSchema = schema.item as { readonly kind?: unknown } | undefined;
+    if (!isScalarAttributeKind(itemSchema?.kind)) {
+      const seenKind = typeof itemSchema?.kind === "string" ? itemSchema.kind : "unknown";
+      return [
+        diagnostic({
+          code: "attribute-type-mismatch",
+          path,
+          message: `collection attribute ${schema.name} requires scalar items, got ${seenKind}`,
+          details: { expectedKind: "scalar", seenKind },
+        }),
+      ];
+    }
     if (value.kind !== "collection") {
       return [
         diagnostic({
@@ -329,6 +367,16 @@ export function validateAttributeValue(
           path,
           message: `expected a collection of ${schema.item.kind}, got ${value.kind}`,
           details: { expectedKind: "collection", seenKind: value.kind },
+        }),
+      ];
+    }
+    if (!Array.isArray(value.items)) {
+      return [
+        diagnostic({
+          code: "attribute-type-mismatch",
+          path,
+          message: `expected a collection items array for ${schema.name}`,
+          details: { expectedKind: "collection", seenKind: typeof value.items },
         }),
       ];
     }
@@ -408,7 +456,7 @@ export function referencesOf(
   value: AttributeValue,
 ): readonly { readonly raw: string; readonly refKind: RefKind; readonly index?: number }[] {
   if (schema.kind === "collection") {
-    if (value.kind !== "collection" || schema.item.kind !== "reference") return [];
+    if (value.kind !== "collection" || !Array.isArray(value.items) || schema.item?.kind !== "reference") return [];
     const refKind = schema.item.refKind;
     const found: { readonly raw: string; readonly refKind: RefKind; readonly index: number }[] = [];
     value.items.forEach((item, index) => {
