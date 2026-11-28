@@ -37,6 +37,7 @@ export interface EntityTypeDeclaration {
    * or token field is added here: those live in the view/presentation contract.
    */
   readonly container?: boolean;
+  /** Foldability capability; declarable on abstract types and inherited through supertypes/refinements. */
   readonly foldable?: boolean;
   /** K1 base types, in declaration order (depth-first, left-to-right). */
   readonly supertypes?: readonly string[];
@@ -968,6 +969,22 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
 
     // Inherited conflicts, once per field, after valid parents resolve.
     if (broken) continue;
+    if (
+      type.foldable === false &&
+      profileAncestry(profile, type.id)
+        .slice(1)
+        .some((ancestorId) => byId.get(ancestorId)?.foldable === true)
+    ) {
+      diagnostics.push(
+        diagnostic({
+          code: "type-definition-conflict",
+          path: `${path}.entityTypes.${type.id}.foldable`,
+          message: `subtype ${type.id} cannot disable inherited foldability`,
+          refs: [],
+          details: { check: "foldable-conflict", type: type.id },
+        }),
+      );
+    }
     const inherited = inheritedOf(type.id);
     const own = new Map(type.attributes.map((schema) => [schema.name, schema] as const));
     for (const [name, candidates] of inherited) {
