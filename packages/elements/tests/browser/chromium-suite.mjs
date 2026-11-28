@@ -393,6 +393,120 @@ process3Doc.sections.push({
   ].join("\n"),
 });
 const process3Payload = diagramOptions(process3Doc);
+function fnv1a64(content) {
+  const bytes = new TextEncoder().encode(content);
+  let hash = 0xcbf2_9ce4_8422_2325n;
+  const prime = 0x0000_0100_0000_01b3n;
+  const mask = 0xffff_ffff_ffff_ffffn;
+  for (const byte of bytes) hash = ((hash ^ BigInt(byte)) * prime) & mask;
+  return `fnv1a64:${hash.toString(16).padStart(16, "0")}`;
+}
+function makeDocExt(namespace, payload) {
+  const source = JSON.stringify(payload);
+  return { namespace, schemaVersion: "2", scope: { kind: "document" }, validation: "validated", contentHash: fnv1a64(source), source };
+}
+const erdDoc = JSON.parse(focusB5);
+erdDoc.sections.push({
+  id: "erd-diagram", kind: "diagram", targetRef: "focus-test", alt: "Multi-entity customer order ERD",
+  syntax: "mermaid",
+  source: [
+    "erDiagram",
+    "customer {",
+    "  uuid id PK",
+    "  string email",
+    "}",
+    "order {",
+    "  uuid id PK",
+    "  uuid customer_id FK",
+    "  string status",
+    "}",
+    "item {",
+    "  uuid id PK",
+    "  uuid order_id FK",
+    "  int qty",
+    "}",
+    'customer ||--o{ order : "places"',
+    'order ||--|{ item : "contains"',
+  ].join("\n"),
+});
+const erdPayload = diagramOptions(erdDoc);
+const archDoc = JSON.parse(focusB5);
+archDoc.sections.push({
+  id: "arch-diagram", kind: "diagram", targetRef: "focus-test", alt: "ArchiMate v2 layered architecture",
+  syntax: "mermaid", source: "The embedded scene is authoritative.",
+  scene: {
+    documentId: "document:arch-dossier", schemaVersion: { major: 1, minor: 1 }, revision: 0,
+    profileRefs: ["archimate@2"], typeDefinitions: {}, ports: {}, resources: {},
+    extensions: [
+      makeDocExt("sentropic:diagram-presentation", {
+        anatomy: "v2", align: "center",
+        relations: {
+          "relation:gw.svc": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
+          "relation:svc.data": { strokeStyle: "dashed", arrowhead: "arrow" },
+        },
+      }),
+      makeDocExt("sentropic:ds-layout-hints", {
+        vocabulary: "ds-layout-hints@2", mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["ingress", "service", "storage"],
+            transverse_bands: [{ id: "tier", items: ["entity:platform", "entity:svc", "entity:data"] }],
+            cells: { "entity:platform": { column: "ingress" }, "entity:svc": { column: "service" }, "entity:data": { column: "storage" } },
+          },
+        },
+      }),
+    ],
+    entities: {
+      "entity:platform": { id: "entity:platform", profile: "archimate@2", type: "grouping", attributes: { name: { kind: "text", value: "Platform" }, aspect: { kind: "enum", value: "composite" } } },
+      "entity:gw": { id: "entity:gw", profile: "archimate@2", type: "application-component", attributes: { name: { kind: "text", value: "Gateway" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "active" } } },
+      "entity:svc": { id: "entity:svc", profile: "archimate@2", type: "application-service", attributes: { name: { kind: "text", value: "Auth API" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "behaviour" } } },
+      "entity:data": { id: "entity:data", profile: "archimate@2", type: "data-object", attributes: { name: { kind: "text", value: "Sessions" }, layer: { kind: "enum", value: "application" }, aspect: { kind: "enum", value: "passive" } } },
+    },
+    relations: {
+      "relation:platform.gw": { id: "relation:platform.gw", profile: "archimate@2", type: "groupingContainment", endpoints: [{ role: "parent", target: "entity:platform" }, { role: "child", target: "entity:gw" }], attributes: {} },
+      "relation:gw.svc": { id: "relation:gw.svc", profile: "archimate@2", type: "serving", endpoints: [{ role: "source", target: "entity:gw" }, { role: "target", target: "entity:svc" }], attributes: {} },
+      "relation:svc.data": { id: "relation:svc.data", profile: "archimate@2", type: "access", endpoints: [{ role: "source", target: "entity:svc" }, { role: "target", target: "entity:data" }], attributes: { accessMode: { kind: "enum", value: "read-write" } } },
+    },
+  },
+});
+const archPayload = diagramOptions(archDoc);
+const generic2Doc = JSON.parse(focusB5);
+generic2Doc.sections.push({
+  id: "generic2-diagram", kind: "diagram", targetRef: "focus-test", alt: "Generic v2 foldable container",
+  syntax: "mermaid", source: "The embedded scene is authoritative.",
+  scene: {
+    documentId: "document:generic2-dossier", schemaVersion: { major: 1, minor: 1 }, revision: 0,
+    profileRefs: ["generic@2"], typeDefinitions: {}, ports: {}, resources: {},
+    extensions: [
+      makeDocExt("sentropic:diagram-presentation", {
+        anatomy: "v2", align: "center",
+        relations: {
+          "relation:api.db": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
+        },
+      }),
+      makeDocExt("sentropic:ds-layout-hints", {
+        vocabulary: "ds-layout-hints@2", mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["ingress", "data"],
+            transverse_bands: [{ id: "main", items: ["entity:zone", "entity:db"] }],
+            cells: { "entity:zone": { column: "ingress" }, "entity:db": { column: "data" } },
+          },
+        },
+      }),
+    ],
+    entities: {
+      "entity:zone": { id: "entity:zone", profile: "generic@2", type: "container", attributes: { name: { kind: "text", value: "Core Zone" } } },
+      "entity:api": { id: "entity:api", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Gateway API" } } },
+      "entity:db": { id: "entity:db", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Ledger DB" } } },
+    },
+    relations: {
+      "relation:zone.api": { id: "relation:zone.api", profile: "generic@2", type: "contains", endpoints: [{ role: "parent", target: "entity:zone" }, { role: "child", target: "entity:api" }], attributes: {} },
+      "relation:api.db": { id: "relation:api.db", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:api" }, { role: "target", target: "entity:db" }], attributes: { label: { kind: "text", value: "queries" } } },
+    },
+  },
+});
+const generic2Payload = diagramOptions(generic2Doc);
 const diagramPages = new Map(["safe", "application", "strict"].map((mode) => [`diagram-${mode}`, {
   mode, doc: foldDoc, ...foldPayload, fold: true,
 }]));
@@ -401,6 +515,15 @@ diagramPages.set("diagram-sizing-small", { mode: "strict", doc: smallSizingDoc, 
 diagramPages.set("diagram-sizing-large", { mode: "strict", doc: largeSizingDoc, ...largeSizingPayload });
 diagramPages.set("diagram-process", { mode: "strict", doc: process5Doc, ...process5Payload });
 diagramPages.set("diagram-process-3", { mode: "strict", doc: process3Doc, ...process3Payload });
+diagramPages.set("diagram-erd", { mode: "strict", doc: erdDoc, ...erdPayload, waitTimeout: 15000 });
+diagramPages.set("diagram-arch", {
+  mode: "strict", doc: archDoc, ...archPayload, waitTimeout: 15000,
+  fold: { nodes: 3, edges: 2, labels: 0, absentText: "Gateway", presentText: "Platform", checkSvgRoundTrip: true },
+});
+diagramPages.set("diagram-generic2", {
+  mode: "strict", doc: generic2Doc, ...generic2Payload, waitTimeout: 15000,
+  fold: { nodes: 2, edges: 1, labels: 1, absentText: "Gateway API", presentText: "queries", checkSvgRoundTrip: true },
+});
 diagramPages.set("diagram-refusal", {
   mode: "strict", doc: foldDoc, ...foldPayload, refuse: true,
   manifest: { ...foldPayload.manifest, renderer: { digest: baseDigest("different renderer") } },
@@ -423,6 +546,10 @@ writeFileSync(standalone, assembleStandaloneDossier({ document: offlineDocument 
 const standaloneDiagrams = join(work, "focus-diagrams-standalone.html");
 writeFileSync(standaloneDiagrams, assembleStandaloneDossier({
   document: canonicalJson(foldDoc), manifest: canonicalJson(foldPayload.manifest), views: canonicalJson(foldPayload.views),
+}));
+const standaloneErd = join(work, "focus-erd-standalone.html");
+writeFileSync(standaloneErd, assembleStandaloneDossier({
+  document: canonicalJson(erdDoc), manifest: canonicalJson(erdPayload.manifest), views: canonicalJson(erdPayload.views),
 }));
 try {
   mkdirSync(join(work, "src"), { recursive: true });
@@ -2280,13 +2407,19 @@ for (const [mode, policy] of [["safe", FOCUS_SAFE_CSP], ["application", FOCUS_AP
   await observed.close();
 }
 
+const ARCHIMATE_RELATION_TYPES = new Set([
+  "composition", "aggregation", "assignment", "realization", "serving",
+  "access", "influence", "triggering", "flow", "association", "specialization",
+]);
+
 for (const [url, fixture, offline] of [
   ...[...diagramPages].map(([name, fixture]) => [`/focus-kit/${name}/`, fixture, false]),
   [pathToFileURL(standaloneDiagrams).href, { mode: "standalone", views: foldPayload.views, fold: true }, true],
+  [pathToFileURL(standaloneErd).href, { mode: "standalone", views: erdPayload.views, erd: true, waitTimeout: 15000 }, true],
 ]) {
   const observed = await openPage(url, { offline });
   const { page } = observed;
-  await page.waitForSelector(fixture.refuse ? '[role="alert"]' : "[data-st-diagram] svg", { timeout: 2000 });
+  await page.waitForSelector(fixture.refuse ? '[role="alert"]' : "[data-st-diagram] svg", { timeout: fixture.waitTimeout ?? 2000 });
   if (fixture.refuse) {
     assert(await page.evaluate(() => window.__focusReady.length === 0 && !document.querySelector("[data-st-diagram]")),
       "Focus diagram refusal", "mismatched companion became visible");
@@ -2321,7 +2454,13 @@ for (const [url, fixture, offline] of [
     }));
     const expected = Object.entries(fixture.views.diagrams).map(([id, { scene }]) => ({
       id, nodes: Object.keys(scene.entities).length,
-      edges: Object.values(scene.relations).filter(({ type }) => type === "link" || type === "transition").length,
+      edges: Object.values(scene.relations).filter(({ profile, type }) =>
+        profile === "archimate@2"
+          ? ARCHIMATE_RELATION_TYPES.has(type)
+          : profile === "erd@1"
+            ? type === "relationship"
+            : type === "link" || type === "transition"
+      ).length,
       labels: Object.values(scene.relations).filter(({ attributes }) => Boolean(attributes.label?.value.trim())).length,
     }));
     const expanded = await snapshot();
@@ -2331,14 +2470,27 @@ for (const [url, fixture, offline] of [
         drawing.painted && !drawing.source && !drawing.overflow && drawing.clipped.length === 0;
     }), `Focus diagram expanded ${url}`, JSON.stringify(expanded));
     if (fixture.fold) {
+      const foldSpec = fixture.fold === true
+        ? { nodes: 2, edges: 1, labels: 1, absentText: "Editor", presentText: "shares draft", checkSvgRoundTrip: false }
+        : fixture.fold;
+      const expandedSvg = foldSpec.checkSvgRoundTrip
+        ? await page.evaluate(() => document.querySelector("[data-st-diagram] .st-dossier__diagramViewport > svg")?.outerHTML ?? "")
+        : "";
       const button = await page.$('[data-st-diagram] button[aria-expanded="true"]');
+      assert(button !== null, `Focus diagram fold button present ${url}`, "missing fold button");
       await button.click();
       const [folded] = await snapshot();
-      assert(folded.nodes === 2 && folded.edges === 1 && folded.labels === 1 && folded.painted && !folded.overflow && folded.clipped.length === 0 &&
-        !folded.text.includes("Editor") && folded.text.includes("shares draft"),
+      assert(folded.nodes === foldSpec.nodes && folded.edges === foldSpec.edges && folded.labels === foldSpec.labels &&
+        folded.painted && !folded.overflow && folded.clipped.length === 0 &&
+        !folded.text.includes(foldSpec.absentText) && folded.text.includes(foldSpec.presentText),
       `Focus diagram folded ${url}`, JSON.stringify(folded));
       await button.click();
       assert(JSON.stringify(await snapshot()) === JSON.stringify(expanded), `Focus diagram expands again ${url}`, "the expanded scene changed");
+      if (foldSpec.checkSvgRoundTrip) {
+        const roundTripSvg = await page.evaluate(() => document.querySelector("[data-st-diagram] .st-dossier__diagramViewport > svg")?.outerHTML ?? "");
+        assert(Buffer.from(roundTripSvg, "utf8").equals(Buffer.from(expandedSvg, "utf8")),
+          `Focus diagram SVG round-trip byte equality ${url}`, `before ${expandedSvg.length}B vs after ${roundTripSvg.length}B`);
+      }
     }
   }
   const external = observed.requests.filter((request) => /^https?:/.test(request) && (offline || new URL(request).origin !== BASE));
@@ -2834,6 +2986,9 @@ for (const [url, fixture, offline] of [
     { kind: "sizing-large", path: "/focus-kit/diagram-sizing-large/", small: false, large: true, processSteps: 0 },
     { kind: "process", path: "/focus-kit/diagram-process/", small: false, large: false, processSteps: 5 },
     { kind: "process-3", path: "/focus-kit/diagram-process-3/", small: false, large: false, processSteps: 3 },
+    { kind: "erd", path: "/focus-kit/diagram-erd/", small: false, large: false, processSteps: 0, erdFields: 8, erdMarkers: 4 },
+    { kind: "arch", path: "/focus-kit/diagram-arch/", small: false, large: false, processSteps: 0, archR7Edges: 2, expectLegend: true },
+    { kind: "generic2", path: "/focus-kit/diagram-generic2/", small: false, large: false, processSteps: 0, archR7Edges: 1, expectLegend: false },
   ];
   for (const width of [390, 820, 1280]) {
     for (const target of sizingCases) {
@@ -2855,6 +3010,11 @@ for (const [url, fixture, offline] of [
         const boxRects = boxes.map((el) => el.getBoundingClientRect());
         const buttons = [...drawing.querySelectorAll("button")].map((b) => b.textContent?.trim() ?? "");
         const tableRows = drawing.querySelectorAll("details.st-diagramProcessTable tbody tr").length;
+        const erdFieldCount = svg.querySelectorAll("[data-erd-field]").length;
+        const erdMarkerCount = svg.querySelectorAll("[data-erd-marker]").length;
+        const erdTableRows = drawing.querySelectorAll("details.st-diagramErdTable [data-erd-table-field]").length;
+        const r7EdgeCount = svg.querySelectorAll('[data-connector-mode="r7"]').length;
+        const hasLinkLegend = svg.querySelector('[data-scene-legend=""]') !== null;
         return {
           rendered: svg.getBoundingClientRect().width,
           natural: Number(svg.getAttribute("width")),
@@ -2870,6 +3030,11 @@ for (const [url, fixture, offline] of [
           boxCount: boxes.length,
           distinctYs: new Set(boxRects.map((r) => Math.round(r.y))).size,
           tableRows,
+          erdFieldCount,
+          erdMarkerCount,
+          erdTableRows,
+          r7EdgeCount,
+          hasLinkLegend,
         };
       });
       assert(metrics.rendered <= metrics.natural + 1,
@@ -2878,6 +3043,14 @@ for (const [url, fixture, offline] of [
         `diagram-${target.kind} ${width}px fits the column`, JSON.stringify(metrics));
       assert(metrics.hasHeight && metrics.hasViewBox,
         `diagram-${target.kind} ${width}px SVG carries width, height and viewBox`, JSON.stringify(metrics));
+      if (target.erdFields) {
+        assert(metrics.erdFieldCount === target.erdFields && metrics.erdMarkerCount === target.erdMarkers && metrics.erdTableRows === target.erdFields,
+          `diagram-${target.kind} ${width}px renders ${target.erdFields} ERD fields, ${target.erdMarkers} crow's-foot markers, and accessible table`, JSON.stringify(metrics));
+      }
+      if (target.archR7Edges) {
+        assert(metrics.r7EdgeCount === target.archR7Edges && (!target.expectLegend || metrics.hasLinkLegend) && metrics.edgesVisible,
+          `diagram-${target.kind} ${width}px renders ${target.archR7Edges} r7 connectors`, JSON.stringify(metrics));
+      }
       if (target.processSteps > 0) {
         assert(metrics.boxCount === target.processSteps && metrics.edgeCount === target.processSteps - 1,
           `diagram-${target.kind} ${width}px renders ${target.processSteps} process boxes and ${target.processSteps - 1} edges`, JSON.stringify(metrics));

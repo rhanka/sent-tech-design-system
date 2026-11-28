@@ -1,6 +1,8 @@
 import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
+  lowerLayoutHintsV2,
   shippedSceneBindings,
   shippedSceneRegistry,
   type SceneDocument,
@@ -8,7 +10,7 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
 import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
-import { DossierDiagramError } from "./diagram-source.js";
+import { DossierDiagramError, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
 
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
@@ -162,26 +164,75 @@ export const focusSceneBindings: NonNullable<SceneLayoutInput["bindings"]> = {
 const localIdOf = (ref: string): string => ref.slice(ref.indexOf(":") + 1);
 const occurrenceRef = (id: string): SceneOccurrenceRef => `occurrence:${id}` as SceneOccurrenceRef;
 
+const defaultFormForEntity = (type: string): "card" | "container" | "legend" | "legend-key" => {
+  if (type === "container" || type === "grouping") return "container";
+  if (type === "legend") return "legend";
+  if (type === "legend-key") return "legend-key";
+  return "card";
+};
+
+const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): string => {
+  const nameAttr = entity.attributes["name"];
+  if (nameAttr?.kind === "text") return nameAttr.value;
+  if (entity.type === "junction") {
+    const opAttr = entity.attributes["operator"];
+    if (opAttr?.kind === "enum") return opAttr.value.toUpperCase();
+  }
+  return entity.id;
+};
+
 export function dossierDiagramLayout(scene: SceneDocument) {
   const processScene = isProcessScene(scene);
+  const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
+  const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
+  const useV2Presentation = presExt !== undefined;
+  const defaultAnatomy = useV2Presentation ? (presExt.anatomy ?? "v2") : undefined;
+  const defaultAlign = useV2Presentation ? presExt.align : undefined;
+
   const entities: SceneLayoutInput["presentation"]["entities"] = processScene
     ? {}
     : Object.fromEntries(
-        Object.values(scene.entities).map((entity) => [
-          occurrenceRef(`e.${localIdOf(entity.id)}`),
-          {
-            form: entity.type === "container" ? "container" : "card",
-            text: { title: entity.attributes.name?.kind === "text" ? entity.attributes.name.value : entity.id },
-          },
-        ]),
+        Object.values(scene.entities).map((entity) => {
+          const occ = occurrenceRef(`e.${localIdOf(entity.id)}`);
+          const override = presExt?.entities?.[occ] ?? presExt?.entities?.[entity.id];
+          const form = override?.form ?? defaultFormForEntity(entity.type);
+          const anatomy = override?.anatomy ?? defaultAnatomy;
+          const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
+          const title = override?.text?.title ?? defaultTitleForEntity(entity);
+          const text = override?.text === undefined ? { title } : { title, ...override.text };
+          return [
+            occ,
+            {
+              form,
+              text,
+              ...(anatomy === undefined ? {} : { anatomy }),
+              ...(align === undefined ? {} : { align }),
+              ...(override?.icon === undefined ? {} : { icon: override.icon }),
+              ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),
+            },
+          ];
+        }),
       );
   const containers = processScene
     ? []
     : Object.entries(entities)
         .filter(([, entity]) => entity.form === "container").map(([id]) => id as SceneOccurrenceRef);
+  const normalizedLegends = presExt?.legends === undefined
+    ? {}
+    : Object.fromEntries(
+        Object.entries(presExt.legends).map(([key, value]) => [
+          key.startsWith("entity:") ? occurrenceRef(`e.${localIdOf(key)}`) : key,
+          value,
+        ]),
+      );
   const presentation: SceneLayoutInput["presentation"] = {
-    contractPin: PRESENTATION_CONTRACT_PIN, entities, legends: {}, categoryTokens: [],
+    contractPin: useV2Presentation ? DIAGRAM_PRESENTATION_V2_CONTRACT_PIN : PRESENTATION_CONTRACT_PIN,
+    entities,
+    legends: normalizedLegends,
+    categoryTokens: presExt?.categoryTokens ?? [],
+    ...(presExt?.relations === undefined ? {} : { relations: presExt.relations }),
   };
+  const hints = hintsExt === undefined ? undefined : lowerLayoutHintsV2(hintsExt);
   return {
     document: scene,
     registry: focusSceneRegistry,
@@ -189,6 +240,11 @@ export function dossierDiagramLayout(scene: SceneDocument) {
     presentation,
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
+    ...(hints === undefined ? {} : { hints }),
+    ...(presExt?.legend === undefined ? {} : { legend: presExt.legend }),
+    ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
+    ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
+    ...(presExt?.depthParityStart === undefined ? {} : { depthParityStart: presExt.depthParityStart }),
     ...(processScene ? { targetWidth: FOCUS_PROCESS_TARGET_WIDTH } : {}),
   };
 }
