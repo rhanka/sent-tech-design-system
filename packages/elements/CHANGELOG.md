@@ -15,19 +15,25 @@ dossiers (Archify lot 2, L2a–L2b), consuming `@sentropic/diagram-canvas@0.11.0
 - Mermaid `erDiagram` subset parser lowering to `erd@1` with content-derived
   `relation:<from>.<to>` (`.2`/`.3` parallel) IDs checked by `validateDocument`
   and crow's-foot edge markers (`crow-one` / `crow-zero-or-one` / `crow-many` /
-  `crow-zero-or-many`).
+  `crow-zero-or-many`); canonical `erDiagram` sources without attribute blocks
+  synthesise a default `id` primary key port per entity, while entities with
+  attribute blocks must declare a single `PK` (composite primary keys are
+  refused by `erd@1` with `erd-multiple-pk`).
 - Collapsible accessible ERD summary table (`renderErdTable` from
   `@sentropic/diagram-canvas/focus-bridge`) mounted below `erd@1` SVG diagrams
   under `.st-diagramErdTable` and hidden in fullscreen mode.
-- Opt-in `sentropic:diagram-presentation` (`v2`, default `align: "center"`,
-  `r7` connector styles, and auto link legend) and `sentropic:ds-layout-hints`
+- Opt-in `sentropic:diagram-presentation` (`v2` anatomy with optional `align`
+  (`"left"` | `"center"`, renderer default `"left"`), `r7` connector styles,
+  and auto link legend) and `sentropic:ds-layout-hints`
   (`v2`, `stage-columns`) handling for `generic@2` and `archimate@2` scenes.
 
 ### Changed
 
-- Strict-CSP fallback CSS rules (`:where([data-st-dossier-page], .st-diagramErdCard)`
+- Strict-CSP fallback CSS rules
+  (`:where(.st-dossier__diagramDrawing:has(.st-diagramErdCard):not([data-st-theme], [data-st-theme] *))`
   and `:where(.st-diagramErdCard)`) in `dossier-page.css` so inline SVG entity
-  cards resolve tokens and monospace typography with `style="..."` stripped.
+  cards resolve tokens and monospace typography on unthemed hosts when
+  `style="..."` is stripped, without adding custom properties to non-ERD pages.
 - Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
   workspace optional peer pin (`@sentropic/design-system-vue`) to `0.6.0`.
 

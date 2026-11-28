@@ -5028,13 +5028,10 @@ function isMeasuredContainmentRelation(
   relation: SemanticDocument["relations"][string],
 ): boolean {
   const baseType = relationBaseType(document, owner, relation);
-  if (relation.profile === GENERIC_PROFILE_ID || relation.profile === "generic@2") {
-    return baseType === "contains";
-  }
   if (relation.profile === ARCHIMATE2_PROFILE_ID) {
     return baseType === "groupingContainment";
   }
-  return false;
+  return baseType === "contains";
 }
 
 function isMeasuredDrawnRelation(
@@ -5043,13 +5040,10 @@ function isMeasuredDrawnRelation(
   relation: SemanticDocument["relations"][string],
 ): boolean {
   const baseType = relationBaseType(document, owner, relation);
-  if (relation.profile === GENERIC_PROFILE_ID || relation.profile === "generic@2") {
-    return baseType === "link";
-  }
   if (relation.profile === ARCHIMATE2_PROFILE_ID) {
     return ARCHIMATE_RELATIONSHIP_SET.has(baseType);
   }
-  return false;
+  return baseType === "link";
 }
 
 function readMeasuredGraph(
@@ -5086,7 +5080,10 @@ function readMeasuredGraph(
       refusals.push({
         code: "entity-type-unsupported",
         path: `entities.${key}.type`,
-        message: `the layout engine cannot resolve entity type ${entity.type} on ${entity.id}`,
+        message:
+          entity.profile === ARCHIMATE2_PROFILE_ID
+            ? `the layout engine cannot resolve entity type ${entity.type} on ${entity.id}`
+            : `the layout engine lays out node, container, legend and legend-key entities; ${entity.id} is ${entity.type}`,
         refs: [entity.id],
       });
       continue;
@@ -5118,8 +5115,8 @@ function readMeasuredGraph(
     const baseType = owner === undefined ? relation.type : relationBaseType(document, owner, relation);
     const isSupportedProfile =
       relation.profile === "generic@1" || relation.profile === "generic@2" || relation.profile === ARCHIMATE2_PROFILE_ID;
-    const isContainment = isSupportedProfile && owner !== undefined && isMeasuredContainmentRelation(document, owner, relation);
-    const isDrawn = isSupportedProfile && owner !== undefined && isMeasuredDrawnRelation(document, owner, relation);
+    const isContainment = owner !== undefined && isMeasuredContainmentRelation(document, owner, relation);
+    const isDrawn = owner !== undefined && isMeasuredDrawnRelation(document, owner, relation);
     if (!isSupportedProfile || (!isContainment && !isDrawn)) {
       if (isContainment || isDrawn) {
         refusals.push({
@@ -5132,7 +5129,10 @@ function readMeasuredGraph(
         refusals.push({
           code: "relation-type-unsupported",
           path: `relations.${key}.type`,
-          message: `unsupported relation ${relation.profile} ${relation.type} on ${relation.id}`,
+          message:
+            relation.profile === ARCHIMATE2_PROFILE_ID
+              ? `unsupported relation ${relation.profile} ${relation.type} on ${relation.id}`
+              : `the layout engine lays out link and contains relations; ${relation.id} is ${relation.profile} ${relation.type}`,
           refs: [relation.id],
         });
       }
@@ -5152,7 +5152,7 @@ function readMeasuredGraph(
         const port = document.ports[target];
         return port === undefined ? undefined : { entity: port.owner, port: port.id };
       }
-      if (target.startsWith("relation:")) return undefined;
+      if (relation.profile === ARCHIMATE2_PROFILE_ID && target.startsWith("relation:")) return undefined;
       return { entity: target as EntityRef };
     };
     const source = end("source");

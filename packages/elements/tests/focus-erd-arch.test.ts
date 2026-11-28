@@ -431,4 +431,88 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       expect.objectContaining({ sectionId: "bad-hints", code: "diagram-source-unsupported" }),
     );
   });
+
+  it("preserves generic@1 default refusal wording and gates dossier-page.css ERD tokens (P2-1)", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const badGeneric1 = {
+      documentId: "document:bad-g1",
+      schemaVersion: { major: 1, minor: 1 },
+      revision: 0,
+      profileRefs: ["generic@1"],
+      typeDefinitions: {},
+      ports: {},
+      resources: {},
+      extensions: [{ namespace: "sentropic:ds-layout-hints", schemaVersion: "2", scope: { kind: "document" }, validation: "validated", contentHash: "fnv1a64:0", source: "{}" }],
+      entities: { "entity:a": { id: "entity:a", profile: "generic@1", type: "node", attributes: { name: { kind: "text", value: "A" } } } },
+      relations: {},
+    };
+    expect(() => readDossierScene("bad-g1", badGeneric1)).toThrow(
+      /expected generic@1 or process@1 without views, geometry or layout hints/,
+    );
+
+    const pageCss = readFileSync(join(process.cwd(), "src/element/dom/dossier-page.css"), "utf8");
+    expect(pageCss).not.toMatch(/\[data-st-dossier-page\][^{]*--st-component-diagramErd-/);
+  });
+
+  it("accepts canonical Mermaid erDiagram without attribute blocks and refuses composite PKs explicitly (P2-2)", () => {
+    const canonicalNoAttrs = [
+      "erDiagram",
+      "CUSTOMER ||--o{ ORDER : places",
+      "ORDER ||--|{ LINE_ITEM : contains",
+    ].join("\n");
+    const lowered = resolveDossierScene(makeDiagramSection("erd-no-attrs", canonicalNoAttrs) as never) as unknown as SceneDocument;
+    expect(lowered.profileRefs).toEqual(["erd@1"]);
+    expect(Object.keys(lowered.entities).sort()).toEqual(["entity:CUSTOMER", "entity:LINE_ITEM", "entity:ORDER"]);
+    expect(Object.keys(lowered.relations).sort()).toEqual([
+      "relation:CUSTOMER.ORDER",
+      "relation:ORDER.LINE_ITEM",
+    ]);
+    expect(validateSceneDocument(lowered, { registry: shippedSceneRegistry, bindings: shippedSceneBindings })).toEqual([]);
+    const prep = prepareDossierDiagram("erd-no-attrs", "Canonical ERD", lowered);
+    expect(prep.expanded.svg).toContain("CUSTOMER");
+    expect(prep.expanded.svg).toContain("LINE_ITEM");
+
+    const compositePk = [
+      "erDiagram",
+      "customer {",
+      "  uuid id PK",
+      "}",
+      "order_item {",
+      "  uuid id PK",
+      "  uuid customer_id PK, FK",
+      "}",
+      'customer ||--o{ order_item : "owns"',
+    ].join("\n");
+    expect(() => resolveDossierScene(makeDiagramSection("erd-composite-pk", compositePk) as never)).toThrow(
+      /exactly one primary key/i,
+    );
+  });
+
+  it("FK inference skips a 1-side candidate without a PK and picks the first candidate with a PK (P2-3)", async () => {
+    const mod = await import("../src/focus-diagrams/diagram-source.js");
+    const lowerErDiagram = (mod as unknown as {
+      lowerErDiagram: (source: string, id: string) => SceneDocument;
+    }).lowerErDiagram;
+    const source = [
+      "erDiagram",
+      "note {",
+      "  string body",
+      "}",
+      "customer {",
+      "  uuid id PK",
+      "}",
+      "item {",
+      "  uuid id PK",
+      "  uuid owner_ref FK",
+      "}",
+      'note ||--o{ item : "annotates"',
+      'customer ||--o{ item : "owns"',
+    ].join("\n");
+    const lowered = lowerErDiagram(source, "fk-pick");
+    expect(lowered.ports["port:item.owner_ref"]?.attributes["fk"]).toEqual({
+      kind: "reference",
+      value: "port:customer.id",
+    });
+  });
 });

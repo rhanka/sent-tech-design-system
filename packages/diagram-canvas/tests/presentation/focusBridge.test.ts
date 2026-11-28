@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ARCHIMATE2_PROFILE_ID,
+  bindingRowFor,
   createDocument,
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   documentRef,
@@ -12,6 +13,7 @@ import {
   occurrenceRef,
   PROCESS_PROFILE_ID,
   relationRef,
+  SCOPED_CONSTRAINTS_ADAPTER,
   shippedExecutorBindings,
   text,
 } from "@sentropic/diagram-core";
@@ -35,6 +37,7 @@ import {
   validateSceneDocument as directValidateSceneDocument,
 } from "../../src/presentation/diagramSceneModel.js";
 import { renderProcessTable as directRenderProcessTable } from "../../src/presentation/process.js";
+import { layoutMeasured } from "../../src/index.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 
 function processFixture(): SceneDocument {
@@ -414,5 +417,112 @@ describe("@sentropic/diagram-canvas/focus-bridge", () => {
       collapsed: [occurrenceRef("e.grp")],
     });
     expect(folded.status).toBe("laid-out");
+  });
+
+  it("preserves generic@1 refusal wording and link-base-type drawing for non-archimate profiles (P2-1)", () => {
+    const baseGeneric = genericFixture();
+
+    // P2-1a: generic@1 unsupported relation message keeps exact wording
+    const badRelDoc: SceneDocument = {
+      ...baseGeneric.document,
+      relations: {
+        "relation:assoc": {
+          id: relationRef("assoc"),
+          profile: GENERIC_PROFILE_ID,
+          type: "association",
+          endpoints: [
+            { role: "member", target: entityRef("a") },
+            { role: "member", target: entityRef("b") },
+          ],
+          attributes: {},
+        },
+      },
+    };
+    const badRelResult = layoutScene({
+      document: badRelDoc,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: baseGeneric.presentation,
+      measureLines: cardLineMeasurer(),
+      collapsed: [],
+    });
+    expect(badRelResult.status).toBe("refused");
+    if (badRelResult.status === "refused") {
+      expect(badRelResult.refusals[0]?.message).toBe(
+        "the layout engine lays out link and contains relations; relation:assoc is generic@1 association",
+      );
+    }
+
+    // P2-1c: isMeasuredDrawnRelation recognizes baseType === "link" regardless of profile id
+    const customProfile = {
+      id: "custom@1",
+      name: "custom",
+      version: 1,
+      completeness: "complete",
+      entityTypes: [
+        { id: "node", label: "Node", attributes: [{ name: "name", kind: "text" }] },
+      ],
+      portTypes: [],
+      relationTypes: [
+        {
+          id: "link",
+          label: "Link",
+          direction: "directed",
+          roles: [
+            { role: "source", cardinality: { min: 1, max: 1 }, targets: ["entity"] },
+            { role: "target", cardinality: { min: 1, max: 1 }, targets: ["entity"] },
+          ],
+          attributes: [{ name: "label", kind: "text" }],
+        },
+      ],
+      constraints: [],
+      limits: { maxEntities: 100, maxRelations: 100, maxEndpointsPerRelation: 2 },
+      notes: [],
+    };
+    const customRegistry: SceneLayoutInput["registry"] = {
+      get: (id) => (id === ("custom@1" as never) ? customProfile : shippedSceneRegistry.get(id)) as ReturnType<typeof shippedSceneRegistry.get>,
+      has: (id) => id === ("custom@1" as never) || shippedSceneRegistry.has(id),
+      list: () => ["custom@1" as const, ...shippedSceneRegistry.list()],
+    };
+    const customDoc: SceneDocument = {
+      ...baseGeneric.document,
+      profileRefs: ["custom@1" as never],
+      entities: {
+        "entity:a": { id: entityRef("a"), profile: "custom@1" as never, type: "node", attributes: { name: text("Node A") } },
+        "entity:b": { id: entityRef("b"), profile: "custom@1" as never, type: "node", attributes: { name: text("Node B") } },
+      },
+      relations: {
+        "relation:a.b": {
+          id: relationRef("a.b"),
+          profile: "custom@1" as never,
+          type: "link",
+          endpoints: [
+            { role: "source", target: entityRef("a") },
+            { role: "target", target: entityRef("b") },
+          ],
+          attributes: { label: text("Calls") },
+        },
+      },
+    };
+    const customBindings = {
+      schemaVersion: "1" as const,
+      rows: [
+        bindingRowFor(customProfile as never, SCOPED_CONSTRAINTS_ADAPTER),
+      ],
+    };
+    const customResult = layoutMeasured(customDoc, {
+      registry: customRegistry,
+      bindings: customBindings,
+      presentation: baseGeneric.presentation,
+      measureText: (value) => ({ width: value.length * 8, height: 16 }),
+      measureLines: cardLineMeasurer(),
+      targetWidth: 1440,
+    });
+    expect(customResult.status).toBe("refused");
+    if (customResult.status === "refused") {
+      expect(customResult.refusals).toContainEqual(
+        expect.objectContaining({ code: "entity-profile-unsupported", path: "relations.relation:a.b.profile" }),
+      );
+    }
   });
 });

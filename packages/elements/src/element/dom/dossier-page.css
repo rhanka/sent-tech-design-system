@@ -122,7 +122,7 @@
   max-height: 100%;
 }
 
-:where([data-st-dossier-page], .st-diagramErdCard) {
+:where(.st-dossier__diagramDrawing:has(.st-diagramErdCard):not([data-st-theme], [data-st-theme] *)) {
   --st-component-diagramErd-fontFamily: ui-monospace, monospace;
   --st-component-diagramErd-fontSize: 18px;
   --st-component-diagramErd-titleFontSize: 24px;
