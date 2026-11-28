@@ -297,7 +297,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
   if (!hasViewGroups && document.relations !== undefined) {
     for (const relation of Object.values(document.relations)) {
       const baseType = document.typeDefinitions?.[relation.type]?.baseType ?? relation.type;
-      if (baseType !== "contains") continue;
+      if (baseType !== "contains" && !(relation.profile === "archimate@2" && baseType === "groupingContainment")) continue;
       const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target;
       const child = relation.endpoints.find((endpoint) => endpoint.role === "child")?.target;
       if (parent !== undefined && child !== undefined) semanticParentOf.set(child, parent);
