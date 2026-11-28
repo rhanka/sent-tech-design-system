@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased — Diagram Core 0.8.0 (engram findings)
+
+- `@sentropic/diagram-core`:
+  - Make `foldable` declarable on abstract entity types (`abstract: true`)
+    and inherited through `supertypes` and document `typeDefinitions` in
+    `createTypeResolver` (`ResolvedType.foldable`), accept folding on concrete
+    subtypes in `validateView`, and report `type-definition-conflict` when a
+    subtype sets `foldable: false` against an inherited `foldable: true`.
+  - Report structured diagnostics (`type-definition-conflict` in
+    `validateProfile` and `attribute-type-mismatch` in `validateAttributeValue`)
+    when a `collection` declares or carries non-scalar `struct` items instead
+    of throwing `TypeError`.
+  - Memoise `digestProfile(profile)` in `createTypeResolver` per profile
+    identity/shape (with O(1) invalidation on shallow/array edits and
+    `document.revision` bumps) so validation of a 73-node fixture against an
+    ~80 KB profile completes within budget.
+- Bump `@sentropic/diagram-core` to `0.8.0`, align the `@sentropic/diagram-canvas`
+  dependency pin (`@sentropic/diagram-core@0.8.0`), `package-lock.json`, and
+  `docs/release.md`.
+
 ## Unreleased — DE-3 Milestone 3 (REQ-R7-34, DE3-L6)
 
 - tokens and diagram-canvas (`REQ-R7-34`, `DE3-L6a1` / `DE3-L6a2` / `DE3-L6b` /

@@ -21,10 +21,17 @@ import {
   quantity,
   reference,
   referencesOf,
+  SCOPED_CONSTRAINTS_ADAPTER,
+  structValue,
   text,
   validateAttributeValue,
+  validateDocument,
+  validateProfile,
   type AttributeSchema,
+  type Profile,
+  type SemanticDocument,
 } from "../src/index.js";
+import { baseDocument, ent, scopedOptions } from "./m3-helpers.js";
 
 const codes = (schema: AttributeSchema, value: Parameters<typeof validateAttributeValue>[1]): readonly string[] =>
   validateAttributeValue(schema, value, "at").map((entry) => entry.code);
@@ -207,5 +214,102 @@ describe("diagnostic helpers", () => {
     expect(hasErrors([])).toBe(false);
     expect(errorsOf(diagnostics)).toEqual(diagnostics);
     expect(codesOf(diagnostics)).toEqual(["enum-value-not-allowed"]);
+  });
+});
+
+describe("collection of struct diagnostics", () => {
+  const collectionOfStructSchema = {
+    name: "items",
+    kind: "collection",
+    item: { kind: "struct", targetTypes: ["pair"] },
+    maxItems: 4,
+  } as unknown as AttributeSchema;
+
+  it("returns a diagnostic instead of throwing TypeError when validating a collection of struct value", () => {
+    const value = collection([structValue("pair", { label: text("a") }) as never]);
+    const diagnostics = validateAttributeValue(collectionOfStructSchema, value, "entities.entity:x.attributes.items");
+    expect(diagnostics).toEqual([
+      {
+        code: "attribute-type-mismatch",
+        severity: "error",
+        path: "entities.entity:x.attributes.items",
+        message: "collection attribute items requires scalar items, got struct",
+        details: { expectedKind: "scalar", seenKind: "struct" },
+      },
+    ]);
+    const emptyDiagnostics = validateAttributeValue(collectionOfStructSchema, collection([]), "at");
+    expect(emptyDiagnostics[0]?.code).toBe("attribute-type-mismatch");
+  });
+
+  it("refuses a struct item inside a scalar collection without throwing", () => {
+    const scalarCollection: AttributeSchema = {
+      name: "tags",
+      kind: "collection",
+      item: { kind: "text", maxLength: 10 },
+      maxItems: 4,
+    };
+    const diagnostics = validateAttributeValue(
+      scalarCollection,
+      collection([structValue("pair", { label: text("a") }) as never]),
+      "at",
+    );
+    expect(diagnostics.map((d) => ({ code: d.code, path: d.path }))).toEqual([
+      { code: "attribute-type-mismatch", path: "at[0]" },
+    ]);
+  });
+
+  it("diagnoses a collection of struct in profile and document validation without throwing", () => {
+    const profile: Profile = {
+      id: "struct-coll@2",
+      name: "struct-coll",
+      version: 2,
+      completeness: "complete",
+      entityTypes: [
+        { id: "pair", label: "Pair", abstract: true, attributes: [{ name: "label", kind: "text" }] },
+        { id: "holder", label: "Holder", attributes: [collectionOfStructSchema] },
+      ],
+      portTypes: [],
+      relationTypes: [],
+      constraints: [],
+      limits: {},
+      notes: [],
+    };
+    expect(validateProfile(profile, SCOPED_CONSTRAINTS_ADAPTER)).toEqual([
+      {
+        code: "type-definition-conflict",
+        severity: "error",
+        path: "profiles.struct-coll@2.entityTypes[1].attributes[0].item",
+        message: "collection schema for items requires a scalar item kind, got struct",
+        refs: [],
+        details: { check: "collection-item-not-scalar", attribute: "items", itemKind: "struct" },
+      },
+    ]);
+
+    const document: SemanticDocument = {
+      ...baseDocument(["struct-coll@2"]),
+      entities: {
+        "entity:h": ent("h", "struct-coll@2", "holder", {
+          items: collection([structValue("pair", { label: text("x") }) as never]),
+        }),
+      },
+    };
+    const docDiagnostics = validateDocument(document, scopedOptions([profile]));
+    expect(docDiagnostics).toEqual([
+      {
+        code: "type-definition-conflict",
+        severity: "error",
+        path: "profiles.struct-coll@2.entityTypes[1].attributes[0].item",
+        message: "collection schema for items requires a scalar item kind, got struct",
+        refs: [],
+        details: { check: "collection-item-not-scalar", attribute: "items", itemKind: "struct" },
+      },
+      {
+        code: "attribute-type-mismatch",
+        severity: "error",
+        path: "entities.entity:h.attributes.items",
+        message: "collection attribute items requires scalar items, got struct",
+        details: { expectedKind: "scalar", seenKind: "struct" },
+      },
+    ]);
   });
 });

@@ -319,6 +319,19 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Diagram Core 0.8.0 (engram findings)
+
+Minor bump of `@sentropic/diagram-core` (`0.7.0` → `0.8.0`, tag
+`diagram-core-v0.8.0`), aligning `@sentropic/diagram-canvas`'s exact
+`@sentropic/diagram-core@0.8.0` pin: makes `foldable` declarable on abstract
+entity types and inherited by concrete subtypes and document refinements (with
+profile and view validation diagnostics), returns structured diagnostics instead
+of `TypeError` for collections of `struct`, and memoises `digestProfile` in
+`createTypeResolver` with identity/shape and revision invalidation. Preserves
+`v1` frozen semantics (`REQ-R7-28`) and existing profiles unchanged. Tag order:
+`diagram-core-v0.8.0` must publish before any downstream `diagram-canvas` tag
+that carries the `@sentropic/diagram-core@0.8.0` pin.
+
 ### DE-3 Milestone 3 (`REQ-R7-34`, `DE3-L6`)
 
 Minor bumps for removing unjustified vertical gaps on `r7` (`DE3-L6a1` `V-S1`/
