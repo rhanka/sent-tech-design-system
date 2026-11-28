@@ -9,13 +9,25 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  createProfileRegistry,
   createTypeResolver,
+  createView,
+  entityRef,
+  occurrenceRef,
+  relationRef,
+  SCOPED_CONSTRAINTS_ADAPTER,
   text,
   validateDocument,
+  validateView,
+  viewRef,
+  type Entity,
+  type EntityTypeDeclaration,
   type Profile,
+  type Relation,
   type SemanticDocument,
+  type ViewDocument,
 } from "../src/index.js";
-import { baseDocument, ent, explicitLegacyOptions, scopedOptions } from "./m3-helpers.js";
+import { baseDocument, ent, explicitLegacyOptions, rel, scopedOptions } from "./m3-helpers.js";
 
 const resolverProfile: Profile = {
   id: "resolver@2",
@@ -262,5 +274,205 @@ describe("the shared resolver", () => {
         details: { length: 130, maxLength: 50 },
       },
     ]);
+  });
+});
+
+function buildLargeProfileAnd73NodeFixture(): {
+  readonly profile: Profile;
+  readonly document: SemanticDocument;
+  readonly view: ViewDocument;
+} {
+  const paddingText = "descriptor-payload-".repeat(20);
+  const entityTypes: EntityTypeDeclaration[] = [];
+  for (let index = 0; index < 73; index += 1) {
+    entityTypes.push({
+      id: `node-type-${index}`,
+      label: `Node Type ${index}`,
+      ...(index % 5 === 0 ? { container: true } : {}),
+      attributes: [
+        { name: "name", kind: "text", required: true, maxLength: 120 },
+        { name: "summary", kind: "text", maxLength: 500, pattern: "^[a-z0-9-]+$", patternName: "slug" },
+        {
+          name: `spec-${index}`,
+          kind: "enum",
+          values: [`alpha-${paddingText.slice(0, 120)}`, `beta-${paddingText.slice(0, 120)}`, `gamma-${paddingText.slice(0, 120)}`],
+        },
+        {
+          name: `meta-${index}`,
+          kind: "enum",
+          values: [`delta-${paddingText.slice(0, 120)}`, `epsilon-${paddingText.slice(0, 120)}`],
+        },
+      ],
+    });
+  }
+  const profile: Profile = {
+    id: "large-perf@2",
+    name: "large-perf",
+    version: 2,
+    completeness: "complete",
+    entityTypes,
+    portTypes: [],
+    relationTypes: [
+      {
+        id: "flow",
+        label: "Flow",
+        direction: "directed",
+        roles: [
+          { role: "source", cardinality: { min: 1, max: 1 }, targets: ["entity"] },
+          { role: "target", cardinality: { min: 1, max: 1 }, targets: ["entity"] },
+        ],
+      },
+    ],
+    constraints: [],
+    limits: {},
+    notes: Array.from({ length: 80 }, (_, idx) => `note-${idx}:${paddingText}`),
+  };
+
+  const entities: Record<string, Entity> = {};
+  const relations: Record<string, Relation> = {};
+  const entityOccurrences: Record<string, ViewDocument["entityOccurrences"][string]> = {};
+  const relationOccurrences: Record<string, ViewDocument["relationOccurrences"][string]> = {};
+
+  for (let index = 0; index < 73; index += 1) {
+    const id = `n${index}`;
+    entities[entityRef(id)] = ent(id, "large-perf@2", `node-type-${index}`, {
+      name: text(`Node ${index}`),
+      summary: text(`node-${index}`),
+    });
+    entityOccurrences[occurrenceRef(id)] = {
+      id: occurrenceRef(id),
+      entity: entityRef(id),
+      geometry: { x: (index % 10) * 200, y: Math.floor(index / 10) * 140, width: 160, height: 80 },
+    };
+    if (index > 0) {
+      const relId = `e${index}`;
+      relations[relationRef(relId)] = rel(relId, "large-perf@2", "flow", [
+        { role: "source", target: entityRef(`n${index - 1}`) },
+        { role: "target", target: entityRef(id) },
+      ]);
+      relationOccurrences[occurrenceRef(relId)] = {
+        id: occurrenceRef(relId),
+        relation: relationRef(relId),
+        endpoints: [
+          { role: "source", occurrence: occurrenceRef(`n${index - 1}`) },
+          { role: "target", occurrence: occurrenceRef(id) },
+        ],
+      };
+    }
+  }
+
+  const document: SemanticDocument = {
+    ...baseDocument(["large-perf@2"]),
+    revision: 1,
+    entities,
+    relations,
+  };
+  const view: ViewDocument = {
+    ...createView({ viewId: viewRef("perf-73"), semanticDocumentId: document.documentId }),
+    revision: 1,
+    entityOccurrences,
+    relationOccurrences,
+  };
+  return { profile, document, view };
+}
+
+describe("profile digest memoisation and invalidation", () => {
+  it("re-hashes when a profile changes with the same id or shallow/array mutation", () => {
+    const base: Profile = {
+      id: "mutable-check@2",
+      name: "mutable-check",
+      version: 2,
+      completeness: "complete",
+      entityTypes: [
+        { id: "item", label: "Item", container: false, attributes: [{ name: "title", kind: "text", maxLength: 10 }] },
+      ],
+      portTypes: [],
+      relationTypes: [],
+      constraints: [],
+      limits: {},
+      notes: [],
+    };
+    const document = baseDocument(["mutable-check@2"]);
+    const resolver = createTypeResolver(document);
+
+    const first = resolver.resolve(base, "item");
+    expect(first.ok).toBe(true);
+    if (!first.ok) throw new Error("unreachable");
+    expect(first.resolved.container).toBe(false);
+    expect(first.resolved.schemas).toEqual([{ name: "title", kind: "text", maxLength: 10 }]);
+
+    // New profile object with the same id and version, changed content.
+    const replaced: Profile = {
+      ...base,
+      entityTypes: [
+        {
+          id: "item",
+          label: "Item",
+          container: true,
+          foldable: true,
+          attributes: [{ name: "title", kind: "text", maxLength: 5 }],
+        },
+      ],
+    };
+    const second = resolver.resolve(replaced, "item");
+    expect(second.ok).toBe(true);
+    if (!second.ok) throw new Error("unreachable");
+    expect(second).not.toBe(first);
+    expect(second.resolved.container).toBe(true);
+    expect(second.resolved.foldable).toBe(true);
+    expect(second.resolved.schemas).toEqual([{ name: "title", kind: "text", maxLength: 5 }]);
+
+    // In-place array push and shallow property update on the same object reference.
+    const mutable = {
+      ...base,
+      entityTypes: [...base.entityTypes],
+    };
+    const beforePush = resolver.resolve(mutable, "extra");
+    expect(beforePush.ok).toBe(false);
+    (mutable.entityTypes as EntityTypeDeclaration[]).push({
+      id: "extra",
+      label: "Extra",
+      foldable: true,
+      attributes: [],
+    });
+    const afterPush = resolver.resolve(mutable, "extra");
+    expect(afterPush.ok).toBe(true);
+    if (!afterPush.ok) throw new Error("unreachable");
+    expect(afterPush.resolved.foldable).toBe(true);
+
+    (mutable as { entityTypes: EntityTypeDeclaration[] }).entityTypes = [
+      { id: "item", label: "Item", container: true, attributes: [] },
+    ];
+    const afterReplaceArray = resolver.resolve(mutable, "item");
+    expect(afterReplaceArray.ok).toBe(true);
+    if (!afterReplaceArray.ok) throw new Error("unreachable");
+    expect(afterReplaceArray.resolved.container).toBe(true);
+
+    // Revision bump clears memoised profile digests so even deep in-place mutations re-hash.
+    (mutable.entityTypes[0] as { foldable?: boolean }).foldable = true;
+    (document as { revision: number }).revision = 1;
+    const afterRevisionBump = resolver.resolve(mutable, "item");
+    expect(afterRevisionBump.ok).toBe(true);
+    if (!afterRevisionBump.ok) throw new Error("unreachable");
+    expect(afterRevisionBump.resolved.foldable).toBe(true);
+  });
+
+  it("validates a generated 73-node fixture against an ~80 KB profile within budget", () => {
+    const { profile, document, view } = buildLargeProfileAnd73NodeFixture();
+    expect(JSON.stringify(profile).length).toBeGreaterThanOrEqual(80_000);
+    expect(Object.keys(document.entities)).toHaveLength(73);
+
+    const options = scopedOptions([profile]);
+    // Warm JIT once on a separate tiny resolver, then measure deterministic 73-node run.
+    createProfileRegistry([profile]);
+
+    const startMs = performance.now();
+    const docDiagnostics = validateDocument(document, options);
+    const viewDiagnostics = validateView(view, document, options);
+    const elapsedMs = performance.now() - startMs;
+
+    expect(docDiagnostics).toEqual([]);
+    expect(viewDiagnostics).toEqual([]);
+    expect(elapsedMs).toBeLessThan(250);
   });
 });
