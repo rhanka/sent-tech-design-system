@@ -47,6 +47,7 @@ import {
   clampZoom,
   CONTENT_INSET,
   DEFAULT_ALLOCATED_LINES,
+  DEFAULT_EDGE_LABEL_FONT_SIZE,
   DEFAULT_EDGE_LABEL_SIZE,
   DEFAULT_LAYOUT_METRICS,
   DEFAULT_LINK_PRIMARY_STROKE_WIDTH,
@@ -54,15 +55,19 @@ import {
   DEFAULT_LINK_STROKE_WIDTH,
   DEFAULT_LINK_EMPHASIS_STROKE_WIDTH,
   DEFAULT_MIN_READABLE_SCALE,
+  DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT,
+  DEFAULT_R7_EDGE_LABEL_SIZE,
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
   diagramAnatomyOf, isR7ConnectorPresentation,
   layoutFolded,
   layoutMeasured,
+  measureEdgeLabelPill,
   placeEdgeLabels,
   rectUnion,
   rectsIntersect,
   relationRoute,
+  resolveLegendEdgeLabelFontSize,
   scaleEdgeLabelMeasurer,
   sceneNodes,
   sceneEdges,
@@ -544,6 +549,7 @@ export interface SceneLabelModel {
   readonly bundle?: { readonly header: string; readonly groups: readonly BundleLabelGroup[] };
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
+  readonly emphasis?: true;
 }
 
 export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
@@ -620,7 +626,8 @@ export function resolveScene(
   let scene = resolveSceneAtZoom(result, input);
   if (!viewport?.fitToWindow || !scene.r7Connectors) return scene;
 
-  const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+  const r7Pill = scene.r7Connectors && !scene.processConnectors;
+  const labelSize = input.metrics?.edgeLabelSize ?? (r7Pill ? DEFAULT_R7_EDGE_LABEL_SIZE : scene.processConnectors ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
   // Enlarging labels can extend the bounds. Repeat only when the resulting
   // fit needs more clearance, with a bound for extremely small viewports.
@@ -759,8 +766,14 @@ function resolveSceneAtZoom(
   const erd = erdDoc;
   const processDefaultLabelSize = isProcessDoc ? 12 : undefined;
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
-  const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
-  const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+  const r7Pill = r7Connectors && !isProcessDoc;
+  const bundleLabelSize = resolveLegendEdgeLabelFontSize(effectiveInputLabelSize, r7Pill);
+  const edgeLabelMeasure = scaleEdgeLabelMeasurer(
+    input.measureLines,
+    r7Connectors ? bundleLabelSize : undefined,
+    DEFAULT_EDGE_LABEL_SIZE,
+  );
+  const baseLabelSize = effectiveInputLabelSize ?? (r7Pill ? DEFAULT_R7_EDGE_LABEL_SIZE : DEFAULT_EDGE_LABEL_SIZE);
   const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX
     ? Math.ceil(MIN_EDGE_LABEL_CSS_PX / paintZoom * 64) / 64
     : undefined;
@@ -893,12 +906,10 @@ function resolveSceneAtZoom(
       ? ['fromRole','toRole'].map(role => erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
       : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
-    const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
-      text: label,
-      role: "edge-label",
-      availableWidth: EDGE_LABEL_ALLOCATION,
-      allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
-      folded: false,
+    const layout = measuredLabels.get(id) ?? measureEdgeLabelPill(input.measureLines, label, {
+      r7Pill,
+      legacyWidth: EDGE_LABEL_ALLOCATION,
+      ...(r7Connectors && effectiveInputLabelSize !== undefined ? { edgeLabelSize: effectiveInputLabelSize } : {}),
     });
     const lines = semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines;
     labelLines.set(id, lines);
@@ -916,6 +927,9 @@ function resolveSceneAtZoom(
   // A label is the label of a drawn connector: a placement whose relation has
   // no route in this scene is dropped, so a label never paints without a line.
   const labelled = new Set(entries.map((entry) => entry.id));
+  const emphasisOccurrences = r7Pill
+    ? new Set(edges.filter((edge) => edge.emphasis === "emphasis").map((edge) => edge.occurrence as string))
+    : undefined;
   for (const [id, placement] of placements) {
     if (placement === undefined || !labelled.has(id)) continue;
     const { box } = placement;
@@ -929,6 +943,7 @@ function resolveSceneAtZoom(
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
     labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
+      ...(emphasisOccurrences?.has(id) ? { emphasis: true as const } : {}),
       ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),
@@ -1085,6 +1100,7 @@ function resolveSceneAtZoom(
   const entityMarks = r7Connectors
     ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale)
     : [];
+  const legendFontSize = resolveLegendEdgeLabelFontSize(effectiveInputLabelSize, r7Pill);
   const authoredCombinedMeasure =
     r7Connectors && hasVisibleAuthoredLegend
       ? measureSceneLinkLegend({
@@ -1092,7 +1108,7 @@ function resolveSceneAtZoom(
           measureLines: input.measureLines,
           ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
           ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
-          ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
+          ...(legendFontSize === undefined ? {} : { fontSize: legendFontSize }),
           ...(entityMarks.length === 0 ? {} : { entityMarks }),
           locale: legendLocale,
         })
@@ -1185,7 +1201,7 @@ function resolveSceneAtZoom(
           anchor: effectiveLegendAnchor,
           ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
           ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
-          ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
+          ...(legendFontSize === undefined ? {} : { fontSize: legendFontSize }),
         });
   if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
@@ -1417,10 +1433,19 @@ export function resolveEdgeLabelSizeToken(
   edgeLabelSize: number | undefined,
   edgeLabelFontSize: number | undefined,
 ): number | undefined {
-  if (edgeLabelSize !== undefined && edgeLabelSize > 0 && edgeLabelSize !== DEFAULT_EDGE_LABEL_SIZE) {
+  if (
+    edgeLabelSize !== undefined &&
+    edgeLabelSize > 0 &&
+    edgeLabelSize !== DEFAULT_R7_EDGE_LABEL_SIZE &&
+    edgeLabelSize !== DEFAULT_EDGE_LABEL_SIZE
+  ) {
     return edgeLabelSize;
   }
-  if (edgeLabelFontSize !== undefined && edgeLabelFontSize > 0 && edgeLabelFontSize !== DEFAULT_EDGE_LABEL_SIZE) {
+  if (
+    edgeLabelFontSize !== undefined &&
+    edgeLabelFontSize > 0 &&
+    edgeLabelFontSize !== DEFAULT_EDGE_LABEL_FONT_SIZE
+  ) {
     return edgeLabelFontSize;
   }
   if (edgeLabelSize !== undefined && edgeLabelSize > 0) return edgeLabelSize;

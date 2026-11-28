@@ -17,7 +17,7 @@ import {
   type VisualGroup,
 } from "@sentropic/diagram-core";
 
-import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_R7_EDGE_LABEL_SIZE } from "../camera.js";
 import { LINK_LEGEND_GAP, measureLegendProbe, type SceneLinkLegendAnchor } from "../presentation/linkLegend.js";
 import { isR7ConnectorPresentation } from "../r7Mode.js";
 import type { Rect } from "../transform.js";
@@ -399,10 +399,11 @@ export function buildLayoutKeyRecord(args: {
     args.r7Routing === true &&
     Object.values(options.presentation?.entities ?? {}).some((entry) => entry.form === "legend");
   const metrics = { ...DEFAULT_LAYOUT_METRICS, ...options.metrics };
+  const defaultEdgeLabelSize = args.r7Routing === true ? DEFAULT_R7_EDGE_LABEL_SIZE : DEFAULT_EDGE_LABEL_SIZE;
   const edgeLabelSize =
     metrics.edgeLabelSize !== undefined && Number.isFinite(metrics.edgeLabelSize) && metrics.edgeLabelSize > 0
       ? metrics.edgeLabelSize
-      : DEFAULT_EDGE_LABEL_SIZE;
+      : defaultEdgeLabelSize;
   return {
     fingerprint: args.fingerprint,
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),

@@ -4,7 +4,7 @@ import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutProcess } from "./process.js";
-import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_R7_EDGE_LABEL_LINE_HEIGHT } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -135,7 +135,9 @@ import {
   headerOverflows,
   innerWidthOf,
   LEGEND_KEY_HEIGHT,
+  measureEdgeLabelPill,
   measureHeader,
+  resolveLegendEdgeLabelFontSize,
   scaleEdgeLabelMeasurer,
   SWATCH_ALLOCATION,
   TOGGLE_ALLOCATION,
@@ -1391,8 +1393,16 @@ function layoutMeasuredPass(
     })),
   };
   // Edge labels, measured once: keyed by the projected relation occurrence id.
-  // Scale measured boxes when `metrics.edgeLabelSize` overrides the default 18 px token.
-  const edgeLabelMeasure = scaleEdgeLabelMeasurer(measure, r7Routing ? metrics.edgeLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
+  // r7 non-process pills measure at 22 px / 28 px line-height with 160 px wrap and 20×10 padding (DE3-L5a).
+  const isProcessDoc = document.profileRefs.length === 1 && document.profileRefs[0] === "process@1";
+  const r7Pill = r7Routing && !isProcessDoc;
+  const pillLabelSize = r7Routing ? metrics.edgeLabelSize : undefined;
+  const bundleLabelSize = r7Routing ? resolveLegendEdgeLabelFontSize(metrics.edgeLabelSize, r7Pill) : undefined;
+  const edgeLabelMeasure = scaleEdgeLabelMeasurer(
+    measure,
+    bundleLabelSize,
+    DEFAULT_EDGE_LABEL_SIZE,
+  );
   const labelSizes = new Map<RelationRef, { width: number; height: number }>();
   const edgeLayouts = new Map<RelationRef, LineLayout>();
   for (const edge of drawnEdges) {
@@ -1401,13 +1411,13 @@ function layoutMeasuredPass(
     if (label === undefined) continue;
     const bundle = edgeBundles[edge.occurrence];
     const chip = bundle?.relations === undefined ? undefined : measureBundleLabel(bundle.relations, edgeLabelMeasure, metrics.bundleLabelMaxWidth, bundle.members.length);
-    const layout = chip === undefined ? edgeLabelMeasure({
-      text: label,
-      role: "edge-label",
-      availableWidth: EDGE_LABEL_WIDTH,
-      allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
-      folded: false,
-    }) : chip.layout;
+    const layout = chip === undefined
+      ? measureEdgeLabelPill(measure, label, {
+          r7Pill,
+          legacyWidth: EDGE_LABEL_WIDTH,
+          ...(pillLabelSize === undefined ? {} : { edgeLabelSize: pillLabelSize }),
+        })
+      : chip.layout;
     if (bundle !== undefined && chip !== undefined) bundle.chip = chip;
     const occurrenceId = edge.occurrence as unknown as RelationRef;
     edgeLayouts.set(occurrenceId, layout);
@@ -1518,6 +1528,7 @@ function layoutMeasuredPass(
         legendLocale,
       )
     : [];
+  const legendFontSize = resolveLegendEdgeLabelFontSize(metrics.edgeLabelSize, r7Pill);
   const stateMeasuredLegend =
     composition === undefined || effectiveLegendAnchor === "none" || hasVisibleAuthoredLegend
       ? undefined
@@ -1528,7 +1539,7 @@ function layoutMeasuredPass(
           locale: legendLocale,
           ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
           ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
-          ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
+          ...(legendFontSize === undefined ? {} : { fontSize: legendFontSize }),
         });
   const authoredCombinedLegendMeasure =
     r7Routing && hasVisibleAuthoredLegend
@@ -1539,7 +1550,7 @@ function layoutMeasuredPass(
           locale: legendLocale,
           ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
           ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
-          ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
+          ...(legendFontSize === undefined ? {} : { fontSize: legendFontSize }),
         })
       : undefined;
   const resolvedLegendCell: { readonly bandId: string; readonly colId: string } | undefined =
@@ -3828,12 +3839,10 @@ function layoutMeasuredPass(
         const existingLayout = edgeLayouts.get(carrierId);
         const measuredCombLabel =
           existingLayout ??
-          edgeLabelMeasure({
-            text: comb.label,
-            role: "edge-label",
-            availableWidth: EDGE_LABEL_WIDTH,
-            allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
-            folded: false,
+          measureEdgeLabelPill(measure, comb.label, {
+            r7Pill,
+            legacyWidth: EDGE_LABEL_WIDTH,
+            ...(pillLabelSize === undefined ? {} : { edgeLabelSize: pillLabelSize }),
           });
         if (existingLayout === undefined) {
           recordSlot(comb.carrier, "edge-label", measuredCombLabel, false);
@@ -3922,11 +3931,27 @@ function layoutMeasuredPass(
         }
       }
       const probeMargin = probeMarginOf(entry.size.height);
+      const isR7TallVerticalBridge = ((): boolean => {
+        if (!r7Pill || retryObstructed.has(entry.id)) return false;
+        if (edgeBundles[entry.id]?.relations !== undefined) return false;
+        if (entry.size.height + 2 * metrics.labelMargin > DIAGRAM_SCENE_SPACING.gapBlockMaxR7) return false;
+        const parent = placementParentOf(edge.source.entity);
+        if (parent !== placementParentOf(edge.target.entity)) return false;
+        if (nominalPlan !== undefined && parent !== undefined) return false;
+        if (kinds.get(edge.source.entity) !== "leaf" || kinds.get(edge.target.entity) !== "leaf") return false;
+        const aRect = rects.get(edge.source.entity);
+        const bRect = rects.get(edge.target.entity);
+        if (aRect === undefined || bRect === undefined) return false;
+        const vGap = Math.max(bRect.y - (aRect.y + aRect.height), aRect.y - (bRect.y + bRect.height));
+        return vGap >= 0 && vGap < entry.size.height + 2 * metrics.labelMargin && aRect.x < bRect.x + bRect.width && bRect.x < aRect.x + aRect.width;
+      })();
       // Prefer the existing bridge in a capped, label-bearing gutter to an
       // exterior detour. Pass 2 will supply its measured transverse margin.
-      if (plan === undefined && choice === undefined && !retryObstructed.has(entry.id) && probeMargin >= 0
-        && placementParentOf(edge.source.entity) === placementParentOf(edge.target.entity)
-        && placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin, probeMargin) !== undefined) {
+      if (plan === undefined && choice === undefined && !retryObstructed.has(entry.id)
+        && ((probeMargin >= 0
+          && placementParentOf(edge.source.entity) === placementParentOf(edge.target.entity)
+          && placePackedLabel(entry, fixedShapes, taken, metrics.labelMargin, probeMargin) !== undefined)
+          || isR7TallVerticalBridge)) {
         unplaced.push(entry);
         continue;
       }
@@ -4377,14 +4402,40 @@ function layoutMeasuredPass(
           Math.max(southUDemand.get(southNeeded.containerId) ?? 0, southNeeded.needed),
         );
       }
-      const probe = probeMarginOf(entry.size.height);
-      if (probe < 0) continue;
-      const choice = placePackedLabel(entry, fixedShapes, probed, metrics.labelMargin, probe);
-      if (choice === undefined) continue;
-      probed.push(choice.box);
       const edge = drawnEdges.find((candidate) => (candidate.occurrence as string) === entry.id)!;
       const shared = sharedContainerOf(edge.source.entity, edge.target.entity);
       const level = shared === undefined ? ROOT_LEVEL_KEY : representativeOf(shared);
+      const probe = probeMarginOf(entry.size.height);
+      if (probe < 0) {
+        if (r7Pill && entry.size.height + 2 * metrics.labelMargin <= DIAGRAM_SCENE_SPACING.gapBlockMaxR7) {
+          for (const gutter of gutters) {
+            if (!gutter.horizontal || (zoneRule && gutter.zone)) continue;
+            if (isFrozenInnerGutter(gutter.id) || !gutter.id.startsWith(`${level}|`)) continue;
+            const crossesGutter = entry.route.some((pt, idx) => {
+              const next = entry.route[idx + 1];
+              if (next === undefined) return false;
+              const segRect: Rect = {
+                x: Math.min(pt.x, next.x),
+                y: Math.min(pt.y, next.y),
+                width: Math.max(1, Math.abs(pt.x - next.x)),
+                height: Math.max(1, Math.abs(pt.y - next.y)),
+              };
+              return gutter.strips.some((strip) => rectsIntersect(strip, segRect));
+            });
+            if (!crossesGutter) continue;
+            const effectiveMax = zoneRule
+              ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
+              : gutter.max;
+            const needed = entry.size.height + 2 * metrics.labelMargin;
+            if (needed > effectiveMax || needed <= gutter.gap) continue;
+            requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, needed));
+          }
+        }
+        continue;
+      }
+      const choice = placePackedLabel(entry, fixedShapes, probed, metrics.labelMargin, probe);
+      if (choice === undefined) continue;
+      probed.push(choice.box);
       for (const gutter of gutters) {
         if (zoneRule && gutter.zone) continue;
         if (isFrozenInnerGutter(gutter.id)) continue;

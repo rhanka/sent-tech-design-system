@@ -30,6 +30,7 @@ import {
   DEFAULT_LINK_STROKE_WIDTH,
   DEFAULT_MAX_DISPLAY_SCALE,
   DEFAULT_MIN_READABLE_SCALE,
+  DEFAULT_R7_EDGE_LABEL_SIZE,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
   DEFAULT_ROUTE_SPACING,
   DEFAULT_ROW_GAP,
@@ -63,7 +64,7 @@ describe("DC-2a tokens (AC-6)", () => {
     expect(token("diagramCard", "rootGapInline")).toBe("var(--st-component-diagramZone-childGapInline)");
     expect(token("diagramCard", "rootGapBlock")).toBe("var(--st-component-diagramZone-childGapBlock)");
     expect(token("diagramScene", "transitionDuration")).toBe("240ms");
-    expect(token("diagramScene", "edgeLabelSize")).toBe(`${DEFAULT_EDGE_LABEL_SIZE}px`);
+    expect(token("diagramScene", "edgeLabelSize")).toBe(`${DEFAULT_R7_EDGE_LABEL_SIZE}px`);
     expect(token("diagramScene", "edgeLabelFontSize")).toBe(`${DEFAULT_EDGE_LABEL_FONT_SIZE}px`);
     expect(token("diagramScene", "edgeLabelLineHeight")).toBe(`${DEFAULT_EDGE_LABEL_LINE_HEIGHT}px`);
     expect(token("diagramScene", "linkStrokeWidth")).toBe(`${DEFAULT_LINK_STROKE_WIDTH}px`);
