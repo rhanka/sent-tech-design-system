@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.6.0
+
+ERD (`erd@1`) and architecture (`archimate@2`, `generic@2`) diagrams in Focus
+dossiers (Archify lot 2, L2a–L2b), consuming `@sentropic/diagram-canvas@0.11.0`
+(built on `@sentropic/diagram-core@0.8.0`).
+
+### Added
+
+- Focus allowlist and `validateSceneDocument` bridge validation for `erd@1`
+  (with `SemanticPort` PK/FK records), `generic@2`, and `archimate@2`
+  alongside existing `generic@1` (kept local to `foldableGenericProfile`) and
+  `process@1`.
+- Mermaid `erDiagram` subset parser lowering to `erd@1` with content-derived
+  `relation:<from>.<to>` (`.2`/`.3` parallel) IDs checked by `validateDocument`
+  and crow's-foot edge markers (`crow-one` / `crow-zero-or-one` / `crow-many` /
+  `crow-zero-or-many`).
+- Collapsible accessible ERD summary table (`renderErdTable` from
+  `@sentropic/diagram-canvas/focus-bridge`) mounted below `erd@1` SVG diagrams
+  under `.st-diagramErdTable` and hidden in fullscreen mode.
+- Opt-in `sentropic:diagram-presentation` (`v2`, default `align: "center"`,
+  `r7` connector styles, and auto link legend) and `sentropic:ds-layout-hints`
+  (`v2`, `stage-columns`) handling for `generic@2` and `archimate@2` scenes.
+
+### Changed
+
+- Strict-CSP fallback CSS rules (`:where([data-st-dossier-page], .st-diagramErdCard)`
+  and `:where(.st-diagramErdCard)`) in `dossier-page.css` so inline SVG entity
+  cards resolve tokens and monospace typography with `style="..."` stripped.
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.6.0`.
+
 ## 0.5.0
 
 DE-3 Milestone 1 (`DE3-L1a`, `DE3-L2a`), consuming
