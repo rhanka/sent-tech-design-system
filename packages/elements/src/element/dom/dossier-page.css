@@ -122,14 +122,30 @@
   max-height: 100%;
 }
 
-.st-diagramProcessTable {
+:where([data-st-dossier-page], .st-diagramErdCard) {
+  --st-component-diagramErd-fontFamily: ui-monospace, monospace;
+  --st-component-diagramErd-fontSize: 18px;
+  --st-component-diagramErd-titleFontSize: 24px;
+  --st-component-diagramErd-strokeWidth: 1.5px;
+}
+
+:where(.st-diagramErdCard) {
+  color: var(--st-semantic-text-primary, #172033);
+  font-family: var(--st-component-diagramErd-fontFamily, ui-monospace, monospace);
+  fill: currentColor;
+}
+
+.st-diagramProcessTable,
+.st-diagramErdTable {
   margin-block-start: var(--st-spacing-2);
   overflow-x: auto;
   max-width: 100%;
 }
 
 .st-dossier__diagramDrawing:fullscreen .st-diagramProcessTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramProcessTable {
+.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramProcessTable,
+.st-dossier__diagramDrawing:fullscreen .st-diagramErdTable,
+.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramErdTable {
   display: none;
 }
 
