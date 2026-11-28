@@ -319,6 +319,22 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Elements 0.6.0 (Archify lot 2, L2a–L2b)
+
+Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
+`elements-v0.6.0`, requiring `@sentropic/diagram-canvas@0.11.0`, itself built on
+`@sentropic/diagram-core@0.8.0`) shipping Archify lot 2 (`L2a` `erd@1` +
+`erDiagram` + `renderErdTable` fallback, and `L2b` `generic@2` / `archimate@2` +
+opt-in `diagram-presentation@2` & `ds-layout-hints@2` while keeping `generic@1`
+local and unchanged). Aligns `@sentropic/design-system-vue`'s optional peer pin
+(`@sentropic/design-system-elements@0.6.0`), `packages/elements/README.md`,
+`package-lock.json`, `component-index`, and third-party notices. Tag order after
+merge (each waiting for the previous `post-publish-check` to clear):
+
+1. `diagram-core-v0.8.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.11.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.8.0` and `@sentropic/design-system-tokens@0.19.0`)
+3. `elements-v0.6.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.11.0`)
+
 ### Diagram Core 0.8.0 (engram findings)
 
 Minor bump of `@sentropic/diagram-core` (`0.7.0` → `0.8.0`, tag

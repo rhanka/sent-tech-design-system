@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
+
+- `@sentropic/diagram-canvas`:
+  - Support `archimate@2` measured hierarchical layout (`grouping` containers,
+    `groupingContainment`, the 11 ArchiMate relation types, and `junction`
+    operator labels) in `readMeasuredGraph` and `semanticParentOf`.
+  - Re-export `renderErdTable`, `DIAGRAM_PRESENTATION_V2_CONTRACT_PIN`,
+    `lowerLayoutHintsV2`, `validateAnyLayoutHints`, and v2 presentation/hint
+    types from `@sentropic/diagram-canvas/focus-bridge`.
+- `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`):
+  - L2a: admit `erd@1` in the Focus allowlist via `validateSceneDocument`
+    (keeping `generic@1` local), add Mermaid `erDiagram` subset lowering with
+    `relation:<from>.<to>` IDs, mount accessible `renderErdTable` under the SVG,
+    and add strict-CSP styles for `.st-diagramErdCard` and `.st-diagramErdTable`.
+  - L2b: admit `generic@2`, `archimate@2`, opt-in `diagram-presentation@2`
+    (`v2`, `align: "center"`, `r7`, auto link legend), and `ds-layout-hints@2`
+    (`stage-columns`), keeping `generic@1` and `ecosystem:*` default bytes
+    unchanged.
+  - Bump `@sentropic/design-system-elements` to `0.6.0`, align the
+    `@sentropic/design-system-vue` peer pin, `package-lock.json`, `README.md`,
+    `docs/release.md`, component-index artifacts, and third-party notices.
+
 ## Unreleased — Diagram Core 0.8.0 (engram findings)
 
 - `@sentropic/diagram-core`:
