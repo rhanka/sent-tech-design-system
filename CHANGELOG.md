@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased — DE-3 Lot L5a (`REQ-R7-33`, `DE3-L5a`)
+
+- tokens, themes, theme-devmtl, diagram-canvas, diagram-codecs, Svelte and Vue
+  `DiagramSceneFigure` (`DE3-L5a`, §2.3.2 item 3 + §2.3.3 non-regression guard):
+  - Add `r7` edge label pill component tokens (`edgeLabelSize: "22px"`,
+    `r7EdgeLabelLineHeight: "28px"`, `r7EdgeLabelFontWeight: "600"`,
+    `r7EdgeLabelEmphasisFontWeight: "700"`, `labelPaddingInline: "20px"`,
+    `labelPaddingBlock: "10px"`, `labelRadius: "9px"`, `labelBorderR7`,
+    `labelBorderWidthR7: "1.5px"`, `labelBorderEmphasisWidthR7: "3.5px"`) and
+    regenerate `sent-tech`, `entropic`, `forge`, and `devmtl` CSS while keeping
+    `edgeLabelFontSize: "18px"` and `edgeLabelLineHeight: "22px"` for compact
+    legends, bundles, and frozen `v1` semantics.
+  - Measure and wrap `r7` non-bundle, non-`process@1` edge label pills at
+    `22 px` font size, `28 px` line height, `20×10` padding, and `160` world-unit
+    wrap width (`DEFAULT_R7_EDGE_LABEL_*`, `measureEdgeLabelPill`), honouring CSS
+    `edgeLabelSize` / `edgeLabelFontSize` runtime overrides
+    (`resolveEdgeLabelSizeToken`) and widening `r7` leaf vertical gutter crossings
+    when needed up to the `144 px` cap (`measured.ts`).
+  - Render `r7` pill chrome across SVG (`renderSceneSvg.ts`), Svelte
+    (`DiagramSceneFigure.svelte`), Vue (`DiagramSceneFigureBase.vue`,
+    `DiagramNumberedScene.vue`, `useDiagramSceneViewport.ts`), and `r7`-gated
+    draw.io export (`toDrawio.ts`, `edge.r7 === true`), keeping frozen `v1`,
+    `erd@1`, `process@1`, legend rows, and bundle labels unchanged and postponing
+    on-line placement and bundle pill chrome to `DE3-L5b`.
+- Bump `@sentropic/design-system-tokens` to `0.20.0`,
+  `@sentropic/design-system-themes` to `0.20.0`, `@sentropic/diagram-canvas`
+  to `0.12.0`, `@sentropic/diagram-codecs` to `0.5.0`,
+  `@sentropic/design-system-svelte` to `0.52.0`, and
+  `@sentropic/design-system-vue` to `0.46.0-next.0`, and align workspace pins
+  (`theme-devmtl`, `elements`, `artifact-shell`, `dataviz-svelte`,
+  `dataviz-vue`, `apps/docs`), `package-lock.json`, `component-index`
+  artifacts, notices, and `docs/graph-dataviz-m1-provenance.json`.
+
 ## Unreleased — Diagram Core 0.8.0 (engram findings)
 
 - `@sentropic/diagram-core`:

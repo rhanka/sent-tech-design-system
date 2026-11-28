@@ -319,6 +319,33 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### DE-3 Lot L5a (`REQ-R7-33`, `DE3-L5a`)
+
+Minor bumps for measured `r7` edge label pill anatomy across tokens, themes
+CSS, diagram-canvas, diagram-codecs, Svelte, and Vue (`22 px` / `28 px` line
+height, `600`/`700` weight, `20×10` pill padding, `160 px` wrap, `9 px`
+radius, `1.5 px`/`3.5 px` high-contrast border, `r7`-gated draw.io pill style):
+`tokens` `0.20.0`, `themes` `0.20.0` (`theme-devmtl` `0.1.0` pins aligned),
+`diagram-canvas` `0.12.0` (pinning `@sentropic/diagram-core@0.8.0`),
+`diagram-codecs` `0.5.0`, `design-system-svelte` `0.52.0`, and
+`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (`elements@0.5.0`,
+`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs` pins aligned).
+Keeps frozen `v1`, `erd@1`, and `process@1` semantics byte-identical (`REQ-R7-28`)
+and leaves on-line placement, gutter widening, and bundle pill chrome to
+`DE3-L5b`.
+
+Note on `main` unpublished state: `main` currently has `@sentropic/diagram-core@0.8.0`
+and `@sentropic/diagram-canvas@0.11.0` unpublished (`@sentropic/diagram-canvas@0.12.0`
+supersedes `0.11.0` on npm). Publish `@sentropic/diagram-core@0.8.0` BEFORE
+`@sentropic/diagram-canvas@0.12.0`, waiting for each `post-publish-check` to
+turn green:
+
+1. `diagram-core-v0.8.0` (`diagram-core-publish.yml`: must publish `@sentropic/diagram-core@0.8.0` before `diagram-canvas-v0.12.0`)
+2. `core-v0.20.0` (`npm-publish.yml`: `@sentropic/design-system-tokens@0.20.0` then `@sentropic/design-system-themes@0.20.0`)
+3. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.8.0`)
+4. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`)
+5. `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`, requires `@sentropic/diagram-canvas@0.12.0`)
+
 ### Diagram Core 0.8.0 (engram findings)
 
 Minor bump of `@sentropic/diagram-core` (`0.7.0` → `0.8.0`, tag
