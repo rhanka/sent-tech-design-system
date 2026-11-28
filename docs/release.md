@@ -328,23 +328,41 @@ radius, `1.5 px`/`3.5 px` high-contrast border, `r7`-gated draw.io pill style):
 `tokens` `0.20.0`, `themes` `0.20.0` (`theme-devmtl` `0.1.0` pins aligned),
 `diagram-canvas` `0.12.0` (pinning `@sentropic/diagram-core@0.8.0`),
 `diagram-codecs` `0.5.0`, `design-system-svelte` `0.52.0`, and
-`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (`elements@0.5.0`,
+`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (`elements` `0.6.0`,
 `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs` pins aligned).
 Keeps frozen `v1`, `erd@1`, and `process@1` semantics byte-identical (`REQ-R7-28`)
 and leaves on-line placement, gutter widening, and bundle pill chrome to
 `DE3-L5b`.
 
-Note on `main` unpublished state: `main` currently has `@sentropic/diagram-core@0.8.0`
-and `@sentropic/diagram-canvas@0.11.0` unpublished (`@sentropic/diagram-canvas@0.12.0`
-supersedes `0.11.0` on npm). Publish `@sentropic/diagram-core@0.8.0` BEFORE
-`@sentropic/diagram-canvas@0.12.0`, waiting for each `post-publish-check` to
-turn green:
+Note on `main` unpublished state: `main` currently has `@sentropic/diagram-core@0.8.0`,
+`@sentropic/diagram-canvas@0.11.0`, and `@sentropic/design-system-elements@0.6.0`
+unpublished (`@sentropic/diagram-canvas@0.12.0` supersedes `0.11.0` on npm).
+Publish `@sentropic/diagram-core@0.8.0` BEFORE `@sentropic/diagram-canvas@0.12.0`,
+waiting for each `post-publish-check` to turn green:
 
 1. `diagram-core-v0.8.0` (`diagram-core-publish.yml`: must publish `@sentropic/diagram-core@0.8.0` before `diagram-canvas-v0.12.0`)
 2. `core-v0.20.0` (`npm-publish.yml`: `@sentropic/design-system-tokens@0.20.0` then `@sentropic/design-system-themes@0.20.0`)
 3. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.8.0`)
 4. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`)
 5. `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`, requires `@sentropic/diagram-canvas@0.12.0`)
+6. `elements-v0.6.0` (`elements-publish.yml`, requires `@sentropic/diagram-canvas@0.12.0`)
+
+### Elements 0.6.0 (Archify lot 2, L2a–L2b)
+
+Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
+`elements-v0.6.0`, requiring `@sentropic/diagram-canvas@0.11.0` on `main` or
+`0.12.0` after DE3-L5a, itself built on `@sentropic/diagram-core@0.8.0`)
+shipping Archify lot 2 (`L2a` `erd@1` + `erDiagram` + `renderErdTable` fallback,
+and `L2b` `generic@2` / `archimate@2` + opt-in `diagram-presentation@2` &
+`ds-layout-hints@2` while keeping `generic@1` local and unchanged). Aligns
+`@sentropic/design-system-vue`'s optional peer pin
+(`@sentropic/design-system-elements@0.6.0`), `packages/elements/README.md`,
+`package-lock.json`, `component-index`, and third-party notices. Tag order after
+merge (each waiting for the previous `post-publish-check` to clear):
+
+1. `diagram-core-v0.8.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.11.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.8.0` and `@sentropic/design-system-tokens@0.19.0`)
+3. `elements-v0.6.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.11.0`)
 
 ### Diagram Core 0.8.0 (engram findings)
 
