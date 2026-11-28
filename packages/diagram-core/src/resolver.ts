@@ -33,6 +33,8 @@ export interface ResolvedType {
   readonly schemas: readonly AttributeSchema[];
   /** Inherited container capability; never acquired by geometry. */
   readonly container: boolean;
+  /** Inherited foldability; declarable on abstract types and inherited by concrete subtypes. */
+  readonly foldable: boolean;
   /** Whether the queried id itself is an abstract profile type. */
   readonly abstract: boolean;
 }
@@ -77,9 +79,76 @@ class ProfileConflictThrown {
   ) {}
 }
 
+interface CachedProfileDigest {
+  readonly digest: string;
+  readonly id: ProfileId;
+  readonly version: number;
+  readonly name: string;
+  readonly completeness: Profile["completeness"];
+  readonly entityTypes: Profile["entityTypes"];
+  readonly entityTypesLength: number;
+  readonly portTypes: Profile["portTypes"];
+  readonly portTypesLength: number;
+  readonly relationTypes: Profile["relationTypes"];
+  readonly relationTypesLength: number;
+  readonly constraints: Profile["constraints"];
+  readonly constraintsLength: number;
+  readonly limits: Profile["limits"];
+  readonly notes: Profile["notes"];
+  readonly notesLength: number;
+}
+
+function sameProfileShape(cached: CachedProfileDigest, profile: Profile): boolean {
+  return (
+    cached.id === profile.id &&
+    cached.version === profile.version &&
+    cached.name === profile.name &&
+    cached.completeness === profile.completeness &&
+    cached.entityTypes === profile.entityTypes &&
+    cached.entityTypesLength === profile.entityTypes.length &&
+    cached.portTypes === profile.portTypes &&
+    cached.portTypesLength === profile.portTypes.length &&
+    cached.relationTypes === profile.relationTypes &&
+    cached.relationTypesLength === profile.relationTypes.length &&
+    cached.constraints === profile.constraints &&
+    cached.constraintsLength === profile.constraints.length &&
+    cached.limits === profile.limits &&
+    cached.notes === profile.notes &&
+    cached.notesLength === profile.notes.length
+  );
+}
+
 export function createTypeResolver(document: SemanticDocument): TypeResolver {
   let revision = document.revision;
   let cache = new Map<string, TypeResolution>();
+  let profileDigests = new Map<Profile, CachedProfileDigest>();
+
+  const memoisedDigestOf = (profile: Profile): string => {
+    const cached = profileDigests.get(profile);
+    if (cached !== undefined && sameProfileShape(cached, profile)) {
+      return cached.digest;
+    }
+    const digest = digestProfile(profile);
+    profileDigests.set(profile, {
+      digest,
+      id: profile.id,
+      version: profile.version,
+      name: profile.name,
+      completeness: profile.completeness,
+      entityTypes: profile.entityTypes,
+      entityTypesLength: profile.entityTypes.length,
+      portTypes: profile.portTypes,
+      portTypesLength: profile.portTypes.length,
+      relationTypes: profile.relationTypes,
+      relationTypesLength: profile.relationTypes.length,
+      constraints: profile.constraints,
+      constraintsLength: profile.constraints.length,
+      limits: profile.limits,
+      notes: profile.notes,
+      notesLength: profile.notes.length,
+    });
+    return digest;
+  };
 
   const nodeOf = (profile: Profile, id: string): ChainNode | undefined => {
     if (entityTypeOf(profile, id) !== undefined) return { kind: "profile", id };
@@ -117,6 +186,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
     const path: string[] = [];
     const onPath = new Set<string>();
     let container = false;
+    let foldable = false;
 
     interface Frame {
       readonly id: string;
@@ -137,14 +207,18 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
           }
         }
       } else {
-        if (entityTypeOf(profile, node.id)?.container === true) {
+        const declared = entityTypeOf(profile, node.id);
+        if (declared?.container === true) {
           container = true;
+        }
+        if (declared?.foldable === true) {
+          foldable = true;
         }
         // A profile subtype redeclaring an inherited attribute with an
         // incompatible schema refuses resolution instead of silently
         // retaining the first schema; the caller reports the typed refusal
         // and skips the follow-on value checks for that chain.
-        const ownAttributes = entityTypeOf(profile, node.id)?.attributes ?? [];
+        const ownAttributes = declared?.attributes ?? [];
         for (const schema of ownAttributes) {
           if (!inheritedNames.has(schema.name)) continue;
           const inherited = merged.filter((candidate) => candidate.name === schema.name);
@@ -263,6 +337,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
         familyType,
         schemas: merged,
         container,
+        foldable,
         abstract: startDeclared?.abstract === true,
       },
     };
@@ -276,12 +351,13 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
       if (document.revision !== revision) {
         revision = document.revision;
         cache = new Map<string, TypeResolution>();
+        profileDigests = new Map<Profile, CachedProfileDigest>();
       }
       // The entry is keyed by the immutable profile identity (id, version and
       // declaration bytes), never by the id alone: two same-id profiles with
       // different contents resolve from their own entries. Revision scoping
       // below is retained unchanged.
-      const key = `${profile.id}::${digestProfile(profile)}::${typeId}`;
+      const key = `${profile.id}::${memoisedDigestOf(profile)}::${typeId}`;
       const cached = cache.get(key);
       if (cached !== undefined) return cached;
       const resolution = resolveInto(profile, typeId);
