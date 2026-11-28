@@ -20,7 +20,19 @@ export {
   type SceneView,
 } from "./presentation/diagramSceneModel.js";
 
+export { renderErdTable } from "./presentation/erd.js";
 export { renderProcessTable } from "./presentation/process.js";
+export type { LinkLegendAnchor } from "./presentation/linkLegend.js";
 
 export type { LayoutOptions, LayoutResult, LineMeasurer } from "./layout/index.js";
-export type { Diagnostic, SemanticDocument } from "@sentropic/diagram-core";
+export {
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+  lowerLayoutHintsV2,
+  validateAnyLayoutHints,
+  type CategoryTokenBinding,
+  type Diagnostic,
+  type DsLayoutHintsV2,
+  type LegendPresentation,
+  type RelationPresentation,
+  type SemanticDocument,
+} from "@sentropic/diagram-core";
