@@ -3537,7 +3537,8 @@ function layoutMeasuredPass(
         };
         const maxStage2Calls = rects.size > 25 ? 6 : 18;
         let stage2Calls = 0;
-        for (let round = 0; round < 4 && bestScore > 0 && stage2Calls < maxStage2Calls; round += 1) {
+        let allowTwoSide = false;
+        for (let round = 0; (round < 4 || allowTwoSide) && round < 6 && bestScore > 0 && stage2Calls < maxStage2Calls + (allowTwoSide ? 18 : 0); round += 1) {
           const counts = new Map<string, number>();
           for (const r of routed.obstructed) counts.set(String(r), (counts.get(String(r)) ?? 0) + 10);
           for (const r of routed.escaped) counts.set(String(r), (counts.get(String(r)) ?? 0) + 5);
@@ -3555,9 +3556,10 @@ function layoutMeasuredPass(
               return true;
             });
 
+          const callLimit = maxStage2Calls + (allowTwoSide ? 18 : 0);
           let improved = false;
           for (const edge of rankedEdges.slice(0, 2)) {
-            if (stage2Calls >= maxStage2Calls) break;
+            if (stage2Calls >= callLimit) break;
             const id = edge.occurrence as unknown as RelationRef;
             const within = withinOf.get(id);
             const currentDock = finalDocks.get(id)!;
@@ -3568,11 +3570,19 @@ function layoutMeasuredPass(
               .filter((s) => (s !== "north" || !isNorthBlockedByTitle(edge.target.entity)) && sideStaysInWithin(edge.target.entity, s, within))
               .sort((a, b) => sideScoreToward(edge.target.entity, edge.source.entity, a) - sideScoreToward(edge.target.entity, edge.source.entity, b));
             const faceCandidates: (readonly [PortSide, PortSide])[] = [];
-            for (const s of validSourceSides) {
-              if (s !== currentDock.source.side) faceCandidates.push([s, currentDock.target.side]);
-            }
-            for (const t of validTargetSides) {
-              if (t !== currentDock.target.side) faceCandidates.push([currentDock.source.side, t]);
+            if (!allowTwoSide) {
+              for (const s of validSourceSides) {
+                if (s !== currentDock.source.side) faceCandidates.push([s, currentDock.target.side]);
+              }
+              for (const t of validTargetSides) {
+                if (t !== currentDock.target.side) faceCandidates.push([currentDock.source.side, t]);
+              }
+            } else {
+              for (const s of validSourceSides) {
+                for (const t of validTargetSides) {
+                  if (s !== currentDock.source.side && t !== currentDock.target.side) faceCandidates.push([s, t]);
+                }
+              }
             }
 
             let bestCandOverrides: Map<RelationRef, { readonly source: PortSide; readonly target: PortSide; readonly turn: boolean }> | undefined;
@@ -3583,7 +3593,7 @@ function layoutMeasuredPass(
             let bestCandScore = bestScore;
 
             for (const [s, t] of faceCandidates) {
-              if (stage2Calls >= maxStage2Calls) break;
+              if (stage2Calls >= callLimit) break;
               stage2Calls += 1;
               const candOverrides = new Map(workingOverrides);
               candOverrides.set(id, { source: s, target: t, turn: false });
@@ -3632,7 +3642,14 @@ function layoutMeasuredPass(
               break;
             }
           }
-          if (!improved) break;
+          if (!improved) {
+            if (!allowTwoSide && rects.size <= 25 && routeSpacing <= DEFAULT_ROUTE_SPACING) {
+              allowTwoSide = true;
+              continue;
+            }
+            break;
+          }
+          allowTwoSide = false;
         }
       }
       // Stage 3: if pair conflicts still remain on a modest scene after Stage 1+2,

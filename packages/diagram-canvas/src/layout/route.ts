@@ -231,33 +231,78 @@ export function labelDetour(input: {
       && (last.x - request.end.x) * request.endExit.x + (last.y - request.end.y) * request.endExit.y > 0;
   };
   let best: readonly Vec2[] | undefined;
+  let bestPoints = Infinity;
   let bestLength = Infinity;
   const tryRoute = (middle: readonly Vec2[]): void => {
     const points = simplifyRoute([request.start, s, ...middle, t, request.end]);
-    if (best !== undefined && points.length > best.length) return;
+    if (points.length > bestPoints) return;
     const length = points.slice(1).reduce((sum, p, i) => sum + Math.abs(p.x - points[i]!.x) + Math.abs(p.y - points[i]!.y), 0);
-    if (best !== undefined && points.length === best.length && length >= bestLength) return;
+    if (points.length === bestPoints && length >= bestLength) return;
     if (!clear(points) || !input.accepts(points)) return;
     best = points;
+    bestPoints = points.length;
     bestLength = length;
   };
-  for (const y of input.ys) {
+  const within = request.within;
+  const gridXs = within === undefined ? input.xs : input.xs.filter((x) => x >= within.x && x <= within.x + within.width);
+  const gridYs = within === undefined ? input.ys : input.ys.filter((y) => y >= within.y && y <= within.y + within.height);
+  const hitsShape = (a: Vec2, b: Vec2): boolean =>
+    shapes.some((r) =>
+      a.y === b.y
+        ? a.y > r.y && a.y < r.y + r.height && Math.max(Math.min(a.x, b.x), r.x) < Math.min(Math.max(a.x, b.x), r.x + r.width)
+        : a.x > r.x && a.x < r.x + r.width && Math.max(Math.min(a.y, b.y), r.y) < Math.min(Math.max(a.y, b.y), r.y + r.height),
+    );
+  const gnx = gridXs.length;
+  const gny = gridYs.length;
+  const startSegLen2 = Math.abs(s.x - request.start.x) + Math.abs(s.y - request.start.y);
+  const endSegLen2 = Math.abs(request.end.x - t.x) + Math.abs(request.end.y - t.y);
+  const basePtsA = 7 - (s.y === request.start.y ? 1 : 0) - (t.x === request.end.x ? 1 : 0);
+  const basePtsB = 7 - (s.x === request.start.x ? 1 : 0) - (t.y === request.end.y ? 1 : 0);
+  const sHorizClear = new Uint8Array(gnx);
+  const tHorizClear = new Uint8Array(gnx);
+  for (let xi = 0; xi < gnx; xi += 1) {
+    const x = gridXs[xi]!;
+    sHorizClear[xi] = x === s.x || !hitsShape(s, { x, y: s.y }) ? 1 : 0;
+    tHorizClear[xi] = x === t.x || !hitsShape({ x, y: t.y }, t) ? 1 : 0;
+  }
+  const sVertClear = new Uint8Array(gny);
+  const tVertClear = new Uint8Array(gny);
+  for (let yi = 0; yi < gny; yi += 1) {
+    const y = gridYs[yi]!;
+    sVertClear[yi] = y === s.y || !hitsShape(s, { x: s.x, y }) ? 1 : 0;
+    tVertClear[yi] = y === t.y || !hitsShape({ x: t.x, y }, t) ? 1 : 0;
+  }
+  for (let yi = 0; yi < gny; yi += 1) {
+    const y = gridYs[yi]!;
     tryRoute([{ x: s.x, y }, { x: t.x, y }]);
-    for (const x of input.xs) {
-      tryRoute([{ x, y: s.y }, { x, y }, { x: t.x, y }]);
-      tryRoute([{ x: s.x, y }, { x, y }, { x, y: t.y }]);
+    const dyS = Math.abs(y - s.y);
+    const dyT = Math.abs(t.y - y);
+    const sVOk = sVertClear[yi] === 1;
+    const tVOk = tVertClear[yi] === 1;
+    for (let xi = 0; xi < gnx; xi += 1) {
+      const x = gridXs[xi]!;
+      const inner = x !== s.x && x !== t.x && y !== s.y && y !== t.y;
+      if (!inner) {
+        tryRoute([{ x, y: s.y }, { x, y }, { x: t.x, y }]);
+        tryRoute([{ x: s.x, y }, { x, y }, { x, y: t.y }]);
+        continue;
+      }
+      const manhattan = startSegLen2 + endSegLen2 + Math.abs(x - s.x) + dyS + Math.abs(t.x - x) + dyT - 4 * step;
+      if (tVOk && sHorizClear[xi] === 1 && (basePtsA < bestPoints || (basePtsA === bestPoints && manhattan < bestLength))) {
+        if (!hitsShape({ x, y: s.y }, { x, y }) && !hitsShape({ x, y }, { x: t.x, y })) {
+          tryRoute([{ x, y: s.y }, { x, y }, { x: t.x, y }]);
+        }
+      }
+      if (sVOk && tHorizClear[xi] === 1 && (basePtsB < bestPoints || (basePtsB === bestPoints && manhattan < bestLength))) {
+        if (!hitsShape({ x: s.x, y }, { x, y }) && !hitsShape({ x, y }, { x, y: t.y })) {
+          tryRoute([{ x: s.x, y }, { x, y }, { x, y: t.y }]);
+        }
+      }
     }
   }
   if (best === undefined && input.allowLoop) {
-    const within = request.within;
-    const loopXs = within === undefined ? input.xs : input.xs.filter((x) => x >= within.x && x <= within.x + within.width);
-    const loopYs = within === undefined ? input.ys : input.ys.filter((y) => y >= within.y && y <= within.y + within.height);
-    const hitsShape = (a: Vec2, b: Vec2): boolean =>
-      shapes.some((r) =>
-        a.y === b.y
-          ? a.y > r.y && a.y < r.y + r.height && Math.max(Math.min(a.x, b.x), r.x) < Math.min(Math.max(a.x, b.x), r.x + r.width)
-          : a.x > r.x && a.x < r.x + r.width && Math.max(Math.min(a.y, b.y), r.y) < Math.min(Math.max(a.y, b.y), r.y + r.height),
-      );
+    const loopXs = gridXs;
+    const loopYs = gridYs;
     const middleLegClear = (a: Vec2, b: Vec2): boolean => {
       if (hitsShape(a, b)) return false;
       const minX = Math.min(a.x, b.x);
@@ -288,26 +333,217 @@ export function labelDetour(input: {
       if (routeSpacing > 0 && violatesParallelSpacing(a, b, allFixed, routeSpacing)) return false;
       return true;
     };
-    const tailClear = new Map<string, boolean>();
-    const isTailClear = (x2: number, y1: number): boolean => {
-      if (y1 === t.y || x2 === t.x) return true;
-      const key = `${x2},${y1}`;
-      let ok = tailClear.get(key);
-      if (ok === undefined) {
-        ok = !hitsShape({ x: x2, y: y1 }, { x: x2, y: t.y }) && !hitsShape({ x: x2, y: t.y }, t);
-        tailClear.set(key, ok);
-      }
-      return ok;
-    };
-    for (const x1 of loopXs) {
-      for (const y1 of loopYs) {
-        if (x1 !== s.x && y1 !== s.y) {
-          if (hitsShape(s, { x: x1, y: s.y })) continue;
-          if (y1 !== t.y && !middleLegClear({ x: x1, y: s.y }, { x: x1, y: y1 })) continue;
+    const nx = loopXs.length;
+    const ny = loopYs.length;
+    if (nx === 0 || ny === 0) return best;
+    const startSegLen = Math.abs(s.x - request.start.x) + Math.abs(s.y - request.start.y);
+    const endSegLen = Math.abs(request.end.x - t.x) + Math.abs(request.end.y - t.y);
+    const minPtsInner = 8 - (s.y === request.start.y ? 1 : 0) - (t.y === request.end.y ? 1 : 0);
+    const hasTx = loopXs.includes(t.x);
+    const horizStartExit = s.y === request.start.y && request.startExit.x !== 0;
+    const horizEndExit = t.y === request.end.y && request.endExit.x !== 0;
+    const clearMinusEps = borderClearance - SPACING_EPS;
+    const legClearEndpoint = (a: Vec2, b: Vec2, anchorPt: Vec2): boolean => {
+      if (hitsShape(a, b)) return false;
+      if (borderClearance > 0) {
+        const minX = Math.min(a.x, b.x);
+        const maxX = Math.max(a.x, b.x);
+        const minY = Math.min(a.y, b.y);
+        const maxY = Math.max(a.y, b.y);
+        for (const r of shapes) {
+          if (pointOnRectBorder(anchorPt, r)) continue;
+          const dx = maxX < r.x ? r.x - maxX : minX > r.x + r.width ? minX - (r.x + r.width) : 0;
+          const dy = maxY < r.y ? r.y - maxY : minY > r.y + r.height ? minY - (r.y + r.height) : 0;
+          if (Math.hypot(dx, dy) < clearMinusEps) return false;
         }
-        for (const x2 of loopXs) {
+        for (const z of passableZones) {
+          if (pointOnRectBorder(anchorPt, z)) continue;
+          const y = (a.y + b.y) / 2;
+          const dx = maxX < z.x ? z.x - maxX : minX > z.x + z.width ? minX - (z.x + z.width) : 0;
+          if (Math.hypot(dx, Math.abs(y - z.y)) < clearMinusEps
+            || Math.hypot(dx, Math.abs(y - (z.y + z.height))) < clearMinusEps) return false;
+        }
+      }
+      if (sharesSamePair(a, b, earlier) || crossesSamePair(a, b, earlier)) return false;
+      if (routeSpacing > 0 && violatesParallelSpacing(a, b, allFixed, routeSpacing)) return false;
+      return true;
+    };
+    const fixedElbows: Vec2[] = [];
+    if (routeSpacing > 0) {
+      for (const other of allFixed) {
+        for (let k = 1; k < other.length - 1; k += 1) fixedElbows.push(other[k]!);
+      }
+    }
+    const elbowNearFixed = (px: number, py: number): boolean => {
+      for (let i = 0; i < fixedElbows.length; i += 1) {
+        const e = fixedElbows[i]!;
+        if (Math.hypot(px - e.x, py - e.y) < routeSpacing - SPACING_EPS) return true;
+      }
+      return false;
+    };
+    const x1StartOk = new Uint8Array(nx);
+    for (let xi = 0; xi < nx; xi += 1) {
+      const x1 = loopXs[xi]!;
+      if (x1 === s.x) {
+        x1StartOk[xi] = 1;
+        continue;
+      }
+      if (horizStartExit) {
+        if ((x1 - request.start.x) * request.startExit.x > 0
+          && legClearEndpoint(request.start, { x: x1, y: s.y }, request.start)) {
+          x1StartOk[xi] = 1;
+        }
+      } else if (middleLegClear(s, { x: x1, y: s.y })) {
+        x1StartOk[xi] = 1;
+      }
+    }
+    const x2EndOk = new Uint8Array(nx);
+    for (let xi = 0; xi < nx; xi += 1) {
+      const x2 = loopXs[xi]!;
+      if (x2 === t.x) {
+        x2EndOk[xi] = 1;
+        continue;
+      }
+      if (horizEndExit) {
+        if ((x2 - request.end.x) * request.endExit.x > 0
+          && legClearEndpoint({ x: x2, y: t.y }, request.end, request.end)) {
+          x2EndOk[xi] = 1;
+        }
+      } else if (middleLegClear({ x: x2, y: t.y }, t)) {
+        x2EndOk[xi] = 1;
+      }
+    }
+    const x2Valid = new Uint8Array(ny * nx);
+    const rowHasX2 = new Uint8Array(ny);
+    interface RowCache {
+      readonly hShapes: readonly Rect[];
+      readonly cShapes: readonly Rect[];
+      readonly cZones: readonly Rect[];
+      readonly eHoriz: readonly { minX: number; maxX: number }[];
+      readonly eCrossX: readonly number[];
+      readonly fHoriz: readonly { minX: number; maxX: number }[];
+    }
+    const rowCache: (RowCache | undefined)[] = new Array(ny);
+    const prepareRow = (yi: number): RowCache => {
+      const cached = rowCache[yi];
+      if (cached !== undefined) return cached;
+      const y1 = loopYs[yi]!;
+      const off = yi * nx;
+      let anyX2 = false;
+      for (let xi = 0; xi < nx; xi += 1) {
+        const x2 = loopXs[xi]!;
+        if (y1 !== t.y && x2 !== t.x) {
+          if (x2EndOk[xi] === 0) continue;
+          if (!middleLegClear({ x: x2, y: y1 }, { x: x2, y: t.y })) continue;
+          if (routeSpacing > 0 && (elbowNearFixed(x2, y1) || elbowNearFixed(x2, t.y))) continue;
+        }
+        x2Valid[off + xi] = 1;
+        anyX2 = true;
+      }
+      rowHasX2[yi] = anyX2 ? 1 : 0;
+      const hShapes = shapes.filter((r) => y1 > r.y && y1 < r.y + r.height);
+      const cShapes = borderClearance > 0
+        ? shapes.filter((r) => (y1 < r.y ? r.y - y1 : y1 > r.y + r.height ? y1 - (r.y + r.height) : 0) < clearMinusEps)
+        : [];
+      const cZones = borderClearance > 0
+        ? passableZones.filter((z) => Math.abs(y1 - z.y) < clearMinusEps || Math.abs(y1 - (z.y + z.height)) < clearMinusEps)
+        : [];
+      const eHoriz: { minX: number; maxX: number }[] = [];
+      const eCrossX: number[] = [];
+      for (const prev of earlier) {
+        for (let i = 1; i < prev.length; i += 1) {
+          const p = prev[i - 1]!;
+          const q = prev[i]!;
+          if (Math.abs(p.y - q.y) <= SPACING_EPS) {
+            if (Math.abs(p.y - y1) <= SPACING_EPS) eHoriz.push({ minX: Math.min(p.x, q.x), maxX: Math.max(p.x, q.x) });
+          } else if (Math.min(p.y, q.y) < y1 - SPACING_EPS && Math.max(p.y, q.y) > y1 + SPACING_EPS) {
+            eCrossX.push(p.x);
+          }
+        }
+      }
+      const fHoriz: { minX: number; maxX: number }[] = [];
+      if (routeSpacing > 0) {
+        for (const other of allFixed) {
+          for (let i = 1; i < other.length; i += 1) {
+            const p = other[i - 1]!;
+            const q = other[i]!;
+            if (Math.abs(p.y - q.y) <= SPACING_EPS && Math.abs(p.y - y1) < routeSpacing - SPACING_EPS) {
+              fHoriz.push({ minX: Math.min(p.x, q.x), maxX: Math.max(p.x, q.x) });
+            }
+          }
+        }
+      }
+      const entry: RowCache = { hShapes, cShapes, cZones, eHoriz, eCrossX, fHoriz };
+      rowCache[yi] = entry;
+      return entry;
+    };
+    const rowHorizClear = (rc: RowCache, y1: number, minX: number, maxX: number): boolean => {
+      for (let i = 0; i < rc.hShapes.length; i += 1) {
+        const r = rc.hShapes[i]!;
+        if (Math.max(minX, r.x) < Math.min(maxX, r.x + r.width)) return false;
+      }
+      if (borderClearance > 0) {
+        for (let i = 0; i < rc.cShapes.length; i += 1) {
+          const r = rc.cShapes[i]!;
+          const dx = maxX < r.x ? r.x - maxX : minX > r.x + r.width ? minX - (r.x + r.width) : 0;
+          const dy = y1 < r.y ? r.y - y1 : y1 > r.y + r.height ? y1 - (r.y + r.height) : 0;
+          if (Math.hypot(dx, dy) < clearMinusEps) return false;
+        }
+        for (let i = 0; i < rc.cZones.length; i += 1) {
+          const z = rc.cZones[i]!;
+          const dx = maxX < z.x ? z.x - maxX : minX > z.x + z.width ? minX - (z.x + z.width) : 0;
+          if (Math.hypot(dx, Math.abs(y1 - z.y)) < clearMinusEps
+            || Math.hypot(dx, Math.abs(y1 - (z.y + z.height))) < clearMinusEps) return false;
+        }
+      }
+      for (let i = 0; i < rc.eCrossX.length; i += 1) {
+        const cx = rc.eCrossX[i]!;
+        if (cx > minX + SPACING_EPS && cx < maxX - SPACING_EPS) return false;
+      }
+      for (let i = 0; i < rc.eHoriz.length; i += 1) {
+        const seg = rc.eHoriz[i]!;
+        if (Math.min(maxX, seg.maxX) - Math.max(minX, seg.minX) > SPACING_EPS) return false;
+      }
+      for (let i = 0; i < rc.fHoriz.length; i += 1) {
+        const seg = rc.fHoriz[i]!;
+        if (Math.min(maxX, seg.maxX) - Math.max(minX, seg.minX) > SPACING_EPS) return false;
+      }
+      return true;
+    };
+    for (let x1i = 0; x1i < nx; x1i += 1) {
+      const x1 = loopXs[x1i]!;
+      const dx1 = Math.abs(x1 - s.x);
+      const startOk = x1StartOk[x1i] === 1;
+      const startElbowBad = x1 !== s.x && routeSpacing > 0 && elbowNearFixed(x1, s.y);
+      for (let yi = 0; yi < ny; yi += 1) {
+        const y1 = loopYs[yi]!;
+        if (x1 !== s.x && y1 !== s.y) {
+          if (!startOk || startElbowBad) continue;
+          if (y1 !== t.y && !middleLegClear({ x: x1, y: s.y }, { x: x1, y: y1 })) continue;
+          if (routeSpacing > 0 && elbowNearFixed(x1, y1)) continue;
+        }
+        const innerY = y1 !== s.y && y1 !== t.y;
+        const dy = Math.abs(y1 - s.y) + Math.abs(t.y - y1);
+        const minLen1 = startSegLen + endSegLen + dx1 + dy;
+        if (innerY && x1 !== s.x) {
+          if (bestPoints < minPtsInner && !hasTx) continue;
+          if (bestPoints === minPtsInner && minLen1 - 2 * step >= bestLength) continue;
+        }
+        const rc = prepareRow(yi);
+        if (rowHasX2[yi] === 0) continue;
+        const off = yi * nx;
+        const innerX1 = innerY && x1 !== s.x;
+        for (let x2i = 0; x2i < nx; x2i += 1) {
+          if (x2Valid[off + x2i] === 0) continue;
+          const x2 = loopXs[x2i]!;
           if (x2 === x1) continue;
-          if (!isTailClear(x2, y1) || hitsShape({ x: x1, y: y1 }, { x: x2, y: y1 })) continue;
+          if (innerX1 && x2 !== t.x) {
+            if (bestPoints < minPtsInner) continue;
+            if (bestPoints === minPtsInner && minLen1 + Math.abs(x2 - x1) + Math.abs(t.x - x2) - 4 * step >= bestLength) continue;
+          }
+          const minX = x1 < x2 ? x1 : x2;
+          const maxX = x1 < x2 ? x2 : x1;
+          if (innerY ? !rowHorizClear(rc, y1, minX, maxX) : hitsShape({ x: x1, y: y1 }, { x: x2, y: y1 })) continue;
           tryRoute([{ x: x1, y: s.y }, { x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: t.y }]);
         }
       }
