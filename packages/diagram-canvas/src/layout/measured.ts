@@ -1702,6 +1702,8 @@ function layoutMeasuredPass(
       return plan?.widen;
     };
     const activeSouthUExtra = plan?.southUExtra ?? nominalSouthUExtraMap;
+    const southUExtraOf = (entity: EntityRef): number =>
+      r7Routing && composition !== undefined ? (activeSouthUExtra?.get(entity) ?? 0) : 0;
     const visibleDescendantsOf = (rootEntity: EntityRef): EntityRef[] => {
       const result: EntityRef[] = [];
       const visit = (parent: EntityRef): void => {
@@ -2197,7 +2199,7 @@ function layoutMeasuredPass(
             outerWidths.set(containerId, outer);
             const size = {
               width: outer,
-              height: zg.headerInset + hdrH + contentInset + gridLayout.height + contentInset
+              height: zg.headerInset + hdrH + contentInset + gridLayout.height + southUExtraOf(containerId) + contentInset
                 + sceneBoxAt(representativeOf(containerId), outer, false).footerReserve,
             };
             packedSizes.set(containerId, size);
@@ -2284,7 +2286,7 @@ function layoutMeasuredPass(
         outerWidths.set(id, outer);
         const size = {
           width: outer,
-          height: zoneGeo.headerInset + headerHeight + contentInset + stackLayout.height + contentInset
+          height: zoneGeo.headerInset + headerHeight + contentInset + stackLayout.height + southUExtraOf(id) + contentInset
             + sceneBoxAt(representativeOf(id), outer, false).footerReserve,
         };
         packedSizes.set(id, size);
@@ -2298,7 +2300,7 @@ function layoutMeasuredPass(
         outerWidths.set(id, outer);
         const size = {
           width: outer,
-          height: zoneGeo.headerInset + headerHeight + contentInset + gridLayout.height + contentInset
+          height: zoneGeo.headerInset + headerHeight + contentInset + gridLayout.height + southUExtraOf(id) + contentInset
             + sceneBoxAt(representativeOf(id), outer, false).footerReserve,
         };
         packedSizes.set(id, size);
@@ -2318,7 +2320,7 @@ function layoutMeasuredPass(
       const packed = packedRuns.get(run.key);
       let uExtra = 0;
       if (r7Routing && composition !== undefined) {
-        uExtra = activeSouthUExtra?.get(id) ?? 0;
+        uExtra = southUExtraOf(id);
       } else if (packed !== undefined) {
         const zone = runHasZone(run);
         const baseGap = packed.rows ? (zone ? rowGaps.zoneX : rowGaps.cardX) : (zone ? rowGaps.zoneY : rowGaps.cardY);

@@ -245,4 +245,119 @@ describe("V-S4 (REQ-R7-34 / DE3-L6a2): conditional south uExtra on r7 only when 
     const hLabel = rLabel.view.entityOccurrences[occurrenceRef("e.host")]!.geometry.height;
     expect(hLabel - hBase).toBe(30);
   });
+
+  it.each<{ readonly name: string; readonly hintsV2: DsLayoutHintsV2 }>([
+    {
+      name: "composedStack",
+      hintsV2: {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["s1"],
+            transverse_bands: [{ id: "r1", items: [entityRef("outer")] }],
+            cells: { [entityRef("outer")]: { column: "s1" } },
+          },
+        },
+        stacks: {
+          [entityRef("outer")]: { axis: "row" },
+        },
+      },
+    },
+    {
+      name: "composedGrid",
+      hintsV2: {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["s1"],
+            transverse_bands: [{ id: "r1", items: [entityRef("outer")] }],
+            cells: { [entityRef("outer")]: { column: "s1" } },
+          },
+          [entityRef("outer")]: {
+            stage_columns: ["c1", "c2"],
+            transverse_bands: [{ id: "b1", items: [entityRef("z1"), entityRef("z2")] }],
+            cells: {
+              [entityRef("z1")]: { column: "c1" },
+              [entityRef("z2")]: { column: "c2" },
+            },
+          },
+        },
+      },
+    },
+    {
+      name: "inheritedGrid",
+      hintsV2: {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["s1", "s2"],
+            transverse_bands: [{ id: "r1", items: [entityRef("outer")] }],
+            cells: { [entityRef("outer")]: { column: "s1", to_column: "s2" } },
+          },
+          [entityRef("outer")]: {
+            stage_columns: "inherit",
+            transverse_bands: [{ id: "b1", items: [entityRef("z1"), entityRef("z2")] }],
+            cells: {
+              [entityRef("z1")]: { column: "s1" },
+              [entityRef("z2")]: { column: "s2" },
+            },
+          },
+        },
+      },
+    },
+  ])("applies bounded southUExtra (no 24-round divergence or label-unplaced) on $name", ({ name, hintsV2 }) => {
+    const buildNested = (id: string, label?: string) =>
+      buildGenericScene({
+        id,
+        carries: ["V-S4", "F-4", "REQ-R7-34"],
+        hintsV2,
+        entities: [
+          { id: "outer", container: true, title: "Outer Zone" },
+          { id: "z1", parent: "outer", container: true, title: "Left Subzone" },
+          { id: "z1a", parent: "z1", title: "Left Leaf" },
+          { id: "z2", parent: "outer", container: true, title: "Right Subzone" },
+          { id: "z2a", parent: "z2", title: "Right Leaf" },
+        ],
+        relations: [{ id: "e1", source: "z1", target: "z2", ...(label === undefined ? {} : { label }) }],
+      });
+
+    const unlabelled = buildNested(`vs4-${name}-unlabelled`);
+    const labelled = buildNested(`vs4-${name}-labelled`, "synchronizes state");
+
+    const resUnlabelled = mustLayOut(layoutMeasured(unlabelled.document, baseOptionsOf(unlabelled)), `${name}-unlabelled`);
+    const resLabelled = mustLayOut(layoutMeasured(labelled.document, baseOptionsOf(labelled)), `${name}-labelled`);
+
+    expect(resLabelled.warnings.some((w) => w.code === "label-unplaced"), name).toBe(false);
+    expect(resLabelled.routeSpacing?.conflictCount ?? 0, name).toBe(0);
+    expect(Object.keys(resLabelled.labelBoxes ?? {}), name).toHaveLength(1);
+
+    const hUnlabelled = resUnlabelled.view.entityOccurrences[occurrenceRef("e.outer")]!.geometry.height;
+    const hLabelled = resLabelled.view.entityOccurrences[occurrenceRef("e.outer")]!.geometry.height;
+    expect(hLabelled, name).toBeGreaterThan(hUnlabelled);
+    expect(hLabelled - hUnlabelled, name).toBeLessThanOrEqual(45);
+
+    const cacheOn = createLayoutCache({ maxEntries: 32, subtreeMemo: true });
+    const cacheOff = createLayoutCache({ maxEntries: 32, subtreeMemo: false });
+    const cachedNominal = mustLayOut(cacheOn.layout(labelled.document, baseOptionsOf(labelled, { collapsed: [] })), `${name}-cached-nominal`);
+    const offNominal = mustLayOut(cacheOff.layout(labelled.document, baseOptionsOf(labelled, { collapsed: [] })), `${name}-off-nominal`);
+    expect(cachedNominal.warnings.some((w) => w.code === "label-unplaced"), `${name}-cached`).toBe(false);
+    expect(Object.keys(cachedNominal.labelBoxes ?? {}), `${name}-cached`).toHaveLength(1);
+    expect(canonicalise(cachedNominal.view, "view"), `${name}-parity-nominal`).toBe(canonicalise(resLabelled.view, "view"));
+    expect(canonicalise(cachedNominal.view, "view"), `${name}-parity-off`).toBe(canonicalise(offNominal.view, "view"));
+
+    const cachedFolded = mustLayOut(
+      cacheOn.layout(labelled.document, baseOptionsOf(labelled, { collapsed: [occurrenceRef("e.z1")] })),
+      `${name}-cached-folded`,
+    );
+    const offFolded = mustLayOut(
+      cacheOff.layout(labelled.document, baseOptionsOf(labelled, { collapsed: [occurrenceRef("e.z1")] })),
+      `${name}-off-folded`,
+    );
+    expect(cachedFolded.warnings.some((w) => w.code === "label-unplaced"), `${name}-folded`).toBe(false);
+    expect(Object.keys(cachedFolded.labelBoxes ?? {}), `${name}-folded`).toHaveLength(1);
+    expect(canonicalise(cachedFolded.view, "view"), `${name}-parity-folded`).toBe(canonicalise(offFolded.view, "view"));
+  });
 });
