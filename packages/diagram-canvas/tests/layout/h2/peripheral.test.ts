@@ -251,4 +251,64 @@ describe("H2.3 peripheral columns", () => {
     expect(panel.y).toBeLessThan(a2.y);
     expect(panel.y + panel.height).toBe(a3.y + a3.height);
   });
+
+  it("caps peripheral column boundary strip extension at actual topY + naturalHeight under V-S2 (T-30)", () => {
+    const hintsV2: DsLayoutHintsV2 = {
+      vocabulary: "ds-layout-hints@2",
+      mode: "stage-columns",
+      legend: "none",
+      grids: {
+        root: {
+          stage_columns: ["s1"],
+          transverse_bands: [
+            { id: "b1", items: [entityRef("a1")] },
+            { id: "b2", items: [entityRef("a2")] },
+          ],
+          peripheral_columns: [
+            { id: "side", side: "end", items: [entityRef("panel")], from_band: "b2" },
+          ],
+          cells: {
+            [entityRef("a1")]: { column: "s1" },
+            [entityRef("a2")]: { column: "s1" },
+          },
+        },
+      },
+      stacks: { [entityRef("panel")]: { axis: "column" } },
+    };
+    const scene = buildGenericScene({
+      id: "peripheral-tall-extension-strip",
+      carries: ["V-S2", "REQ-R7-34"],
+      hintsV2,
+      entities: [
+        { id: "a1", title: "Band 1" },
+        { id: "a2", title: "Band 2" },
+        { id: "panel", container: true, title: "Side Panel" },
+        { id: "p1", parent: "panel", title: "Item 1" },
+        { id: "p2", parent: "panel", title: "Item 2" },
+      ],
+      relations: [],
+    });
+    const res = layoutMeasured(scene.document, {
+      registry: scene.registry,
+      bindings: scene.bindings,
+      presentation: scene.presentation,
+      measureLines: scene.measureLines,
+      measureText: () => ({ width: 80, height: 20 }),
+      targetWidth: 1440,
+      hints: scene.hints,
+    });
+    expect(res.status).toBe("laid-out");
+    if (res.status !== "laid-out") return;
+    const panel = res.view.entityOccurrences[occurrenceRef("e.panel")]!.geometry;
+    const p1 = res.view.entityOccurrences[occurrenceRef("e.p1")]!.geometry;
+    const a2 = res.view.entityOccurrences[occurrenceRef("e.a2")]!.geometry;
+    expect(p1.y).toBe(a2.y);
+    expect(panel.y).toBeLessThan(a2.y);
+    expect(panel.y + panel.height).toBeGreaterThan(a2.y + a2.height);
+
+    const colGutter = (res.channels ?? []).find((ch) => ch.axis === "horizontal" && ch.id.includes("|along|"));
+    expect(colGutter).toBeDefined();
+    const maxStripBottom = Math.max(...colGutter!.strips.map((s) => s.y + s.height));
+    expect(maxStripBottom).toBe(panel.y + panel.height);
+  });
 });

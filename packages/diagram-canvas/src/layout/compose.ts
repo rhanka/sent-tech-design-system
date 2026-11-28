@@ -1101,6 +1101,7 @@ function layoutStagedGrid(args: {
 
   // Place peripheral columns (§1.4, §4.3 step 7, V-S2 / T-30 header alignment).
   let maxBottom = declaredBandsBottom;
+  const peripheralBottoms = new Map<number, number>();
   allCols.forEach((col, fullColIdx) => {
     if (col.peripheral === undefined) return;
     const topY = resolvePeripheralTopY(
@@ -1122,6 +1123,7 @@ function layoutStagedGrid(args: {
       gutterCollectors,
       rowGaps,
     );
+    peripheralBottoms.set(fullColIdx, bottom);
     if (bottom > maxBottom) maxBottom = bottom;
   });
 
@@ -1225,12 +1227,8 @@ function layoutStagedGrid(args: {
       // If a peripheral column adjacent to this boundary extends past the last band, extend the strip.
       if (!isStageBoundary && maxBottom > declaredBandsBottom) {
         const stripBottom = Math.max(
-          leftCol.peripheral !== undefined
-            ? (bandCount > 0 ? bandStarts[leftCol.peripheral.fromBandActive]! : 0) + leftCol.peripheral.naturalHeight
-            : declaredBandsBottom,
-          rightCol.peripheral !== undefined
-            ? (bandCount > 0 ? bandStarts[rightCol.peripheral.fromBandActive]! : 0) + rightCol.peripheral.naturalHeight
-            : declaredBandsBottom,
+          peripheralBottoms.get(i) ?? declaredBandsBottom,
+          peripheralBottoms.get(i + 1) ?? declaredBandsBottom,
         );
         if (stripBottom > declaredBandsBottom) {
           if (runTop === undefined) runTop = declaredBandsBottom;
