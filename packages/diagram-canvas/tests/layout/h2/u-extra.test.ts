@@ -85,8 +85,8 @@ describe("V-S4 (REQ-R7-34 / DE3-L6a2): conditional south uExtra on r7 only when 
       });
 
     const unlabelled = buildWithLabel("vs4-unlabelled");
-    // e1 label width > 96 base gap takes south U-channel in the 72px inter-shelf gap above c3/c4: no bottom uExtra needed!
-    const topShelfWide = buildWithLabel("vs4-top-shelf-wide", "validates payloads");
+    // e1 single-line r7 pill width > 96 base gap takes south U-channel in the 72px inter-shelf gap above c3/c4: no bottom uExtra needed!
+    const topShelfWide = buildWithLabel("vs4-top-shelf-wide", "authenticates");
 
     const resUnlabelled = mustLayOut(layoutMeasured(unlabelled.document, baseOptionsOf(unlabelled)), "unlabelled");
     const resWide = mustLayOut(layoutMeasured(topShelfWide.document, baseOptionsOf(topShelfWide)), "top-shelf-wide");
@@ -141,8 +141,8 @@ describe("V-S4 (REQ-R7-34 / DE3-L6a2): conditional south uExtra on r7 only when 
     const hUnlabelled = resUnlabelled.view.entityOccurrences[occurrenceRef("e.outer")]!.geometry.height;
     const hLabelled = resLabelled.view.entityOccurrences[occurrenceRef("e.outer")]!.geometry.height;
     expect(hLabelled).toBeGreaterThan(hUnlabelled);
-    // Bounded to single U-channel headroom (+borderClearance 15 + labelBand 30 = +45 px max, never unbounded sum)
-    expect(hLabelled - hUnlabelled).toBeLessThanOrEqual(45);
+    // Bounded to single U-channel headroom (+borderClearance 15 + 2-line r7 pill 76 + margin 8 = +99 px max, never unbounded sum)
+    expect(hLabelled - hUnlabelled).toBeLessThanOrEqual(100);
   });
 
   it("preserves southUExtra, label placement, and F-4 cache parity through createLayoutCache() with subtreeMemo enabled", () => {
@@ -337,7 +337,7 @@ describe("V-S4 (REQ-R7-34 / DE3-L6a2): conditional south uExtra on r7 only when 
     const hUnlabelled = resUnlabelled.view.entityOccurrences[occurrenceRef("e.outer")]!.geometry.height;
     const hLabelled = resLabelled.view.entityOccurrences[occurrenceRef("e.outer")]!.geometry.height;
     expect(hLabelled, name).toBeGreaterThan(hUnlabelled);
-    expect(hLabelled - hUnlabelled, name).toBeLessThanOrEqual(45);
+    expect(hLabelled - hUnlabelled, name).toBeLessThanOrEqual(100);
 
     const cacheOn = createLayoutCache({ maxEntries: 32, subtreeMemo: true });
     const cacheOff = createLayoutCache({ maxEntries: 32, subtreeMemo: false });

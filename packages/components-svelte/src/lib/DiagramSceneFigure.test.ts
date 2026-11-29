@@ -321,7 +321,11 @@ function mount(
 }
 
 /** The scene model the engine emits for a fixture and fold state, with no figure involved. */
-function modelOf(scene: ReturnType<typeof sceneOf>, collapsed: readonly string[] = []) {
+function modelOf(
+  scene: ReturnType<typeof sceneOf>,
+  collapsed: readonly string[] = [],
+  previousOrientation?: Record<string, "rows" | "columns">,
+) {
   const input = {
     document: scene.document,
     registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
@@ -330,6 +334,7 @@ function modelOf(scene: ReturnType<typeof sceneOf>, collapsed: readonly string[]
     hints: scene.hints,
     measureLines,
     collapsed: collapsed.map(occurrence),
+    ...(previousOrientation === undefined ? {} : { previousOrientation }),
   };
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
@@ -1221,7 +1226,8 @@ describe("DiagramSceneFigure folds", () => {
 
     const view = mount(nested);
     await tick();
-    const initialModel = modelOf(nested, []).model;
+    const initialLayout = modelOf(nested, []);
+    const initialModel = initialLayout.model;
     expect(view.drawn().sort()).toEqual([
       occurrence("a1"),
       occurrence("a2"),
@@ -1269,7 +1275,11 @@ describe("DiagramSceneFigure folds", () => {
     await fireEvent.click(view.toggle("outerA"));
     await tick();
     await tick();
-    const outerFoldModel = modelOf(nested, ["outerA"]).model;
+    const outerFoldModel = modelOf(
+      nested,
+      ["outerA"],
+      initialLayout.result.status === "laid-out" ? initialLayout.result.orientations : undefined,
+    ).model;
     expect(view.drawn().sort()).toEqual([
       occurrence("b1"),
       occurrence("ext"),

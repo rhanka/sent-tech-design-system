@@ -151,6 +151,7 @@ test('should include 3 r7 reference scenes and 3 H2 composed scenes with expecte
   assert.ok(cases.includes('h2-aspect-16-9'));
   assert.ok(cases.length >= 16);
   assert.deepEqual(expectedLegendStyles('r7-connectors'), ['solid:arrow:default', 'solid:none:emphasis', 'dashed:arrow:default', 'dotted:arrow:default']);
+  assert.deepEqual(expectedLegendStyles('r7-connectors--font-override'), ['solid:arrow:default', 'solid:none:emphasis', 'dashed:arrow:default', 'dotted:arrow:default']);
   assert.deepEqual(expectedLegendStyles('r7-connectors--folded'), ['dashed:arrow:default', 'dotted:arrow:default']);
   assert.deepEqual(expectedLegendStyles('r7-nested-styles--folded'), []);
   assert.deepEqual(expectedLegendStyles('h2-example-a'), ['solid:arrow:default', 'solid:arrow:emphasis', 'dashed:arrow:default']);
@@ -160,6 +161,7 @@ test('should include 3 r7 reference scenes and 3 H2 composed scenes with expecte
   assert.equal(expectedLegendAnchor('h2-example-b'), 'right');
   assert.equal(expectedLegendAnchor('h2-aspect-16-9'), 'pocket');
   assert.equal(expectedLegendAnchor('r7-connectors'), 'pocket');
+  assert.equal(expectedLegendAnchor('r7-connectors--font-override'), 'right');
   assert.equal(expectedLegendAnchor('r7-connectors-folded'), 'pocket');
   assert.equal(expectedLegendAnchor('r7-nested-styles'), 'pocket');
   assert.equal(expectedLegendAnchor('h2-stacked-zones'), 'free-cell');

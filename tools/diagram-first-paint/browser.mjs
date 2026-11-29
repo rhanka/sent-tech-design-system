@@ -547,7 +547,9 @@ try {
                 styleOf('[data-edge-stroke="dashed"] [data-legend-swatch]').strokeDasharray,
               ];
             }), ['24px', '11px, 7px', '11px, 7px'], 'resolved label size and shared dash theme override');
-            check(await page.evaluate(measure), scene);
+            // Under the 24 px override (REQ-R7-12), the enlarged legend (216 px tall)
+            // exceeds the 169 px bottom-left pocket and falls back to the right strip.
+            check(await page.evaluate(measure), 'r7-connectors--font-override');
           }
           completed++;
           console.log(`PASS ${name}`);
