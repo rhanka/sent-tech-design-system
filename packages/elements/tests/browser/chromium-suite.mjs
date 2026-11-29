@@ -3013,7 +3013,7 @@ for (const [url, fixture, offline] of [
         const erdFieldCount = svg.querySelectorAll("[data-erd-field]").length;
         const erdMarkerCount = svg.querySelectorAll("[data-erd-marker]").length;
         const erdTableRows = drawing.querySelectorAll("details.st-diagramErdTable [data-erd-table-field]").length;
-        const r7EdgeCount = svg.querySelectorAll('[data-connector-mode="r7"]').length;
+        const r7EdgeCount = svg.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]').length;
         const hasLinkLegend = svg.querySelector('[data-scene-legend=""]') !== null;
         return {
           rendered: svg.getBoundingClientRect().width,
