@@ -51,7 +51,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   const fit=sceneFit({bounds:box,...resolvedViewport,...(isProcess&&!viewport.fitToWindow?{viewHeight:Math.max(1,box.height+16)}:{})});
   const cornerRadius=input.metrics?.edgeCornerRadius??DEFAULT_EDGE_CORNER_RADIUS;
   const linkStrokeWidth=input.metrics?.linkStrokeWidth??(isProcess?2.5:DEFAULT_LINK_STROKE_WIDTH);
-  const processMetrics=isProcess&&input.metrics?.linkStrokeWidth===undefined?{...input.metrics,linkStrokeWidth:2.5,linkRelatedStrokeWidth:2.5}:input.metrics;
+  const processMetrics=isProcess&&input.metrics?.linkStrokeWidth===undefined?{...input.metrics,linkStrokeWidth:2.5,linkRelatedStrokeWidth:2.5,linkEmphasisStrokeWidth:2.5}:input.metrics;
   const restingInk=isProcess?'var(--st-component-diagramScene-edgeStroke, #64748b)':LINK_STROKE;
   const edgeLabelSize=scene.overviewEdgeLabelSize??(scene.r7Connectors ? input.metrics?.edgeLabelSize : undefined)??(isProcess ? 12 : DEFAULT_EDGE_LABEL_SIZE);
   const markerIds=connectorMarkerIds('scene-arrow');
@@ -167,19 +167,34 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
       ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
+    const isProcessLabel = isProcess && !label.bundle && label.erd !== true;
+    const pillRx = isProcessLabel ? ` rx="${b.height / 2}"` : "";
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`
     :'<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--st-component-diagramScene-edgeStroke, #64748b)"/></marker>';
   const legend=(()=>{
     const l=scene.linkLegend;
-    if(l===undefined)return '';
-    const r=l.rect;
-    const ruleY=l.padding+l.headerHeight-0.5;
-    const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
-    const rows=drawLegendRowsSvg(l.entries,l.entityMarks,l);
-    return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+    if(l!==undefined){
+      const r=l.rect;
+      const ruleY=l.padding+l.headerHeight-0.5;
+      const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
+      const rows=drawLegendRowsSvg(l.entries,l.entityMarks,l);
+      return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+    }
+    const p=(scene as { processLegend?: { title: string; rect: { x: number; y: number; width: number; height: number }; anchor: string; entries: readonly { category: string; label: string; fill: string; stroke: string; rowY: number; rowHeight: number }[]; padding: number; headerHeight: number; rowHeight: number; rowGap: number; swatchWidth: number; swatchHeight: number; swatchGap: number; fontSize: number } }).processLegend;
+    if(p===undefined)return '';
+    const r=p.rect;
+    const ruleY=p.padding+p.headerHeight-0.5;
+    const titleY=p.padding+p.headerHeight/2+p.fontSize*0.35;
+    const rows=p.entries.map((entry)=>{
+      const swatchY=entry.rowY+(entry.rowHeight-p.swatchHeight)/2;
+      const textX=p.padding+p.swatchWidth+p.swatchGap;
+      const textY=entry.rowY+entry.rowHeight/2+p.fontSize*0.35;
+      return `<g data-process-role="${escape(entry.category)}"><rect x="${p.padding}" y="${swatchY}" width="${p.swatchWidth}" height="${p.swatchHeight}" rx="4" fill="${escape(entry.fill)}" stroke="${escape(entry.stroke)}" stroke-width="1.5"/><text x="${textX}" y="${textY}" font-size="${p.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(entry.label)}</text></g>`;
+    }).join('');
+    return `<g data-scene-legend="" data-legend-anchor="${escape(p.anchor)}" data-process-legend="" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${p.padding}" y="${titleY}" font-size="${p.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(p.title)}</text><path d="M${p.padding} ${ruleY}H${r.width-p.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
   })();
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x-2} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}" role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>${scene.r7Connectors ? `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#f8fafc;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px}` : "@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#f8fafc;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-feedback-info:#2563eb}"}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${frames}${connectors}${boxes}${labels}${legend}</svg>`;
   return {svg,result,scene};

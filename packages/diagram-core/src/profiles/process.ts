@@ -42,6 +42,14 @@ export const processProfile: Profile = {
         { name: "kind", kind: "enum", values: PROCESS_STEP_KINDS },
         { name: "subtitle", kind: "text", maxLength: 200 },
         { name: "stepNumber", kind: "text", maxLength: 16 },
+        {
+          name: "category",
+          kind: "text",
+          maxLength: 40,
+          minLength: 1,
+          pattern: "^[a-z][a-z0-9-]*$",
+          patternName: "key",
+        },
       ],
     },
     {

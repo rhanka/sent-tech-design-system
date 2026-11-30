@@ -1,8 +1,8 @@
 {
   "componentId": "priority-matrix",
   "contractSource": "derived",
-  "digest": "sha256:104119fa63b530b658a0dc4c83c6bdd396e0973c718d621e366b32c102d08383",
-  "entryDigest": "sha256:79ba69ad5a7c0f1db4f5343b220ca3afb7d42a13e1ef81aff31d1ed64e80d15c",
+  "digest": "sha256:368f77de1b044279c4a51c4325a686576137ef540c717695564f270296d715b6",
+  "entryDigest": "sha256:41daa568f218d247625e29664551481ef6a0f38ee26e244733aed977183778d6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-svelte/dist/PriorityMatrix.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PriorityMatrixProps",
-        "version": "0.53.0"
+        "version": "0.54.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -420,7 +420,7 @@
         "declarationPath": "packages/components-vue/dist/PriorityMatrix.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PriorityMatrixProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
