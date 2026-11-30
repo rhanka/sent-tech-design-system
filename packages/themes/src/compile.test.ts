@@ -71,6 +71,8 @@ describe("compileTheme", () => {
       expect(diskCss, `${id}.css linkStrokeWidth`).toContain("--st-component-diagramScene-linkStrokeWidth: 3.5px;");
       expect(diskCss, `${id}.css linkRelatedStrokeWidth`).toContain("--st-component-diagramScene-linkRelatedStrokeWidth: 3.5px;");
       expect(diskCss, `${id}.css linkPrimaryStrokeWidth`).toContain("--st-component-diagramScene-linkPrimaryStrokeWidth: 3.5px;");
+      expect(diskCss, `${id}.css archimate businessFill`).toContain("--st-component-diagramArchimate-businessFill:");
+      expect(diskCss, `${id}.css archimate nodeWidth`).toContain("--st-component-diagramArchimate-nodeWidth: 260px;");
     }
   });
 });
