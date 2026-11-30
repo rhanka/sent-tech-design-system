@@ -1,5 +1,6 @@
 <script setup lang="ts">
-  import { lineBoxHeight } from "./diagramCardModel.js";
+import { lineBoxHeight } from "./diagramCardModel.js";
+import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
 defineOptions({ name: 'DiagramZone' });
 import { computed, onMounted, watch, useId } from "vue";
 import DiagramCard from "./DiagramCard.vue";
@@ -40,11 +41,12 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, entityId, containerPadding, kicker, title, subtitle, footer, icon, iconGlyph, tone, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, entityId, containerPadding, kicker, title, subtitle, footer, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
+const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
 /** Owner addendum 1: an explicitly threaded depth paints the resolved depth surface via non-inherited `background` so nested child zones never inherit it. */
-const surfaceStyle = computed(() => zoneProps.value.depth === undefined && zoneProps.value.depthParityStart === undefined ? "" : `;background:var(--st-component-diagramZone-${layout.value.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.value.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`);
+const surfaceStyle = computed(() => resolvedTonePaint.value !== undefined ? `;background:${resolvedTonePaint.value.zoneSurface ?? ""};border-color:${resolvedTonePaint.value.zoneBorder ?? resolvedTonePaint.value.border}` : (zoneProps.value.depth === undefined && zoneProps.value.depthParityStart === undefined ? "" : `;background:var(--st-component-diagramZone-${layout.value.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.value.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`));
 const emit = defineEmits<{
     toggle: [
         event: {
@@ -80,6 +82,7 @@ const zoneProps = computed(() => ({
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
     ...(tone === undefined ? {} : { tone }),
+    ...(tonePaint === undefined ? {} : { tonePaint }),
     ...(proposed === undefined ? {} : { proposed }),
     collapsed,
     ...(toggleLabel === undefined ? {} : { toggleLabel }),
