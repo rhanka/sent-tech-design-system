@@ -319,6 +319,33 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### ArchiMate Layer & Geometry Tokens (`AN-L3`)
+
+Minor bumps for adding `diagramArchimate` world-unit geometry and ArchiMate 3.2
+light/dark layer colour tokens adapted at the margin to theme polarity/surfaces
+while preserving `diagramScene.linkEmphasisStrokeWidth: "5px"` and `v1` frozen
+anatomy (`REQ-R7-28`): `tokens` `0.20.0`, `themes` `0.20.0` (`theme-devmtl` `0.1.0`
+pins and `devmtl.css` aligned), `design-system-svelte` `0.52.0`, and
+`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (`artifact-shell`,
+`dataviz-svelte`, `dataviz-vue`, and `apps/docs` pins aligned). Tag order after
+merge (each waiting for the previous `post-publish-check` to turn green):
+
+1. `core-v0.20.0` (`npm-publish.yml`: `@sentropic/design-system-tokens` then `@sentropic/design-system-themes`)
+2. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`)
+
+### Diagram Core 0.9.0 (ArchiMate AN-L1)
+
+Minor bump of `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, tag
+`diagram-core-v0.9.0`), aligning `@sentropic/diagram-canvas`'s exact
+`@sentropic/diagram-core@0.9.0` pin: publishes `diagram-notation@2`
+(`DIAGRAM_NOTATION_V2_PIN`, preserving `diagram-notation@1` and `archimate@2`
+digests unchanged), adds `validateNotation`, `validateViewNotation`, and
+`resolveNotation` with `archimate2Notation` (61 concepts + 12 relations), extends
+`withFlowTypes` for single-profile `archimate@2`, and admits `notationAllowsHolds`
+in `validateView` fold bindings (`REQ-R7-02`, `REQ-R7-28`). Tag order:
+`diagram-core-v0.9.0` must publish before any downstream `diagram-canvas` tag
+that carries the `@sentropic/diagram-core@0.9.0` pin.
+
 ### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
 
 Minor bump of `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, tag

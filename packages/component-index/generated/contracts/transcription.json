@@ -1,8 +1,8 @@
 {
   "componentId": "transcription",
   "contractSource": "derived",
-  "digest": "sha256:5d747e6d4ca9edf32d9a0fbcbab08a4f284eb228ce37f579dedfe526b4f654f8",
-  "entryDigest": "sha256:3bdea9194daa73f4499c9710f66cd72d4bc9eee5bcd503da18fb8549df50e07a",
+  "digest": "sha256:5ecf18313547c4add5c51318f0be3bf8d66c779b78992d86e55ad9527d5a0ffe",
+  "entryDigest": "sha256:82185474aa9c5ada64df73c0bd79c5b9ac78338876a5d31d720e3f67445bcb27",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -316,7 +316,7 @@
         "declarationPath": "packages/components-vue/dist/Transcription.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TranscriptionProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

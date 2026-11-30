@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LollipopChart.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Lollipop chart: thin stems and dots to compare values across categories.",
     "fr": "Diagramme en sucette : tige fine et pastille pour comparer des valeurs par catégorie."
   },
-  "digest": "sha256:48f85fda57cea3c16ba3e81504924f06b52174baacd4c94d64b362c8d4a10da1",
+  "digest": "sha256:880e326726403f7d080057270ada9d023c769843408c6d8ab4eb00898c1d9982",
   "displayName": "LollipopChart",
   "format": "component-entry/v1",
   "frameworks": [

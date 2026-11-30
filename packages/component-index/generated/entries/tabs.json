@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tabs.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Tabs with tablist/tab/tabpanel.",
     "fr": "Onglets tablist/tab/tabpanel."
   },
-  "digest": "sha256:5ec874008457c0703768fde14f5740878ab45b03afc698d495c9d753c5fc5ed4",
+  "digest": "sha256:75ac27a9edade3cb57568434dc50b62407975399dadb169e7fca7f46c30fb0c0",
   "displayName": "Tabs",
   "format": "component-entry/v1",
   "frameworks": [

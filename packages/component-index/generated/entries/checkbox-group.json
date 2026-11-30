@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/CheckboxGroup.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Set of checkboxes with a legend and multiple values.",
     "fr": "Ensemble de cases à cocher avec légende, valeurs multiples."
   },
-  "digest": "sha256:a203e2f7b4780012ee360616125a2e6e7e1f511f9635354b5abc0a62f33ede69",
+  "digest": "sha256:65277b48134e4ab70fb914d6726462856e3d79e5d0bff9dd7a65713d5acbcd2f",
   "displayName": "CheckboxGroup",
   "format": "component-entry/v1",
   "frameworks": [

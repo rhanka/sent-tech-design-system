@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/HollowCandlestickChart.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hollow candlesticks: colour by close vs previous close, hollow body when bullish and filled when bearish.",
     "fr": "Chandeliers creux : couleur selon la clôture vs la précédente, corps creux si haussier et plein si baissier."
   },
-  "digest": "sha256:fba484e3dd98167507b15e8d7f48ebf60979c3dfa23b5d0b993f3b2591671551",
+  "digest": "sha256:01df88bb87892e0fd11677581bbc63ba667ce0a17306ffeba56f4235d8411f6f",
   "displayName": "HollowCandlestickChart",
   "format": "component-entry/v1",
   "frameworks": [

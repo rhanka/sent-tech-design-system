@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SankeyChart.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Weighted flow diagram between categorical nodes.",
     "fr": "Diagramme de flux pondérés entre nœuds catégoriels."
   },
-  "digest": "sha256:bc7d808c36fc543b5cac808b3205e15a122b00a517519f090205fec57a55cff1",
+  "digest": "sha256:d12ec20cb2629b601d508211eb6010e94b4c26980efd971eb98184e5b1bb65e6",
   "displayName": "SankeyChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "treemap-chart",
   "contractSource": "derived",
-  "digest": "sha256:9f9966095f658c97f91e8d848af8448c5296c2ba9814c24bdec1be1fc2488504",
-  "entryDigest": "sha256:c3c7645f369d879a6138aeba0f786f98821f4e989911acbc0b8bdc3fd41eaa5e",
+  "digest": "sha256:6f719e98f3013e9d30aa70ebc7b7297f91a194ad8f8c8dc215ad5142e6db6905",
+  "entryDigest": "sha256:1056403c10d557ac9dc57d770999bf8f412045a6762a23e585dce165aeac26d2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -382,7 +382,7 @@
         "declarationPath": "packages/components-vue/dist/TreemapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreemapChartProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

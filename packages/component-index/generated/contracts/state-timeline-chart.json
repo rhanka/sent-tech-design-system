@@ -1,8 +1,8 @@
 {
   "componentId": "state-timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:9ef1faef12fa152a29c9e39acbb08dbe01ce61fdb85e59fb3da5f14d63bc3f05",
-  "entryDigest": "sha256:c77a2f16bb9140ddab6dda4bc211d6370c837cab435304e7693e272339cad300",
+  "digest": "sha256:7ff227c0dea74da7eaa68676c1af411d59cd656363b396ebd69c20fab6114b4c",
+  "entryDigest": "sha256:4388d39ae53e3e4cdc874419fc72b59989472321e314b7b0d513600ea4540196",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -451,7 +451,7 @@
         "declarationPath": "packages/components-vue/dist/StateTimelineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StateTimelineChartProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/InlineLoading.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline loading indicator paired with a label.",
     "fr": "Indicateur de chargement inline accompagné d’un libellé."
   },
-  "digest": "sha256:50ca34301b6caee1494515b5c514563690046408266845f1119cd1355d2f2408",
+  "digest": "sha256:43d43f208b8933b56a8655ac5b1dc3aeb5f8c8d8d48680fd4df7370d15294e14",
   "displayName": "InlineLoading",
   "format": "component-entry/v1",
   "frameworks": [

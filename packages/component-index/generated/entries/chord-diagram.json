@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ChordDiagram.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Chord diagram: weighted flows between nodes laid out on a circle.",
     "fr": "Diagramme en cordes : flux pondérés entre nœuds répartis sur un cercle."
   },
-  "digest": "sha256:19dbf019d0fcb2ea34197d29b6aae3e894ef02204fe3412fa222f711e20ddce8",
+  "digest": "sha256:09a07fc0522e5fdd44ad235147dd18a5e85fed3dbf405c018a9a437196db27ef",
   "displayName": "ChordDiagram",
   "format": "component-entry/v1",
   "frameworks": [

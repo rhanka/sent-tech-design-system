@@ -1,8 +1,8 @@
 {
   "componentId": "form",
   "contractSource": "derived",
-  "digest": "sha256:7f5a0e6452d0926b00e822d080f52ed0879b96cc3c6711d45dfb611035f5ba69",
-  "entryDigest": "sha256:9b82e9aa45d147232c083bc0da615fa3e28f61657997f506be041de8efb553b0",
+  "digest": "sha256:a20435428a1def5b108146ab56754457d7681a5c696910f99f766d142660a10f",
+  "entryDigest": "sha256:d20f48be48f4051c43c102eabe8c4e6ff3e81f506ea53520772d5222081a113a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -227,7 +227,7 @@
         "declarationPath": "packages/components-vue/dist/Form.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FormProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "partial",
       "unresolved": [

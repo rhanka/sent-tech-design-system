@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/KpiCard.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "KPI card with value, delta, trend indicator, and optional sparkline.",
     "fr": "Carte indicateur clé avec valeur, delta, tendance et sparkline optionnelle."
   },
-  "digest": "sha256:d96cfd5df59d9300e10b7f7e47934ac6f3ddcbdf89d9e9767e8bc69e8e283d56",
+  "digest": "sha256:5ee826a1a6f05a707787cf949d7a3c0a472c8f9394c68a804a28405e794a7ca7",
   "displayName": "KpiCard",
   "format": "component-entry/v1",
   "frameworks": [

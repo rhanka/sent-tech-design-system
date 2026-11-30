@@ -1,8 +1,8 @@
 {
   "componentId": "anomaly-swim-lane-chart",
   "contractSource": "derived",
-  "digest": "sha256:2dab3a0b31aaf7ea02e176356fe37ac5f4b5eab9386c905862c7bd109f7b1e28",
-  "entryDigest": "sha256:4ad6775f31eb3bff542ecabe5389c1f6d9a7a3ca95bc892b61e1066df099fd7a",
+  "digest": "sha256:c89146cb1cc4e8d50eccae11bb99ca592c6b1df1675dbabbcc50fe8dfbe68616",
+  "entryDigest": "sha256:da735991f9d35cde6573a47201d634552bc3259f27f9294e845ef7f2d33be770",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -387,7 +387,7 @@
         "declarationPath": "packages/components-vue/dist/AnomalySwimLaneChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AnomalySwimLaneChartProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
