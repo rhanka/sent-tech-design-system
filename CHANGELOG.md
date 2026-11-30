@@ -19,8 +19,8 @@
   `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`):
   - Render stage lanes, pill labels, thin process edges and the role legend.
   - Align the `@sentropic/diagram-canvas@0.12.0` pin.
-- Align downstream `@sentropic/diagram-canvas@0.12.0` pins (elements, codecs),
-  `package-lock.json`, and `docs/release.md`.
+- Align downstream `@sentropic/diagram-canvas@0.12.0` pins (elements, codecs,
+  dataviz-vue), `package-lock.json`, and `docs/release.md`.
 
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 

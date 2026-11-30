@@ -330,7 +330,7 @@ category palette, synthetic 6-step and 14-step fixtures across 5 stages; pins
 `design-system-vue` `0.46.0-next.0` on the `next` dist-tag (stage lanes, pill
 labels, thin process edges, role legend; pin
 `@sentropic/diagram-canvas@0.12.0`). Downstream `@sentropic/diagram-canvas@0.12.0`
-pins aligned in elements and codecs without version bumps. Preserves `v1`
+pins aligned in elements, codecs and dataviz-vue without version bumps. Preserves `v1`
 frozen semantics (`REQ-R7-28`). Tag order after merge (each waiting for the
 previous `post-publish-check` to turn green):
 
