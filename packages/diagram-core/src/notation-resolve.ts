@@ -19,6 +19,7 @@ import {
   type NotationVariant,
 } from "./notation.js";
 import { entityTypeOf, relationTypeOf, type Profile, type ProfileId } from "./profile.js";
+import { DATAFLOW_PROFILE_ID, dataflowNotation } from "./profiles/dataflow.js";
 import { PROCESS_PROFILE_ID, processNotation } from "./profiles/process.js";
 
 export interface ResolvedNotationEntity {
@@ -283,5 +284,7 @@ export function resolveNotation(
 
 /** Return the embedded `diagram-notation@1` block for a shipped profile, if any. */
 export function notationForProfile(profileId: ProfileId): NotationBlock | undefined {
-  return profileId === PROCESS_PROFILE_ID ? processNotation : undefined;
+  if (profileId === PROCESS_PROFILE_ID) return processNotation;
+  if (profileId === DATAFLOW_PROFILE_ID) return dataflowNotation;
+  return undefined;
 }
