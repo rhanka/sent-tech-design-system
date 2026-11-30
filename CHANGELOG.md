@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased — Diagram Core 0.9.0 (ArchiMate AN-L1)
+
+- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, `REQ-R7-02`):
+  - Publish `diagram-notation@2` (`DIAGRAM_NOTATION_V2_PIN`, keeping `diagram-notation@1`
+    pin `b4bfa717...` and `archimate2Profile` digest `1ffa38c1...` byte-identical):
+    adds `notation-node`, `notation-group`, `notation-junction` roles, closed `shape`
+    and `layerToken` slots, `strokeStyle`, dual-end `startEnd`/`endEnd` marker slots,
+    `endLabelAttribute`, and `nestable` relation flags.
+  - Implement `validateNotation`, `validateViewNotation`, and `resolveNotation`
+    executors across `diagram-notation@1` and `diagram-notation@2`, and bind
+    `archimate2Notation` (all 61 concrete concepts and 12 relationships) in
+    `notationForProfile("archimate@2")`.
+  - Extend `withFlowTypes` for single-profile `archimate@2` documents (`flow-step`
+    refining `flow` with optional `label`; `flow-scenario` refining `grouping`).
+  - Admit `notationAllowsHolds` (`diagram-notation@2` non-empty `holds`) in `validateView`
+    fold bindings and projected endpoints so non-`grouping` ArchiMate parents (e.g.
+    `node` nesting `system-software`) fold cleanly while keeping `@1` (`process@1`
+    `lane`) untouched (`REQ-R7-28`).
+- Bump `@sentropic/diagram-core` to `0.9.0`, align the `@sentropic/diagram-canvas`
+  dependency pin (`@sentropic/diagram-core@0.9.0`), `package-lock.json`,
+  `view-schema-pin-receipt.json`, and `docs/release.md`.
+
 ## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
 
 - `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
