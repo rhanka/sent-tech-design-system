@@ -1,7 +1,37 @@
-# Compile kit L1a (private)
+# Compile kit L1b (private)
 
-Worker-only browser compile kit: profile registry, shared admission policy,
-byte codec, module worker and the Preact htm path.
+Private Preact pack on two origins: pack builder, trusted preview
+controller, static frame bootstrap and an editable fixture, stacked on the
+L1a worker and admission contract.
+
+- Pack: one shared Preact `10.29.8` / `@preact/signals` `2.11.4` / `htm`
+  `3.1.1` instance, DS Button/Badge plus KpiCard/DataTable facades, the
+  four Elements tags with a lazy BPMN chunk, the vendored DS class styles
+  (`ds-styles.css`, verbatim from `components-react`), pack extras, theme
+  CSS and notices. Stable logical specifiers only; trusted lazy imports from
+  `dist/browser/elements.js` and its chunk closure resolve through the
+  pack-local mapping. No React in the graph.
+- Delivery: the build emits the private pack to an access-controlled store.
+  The editor reads it over its own same-origin authenticated asset route;
+  every read authorizes principal, tenant and allowed digest and answers
+  `Cache-Control: private, no-store` plus
+  `Cross-Origin-Resource-Policy: same-origin`, with no CORS allowance.
+  Anonymous, wrong-tenant, cross-origin and stale reads get zero bytes.
+- Origins: A embeds the controller on B (exact origins, windows, fresh
+  nonce, `MessagePort`). B owns the worker and embeds the static child
+  from B with `sandbox="allow-scripts"` (opaque origin). The child binds
+  its window and a fresh nonce/port before receiving private bytes, then
+  installs one nonce-authorized import map over local Blob URLs and loads
+  Elements once per frame. Session replacement drops ports, workers,
+  object URLs and material.
+- Not in this lot: harness rewrite (L1c), Svelte, Vue, Sucrase and any
+  persistent cache.
+
+Scripts: `npm test` (Node verifier, incl. pack/delivery/session guards),
+`npm run test:browser` (worker check plus the two-origin frame checks),
+`npm run sample:l1b` (per-lot S/M/L worker medians plus frame checks and
+rebuild stability against the owner bounds; report in
+`reports/compile-kit-l1b-sample.json`).
 
 - Request: `compile({source, profileId})` returns a promise. The registry
   derives format, target and the virtual filename from `profileId` and
@@ -14,9 +44,4 @@ byte codec, module worker and the Preact htm path.
   `runtimePackDigest`, `sourceDigest`, `target`, `typeBundleDigest`).
   Host, tenant, transport IDs, caller filenames and cache namespaces add
   no bytes.
-- Pack assembly, frame execution, controller and the general benchmark
-  harness belong to L1b/L1c and are not in this PR.
-
-Scripts: `npm test` (Node verifier), `npm run test:browser`
-(installed-browser worker check), `npm run sample` (dedicated worker-only
-sampler with the owner bounds).
+- The general benchmark harness belongs to L1c and is not in this lot.

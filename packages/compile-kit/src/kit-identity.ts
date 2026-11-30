@@ -1,7 +1,8 @@
-// Host-neutral kit identity for preact-htm.v1 (L1a contract-only).
+// Host-neutral kit identity for preact-htm.v1 (L1b: private Preact pack).
 // kit.json carries kit version, profile spec, filename, effective compiler
-// options, adapter ABI and tool pins. L1a performs zero transformations, so
-// the parser/compiler closure is empty and tool pins are empty.
+// options, adapter ABI and tool pins. The htm path performs zero
+// transformations, so the parser/compiler closure stays empty and tool pins
+// name the exact renderer versions shared by authored code and DS facades.
 
 export const KIT_JSON = {
   adapterAbi: "htm-bind-h.1",
@@ -10,17 +11,57 @@ export const KIT_JSON = {
   format: "htm",
   kit: "0.1.0",
   profile: "preact-htm.v1",
-  revision: "l1a.1",
+  revision: "l1b.1",
   target: "client",
-  toolPins: {},
+  toolPins: {
+    "@preact/signals": "2.11.4",
+    htm: "3.1.1",
+    preact: "10.29.8",
+  },
 } as const;
 
-// Synthetic L1a renderer placeholder: no renderer closure ships in L1a.
-// L1b replaces this pack.json with the real private pack closure.
+// Private renderer closure descriptor (L1b). The manifest uses stable
+// pack-local paths only: no hashed chunk names, no credentials, no URLs and
+// no outer digest. The full closure digest (runtimePackDigest) is computed at
+// build time over every pack file and injected as a generated constant; this
+// descriptor stays digest-free by construction.
 export const PACK_JSON = {
-  closure: "worker-only",
+  closure: "private-preact-pack",
+  dataviz: "0.0.0-p6.0",
+  ds: "0.0.0-p0.0",
+  elementChunks: {
+    core: "elements-chunk-core.js",
+    entry: "elements.js",
+    lazy: ["elements-chunk-bpmn.js"],
+  },
+  elements: "0.9.0",
   engine: "preact",
+  entry: "elements.js",
+  exports: {
+    "@preact/signals": ["signal"],
+    "@sentropic/dataviz-preact": ["DataTable", "KpiCard"],
+    "@sentropic/design-system-preact": ["Badge", "Button"],
+    htm: ["default"],
+    preact: ["h"],
+  },
+  imports: {
+    "@preact/signals": "signals.js",
+    "@preact/signals-core": "signals-core.js",
+    "@sentropic/dataviz-preact": "dataviz-preact.js",
+    "@sentropic/design-system-preact": "ds-preact.js",
+    "dist/browser/elements.js": "elements.js",
+    htm: "htm.js",
+    preact: "preact.js",
+    "preact/hooks": "preact-hooks.js",
+  },
   kit: "0.1.0",
-  revision: "l1a.1",
-  scope: "no-renderer-closure",
+  revision: "l1b.1",
+  scope: "private-renderer-closure",
+  styles: ["ds-styles.css", "pack.css", "theme.css"],
+  toolPins: {
+    "@preact/signals": "2.11.4",
+    htm: "3.1.1",
+    preact: "10.29.8",
+  },
+  visibility: "private",
 } as const;

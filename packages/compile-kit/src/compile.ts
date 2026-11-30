@@ -4,9 +4,10 @@
 // options and digest overrides are rejected at admission.
 
 import { admitPreactHtm } from "./admission.js";
-import { canonicalJsonBytes, frameFiles, inputKeyOf, outputDigestOf, sha256Hex, sourceDigestOf } from "./codec.js";
+import { inputKeyOf, outputDigestOf, sourceDigestOf } from "./codec.js";
 import { KIT_DIGEST } from "./digests.js";
-import { KIT_JSON, PACK_JSON } from "./kit-identity.js";
+import { KIT_JSON } from "./kit-identity.js";
+import { RUNTIME_PACK_DIGEST } from "./pack-digest.js";
 import { allowListDigestOf } from "./policy.js";
 import { lookupProfile } from "./registry.js";
 import type { CompileOutcome, Diagnostic } from "./types.js";
@@ -32,10 +33,14 @@ export interface BuildDigests {
 
 export async function getBuildDigests(): Promise<BuildDigests> {
   const allowListDigest = await allowListDigestOf();
-  const packBytes = canonicalJsonBytes(PACK_JSON);
-  const runtimePackDigest = await sha256Hex(frameFiles([["pack.json", packBytes]]));
-  const typeBundleDigest = await sha256Hex(new Uint8Array([0, 0, 0, 0]));
-  return { allowListDigest, kitDigest: KIT_DIGEST, runtimePackDigest, typeBundleDigest };
+  // The private pack closure digest is injected at build time over every
+  // pack file (stable logical paths, JCS pack.json). It is not recomputed
+  // here: the worker derives the same registered build as the pack builder.
+  if (!/^[0-9a-f]{64}$/.test(RUNTIME_PACK_DIGEST)) {
+    throw new Error("runtime pack digest is not a pinned hex64 build constant");
+  }
+  const typeBundleDigest = "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119";
+  return { allowListDigest, kitDigest: KIT_DIGEST, runtimePackDigest: RUNTIME_PACK_DIGEST, typeBundleDigest };
 }
 
 export async function compile(request: unknown): Promise<CompileOutcome> {
