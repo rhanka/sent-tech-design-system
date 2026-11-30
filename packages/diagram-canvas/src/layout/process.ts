@@ -447,20 +447,14 @@ function buildStageGeometryLR(
   }
 
   interface LaneLayout {
-    readonly laneId: EntityRef;
+    readonly laneId: EntityRef | undefined;
     readonly columns: readonly (readonly EntityRef[])[];
     readonly columnWidths: readonly number[];
     readonly columnHeights: readonly number[];
     readonly laneWidth: number;
     readonly laneHeight: number;
   }
-  const laneLayouts: LaneLayout[] = [];
-  let maxLaneContentWidth = 0;
-  for (const lane of sortedLanes) {
-    const laneId = lane.id as EntityRef;
-    const members = steps
-      .filter((st) => laneOfStep.get(st.id) === laneId)
-      .sort((a, b) => (ranked.rankOf.get(a.id) ?? 0) - (ranked.rankOf.get(b.id) ?? 0) || byCodeUnit(a.id, b.id));
+  const buildColumns = (members: readonly Entity[]): Pick<LaneLayout, "columns" | "columnWidths" | "columnHeights" | "laneWidth" | "laneHeight"> => {
     const byRank = new Map<number, EntityRef[]>();
     for (const st of members) {
       const r = ranked.rankOf.get(st.id) ?? 0;
@@ -482,18 +476,44 @@ function buildStageGeometryLR(
         ? 0
         : columnWidths.reduce((a, b) => a + b, 0) + (columns.length - 1) * s.rankGap;
     const contentHeight = columnHeights.length === 0 ? 0 : Math.max(...columnHeights);
-    const laneWidth = s.laneHeaderSize + s.lanePadding * 2 + contentWidth;
-    const laneHeight = Math.max(56, contentHeight + s.lanePadding * 2);
-    maxLaneContentWidth = Math.max(maxLaneContentWidth, contentWidth);
-    laneLayouts.push({ laneId, columns, columnWidths, columnHeights, laneWidth, laneHeight });
+    return {
+      columns,
+      columnWidths,
+      columnHeights,
+      laneWidth: s.laneHeaderSize + s.lanePadding * 2 + contentWidth,
+      laneHeight: Math.max(56, contentHeight + s.lanePadding * 2),
+    };
+  };
+  const laneLayouts: LaneLayout[] = [];
+  let maxLaneContentWidth = 0;
+  for (const lane of sortedLanes) {
+    const laneId = lane.id as EntityRef;
+    const members = steps
+      .filter((st) => laneOfStep.get(st.id) === laneId)
+      .sort((a, b) => (ranked.rankOf.get(a.id) ?? 0) - (ranked.rankOf.get(b.id) ?? 0) || byCodeUnit(a.id, b.id));
+    const built = buildColumns(members);
+    maxLaneContentWidth = Math.max(maxLaneContentWidth, built.laneWidth - s.laneHeaderSize - s.lanePadding * 2);
+    laneLayouts.push({ laneId, ...built });
+  }
+  const unlanedSteps = steps
+    .filter((st) => laneOfStep.get(st.id) === undefined)
+    .sort((a, b) => (ranked.rankOf.get(a.id) ?? 0) - (ranked.rankOf.get(b.id) ?? 0) || byCodeUnit(a.id, b.id));
+  if (unlanedSteps.length > 0) {
+    const built = buildColumns(unlanedSteps);
+    maxLaneContentWidth = Math.max(maxLaneContentWidth, built.laneWidth - s.laneHeaderSize - s.lanePadding * 2);
+    laneLayouts.push({ laneId: undefined, ...built });
   }
   const fullLaneWidth = s.laneHeaderSize + s.lanePadding * 2 + maxLaneContentWidth;
 
   let bandCursor = 0;
   const laneTopById = new Map<EntityRef, number>();
+  let unlanedTop: number | undefined;
   for (const layout of laneLayouts) {
-    laneTopById.set(layout.laneId, bandCursor);
-    laneRects.set(layout.laneId, { x: 0, y: bandCursor, width: Math.max(fullLaneWidth, layout.laneWidth), height: layout.laneHeight });
+    if (layout.laneId === undefined) unlanedTop = bandCursor;
+    else laneTopById.set(layout.laneId, bandCursor);
+    if (layout.laneId !== undefined) {
+      laneRects.set(layout.laneId, { x: 0, y: bandCursor, width: Math.max(fullLaneWidth, layout.laneWidth), height: layout.laneHeight });
+    }
     let xCursor = s.laneHeaderSize + s.lanePadding;
     layout.columns.forEach((col, colIdx) => {
       const colW = layout.columnWidths[colIdx]!;
@@ -513,7 +533,16 @@ function buildStageGeometryLR(
   const totalHeight = bandCursor;
 
   const laneIndexById = new Map<EntityRef, number>(sortedLanes.map((l, idx) => [l.id as EntityRef, idx]));
-  const colIndexByStep = new Map<EntityRef, { lane: EntityRef; col: number }>();
+  const unlanedIdx = unlanedSteps.length > 0 ? sortedLanes.length : -1;
+  const laneIndexOf = (lane: EntityRef | undefined): number => {
+    if (lane === undefined) return unlanedIdx;
+    return laneIndexById.get(lane) ?? 0;
+  };
+  const laneTopOf = (lane: EntityRef | undefined): number => {
+    if (lane === undefined) return unlanedTop ?? 0;
+    return laneTopById.get(lane) ?? 0;
+  };
+  const colIndexByStep = new Map<EntityRef, { lane: EntityRef | undefined; col: number }>();
   laneLayouts.forEach((layout) => {
     layout.columns.forEach((col, colIdx) => {
       for (const id of col) colIndexByStep.set(id, { lane: layout.laneId, col: colIdx });
@@ -542,11 +571,11 @@ function buildStageGeometryLR(
         waypointsByRelation.set(edge.id, [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
       }
     } else {
-      const fromIdx = laneIndexById.get(laneFrom as EntityRef) ?? 0;
-      const toIdx = laneIndexById.get(laneTo as EntityRef) ?? 0;
+      const fromIdx = laneIndexOf(laneFrom);
+      const toIdx = laneIndexOf(laneTo);
       if (fromIdx > toIdx) {
         const headerX = s.laneHeaderSize / 2 + shift;
-        const fromTop = laneTopById.get(laneFrom as EntityRef) ?? 0;
+        const fromTop = laneTopOf(laneFrom);
         const bypassY = fromTop + s.lanePadding + shift * 0.5;
         const startTop = { x: r1.x + r1.width / 2, y: r1.y };
         const endSide = { x: r2.x, y: r2.y + r2.height / 2 + shift };
@@ -554,8 +583,8 @@ function buildStageGeometryLR(
       } else {
         const start = { x: r1.x + r1.width / 2 + shift, y: r1.y + r1.height };
         const end = { x: r2.x + r2.width / 2 + shift, y: r2.y };
-        const fromTop = laneTopById.get(laneFrom as EntityRef) ?? 0;
-        const fromLayout = laneLayouts[fromIdx];
+        const fromTop = laneTopOf(laneFrom);
+        const fromLayout = laneLayouts.find((l) => (l.laneId ?? null) === (laneFrom ?? null));
         const gapMidY = fromLayout === undefined ? (start.y + end.y) / 2 : fromTop + fromLayout.laneHeight;
         const midY = Math.min(Math.max(gapMidY, Math.min(start.y, end.y) + 8), Math.max(start.y, end.y) - 8);
         const safeMidY = Number.isFinite(midY) ? midY : (start.y + end.y) / 2;
