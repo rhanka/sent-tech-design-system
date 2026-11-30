@@ -256,6 +256,8 @@ const packages = [
     requiredFiles: [
       "dist/index.js",
       "dist/index.d.ts",
+      "dist/ports/diagram-svg.js",
+      "dist/ports/diagram-svg.d.ts",
       "catalog.json",
       "envelope.json",
       "schemas/AcceptanceRateChart.v1.json",

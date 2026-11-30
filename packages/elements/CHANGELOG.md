@@ -2,28 +2,22 @@
 
 ## 0.7.0
 
-Workflow family guard in Focus dossiers: a `process@1` (or untyped
-`flowchart` rendered as workflow) scene whose nodes denote components is
-refused with a message naming the architecture profile to use.
+Adds the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for rendering standalone expanded and folded Focus
+diagram SVGs on static pages without JavaScript.
 
 ### Added
 
-- Family rule in the rendering skill (`skill/SKILL.md`): components and
-  calls map to an architecture view (`generic@2` + `diagram-presentation@2`
-  with r7 component cards and named call arrows), steps by actors map to
-  `process@1`, states map to lifecycle when shipped, with one good and one
-  bad example. The author declares the diagram family; no unvalidated
-  simplified box diagram is accepted.
-- `checkWorkflowFamilyGuard` in the Focus diagram-source validation
-  (`resolveDossierScene` and `readDossierScene`). Deterministic French and
-  English component vocabulary (`WORKFLOW_COMPONENT_TERMS`) and call verbs
-  (`WORKFLOW_CALL_VERBS`, e.g. appelle/calls, lit/reads, ecrit/writes,
-  renvoie/returns), matched case- and accent-insensitively on whole words.
-  Refusal threshold is explicit: a strict majority of node labels match the
-  vocabulary, or any relation label is a call verb; existing workflow
-  fixtures stay accepted.
-- Exported `WORKFLOW_COMPONENT_TERMS` and `WORKFLOW_CALL_VERBS` from the
-  diagram-source module for tests and tooling.
+- Exported `renderDossierDiagramSvg` (with `DossierDiagramSvgSection`,
+  `DossierDiagramSvgVariant`, `DossierDiagramSvgResult`, and
+  `DossierDiagramError`) from `@sentropic/design-system-elements/diagram-svg`,
+  accepting Focus diagram sections (`{ id, alt | title, scene }`) across all
+  Focus-accepted profiles (`generic@1`, `generic@2` with
+  `diagram-presentation@2` and `ds-layout-hints@2`, `process@1`, `archimate@2`,
+  `erd@1`) with narrow (< 900 px) and wide variants and `foldedSvg ===
+  expandedSvg` when no container is present.
+- Documented static `<details>` usage in `README.md` and added unit, parity,
+  and Node smoke-pack coverage.
 
 ### Changed
 
