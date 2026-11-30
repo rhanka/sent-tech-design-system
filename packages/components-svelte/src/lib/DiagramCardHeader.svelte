@@ -54,14 +54,16 @@
   /**
    * ArchiMate standard mark (owner Q6): paint only the standard silhouette
    * in the upper-left icon slot, never the decorative duotone diamond. The
-   * stroke resolves `--st-archimate-application` with the base layer hue as
-   * fallback (owner Q7); the grouping frame uses the card text ink.
+   * stroke reuses the published icon/text tokens (DH-03: no hex, no local
+   * token in shipped sources); the exact base layer hues stay pinned in the
+   * Canvas specimen until the R4a token set lands. The grouping frame uses
+   * the card text ink.
    */
   const isArchimateMark = $derived(iconName !== undefined && iconName.startsWith("archimate-"));
   const archimateInk = $derived(
     iconName === "archimate-grouping"
       ? "var(--st-component-diagramCard-text, var(--st-semantic-text-primary))"
-      : "var(--st-archimate-application, #4D7DD1)",
+      : "var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info))",
   );
 
   const toggleOffsetExpr = $derived(
