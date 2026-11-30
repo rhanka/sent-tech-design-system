@@ -33,7 +33,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
       hints: fixture.hints,
       measureLines,
       collapsed: [],
-      fitWidth: 800,
+      targetWidth: 800,
     });
 
     const nodeByOcc = new Map(scene.nodes.map((node) => [node.occurrence as string, node]));
@@ -109,7 +109,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
       bindings: shippedExecutorBindings,
       presentation: fixture.presentation,
       hints: fixture.hints,
-      palette: fixture.palette,
+      ...(fixture.palette === undefined ? {} : { palette: fixture.palette }),
       measureLines,
       collapsed: [],
     });
@@ -150,11 +150,13 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
     const legacyCard = renderCardSvg(
       { entityId: "entity:a", title: "Alpha", body: ["Line"], tone: "identity" },
     );
-    expect(legacyCard.svg).not.toContain("diagramTone");
+    expect(legacyCard.kind).toBe("rendered");
+    if (legacyCard.kind === "rendered") {
+      expect(legacyCard.svg).not.toContain("diagramTone");
+    }
 
     const legacyZone = renderZoneSvg(
       { entityId: "entity:z", title: "Zone", depth: 1, tone: "proposal", collapsed: false },
-      { measure: undefined },
     );
     expect(legacyZone.kind).toBe("rendered");
     if (legacyZone.kind === "rendered") {
@@ -197,7 +199,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
       hints: fixture.hints,
       measureLines,
       collapsed: [],
-      fitWidth: 390,
+      targetWidth: 390,
     });
 
     const connectorTags = svg.match(/<path[^>]*(?:data-scene-edge|data-scene-leader|data-legend-swatch)[^>]*>/g) ?? [];

@@ -5,9 +5,29 @@ import {
   lowerLayoutHintsV2,
   occurrenceRef,
   type DsLayoutHintsV2,
+  type EntityRef,
+  type LayoutCell,
+  type LayoutComposition,
+  type LayoutGrid,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import type { ScenePresentation } from "../src/presentation/diagramSceneModel.js";
+
+function cellMap(
+  entries: ReadonlyArray<readonly [EntityRef, LayoutCell]>,
+): Readonly<Partial<Record<EntityRef, LayoutCell>>> {
+  return Object.fromEntries(entries) as Readonly<Partial<Record<EntityRef, LayoutCell>>>;
+}
+
+function gridMap(
+  root: LayoutGrid,
+  entries: ReadonlyArray<readonly [EntityRef, LayoutGrid]>,
+): LayoutComposition["grids"] {
+  return {
+    root,
+    ...(Object.fromEntries(entries) as Readonly<Partial<Record<EntityRef, LayoutGrid>>>),
+  };
+}
 
 /**
  * Generic `generic@2` + `r7` architecture fixture inspired by multi-zone
@@ -310,72 +330,74 @@ export function r7CategoryToneFixture(options?: {
     aspect: "free",
     fanIn: "separate",
     fanOut: "separate",
-    grids: {
-      "entity:zone-garde": {
-        stage_columns: ["g0"],
-        transverse_bands: [
-          { id: "g0b", items: [entityRef("cle")] },
-          { id: "g1b", items: [entityRef("score")] },
-        ],
-        cells: {
-          "entity:cle": { column: "g0" },
-          "entity:score": { column: "g0" },
-        },
-      },
-      "entity:zone-pilotage": {
-        stage_columns: ["p0"],
-        transverse_bands: [
-          { id: "p0b", items: [entityRef("collecte")] },
-          { id: "p1b", items: [entityRef("lecture")] },
-          { id: "p2b", items: [entityRef("controle")] },
-          { id: "p3b", items: [entityRef("consolidation")] },
-        ],
-        cells: {
-          "entity:collecte": { column: "p0" },
-          "entity:lecture": { column: "p0" },
-          "entity:controle": { column: "p0" },
-          "entity:consolidation": { column: "p0" },
-        },
-      },
-      "entity:zone-routage": {
-        stage_columns: ["r0"],
-        transverse_bands: [
-          { id: "r0b", items: [entityRef("recus")] },
-          { id: "r1b", items: [entityRef("passerelle")] },
-        ],
-        cells: {
-          "entity:recus": { column: "r0" },
-          "entity:passerelle": { column: "r0" },
-        },
-      },
-      "entity:zone-stockage": {
-        stage_columns: ["s0"],
-        transverse_bands: [
-          { id: "s0b", items: [entityRef("journal")] },
-          { id: "s1b", items: [entityRef("instantanes")] },
-          { id: "s2b", items: [entityRef("champs")] },
-        ],
-        cells: {
-          "entity:journal": { column: "s0" },
-          "entity:instantanes": { column: "s0" },
-          "entity:champs": { column: "s0" },
-        },
-      },
-      root: {
+    grids: gridMap(
+      {
         stage_columns: ["c0", "c1", "c2"],
         transverse_bands: [
           { id: "b0", items: [entityRef("zone-routage"), entityRef("zone-pilotage"), entityRef("zone-stockage")] },
           { id: "b1", items: [entityRef("legende"), entityRef("zone-garde")] },
         ],
-        cells: {
-          "entity:zone-routage": { column: "c0", align: "start" },
-          "entity:zone-pilotage": { column: "c1", align: "start" },
-          "entity:zone-stockage": { column: "c2", align: "start" },
-          "entity:legende": { column: "c0", align: "end" },
-          "entity:zone-garde": { column: "c2", align: "start" },
-        },
+        cells: cellMap([
+          [entityRef("zone-routage"), { column: "c0", align: "start" }],
+          [entityRef("zone-pilotage"), { column: "c1", align: "start" }],
+          [entityRef("zone-stockage"), { column: "c2", align: "start" }],
+          [entityRef("legende"), { column: "c0", align: "end" }],
+          [entityRef("zone-garde"), { column: "c2", align: "start" }],
+        ]),
       },
-    },
+      [
+        [entityRef("zone-garde"), {
+          stage_columns: ["g0"],
+          transverse_bands: [
+            { id: "g0b", items: [entityRef("cle")] },
+            { id: "g1b", items: [entityRef("score")] },
+          ],
+          cells: cellMap([
+            [entityRef("cle"), { column: "g0" }],
+            [entityRef("score"), { column: "g0" }],
+          ]),
+        }],
+        [entityRef("zone-pilotage"), {
+          stage_columns: ["p0"],
+          transverse_bands: [
+            { id: "p0b", items: [entityRef("collecte")] },
+            { id: "p1b", items: [entityRef("lecture")] },
+            { id: "p2b", items: [entityRef("controle")] },
+            { id: "p3b", items: [entityRef("consolidation")] },
+          ],
+          cells: cellMap([
+            [entityRef("collecte"), { column: "p0" }],
+            [entityRef("lecture"), { column: "p0" }],
+            [entityRef("controle"), { column: "p0" }],
+            [entityRef("consolidation"), { column: "p0" }],
+          ]),
+        }],
+        [entityRef("zone-routage"), {
+          stage_columns: ["r0"],
+          transverse_bands: [
+            { id: "r0b", items: [entityRef("recus")] },
+            { id: "r1b", items: [entityRef("passerelle")] },
+          ],
+          cells: cellMap([
+            [entityRef("recus"), { column: "r0" }],
+            [entityRef("passerelle"), { column: "r0" }],
+          ]),
+        }],
+        [entityRef("zone-stockage"), {
+          stage_columns: ["s0"],
+          transverse_bands: [
+            { id: "s0b", items: [entityRef("journal")] },
+            { id: "s1b", items: [entityRef("instantanes")] },
+            { id: "s2b", items: [entityRef("champs")] },
+          ],
+          cells: cellMap([
+            [entityRef("journal"), { column: "s0" }],
+            [entityRef("instantanes"), { column: "s0" }],
+            [entityRef("champs"), { column: "s0" }],
+          ]),
+        }],
+      ],
+    ),
   };
 
   const semanticDoc = document as unknown as SemanticDocument;
