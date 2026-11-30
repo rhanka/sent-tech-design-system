@@ -1,6 +1,8 @@
 {
   "author": "Sentropic",
-  "dependencies": {},
+  "dependencies": {
+    "acorn": "8.18.0"
+  },
   "description": "Private browser compile kit L1a: profile registry, admission policy, byte codec, module worker and Preact htm path (worker-only, no pack, no frame).",
   "devDependencies": {
     "playwright-core": "^1.60.0",
@@ -28,7 +30,7 @@
   },
   "scripts": {
     "bench": "npm run sample",
-    "build": "tsc -p tsconfig.json && node scripts/compute-digests.mjs",
+    "build": "tsc -p tsconfig.json && node scripts/vendor-acorn.mjs && node scripts/compute-digests.mjs",
     "check": "tsc -p tsconfig.check.json",
     "sample": "npm run build && node scripts/sample-worker.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
