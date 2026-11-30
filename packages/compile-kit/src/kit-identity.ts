@@ -1,7 +1,8 @@
 // Host-neutral kit identity for preact-htm.v1 (L1a contract-only).
 // kit.json carries kit version, profile spec, filename, effective compiler
 // options, adapter ABI and tool pins. L1a performs zero transformations, so
-// the parser/compiler closure is empty and tool pins are empty.
+// the compiler closure is empty; the admission parser closure holds the
+// pinned tool below.
 
 export const KIT_JSON = {
   adapterAbi: "htm-bind-h.1",
@@ -12,7 +13,7 @@ export const KIT_JSON = {
   profile: "preact-htm.v1",
   revision: "l1a.1",
   target: "client",
-  toolPins: {},
+  toolPins: { acorn: "8.18.0" },
 } as const;
 
 // Synthetic L1a renderer placeholder: no renderer closure ships in L1a.

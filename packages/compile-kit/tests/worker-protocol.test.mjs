@@ -13,6 +13,11 @@ describe("worker protocol", () => {
     const unknownVersion = await handleMessage({ v: 2, id: 8, op: "compile", request: { source: "export default 1\n", profileId: "preact-htm.v1" } });
     assert.equal(unknownVersion?.result.status, "refused");
 
+    assert.equal(await handleMessage(null), null);
+    assert.equal(await handleMessage("compile"), null);
+    assert.equal(await handleMessage({ v: 2, id: 0, op: "compile", request: {} }), null);
+    assert.equal(await handleMessage({ v: 2, op: "compile", request: {} }), null);
+
     const unknownProfile = await handleMessage({ v: 1, id: 9, op: "compile", request: { source: "export default 1\n", profileId: "nope" } });
     assert.equal(unknownProfile?.id, 9);
     assert.equal(unknownProfile?.result.code, "profile-unknown");
@@ -35,7 +40,10 @@ describe("worker protocol", () => {
     assert.equal(extraEnvelope?.result.code, "invalid-request");
 
     const badId = await handleMessage({ v: 1, id: 0, op: "compile", request: { source: "export default 1\n", profileId: "preact-htm.v1" } });
-    assert.equal(badId?.result.code, "invalid-request");
+    assert.equal(badId, null);
+
+    const missingId = await handleMessage({ v: 1, op: "compile", request: { source: "export default 1\n", profileId: "preact-htm.v1" } });
+    assert.equal(missingId, null);
 
     const malformed = await handleMessage({ v: 1, id: 4, op: "compile", request: { source: 42, profileId: "preact-htm.v1" } });
     assert.equal(malformed?.result.code, "invalid-request");
