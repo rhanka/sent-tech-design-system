@@ -1,8 +1,8 @@
 {
   "componentId": "solid-gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:fed6e329d671ebc832e6500c5b0db4bcefb5276789d1e65370d71cf46672cec5",
-  "entryDigest": "sha256:12e2aa054877a4bd790b26c72897f751f476566da874181cb634cafabb37852e",
+  "digest": "sha256:641264d5959ac9c33231e84bae823f5220736f8c32d782056a86a5c0ad05f524",
+  "entryDigest": "sha256:c04660b8cfce6a73a78d5f7f9a44b5f39900114b360a4f73536bbe0aacd3782f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -236,6 +236,7 @@
             "properties": {
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -247,8 +248,7 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8",
-                  "neutral"
+                  "category8"
                 ]
               },
               "value": {
@@ -327,7 +327,7 @@
         "declarationPath": "packages/components-svelte/dist/SolidGaugeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -348,6 +348,7 @@
             "properties": {
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -359,8 +360,7 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8",
-                  "neutral"
+                  "category8"
                 ]
               },
               "value": {
@@ -431,7 +431,7 @@
         "declarationPath": "packages/components-vue/dist/SolidGaugeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

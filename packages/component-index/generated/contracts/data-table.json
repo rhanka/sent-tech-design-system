@@ -1,8 +1,8 @@
 {
   "componentId": "data-table",
   "contractSource": "derived",
-  "digest": "sha256:5ea750643a4e6eb6534d83eb0ea32bd0608cda07b7ec362f958272f906c7025b",
-  "entryDigest": "sha256:4c3a4d6fb48d842e791465246433c38ef24ac323ae968bbf0ceafb16b273f722",
+  "digest": "sha256:2a100c109977177e514a888e08a18de88643ba641d1a827b07400b6095082c4f",
+  "entryDigest": "sha256:b300e10fda985a952e3438ae70631fd1901a43f42dda6e70171a9ccf5c3ad258",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -657,9 +657,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
+                  "neutral",
                   "info",
                   "warning",
-                  "neutral",
                   "positive",
                   "negative"
                 ]
@@ -859,7 +859,7 @@
         "declarationPath": "packages/components-svelte/dist/DataTable.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DataTableProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -964,9 +964,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
+                  "neutral",
                   "info",
                   "warning",
-                  "neutral",
                   "positive",
                   "negative"
                 ]
@@ -1237,7 +1237,7 @@
         "declarationPath": "packages/components-vue/dist/DataTable.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataTableProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
