@@ -319,6 +319,26 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Svelte 0.52.0 & Vue 0.46.0-next.0 (portfolio pane: AgentRow and ScopePanel)
+
+Minor bumps of `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`, tag
+`svelte-v0.52.0`) and `@sentropic/design-system-vue` (`0.45.0-next.0` →
+`0.46.0-next.0` on the `next` dist-tag, tag `vue-v0.46.0-next.0`) adding the
+portfolio pane pair in parity: `AgentRow` (compact one-line agent row — status
+dot, declared role defaulting to `agent`, ellipsed name, folded-children
+counter, bubbled `Bloquante`/`Attendue` decision badge via
+`mostSevereDecision`, pin marker, chevron separate from the name button) and
+`ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
+portfolio/workspace/agent scope, CONTROLLED scope and tab props, empty
+distinct from `Indisponible`, direct answer or full dossier per decision).
+Aligns the `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
+`package-lock.json`, `component-index`, docs pages, and `CHANGELOG.md`. Tag
+order after merge (each waiting for the previous `post-publish-check` to turn
+green):
+
+1. `svelte-v0.52.0` (`svelte-publish.yml`)
+2. `vue-v0.46.0-next.0` (`vue-publish.yml`)
+
 ### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
 
 Minor bump of `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, tag

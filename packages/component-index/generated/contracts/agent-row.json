@@ -1,0 +1,260 @@
+{
+  "componentId": "agent-row",
+  "contractSource": "derived",
+  "digest": "sha256:97f1554e1216642307aa926eebb06ffe0df77846bd1b3f64a53cf6bc195d8f9d",
+  "entryDigest": "sha256:a9f1989acb4c5472e7ddd8550d0be95c485ac101472ecbb67ca8ff9738c9ba10",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/AgentRow.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "AgentRowProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/AgentRow.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "AgentRowProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [
+        "expanded"
+      ],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onActivate"
+        },
+        {
+          "name": "onToggle",
+          "payload": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "childCount": {
+            "description": "Compact folded-children counter, shown only when greater than zero.",
+            "type": "number"
+          },
+          "class": {
+            "type": "string"
+          },
+          "decision": {
+            "description": "Most severe decision to surface on this line (bubbled from children when folded).",
+            "enum": [
+              "blocking",
+              "awaiting",
+              null
+            ]
+          },
+          "disabled": {
+            "description": "Non-interactive when true.",
+            "type": "boolean"
+          },
+          "expanded": {
+            "description": "Fold state. The chevron toggles it locally (bindable).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Session title (ellipsed when long, never drops the role).",
+            "type": "string"
+          },
+          "pinned": {
+            "description": "Pin marker for automatic resume.",
+            "type": "boolean"
+          },
+          "role": {
+            "description": "Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`.",
+            "type": "string"
+          },
+          "selected": {
+            "description": "Selected state of the name button (owned by the parent tree).",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Agent liveness tone (StatusDot).",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:2192fa7186ddfbd53ae518c9b6055bae44cebdf46edd11c98390a99df389adc9",
+        "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "AgentRowProps",
+        "version": "0.52.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "onActivate",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "onToggle",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(expanded: boolean) => void"
+        }
+      ],
+      "events": [
+        {
+          "name": "activate"
+        },
+        {
+          "name": "onActivate"
+        },
+        {
+          "name": "onToggle",
+          "payload": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "toggle",
+          "payload": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "childCount": {
+            "description": "Compact folded-children counter, shown only when greater than zero.",
+            "type": "number"
+          },
+          "class": {
+            "type": "string"
+          },
+          "decision": {
+            "description": "Most severe decision to surface on this line (bubbled from children when folded).",
+            "enum": [
+              "blocking",
+              "awaiting",
+              null
+            ]
+          },
+          "disabled": {
+            "description": "Non-interactive when true.",
+            "type": "boolean"
+          },
+          "expanded": {
+            "description": "Fold state. The chevron toggles it locally.",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Session title (ellipsed when long, never drops the role).",
+            "type": "string"
+          },
+          "pinned": {
+            "description": "Pin marker for automatic resume.",
+            "type": "boolean"
+          },
+          "role": {
+            "description": "Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`.",
+            "type": "string"
+          },
+          "selected": {
+            "description": "Selected state of the name button (owned by the parent tree).",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Agent liveness tone (StatusDot).",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:c0a231bcec60b9693961f65458134301fc786296a1da42776568d7032a022ccb",
+        "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "AgentRowProps",
+        "version": "0.46.0-next.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": [
+        "event pair: emits \"activate\" and prop \"onActivate\" both listed verbatim",
+        "event pair: emits \"toggle\" and prop \"onToggle\" both listed verbatim"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

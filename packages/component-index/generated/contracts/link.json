@@ -1,8 +1,8 @@
 {
   "componentId": "link",
   "contractSource": "derived",
-  "digest": "sha256:46aca3eb2e694b7639d978ab71f471d0d5e5bd925eb0348ca04ac8334ad95ee8",
-  "entryDigest": "sha256:a03d550ced2435b4d24217e02d3a6839524acb8f2f2cdb17be505289f7f849c9",
+  "digest": "sha256:265345db3440e3b2d1024e2a201d444663312499479d336150ae46f9d100523f",
+  "entryDigest": "sha256:435932b33271a408c408c93de2864d8be8f3c884a9ad634b0f907dc869f13ec6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,7 +193,7 @@
         "declarationPath": "packages/components-svelte/dist/Link.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LinkProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "partial",
       "unresolved": [
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-vue/dist/Link.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LinkProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

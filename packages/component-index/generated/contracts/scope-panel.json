@@ -1,0 +1,413 @@
+{
+  "componentId": "scope-panel",
+  "contractSource": "derived",
+  "digest": "sha256:94e3f18e0baa6663ea198953b6d7f40a878f1a5c49ea4cc05880b729516072d1",
+  "entryDigest": "sha256:9b1f024c62a8f82a9af6932efb1e644e38b03ea58d8a8ff24905afecf207087f",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ScopePanel\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/ScopePanel.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "ScopePanelProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"ScopePanel\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/ScopePanel.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "ScopePanelProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onAnswer",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "onOpenDossier",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "onTabChange",
+          "payload": {
+            "enum": [
+              "decisions",
+              "tracking"
+            ]
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "ScopeDecision": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "blocking",
+                  "awaiting"
+                ]
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "severity",
+              "title"
+            ],
+            "type": "object"
+          },
+          "ScopeRef": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "agent",
+                  "portfolio",
+                  "workspace"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label"
+            ],
+            "type": "object"
+          },
+          "ScopeTrackingItem": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "state",
+              "title"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "activeTab": {
+            "description": "Active tab. The panel never switches it internally — it notifies via `onTabChange`.",
+            "enum": [
+              "decisions",
+              "tracking"
+            ]
+          },
+          "class": {
+            "type": "string"
+          },
+          "decisions": {
+            "description": "Decisions already filtered for `scope`.",
+            "items": {
+              "$ref": "#/$defs/ScopeDecision"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/$defs/ScopeRef",
+            "description": "Active scope. The parent passes the already-filtered lists for it."
+          },
+          "sourceState": {
+            "description": "Source availability; an empty `ready` list is distinct from `unavailable`.",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "tracking": {
+            "description": "Tracking items already filtered for `scope`.",
+            "items": {
+              "$ref": "#/$defs/ScopeTrackingItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "activeTab",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:ff3998853e4a6d838338a15b12f4dcfad2c855caa3060716d9159d391e57da51",
+        "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "ScopePanelProps",
+        "version": "0.52.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "onAnswer",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(decisionId: string) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onOpenDossier",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(decisionId: string) => void"
+        },
+        {
+          "kind": "function",
+          "name": "onTabChange",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(tab: ScopeTab) => void"
+        }
+      ],
+      "events": [
+        {
+          "name": "answer",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "onAnswer",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "onOpenDossier",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "onTabChange",
+          "payload": {
+            "enum": [
+              "decisions",
+              "tracking"
+            ]
+          }
+        },
+        {
+          "name": "openDossier",
+          "payload": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "tabChange",
+          "payload": {
+            "enum": [
+              "decisions",
+              "tracking"
+            ]
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "$defs": {
+          "ScopeDecision": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "severity": {
+                "enum": [
+                  "blocking",
+                  "awaiting"
+                ]
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "severity",
+              "title"
+            ],
+            "type": "object"
+          },
+          "ScopeRef": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "agent",
+                  "portfolio",
+                  "workspace"
+                ]
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "kind",
+              "label"
+            ],
+            "type": "object"
+          },
+          "ScopeTrackingItem": {
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "state",
+              "title"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "activeTab": {
+            "description": "Active tab. The panel never switches it internally — it notifies via `tabChange`.",
+            "enum": [
+              "decisions",
+              "tracking"
+            ]
+          },
+          "class": {
+            "type": "string"
+          },
+          "decisions": {
+            "description": "Decisions already filtered for `scope`.",
+            "items": {
+              "$ref": "#/$defs/ScopeDecision"
+            },
+            "type": "array"
+          },
+          "scope": {
+            "$ref": "#/$defs/ScopeRef",
+            "description": "Active scope. The parent passes the already-filtered lists for it."
+          },
+          "sourceState": {
+            "description": "Source availability; an empty `ready` list is distinct from `unavailable`.",
+            "enum": [
+              "ready",
+              "unavailable"
+            ]
+          },
+          "tracking": {
+            "description": "Tracking items already filtered for `scope`.",
+            "items": {
+              "$ref": "#/$defs/ScopeTrackingItem"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "activeTab",
+          "scope"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:ff039af9d6f0bbd5915dc31bbe3ce56a5110d492fdbc040af9e18f0cd5c474f0",
+        "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "ScopePanelProps",
+        "version": "0.46.0-next.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": [
+        "event pair: emits \"answer\" and prop \"onAnswer\" both listed verbatim",
+        "event pair: emits \"openDossier\" and prop \"onOpenDossier\" both listed verbatim",
+        "event pair: emits \"tabChange\" and prop \"onTabChange\" both listed verbatim"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}
