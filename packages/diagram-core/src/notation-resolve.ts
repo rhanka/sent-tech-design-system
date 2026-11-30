@@ -3,10 +3,12 @@ import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import type { Entity, Relation, SemanticDocument } from "./document.js";
 import {
   DIAGRAM_NOTATION_ENCODINGS,
+  DIAGRAM_NOTATION_ENDS,
   DIAGRAM_NOTATION_MODES,
   DIAGRAM_NOTATION_ROLES,
   DIAGRAM_NOTATION_RULES,
   DIAGRAM_NOTATION_VOCABULARY,
+  type DiagramNotationRules,
   type NotationBlock,
   type NotationEncoding,
   type NotationEnds,
@@ -27,6 +29,7 @@ import {
   DIAGRAM_NOTATION_V2_SHAPES,
   DIAGRAM_NOTATION_V2_STROKE_STYLES,
   DIAGRAM_NOTATION_V2_VOCABULARY,
+  type DiagramNotationV2Rules,
   type NotationBlockV2,
   type NotationNodeV2,
   type NotationRelationV2,
@@ -39,8 +42,8 @@ import {
   type NotationV2StrokeStyle,
   type NotationV2Variant,
 } from "./notation-v2.js";
-import { entityTypeOf, relationTypeOf, type Profile, type ProfileId } from "./profile.js";
-import { ARCHIMATE2_PROFILE_ID } from "./profiles/archimate2.js";
+import { entityTypeOf, relationTypeOf, type Profile, type ProfileId, type RelationTypeDeclaration } from "./profile.js";
+import { archimate2Profile, ARCHIMATE2_PROFILE_ID } from "./profiles/archimate2.js";
 import { archimate2Notation } from "./profiles/archimate2-notation.js";
 import { PROCESS_PROFILE_ID, processNotation } from "./profiles/process.js";
 import { relationBaseType } from "./relation-types.js";
@@ -104,6 +107,10 @@ function isV2Block(block: AnyNotationBlock): block is NotationBlockV2 {
   return block.vocabulary === DIAGRAM_NOTATION_V2_VOCABULARY;
 }
 
+function ownGet<R extends Readonly<Record<string, unknown>>>(record: R, key: string): R[string] | undefined {
+  return (Object.hasOwn(record, key) ? record[key] : undefined) as R[string] | undefined;
+}
+
 function slotValues(slot: NotationSlot): readonly string[] {
   return typeof slot === "string" ? [slot] : [...Object.values(slot.values), slot.default];
 }
@@ -114,10 +121,11 @@ function evaluateSlot(
 ): string | undefined {
   if (slot === undefined) return undefined;
   if (typeof slot === "string") return slot;
-  const raw = attributes[slot.attribute];
+  const raw = ownGet(attributes, slot.attribute);
   if (raw !== undefined && "value" in raw) {
     const key = String(raw.value);
-    if (Object.prototype.hasOwnProperty.call(slot.values, key)) return slot.values[key];
+    const mapped = ownGet(slot.values, key);
+    if (mapped !== undefined) return mapped;
   }
   return slot.default;
 }
@@ -127,7 +135,7 @@ function evaluateEndLabel(
   attributes: Readonly<Record<string, AttributeValue>>,
 ): string | undefined {
   if (attributeName === undefined) return undefined;
-  const raw = attributes[attributeName];
+  const raw = ownGet(attributes, attributeName);
   if (raw === undefined || !("value" in raw)) return undefined;
   const value = String(raw.value);
   return value === "" ? undefined : value;
@@ -147,6 +155,159 @@ function validateClosedSlot<T extends string>(
   }
 }
 
+function profileTypeAncestry(profile: Profile, typeId: string): readonly string[] {
+  const ancestry: string[] = [typeId];
+  const seen = new Set<string>([typeId]);
+  const stack: string[] = [typeId];
+  while (stack.length > 0) {
+    const current = stack.pop() as string;
+    const declared = entityTypeOf(profile, current);
+    for (const superId of declared?.supertypes ?? []) {
+      if (seen.has(superId)) continue;
+      seen.add(superId);
+      ancestry.push(superId);
+      stack.push(superId);
+    }
+  }
+  return ancestry;
+}
+
+function collectEntityAttributes(profile: Profile, typeId: string): ReadonlySet<string> {
+  const attrs = new Set<string>();
+  for (const ancestorId of profileTypeAncestry(profile, typeId)) {
+    const declared = entityTypeOf(profile, ancestorId);
+    for (const attr of declared?.attributes ?? []) {
+      attrs.add(attr.name);
+    }
+  }
+  return attrs;
+}
+
+function validateSlotAttribute(
+  slot: NotationSlot | undefined,
+  declaredAttrs: ReadonlySet<string>,
+  path: string,
+  ownerLabel: string,
+  pushError: (path: string, message: string) => void,
+): void {
+  if (slot === undefined || typeof slot === "string") return;
+  if (!declaredAttrs.has(slot.attribute)) {
+    pushError(path, `${ownerLabel} does not declare attribute ${slot.attribute}`);
+  }
+}
+
+function validateSlotOwners(
+  block: AnyNotationBlock,
+  profile: Profile,
+  relId: string,
+  declared: RelationTypeDeclaration,
+  encoding: string,
+  onRole: string | undefined,
+  slotOwners: Readonly<Record<string, readonly string[]>>,
+  path: string,
+  pushError: (path: string, message: string) => void,
+): void {
+  const owners = ownGet(slotOwners, encoding);
+  if (owners === undefined) {
+    pushError(path, `encoding ${String(encoding)} is not a valid slot owner encoding`);
+    return;
+  }
+  const targetRole = declared.roles.find((role) => role.role === onRole);
+  if (targetRole === undefined) {
+    pushError(path, `relation type ${relId} has no role ${String(onRole)}`);
+    return;
+  }
+  if (!targetRole.targets.includes("entity")) {
+    pushError(path, `relation type ${relId} role ${targetRole.role} does not target entity`);
+    return;
+  }
+  for (const entityType of profile.entityTypes) {
+    const allowed =
+      targetRole.entityTypes === undefined ||
+      targetRole.entityTypes.some((req) => profileTypeAncestry(profile, entityType.id).includes(req));
+    if (!allowed) continue;
+    const mapped = ownGet(block.entityTypes, entityType.id);
+    if (mapped !== undefined && !owners.includes(mapped.role)) {
+      pushError(path, `encoding ${encoding} cannot attach to role ${mapped.role}`);
+    }
+  }
+}
+
+function validateContainmentLift(
+  block: AnyNotationBlock,
+  profile: Profile,
+  lift: NonNullable<NotationRelation["lift"]>,
+  liftAncestorRoles: readonly string[],
+  path: string,
+  pushError: (path: string, message: string) => void,
+): void {
+  if (lift.via.profile === profile.id && relationTypeOf(profile, lift.via.type) === undefined) {
+    pushError(`${path}.via`, `lift via relation type ${lift.via.type} is not declared by profile ${profile.id}`);
+  }
+  if (lift.ancestors.length === 0) {
+    pushError(`${path}.ancestors`, `containment lift requires at least one ancestor`);
+    return;
+  }
+  for (const ancestor of lift.ancestors) {
+    if (ancestor.profile === profile.id) {
+      const declaredAncestor = entityTypeOf(profile, ancestor.type);
+      if (declaredAncestor === undefined) {
+        pushError(
+          `${path}.ancestors`,
+          `lift ancestor entity type ${ancestor.type} is not declared by profile ${profile.id}`,
+        );
+        continue;
+      }
+      const direct = ownGet(block.entityTypes, ancestor.type);
+      if (direct !== undefined && !liftAncestorRoles.includes(direct.role)) {
+        pushError(
+          `${path}.ancestors`,
+          `lift ancestor ${ancestor.profile}:${ancestor.type} has role ${direct.role}, expected one of ${liftAncestorRoles.join(", ")}`,
+        );
+      }
+      if (declaredAncestor.abstract === true) {
+        for (const candidate of profile.entityTypes) {
+          if (!profileTypeAncestry(profile, candidate.id).includes(ancestor.type)) continue;
+          const mapped = ownGet(block.entityTypes, candidate.id);
+          if (mapped !== undefined && !liftAncestorRoles.includes(mapped.role)) {
+            pushError(
+              `${path}.ancestors`,
+              `lift ancestor ${ancestor.profile}:${ancestor.type} resolves to ${candidate.id} with role ${mapped.role}, expected one of ${liftAncestorRoles.join(", ")}`,
+            );
+          }
+        }
+      }
+      continue;
+    }
+    const otherBlock = notationForProfile(ancestor.profile as ProfileId);
+    if (otherBlock !== undefined) {
+      const mapped = ownGet(otherBlock.entityTypes, ancestor.type);
+      if (mapped !== undefined && !liftAncestorRoles.includes(mapped.role)) {
+        pushError(
+          `${path}.ancestors`,
+          `lift ancestor ${ancestor.profile}:${ancestor.type} has role ${mapped.role}, expected one of ${liftAncestorRoles.join(", ")}`,
+        );
+      }
+    }
+  }
+}
+
+function allowsV2NotationHolds(
+  node: NotationNodeV2,
+  resolved: ResolvedNotationEntityV2 | undefined,
+): boolean {
+  if (node.role === "lane") return false;
+  if (node.holds === undefined || node.holds.length === 0) return false;
+  const roleRule = ownGet(
+    DIAGRAM_NOTATION_V2_RULES.roles as Readonly<Record<string, { readonly holdsEffectiveFor?: string }>>,
+    node.role,
+  );
+  if (roleRule?.holdsEffectiveFor !== undefined && resolved?.variant !== roleRule.holdsEffectiveFor) {
+    return false;
+  }
+  return true;
+}
+
 /** Validate a `diagram-notation@1` or `diagram-notation@2` block against its profile and rules. */
 export function validateNotation(block: AnyNotationBlock, profile: Profile): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
@@ -162,7 +323,7 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
     );
   }
 
-  const rules = v2 ? DIAGRAM_NOTATION_V2_RULES : DIAGRAM_NOTATION_RULES;
+  const rules: DiagramNotationRules | DiagramNotationV2Rules = v2 ? DIAGRAM_NOTATION_V2_RULES : DIAGRAM_NOTATION_RULES;
   const allowedModes: readonly string[] = v2 ? DIAGRAM_NOTATION_V2_MODES : DIAGRAM_NOTATION_MODES;
   const allowedRoles: readonly string[] = v2 ? DIAGRAM_NOTATION_V2_ROLES : DIAGRAM_NOTATION_ROLES;
   const allowedEncodings: readonly string[] = v2 ? DIAGRAM_NOTATION_V2_ENCODINGS : DIAGRAM_NOTATION_ENCODINGS;
@@ -186,26 +347,31 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
       continue;
     }
 
-    const roleRule = (rules.roles as Readonly<Record<string, {
-      readonly natures: readonly string[];
-      readonly icon: string;
-      readonly kicker: string;
-      readonly variant: string;
-      readonly holds: readonly string[];
-      readonly shape?: string;
-      readonly layerToken?: string;
-    }>>)[rawNode.role]!;
+    const roleRule = ownGet(
+      rules.roles as Readonly<Record<string, {
+        readonly natures: readonly string[];
+        readonly icon: string;
+        readonly kicker: string;
+        readonly variant: string;
+        readonly holds: readonly string[];
+        readonly shape?: string;
+        readonly layerToken?: string;
+      }>>,
+      rawNode.role,
+    )!;
 
     if (!roleRule.natures.includes(rawNode.nature)) {
       pushError(`${entityPath}.nature`, `role ${rawNode.role} does not admit nature ${String(rawNode.nature)}`);
     }
 
-    const allowedVariants = (rules.variants as Readonly<Record<string, readonly string[]>>)[rawNode.nature] ?? [];
+    const declaredEntityAttrs = collectEntityAttributes(profile, declared.id);
+    const allowedVariants = ownGet(rules.variants as Readonly<Record<string, readonly string[]>>, rawNode.nature) ?? [];
     if (roleRule.variant === "refused") {
       if (rawNode.variant !== undefined) {
         pushError(`${entityPath}.variant`, `role ${rawNode.role} refuses variant`);
       }
     } else if (rawNode.variant !== undefined) {
+      validateSlotAttribute(rawNode.variant, declaredEntityAttrs, `${entityPath}.variant`, `entity type ${typeId}`, pushError);
       for (const candidate of slotValues(rawNode.variant)) {
         if (!allowedVariants.includes(candidate)) {
           pushError(
@@ -231,6 +397,7 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
       pushError(`${entityPath}.icon`, `role ${rawNode.role} admits icon only for variant participant`);
     }
     if (rawNode.icon !== undefined) {
+      validateSlotAttribute(rawNode.icon, declaredEntityAttrs, `${entityPath}.icon`, `entity type ${typeId}`, pushError);
       for (const glyph of slotValues(rawNode.icon)) {
         if (!iconRegex.test(glyph)) {
           pushError(`${entityPath}.icon`, `icon ${glyph} fails pattern ${rules.iconPattern}`);
@@ -240,6 +407,8 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
 
     if (roleRule.kicker === "refused" && rawNode.kicker !== undefined) {
       pushError(`${entityPath}.kicker`, `role ${rawNode.role} refuses kicker`);
+    } else if (rawNode.kicker !== undefined) {
+      validateSlotAttribute(rawNode.kicker, declaredEntityAttrs, `${entityPath}.kicker`, `entity type ${typeId}`, pushError);
     }
 
     if (v2) {
@@ -257,6 +426,13 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
       } else if (roleRule.layerToken === "required" && v2Node.layerToken === undefined) {
         pushError(`${entityPath}.layerToken`, `role ${v2Node.role} requires layerToken`);
       } else if (v2Node.layerToken !== undefined) {
+        validateSlotAttribute(
+          v2Node.layerToken,
+          declaredEntityAttrs,
+          `${entityPath}.layerToken`,
+          `entity type ${typeId}`,
+          pushError,
+        );
         validateClosedSlot(v2Node.layerToken, DIAGRAM_NOTATION_V2_LAYER_TOKENS, `${entityPath}.layerToken`, "layerToken", pushError);
       }
     }
@@ -271,7 +447,7 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
   if (mode === "strict") {
     for (const declared of profile.entityTypes) {
       if (declared.abstract === true) continue;
-      if (!Object.prototype.hasOwnProperty.call(block.entityTypes, declared.id)) {
+      if (!Object.hasOwn(block.entityTypes, declared.id)) {
         pushError(`${basePath}.entityTypes.${declared.id}`, `strict notation requires entity type ${declared.id}`);
       }
     }
@@ -288,19 +464,23 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
       pushError(`${relPath}.encoding`, `unknown encoding ${String(rawRel.encoding)}`);
       continue;
     }
-    const encodingRule = (
-      rules.encodings as Readonly<Record<string, { readonly properties: readonly string[]; readonly required: readonly string[] }>>
-    )[rawRel.encoding]!;
+    const encodingRule = ownGet(
+      rules.encodings as Readonly<Record<string, { readonly properties: readonly string[]; readonly required: readonly string[] }>>,
+      rawRel.encoding,
+    )!;
     for (const key of Object.keys(rawRel)) {
       if ((rawRel as unknown as Record<string, unknown>)[key] !== undefined && !(encodingRule.properties as readonly string[]).includes(key)) {
         pushError(`${relPath}.${key}`, `encoding ${rawRel.encoding} refuses property ${key}`);
       }
     }
     for (const req of encodingRule.required) {
-      if ((rawRel as unknown as Record<string, unknown>)[req] === undefined) {
+      if (!Object.hasOwn(rawRel, req) || (rawRel as unknown as Record<string, unknown>)[req] === undefined) {
         pushError(`${relPath}.${req}`, `encoding ${rawRel.encoding} requires property ${req}`);
       }
     }
+
+    const declaredRelAttrs = new Set((declared.attributes ?? []).map((a) => a.name));
+
     if (rawRel.encoding === "containment") {
       if (declared.hierarchy?.shape !== rules.containmentHierarchyShape) {
         pushError(
@@ -308,21 +488,41 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
           `containment encoding requires relation type ${relId} to declare a ${rules.containmentHierarchyShape} hierarchy`,
         );
       }
+      if (rawRel.lift !== undefined) {
+        validateContainmentLift(block, profile, rawRel.lift, rules.liftAncestorRoles, `${relPath}.lift`, pushError);
+      }
+      if (rawRel.fallback !== undefined) {
+        validateSlotOwners(
+          block,
+          profile,
+          relId,
+          declared,
+          rawRel.fallback.encoding,
+          rawRel.fallback.on,
+          rules.slotOwners,
+          `${relPath}.fallback.on`,
+          pushError,
+        );
+      }
     }
     if (rawRel.encoding === "detail" || rawRel.encoding === "footer") {
-      const targetRole = declared.roles.find((role) => role.role === rawRel.on);
-      if (targetRole === undefined) {
-        pushError(`${relPath}.on`, `relation type ${relId} has no role ${String(rawRel.on)}`);
-      } else {
-        const owners = (rules.slotOwners as Readonly<Record<string, readonly string[]>>)[rawRel.encoding]!;
-        const allowedTypes = targetRole.entityTypes ?? profile.entityTypes.map((t) => t.id);
-        for (const entityType of allowedTypes) {
-          const mapped = block.entityTypes[entityType];
-          if (mapped !== undefined && !(owners as readonly string[]).includes(mapped.role)) {
-            pushError(`${relPath}.on`, `encoding ${rawRel.encoding} cannot attach to role ${mapped.role}`);
-          }
-        }
-      }
+      validateSlotOwners(
+        block,
+        profile,
+        relId,
+        declared,
+        rawRel.encoding,
+        rawRel.on,
+        rules.slotOwners,
+        `${relPath}.on`,
+        pushError,
+      );
+    }
+    if (rawRel.provisional !== undefined && !declaredRelAttrs.has(rawRel.provisional.attribute)) {
+      pushError(
+        `${relPath}.provisional`,
+        `relation type ${relId} does not declare attribute ${rawRel.provisional.attribute}`,
+      );
     }
     if (v2) {
       const v2Rel = rawRel as NotationRelationV2;
@@ -333,26 +533,30 @@ export function validateNotation(block: AnyNotationBlock, profile: Profile): rea
         pushError(`${relPath}.ends`, `unknown ends ${String(v2Rel.ends)}`);
       }
       if (v2Rel.startEnd !== undefined) {
+        validateSlotAttribute(v2Rel.startEnd, declaredRelAttrs, `${relPath}.startEnd`, `relation type ${relId}`, pushError);
         validateClosedSlot(v2Rel.startEnd, DIAGRAM_NOTATION_V2_ENDS, `${relPath}.startEnd`, "startEnd", pushError);
       }
       if (v2Rel.endEnd !== undefined) {
+        validateSlotAttribute(v2Rel.endEnd, declaredRelAttrs, `${relPath}.endEnd`, `relation type ${relId}`, pushError);
         validateClosedSlot(v2Rel.endEnd, DIAGRAM_NOTATION_V2_ENDS, `${relPath}.endEnd`, "endEnd", pushError);
       }
-      if (v2Rel.endLabelAttribute !== undefined) {
-        const declaredAttrs = new Set((declared.attributes ?? []).map((a) => a.name));
-        if (!declaredAttrs.has(v2Rel.endLabelAttribute)) {
-          pushError(
-            `${relPath}.endLabelAttribute`,
-            `relation type ${relId} does not declare attribute ${v2Rel.endLabelAttribute}`,
-          );
-        }
+      if (v2Rel.endLabelAttribute !== undefined && !declaredRelAttrs.has(v2Rel.endLabelAttribute)) {
+        pushError(
+          `${relPath}.endLabelAttribute`,
+          `relation type ${relId} does not declare attribute ${v2Rel.endLabelAttribute}`,
+        );
+      }
+    } else {
+      const v1Rel = rawRel as NotationRelation;
+      if (v1Rel.ends !== undefined && !(DIAGRAM_NOTATION_ENDS as readonly string[]).includes(v1Rel.ends)) {
+        pushError(`${relPath}.ends`, `unknown ends ${String(v1Rel.ends)}`);
       }
     }
   }
 
   if (mode === "strict") {
     for (const declared of profile.relationTypes) {
-      if (!Object.prototype.hasOwnProperty.call(block.relationTypes, declared.id)) {
+      if (!Object.hasOwn(block.relationTypes, declared.id)) {
         pushError(`${basePath}.relationTypes.${declared.id}`, `strict notation requires relation type ${declared.id}`);
       }
     }
@@ -370,14 +574,16 @@ export function resolveNotationEntity(
   entity: Entity,
   fallbackType?: string,
 ): ResolvedNotationEntity | ResolvedNotationEntityV2 | undefined {
-  const rawNode = block.entityTypes[entity.type] ?? (fallbackType !== undefined ? block.entityTypes[fallbackType] : undefined);
+  const rawNode =
+    ownGet(block.entityTypes, entity.type) ??
+    (fallbackType !== undefined ? ownGet(block.entityTypes, fallbackType) : undefined);
   if (rawNode === undefined) return undefined;
 
   if (isV2Block(block)) {
     const node = rawNode as NotationNodeV2;
     const variant = evaluateSlot(node.variant, entity.attributes) as NotationV2Variant | undefined;
     const defaultVariant =
-      variant ?? (DIAGRAM_NOTATION_V2_RULES.variants[node.nature] as readonly NotationV2Variant[])[0];
+      variant ?? ownGet(DIAGRAM_NOTATION_V2_RULES.variants as Readonly<Record<string, readonly NotationV2Variant[]>>, node.nature)?.[0];
     const icon = evaluateSlot(node.icon, entity.attributes);
     const kicker = evaluateSlot(node.kicker, entity.attributes);
     const layerToken = evaluateSlot(node.layerToken, entity.attributes) as NotationV2LayerToken | undefined;
@@ -396,7 +602,7 @@ export function resolveNotationEntity(
   const node = rawNode as NotationNode;
   const variant = evaluateSlot(node.variant, entity.attributes) as NotationVariant | undefined;
   const defaultVariant =
-    variant ?? (DIAGRAM_NOTATION_RULES.variants[node.nature] as readonly NotationVariant[])[0];
+    variant ?? ownGet(DIAGRAM_NOTATION_RULES.variants as Readonly<Record<string, readonly NotationVariant[]>>, node.nature)?.[0];
   const icon = evaluateSlot(node.icon, entity.attributes);
   const kicker = evaluateSlot(node.kicker, entity.attributes);
   return {
@@ -418,14 +624,15 @@ export function resolveNotationRelation(
   relation: Relation,
   fallbackType?: string,
 ): ResolvedNotationRelation | ResolvedNotationRelationV2 | undefined {
-  const effectiveType = block.relationTypes[relation.type] !== undefined ? relation.type : (fallbackType ?? relation.type);
-  const rawRel = block.relationTypes[effectiveType];
+  const hasDirect = ownGet(block.relationTypes, relation.type) !== undefined;
+  const effectiveType = hasDirect ? relation.type : (fallbackType ?? relation.type);
+  const rawRel = ownGet(block.relationTypes, effectiveType);
   if (rawRel === undefined) return undefined;
   const declared = relationTypeOf(profile, effectiveType);
 
   let provisional = false;
   if (rawRel.provisional !== undefined) {
-    const attr = relation.attributes[rawRel.provisional.attribute];
+    const attr = ownGet(relation.attributes, rawRel.provisional.attribute);
     if (attr !== undefined && "value" in attr && String(attr.value) === rawRel.provisional.equals) {
       provisional = true;
     }
@@ -482,7 +689,7 @@ export function resolveNotation(
   const entities: Record<string, ResolvedNotationEntity | ResolvedNotationEntityV2> = {};
   for (const [id, entity] of Object.entries(document.entities)) {
     if (entity.profile !== profile.id) continue;
-    const resolution = block.entityTypes[entity.type] === undefined ? resolver.resolve(profile, entity.type) : undefined;
+    const resolution = ownGet(block.entityTypes, entity.type) === undefined ? resolver.resolve(profile, entity.type) : undefined;
     const fallback = resolution?.ok ? resolution.resolved.familyType : undefined;
     const resolved = resolveNotationEntity(block, entity, fallback);
     if (resolved !== undefined) entities[id] = resolved;
@@ -490,7 +697,7 @@ export function resolveNotation(
   const relations: Record<string, ResolvedNotationRelation | ResolvedNotationRelationV2> = {};
   for (const [id, relation] of Object.entries(document.relations)) {
     if (relation.profile !== profile.id) continue;
-    const base = block.relationTypes[relation.type] === undefined ? relationBaseType(document, profile, relation) : undefined;
+    const base = ownGet(block.relationTypes, relation.type) === undefined ? relationBaseType(document, profile, relation) : undefined;
     const resolved = resolveNotationRelation(block, profile, relation, base);
     if (resolved !== undefined) relations[id] = resolved;
   }
@@ -516,19 +723,19 @@ export function validateViewNotation(
   const mode = block.mode ?? rules.defaultMode;
 
   const resolveEntitySpec = (entity: Entity) => {
-    const direct = block.entityTypes[entity.type];
+    const direct = ownGet(block.entityTypes, entity.type);
     let familyType: string | undefined;
     if (direct === undefined) {
       const resolution = resolver.resolve(profile, entity.type);
       if (resolution.ok) familyType = resolution.resolved.familyType;
     }
-    const spec = direct ?? (familyType !== undefined ? block.entityTypes[familyType] : undefined);
+    const spec = direct ?? (familyType !== undefined ? ownGet(block.entityTypes, familyType) : undefined);
     const resolved = resolveNotationEntity(block, entity, familyType);
     return { spec, resolved, familyType };
   };
 
   for (const [occId, occ] of Object.entries(view.entityOccurrences).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    const entity = document.entities[occ.entity];
+    const entity = ownGet(document.entities, occ.entity);
     if (entity === undefined || entity.profile !== profile.id) continue;
     const { spec, resolved } = resolveEntitySpec(entity);
     if (spec === undefined || resolved === undefined) {
@@ -545,15 +752,16 @@ export function validateViewNotation(
       continue;
     }
     if (occ.group !== undefined) {
-      const group = view.groups[occ.group];
-      const parentOcc = group?.occurrence !== undefined ? view.entityOccurrences[group.occurrence] : undefined;
-      const parentEntity = parentOcc !== undefined ? document.entities[parentOcc.entity] : undefined;
+      const group = ownGet(view.groups, occ.group);
+      const parentOcc = group?.occurrence !== undefined ? ownGet(view.entityOccurrences, group.occurrence) : undefined;
+      const parentEntity = parentOcc !== undefined ? ownGet(document.entities, parentOcc.entity) : undefined;
       if (parentEntity !== undefined && parentEntity.profile === profile.id) {
         const parentInfo = resolveEntitySpec(parentEntity);
         const parentHolds = parentInfo.spec?.holds ?? [];
-        const roleRule = (rules.roles as Readonly<Record<string, { readonly holdsEffectiveFor?: string }>>)[
-          parentInfo.spec?.role ?? ""
-        ];
+        const roleRule = ownGet(
+          rules.roles as Readonly<Record<string, { readonly holdsEffectiveFor?: string }>>,
+          parentInfo.spec?.role ?? "",
+        );
         const holdsActive =
           roleRule?.holdsEffectiveFor === undefined || parentInfo.resolved?.variant === roleRule.holdsEffectiveFor;
         if (!holdsActive || !(parentHolds as readonly string[]).includes(resolved.role)) {
@@ -571,9 +779,9 @@ export function validateViewNotation(
   }
 
   for (const [relOccId, relOcc] of Object.entries(view.relationOccurrences).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
-    const relation = document.relations[relOcc.relation];
+    const relation = ownGet(document.relations, relOcc.relation);
     if (relation === undefined || relation.profile !== profile.id) continue;
-    const base = block.relationTypes[relation.type] === undefined ? relationBaseType(document, profile, relation) : undefined;
+    const base = ownGet(block.relationTypes, relation.type) === undefined ? relationBaseType(document, profile, relation) : undefined;
     const resolvedRel = resolveNotationRelation(block, profile, relation, base);
     if (resolvedRel === undefined) {
       if (mode === "strict") {
@@ -602,19 +810,20 @@ export function validateViewNotation(
 
   for (const [groupKey, group] of Object.entries(view.groups).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
     if (group.occurrence === undefined) continue;
-    const occ = view.entityOccurrences[group.occurrence];
-    const entity = occ !== undefined ? document.entities[occ.entity] : undefined;
+    const occ = ownGet(view.entityOccurrences, group.occurrence);
+    const entity = occ !== undefined ? ownGet(document.entities, occ.entity) : undefined;
     if (entity === undefined || entity.profile !== profile.id) continue;
-    const { spec } = resolveEntitySpec(entity);
+    const { spec, resolved } = resolveEntitySpec(entity);
     const resolution = resolver.resolve(profile, entity.type);
     const profileFoldable = resolution.ok && (resolution.resolved.container || resolution.resolved.foldable);
-    const holdsCount = spec?.holds?.length ?? 0;
-    if (!profileFoldable && (!v2 || holdsCount === 0)) {
+    const notationAllowsGroup =
+      v2 && spec !== undefined && allowsV2NotationHolds(spec as NotationNodeV2, resolved as ResolvedNotationEntityV2 | undefined);
+    if (!profileFoldable && !notationAllowsGroup) {
       diagnostics.push(
         diagnostic({
           code: "occurrence-endpoint-mismatch",
           path: `groups.${groupKey}.occurrence`,
-          message: `fold group ${groupKey} binds ${group.occurrence} (${entity.type}) which declares no notation holds`,
+          message: `fold group ${groupKey} binds ${group.occurrence} (${entity.type}) which declares no effective notation holds`,
           refs: [group.occurrence, entity.id],
         }),
       );
@@ -625,26 +834,35 @@ export function validateViewNotation(
 }
 
 /**
- * True when an entity's `diagram-notation@2` mapping declares non-empty `holds`
+ * True when an entity's `diagram-notation@2` mapping declares effective `holds`
  * (allowing non-`container` ArchiMate parents to bind `VisualGroup` folds in
  * `validateView` without mutating `archimate2Profile`).
  *
- * Scoped strictly to `diagram-notation@2` so `@1` profiles (`process@1` lanes)
- * keep their frozen behaviour (`REQ-R7-28`).
+ * Scoped strictly to `diagram-notation@2` and verified shipped profile
+ * identity so `@1` profiles (`process@1` lanes) and custom profiles keep their
+ * frozen behaviour (`REQ-R7-28`).
  */
 export function notationAllowsHolds(
   profile: Profile,
   entity: Entity,
   resolver: TypeResolver,
 ): boolean {
-  const block = notationForProfile(entity.profile);
+  if (profile.id !== entity.profile) return false;
+  if (profile.id === ARCHIMATE2_PROFILE_ID && profile !== archimate2Profile) return false;
+  const block = notationForProfile(profile.id);
   if (block === undefined || !isV2Block(block)) return false;
-  let node = block.entityTypes[entity.type];
+  let node = ownGet(block.entityTypes, entity.type);
+  let familyType: string | undefined;
   if (node === undefined) {
     const resolution = resolver.resolve(profile, entity.type);
-    if (resolution.ok) node = block.entityTypes[resolution.resolved.familyType];
+    if (resolution.ok) {
+      familyType = resolution.resolved.familyType;
+      node = ownGet(block.entityTypes, familyType);
+    }
   }
-  return node?.holds !== undefined && node.holds.length > 0;
+  if (node === undefined) return false;
+  const resolved = resolveNotationEntity(block, entity, familyType);
+  return allowsV2NotationHolds(node, resolved);
 }
 
 /** Return the embedded notation block (`diagram-notation@1` or `@2`) for a shipped profile, if any. */

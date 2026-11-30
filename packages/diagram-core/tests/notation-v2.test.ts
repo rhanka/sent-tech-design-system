@@ -16,6 +16,8 @@ import {
   boolean as booleanAttr,
   canonicalBytes,
   contentDiagramDigest,
+  createProfileRegistry,
+  createTypeResolver,
   createView,
   DIAGRAM_NOTATION_DIGEST,
   DIAGRAM_NOTATION_PIN,
@@ -36,6 +38,7 @@ import {
   enumeration,
   flowIndex,
   m3ProfileRegistry,
+  notationAllowsHolds,
   notationForProfile,
   occurrenceRef,
   PROCESS_PROFILE_ID,
@@ -46,6 +49,9 @@ import {
   reference,
   relationRef,
   resolveNotation,
+  resolveNotationEntity,
+  resolveNotationRelation,
+  SCOPED_CONSTRAINTS_ADAPTER,
   sha256Hex,
   shippedExecutorBindings,
   text,
@@ -56,7 +62,11 @@ import {
   validateViewNotation,
   viewRef,
   withFlowTypes,
+  type Entity,
+  type NotationBlock,
   type NotationBlockV2,
+  type Profile,
+  type Relation,
   type SemanticDocument,
   type ViewDocument,
 } from "../src/index.js";
@@ -691,5 +701,446 @@ describe("notationAllowsHolds fold bindings and validateViewNotation", () => {
     const diags = validateView(badProcFoldView, procDoc, m3Options);
     expect(diags.some((d) => d.code === "occurrence-endpoint-mismatch")).toBe(true);
     expect(validateViewNotation(processNotation, processProfile, procDoc, badProcFoldView).length).toBeGreaterThan(0);
+  });
+});
+
+describe("PR 362 review fixes: prototype guards, notation rules, holdsEffectiveFor, gap rect-wave", () => {
+  it("guards all notation lookups against Object.prototype keys ('constructor' and 'toString')", () => {
+    const doc = makeArchimateDoc();
+    const resolver = createTypeResolver(doc);
+
+    for (const protoKey of ["constructor", "toString"] as const) {
+      const fakeEntity: Entity = {
+        id: entityRef("proto-ent"),
+        profile: ARCHIMATE2_PROFILE_ID,
+        type: protoKey,
+        attributes: {},
+      };
+      const fakeRelation: Relation = {
+        id: relationRef("proto-rel"),
+        profile: ARCHIMATE2_PROFILE_ID,
+        type: protoKey,
+        endpoints: [
+          { role: "source", target: entityRef("tn-cluster") },
+          { role: "target", target: entityRef("ts-linux") },
+        ],
+        attributes: {},
+      };
+
+      expect(resolveNotationEntity(archimate2Notation, fakeEntity)).toBeUndefined();
+      expect(resolveNotationEntity(archimate2Notation, fakeEntity, protoKey)).toBeUndefined();
+      expect(resolveNotationEntity(processNotation, { ...fakeEntity, profile: PROCESS_PROFILE_ID })).toBeUndefined();
+      expect(resolveNotationRelation(archimate2Notation, archimate2Profile, fakeRelation)).toBeUndefined();
+      expect(resolveNotationRelation(archimate2Notation, archimate2Profile, fakeRelation, protoKey)).toBeUndefined();
+      expect(
+        resolveNotationRelation(processNotation, processProfile, { ...fakeRelation, profile: PROCESS_PROFILE_ID }),
+      ).toBeUndefined();
+      expect(notationAllowsHolds(archimate2Profile, fakeEntity, resolver)).toBe(false);
+
+      const protoDoc: SemanticDocument = {
+        ...doc,
+        entities: { ...doc.entities, "entity:proto-ent": fakeEntity },
+        relations: { ...doc.relations, "relation:proto-rel": fakeRelation },
+      };
+      const resolved = resolveNotation(archimate2Notation, archimate2Profile, protoDoc);
+      expect(resolved.entities["entity:proto-ent"]).toBeUndefined();
+      expect(resolved.relations["relation:proto-rel"]).toBeUndefined();
+
+      const protoView: ViewDocument = {
+        ...createView({ viewId: viewRef("proto-view"), semanticDocumentId: protoDoc.documentId }),
+        revision: 1,
+        entityOccurrences: {
+          "occurrence:proto-ent": {
+            id: occurrenceRef("proto-ent"),
+            entity: entityRef("proto-ent"),
+            geometry: { x: 0, y: 0, width: 100, height: 80 },
+          },
+        },
+        relationOccurrences: {
+          "occurrence:proto-rel": {
+            id: occurrenceRef("proto-rel"),
+            relation: relationRef("proto-rel"),
+            endpoints: [
+              { role: "source", occurrence: occurrenceRef("proto-ent") },
+              { role: "target", occurrence: occurrenceRef("proto-ent") },
+            ],
+          },
+        },
+      };
+      const viewDiags = validateViewNotation(archimate2Notation, archimate2Profile, protoDoc, protoView);
+      expect(viewDiags.some((d) => d.code === "unknown-entity-type")).toBe(true);
+      expect(viewDiags.some((d) => d.code === "unknown-relation-type")).toBe(true);
+
+      const badNatureBlock: NotationBlockV2 = {
+        ...archimate2Notation,
+        entityTypes: {
+          ...archimate2Notation.entityTypes,
+          node: { ...archimate2Notation.entityTypes["node"]!, nature: protoKey as never },
+        },
+      };
+      expect(validateNotation(badNatureBlock, archimate2Profile).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("enforces @1 ends, containment lift & fallback, abstract supertype slotOwners, and lookup-slot attributes", () => {
+    // 1) @1 rawRel.ends checked against DIAGRAM_NOTATION_ENDS
+    const badV1Ends: NotationBlock = {
+      ...processNotation,
+      relationTypes: {
+        ...processNotation.relationTypes,
+        transition: { encoding: "arrow", ends: "triangle-hollow" as never },
+      },
+    };
+    expect(validateNotation(badV1Ends, processProfile).length).toBeGreaterThan(0);
+
+    // 2) containment lift.ancestors (liftAncestorRoles) & lift.via
+    const badLiftRole: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        groupingContainment: {
+          encoding: "containment",
+          lift: {
+            via: { profile: ARCHIMATE2_PROFILE_ID, type: "groupingContainment" },
+            ancestors: [{ profile: ARCHIMATE2_PROFILE_ID, type: "junction" }],
+          },
+        },
+      },
+    };
+    expect(validateNotation(badLiftRole, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badLiftVia: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        groupingContainment: {
+          encoding: "containment",
+          lift: {
+            via: { profile: ARCHIMATE2_PROFILE_ID, type: "nonexistentRelation" },
+            ancestors: [{ profile: ARCHIMATE2_PROFILE_ID, type: "grouping" }],
+          },
+        },
+      },
+    };
+    expect(validateNotation(badLiftVia, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badLiftMissingAncestor: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        groupingContainment: {
+          encoding: "containment",
+          lift: {
+            via: { profile: ARCHIMATE2_PROFILE_ID, type: "groupingContainment" },
+            ancestors: [{ profile: ARCHIMATE2_PROFILE_ID, type: "nonexistentEntity" }],
+          },
+        },
+      },
+    };
+    expect(validateNotation(badLiftMissingAncestor, archimate2Profile).length).toBeGreaterThan(0);
+
+    const validLift: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        groupingContainment: {
+          encoding: "containment",
+          lift: {
+            via: { profile: ARCHIMATE2_PROFILE_ID, type: "groupingContainment" },
+            ancestors: [{ profile: ARCHIMATE2_PROFILE_ID, type: "grouping" }],
+          },
+        },
+      },
+    };
+    expect(validateNotation(validLift, archimate2Profile)).toEqual([]);
+
+    // 3) containment fallback (on + slotOwners) & detail/footer abstract supertype (archimate@2 element)
+    const badContainmentFallback: NotationBlock = {
+      ...processNotation,
+      relationTypes: {
+        ...processNotation.relationTypes,
+        inLane: {
+          encoding: "containment",
+          fallback: { encoding: "footer", on: "lane", label: "in" },
+        },
+      },
+    };
+    expect(validateNotation(badContainmentFallback, processProfile).length).toBeGreaterThan(0);
+
+    const badAbstractSlotOwner: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        groupingContainment: {
+          encoding: "detail",
+          on: "child",
+          label: "member",
+        },
+      },
+    };
+    expect(validateNotation(badAbstractSlotOwner, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badFallbackAbstractOwner: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        groupingContainment: {
+          encoding: "containment",
+          fallback: { encoding: "detail", on: "child", label: "in" },
+        },
+      },
+    };
+    expect(validateNotation(badFallbackAbstractOwner, archimate2Profile).length).toBeGreaterThan(0);
+
+    // 4) lookup-slot .attribute & provisional.attribute checked against declared.attributes
+    const badVariantAttr: NotationBlock = {
+      ...processNotation,
+      entityTypes: {
+        ...processNotation.entityTypes,
+        step: {
+          role: "flow-node",
+          nature: "activity",
+          variant: { attribute: "undeclaredAttr", values: { t: "task" }, default: "task" },
+        },
+      },
+    };
+    expect(validateNotation(badVariantAttr, processProfile).length).toBeGreaterThan(0);
+
+    const badIconAttr: NotationBlockV2 = {
+      ...archimate2Notation,
+      entityTypes: {
+        ...archimate2Notation.entityTypes,
+        node: {
+          ...archimate2Notation.entityTypes["node"]!,
+          icon: { attribute: "undeclaredIconAttr", values: { n: "node" }, default: "node" },
+        },
+      },
+    };
+    expect(validateNotation(badIconAttr, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badKickerAttr: NotationBlockV2 = {
+      ...archimate2Notation,
+      entityTypes: {
+        ...archimate2Notation.entityTypes,
+        node: {
+          ...archimate2Notation.entityTypes["node"]!,
+          kicker: { attribute: "undeclaredKickerAttr", values: { n: "Tech" }, default: "Tech" },
+        },
+      },
+    };
+    expect(validateNotation(badKickerAttr, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badLayerAttr: NotationBlockV2 = {
+      ...archimate2Notation,
+      entityTypes: {
+        ...archimate2Notation.entityTypes,
+        node: {
+          ...archimate2Notation.entityTypes["node"]!,
+          layerToken: { attribute: "undeclaredLayerAttr", values: { t: "technology" }, default: "technology" },
+        },
+      },
+    };
+    expect(validateNotation(badLayerAttr, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badStartEndAttr: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        serving: {
+          encoding: "arrow",
+          strokeStyle: "solid",
+          startEnd: { attribute: "undeclaredRelAttr", values: { x: "none" }, default: "none" },
+          endEnd: "arrow-open",
+        },
+      },
+    };
+    expect(validateNotation(badStartEndAttr, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badEndEndAttr: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        serving: {
+          encoding: "arrow",
+          strokeStyle: "solid",
+          startEnd: "none",
+          endEnd: { attribute: "undeclaredRelAttr", values: { x: "arrow-open" }, default: "arrow-open" },
+        },
+      },
+    };
+    expect(validateNotation(badEndEndAttr, archimate2Profile).length).toBeGreaterThan(0);
+
+    const badV1ProvisionalAttr: NotationBlock = {
+      ...processNotation,
+      relationTypes: {
+        ...processNotation.relationTypes,
+        transition: {
+          encoding: "arrow",
+          ends: "arrow",
+          provisional: { attribute: "undeclaredProvAttr", equals: "retry" },
+        },
+      },
+    };
+    expect(validateNotation(badV1ProvisionalAttr, processProfile).length).toBeGreaterThan(0);
+
+    const badV2ProvisionalAttr: NotationBlockV2 = {
+      ...archimate2Notation,
+      relationTypes: {
+        ...archimate2Notation.relationTypes,
+        serving: {
+          encoding: "arrow",
+          strokeStyle: "solid",
+          endEnd: "arrow-open",
+          provisional: { attribute: "undeclaredProvAttr", equals: "yes" },
+        },
+      },
+    };
+    expect(validateNotation(badV2ProvisionalAttr, archimate2Profile).length).toBeGreaterThan(0);
+  });
+
+  it("enforces holdsEffectiveFor, non-container lane exclusion, and profile identity in validateViewNotation and notationAllowsHolds", () => {
+    const customV2Profile: Profile = {
+      id: "custom-flow@2",
+      name: "custom-flow",
+      version: 2,
+      completeness: "complete",
+      entityTypes: [
+        {
+          id: "step",
+          label: "Step",
+          attributes: [
+            { name: "name", kind: "text", required: true },
+            { name: "kind", kind: "enum", values: ["task", "subprocess"], required: true },
+          ],
+        },
+        {
+          id: "lane",
+          label: "Lane",
+          attributes: [{ name: "name", kind: "text", required: true }],
+        },
+      ],
+      portTypes: [],
+      relationTypes: [],
+      constraints: [],
+      limits: {},
+      notes: [],
+    };
+    const customV2Notation: NotationBlockV2 = {
+      vocabulary: DIAGRAM_NOTATION_V2_VOCABULARY,
+      mode: "strict",
+      entityTypes: {
+        step: {
+          role: "flow-node",
+          nature: "activity",
+          variant: { attribute: "kind", values: { task: "task", subprocess: "subprocess" }, default: "task" },
+          holds: ["flow-node"],
+        },
+        lane: {
+          role: "lane",
+          nature: "responsibility",
+          holds: ["flow-node"],
+        },
+      },
+      relationTypes: {},
+    };
+    expect(validateNotation(customV2Notation, customV2Profile)).toEqual([]);
+
+    const flowDoc: SemanticDocument = {
+      ...baseDocument(["custom-flow@2"]),
+      revision: 1,
+      entities: {
+        "entity:sub": ent("sub", "custom-flow@2", "step", { name: text("Sub"), kind: enumeration("subprocess") }),
+        "entity:task": ent("task", "custom-flow@2", "step", { name: text("Task"), kind: enumeration("task") }),
+        "entity:lane": ent("lane", "custom-flow@2", "lane", { name: text("Ops") }),
+      },
+      relations: {},
+    };
+    const baseV = createView({ viewId: viewRef("flow-folds"), semanticDocumentId: flowDoc.documentId });
+    const subFoldView: ViewDocument = {
+      ...baseV,
+      revision: 1,
+      entityOccurrences: {
+        "occurrence:sub": { id: occurrenceRef("sub"), entity: entityRef("sub"), geometry: { x: 0, y: 0, width: 200, height: 120 } },
+        "occurrence:task": {
+          id: occurrenceRef("task"),
+          entity: entityRef("task"),
+          geometry: { x: 10, y: 10, width: 100, height: 60 },
+          group: "grp.sub",
+        },
+      },
+      groups: { "grp.sub": { id: "grp.sub", occurrence: occurrenceRef("sub") } },
+    };
+    expect(validateViewNotation(customV2Notation, customV2Profile, flowDoc, subFoldView)).toEqual([]);
+
+    const taskFoldView: ViewDocument = {
+      ...baseV,
+      revision: 1,
+      entityOccurrences: {
+        "occurrence:task": { id: occurrenceRef("task"), entity: entityRef("task"), geometry: { x: 0, y: 0, width: 200, height: 120 } },
+      },
+      groups: { "grp.task": { id: "grp.task", occurrence: occurrenceRef("task") } },
+    };
+    expect(validateViewNotation(customV2Notation, customV2Profile, flowDoc, taskFoldView).length).toBeGreaterThan(0);
+
+    const laneFoldView: ViewDocument = {
+      ...baseV,
+      revision: 1,
+      entityOccurrences: {
+        "occurrence:lane": { id: occurrenceRef("lane"), entity: entityRef("lane"), geometry: { x: 0, y: 0, width: 200, height: 120 } },
+      },
+      groups: { "grp.lane": { id: "grp.lane", occurrence: occurrenceRef("lane") } },
+    };
+    expect(validateViewNotation(customV2Notation, customV2Profile, flowDoc, laneFoldView).length).toBeGreaterThan(0);
+
+    // notationAllowsHolds must verify profile identity, not only entity.profile string
+    const spoofedProfile: Profile = { ...archimate2Profile };
+    const archDoc = makeArchimateDoc();
+    const resolver = createTypeResolver(archDoc);
+    const nodeEntity = archDoc.entities["entity:tn-cluster"]!;
+    expect(notationAllowsHolds(archimate2Profile, nodeEntity, resolver)).toBe(true);
+    expect(notationAllowsHolds(spoofedProfile, nodeEntity, resolver)).toBe(false);
+    expect(notationAllowsHolds(customV2Profile, nodeEntity, resolver)).toBe(false);
+
+    const spoofedRegistry = createProfileRegistry([spoofedProfile]);
+    const spoofedBindings = {
+      schemaVersion: "1" as const,
+      rows: shippedExecutorBindings.rows.filter((r) => r.profileId === ARCHIMATE2_PROFILE_ID),
+    };
+    const archView: ViewDocument = {
+      ...createView({ viewId: viewRef("spoof-fold"), semanticDocumentId: archDoc.documentId }),
+      revision: 1,
+      entityOccurrences: {
+        "occurrence:tn-cluster": {
+          id: occurrenceRef("tn-cluster"),
+          entity: entityRef("tn-cluster"),
+          geometry: { x: 0, y: 0, width: 200, height: 120 },
+        },
+      },
+      groups: { "grp.spoof": { id: "grp.spoof", occurrence: occurrenceRef("tn-cluster") } },
+    };
+    const spoofDiags = validateView(archView, archDoc, { registry: spoofedRegistry, bindings: spoofedBindings });
+    expect(spoofDiags.some((d) => d.code === "occurrence-endpoint-mismatch")).toBe(true);
+  });
+
+  it("maps ArchiMate 3.2 gap to rect-wave", () => {
+    expect(archimate2Notation.entityTypes["gap"]?.shape).toBe("rect-wave");
+    const gapDoc = makeArchimateDoc({
+      entities: {
+        ...makeArchimateDoc().entities,
+        "entity:impl-gap": ent("impl-gap", ARCHIMATE2_PROFILE_ID, "gap", {
+          name: text("Auth Gap"),
+          layer: enumeration("implementation"),
+        }),
+      },
+    });
+    expect(validateDocument(gapDoc, m3Options)).toEqual([]);
+    const resolved = resolveNotation(archimate2Notation, archimate2Profile, gapDoc);
+    expect(resolved.entities["entity:impl-gap"]).toMatchObject({
+      role: "notation-node",
+      nature: "passive",
+      shape: "rect-wave",
+      layerToken: "implementation",
+      icon: "gap",
+    });
   });
 });
