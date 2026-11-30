@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/WaterfallChart.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Waterfall chart (increases, decreases, totals) with optional connectors.",
     "fr": "Graphique en cascade (augmentations, diminutions, totaux) avec connecteurs."
   },
-  "digest": "sha256:2b9b8ee517107237054660583ef61488e8337fa965cec779f98ef4251bfc56b7",
+  "digest": "sha256:09683a4e0262d8a2d9d56360cd50aa0c0bf55509b0dfc2f035a31576b2bfbb1d",
   "displayName": "WaterfallChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "time-picker",
   "contractSource": "derived",
-  "digest": "sha256:a6bd9c4aba881218a48d6ed4bef311fb4f1d9bba9fe5ee4c89acc0e66bf49920",
-  "entryDigest": "sha256:b8cd84c35844f5d41f46385c2348d42140177be09db56f124768d652428f76c1",
+  "digest": "sha256:5d66ec5a523ede0de1f03b2f8b5812a8b105bc5f8c72975d208197dbb7ca9063",
+  "entryDigest": "sha256:933f6f3ade67264b15c2b8c71e430e1b20000f5decd7e602146396646f2d40ad",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-svelte/dist/TimePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimePickerProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DivergentBarChart.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Divergent bars (positive, negative, neutral) around a shared zero axis.",
     "fr": "Barres divergentes positives, négatives et neutres autour d'un axe zéro."
   },
-  "digest": "sha256:b5b13f4988c46138ef905df472144bf9f4cac110e8f1d6b3cc7cacde8d4ee751",
+  "digest": "sha256:e94b1708121f3459dca57bdc791440ea85119219afb00d33bb8648a219c1c354",
   "displayName": "DivergentBarChart",
   "format": "component-entry/v1",
   "frameworks": [

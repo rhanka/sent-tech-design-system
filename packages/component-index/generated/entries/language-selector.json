@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LanguageSelector.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact language switcher (i18n): current locale + menu.",
     "fr": "Sélecteur de langue compact (i18n) : langue courante + menu."
   },
-  "digest": "sha256:5b2bc1a1924f83f8392da2024022f228d5c6692a4191f83b934e9cebf3fac047",
+  "digest": "sha256:d55a8e28718db5b6e881219257a6b225fb15dd129f4f3f9ff0d081fc8c05a677",
   "displayName": "LanguageSelector",
   "format": "component-entry/v1",
   "frameworks": [

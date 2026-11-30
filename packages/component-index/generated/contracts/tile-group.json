@@ -1,8 +1,8 @@
 {
   "componentId": "tile-group",
   "contractSource": "derived",
-  "digest": "sha256:245ee3dad5133a24528d6ddb237ea9900a45a1bf1d6ae7727b32b6e59a4859ff",
-  "entryDigest": "sha256:69a657e8beb1c7dc91e8a8cf468cf60888a1fc6aba8dba5abcfb58667369b4bc",
+  "digest": "sha256:06cb41fb47ae8b4974ae83e89ec600ef603500035e1d1c7d06f6d817e1a4b38c",
+  "entryDigest": "sha256:473219a37552de575cb2f6e7051fe7be6a983771dcda614d1f237b6f655e2e44",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -296,7 +296,7 @@
         "declarationPath": "packages/components-svelte/dist/TileGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileGroupProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

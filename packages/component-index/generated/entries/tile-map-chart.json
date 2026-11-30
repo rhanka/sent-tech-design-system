@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TileMapChart.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Tile map (\"tilemap\" cartogram): grid of square cells placed at explicit (col, row) coordinates, colored by value on a sequential scale.",
     "fr": "Carte en tuiles (cartogramme « tilemap ») : grille de cellules carrées posées à des coordonnées (col, row) explicites, colorées par valeur sur une échelle séquentielle."
   },
-  "digest": "sha256:f3c8a470dc09c7c67e11fe1229ec7d1dbb3477e3863aba7111f97d6a37aac393",
+  "digest": "sha256:5d185ee45f8cef2dc92b220fc9e2b84113a809abfc86800c8f900371864b77cc",
   "displayName": "TileMapChart",
   "format": "component-entry/v1",
   "frameworks": [

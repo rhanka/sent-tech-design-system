@@ -1,8 +1,8 @@
 {
   "componentId": "streamgraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:4c33ae4f7a812091d636db8d0505e7ac68837ddde5317f3e1beba559e6a69e4c",
-  "entryDigest": "sha256:d4c63e1c4d83b05697ad57963918c4f4cfe86b2813a85cacc08f8c7264022577",
+  "digest": "sha256:7852cb5c3f16ae039f6269502707b0bfad1a2e1edc927f32e731a10daf9ca818",
+  "entryDigest": "sha256:1973db5315402752b4ccaaf7ac7ff93242542f8689b684607cb1c411fc063534",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -310,7 +310,7 @@
         "declarationPath": "packages/components-svelte/dist/StreamgraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StreamgraphChartProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

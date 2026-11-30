@@ -1,8 +1,8 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:ed02ff642602d8695d42bc50844a376bd61e21ed1b739db792d977bb5f31a47a",
-  "entryDigest": "sha256:dc9f0eed79d6926230bfe4d6c578c6927b2a54d8bc54eeac4427a92ee86fca36",
+  "digest": "sha256:677ab0d37e3d5a3fd0b55fce975a832beb95d42fa9797808b3cea448421c9e79",
+  "entryDigest": "sha256:fc455bb0d88dd6816d9cd9a987b9ef86190e3a9de2700d3479b6c8c2f5648d08",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-svelte/dist/Tag.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TagProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "partial",
       "unresolved": [

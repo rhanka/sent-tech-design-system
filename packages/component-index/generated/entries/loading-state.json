@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LoadingState.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Full loading indicator or skeleton.",
     "fr": "Indicateur de chargement plein ou skeleton."
   },
-  "digest": "sha256:1e091e7a17b16a441f28413280c90bf5411b73fa842b635252f60cf5980643c2",
+  "digest": "sha256:ec78297a554d5377dd51a7fbc78e1e97ad63e02e78200a4254551fd9a49f3a5f",
   "displayName": "LoadingState",
   "format": "component-entry/v1",
   "frameworks": [
