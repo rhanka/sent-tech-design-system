@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Toast.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Ephemeral success/error notification.",
     "fr": "Notification éphémère success/error."
   },
-  "digest": "sha256:e4af65a39451ec4f4f1d033db271595fff16b9ef484e2cac712796ca29f7df8d",
+  "digest": "sha256:4822855fec14ddd4b6eab7ccd06f79d2341f5a08750219f464f534598c974ff2",
   "displayName": "Toast",
   "format": "component-entry/v1",
   "frameworks": [

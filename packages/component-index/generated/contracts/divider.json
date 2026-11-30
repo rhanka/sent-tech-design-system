@@ -1,8 +1,8 @@
 {
   "componentId": "divider",
   "contractSource": "derived",
-  "digest": "sha256:6e2aa9787787096ffd00e3621c22b9658bc2ea0eb514ec420462118f48be60f4",
-  "entryDigest": "sha256:4a5bcf618baa9c2a116da0cb7eee9fb9600d60c14dda24e1dc91fa3d56678bee",
+  "digest": "sha256:892094264ee50c94631fd6f8ebce842bb64ecfdca348619902bd0b50020a2fc4",
+  "entryDigest": "sha256:7072cb155f1369cf84273e5f97f7655530c2dcaf60e64d902ff08ac7180783aa",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -206,7 +206,7 @@
         "declarationPath": "packages/components-vue/dist/Divider.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DividerProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

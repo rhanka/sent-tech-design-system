@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/EmptyState.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Empty state with a primary action.",
     "fr": "État vide avec action principale."
   },
-  "digest": "sha256:8ed894253b542aa4642510182e646b66d9a6409ddb69823c14b5e9a9e5d7866a",
+  "digest": "sha256:2752dd208a9f921e497f4c39eb940b5e5e2954bef39ee10a671909b091a7113c",
   "displayName": "EmptyState",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FunnelChart.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical or horizontal funnel with per-step conversion percentages.",
     "fr": "Entonnoir vertical ou horizontal avec pourcentages de conversion par étape."
   },
-  "digest": "sha256:36b078fcaca3ee21629f9e8dc92d0bf9d7d849c8252a48fbf9d8354359759f3c",
+  "digest": "sha256:52fb6f85647daf0b2bb98d7f53dbbeed51f2bb7f4af294d835512865b047ee35",
   "displayName": "FunnelChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MessageActions.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Message action row with icon buttons and optional overflow.",
     "fr": "Rangée d’actions d’un message avec boutons icône et overflow optionnel."
   },
-  "digest": "sha256:81d1f91168d6d98d29aa3aa9e300444e516b073603758dbb21bd4ac7d06b735e",
+  "digest": "sha256:f51aed2b5576ba3afc1c503b8209bb1aab8bbc645b30c01c4d6cf81dd68c67ba",
   "displayName": "MessageActions",
   "format": "component-entry/v1",
   "frameworks": [

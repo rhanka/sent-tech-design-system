@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TableOfContents.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Page route menu with anchor links by level.",
     "fr": "Menu d’itinéraire de page avec liens ancres par niveau."
   },
-  "digest": "sha256:4f731aa5d06ade3101aa88cba14d522e67c4031f032f63e4cf6605f57e7599f7",
+  "digest": "sha256:8ef45e26f3b5a609166477a33e42022c89603045cedaabc492a1a977d233fc9a",
   "displayName": "TableOfContents",
   "format": "component-entry/v1",
   "frameworks": [

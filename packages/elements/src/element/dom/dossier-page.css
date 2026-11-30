@@ -136,6 +136,7 @@
 }
 
 .st-diagramProcessTable,
+.st-diagramDataFlowTable,
 .st-diagramErdTable {
   margin-block-start: var(--st-spacing-2);
   overflow-x: auto;
@@ -144,6 +145,8 @@
 
 .st-dossier__diagramDrawing:fullscreen .st-diagramProcessTable,
 .st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramProcessTable,
+.st-dossier__diagramDrawing:fullscreen .st-diagramDataFlowTable,
+.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramDataFlowTable,
 .st-dossier__diagramDrawing:fullscreen .st-diagramErdTable,
 .st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramErdTable {
   display: none;

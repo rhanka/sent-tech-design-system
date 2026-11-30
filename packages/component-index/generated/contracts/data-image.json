@@ -1,8 +1,8 @@
 {
   "componentId": "data-image",
   "contractSource": "derived",
-  "digest": "sha256:a76da65060006ae11089e7f63e8992d5921ae0d555faa16c80fa206efb7a6297",
-  "entryDigest": "sha256:1855b04d82a9a1fb8cbdfd7acb854f13f17ed0750de3d60518910f5a8227fa3b",
+  "digest": "sha256:c06bff39db1c0e92821a6614d80221e9a82e3f051877967daf03c36df0e74104",
+  "entryDigest": "sha256:12b5188d1712e237f1abe8d727488c0b77f7df5ea89ec69f0f26f528de0f19f4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -362,7 +362,7 @@
         "declarationPath": "packages/components-vue/dist/DataImage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataImageProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

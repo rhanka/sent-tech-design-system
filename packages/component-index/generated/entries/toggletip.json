@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Toggletip.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Click-activated, persistent tooltip.",
     "fr": "Tooltip activable au clic, persistant."
   },
-  "digest": "sha256:042198f61c9246f6d7070041a612edbdf70dad9c4a3f4e5f4891d1f01b3a7353",
+  "digest": "sha256:6aae8b7561e42319307bb322c7308599cd93a82672817e523caea0515f20d924",
   "displayName": "Toggletip",
   "format": "component-entry/v1",
   "frameworks": [
