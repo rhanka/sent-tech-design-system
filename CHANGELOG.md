@@ -10,11 +10,27 @@
   - Remove `vector-effect="non-scaling-stroke"` from scaled static SVG connectors, leaders, and swatches in `renderSceneSvg`, and replace `svg:root` on `r7` scenes with `:where(svg:root,:root:not([data-st-theme],[data-color-mode]) svg:not([data-st-theme] *,[data-color-mode] *))` carrying `diagramTone` and `diagramZone` fallbacks.
 - `@sentropic/diagram-codecs` (`0.4.0` → `0.5.0`):
   - Align `@sentropic/diagram-canvas` dependency pin (`0.12.0`).
-- `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
-  - Validate and forward view-level `palette` in `diagram-presentation@2` extension payloads for Focus diagrams.
+- `@sentropic/design-system-elements` (`0.7.0` → `0.8.0`):
+  - Validate and forward view-level `palette` in `diagram-presentation@2` extension payloads for Focus diagrams and static `renderDossierDiagramSvg` exports.
 - `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`) & `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`):
   - Paint category `tonePaint` / direct category tones on `DiagramCard`, `DiagramZone` (expanded and folded), `DiagramFlowNode`, and `diagram-render` SVG helpers, and forward `palette` in `DiagramSceneFigure`.
 - Align workspace consumer pins (`theme-devmtl`, `dataviz-svelte`, `dataviz-vue`, `artifact-shell`, `apps/docs`), `package-lock.json`, component-index artifacts, provenance digests, third-party notices, and `docs/release.md`.
+
+## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
+
+- `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
+  - Export pure, DOM-free `renderDossierDiagramSvg(section)` from
+    `@sentropic/design-system-elements/diagram-svg`, returning standalone
+    `{ expandedSvg, foldedSvg, narrow, wide, title }` SVG strings byte-identical
+    to the live Focus reader across all Focus-accepted profiles (`generic@1`,
+    `generic@2` + `diagram-presentation@2` + `ds-layout-hints@2`, `process@1`,
+    `archimate@2`, `erd@1`), with `< 900 px` narrow and wide variants.
+  - Document static `<details>` usage without JavaScript in
+    `packages/elements/README.md` and wire `./diagram-svg` into package
+    exports, dist import-closure, tarball and smoke-pack manifests.
+  - Bump `@sentropic/design-system-elements` to `0.7.0`, align the
+    `@sentropic/design-system-vue` peer pin, `package-lock.json`, `README.md`,
+    `docs/release.md`, and component-index artifacts.
 
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 
