@@ -1,8 +1,8 @@
 {
   "componentId": "skeleton-text",
   "contractSource": "derived",
-  "digest": "sha256:93d3c4d439f659c925ae283a4806725ba092b222b670137ef5a6782c9f8834e4",
-  "entryDigest": "sha256:1a536bed7324d64d84e10f4d06296be02412dba34aa4350ff0f2dd372d5e589b",
+  "digest": "sha256:e0b0360e41b814f8d8bb9525d061132b67cf3bc3ed18ef04fb8431c2b50dbc71",
+  "entryDigest": "sha256:ccf80985059750f0152f23a77d34c6132234c8246ca03dba0af3272f24743b60",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -147,7 +147,7 @@
         "declarationPath": "packages/components-svelte/dist/SkeletonText.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SkeletonTextProps",
-        "version": "0.53.0"
+        "version": "0.54.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -195,7 +195,7 @@
         "declarationPath": "packages/components-vue/dist/SkeletonText.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SkeletonTextProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

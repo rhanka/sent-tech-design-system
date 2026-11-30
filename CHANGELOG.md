@@ -1,9 +1,9 @@
 # Changelog
 
-## Unreleased — Svelte 0.53.0 & Vue 0.47.0-next.0 (portfolio pane)
+## Unreleased — Svelte 0.54.0 & Vue 0.48.0-next.0 (portfolio pane)
 
-- `@sentropic/design-system-svelte` (`0.52.0` → `0.53.0`) and
-  `@sentropic/design-system-vue` (`0.46.0-next.0` → `0.47.0-next.0`):
+- `@sentropic/design-system-svelte` (`0.53.0` → `0.54.0`) and
+  `@sentropic/design-system-vue` (`0.47.0-next.0` → `0.48.0-next.0`):
   - Add `AgentRow` (compact one-line agent row: `StatusDot`, declared `role`
     defaulting to `agent`, ellipsed `name`, folded-children `childCount`
     badge, bubbled `Bloquante`/`Attendue` decision badge, pin marker,
@@ -21,8 +21,8 @@
     on the same tab.
   - Add `agent-row` and `scope-panel` docs pages, catalog entries, and
     component-index artifacts (svelte source-of-truth, vue match).
-  - Bump `@sentropic/design-system-svelte` to `0.53.0` and
-    `@sentropic/design-system-vue` to `0.47.0-next.0`, align the
+  - Bump `@sentropic/design-system-svelte` to `0.54.0` and
+    `@sentropic/design-system-vue` to `0.48.0-next.0`, align the
     `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
     `package-lock.json`, `docs/release.md`, and component-index artifacts.
   - Fix the pane API contract in parity (Svelte/Vue): `AgentRow` third action
