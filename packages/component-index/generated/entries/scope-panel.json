@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:61c28cf53dafe61a75274b9392993aa985df5f9b085071a199581b333461215c",
+      "digest": "sha256:8f4dcf9e5361cb32c9e819f5a3e5719010d279a9c0423f0f2f3faeeb90162b7d",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScopePanel.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:af79e3b300fcbd44aad8ef670427ff882a475d049f01a962547aae22133e2279",
+      "digest": "sha256:b1a620b7f1e11acddc6a38a0d294cf53d218262df5a9728dafc21e5d53877826",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScopePanel.vue",
@@ -24,7 +24,7 @@
     "en": "Bottom panel with Décisions/Tracking tabs filtered by scope (portfolio, workspace, or agent), CONTROLLED state, empty distinct from unavailable.",
     "fr": "Panneau bas à onglets Décisions/Tracking filtré par périmètre (portefeuille, workspace ou agent), état CONTRÔLÉ, vide distinct d'Indisponible."
   },
-  "digest": "sha256:23883c576fb79e0ad5800ddd94d21fcf9331cf2050ac7468f95d74607f72923c",
+  "digest": "sha256:41e7f9703af29cb9704269114deb1d09847efdc6ecd29229649fcb098e30bb56",
   "displayName": "ScopePanel",
   "format": "component-entry/v1",
   "frameworks": [
