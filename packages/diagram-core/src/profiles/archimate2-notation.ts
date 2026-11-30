@@ -75,7 +75,7 @@ const NODE_VISUALS: Readonly<Record<string, readonly [NotationV2Shape, string]>>
   deliverable: ["rect-wave", "representation"],
   "implementation-event": ["rect-rounded", "event"],
   plateau: ["rect-square", "plateau"],
-  gap: ["rect-square", "gap"],
+  gap: ["rect-wave", "gap"],
 
   location: ["rect-square", "location"],
 };
