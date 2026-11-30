@@ -22,6 +22,46 @@ Use the renderer's output for the chart. In a text host, present the bounded
 Markdown table. For validated temporal props the package exports
 `formatTimeSeriesMarkdown`, which enforces the 4096-byte limit.
 
+## Diagram families: declare the family, do not simplify components into steps
+
+When a diagram talks about components (services, applications, APIs, stores,
+routers, databases, tools, modules...), it is an architecture view, never a
+simplified box workflow. The author declares the diagram family; a workflow
+only ever describes a real sequence of steps performed by actors. A
+`process@1` workflow scene whose nodes denote components, or whose edge
+labels are call verbs (appelle, calls, lit, reads, ecrit, writes, renvoie,
+returns), is refused with a message naming the architecture profile to use.
+The refusal threshold is explicit: a strict majority of node labels match the
+component vocabulary, or any relation label is a call verb.
+
+| Content | Family | Profile |
+| --- | --- | --- |
+| Components and the calls between them | Architecture | `generic@2` + `diagram-presentation@2` with r7 component cards and named call arrows |
+| Steps performed by actors, in sequence | Workflow | `process@1` box flow |
+| State machines and transitions | Lifecycle | shipped when available |
+
+Good example (steps by actors):
+
+```mermaid
+flowchart LR
+intake["Intake"]
+triage["Triage"]
+review["Review"]
+intake -->|Submit| triage
+triage -->|Approve| review
+```
+
+Bad example (components, refused as a workflow):
+
+```mermaid
+flowchart LR
+api["Auth service"]
+store["Ledger store"]
+api -->|appelle| store
+```
+
+Declare `generic@2` + `diagram-presentation@2` for the bad example instead.
+
 [TimeSeriesChart schema](../schemas/TimeSeriesChart.v1.json) ·
 [BarChart schema](../schemas/BarChart.v1.json) ·
 [Multiple-series example](../fixtures/time-series-multi.json)
