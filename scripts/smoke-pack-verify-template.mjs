@@ -561,6 +561,49 @@ async function verifyElements() {
     return;
   }
   console.log("OK @sentropic/design-system-elements: BarChart envelope validates, mutated envelope refused with a diagnostic");
+
+  const diagramSvg = await import("@sentropic/design-system-elements/diagram-svg");
+  if (typeof diagramSvg.renderDossierDiagramSvg !== "function") {
+    fail("@sentropic/design-system-elements/diagram-svg", "missing renderDossierDiagramSvg export");
+    return;
+  }
+  const renderedDiagram = diagramSvg.renderDossierDiagramSvg({
+    id: "smoke-diagram",
+    alt: "Smoke diagram",
+    scene: {
+      documentId: "document:smoke",
+      schemaVersion: { major: 1, minor: 1 },
+      revision: 0,
+      profileRefs: ["generic@1"],
+      typeDefinitions: {},
+      ports: {},
+      resources: {},
+      extensions: [],
+      entities: {
+        "entity:group": { id: "entity:group", profile: "generic@1", type: "container", attributes: { name: { kind: "text", value: "Group" } } },
+        "entity:child": { id: "entity:child", profile: "generic@1", type: "node", attributes: { name: { kind: "text", value: "Child" } } },
+      },
+      relations: {
+        "relation:group": {
+          id: "relation:group",
+          profile: "generic@1",
+          type: "contains",
+          attributes: {},
+          endpoints: [{ role: "parent", target: "entity:group" }, { role: "child", target: "entity:child" }],
+        },
+      },
+    },
+  });
+  if (
+    !renderedDiagram.expandedSvg.startsWith("<svg ") ||
+    !renderedDiagram.foldedSvg.startsWith("<svg ") ||
+    renderedDiagram.foldedSvg === renderedDiagram.expandedSvg ||
+    renderedDiagram.title !== "Smoke diagram"
+  ) {
+    fail("@sentropic/design-system-elements/diagram-svg", "unexpected renderDossierDiagramSvg output");
+    return;
+  }
+  console.log("OK @sentropic/design-system-elements/diagram-svg: renderDossierDiagramSvg verified");
 }
 
 async function verifyDatavizCore() {

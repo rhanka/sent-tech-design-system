@@ -26,6 +26,22 @@
   `apps/docs`), `package-lock.json`, `component-index` artifacts, notices, and
   `docs/graph-dataviz-m1-provenance.json`.
 
+## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
+
+- `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
+  - Export pure, DOM-free `renderDossierDiagramSvg(section)` from
+    `@sentropic/design-system-elements/diagram-svg`, returning standalone
+    `{ expandedSvg, foldedSvg, narrow, wide, title }` SVG strings byte-identical
+    to the live Focus reader across all Focus-accepted profiles (`generic@1`,
+    `generic@2` + `diagram-presentation@2` + `ds-layout-hints@2`, `process@1`,
+    `archimate@2`, `erd@1`), with `< 900 px` narrow and wide variants.
+  - Document static `<details>` usage without JavaScript in
+    `packages/elements/README.md` and wire `./diagram-svg` into package
+    exports, dist import-closure, tarball and smoke-pack manifests.
+  - Bump `@sentropic/design-system-elements` to `0.7.0`, align the
+    `@sentropic/design-system-vue` peer pin, `package-lock.json`, `README.md`,
+    `docs/release.md`, and component-index artifacts.
+
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 
 - `@sentropic/diagram-canvas`:
