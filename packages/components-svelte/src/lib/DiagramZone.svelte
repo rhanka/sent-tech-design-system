@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
   import { lineBoxHeight } from "./diagramCardModel.js";
   const descriptionId = $props.id();
   import type { Snippet } from "svelte";
@@ -60,6 +61,7 @@
     icon,
     iconGlyph,
     tone,
+    tonePaint,
     proposed,
     collapsed,
     toggleLabel,
@@ -89,6 +91,7 @@
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
     ...(tone === undefined ? {} : { tone }),
+    ...(tonePaint === undefined ? {} : { tonePaint }),
     ...(proposed === undefined ? {} : { proposed }),
     collapsed,
     ...(toggleLabel === undefined ? {} : { toggleLabel }),
@@ -116,10 +119,13 @@
    * nested child zones keep their own surface); without depth the frame
    * keeps its resting surface, byte-identical.
    */
+  const resolvedTonePaint = $derived(tonePaint ?? resolveDirectDiagramTone(tone));
   const surfaceStyle = $derived(
-    zoneProps.depth === undefined && zoneProps.depthParityStart === undefined
-      ? ""
-      : `;background:var(--st-component-diagramZone-${layout.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`,
+    resolvedTonePaint !== undefined
+      ? `;background:${resolvedTonePaint.zoneSurface ?? ""};border-color:${resolvedTonePaint.zoneBorder ?? resolvedTonePaint.border}`
+      : zoneProps.depth === undefined && zoneProps.depthParityStart === undefined
+        ? ""
+        : `;background:var(--st-component-diagramZone-${layout.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`,
   );
 
   const cardProps = $derived(

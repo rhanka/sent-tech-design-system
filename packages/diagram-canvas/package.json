@@ -43,6 +43,10 @@
       "types": "./dist/presentation/renderZoneSvg.d.ts",
       "import": "./dist/presentation/renderZoneSvg.js"
     },
+    "./categoryTone": {
+      "types": "./dist/presentation/categoryTone.d.ts",
+      "import": "./dist/presentation/categoryTone.js"
+    },
     "./diagram-render": {
       "types": "./dist/presentation/index.d.ts",
       "import": "./dist/presentation/index.js"
