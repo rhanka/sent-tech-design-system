@@ -515,4 +515,69 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       value: "port:customer.id",
     });
   });
+
+  it("validates and forwards view-level palette in diagram-presentation@2 across legend swatches, cards, and zones", () => {
+    const toneScene = {
+      documentId: "document:focus-tone-palette",
+      schemaVersion: { major: 1, minor: 1 },
+      revision: 1,
+      profileRefs: ["generic@2"],
+      typeDefinitions: {},
+      entities: {
+        "entity:zone-a": { id: "entity:zone-a", profile: "generic@2", type: "container", attributes: { name: { kind: "text", value: "Zone A" }, category: { kind: "text", value: "compute" } } },
+        "entity:node-a": { id: "entity:node-a", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Worker A" }, category: { kind: "text", value: "compute" } } },
+        "entity:node-b": { id: "entity:node-b", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Broker B" }, category: { kind: "text", value: "routing" } } },
+        "entity:legend": { id: "entity:legend", profile: "generic@2", type: "legend", attributes: { name: { kind: "text", value: "Légende" } } },
+        "entity:key-a": { id: "entity:key-a", profile: "generic@2", type: "legend-key", attributes: { name: { kind: "text", value: "Compute" }, category: { kind: "text", value: "compute" } } },
+        "entity:key-b": { id: "entity:key-b", profile: "generic@2", type: "legend-key", attributes: { name: { kind: "text", value: "Routing" }, category: { kind: "text", value: "routing" } } },
+      },
+      relations: {
+        "relation:c.a": { id: "relation:c.a", profile: "generic@2", type: "contains", endpoints: [{ role: "parent", target: "entity:zone-a" }, { role: "child", target: "entity:node-a" }], attributes: {} },
+        "relation:c.ka": { id: "relation:c.ka", profile: "generic@2", type: "contains", endpoints: [{ role: "parent", target: "entity:legend" }, { role: "child", target: "entity:key-a" }], attributes: {} },
+        "relation:c.kb": { id: "relation:c.kb", profile: "generic@2", type: "contains", endpoints: [{ role: "parent", target: "entity:legend" }, { role: "child", target: "entity:key-b" }], attributes: {} },
+        "relation:a.b": { id: "relation:a.b", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:node-a" }, { role: "target", target: "entity:node-b" }], attributes: { label: { kind: "text", value: "emits" } } },
+      },
+      ports: {},
+      resources: {},
+      extensions: [
+        makeExt(PRESENTATION_EXTENSION_NAMESPACE, {
+          anatomy: "v2",
+          categoryTokens: [
+            { legendRef: "entity:legend", category: "compute", token: "accent.primary" },
+            { legendRef: "entity:legend", category: "routing", token: "st-feedback-warning" },
+          ],
+          palette: { compute: "category5" },
+          legends: { "occurrence:e.legend": { order: ["entity:key-a", "entity:key-b"] } },
+          entities: {
+            "occurrence:e.zone-a": { form: "container", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Zone A" } },
+            "occurrence:e.node-a": { form: "card", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Worker A" } },
+            "occurrence:e.node-b": { form: "card", anatomy: "v2", categoryRef: "entity:key-b", text: { title: "Broker B" } },
+            "occurrence:e.legend": { form: "legend", anatomy: "v2", text: { title: "Légende" } },
+            "occurrence:e.key-a": { form: "legend-key", text: { title: "Compute" } },
+            "occurrence:e.key-b": { form: "legend-key", text: { title: "Routing" } },
+          },
+        }),
+      ],
+    };
+
+    const validated = readDossierScene("focus-tone", toneScene);
+    const prepared = prepareDossierDiagram("focus-tone", "Tone Architecture", validated);
+    expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-category5-accent");
+    expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-category5-zoneSurface");
+    expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-warning-accent");
+    expect(prepared.expanded.svg).toContain("var(--st-semantic-data-category5");
+
+    const invalidPaletteScene = {
+      ...structuredClone(toneScene),
+      extensions: [
+        makeExt(PRESENTATION_EXTENSION_NAMESPACE, {
+          anatomy: "v2",
+          palette: { compute: 42 },
+        }),
+      ],
+    };
+    expect(() => readDossierScene("bad-palette", invalidPaletteScene)).toThrow(
+      expect.objectContaining({ sectionId: "bad-palette", code: "diagram-source-unsupported" }),
+    );
+  });
 });
