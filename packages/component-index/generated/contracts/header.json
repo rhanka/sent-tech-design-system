@@ -1,8 +1,8 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:089a181b168eb0dd6c090eaa67d2c84476342ffa8e9722725576c65790d4f1d6",
-  "entryDigest": "sha256:db505d12fdbb1098b0b0b1e9b99faae9f10ef571f9c8a872a35beed81084136c",
+  "digest": "sha256:bbacf61c350ba9eb5d6d500ea289d63d75df96aca9ace60bef56f30e6b0def4a",
+  "entryDigest": "sha256:e27ce432ffa3507ff282eab2e14ef7c7ddf73fa164f6f6847c47845c1e45b329",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -321,7 +321,7 @@
         "declarationPath": "packages/components-svelte/dist/Header.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeaderProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -449,7 +449,7 @@
         "declarationPath": "packages/components-vue/dist/Header.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeaderProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
