@@ -9,7 +9,7 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
 const { cases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
-const { segmentInterval, exposedSegments, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
+const { segmentInterval, exposedSegments, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -227,6 +227,29 @@ function measure() {
       hasToggle: el.querySelector('button[aria-expanded]') !== null,
     })),
     legendKeySwatches: [...figure.querySelectorAll('[data-legend-key-swatch]')].map(box),
+    tonePaint: {
+      swatches: [...figure.querySelectorAll('[data-legend-key-swatch]')].map(el => ({
+        backgroundColor: getComputedStyle(el).backgroundColor,
+      })),
+      cards: [...figure.querySelectorAll('.st-diagramCard[data-tone]')].map(el => {
+        const s = getComputedStyle(el);
+        return {
+          id: el.dataset.entity ?? '',
+          tone: el.dataset.tone ?? '',
+          borderLeftColor: s.borderLeftColor,
+          borderTopColor: s.borderTopColor,
+        };
+      }),
+      zones: [...figure.querySelectorAll('.st-diagramZone--expanded[data-tone]')].map(el => {
+        const s = getComputedStyle(el);
+        return {
+          id: el.dataset.entity ?? '',
+          tone: el.dataset.tone ?? '',
+          backgroundColor: s.backgroundColor,
+          borderColor: s.borderTopColor || s.borderColor,
+        };
+      }),
+    },
     relations: window.__relations ?? null,
     labels, paths, heads, occluders };
 }
@@ -391,6 +414,9 @@ function check(state, scene) {
     const expectedStyles = expectedLegendStyles(scene);
     assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedLegendAnchor(scene) ?? 'right',
       ...(expectedStyles === null ? {} : { expectedStyles }) }), [], 'r7 link legend order and anchor');
+    if (scene === 'r7-category-tone' || scene.startsWith('r7-category-tone--folded')) {
+      assert.deepEqual(categoryToneFindings(state.tonePaint), [], 'r7 category tones match legend swatches');
+    }
   }
   if (scene.startsWith('h2-')) {
     assert.deepEqual(verticalEconomyFindings({ nodes: state.nodes, scale: state.scale, maxVerticalGap: 144 }),
