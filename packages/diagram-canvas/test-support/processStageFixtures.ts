@@ -113,8 +113,9 @@ export function processStageFixture6(): SemanticDocument {
     transition("decide-share", "decide", "share", "partage", { emphasis: "emphasis" }),
     transition("share-measure", "share", "measure", "soumet", { emphasis: "emphasis" }),
   ];
-  const relations: SemanticDocument["relations"] = {};
-  for (const r of [...inlanes, ...transitions]) relations[r.id as string] = r as unknown as SemanticDocument["relations"][string];
+  const relations = Object.fromEntries(
+    [...inlanes, ...transitions].map((r) => [r.id as string, r]),
+  ) as SemanticDocument["relations"];
   return {
     ...base,
     entities,
@@ -182,8 +183,9 @@ export function processStageFixture14(): SemanticDocument {
     transition("open-score", "open", "score", "reference"),
     transition("sealed-score", "sealed", "score", "a venir", { kind: "retry" }),
   ];
-  const relations: SemanticDocument["relations"] = {};
-  for (const r of [...inlanes14, ...transitions14]) relations[r.id as string] = r as unknown as SemanticDocument["relations"][string];
+  const relations = Object.fromEntries(
+    [...inlanes14, ...transitions14].map((r) => [r.id as string, r]),
+  ) as SemanticDocument["relations"];
   return {
     ...base,
     entities,
