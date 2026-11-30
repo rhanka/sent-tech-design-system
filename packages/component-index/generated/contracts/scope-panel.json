@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:94e3f18e0baa6663ea198953b6d7f40a878f1a5c49ea4cc05880b729516072d1",
-  "entryDigest": "sha256:9b1f024c62a8f82a9af6932efb1e644e38b03ea58d8a8ff24905afecf207087f",
+  "digest": "sha256:4822d120f63a0b454d4b7f844fa8e298312ba0d8d15b3caf2e58ec37a478b976",
+  "entryDigest": "sha256:e8d610beb4b30f776f29c8cd1567e3633436a76c93daf6446fc931d329e50346",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
