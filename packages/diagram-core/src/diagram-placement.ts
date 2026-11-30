@@ -95,7 +95,7 @@ export function verifyPlacementLocks(placement: DiagramPlacement, view: ViewDocu
 }
 
 /** Round-trip through plain JSON bytes (the durable store envelope). */
-export function placementFromJson(bytes: string): DiagramPlacement {
+export function parsePlacement(bytes: string): DiagramPlacement {
   const parsed = JSON.parse(bytes) as DiagramPlacement;
   if (parsed.schema !== DIAGRAM_PLACEMENT_SCHEMA) {
     throw new Error("diagram-placement: schema mismatch");

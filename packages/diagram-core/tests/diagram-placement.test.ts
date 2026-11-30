@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import type { SemanticDocument } from "../src/document.js";
 import {
   createPlacement,
+  parsePlacement,
   pinOccurrence,
-  placementFromJson,
   unpinOccurrence,
   verifyPlacementLocks,
 } from "../src/diagram-placement.js";
@@ -78,7 +78,7 @@ describe("diagram placement and view head (M1.2)", () => {
     );
     expect(pinned.locks["occurrence:calendar-east"]).toMatchObject({ x: 640, y: 160 });
     expect(verifyPlacementLocks(pinned, view)).toEqual([]);
-    const revived = placementFromJson(JSON.stringify(pinned));
+    const revived = parsePlacement(JSON.stringify(pinned));
     expect(revived.locks["occurrence:calendar-east"]).toMatchObject({ x: 640, y: 160 });
     expect(unpinOccurrence(pinned, "occurrence:calendar-east").locks).toEqual({});
   });
