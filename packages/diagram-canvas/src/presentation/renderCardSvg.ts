@@ -26,7 +26,6 @@ import {
   type DiagramGlyphPaths,
 } from "./diagramCardModel.js";
 import {
-  ARCHIMATE_LAYER_HUES,
   DIAGRAM_GLYPH_BASE,
   getArchimateGlyph,
   getDiagramGlyph,
@@ -70,7 +69,7 @@ export function archimateMarkGroupFor(
   const scale = size / 64;
   const ink = name === "archimate-grouping"
     ? "var(--st-component-diagramCard-text, var(--st-semantic-text-primary))"
-    : `var(--st-archimate-application, ${ARCHIMATE_LAYER_HUES.application.light})`;
+    : "var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info))";
   const dash = mark.dashed === true ? ` stroke-dasharray="5 3"` : "";
   return `<g class="st-diagramCard-icon" data-diagram-icon="${escapeXml(name)}" data-archimate-mark="true" transform="translate(${x} ${y}) scale(${scale})" aria-hidden="true">` +
     `<path d="${escapeXml(mark.face)}" fill="var(--st-semantic-surface-raised)" stroke="${ink}" stroke-width="2" stroke-linejoin="round"${dash}/>` +

@@ -41,7 +41,7 @@ describe("archimate notation (M1.4a)", () => {
     expect(light).toContain(getArchimateGlyph("archimate-application-component")?.face);
     expect(light).toContain('data-archimate-mark="true"');
     expect(light).not.toContain(DIAMOND);
-    expect(light).toContain("var(--st-archimate-application, #4D7DD1)");
+    expect(light).toContain("var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info))");
     // Theme-invariant output: the same bytes resolve through theme tokens.
     expect(iconGroupFor("archimate-application-component", undefined, 16, 10, 70)).toBe(light);
     const mark = archimateMarkGroupFor("archimate-grouping", 16, 10, 70);

@@ -93,14 +93,10 @@
 
 <style>
   .m1sched {
-    --st-archimate-application: #4d7dd1;
     display: grid;
     gap: 1rem;
     max-width: 60rem;
     padding: 1rem;
-  }
-  :global(html[data-color-mode="dark"]) .m1sched {
-    --st-archimate-application: #7ba3e0;
   }
   .m1sched-kicker {
     font-size: 0.8rem;
@@ -109,7 +105,7 @@
     opacity: 0.75;
   }
   .m1sched-group {
-    border: 1px dashed var(--st-archimate-application);
+    border: 1px dashed var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info));
     border-radius: 0.5rem;
     padding: 1rem;
   }
