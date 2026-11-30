@@ -15,6 +15,8 @@ export * from "./bindings.js";
 export * from "./multiplicity.js";
 export * from "./archimate-cases.js";
 export * from "./archimate-fixture.js";
+export * from "./diagram-placement.js";
+export * from "./project-view-manifest.js";
 export * from "./profile-migrations.js";
 export * from "./connector-registry.js";
 export * from "./presentation.js";
