@@ -29,10 +29,24 @@ export interface ProcessBoxModel {
   readonly subtitle?: string;
   readonly subtitleLines: readonly string[];
   readonly stepNumber?: string;
+  readonly category?: string;
+  readonly categoryFill?: string;
+  readonly categoryStroke?: string;
   readonly width: number;
   readonly height: number;
   readonly direction: "left-to-right" | "top-to-bottom";
   readonly bandIndex?: number;
+}
+
+const CATEGORY_FALLBACKS = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7"] as const;
+
+export function processCategorySwatch(category: string): { readonly fill: string; readonly stroke: string } {
+  let hash = 0;
+  for (let i = 0; i < category.length; i += 1) hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
+  const idx = hash % CATEGORY_FALLBACKS.length;
+  const fallback = CATEGORY_FALLBACKS[idx]!;
+  const stroke = `var(--st-semantic-data-category${idx + 1}, ${fallback})`;
+  return { fill: stroke, stroke };
 }
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
@@ -97,6 +111,8 @@ export function measureProcessBox(
       : "task";
 
   const stepNumber = options.stepNumber ?? (entity ? textAttr(entity, "stepNumber") : undefined);
+  const category = entity ? textAttr(entity, "category") : undefined;
+  const swatch = category === undefined ? undefined : processCategorySwatch(category);
   const measured = measureProcessStepBox(title, subtitle, stepNumber !== undefined, options.measureLines);
 
   return {
@@ -107,6 +123,8 @@ export function measureProcessBox(
     ...(subtitle === undefined ? {} : { subtitle }),
     subtitleLines: measured.subtitleLines,
     ...(stepNumber === undefined ? {} : { stepNumber }),
+    ...(category === undefined ? {} : { category }),
+    ...(swatch === undefined ? {} : { categoryFill: swatch.fill, categoryStroke: swatch.stroke }),
     width: options.width ?? measured.width,
     height: options.height ?? measured.height,
     direction,
@@ -142,9 +160,13 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
   }
 
   const fill = "var(--st-semantic-surface-raised, #ffffff)";
-  const stroke = "var(--st-semantic-border-strong, #64748b)";
+  const stroke = box.categoryStroke ?? "var(--st-semantic-border-strong, #64748b)";
   const ink = "var(--st-semantic-text-primary, #172033)";
   const muted = "var(--st-semantic-text-secondary, #475569)";
+  const badgeFill = box.categoryFill ?? "var(--st-semantic-surface-subtle, #f1f5f9)";
+  const badgeStroke = box.categoryStroke ?? "var(--st-semantic-border-subtle, #cbd5e1)";
+  const badgeInk = box.category === undefined ? muted : "#ffffff";
+  const categoryAttr = box.category === undefined ? "" : ` data-process-category="${escapeProcessXml(box.category)}"`;
 
   let shapeSvg = "";
   if (box.variant === "start" || box.variant === "end") {
@@ -167,8 +189,8 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
   const badgeSvg =
     box.stepNumber === undefined
       ? ""
-      : `<rect x="8" y="6" width="${badgeWidth}" height="${g.badgeSize}" rx="${g.badgeSize / 2}" fill="var(--st-semantic-surface-subtle, #f1f5f9)" stroke="var(--st-semantic-border-subtle, #cbd5e1)" stroke-width="1"/>` +
-        `<text x="${8 + badgeWidth / 2}" y="${6 + g.badgeSize / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${muted}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
+      : `<rect x="8" y="6" width="${badgeWidth}" height="${g.badgeSize}" rx="${g.badgeSize / 2}" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1"/>` +
+        `<text x="${8 + badgeWidth / 2}" y="${6 + g.badgeSize / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${badgeInk}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
 
   const titleLines = box.titleLines.length > 0 ? box.titleLines : [box.title];
   const subLines = box.subtitleLines;
@@ -193,7 +215,7 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     textSvg += `<text x="${textX}" y="${baseline}" text-anchor="middle" font-size="${g.subtitleSize}" font-weight="400" fill="${muted}">${escapeProcessXml(line)}</text>`;
   });
 
-  return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${badgeSvg}${textSvg}</g>`;
+  return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"${categoryAttr}><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${badgeSvg}${textSvg}</g>`;
 }
 
 /** Accessible HTML step table fallback shared by static SVG dossiers and framework hosts. */
