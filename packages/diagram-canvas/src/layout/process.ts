@@ -1122,7 +1122,12 @@ export function layoutProcess(
   const profileId = document.profileRefs[0] === DATAFLOW_PROFILE_ID ? DATAFLOW_PROFILE_ID : PROCESS_PROFILE_ID;
   const isDataflow = profileId === DATAFLOW_PROFILE_ID;
   const profile = options.registry.get(profileId);
-  const notationBlock = notationForProfile(profileId);
+  // `profileId` here is only ever `process@1` or `dataflow@1` (both
+  // `diagram-notation@1`); the explicit per-profile call keeps the overloads
+  // on the V1 block instead of the V1|V2 union.
+  const notationBlock = isDataflow
+    ? notationForProfile(DATAFLOW_PROFILE_ID)
+    : notationForProfile(PROCESS_PROFILE_ID);
   if (profile === undefined || notationBlock === undefined) {
     return refusedLayout([
       { code: "entity-profile-unsupported", path: "profileRefs", message: `${profileId} profile not registered` },

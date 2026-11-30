@@ -2,7 +2,7 @@
 
 ## Unreleased — Diagram `dataflow@1` profile with document and store shapes (Archify lot 4, L4d)
 
-- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`):
+- `@sentropic/diagram-core` (`0.9.0` → `0.10.0`):
   - Add the `dataflow@1` profile (`stage`, `node` with
     `source | transform | store | sink | document` kinds, `flow` with
     `label | payload | frequency` and `stream | batch | reference` kinds,
@@ -11,7 +11,7 @@
     `m3ProfileRegistry`, `allProfilesRegistry` and `shippedExecutorBindings`
     (`scoped-constraints@1`). `DIAGRAM_NOTATION_PIN` unchanged.
 - `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`, pins
-  `@sentropic/diagram-core@0.9.0`):
+  `@sentropic/diagram-core@0.10.0`):
   - Route `dataflow@1` through `layout/process.ts` (DFS cycle-break, global
     step ranking, barycentre stage bands, `P-R1` orientation, dashed
     `reference` flows) and render dedicated shapes in
@@ -29,8 +29,8 @@
     `FOCUS_PROCESS_TARGET_WIDTH = 640` with the flow fast path, and mount
     the `renderDataFlowTable` lineage fallback under the SVG.
   - Carry the `renderDossierDiagramSvg` export from `0.7.0` unchanged.
-- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`) and
-  `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`, `next`
+- `@sentropic/design-system-svelte` (`0.52.0` → `0.53.0`) and
+  `@sentropic/design-system-vue` (`0.46.0-next.0` → `0.47.0-next.0`, `next`
   dist-tag, optional `elements@0.8.0` peer pin aligned):
   - Render `dataflow@1` nodes through the shared flow paint path at 1:1
     (`isFlowScene`) with the lineage table fallback and no card chrome.
@@ -41,6 +41,54 @@
   `dataviz-vue`, `diagram-codecs`, `apps/docs`), `package-lock.json`,
   `packages/elements/README.md`, component-index artifacts, and
   `docs/release.md`.
+
+## Unreleased — ArchiMate Layer Colour & Geometry Tokens (`AN-L3`)
+
+- `@sentropic/design-system-tokens` (`0.19.0` → `0.20.0`) and `@sentropic/design-system-themes` (`0.19.0` → `0.20.0`):
+  - Add `diagramArchimate` world-unit geometry tokens (`nodeWidth`, `nodeMinWidth`,
+    `nodeMinHeight`, `collapsedMinHeight`, `borderWidth`, `activeBorderWidth`,
+    `iconSize`, `iconInset`, title/subtitle typography, `cornerRadiusBehaviour`,
+    `cornerRadiusService`, `chamferMotivation`, `cubeDepth`, `headerHeight`,
+    `groupingTabHeight`, `containerPadding`, `junctionDiameter`, `groupingDashArray`,
+    `gapDashArray`, `fontFamily`) and light/dark ArchiMate 3.2 layer colour tokens
+    (`business*`, `application*`, `technology*`, `physical*`, `motivation*`,
+    `strategy*`, `implementation*`, `grouping*`, `location*`, `junction*`) via
+    `archimateColorsOf(semantic)` in `createComponent`.
+  - Keep canonical ArchiMate base layer hues adapted only at the margin to each
+    theme's light/dark polarity and surfaces while guaranteeing WCAG AA contrast
+    (`>= 4.5:1` text/fill and `>= 3:1` border/fill and icon/fill) across all
+    shipped themes, with `diagramScene.linkEmphasisStrokeWidth` kept at `5px`.
+  - Regenerate compiled theme CSS (`sent-tech.css`, `forge.css`, `entropic.css`,
+    `devmtl.css`) and keep `diagram-anatomy/v1` and `v2` snapshots untouched.
+- Bump `@sentropic/design-system-tokens` to `0.20.0`,
+  `@sentropic/design-system-themes` to `0.20.0`,
+  `@sentropic/design-system-svelte` to `0.52.0`, and
+  `@sentropic/design-system-vue` to `0.46.0-next.0`, and align workspace pins
+  (`theme-devmtl`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`,
+  `apps/docs`), `package-lock.json`, `component-index` artifacts, notices, and
+  `docs/graph-dataviz-m1-provenance.json`.
+
+## Unreleased — Diagram Core 0.9.0 (ArchiMate AN-L1)
+
+- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, `REQ-R7-02`):
+  - Publish `diagram-notation@2` (`DIAGRAM_NOTATION_V2_PIN`, keeping `diagram-notation@1`
+    pin `b4bfa717...` and `archimate2Profile` digest `1ffa38c1...` byte-identical):
+    adds `notation-node`, `notation-group`, `notation-junction` roles, closed `shape`
+    and `layerToken` slots, `strokeStyle`, dual-end `startEnd`/`endEnd` marker slots,
+    `endLabelAttribute`, and `nestable` relation flags.
+  - Implement `validateNotation`, `validateViewNotation`, and `resolveNotation`
+    executors across `diagram-notation@1` and `diagram-notation@2`, and bind
+    `archimate2Notation` (all 61 concrete concepts and 12 relationships) in
+    `notationForProfile("archimate@2")`.
+  - Extend `withFlowTypes` for single-profile `archimate@2` documents (`flow-step`
+    refining `flow` with optional `label`; `flow-scenario` refining `grouping`).
+  - Admit `notationAllowsHolds` (`diagram-notation@2` non-empty `holds`) in `validateView`
+    fold bindings and projected endpoints so non-`grouping` ArchiMate parents (e.g.
+    `node` nesting `system-software`) fold cleanly while keeping `@1` (`process@1`
+    `lane`) untouched (`REQ-R7-28`).
+- Bump `@sentropic/diagram-core` to `0.9.0`, align the `@sentropic/diagram-canvas`
+  dependency pin (`@sentropic/diagram-core@0.9.0`), `package-lock.json`,
+  `view-schema-pin-receipt.json`, and `docs/release.md`.
 
 ## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
 
