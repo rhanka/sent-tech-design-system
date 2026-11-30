@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
   import { anatomyCardGeometry, lineBoxHeight, resolveDiagramAlign } from "./diagramCardModel.js";
   const descriptionId = $props.id();
   import DiagramCardHeader from "./DiagramCardHeader.svelte";
@@ -55,6 +56,7 @@
     icon,
     iconGlyph,
     tone,
+    tonePaint,
     proposed,
     toggle,
     align,
@@ -80,6 +82,7 @@
         ...(icon === undefined ? {} : { icon }),
         ...(iconGlyph === undefined ? {} : { iconGlyph }),
         ...(tone === undefined ? {} : { tone }),
+        ...(tonePaint === undefined ? {} : { tonePaint }),
         ...(proposed === undefined ? {} : { proposed }),
         ...(toggle === undefined ? {} : { toggle }),
         ...(align === undefined ? {} : { align }),
@@ -111,6 +114,12 @@
             : ""
         }`,
   );
+  const resolvedTonePaint = $derived(tonePaint ?? resolveDirectDiagramTone(tone));
+  const toneStyle = $derived(
+    resolvedTonePaint === undefined
+      ? ""
+      : `;border-color:${resolvedTonePaint.border};border-left-color:${resolvedTonePaint.accent}`,
+  );
 
   const overflowSlot = $derived(
     layout.diagnostics.find(
@@ -140,8 +149,8 @@
   data-tone={tone}
   data-proposed={proposed === true ? "true" : undefined}
   style={effectiveAnatomy === "v2"
-    ? `height:${layout.box.height}px;--st-component-diagramCard-width:var(--st-component-diagramCardCompact-width, 352px);--st-component-diagramCard-padding:var(--st-component-diagramCardCompact-padding, 6px);--st-component-diagramCard-accentWidth:var(--st-component-diagramCardCompact-accentWidth, 6px);--st-component-diagramCard-iconSize:var(--st-component-diagramCardCompact-iconSize, 52px);--st-component-diagramCard-iconTextGap:var(--st-component-diagramCardCompact-iconTextGap, 4px)${surfaceStyle}`
-    : `height:${layout.box.height}px${surfaceStyle}`}
+    ? `height:${layout.box.height}px;--st-component-diagramCard-width:var(--st-component-diagramCardCompact-width, 352px);--st-component-diagramCard-padding:var(--st-component-diagramCardCompact-padding, 6px);--st-component-diagramCard-accentWidth:var(--st-component-diagramCardCompact-accentWidth, 6px);--st-component-diagramCard-iconSize:var(--st-component-diagramCardCompact-iconSize, 52px);--st-component-diagramCard-iconTextGap:var(--st-component-diagramCardCompact-iconTextGap, 4px)${surfaceStyle}${toneStyle}`
+    : `height:${layout.box.height}px${surfaceStyle}${toneStyle}`}
   data-card-overflow={overflowSlot}
   data-card-icon-unknown={unknownIcon ? "" : undefined}
   role="group"
