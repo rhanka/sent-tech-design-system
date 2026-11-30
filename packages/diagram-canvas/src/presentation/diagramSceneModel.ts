@@ -98,7 +98,7 @@ import {
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { clearSceneLabels } from "./sceneLabelClearance.js";
-import { processCategorySwatch } from "./process.js";
+import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
   readonly label: string;
@@ -699,6 +699,25 @@ function resolveSceneAtZoom(
       )
       .forEach((laneNode, idx) => laneBandIndexByEntity.set(laneNode.entity, idx));
   }
+  const processCategorySwatches: ReadonlyMap<string, ProcessCategorySwatch> = (() => {
+    if (!isProcessDoc) return new Map();
+    const order: string[] = [];
+    const seenCategories = new Set<string>();
+    for (const node of rawNodes) {
+      const attr = input.document.entities[node.entity]?.attributes["category"];
+      const value = attr !== undefined && attr.kind === "text" && attr.value !== "" ? attr.value : undefined;
+      if (value !== undefined && !seenCategories.has(value)) {
+        seenCategories.add(value);
+        order.push(value);
+      }
+    }
+    const configured = new Map<string, ProcessCategorySwatch>();
+    for (const binding of resolved.presentation.categoryTokens) {
+      if (!seenCategories.has(binding.category) || configured.has(binding.category)) continue;
+      configured.set(binding.category, resolveLegendKeySwatch(binding.token, binding.category));
+    }
+    return assignProcessCategorySwatches(order, configured);
+  })();
   const legendParentByKeyEntity = new Map<string, string>();
   if (r7Connectors) {
     for (const rel of Object.values(input.document.relations)) {
@@ -738,6 +757,7 @@ function resolveSceneAtZoom(
           ...(stepNum === undefined ? {} : { stepNumber: stepNum }),
           ...(bandIdx === undefined ? {} : { bandIndex: bandIdx }),
           measureLines: input.measureLines,
+          categorySwatches: processCategorySwatches,
         })
       : undefined;
     const readStringAttr = (key: string): string | undefined => {
@@ -1246,7 +1266,7 @@ function resolveSceneAtZoom(
       const height = Math.ceil(padding * 2 + headerHeight + headerGap + labels.length * rowHeight + (labels.length - 1) * rowGap);
       const rect = { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
       const entries = labels.map(([category, label], idx) => {
-        const swatch = processCategorySwatch(category);
+        const swatch = processCategorySwatches.get(category) ?? processCategorySlotSwatch(idx);
         return {
           category,
           label,
