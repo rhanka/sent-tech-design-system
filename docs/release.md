@@ -319,6 +319,42 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
+
+Minor bumps for `process@1` stage lanes keeping the merged `origin/main`
+`dataflow@1` profile, each the next minor above `origin/main` (no version
+reuse, slot PR 366): `diagram-core` `0.11.0` (optional `category` key on
+`process@1` steps, plus the merged `origin/main` `dataflow@1` profile),
+`diagram-canvas` `0.13.0` (one horizontal band per stage, steps ranked inside
+their lane, centred cards with step number and category tint, thin `2.5px`
+`r7` arrows with pill labels, role legend with one colour per role from the
+ordered category slots, synthetic 6-step and 14-step fixtures across 5 stages,
+plus the merged `dataflow@1` shapes, flow layout and `renderDataFlowTable`;
+pins `@sentropic/diagram-core@0.11.0`), `design-system-svelte` `0.54.0` and
+`design-system-vue` `0.48.0-next.0` on the `next` dist-tag (stage lanes, pill
+labels, thin process edges, role legend, plus `dataflow@1` 1:1 flow scenes and
+lineage table; pin `@sentropic/diagram-canvas@0.13.0`),
+`design-system-elements` `0.9.0` (merge `origin/main` `dataflow@1` Focus
+support and pin `@sentropic/diagram-canvas@0.13.0`). Preserves `v1`
+frozen semantics (`REQ-R7-28`). Before/after captures:
+`docs/process-stage-lanes/before-1280.svg`, `docs/process-stage-lanes/after-1280.svg`,
+`docs/process-stage-lanes/before-390.svg`, `docs/process-stage-lanes/after-390.svg`,
+plus `docs/dataflow-l4d/` `before`/`after` at 390 and 1280 px.
+Publish set (tagged) versus pin-only alignment (no tag — a package whose pins
+change is either bumped or listed here): tagged are `diagram-core`,
+`diagram-canvas`, `design-system-svelte`, `design-system-vue`, and
+`design-system-elements`; pin-only (not published in this train) are
+`@sentropic/diagram-canvas@0.13.0` in `diagram-codecs`,
+`@sentropic/design-system-vue@0.48.0-next.0` in `dataviz-vue`,
+`@sentropic/design-system-svelte@0.54.0` in `artifact-shell`, dataviz-svelte
+and `apps/docs` (plus `@sentropic/design-system-vue@0.48.0-next.0` in
+`apps/docs`). Tag order after merge (each waiting for the previous
+`post-publish-check` to turn green):
+
+1. `diagram-core-v0.11.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.13.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.11.0`)
+3. `svelte-v0.54.0` (`svelte-publish.yml`) and `vue-v0.48.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.13.0`)
+4. `elements-v0.9.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.13.0`)
 ### ArchiMate Layer & Geometry Tokens (`AN-L3`)
 
 Minor bumps for adding `diagramArchimate` world-unit geometry and ArchiMate 3.2
