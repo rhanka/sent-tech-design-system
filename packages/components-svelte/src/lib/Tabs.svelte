@@ -30,16 +30,18 @@
     ...rest
   }: TabsProps = $props();
 
+  // Controlled when `activeValue` is provided (mirrors the Vue host: the prop
+  // wins and internal state stays untouched); uncontrolled otherwise.
   let selected = $state<string | undefined>(undefined);
   let current = $derived(
-    selected ?? activeValue ?? items.find((item) => !item.disabled)?.value ?? items[0]?.value
+    activeValue ?? selected ?? items.find((item) => !item.disabled)?.value ?? items[0]?.value
   );
   const classes = () => ["st-tabs", className].filter(Boolean).join(" ");
   const activeItem = () => items.find((item) => item.value === current) ?? items[0];
   const panelContent = $derived(activeItem()?.content);
 
   function select(value: string): void {
-    selected = value;
+    if (activeValue === undefined) selected = value;
     onchange?.(value);
   }
 </script>

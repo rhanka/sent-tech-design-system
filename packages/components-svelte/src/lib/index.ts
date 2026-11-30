@@ -144,6 +144,20 @@ export { default as StatusDot } from "./StatusDot.svelte";
 export { default as NavActionStack } from "./NavActionStack.svelte";
 export { default as NavItem } from "./NavItem.svelte";
 export { default as NavSection } from "./NavSection.svelte";
+export { default as AgentRow } from "./AgentRow.svelte";
+export { mostSevereDecision } from "./AgentRow.svelte";
+export type { AgentRowDecision, AgentRowStatus, AgentRowProps } from "./AgentRow.svelte";
+export { default as ScopePanel } from "./ScopePanel.svelte";
+export type {
+  ScopeKind,
+  ScopeRef,
+  ScopeTab,
+  ScopeDecisionSeverity,
+  ScopeDecision,
+  ScopeTrackingItem,
+  ScopeSourceState,
+  ScopePanelProps
+} from "./ScopePanel.svelte";
 export { default as Timeline } from "./Timeline.svelte";
 export { default as RibbonChart } from "./RibbonChart.svelte";
 export { default as AnomalySwimLaneChart } from "./AnomalySwimLaneChart.svelte";
