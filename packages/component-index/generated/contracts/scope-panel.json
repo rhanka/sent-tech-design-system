@@ -1,7 +1,7 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:60d271ba54afe60303e142d1d9a71756879dbe4dd9901a9108b3213c9d0b172a",
+  "digest": "sha256:97aa2f1ba0c77ffba65d290f92edaf3156ff9a78875302db1850d910631dfe55",
   "entryDigest": "sha256:b4c2f023e4e0d463da4774cb1ea65c983304341bc6d3463f3d6894ed7a951f73",
   "format": "component-contract/v1",
   "frameworks": {
@@ -394,7 +394,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ff039af9d6f0bbd5915dc31bbe3ce56a5110d492fdbc040af9e18f0cd5c474f0",
+        "declarationDigest": "sha256:9ea168a30b154a99ad6f4c3e123e86725148a7aa78c25233c5cb7674b600a898",
         "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScopePanelProps",
