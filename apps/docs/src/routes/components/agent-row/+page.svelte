@@ -1,11 +1,33 @@
 <script lang="ts">
   import TabbedExample from "$lib/framework/TabbedExample.svelte";
-  import { Badge } from "@sentropic/design-system-svelte";
+  import { AgentRow, Badge, CodeSnippet } from "@sentropic/design-system-svelte";
   import { t } from "$lib/i18n";
   import { locale } from "$lib/locale.svelte";
   import type { NodeSpec } from "$lib/framework/examples";
 
   const fr = (frText: string, enText: string) => (locale.value === "fr" ? frText : enText);
+
+  // Interactive contract demo: the third action opens the bound conversation
+  // without selecting the scope (name button) or folding the branch (chevron).
+  let conversationOpened = $state<string | null>(null);
+
+  const conversationSvelteCode = `<AgentRow
+  name="opendb-d1"
+  role="conductor"
+  status="success"
+  decision="blocking"
+  onOpenConversation={openSession}
+  openConversationLabel="Ouvrir la conversation opendb-d1"
+/>`;
+
+  const conversationVueCode = `<AgentRow
+  name="opendb-d1"
+  role="conductor"
+  status="success"
+  decision="blocking"
+  :open-conversation-label="'Ouvrir la conversation opendb-d1'"
+  @open-conversation="openSession"
+/>`;
 
   // Synthetic fixtures only (real role and portfolio names, no client content).
   const rowsDemo: NodeSpec[] = $derived([
@@ -97,6 +119,34 @@
   </section>
 
   <section class="docs-section">
+    <h2>{fr("Ouvrir la conversation", "Open the conversation")}</h2>
+    <p class="section-desc">
+      {fr(
+        "Troisième action distincte du chevron (dépliage local) et du bouton de nom (sélection du périmètre) : elle ouvre la session liée de l'agent. Le bouton n'est rendu que lorsque onOpenConversation est fourni (Vue : @open-conversation) ; son nom accessible reprend le nom de l'agent. Essayez au clavier : chevron, nom et conversation sont trois tab-stops avec chacun son nom.",
+        "Third action distinct from the chevron (local unfolding) and the name button (scope selection): it opens the agent's bound session. The button renders only when onOpenConversation is provided (Vue: @open-conversation); its accessible name carries the agent name. Try it with a keyboard: chevron, name, and conversation are three tab stops, each with its own name."
+      )}
+    </p>
+    <div class="docs-demo">
+      <AgentRow
+        name="opendb-d1"
+        role="conductor"
+        status="success"
+        decision="blocking"
+        onOpenConversation={() => (conversationOpened = "opendb-d1")}
+      />
+      <p class="section-desc" role="status">
+        {conversationOpened
+          ? fr(`Conversation ouverte : ${conversationOpened} (le périmètre sélectionné est inchangé).`, `Conversation opened: ${conversationOpened} (the selected scope is unchanged).`)
+          : fr("Activez « Ouvrir la conversation opendb-d1 » : ni le chevron ni la sélection ne bougent.", "Activate “Ouvrir la conversation opendb-d1”: neither the chevron nor the selection moves.")}
+      </p>
+    </div>
+    <h3>Svelte</h3>
+    <CodeSnippet code={conversationSvelteCode} language="svelte" />
+    <h3>Vue</h3>
+    <CodeSnippet code={conversationVueCode} language="vue" />
+  </section>
+
+  <section class="docs-section">
     <h2>{fr("API du composant", "Component API")}</h2>
     <table class="docs-table">
       <thead>
@@ -116,14 +166,16 @@
         <tr><td><code>pinned</code></td><td><code>boolean</code></td><td><code>false</code></td><td>{fr("Épingle de reprise automatique.", "Automatic-resume pin.")}</td></tr>
         <tr><td><code>expanded</code></td><td><code>boolean</code></td><td><code>false</code></td><td>{fr("État du dépliage (le chevron bascule localement).", "Fold state (chevron toggles locally).")}</td></tr>
         <tr><td><code>selected</code></td><td><code>boolean</code></td><td><code>false</code></td><td>{fr("Sélection du bouton de nom (propriété du parent).", "Name-button selection (parent-owned).")}</td></tr>
-        <tr><td><code>onToggle</code></td><td><code>(expanded: boolean) =&gt; void</code></td><td>–</td><td>{fr("Notifié à chaque bascule du chevron.", "Notified on every chevron toggle.")}</td></tr>
-        <tr><td><code>onActivate</code></td><td><code>() =&gt; void</code></td><td>–</td><td>{fr("Notifié à l'activation du bouton de nom.", "Notified when the name button is activated.")}</td></tr>
+        <tr><td><code>onToggle</code></td><td><code>(expanded: boolean) =&gt; void</code></td><td>–</td><td>{fr("Notifié à chaque bascule du chevron. Vue : événement toggle.", "Notified on every chevron toggle. Vue: toggle event.")}</td></tr>
+        <tr><td><code>onActivate</code></td><td><code>() =&gt; void</code></td><td>–</td><td>{fr("Notifié à l'activation du bouton de nom (sélection du périmètre). Vue : événement activate.", "Notified when the name button is activated (scope selection). Vue: activate event.")}</td></tr>
+        <tr><td><code>onOpenConversation</code></td><td><code>() =&gt; void</code></td><td>–</td><td>{fr("Troisième action « Ouvrir la conversation » (session liée), rendue uniquement si fournie. Vue : événement open-conversation (@open-conversation).", "Third “Ouvrir la conversation” action (bound session), rendered only when provided. Vue: open-conversation event (@open-conversation).")}</td></tr>
+        <tr><td><code>openConversationLabel</code></td><td><code>string</code></td><td><code>"Ouvrir la conversation " + name</code></td><td>{fr("Nom accessible de la troisième action ; gardez-y le nom de l'agent.", "Accessible name of the third action; keep the agent name in it.")}</td></tr>
       </tbody>
     </table>
     <p class="section-desc">
       {fr(
-        "mostSevereDecision(values) remonte rouge avant jaune (retourne null sans décision). Accessibilité : chevron et nom sont deux boutons natifs (aria-expanded, deux tab-stops), badges toujours libellés en texte, jamais la couleur seule.",
-        "mostSevereDecision(values) bubbles red over yellow (null without a decision). Accessibility: chevron and name are two native buttons (aria-expanded, two tab stops); badges always carry text labels, never colour alone."
+        "mostSevereDecision(values) remonte rouge avant jaune (retourne null sans décision). Ordre de focus : chevron, nom, puis conversation. Accessibilité : boutons natifs (aria-expanded sur le chevron, deux tab-stops, trois avec la conversation, chacun avec son nom), badges toujours libellés en texte, jamais la couleur seule, cible ≥ 24 px.",
+        "mostSevereDecision(values) bubbles red over yellow (null without a decision). Focus order: chevron, name, then conversation. Accessibility: native buttons (aria-expanded on the chevron, two tab stops, three with the conversation, each with its own name); badges always carry text labels, never colour alone; target ≥ 24 px."
       )}
     </p>
   </section>

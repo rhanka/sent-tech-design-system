@@ -156,4 +156,67 @@ describe("AgentRow", () => {
       container.querySelector(".st-agentRow__name")?.textContent
     ).toBe(longName);
   });
+
+  it("renders no conversation action by default (chevron + name only)", () => {
+    const { container } = render(AgentRow, {
+      props: { name: "opendb-d1", role: "conductor" }
+    });
+    expect(
+      container.querySelector(".st-agentRow__conversation")
+    ).toBeNull();
+    expect(container.querySelectorAll("button")).toHaveLength(2);
+  });
+
+  it("offers a third « Ouvrir la conversation » action separate from chevron and name", async () => {
+    const onToggle = vi.fn();
+    const onActivate = vi.fn();
+    const onOpenConversation = vi.fn();
+    const { container } = render(AgentRow, {
+      props: {
+        name: "opendb-d1",
+        role: "conductor",
+        onToggle,
+        onActivate,
+        onOpenConversation
+      }
+    });
+    const buttons = [...container.querySelectorAll("button")];
+    expect(buttons).toHaveLength(3);
+    const conversation =
+      container.querySelector<HTMLButtonElement>(
+        ".st-agentRow__conversation"
+      );
+    expect(conversation).toBeTruthy();
+    expect(conversation?.getAttribute("type")).toBe("button");
+    expect(conversation?.getAttribute("aria-label")).toBe(
+      "Ouvrir la conversation opendb-d1"
+    );
+
+    await fireEvent.click(conversation!);
+    expect(onOpenConversation).toHaveBeenCalledTimes(1);
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it("supports a custom conversation label and follows disabled", async () => {
+    const onOpenConversation = vi.fn();
+    const { container } = render(AgentRow, {
+      props: {
+        name: "opendb-d1",
+        openConversationLabel: "Ouvrir la conversation (suivi)",
+        onOpenConversation,
+        disabled: true
+      }
+    });
+    const conversation =
+      container.querySelector<HTMLButtonElement>(
+        ".st-agentRow__conversation"
+      );
+    expect(conversation?.getAttribute("aria-label")).toBe(
+      "Ouvrir la conversation (suivi)"
+    );
+    expect(conversation?.hasAttribute("disabled")).toBe(true);
+    await fireEvent.click(conversation!);
+    expect(onOpenConversation).not.toHaveBeenCalled();
+  });
 });

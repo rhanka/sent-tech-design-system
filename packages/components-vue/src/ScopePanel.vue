@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { classNames } from './classNames.js';
 import Badge from './Badge.vue';
 import EmptyState from './EmptyState.vue';
@@ -48,9 +48,14 @@ export type ScopePanelProps = {
   sourceState?: ScopeSourceState;
   /** Notified when the user picks the other tab. */
   onTabChange?: (tab: ScopeTab) => void;
-  /** Notified when a decision is answered directly in the panel. */
+  /**
+   * Answer intent for a decision. The panel never renders the answer form:
+   * the host opens its inline form, keeps the same scope and tab, and
+   * refreshes the rows; focus then moves to the next pending decision or
+   * to the list heading.
+   */
   onAnswer?: (decisionId: string) => void;
-  /** Notified when a decision opens its full dossier. */
+  /** Dossier intent: notified when a decision opens its full dossier. */
   onOpenDossier?: (decisionId: string) => void;
   class?: string;
 };
@@ -88,9 +93,36 @@ function handleTab(value: string) {
   emit("tabChange", value as ScopeTab);
 }
 
+const panelEl = ref<HTMLElement | null>(null);
+const listTitleEl = ref<HTMLElement | null>(null);
+const answeredId = ref<string | null>(null);
+
 function answer(id: string) {
+  answeredId.value = id;
   emit("answer", id);
 }
+
+/**
+ * Post-answer focus contract: the host keeps the same scope and tab, so the
+ * panel moves focus to the next pending decision of the same list. When the
+ * last decision settles, focus lands on the list heading (« Décisions »).
+ */
+watch(
+  () => props.decisions,
+  (next) => {
+    if (answeredId.value === null) return;
+    if (next.some((item) => item.id === answeredId.value)) return;
+    answeredId.value = null;
+    const nextButton = panelEl.value?.querySelector<HTMLButtonElement>(
+      ".st-scopePanel__answer",
+    );
+    (nextButton ?? listTitleEl.value)?.focus();
+  },
+  // Post-render: the refreshed rows are in the DOM when focus moves, so the
+  // next pending answer (or the list heading) receives it instead of a
+  // removed node.
+  { flush: "post" },
+);
 
 function openDossier(id: string) {
   emit("openDossier", id);
@@ -98,7 +130,7 @@ function openDossier(id: string) {
 </script>
 
 <template>
-  <section v-bind="{ ...($attrs), class: classNames('st-scopePanel', props.class) }" :aria-label="`${kindLabel} ${props.scope.label}`">
+  <section ref="panelEl" v-bind="{ ...($attrs), class: classNames('st-scopePanel', props.class) }" :aria-label="`${kindLabel} ${props.scope.label}`">
     <p class="st-scopePanel__scope">
       <span class="st-scopePanel__kind">{{ kindLabel }}</span>
       <span class="st-scopePanel__label">{{ props.scope.label }}</span>
@@ -111,6 +143,7 @@ function openDossier(id: string) {
     >
       <template #panel="{ item }">
         <div v-if="item?.value === 'decisions' || (!item && props.activeTab === 'decisions')">
+          <h3 ref="listTitleEl" class="st-scopePanel__listTitle" tabindex="-1">Décisions</h3>
           <p v-if="unavailable" class="st-scopePanel__unavailable">Indisponible</p>
           <EmptyState
             v-else-if="props.decisions.length === 0"
@@ -118,7 +151,7 @@ function openDossier(id: string) {
             message="Aucune décision dans ce périmètre."
             class="st-scopePanel__empty"
           />
-          <ul v-else class="st-scopePanel__list">
+          <ul v-else class="st-scopePanel__list" aria-label="Décisions du périmètre">
             <li
               v-for="decision in props.decisions"
               :key="decision.id"
@@ -130,10 +163,10 @@ function openDossier(id: string) {
               >
               <Badge v-else tone="warning" class="st-scopePanel__severity">Attendue</Badge>
               <span class="st-scopePanel__decisionTitle">{{ decision.title }}</span>
-              <button type="button" class="st-scopePanel__answer" @click="answer(decision.id)">
+              <button type="button" class="st-scopePanel__answer" :aria-label="`Répondre à « ${decision.title} »`" @click="answer(decision.id)">
                 Répondre
               </button>
-              <button type="button" class="st-scopePanel__dossier" @click="openDossier(decision.id)">
+              <button type="button" class="st-scopePanel__dossier" :aria-label="`Ouvrir le dossier « ${decision.title} »`" @click="openDossier(decision.id)">
                 Dossier
               </button>
             </li>

@@ -1,11 +1,44 @@
 <script lang="ts">
   import TabbedExample from "$lib/framework/TabbedExample.svelte";
-  import { Badge } from "@sentropic/design-system-svelte";
+  import { Badge, CodeSnippet, ScopePanel } from "@sentropic/design-system-svelte";
   import { t } from "$lib/i18n";
   import { locale } from "$lib/locale.svelte";
   import type { NodeSpec } from "$lib/framework/examples";
 
   const fr = (frText: string, enText: string) => (locale.value === "fr" ? frText : enText);
+
+  // Interactive contract demo: answering removes the settled decision (host
+  // refresh, same scope and tab) and the panel moves focus to the next
+  // pending decision — or to the Decisions heading when none remains.
+  type DemoDecision = { id: string; title: string; severity: "blocking" | "awaiting" };
+  let demoDecisions = $state<DemoDecision[]>([
+    { id: "d1", title: "Valider l’index", severity: "blocking" },
+    { id: "d2", title: "Choisir le libellé", severity: "awaiting" }
+  ]);
+  let lastReceipt = $state<string | null>(null);
+
+  const focusSvelteCode = `<ScopePanel
+  scope={{ kind: "workspace", id: "opendb", label: "opendb" }}
+  activeTab="decisions"
+  decisions={decisions}
+  tracking={tracking}
+  onTabChange={(tab) => (activeTab = tab)}
+  onAnswer={(id) => {
+    openAnswerForm(id);          // le formulaire vit chez l'hôte, pas ici
+    decisions = decisions.filter((d) => d.id !== id);
+  }}
+  onOpenDossier={(id) => openDossier(id)}
+/>`;
+
+  const focusVueCode = `<ScopePanel
+  :scope="{ kind: 'workspace', id: 'opendb', label: 'opendb' }"
+  active-tab="decisions"
+  :decisions="decisions"
+  :tracking="tracking"
+  @tab-change="activeTab = $event"
+  @answer="answerDecision"
+  @open-dossier="openDossier"
+/>`;
 
   // Synthetic fixtures only (real role and portfolio names, no client content).
   // CONTROLLED demos: each instance pins activeTab; the drawer keeps the
@@ -123,6 +156,67 @@
   </section>
 
   <section class="docs-section">
+    <h2>{fr("Contrat d'intentions et focus après réponse", "Intent contract and post-answer focus")}</h2>
+    <p class="section-desc">
+      {fr(
+        "Le panneau reçoit uniquement les lignes de l'onglet actif, déjà filtrées pour le périmètre ; il n'affiche jamais le formulaire de réponse — l'hôte l'ouvre à l'intention answer, garde le même périmètre et le même onglet, puis rafraîchit les lignes. Le focus reste dans la liste Décisions du même périmètre : prochaine décision en attente (bouton Répondre nommé), ou intitulé de liste « Décisions » quand la dernière décision est soldée. Répondez ci-dessous : la décision disparaît et le focus suit.",
+        "The panel receives only the active tab's rows, pre-filtered for the scope; it never renders the answer form — the host opens it on the answer intent, keeps the same scope and tab, then refreshes the rows. Focus stays in the same scope's Decisions list: next pending decision (named Répondre button), or the “Décisions” list heading when the last decision settles. Answer below: the decision disappears and focus follows."
+      )}
+    </p>
+    <div class="docs-demo">
+      <ScopePanel
+        scope={{ kind: "workspace", id: "opendb", label: "opendb" }}
+        activeTab="decisions"
+        decisions={demoDecisions}
+        tracking={[]}
+        onAnswer={(id) => {
+          lastReceipt = id;
+          demoDecisions = demoDecisions.filter((d) => d.id !== id);
+        }}
+        onOpenDossier={(id) => {
+          lastReceipt = `dossier:${id}`;
+        }}
+      />
+      <p class="section-desc" role="status">
+        {lastReceipt === null
+          ? fr("En attente d'une intention answer ou open-dossier.", "Waiting for an answer or open-dossier intent.")
+          : lastReceipt.startsWith("dossier:")
+            ? fr(`Intention open-dossier : ${lastReceipt.slice("dossier:".length)} (l'hôte ouvre le dossier, la liste est inchangée).`, `open-dossier intent: ${lastReceipt.slice("dossier:".length)} (the host opens the dossier, the list is unchanged).`)
+            : fr(`Intention answer : ${lastReceipt} (formulaire chez l'hôte, focus sur la prochaine décision ou l'intitulé).`, `answer intent: ${lastReceipt} (form at the host, focus on the next decision or the heading).`)}
+      </p>
+    </div>
+    <h3>Svelte</h3>
+    <CodeSnippet code={focusSvelteCode} language="svelte" />
+    <h3>Vue</h3>
+    <CodeSnippet code={focusVueCode} language="vue" />
+  </section>
+
+  <section class="docs-section">
+    <h2>{fr("Schémas des lignes", "Row data schemas")}</h2>
+    <table class="docs-table">
+      <thead>
+        <tr>
+          <th>Type</th>
+          <th>{fr("Champ", "Field")}</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>ScopeRef</code></td><td><code>kind</code></td><td><code>'portfolio' | 'workspace' | 'agent'</code></td><td>{fr("Niveau filtré par le panneau.", "Level filtered by the panel.")}</td></tr>
+        <tr><td><code>ScopeRef</code></td><td><code>id</code></td><td><code>string</code></td><td>{fr("Référence opaque du périmètre (ULID d'origine, sensible à la casse).", "Opaque scope reference (origin ULID, case-sensitive).")}</td></tr>
+        <tr><td><code>ScopeRef</code></td><td><code>label</code></td><td><code>string</code></td><td>{fr("Libellé d'affichage du périmètre.", "Scope display label.")}</td></tr>
+        <tr><td><code>ScopeDecision</code></td><td><code>id</code></td><td><code>string</code></td><td>{fr("Identifiant exact de la décision (clé de réponse et de dossier).", "Exact decision id (answer and dossier key).")}</td></tr>
+        <tr><td><code>ScopeDecision</code></td><td><code>title</code></td><td><code>string</code></td><td>{fr("Intitulé repris dans le nom accessible des boutons Répondre/Dossier.", "Title reused in the Répondre/Dossier buttons' accessible names.")}</td></tr>
+        <tr><td><code>ScopeDecision</code></td><td><code>severity</code></td><td><code>'blocking' | 'awaiting'</code></td><td>{fr("Urgence : Bloquante (rouge) ou Attendue (jaune), toujours libellée.", "Urgency: Bloquante (red) or Attendue (yellow), always labelled.")}</td></tr>
+        <tr><td><code>ScopeTrackingItem</code></td><td><code>id</code></td><td><code>string</code></td><td>{fr("Identifiant de l'item suivi.", "Tracked item id.")}</td></tr>
+        <tr><td><code>ScopeTrackingItem</code></td><td><code>title</code></td><td><code>string</code></td><td>{fr("Intitulé de l'item.", "Item title.")}</td></tr>
+        <tr><td><code>ScopeTrackingItem</code></td><td><code>state</code></td><td><code>string</code></td><td>{fr("État affiché à côté de l'intitulé.", "State shown next to the title.")}</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="docs-section">
     <h2>{fr("API du composant", "Component API")}</h2>
     <table class="docs-table">
       <thead>
@@ -134,20 +228,20 @@
         </tr>
       </thead>
       <tbody>
-        <tr><td><code>scope</code></td><td><code>{"{ kind, id, label }"}</code></td><td>–</td><td>{fr("Périmètre actif (kind : portfolio | workspace | agent) avec ses listes déjà filtrées.", "Active scope (kind: portfolio | workspace | agent) with its pre-filtered lists.")}</td></tr>
+        <tr><td><code>scope</code></td><td><code>ScopeRef</code></td><td>–</td><td>{fr("Périmètre actif (CONTRÔLÉ) avec ses listes déjà filtrées.", "Active scope (CONTROLLED) with its pre-filtered lists.")}</td></tr>
         <tr><td><code>activeTab</code></td><td><code>'decisions' | 'tracking'</code></td><td>–</td><td>{fr("Onglet actif (CONTRÔLÉ : le panneau ne bascule jamais seul).", "Active tab (CONTROLLED: the panel never switches alone).")}</td></tr>
-        <tr><td><code>decisions</code></td><td><code>ScopeDecision[]</code></td><td><code>[]</code></td><td>{fr("Décisions du périmètre ({ id, title, severity }).", "Scope decisions ({ id, title, severity }).")}</td></tr>
-        <tr><td><code>tracking</code></td><td><code>ScopeTrackingItem[]</code></td><td><code>[]</code></td><td>{fr("Items suivis du périmètre ({ id, title, state }).", "Scope tracking items ({ id, title, state }).")}</td></tr>
+        <tr><td><code>decisions</code></td><td><code>ScopeDecision[]</code></td><td><code>[]</code></td><td>{fr("Décisions de l'onglet actif pour ce périmètre.", "Active tab's decisions for this scope.")}</td></tr>
+        <tr><td><code>tracking</code></td><td><code>ScopeTrackingItem[]</code></td><td><code>[]</code></td><td>{fr("Items suivis de l'onglet actif pour ce périmètre.", "Active tab's tracking items for this scope.")}</td></tr>
         <tr><td><code>sourceState</code></td><td><code>'ready' | 'unavailable'</code></td><td><code>'ready'</code></td><td>{fr("Disponibilité de la source ; « Indisponible » si unavailable.", "Source availability; “Indisponible” when unavailable.")}</td></tr>
-        <tr><td><code>onTabChange</code></td><td><code>(tab) =&gt; void</code></td><td>–</td><td>{fr("Notifié au choix de l'autre onglet.", "Notified when the other tab is picked.")}</td></tr>
-        <tr><td><code>onAnswer</code></td><td><code>(decisionId) =&gt; void</code></td><td>–</td><td>{fr("Notifié à la réponse directe (bouton Répondre).", "Notified on direct answer (Répondre button).")}</td></tr>
-        <tr><td><code>onOpenDossier</code></td><td><code>(decisionId) =&gt; void</code></td><td>–</td><td>{fr("Notifié à l'ouverture du dossier (bouton Dossier).", "Notified when the dossier opens (Dossier button).")}</td></tr>
+        <tr><td><code>onTabChange</code></td><td><code>(tab) =&gt; void</code></td><td>–</td><td>{fr("Notifié au choix de l'autre onglet. Vue : événement tab-change.", "Notified when the other tab is picked. Vue: tab-change event.")}</td></tr>
+        <tr><td><code>onAnswer</code></td><td><code>(decisionId) =&gt; void</code></td><td>–</td><td>{fr("Intention answer (bouton Répondre nommé « Répondre à … »). Vue : événement answer.", "answer intent (Répondre button named “Répondre à …”). Vue: answer event.")}</td></tr>
+        <tr><td><code>onOpenDossier</code></td><td><code>(decisionId) =&gt; void</code></td><td>–</td><td>{fr("Intention open-dossier (bouton Dossier nommé « Ouvrir le dossier … »). Vue : événement open-dossier.", "open-dossier intent (Dossier button named “Ouvrir le dossier …”). Vue: open-dossier event.")}</td></tr>
       </tbody>
     </table>
     <p class="section-desc">
       {fr(
-        "Compose Tabs, Badge et EmptyState. Accessibilité : onglets natifs (tablist/tab/tabpanel), boutons Répondre/Dossier natifs, badges toujours libellés en texte.",
-        "Composes Tabs, Badge, and EmptyState. Accessibility: native tabs (tablist/tab/tabpanel), native Répondre/Dossier buttons, badges always carry text labels."
+        "Compose Tabs, Badge et EmptyState. Accessibilité : onglets natifs (tablist/tab/tabpanel), boutons Répondre/Dossier natifs nommés par décision (« Répondre à … », « Ouvrir le dossier … »), badges toujours libellés en texte. Après une réponse, le focus reste dans la liste Décisions du même périmètre (prochaine décision, sinon intitulé « Décisions ») ; l'hôte annonce « Réponse enregistrée » dans une zone live polie et garde le brouillon du compositeur.",
+        "Composes Tabs, Badge, and EmptyState. Accessibility: native tabs (tablist/tab/tabpanel), native Répondre/Dossier buttons named per decision (“Répondre à …”, “Ouvrir le dossier …”), badges always carry text labels. After an answer, focus stays in the same scope's Decisions list (next decision, else the “Décisions” heading); the host announces “Answer recorded” in a polite live region and keeps the composer draft."
       )}
     </p>
   </section>
