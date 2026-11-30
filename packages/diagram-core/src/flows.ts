@@ -30,16 +30,25 @@ export interface FlowIndex {
 }
 const cmp = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
 export function withFlowTypes(document: SemanticDocument): { document: SemanticDocument; diagnostics: readonly Diagnostic[] } {
-  const profile = document.profileRefs.includes("generic@2") ? "generic@2" : "generic@1";
+  const isArchimateOnly =
+    document.profileRefs.includes("archimate@2") &&
+    !document.profileRefs.includes("generic@2") &&
+    !document.profileRefs.includes("generic@1");
+  const profile = isArchimateOnly
+    ? "archimate@2"
+    : document.profileRefs.includes("generic@2")
+      ? "generic@2"
+      : "generic@1";
   const definitions: TypeDefinition[] = [
-    { id: "flow-step", profile, baseType: "link", attributes: [
+    { id: "flow-step", profile, baseType: isArchimateOnly ? "flow" : "link", attributes: [
       { name: "step", kind: "quantity", units: ["unit"], integer: true, min: 1, max: 999 },
       { name: "branch", kind: "text", pattern: "^[a-z]$", patternName: "flow-branch" },
       { name: "scenario", kind: "reference", refKind: "entity", targetTypes: ["flow-scenario"] },
       { name: "kind", kind: "enum", values: ["sync", "async", "reply"] },
+      ...(isArchimateOnly ? [{ name: "label", kind: "text" as const, maxLength: 120 }] : []),
       { name: "realises", kind: "text", maxLength: 200, pattern: "^bpmn:[\\w.-]+#[\\w.-]+$", patternName: "bpmn-task" },
     ] },
-    { id: "flow-scenario", profile, baseType: "node", attributes: [
+    { id: "flow-scenario", profile, baseType: isArchimateOnly ? "grouping" : "node", attributes: [
       { name: "order", kind: "quantity", units: ["unit"], integer: true, min: 1 },
     ] },
   ];
