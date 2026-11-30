@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-core",
-  "version": "0.10.0",
+  "version": "0.12.0",
   "description": "Typed semantic core for diagrams: versioned documents and profiles, views with occurrences, transactional commands with logical inverses. No runtime dependency, no DOM, no framework.",
   "publishConfig": {
     "access": "public"
@@ -9,7 +9,8 @@
     "dist",
     "!dist/**/*.map",
     "!dist/.srchash",
-    "schemas"
+    "schemas",
+    "fixtures/archimate-m1"
   ],
   "type": "module",
   "license": "MIT",
@@ -30,7 +31,10 @@
     "./schemas/ds-layout-hints-1.json": "./schemas/ds-layout-hints-1.json",
     "./schemas/ds-layout-hints-1.sha256": "./schemas/ds-layout-hints-1.sha256",
     "./schemas/ds-layout-hints-2.json": "./schemas/ds-layout-hints-2.json",
-    "./schemas/ds-layout-hints-2.sha256": "./schemas/ds-layout-hints-2.sha256"
+    "./schemas/ds-layout-hints-2.sha256": "./schemas/ds-layout-hints-2.sha256",
+    "./fixtures/archimate-m1/manifest.json": "./fixtures/archimate-m1/manifest.json",
+    "./fixtures/archimate-m1/valid.json": "./fixtures/archimate-m1/valid.json",
+    "./fixtures/archimate-m1/refused.json": "./fixtures/archimate-m1/refused.json"
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",

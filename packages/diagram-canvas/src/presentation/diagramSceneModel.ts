@@ -82,7 +82,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
-import { getDiagramGlyph } from "./registry.js";
+import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry.js";
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
   buildSceneLinkLegend,
@@ -99,6 +99,29 @@ import {
   type SceneLinkLegend,
 } from "./linkLegend.js";
 import { clearSceneLabels } from "./sceneLabelClearance.js";
+import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
+export interface ProcessRoleLegendEntry {
+  readonly category: string;
+  readonly label: string;
+  readonly fill: string;
+  readonly stroke: string;
+  readonly rowY: number;
+  readonly rowHeight: number;
+}
+export interface ProcessRoleLegend {
+  readonly title: string;
+  readonly rect: Rect;
+  readonly anchor: "right";
+  readonly entries: readonly ProcessRoleLegendEntry[];
+  readonly padding: number;
+  readonly headerHeight: number;
+  readonly rowHeight: number;
+  readonly rowGap: number;
+  readonly swatchWidth: number;
+  readonly swatchHeight: number;
+  readonly swatchGap: number;
+  readonly fontSize: number;
+}
 import type { EntityPresentation } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, DiagramAnatomy } from "./diagramCardModel.js";
 
@@ -586,6 +609,13 @@ export interface SceneModel {
    */
   readonly linkLegend?: SceneLinkLegend;
   /**
+   * Role legend for `process@1` stage flows: one square swatch per distinct
+   * step `category` resolved through the category palette (`undefined` when
+   * fewer than two roles are used). Painted as `data-scene-legend` in every
+   * host so `renderSceneSvg`, Svelte and Vue stay byte-identical.
+   */
+  readonly processLegend?: ProcessRoleLegend;
+  /**
    * Fit bbox (BF-7): `rectUnion(scene.bounds, placed label boxes, linkLegend.rect)`.
    * `undefined` for an empty scene.
    */
@@ -677,6 +707,25 @@ function resolveSceneAtZoom(
       )
       .forEach((laneNode, idx) => laneBandIndexByEntity.set(laneNode.entity, idx));
   }
+  const processCategorySwatches: ReadonlyMap<string, ProcessCategorySwatch> = (() => {
+    if (!isProcessDoc) return new Map();
+    const order: string[] = [];
+    const seenCategories = new Set<string>();
+    for (const node of rawNodes) {
+      const attr = input.document.entities[node.entity]?.attributes["category"];
+      const value = attr !== undefined && attr.kind === "text" && attr.value !== "" ? attr.value : undefined;
+      if (value !== undefined && !seenCategories.has(value)) {
+        seenCategories.add(value);
+        order.push(value);
+      }
+    }
+    const configured = new Map<string, ProcessCategorySwatch>();
+    for (const binding of resolved.presentation.categoryTokens) {
+      if (!seenCategories.has(binding.category) || configured.has(binding.category)) continue;
+      configured.set(binding.category, resolveLegendKeySwatch(binding.token, binding.category));
+    }
+    return assignProcessCategorySwatches(order, configured);
+  })();
   const legendParentByKeyEntity = new Map<string, string>();
   if (r7Connectors) {
     for (const rel of Object.values(input.document.relations)) {
@@ -716,6 +765,7 @@ function resolveSceneAtZoom(
           ...(stepNum === undefined ? {} : { stepNumber: stepNum }),
           ...(bandIdx === undefined ? {} : { bandIndex: bandIdx }),
           measureLines: input.measureLines,
+          categorySwatches: processCategorySwatches,
         })
       : undefined;
     const readStringAttr = (key: string): string | undefined => {
@@ -958,7 +1008,7 @@ function resolveSceneAtZoom(
   const cornerRadius = r7Connectors ? (input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS) : 0;
   const strokeMetrics =
     isFlowDoc && input.metrics?.linkStrokeWidth === undefined
-      ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5 }
+      ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
       : input.metrics;
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
   for (let idx = 0; idx < edges.length; idx += 1) {
@@ -1198,6 +1248,59 @@ function resolveSceneAtZoom(
   if (linkLegend !== undefined) {
     bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
   }
+  let processLegend: ProcessRoleLegend | undefined;
+  if (isProcessDoc) {
+    const seen = new Map<string, string>();
+    for (const node of finalNodes) {
+      const category = node.processBox?.category;
+      if (category !== undefined && !seen.has(category)) {
+        const label = category.charAt(0).toUpperCase() + category.slice(1);
+        seen.set(category, label);
+      }
+    }
+    if (seen.size >= 2 && bounds !== undefined) {
+      const padding = 12;
+      const headerHeight = 20;
+      const headerGap = 8;
+      const rowHeight = 20;
+      const rowGap = 4;
+      const swatchWidth = 24;
+      const swatchHeight = 16;
+      const swatchGap = 8;
+      const fontSize = 12;
+      const labels = [...seen.entries()].sort((a, b) => byCodeUnit(a[0], b[0]));
+      const maxLabelWidth = Math.max(...labels.map(([, label]) => label.length * fontSize * 0.56));
+      const width = Math.ceil(padding * 2 + swatchWidth + swatchGap + maxLabelWidth);
+      const height = Math.ceil(padding * 2 + headerHeight + headerGap + labels.length * rowHeight + (labels.length - 1) * rowGap);
+      const rect = { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
+      const entries = labels.map(([category, label], idx) => {
+        const swatch = processCategorySwatches.get(category) ?? processCategorySlotSwatch(idx);
+        return {
+          category,
+          label,
+          fill: swatch.fill,
+          stroke: swatch.stroke,
+          rowY: padding + headerHeight + headerGap + idx * (rowHeight + rowGap),
+          rowHeight,
+        };
+      });
+      processLegend = {
+        title: legendLocale === "fr" ? "Rôles" : "Roles",
+        rect,
+        anchor: "right",
+        entries,
+        padding,
+        headerHeight,
+        rowHeight,
+        rowGap,
+        swatchWidth,
+        swatchHeight,
+        swatchGap,
+        fontSize,
+      };
+      bounds = rectUnion(bounds, rect);
+    }
+  }
   if (bounds !== undefined) {
     const x = Math.floor(bounds.x * 64) / 64, y = Math.floor(bounds.y * 64) / 64;
     bounds = { x, y, width: Math.ceil((bounds.x + bounds.width) * 64) / 64 - x, height: Math.ceil((bounds.y + bounds.height) * 64) / 64 - y };
@@ -1215,6 +1318,7 @@ function resolveSceneAtZoom(
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
     ...(linkLegend === undefined ? {} : { linkLegend }),
+    ...(processLegend === undefined ? {} : { processLegend }),
     ...(bounds === undefined ? {} : { bounds }),
     orientations: result.orientations ?? {},
   };
@@ -1551,4 +1655,69 @@ export function validateSceneDocument(
     registry: options.registry ?? shippedSceneRegistry,
     bindings: options.bindings ?? shippedSceneBindings,
   });
+}
+
+/**
+ * First paint input (M1.4b): the scheduling subset of an author result.
+ * Entity types come from the fixture document; unknown types are reported
+ * with their ref and emit no card (M1.4b: an unknown symbol reports its
+ * ref — never a silent substitution, never an empty card).
+ */
+export interface ArchimateM1SceneEntity {
+  readonly id: string;
+  readonly type: string;
+  readonly name: string;
+}
+
+export interface ArchimateM1SceneCard {
+  readonly entityId: string;
+  readonly title: string;
+  readonly icon: string;
+  readonly iconFace: string;
+  readonly layer: "application" | "none";
+  readonly group?: string;
+}
+
+export interface ArchimateM1Scene {
+  readonly cards: readonly ArchimateM1SceneCard[];
+  readonly groupLabel: string;
+  readonly associationLabel: string;
+  readonly diagnostics: readonly { readonly code: "unknown-symbol"; readonly ref: string }[];
+}
+
+/** Map the authored scheduling graph to first-paint scene cards. */
+export function projectArchimateM1Scene(input: {
+  readonly entities: readonly ArchimateM1SceneEntity[];
+  readonly grouping: { readonly group: string; readonly member: string };
+  readonly association: { readonly relation: string; readonly source: string; readonly target: string };
+}): ArchimateM1Scene {
+  const diagnostics: { readonly code: "unknown-symbol"; readonly ref: string }[] = [];
+  const cards = input.entities.flatMap((entity): readonly ArchimateM1SceneCard[] => {
+    if (entity.type === "grouping") return [];
+    if (entity.type !== "application-component") {
+      diagnostics.push({ code: "unknown-symbol", ref: entity.type });
+      return [];
+    }
+    const mark = archimateMarkFor(entity.type);
+    const face = getArchimateGlyph("archimate-application-component")?.face;
+    if (mark === undefined || face === undefined) {
+      diagnostics.push({ code: "unknown-symbol", ref: entity.type });
+      return [];
+    }
+    return [{
+      entityId: entity.id,
+      title: entity.name,
+      icon: "archimate-application-component",
+      iconFace: face,
+      layer: mark.layer,
+      ...(entity.id === input.grouping.member ? { group: input.grouping.group } : {}),
+    }];
+  });
+  const short = (id: string): string => id.replace(/^entity:/, "");
+  return {
+    cards,
+    groupLabel: short(input.grouping.group),
+    associationLabel: `${input.association.relation.replace(/^relation:/, "")}: ${short(input.association.source)} → ${short(input.association.target)}`,
+    diagnostics,
+  };
 }

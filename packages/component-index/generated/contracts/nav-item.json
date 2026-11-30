@@ -1,8 +1,8 @@
 {
   "componentId": "nav-item",
   "contractSource": "derived",
-  "digest": "sha256:acdd9a10cc24b9ebd961f532c069a590c22865ff90b238359293a8a58e9a5525",
-  "entryDigest": "sha256:1edb079e34f114a433fae3e48632ada9076353a00ef89a2c80c7e2864eacc59e",
+  "digest": "sha256:ccbdd61ae93086ae0a8ae5b66136784befd7920e5905e782f081804b7182a25b",
+  "entryDigest": "sha256:4faae30238015806dfd7145d3b077d93239888d8edfe196810fca739c4e74b14",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,11 +277,11 @@
               "tone": {
                 "description": "Ton sémantique → rendu par StatusDot (un point). Ignoré si `color`.",
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -329,11 +329,11 @@
           "status": {
             "description": "Ton sémantique de la rangée.",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "swatch": {
@@ -368,7 +368,7 @@
         "declarationPath": "packages/components-svelte/dist/NavItem.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavItemProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -421,11 +421,11 @@
               "tone": {
                 "description": "Ton sémantique → rendu par StatusDot (un point). Ignoré si `color`.",
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -473,11 +473,11 @@
           "status": {
             "description": "Ton sémantique de la rangée.",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "swatch": {

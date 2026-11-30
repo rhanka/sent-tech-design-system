@@ -14,7 +14,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramZone.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -29,7 +29,7 @@
     "en": "Foldable diagram wrapper card: collapsed, the 460×200 atomic card with a “+” button; expanded, frame with header, rule and child cards.",
     "fr": "Carte enveloppante pliable de diagramme : repliée, la carte atomique 460×200 avec bouton « + » ; dépliée, cadre avec en-tête, filet et cartes enfants."
   },
-  "digest": "sha256:0b2821bd2055e5fbfc4d16ba442e7a584aa6360a08c29a00a451afccd6c939ee",
+  "digest": "sha256:36d648be0f6f32ec8ecd54fa59850cabe58168284fc2544fe6897fb20b989be5",
   "displayName": "DiagramZone",
   "format": "component-entry/v1",
   "frameworks": [

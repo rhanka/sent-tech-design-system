@@ -1,8 +1,8 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:b474bbda46b22fee5c0f5a180f405caf8dd76e0720c6870cdf146f6dd8aa9481",
-  "entryDigest": "sha256:c7350d6333387aef16b0987c4ac17265cd940e34fa3f6fff733ecbc6fc64062d",
+  "digest": "sha256:cfe5c05308db9b9a349556d2cc4dc633b81141964f7370784e81484ae8d63546",
+  "entryDigest": "sha256:8c64a290fd87674db9c031b8fe7d5d49d34678883a43a90cd635e78e0375329c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -969,11 +969,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -1012,11 +1012,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               },
               "value": {
@@ -1394,7 +1394,7 @@
         "declarationPath": "packages/components-svelte/dist/LineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LineChartProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1462,11 +1462,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -1505,11 +1505,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               },
               "value": {

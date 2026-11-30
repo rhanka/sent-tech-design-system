@@ -1,8 +1,8 @@
 {
   "componentId": "timeline",
   "contractSource": "derived",
-  "digest": "sha256:0ac159bb444cba24a728547cf1f8a024c4f66932f83fdca5ae1f0cd08399bd6d",
-  "entryDigest": "sha256:8162e1e90d4a0a9b26c335592f4122e9be8aa5e754e1e49c580552c4519078da",
+  "digest": "sha256:fdd126736c6816d49851c6195d79cf96476f490f2d473422a1eef02ab2812043",
+  "entryDigest": "sha256:aa465b087d9f7d571366e4401a00c772fc4a06db5eb253a276e00f04b3beb9ed",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -195,10 +195,10 @@
               "tone": {
                 "description": "Ton de la pastille (mappé sur les tokens de statut DS, défaut \"neutral\").",
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
+                  "neutral",
                   "danger"
                 ]
               }
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/Timeline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimelineProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -269,10 +269,10 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
+                  "neutral",
                   "danger"
                 ]
               }
