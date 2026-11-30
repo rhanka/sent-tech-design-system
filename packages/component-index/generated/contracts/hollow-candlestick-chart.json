@@ -1,8 +1,8 @@
 {
   "componentId": "hollow-candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:f11a2d34d17ba56ff0ce25d394fce173aea74ab1d546ca6f4582cf5292c3088e",
-  "entryDigest": "sha256:01df88bb87892e0fd11677581bbc63ba667ce0a17306ffeba56f4235d8411f6f",
+  "digest": "sha256:2dce0f41c8b9b5f84499a1e7ded21ce89e0354961897413b6424465ee9528d5f",
+  "entryDigest": "sha256:0cda9304b3edc07ef732e1c02fd5f84483b68f64a3c813e6d5b614bbbb970e50",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/HollowCandlestickChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HollowCandlestickChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

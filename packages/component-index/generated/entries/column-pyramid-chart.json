@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ColumnPyramidChart.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Pyramid columns: each category is a triangle, base on the X axis and apex at the value height.",
     "fr": "Colonnes pyramidales : chaque catégorie est un triangle, base sur l'axe X et sommet à la hauteur de la valeur."
   },
-  "digest": "sha256:58aca10e03681dd927c62092c5ea3de64b8008ebce6c98416501cb2cb36b8612",
+  "digest": "sha256:21a8188eccdd9089ebede217236c585ce7cc9c1e9615e011d5e2af82d060983b",
   "displayName": "ColumnPyramidChart",
   "format": "component-entry/v1",
   "frameworks": [

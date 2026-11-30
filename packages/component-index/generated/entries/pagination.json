@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Pagination.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Page navigation with current page.",
     "fr": "Navigation de pages avec page courante."
   },
-  "digest": "sha256:4058ee689153edf5616b5545e3c8711a50f8d2b74609928ce380beefa11be75d",
+  "digest": "sha256:7ddf3de3787986b6ac9f9a684559be3edde215fbd327bec8e972ca657209947b",
   "displayName": "Pagination",
   "format": "component-entry/v1",
   "frameworks": [

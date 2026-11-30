@@ -1,8 +1,8 @@
 {
   "componentId": "venn-chart",
   "contractSource": "derived",
-  "digest": "sha256:eea6a8da915f7e276a2de75c0f718830d64c742ee2a7947083995fe36b5ea2ce",
-  "entryDigest": "sha256:6f0caedc9fb7ecd369765241859dfad5fc2f776aa5cb86cbcafb6ad6bab17a34",
+  "digest": "sha256:e6f2e906ab4286d3960977d84e23e39652129540ce782f298f13f6207346867f",
+  "entryDigest": "sha256:3ce23fb4ce0916db8ae46ccba4bdc4643ad8af86f33f933a741018819529c69b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -208,7 +208,7 @@
         "declarationPath": "packages/components-svelte/dist/VennChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VennChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

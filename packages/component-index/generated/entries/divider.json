@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Divider.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Horizontal/vertical separator, optionally with a label.",
     "fr": "Séparateur horizontal/vertical, optionnellement avec libellé."
   },
-  "digest": "sha256:5f1d5a30375fb4a13af101910f28399a423207edf7f093214babb94d64ca3b97",
+  "digest": "sha256:4a5bcf618baa9c2a116da0cb7eee9fb9600d60c14dda24e1dc91fa3d56678bee",
   "displayName": "Divider",
   "format": "component-entry/v1",
   "frameworks": [

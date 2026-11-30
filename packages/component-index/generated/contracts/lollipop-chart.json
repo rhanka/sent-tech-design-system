@@ -1,8 +1,8 @@
 {
   "componentId": "lollipop-chart",
   "contractSource": "derived",
-  "digest": "sha256:ebc984366d0fdda9534ae2d9fca553d579b68f0abe0fabcdacaffb6c0d7ac829",
-  "entryDigest": "sha256:880e326726403f7d080057270ada9d023c769843408c6d8ab4eb00898c1d9982",
+  "digest": "sha256:bcee3447b761a266495f4d67af2c147d1c661d46b4dc8c97c031b3604ba885f6",
+  "entryDigest": "sha256:116746abd71747a1ca9635d24e05e61adadd88ca3c97141820509dfa69ea2366",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -291,7 +291,7 @@
         "declarationPath": "packages/components-svelte/dist/LollipopChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LollipopChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

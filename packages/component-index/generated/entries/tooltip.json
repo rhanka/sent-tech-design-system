@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tooltip.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Contextual hint on hover/focus.",
     "fr": "Info contextuelle au survol/focus."
   },
-  "digest": "sha256:be9a2db2edfd807046d47a069f9ab4005667a933b76e23367948d1487ae38579",
+  "digest": "sha256:ec0955810d38c992de7118d7b63ea2179a9a5c833cfeb847613d0fe3160e6811",
   "displayName": "Tooltip",
   "format": "component-entry/v1",
   "frameworks": [

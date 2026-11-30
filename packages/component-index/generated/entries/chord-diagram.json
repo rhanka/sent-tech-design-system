@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChordDiagram.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Chord diagram: weighted flows between nodes laid out on a circle.",
     "fr": "Diagramme en cordes : flux pondérés entre nœuds répartis sur un cercle."
   },
-  "digest": "sha256:09a07fc0522e5fdd44ad235147dd18a5e85fed3dbf405c018a9a437196db27ef",
+  "digest": "sha256:e0d7308d24dc05e6f887f137e5142b614ca45673c84ee1ed197a537fee7619f1",
   "displayName": "ChordDiagram",
   "format": "component-entry/v1",
   "frameworks": [

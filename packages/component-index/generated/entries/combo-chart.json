@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ComboChart.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Combo chart with bars and lines, dual Y axis, and legend.",
     "fr": "Graphique combiné barres + courbes, double axe Y, légende."
   },
-  "digest": "sha256:b9d992fe007bc872a1c8e728f3f93a0a36829c2cfa4b375d6c503773b8e382de",
+  "digest": "sha256:8acdf96ecd917887e0e65930eaa355bc7e2dd80047351cc77549990c0c84779b",
   "displayName": "ComboChart",
   "format": "component-entry/v1",
   "frameworks": [

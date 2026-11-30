@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:5f1d4e716329e7a4e14aa6351f18c65fb1c836c40be57fbb37567bec32b34782",
-  "entryDigest": "sha256:f6afb9d7570134679e3bfb73fa760e76de9ce4147f8caab59c3419ceafbd4151",
+  "digest": "sha256:0f088a7bea4b9e0a2aba9ce9ad6424ef5efab9960017f61722014066ba5141ca",
+  "entryDigest": "sha256:cbe09c939f94591a2a91c4cff4356f2e7203b19566710be36df81bbac971758e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -245,7 +245,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

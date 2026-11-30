@@ -1,8 +1,8 @@
 {
   "componentId": "embed",
   "contractSource": "derived",
-  "digest": "sha256:673bb8318fabd3fb495481565cea6633beb699655ec09f7db6c6422200690e24",
-  "entryDigest": "sha256:74a4bc529be0a2bf569a6161ccc2cb58663261ba03cac9ad3e4ecd287a25e707",
+  "digest": "sha256:473e38b2617a9c10f954524c5cfc043dbfadacabb61b7d9642704f9d0fe6c673",
+  "entryDigest": "sha256:9e921e86dc859c0bc6e301e6cf2f33e803ea749d800505580150ac4ac0b99fc7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-svelte/dist/Embed.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EmbedProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

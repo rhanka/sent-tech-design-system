@@ -1,8 +1,8 @@
 {
   "componentId": "divider",
   "contractSource": "derived",
-  "digest": "sha256:e6c52f05327c4724631cfc428fd955a0fb0b4affc7f5a6e3b6284a1c8d05932c",
-  "entryDigest": "sha256:5f1d5a30375fb4a13af101910f28399a423207edf7f093214babb94d64ca3b97",
+  "digest": "sha256:6e2aa9787787096ffd00e3621c22b9658bc2ea0eb514ec420462118f48be60f4",
+  "entryDigest": "sha256:4a5bcf618baa9c2a116da0cb7eee9fb9600d60c14dda24e1dc91fa3d56678bee",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -156,7 +156,7 @@
         "declarationPath": "packages/components-svelte/dist/Divider.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DividerProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

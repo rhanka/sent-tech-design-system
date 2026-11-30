@@ -1,8 +1,8 @@
 {
   "componentId": "button-group",
   "contractSource": "derived",
-  "digest": "sha256:e5203b8d4ab26687552de699744c263cd902796887e3c1179409978f47c414ff",
-  "entryDigest": "sha256:5ee25709b11c8e3fca42d576cde1eb497356a3b5110537ec1fb60453d60179ec",
+  "digest": "sha256:47f21f5779e186d29811a939803561d380a0ccf7833c39f46bb7db25879fca85",
+  "entryDigest": "sha256:77a0a69570a32c489cc4e28a3d944b524ad97451c64a74a69cfa272ddc9fa3c7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -180,7 +180,7 @@
         "declarationPath": "packages/components-svelte/dist/ButtonGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonGroupProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

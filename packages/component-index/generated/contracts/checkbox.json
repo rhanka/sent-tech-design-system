@@ -1,8 +1,8 @@
 {
   "componentId": "checkbox",
   "contractSource": "derived",
-  "digest": "sha256:efa991b10a219373d7acd20947077fbc0ebdd8a6486808638b011fce05fab328",
-  "entryDigest": "sha256:c94ac07e49331417e9f07799f7db45ef45ac42e09157894c86f0ac1ea22322cf",
+  "digest": "sha256:e1a59518a57e15860d40ddf62d42f35ce25f2207f5376d2ebc3790f89bad7911",
+  "entryDigest": "sha256:953c5ca3421ce535c7349904015e25d490bd310162c67bd804f135d67a94cbe4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -213,7 +213,7 @@
         "declarationPath": "packages/components-svelte/dist/Checkbox.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CheckboxProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],
