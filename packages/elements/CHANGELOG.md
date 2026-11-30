@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.8.0
+
+`dataflow@1` qualitative pipeline / lineage diagrams in Focus dossiers
+(Archify lot 4, L4d), consuming `@sentropic/diagram-canvas@0.12.0` (built on
+`@sentropic/diagram-core@0.9.0`).
+
+### Added
+
+- Focus allowlist and `validateSceneDocument` bridge validation for inline
+  `dataflow@1` scenes (no ports, no extensions, no Mermaid parser), laid out
+  at `FOCUS_PROCESS_TARGET_WIDTH = 640` with the shared flow fast path.
+- `renderDataFlowTable` lineage fallback (`Stage | Source | Flow / Payload |
+  Target`) mounted under the SVG, with `.st-diagramDataFlowTable` styles
+  matching the process table.
+- Carry the `renderDossierDiagramSvg` export from `0.7.0` unchanged.
+
+### Changed
+
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.8.0`.
+
+## 0.7.0
+
+Adds the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for rendering standalone expanded and folded Focus
+diagram SVGs on static pages without JavaScript.
+
+### Added
+
+- Exported `renderDossierDiagramSvg` (with `DossierDiagramSvgSection`,
+  `DossierDiagramSvgVariant`, `DossierDiagramSvgResult`, and
+  `DossierDiagramError`) from `@sentropic/design-system-elements/diagram-svg`,
+  accepting Focus diagram sections (`{ id, alt | title, scene }`) across all
+  Focus-accepted profiles (`generic@1`, `generic@2` with
+  `diagram-presentation@2` and `ds-layout-hints@2`, `process@1`, `archimate@2`,
+  `erd@1`) with narrow (< 900 px) and wide variants and `foldedSvg ===
+  expandedSvg` when no container is present.
+- Documented static `<details>` usage in `README.md` and added unit, parity,
+  and Node smoke-pack coverage.
+
+### Changed
+
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.7.0`.
+
 ## 0.6.0
 
 ERD (`erd@1`) and architecture (`archimate@2`, `generic@2`) diagrams in Focus

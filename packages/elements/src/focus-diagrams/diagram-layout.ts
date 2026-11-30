@@ -15,6 +15,9 @@ import { DossierDiagramError, readFocusHintsExtension, readFocusPresentationExte
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
 
+/** Narrow viewport width (< 900 px) for static responsive diagram variants, aligned with PHONE_MAX_WIDTH. */
+export const FOCUS_NARROW_TARGET_WIDTH = 390;
+
 const measure = sceneCardMeasure(defaultCardMeasure);
 const measureLines = cardLineMeasurer(measure);
 const processMeasureLines: SceneLayoutInput["measureLines"] = (request) => {
@@ -284,8 +287,14 @@ export function drawDossierDiagram(
   return { ...drawing, diagnostics: [...diagnostics, ...warnings] };
 }
 
-export function prepareDossierDiagram(sectionId: string, title: string, scene: SceneDocument) {
-  const layout = dossierDiagramLayout(scene);
+export function prepareDossierDiagram(
+  sectionId: string,
+  title: string,
+  scene: SceneDocument,
+  options?: { readonly targetWidth?: number },
+) {
+  const baseLayout = dossierDiagramLayout(scene);
+  const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];

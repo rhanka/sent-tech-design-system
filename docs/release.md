@@ -319,6 +319,19 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
+
+Minor bump of `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, tag
+`elements-v0.7.0`) adding the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for static `<details>` foldable diagrams without
+JavaScript (narrow `< 900 px` and wide standalone SVG variants byte-identical
+to the live Focus reader across `generic@1`, `generic@2`, `process@1`,
+`archimate@2`, and `erd@1`). Aligns `@sentropic/design-system-vue`'s optional
+peer pin (`@sentropic/design-system-elements@0.7.0`),
+`packages/elements/README.md`, `package-lock.json`, `component-index`, and
+third-party notices. Tag after merge: `elements-v0.7.0`
+(`elements-publish.yml`).
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
@@ -341,11 +354,12 @@ Minor bumps shipping the `dataflow@1` profile with document and store
 shapes: `diagram-core` `0.9.0` (new profile + `diagram-notation@1` block,
 `DIAGRAM_NOTATION_PIN` unchanged), `diagram-canvas` `0.12.0` (flow layout
 dispatch, cylinder / folded-corner / parallelogram shapes,
-`renderDataFlowTable`, `r7` arrows with auto legend), `elements` `0.7.0`
-(Focus inline-scene allowlist, 640 px flow layout, lineage table),
+`renderDataFlowTable`, `r7` arrows with auto legend), `elements` `0.8.0`
+(Focus inline-scene allowlist, 640 px flow layout, lineage table, carrying
+the `renderDossierDiagramSvg` export from `0.7.0`),
 `design-system-svelte` `0.52.0`, and `design-system-vue`
 `0.46.0-next.0` on the `next` dist-tag (1:1 flow scenes in both hosts,
-optional `elements@0.7.0` peer pin aligned). Aligns workspace pins
+optional `elements@0.8.0` peer pin aligned). Aligns workspace pins
 (`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`,
 `apps/docs`), `package-lock.json`, `packages/elements/README.md`, and
 `component-index` artifacts. Preserves `v1` frozen semantics (`REQ-R7-28`)
@@ -355,7 +369,7 @@ and `process@1` bytes. Tag order after merge (each waiting for the previous
 1. `diagram-core-v0.9.0` (`diagram-core-publish.yml`)
 2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.9.0`)
 3. `svelte-v0.52.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
-4. `elements-v0.7.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
+4. `elements-v0.8.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
 
 ### Diagram Core 0.8.0 (engram findings)
 
