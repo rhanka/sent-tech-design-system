@@ -1,7 +1,7 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:0184a3323e53cb9f0b40dca6231619ea9d8b3a8bddf2cfc2c99bf57ea0dea290",
+  "digest": "sha256:8ed157f4860bc27180502dc8d3bc2728dc61143bf2cc346822fe50b78bc581a0",
   "entryDigest": "sha256:e1710fcdedf2b62ff086c5a094e1a514ba4a661fb8c58f11d740ff4fa3a89b81",
   "format": "component-contract/v1",
   "frameworks": {
@@ -153,11 +153,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
@@ -207,11 +207,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },

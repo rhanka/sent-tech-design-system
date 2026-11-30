@@ -1,7 +1,7 @@
 {
   "componentId": "sparkline",
   "contractSource": "derived",
-  "digest": "sha256:771973f54187fd02a1386747f09c2c31c18cc5b66981ee2874270ba3f76c9cc0",
+  "digest": "sha256:c2addfb56d7de333fcebb22161984cd753404df69169f31b04797dea6ea1a27e",
   "entryDigest": "sha256:4e2ccd8fa67a7c98985f7ff2866b5487053c2a9e7c12a71e86747fcdec5cd39d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -163,10 +163,10 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "width": {
@@ -225,10 +225,10 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "width": {

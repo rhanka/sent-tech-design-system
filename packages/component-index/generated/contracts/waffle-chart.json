@@ -1,7 +1,7 @@
 {
   "componentId": "waffle-chart",
   "contractSource": "derived",
-  "digest": "sha256:b423da44136ef74dcf399fcbdda3d1cf72a804487a42c7dfdeb0f4b474c62b0f",
+  "digest": "sha256:bb46f7def6c26452dda6d8f1d9e79e63f0a4b86ed91f31a817d9ba6e8101f5a7",
   "entryDigest": "sha256:8a676fc27b64058ef23d01d6d0e684899a00d390541fad21b35854bd10a43e61",
   "format": "component-contract/v1",
   "frameworks": {
@@ -195,7 +195,6 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -207,7 +206,8 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8"
+                  "category8",
+                  "neutral"
                 ]
               },
               "value": {
@@ -281,7 +281,6 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -293,7 +292,8 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8"
+                  "category8",
+                  "neutral"
                 ]
               },
               "value": {

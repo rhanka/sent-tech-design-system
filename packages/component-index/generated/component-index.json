@@ -1,11 +1,11 @@
 {
   "counts": {
     "byRenderable": {
-      "doc-only": 220,
+      "doc-only": 218,
       "https": 0,
       "mcp": 0
     },
-    "entries": 220
+    "entries": 218
   },
   "entries": [
     {
@@ -29,31 +29,6 @@
         "vue": "match"
       },
       "path": "entries/accordion.json",
-      "producerId": "sentropic-ds",
-      "renderable": "doc-only",
-      "scope": "generic",
-      "status": "documented",
-      "visibility": "public"
-    },
-    {
-      "category": "navigation",
-      "componentId": "agent-row",
-      "dataClass": "public-safe",
-      "deliveryChannels": [
-        "source"
-      ],
-      "digest": "sha256:850049d8ed347828e1df1b9932aada7867297a6fec380911ed6d9b5500a5bab8",
-      "frameworks": [
-        "svelte",
-        "vue"
-      ],
-      "parity": {
-        "angular": "missing",
-        "react": "missing",
-        "svelte": "source-of-truth",
-        "vue": "match"
-      },
-      "path": "entries/agent-row.json",
       "producerId": "sentropic-ds",
       "renderable": "doc-only",
       "scope": "generic",
@@ -1604,7 +1579,7 @@
       "deliveryChannels": [
         "tokens"
       ],
-      "digest": "sha256:76c2b828422017389d39646f3ce02160b8b9c303b9a3e27c21534de66bc1e285",
+      "digest": "sha256:9be1b4e3ad9f4e3ed5b33188d1f582268143cc69be41c22eab61539c91175713",
       "frameworks": [],
       "parity": {
         "angular": "no-counterpart",
@@ -1808,7 +1783,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:9453f1a75ddc94be831ced97354e7863ecfbc5c23b400fad9bd8e9a91a2ef118",
+      "digest": "sha256:ec0374a0811d45b3931546905d8104caf47a1e1ac3c5e039695f88f5f74768d4",
       "frameworks": [
         "svelte",
         "react",
@@ -4307,31 +4282,6 @@
       "visibility": "public"
     },
     {
-      "category": "navigation",
-      "componentId": "scope-panel",
-      "dataClass": "public-safe",
-      "deliveryChannels": [
-        "source"
-      ],
-      "digest": "sha256:b4c2f023e4e0d463da4774cb1ea65c983304341bc6d3463f3d6894ed7a951f73",
-      "frameworks": [
-        "svelte",
-        "vue"
-      ],
-      "parity": {
-        "angular": "missing",
-        "react": "missing",
-        "svelte": "source-of-truth",
-        "vue": "match"
-      },
-      "path": "entries/scope-panel.json",
-      "producerId": "sentropic-ds",
-      "renderable": "doc-only",
-      "scope": "generic",
-      "status": "documented",
-      "visibility": "public"
-    },
-    {
       "category": "data",
       "componentId": "score-card",
       "dataClass": "public-safe",
@@ -5067,7 +5017,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:a2b88db28df297db9bde8d5062bcb38c83e2706bfb20dbd8ab55cae457e4bfdb",
+      "digest": "sha256:75ac27a9edade3cb57568434dc50b62407975399dadb169e7fca7f46c30fb0c0",
       "frameworks": [
         "svelte",
         "react",
@@ -5918,6 +5868,6 @@
     "version": "0.2.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:516c050f490d366b104379d96dbac023ad054a7fdefd4d9855bf6b21a91a5e2d",
-  "sourceCommit": "4a4c76cbdec529522174a95ffb7cef67d62539ec"
+  "registryRevision": "sha256:91d9bfe1a6f9904f273c9766cad51d3508cb6c6bd2710e4063d6b50a7b671bc5",
+  "sourceCommit": "1099fa783e386af20165f0c0800306659baf9c16"
 }

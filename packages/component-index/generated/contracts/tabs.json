@@ -1,8 +1,8 @@
 {
   "componentId": "tabs",
   "contractSource": "derived",
-  "digest": "sha256:9f8a567459cd10feab729ba8bf4dbd413aec3521676b1e9294f7469195e64a3a",
-  "entryDigest": "sha256:a2b88db28df297db9bde8d5062bcb38c83e2706bfb20dbd8ab55cae457e4bfdb",
+  "digest": "sha256:4a0c24b538e9d6caf2b35c74f34938c35c78f9d6940de9cf6f6f6b43ed2af6a4",
+  "entryDigest": "sha256:75ac27a9edade3cb57568434dc50b62407975399dadb169e7fca7f46c30fb0c0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

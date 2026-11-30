@@ -1,7 +1,7 @@
 {
   "componentId": "highlight",
   "contractSource": "derived",
-  "digest": "sha256:b8ed03d57375ff26eea43d1531d1d85087ccecd9e93eb7372423340d6f796c12",
+  "digest": "sha256:66a0535f75df64a753fddabd2d3818e076a3fd001e5b954083f02a49726a25ae",
   "entryDigest": "sha256:01baf86dbd12438000dda236d9697f106cc970333aed3fd3e2410e400ccc414f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -128,11 +128,11 @@
           "tone": {
             "description": "Tonalité de l'encart (couleur d'accent).",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
@@ -180,11 +180,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },

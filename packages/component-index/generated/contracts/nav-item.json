@@ -1,7 +1,7 @@
 {
   "componentId": "nav-item",
   "contractSource": "derived",
-  "digest": "sha256:34f1224a3a6677e407362b6cfd1e39b2d8fd9930ead8a68e7dee5890614109b4",
+  "digest": "sha256:f2db9e16db06f134d0035779326c623236dd83235d09d4b9a9f547a043716ac2",
   "entryDigest": "sha256:a8c04222cfb9cabc52e08bad31c3591f69ac7c8a1bd24e41c0e35602f35c237f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -277,11 +277,11 @@
               "tone": {
                 "description": "Ton sémantique → rendu par StatusDot (un point). Ignoré si `color`.",
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -329,11 +329,11 @@
           "status": {
             "description": "Ton sémantique de la rangée.",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "swatch": {
@@ -421,11 +421,11 @@
               "tone": {
                 "description": "Ton sémantique → rendu par StatusDot (un point). Ignoré si `color`.",
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -473,11 +473,11 @@
           "status": {
             "description": "Ton sémantique de la rangée.",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "swatch": {

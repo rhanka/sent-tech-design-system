@@ -1,7 +1,7 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:4c21447234f4f1fc460bf0a5937dc99f5946591119b46f53c1f82afe698c60e2",
+  "digest": "sha256:4caf8ffee01bb0197a42855254bb8e7138053d8fcef4ba11c9ad2477eb09fc60",
   "entryDigest": "sha256:50df3c9bc7bf54e7c67e46d3ee8f52d61793a82bc9cb8e04aee556a79a304b91",
   "format": "component-contract/v1",
   "frameworks": {
@@ -188,11 +188,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
@@ -268,11 +268,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },

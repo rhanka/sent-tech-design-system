@@ -1,7 +1,7 @@
 {
   "componentId": "solid-gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:c98f4fac33e423b330b2586410c3bc127350a5bd18c94efac9e15e7180aa07c3",
+  "digest": "sha256:fed6e329d671ebc832e6500c5b0db4bcefb5276789d1e65370d71cf46672cec5",
   "entryDigest": "sha256:12e2aa054877a4bd790b26c72897f751f476566da874181cb634cafabb37852e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -236,7 +236,6 @@
             "properties": {
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -248,7 +247,8 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8"
+                  "category8",
+                  "neutral"
                 ]
               },
               "value": {
@@ -348,7 +348,6 @@
             "properties": {
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -360,7 +359,8 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8"
+                  "category8",
+                  "neutral"
                 ]
               },
               "value": {

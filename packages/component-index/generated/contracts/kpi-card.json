@@ -1,7 +1,7 @@
 {
   "componentId": "kpi-card",
   "contractSource": "derived",
-  "digest": "sha256:9b13117540430fb43a02ad87744daba7de647789e35b9a42ea1fc4a047972829",
+  "digest": "sha256:7a4b34e35a6144783ac73a6312f27376c1542f1ee2fe778f61f85c9681779600",
   "entryDigest": "sha256:5ee826a1a6f05a707787cf949d7a3c0a472c8f9394c68a804a28405e794a7ca7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -304,9 +304,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
-                  "neutral",
                   "info",
                   "warning",
+                  "neutral",
                   "positive",
                   "negative"
                 ]
@@ -448,9 +448,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
-                  "neutral",
                   "info",
                   "warning",
+                  "neutral",
                   "positive",
                   "negative"
                 ]
