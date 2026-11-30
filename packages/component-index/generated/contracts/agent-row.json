@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:56788f92e21705195277a78577fa0e183829fa0ae331b8ebceaa18159cc30b1c",
-  "entryDigest": "sha256:f4e459da34ee741dffdbc1e4452c80f59d3cc73f7c4c0cc38cdd44ec5a87a6d2",
+  "digest": "sha256:cba12819d5468b93090d2a960cbc2381fe36e1b00fb256e3a67670365fdffefa",
+  "entryDigest": "sha256:c5d1166ec12182f8f9a8b21e9d2f3e99f897e60f0ea4ddf1781d2a9930aea945",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -142,7 +142,7 @@
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",
-        "version": "0.54.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -283,7 +283,7 @@
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "tabs",
   "contractSource": "derived",
-  "digest": "sha256:77d0da557620d417bea72665512f7e34ad64dd64603385dcbea9da4a867deb4e",
-  "entryDigest": "sha256:e87a32a8c94abd3d29e404457a8a728bda301219aef9a0b75dd1b61ab393d704",
+  "digest": "sha256:758b582d3b32c8f468df8244fa701161f557fdab8b4a9ff56a208c7101e2e332",
+  "entryDigest": "sha256:1972cdaf6422ab06a30a6384d95d2539a6fd73f3711953ea5d5d90ae980e12de",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -245,10 +245,15 @@
         "additionalProperties": false,
         "properties": {
           "activeValue": {
+            "description": "Initial tab when uncontrolled; the winning tab only when `controlled`.",
             "type": "string"
           },
           "class": {
             "type": "string"
+          },
+          "controlled": {
+            "description": "Opt-in controlled mode: `activeValue` wins and internal state stays untouched.",
+            "type": "boolean"
           },
           "items": {
             "items": {
@@ -268,11 +273,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0954bfeced5f130c557b3340ad5af3f9d3eefa3bfa0bf4cb6cad7b03857bc26a",
+        "declarationDigest": "sha256:c4ed018ff44e08b51d2e653af74904fa57791e0b769025434801cbd9da67a5a4",
         "declarationPath": "packages/components-svelte/dist/Tabs.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TabsProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -408,7 +413,7 @@
         "declarationPath": "packages/components-vue/dist/Tabs.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TabsProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

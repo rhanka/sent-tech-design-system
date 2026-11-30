@@ -1,8 +1,8 @@
 {
   "componentId": "column-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:b8ef0034096c5061d4e9d49808b741080ff25deefb0450860b0342f87da85fb5",
-  "entryDigest": "sha256:9d762445047661b300b4bcf55f2767f2bbe12dd6fc360709995e9e6ce09ff315",
+  "digest": "sha256:2d32f031afe070c6f57f24078982f46cd500353525da91e4d7c8597618b0b7d8",
+  "entryDigest": "sha256:eeb708758e20f52028e8f001b12380b3f279593e2f2605d67f591f1f748a9fa5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -303,7 +303,7 @@
         "declarationPath": "packages/components-svelte/dist/ColumnRangeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColumnRangeChartProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -405,7 +405,7 @@
         "declarationPath": "packages/components-vue/dist/ColumnRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColumnRangeChartProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

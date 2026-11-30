@@ -1,8 +1,8 @@
 {
   "componentId": "calendar",
   "contractSource": "derived",
-  "digest": "sha256:cf035c4ef78346d19c43cf38c7a0d806a6d4f2e4ab1802bbf42e920832e6ac41",
-  "entryDigest": "sha256:db4fceda2f8f33335b362aea5f2359d28ff138ba906ecad4d21f3436f9f934eb",
+  "digest": "sha256:27f9c1aec107ba7d309aca8956d0511b1bce8e656be70ba5b979e36ce1fdf385",
+  "entryDigest": "sha256:0cd1950792052fcf7e835a7af5b6b171aa06183c6d5a73c315623f99a757e890",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -404,7 +404,7 @@
         "declarationPath": "packages/components-svelte/dist/Calendar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CalendarProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -645,7 +645,7 @@
         "declarationPath": "packages/components-vue/dist/Calendar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CalendarProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
