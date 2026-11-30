@@ -15,6 +15,31 @@ function rgb(text:string):number[] {
 const luminance=(color:readonly number[])=>color.reduce((sum,v,i)=>sum+(v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4)*[0.2126,0.7152,0.0722][i]!,0);
 const mix=(a:readonly number[],b:readonly number[],alpha:number)=>a.map((v,i)=>v*alpha+b[i]!*(1-alpha));
 const ratio=(a:readonly number[],b:readonly number[])=>{const x=luminance(a),y=luminance(b);return(Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);};
+const toHex=(color:readonly number[])=>"#"+color.map((v)=>Math.round(Math.max(0,Math.min(1,v))*255).toString(16).padStart(2,"0")).join("");
+
+export function diagramToneBorder(accent:string,surface:string):string {
+  const fg=rgb(accent),bg=rgb(surface);
+  if(fg.length!==3||bg.length!==3)return `color-mix(in srgb, ${accent} 55%, ${surface})`;
+  for(let pct=55;pct<=100;pct+=5){
+    const candidate=mix(fg,bg,pct/100).map((v)=>Math.round(v*255)/255);
+    if(ratio(candidate,bg)>=1.5)return toHex(candidate);
+  }
+  return toHex(fg);
+}
+
+export function diagramToneZoneSurface(accent:string,surface:string,textPrimary:string,textSecondary:string):string {
+  const fg=rgb(accent),bg=rgb(surface),t1=rgb(textPrimary),t2=rgb(textSecondary);
+  if(fg.length!==3||bg.length!==3||t1.length!==3||t2.length!==3)return `color-mix(in srgb, ${accent} 10%, ${surface})`;
+  const minT1=Math.min(4.5,ratio(t1,bg));
+  const minT2=ratio(t2,bg)>=4.5?4.5:Math.max(3,ratio(t2,bg)-0.15);
+  const startPct=luminance(bg)>0.179?10:14;
+  for(let pct=startPct;pct>=0;pct--){
+    const candidate=mix(fg,bg,pct/100).map((v)=>Math.round(v*255)/255);
+    if(ratio(t1,candidate)>=minT1&&ratio(t2,candidate)>=minT2)return toHex(candidate);
+  }
+  return surface;
+}
+
 export function flowInk(semanticInk:string,semanticBackground:string,semanticPage:string):string {
   const ink=rgb(semanticInk),background=rgb(semanticBackground),page=rgb(semanticPage);
   // Unresolved custom CSS inputs retain their authored token; shipped modes are gated in tests.
