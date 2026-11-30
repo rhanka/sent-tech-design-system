@@ -332,6 +332,19 @@ in `validateView` fold bindings (`REQ-R7-02`, `REQ-R7-28`). Tag order:
 `diagram-core-v0.9.0` must publish before any downstream `diagram-canvas` tag
 that carries the `@sentropic/diagram-core@0.9.0` pin.
 
+### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
+
+Minor bump of `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, tag
+`elements-v0.7.0`) adding the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for static `<details>` foldable diagrams without
+JavaScript (narrow `< 900 px` and wide standalone SVG variants byte-identical
+to the live Focus reader across `generic@1`, `generic@2`, `process@1`,
+`archimate@2`, and `erd@1`). Aligns `@sentropic/design-system-vue`'s optional
+peer pin (`@sentropic/design-system-elements@0.7.0`),
+`packages/elements/README.md`, `package-lock.json`, `component-index`, and
+third-party notices. Tag after merge: `elements-v0.7.0`
+(`elements-publish.yml`).
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
