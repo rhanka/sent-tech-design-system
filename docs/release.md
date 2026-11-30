@@ -319,6 +319,24 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### `r7` Category Tones, Configurable Palette & Static SVG Strokes
+
+Minor bumps for unified `r7` category coloring across cards, zones, and
+legend swatches (`diagramTone` tokens in light & dark modes), view-level
+configurable `palette`, and scaled static SVG stroke/selector fixes in
+`renderSceneSvg`: `tokens` `0.20.0`, `themes` `0.20.0` (`theme-devmtl` `0.1.0`
+pins aligned), `diagram-canvas` `0.12.0` (keeping `@sentropic/diagram-core@0.8.0`
+unchanged), `diagram-codecs` `0.5.0`, `design-system-elements` `0.7.0`,
+`design-system-svelte` `0.52.0`, and `design-system-vue` `0.46.0-next.0` on the
+`next` dist-tag, along with consumer pins in `artifact-shell`,
+`dataviz-svelte`, `dataviz-vue`, and `apps/docs`. Preserves `v1` frozen
+semantics (`REQ-R7-28`) and byte-identical anatomy contracts. Tag order after
+merge (each waiting for the previous `post-publish-check` to clear):
+
+1. `core-v0.20.0` (`npm-publish.yml`: `@sentropic/design-system-tokens` then `@sentropic/design-system-themes`)
+2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.8.0`)
+3. `elements-v0.7.0` (`elements-publish.yml`), `svelte-v0.52.0` (`svelte-publish.yml`), `vue-v0.46.0-next.0` (`vue-publish.yml`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag

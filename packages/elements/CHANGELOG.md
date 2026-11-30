@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.7.0
+
+Focus `r7` category colouring support, consuming `@sentropic/diagram-canvas@0.12.0`
+and updating the bundled browser runtime (`dist/browser/elements.js`).
+
+### Added
+
+- Validate and forward optional view-level `palette` mappings (`category` ->
+  palette slot, token, or CSS color) on `sentropic:diagram-presentation` (`v2`)
+  extension payloads so Focus legends, cards, and zones render matching category
+  tints.
+
+### Changed
+
+- Updated `@sentropic/diagram-canvas` dependency pin to `0.12.0`, CDN pin in
+  `README.md`, and `@sentropic/design-system-vue` optional peer pin to `0.7.0`.
+
 ## 0.6.0
 
 ERD (`erd@1`) and architecture (`archimate@2`, `generic@2`) diagrams in Focus

@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased — Diagram `r7` Category Tones, Configurable Palette & Static SVG Strokes
+
+- `@sentropic/design-system-tokens` (`0.19.0` → `0.20.0`) & `@sentropic/design-system-themes` (`0.19.0` → `0.20.0`):
+  - Add `diagramTone` component tokens across `category1..category8`, `primary`, `info`, `success`, `warning`, and `error` (`accent`, `border`, `zoneSurface`, `zoneBorder`) in both light and dark modes with WCAG AA contrast guarantees for primary and secondary text, and regenerate compiled theme CSS files.
+- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`):
+  - Add `categoryTone` (`./categoryTone` subpath) mapping category tokens and `palette` overrides uniformly across legend swatches, card accents/borders, and zone surfaces/frames (expanded and folded) while preserving `REQ-R7-28` neutrality on `v1` and legacy tones.
+  - Add view-level `palette` support (`category` -> slot, token, or CSS color) in `SceneLayoutInput` / `resolveScene`.
+  - Remove `vector-effect="non-scaling-stroke"` from scaled static SVG connectors, leaders, and swatches in `renderSceneSvg`, and replace `svg:root` on `r7` scenes with `:where(svg:root,:root:not([data-st-theme],[data-color-mode]) svg:not([data-st-theme] *,[data-color-mode] *))` carrying `diagramTone` and `diagramZone` fallbacks.
+- `@sentropic/diagram-codecs` (`0.4.0` → `0.5.0`):
+  - Align `@sentropic/diagram-canvas` dependency pin (`0.12.0`).
+- `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
+  - Validate and forward view-level `palette` in `diagram-presentation@2` extension payloads for Focus diagrams.
+- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`) & `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`):
+  - Paint category `tonePaint` / direct category tones on `DiagramCard`, `DiagramZone` (expanded and folded), `DiagramFlowNode`, and `diagram-render` SVG helpers, and forward `palette` in `DiagramSceneFigure`.
+- Align workspace consumer pins (`theme-devmtl`, `dataviz-svelte`, `dataviz-vue`, `artifact-shell`, `apps/docs`), `package-lock.json`, component-index artifacts, provenance digests, third-party notices, and `docs/release.md`.
+
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 
 - `@sentropic/diagram-canvas`:
