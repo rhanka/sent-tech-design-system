@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { existsSync, readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { audit, defaultRules } from "../dist/index.js";
@@ -1136,4 +1136,34 @@ test("design diagram answers through the leaf", async () => {
   const report = parseCommandReport(result, "design diagram");
   assert.strictEqual(report.status, "accepted");
   assert.strictEqual(report.documentId, "document:scheduling-archimate-m1");
+});
+
+test("design diagram refuses an altered valid.json through the fixture digest gate", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sent-tech-diagram-tamper-"));
+  try {
+    for (const name of ["manifest.json", "valid.json", "refused.json"]) {
+      copyFileSync(join(ARCHIMATE_M1_DIR, name), join(dir, name));
+    }
+    const valid = readFileSync(join(dir, "valid.json"), "utf8");
+    assert.ok(valid.includes('"revision": 1'), "fixture keeps its revision pin for the tamper test");
+    writeFileSync(join(dir, "valid.json"), valid.replace('"revision": 1', '"revision": 2'), "utf8");
+    const result = await runCliCommand([
+      "diagram",
+      "--question",
+      "Draw the scheduling application in ArchiMate",
+      "--family",
+      "archimate",
+      "--fixture-dir",
+      dir,
+    ]);
+    assert.strictEqual(result.status, 1);
+    const report = parseCommandReport(result, "design diagram tampered valid.json");
+    assert.strictEqual(report.status, "refused");
+    assert.ok(
+      report.diagnostics.some((item) => item.code === "fixture-digest-mismatch" && item.ref === "valid.json"),
+      "the SHA-256 gate names the altered file",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

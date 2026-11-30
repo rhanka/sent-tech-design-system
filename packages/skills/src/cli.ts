@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import readline from "node:readline/promises";
+import { createHash } from "node:crypto";
 import { authorDiagram } from "./author-diagram.js";
 import { audit } from "./engine/run.js";
 import { heuristicReview } from "./engine/heuristics.js";
@@ -1752,12 +1753,56 @@ async function handleDiagram(args: string[]) {
     process.exit(2);
   }
   const read = (name: string): string => readFileSync(resolve(fixtureDir, name), "utf8");
+  const port = { manifestBytes: read("manifest.json"), validBytes: read("valid.json"), refusedBytes: read("refused.json") };
+  const gate = checkArchimateM1FixtureBytes(port);
+  if (gate !== undefined) {
+    process.stdout.write(`${JSON.stringify({ status: "refused", diagnostics: [gate] }, null, 2)}\n`);
+    process.exit(1);
+  }
   const result = authorDiagram(
     { question, family, viewOptions: { layoutMode: "auto" } },
-    { manifestBytes: read("manifest.json"), validBytes: read("valid.json"), refusedBytes: read("refused.json") },
+    port,
   );
   process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   process.exit(result.status === "accepted" ? 0 : 1);
+}
+
+/**
+ * Host-side M1 fixture gate (M1.1 port contract).
+ *
+ * The `./author-diagram` leaf stays dependency-free and browser-safe, so it
+ * trusts the bytes it receives: every host must run the hash-before-parse
+ * gate of the `diagram-core` M1.1 loader (`loadArchimateM1Fixture`) before
+ * calling it. This CLI runs the same check here with `node:crypto`
+ * (SHA-256 over the UTF-8 bytes, byte-identical to the loader); the Docs
+ * route loads through the loader itself. A bad digest refuses before any
+ * parse or authoring step.
+ */
+function checkArchimateM1FixtureBytes(port: { manifestBytes: string; validBytes: string; refusedBytes: string }):
+  { readonly code: string; readonly ref?: string; readonly message: string } | undefined {
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(port.manifestBytes);
+  } catch {
+    return { code: "invalid-manifest", message: "the fixture manifest is not JSON" };
+  }
+  const record = manifest as Record<string, unknown>;
+  const profile = record["profile"] as Record<string, unknown> | undefined;
+  const files = record["files"] as Record<string, unknown> | undefined;
+  if (record["fixture"] !== "archimate-m1" || profile?.["id"] !== "archimate@2" || profile?.["version"] !== 2) {
+    return { code: "manifest-mismatch", message: "the fixture manifest names another profile" };
+  }
+  if (typeof files?.["valid.json"] !== "string" || typeof files?.["refused.json"] !== "string") {
+    return { code: "manifest-mismatch", message: "the fixture manifest carries no file digests" };
+  }
+  const sha256 = (text: string): string => createHash("sha256").update(text, "utf8").digest("hex");
+  if (sha256(port.validBytes) !== files["valid.json"]) {
+    return { code: "fixture-digest-mismatch", ref: "valid.json", message: "valid.json digest mismatch" };
+  }
+  if (sha256(port.refusedBytes) !== files["refused.json"]) {
+    return { code: "fixture-digest-mismatch", ref: "refused.json", message: "refused.json digest mismatch" };
+  }
+  return undefined;
 }
 
 async function runCommandFromArgs(args: string[]) {
