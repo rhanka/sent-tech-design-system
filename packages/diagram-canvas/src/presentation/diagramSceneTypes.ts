@@ -77,6 +77,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     legend?: LinkLegendAnchor;
     /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
     legendLabels?: Readonly<Record<string, string>>;
+    /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
+    palette?: Readonly<Record<string, string>>;
     /** Layout line measurer. Defaults to the bridge over `measure`. */
     measureLines?: LineMeasurer;
     /** Controlled fold state: collapsed occurrence ids. */

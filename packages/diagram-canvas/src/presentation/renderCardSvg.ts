@@ -26,6 +26,10 @@ import {
   type DiagramGlyphPaths,
 } from "./diagramCardModel.js";
 import {
+  resolveDirectDiagramTone,
+  type DiagramTonePaint,
+} from "./categoryTone.js";
+import {
   DIAGRAM_GLYPH_BASE,
   getDiagramGlyph,
 } from "./registry.js";
@@ -111,11 +115,21 @@ export function renderCardContent(
     props.surface === undefined
       ? "var(--st-component-diagramCard-surface, var(--st-semantic-surface-raised))"
       : `var(--st-component-diagramZone-${props.surface}, var(--st-semantic-surface-${props.surface === "surface1" ? "raised" : "subtle"}))`;
+  const tonePaint: DiagramTonePaint | undefined =
+    props.tonePaint !== undefined
+      ? (props.tonePaint as DiagramTonePaint)
+      : resolveDirectDiagramTone(props.tone);
+  const borderStroke =
+    tonePaint?.border ??
+    "var(--st-component-diagramCard-border, var(--st-semantic-border-strong))";
+  const accentFill =
+    tonePaint?.accent ??
+    "var(--st-component-diagramCard-border, var(--st-semantic-border-strong))";
   parts.push(
-    `<rect x="1" y="1" width="${g.width - 2}" height="${g.height - 2}" fill="${surfaceFill}" stroke="var(--st-component-diagramCard-border, var(--st-semantic-border-strong))" stroke-width="${g.borderWidth}"${props.proposed === true ? ` stroke-dasharray="var(--st-component-diagramCard-proposedDashArray, 4 5)"` : ""}/>`,
+    `<rect x="1" y="1" width="${g.width - 2}" height="${g.height - 2}" fill="${surfaceFill}" stroke="${escapeXml(borderStroke)}" stroke-width="${g.borderWidth}"${props.proposed === true ? ` stroke-dasharray="var(--st-component-diagramCard-proposedDashArray, 4 5)"` : ""}/>`,
   );
   parts.push(
-    `<rect x="0" y="0" width="${g.accentWidth}" height="${g.height}" fill="var(--st-component-diagramCard-border, var(--st-semantic-border-strong))"/>`,
+    `<rect x="0" y="0" width="${g.accentWidth}" height="${g.height}" fill="${escapeXml(accentFill)}"/>`,
   );
   if (layout.iconBox !== undefined) {
     parts.push(

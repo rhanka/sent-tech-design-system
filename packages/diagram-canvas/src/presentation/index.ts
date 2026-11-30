@@ -121,6 +121,17 @@ import type {
 
 export { renderCardSvg, renderCardSvgFromPresentation, projectCardProps };
 export { renderZoneSvg, renderZoneSvgFromPresentation, projectZoneProps, zoneContent };
+export {
+  DIAGRAM_TONE_DEFAULTS,
+  DIAGRAM_TONE_SLOTS,
+  diagramToneCssDefaults,
+  resolveCategoryTokenToPaint,
+  resolveDirectDiagramTone,
+  resolveSlotFromToken,
+  type DiagramTonePaint,
+  type DiagramToneSlot,
+  type DiagramToneSlotDefaults,
+} from "./categoryTone.js";
 /**
  * The canvas `LineMeasurer` bridge (diagram-canvas `MeasureRequest` shape):
  * pass `cardLineMeasurer()` straight as the injected measurer. Exported
