@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:39a905277535a9b3e9b96040310a9d06ebb1374872dae535d9da5e1213ebc5c2",
-  "entryDigest": "sha256:3977505c866759776a2523d3017adb8a9f60ab2453db22b082207dc00285e936",
+  "digest": "sha256:1ba5142588b9d33e26fe113ef80035f17956513c21edbbb7c093d8c447c48aa3",
+  "entryDigest": "sha256:e9fa04ec97fcff675fc070abc45affcb50f2a83e49d2cd67990ea64df07e89b6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -149,7 +149,9 @@
       "warnings": []
     },
     "vue": {
-      "bindable": [],
+      "bindable": [
+        "expanded"
+      ],
       "dropped": [
         {
           "kind": "function",
@@ -187,10 +189,22 @@
           }
         },
         {
+          "name": "onUpdate:expanded",
+          "payload": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "openConversation"
         },
         {
           "name": "toggle",
+          "payload": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "update:expanded",
           "payload": {
             "type": "boolean"
           }
@@ -223,7 +237,7 @@
             "type": "boolean"
           },
           "expanded": {
-            "description": "Fold state. The chevron toggles it locally.",
+            "description": "Fold state. The chevron toggles it locally; syncs via `update:expanded` (v-model:expanded).",
             "type": "boolean"
           },
           "name": {
@@ -265,7 +279,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c0e3fca7ec173c7cb8c796f340b4410292e28862d673c52b487c1dc35a356878",
+        "declarationDigest": "sha256:2c42e16c8437be64314347c6b6199b7b8974308b9b40c95fb6562eab0b81c4e0",
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",
@@ -276,7 +290,9 @@
       "warnings": [
         "event pair: emits \"activate\" and prop \"onActivate\" both listed verbatim",
         "event pair: emits \"openConversation\" and prop \"onOpenConversation\" both listed verbatim",
-        "event pair: emits \"toggle\" and prop \"onToggle\" both listed verbatim"
+        "event pair: emits \"toggle\" and prop \"onToggle\" both listed verbatim",
+        "event pair: emits \"update:expanded\" and prop \"onUpdate:expanded\" both listed verbatim",
+        "two-way binding: prop \"expanded\" paired with emit \"update:expanded\""
       ]
     }
   },

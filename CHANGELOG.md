@@ -14,9 +14,11 @@
     props with change events, empty state distinct from `Indisponible`, per
     decision direct answer or full dossier), composing `Tabs`, `Badge`, and
     `EmptyState`.
-  - Harden `Tabs` (Svelte) to CONTROLLED parity with Vue: a provided
-    `activeValue` wins over internal state and internal state stays
-    untouched, so controlled parents keep the drawer on the same tab.
+  - Harden `Tabs` (Svelte) with opt-in `controlled` parity with Vue:
+    `activeValue` stays the initial tab by default (existing consumers keep
+    clicking), and only wins over internal state when the parent opts in
+    with `controlled` (ScopePanel), so controlled parents keep the drawer
+    on the same tab.
   - Add `agent-row` and `scope-panel` docs pages, catalog entries, and
     component-index artifacts (svelte source-of-truth, vue match).
   - Bump `@sentropic/design-system-svelte` to `0.53.0` and
@@ -24,12 +26,56 @@
     `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
     `package-lock.json`, `docs/release.md`, and component-index artifacts.
   - Fix the pane API contract in parity (Svelte/Vue): `AgentRow` third action
-    `Ouvrir la conversation` (opt-in, named per agent, keyboard reachable);
+    `Ouvrir la conversation` (opt-in, named per agent, keyboard reachable)
+    and `expanded` sync (`bindable` Svelte, `update:expanded` Vue);
     `ScopePanel` rows-per-tab input, `answer`/`open-dossier` intents with
     named actions, and post-answer focus (same scope list, next pending
-    decision or the `Décisions` heading); `Drawer` `contained` mode bounding
-    panel and backdrop inside a positioned parent (default `fixed`
-    unchanged, `REQ-R7-28`); contracts documented on the DS site pages.
+    decision or the `Décisions` heading, content-tracked both sides);
+    `Drawer` `contained` mode bounding panel and backdrop inside a
+    positioned parent (default `fixed` unchanged, `REQ-R7-28`); contracts
+    documented on the DS site pages.
+
+## Unreleased — Diagram `dataflow@1` profile with document and store shapes (Archify lot 4, L4d)
+
+- `@sentropic/diagram-core` (`0.9.0` → `0.10.0`):
+  - Add the `dataflow@1` profile (`stage`, `node` with
+    `source | transform | store | sink | document` kinds, `flow` with
+    `label | payload | frequency` and `stream | batch | reference` kinds,
+    `inStage` tree containment) executing `diagram-notation@1` through a
+    `flow-node` / `data` (`data | document`) notation block, registered in
+    `m3ProfileRegistry`, `allProfilesRegistry` and `shippedExecutorBindings`
+    (`scoped-constraints@1`). `DIAGRAM_NOTATION_PIN` unchanged.
+- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`, pins
+  `@sentropic/diagram-core@0.10.0`):
+  - Route `dataflow@1` through `layout/process.ts` (DFS cycle-break, global
+    step ranking, barycentre stage bands, `P-R1` orientation, dashed
+    `reference` flows) and render dedicated shapes in
+    `renderProcessBoxSvg`: cylinder with top rim (`store`), folded-corner
+    rect (`document`), mirrored parallelograms (`source` / `sink`), rounded
+    rect (`transform`) — no component-card chrome, shared colour model.
+  - Add `renderDataFlowTable` (`Stage | Source | Flow / Payload | Target`)
+    re-exported from `focus-bridge`, enable `r7` thin labelled arrows with
+    an automatic link legend for `dataflow@1` scenes, and keep `process@1`
+    legend suppression and `v1` bytes unchanged (`REQ-R7-28`).
+- `@sentropic/design-system-elements` (`0.7.0` → `0.8.0`, pins
+  `@sentropic/diagram-canvas@0.12.0`):
+  - Admit inline `dataflow@1` scenes in Focus dossiers (no ports, no
+    extensions, no Mermaid parser), lay them out at
+    `FOCUS_PROCESS_TARGET_WIDTH = 640` with the flow fast path, and mount
+    the `renderDataFlowTable` lineage fallback under the SVG.
+  - Carry the `renderDossierDiagramSvg` export from `0.7.0` unchanged.
+- `@sentropic/design-system-svelte` (`0.52.0` → `0.53.0`) and
+  `@sentropic/design-system-vue` (`0.46.0-next.0` → `0.47.0-next.0`, `next`
+  dist-tag, optional `elements@0.8.0` peer pin aligned):
+  - Render `dataflow@1` nodes through the shared flow paint path at 1:1
+    (`isFlowScene`) with the lineage table fallback and no card chrome.
+- Fixtures and captures: synthetic ETL lineage only;
+  `docs/dataflow-l4d/` holds `before` (`generic@1` cards) and `after`
+  (`dataflow@1`) captures at 390 and 1280 px.
+- Align workspace pins (`artifact-shell`, `dataviz-svelte`,
+  `dataviz-vue`, `diagram-codecs`, `apps/docs`), `package-lock.json`,
+  `packages/elements/README.md`, component-index artifacts, and
+  `docs/release.md`.
 
 ## Unreleased — ArchiMate Layer Colour & Geometry Tokens (`AN-L3`)
 

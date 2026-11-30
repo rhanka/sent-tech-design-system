@@ -401,6 +401,29 @@ merge (each waiting for the previous `post-publish-check` to clear):
 2. `diagram-canvas-v0.11.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.8.0` and `@sentropic/design-system-tokens@0.19.0`)
 3. `elements-v0.6.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.11.0`)
 
+### Diagram `dataflow@1` (Archify lot 4, L4d)
+
+Minor bumps shipping the `dataflow@1` profile with document and store
+shapes: `diagram-core` `0.10.0` (new profile + `diagram-notation@1` block,
+`DIAGRAM_NOTATION_PIN` unchanged), `diagram-canvas` `0.12.0` (flow layout
+dispatch, cylinder / folded-corner / parallelogram shapes,
+`renderDataFlowTable`, `r7` arrows with auto legend), `elements` `0.8.0`
+(Focus inline-scene allowlist, 640 px flow layout, lineage table, carrying
+the `renderDossierDiagramSvg` export from `0.7.0`),
+`design-system-svelte` `0.53.0`, and `design-system-vue`
+`0.47.0-next.0` on the `next` dist-tag (1:1 flow scenes in both hosts,
+optional `elements@0.8.0` peer pin aligned). Aligns workspace pins
+(`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`,
+`apps/docs`), `package-lock.json`, `packages/elements/README.md`, and
+`component-index` artifacts. Preserves `v1` frozen semantics (`REQ-R7-28`)
+and `process@1` bytes. Tag order after merge (each waiting for the previous
+`post-publish-check` to clear):
+
+1. `diagram-core-v0.10.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.10.0`)
+3. `svelte-v0.53.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
+4. `elements-v0.8.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
+
 ### Diagram Core 0.8.0 (engram findings)
 
 Minor bump of `@sentropic/diagram-core` (`0.7.0` → `0.8.0`, tag
