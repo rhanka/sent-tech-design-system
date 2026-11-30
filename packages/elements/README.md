@@ -40,6 +40,36 @@ from `@sentropic/design-system-elements/focus-kit` with the canonical JSON
 text. It embeds the document, stylesheet and module with a CSP based on the
 inline assets' hashes.
 
+### Static foldable diagrams without JavaScript
+
+For static HTML pages without JavaScript, import `renderDossierDiagramSvg`
+from `@sentropic/design-system-elements/diagram-svg` (DOM-free, works in Node
+and the browser):
+
+```ts
+import { renderDossierDiagramSvg } from "@sentropic/design-system-elements/diagram-svg";
+
+const { expandedSvg, foldedSvg, narrow, wide, title } = renderDossierDiagramSvg(section);
+```
+
+When the scene contains foldable containers (`foldedSvg !== expandedSvg`), pair
+the folded preview with the expanded SVG in a native HTML `<details>` disclosure:
+
+```html
+<figure>
+  <figcaption>${title}</figcaption>
+  <details>
+    <summary>Afficher les conteneurs dépliés</summary>
+    <div class="diagram-expanded">${expandedSvg}</div>
+  </details>
+  <div class="diagram-folded">${foldedSvg}</div>
+</figure>
+```
+
+Use `narrow.expandedSvg` / `narrow.foldedSvg` for viewports under 900 px wide
+and `wide.expandedSvg` / `wide.foldedSvg` for the reader's wide layout. When the
+scene has no container, `foldedSvg === expandedSvg`.
+
 ## Using the elements
 
 ```html
@@ -235,7 +265,7 @@ pinned — never a range, never `latest` (the version segment is bumped with
 each release):
 
 ```
-https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.6.0/dist/browser/
+https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.8.0/dist/browser/
 ```
 
 Load the entry with its integrity hash (the sha384 from
@@ -243,7 +273,7 @@ Load the entry with its integrity hash (the sha384 from
 
 ```html
 <script type="module"
-  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.6.0/dist/browser/elements.js"
+  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.8.0/dist/browser/elements.js"
   integrity="sha384-<hash from dist/browser/sri.json>"
   crossorigin="anonymous"></script>
 ```

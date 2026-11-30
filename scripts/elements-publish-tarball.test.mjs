@@ -153,6 +153,8 @@ export const TARBALL_REQUIRED_FILES = [
   "schemas/TimeSeriesChart.v1.json",
   "dist/index.js",
   "dist/index.d.ts",
+  "dist/ports/diagram-svg.js",
+  "dist/ports/diagram-svg.d.ts",
   "dist/browser/elements.js",
   "dist/browser/sri.json",
   "dist/shells/manifest.json",
