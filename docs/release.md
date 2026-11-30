@@ -319,6 +319,20 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### ArchiMate Layer & Geometry Tokens (`AN-L3`)
+
+Minor bumps for adding `diagramArchimate` world-unit geometry and ArchiMate 3.2
+light/dark layer colour tokens adapted at the margin to theme polarity/surfaces
+while preserving `diagramScene.linkEmphasisStrokeWidth: "5px"` and `v1` frozen
+anatomy (`REQ-R7-28`): `tokens` `0.20.0`, `themes` `0.20.0` (`theme-devmtl` `0.1.0`
+pins and `devmtl.css` aligned), `design-system-svelte` `0.52.0`, and
+`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (`artifact-shell`,
+`dataviz-svelte`, `dataviz-vue`, and `apps/docs` pins aligned). Tag order after
+merge (each waiting for the previous `post-publish-check` to turn green):
+
+1. `core-v0.20.0` (`npm-publish.yml`: `@sentropic/design-system-tokens` then `@sentropic/design-system-themes`)
+2. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`)
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
