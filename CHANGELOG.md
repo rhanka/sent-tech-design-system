@@ -1,5 +1,46 @@
 # Changelog
 
+## Unreleased — Diagram `dataflow@1` profile with document and store shapes (Archify lot 4, L4d)
+
+- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`):
+  - Add the `dataflow@1` profile (`stage`, `node` with
+    `source | transform | store | sink | document` kinds, `flow` with
+    `label | payload | frequency` and `stream | batch | reference` kinds,
+    `inStage` tree containment) executing `diagram-notation@1` through a
+    `flow-node` / `data` (`data | document`) notation block, registered in
+    `m3ProfileRegistry`, `allProfilesRegistry` and `shippedExecutorBindings`
+    (`scoped-constraints@1`). `DIAGRAM_NOTATION_PIN` unchanged.
+- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`, pins
+  `@sentropic/diagram-core@0.9.0`):
+  - Route `dataflow@1` through `layout/process.ts` (DFS cycle-break, global
+    step ranking, barycentre stage bands, `P-R1` orientation, dashed
+    `reference` flows) and render dedicated shapes in
+    `renderProcessBoxSvg`: cylinder with top rim (`store`), folded-corner
+    rect (`document`), mirrored parallelograms (`source` / `sink`), rounded
+    rect (`transform`) — no component-card chrome, shared colour model.
+  - Add `renderDataFlowTable` (`Stage | Source | Flow / Payload | Target`)
+    re-exported from `focus-bridge`, enable `r7` thin labelled arrows with
+    an automatic link legend for `dataflow@1` scenes, and keep `process@1`
+    legend suppression and `v1` bytes unchanged (`REQ-R7-28`).
+- `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, pins
+  `@sentropic/diagram-canvas@0.12.0`):
+  - Admit inline `dataflow@1` scenes in Focus dossiers (no ports, no
+    extensions, no Mermaid parser), lay them out at
+    `FOCUS_PROCESS_TARGET_WIDTH = 640` with the flow fast path, and mount
+    the `renderDataFlowTable` lineage fallback under the SVG.
+- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`) and
+  `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`, `next`
+  dist-tag, optional `elements@0.7.0` peer pin aligned):
+  - Render `dataflow@1` nodes through the shared flow paint path at 1:1
+    (`isFlowScene`) with the lineage table fallback and no card chrome.
+- Fixtures and captures: synthetic ETL lineage only;
+  `docs/dataflow-l4d/` holds `before` (`generic@1` cards) and `after`
+  (`dataflow@1`) captures at 390 and 1280 px.
+- Align workspace pins (`artifact-shell`, `dataviz-svelte`,
+  `dataviz-vue`, `diagram-codecs`, `apps/docs`), `package-lock.json`,
+  `packages/elements/README.md`, component-index artifacts, and
+  `docs/release.md`.
+
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 
 - `@sentropic/diagram-canvas`:
