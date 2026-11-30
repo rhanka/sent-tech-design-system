@@ -1,8 +1,8 @@
 {
   "componentId": "column-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:118eae6aff5fb460059d37e48431c97daf164bfb5090f0efcf7428d53dfc7918",
-  "entryDigest": "sha256:af83db19aa2dc00d4657eceb2dc1bb1a83efff56e2534db8ae8af6a32b0b90ba",
+  "digest": "sha256:b8ef0034096c5061d4e9d49808b741080ff25deefb0450860b0342f87da85fb5",
+  "entryDigest": "sha256:9d762445047661b300b4bcf55f2767f2bbe12dd6fc360709995e9e6ce09ff315",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -303,7 +303,7 @@
         "declarationPath": "packages/components-svelte/dist/ColumnRangeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColumnRangeChartProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "kpi-card",
   "contractSource": "derived",
-  "digest": "sha256:bbaf3ed2c7185bb08425a6574fa9217197d649af2ab4fb10d1e2484850e9af71",
-  "entryDigest": "sha256:d3ce9a23ab9b0691eeade1ef307a49227ee878dfd42c73afce60e34473568d09",
+  "digest": "sha256:8de6ab21005de987d9b2c3598a4a3ad034d45c65322c15dc3851e52f31d17dbb",
+  "entryDigest": "sha256:80b2f531d3a435d558a4c5bf447b97817179e2af3fa2b12f76516552feaa3d9c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -422,7 +422,7 @@
         "declarationPath": "packages/components-svelte/dist/KpiCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "KpiCardProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

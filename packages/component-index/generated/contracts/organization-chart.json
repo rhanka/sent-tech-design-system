@@ -1,8 +1,8 @@
 {
   "componentId": "organization-chart",
   "contractSource": "derived",
-  "digest": "sha256:377be26563feb61d4f86ea2a0efd30c077b830ec2e321b14af07637680c8d7bc",
-  "entryDigest": "sha256:dd7224793c7b7586a425a1e3c588c47c3641d72711dac03660aa3ce1d50b64c3",
+  "digest": "sha256:af60d924170c1e9be3842af5c7a80b7906c165b84b7467fd2398b7e31f6a0680",
+  "entryDigest": "sha256:a0f29627710e2f021b1685db1c7adfd698314cb0908995943ff0b13324bab872",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -255,7 +255,7 @@
         "declarationPath": "packages/components-svelte/dist/OrganizationChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OrganizationChartProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

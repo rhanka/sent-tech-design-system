@@ -1,0 +1,67 @@
+{
+  "case": "archimate-m1-refused",
+  "note": "Synthetic stand-in for the Engram EG0 refused fixture (EG0 unpublished, TODO). Same scheduling shape, but the association targets an unknown entity, so validation refuses the endpoint.",
+  "kind": "document",
+  "document": {
+    "documentId": "document:scheduling-archimate-m1",
+    "schemaVersion": { "major": 1, "minor": 1 },
+    "revision": 1,
+    "profileRefs": ["archimate@2"],
+    "typeDefinitions": {},
+    "entities": {
+      "entity:schedule-group": {
+        "id": "entity:schedule-group",
+        "profile": "archimate@2",
+        "type": "grouping",
+        "attributes": {}
+      },
+      "entity:planner": {
+        "id": "entity:planner",
+        "profile": "archimate@2",
+        "type": "application-component",
+        "attributes": {
+          "name": { "kind": "text", "value": "Planner" },
+          "layer": { "kind": "enum", "value": "application" },
+          "aspect": { "kind": "enum", "value": "active" }
+        }
+      },
+      "entity:calendar": {
+        "id": "entity:calendar",
+        "profile": "archimate@2",
+        "type": "application-component",
+        "attributes": {
+          "name": { "kind": "text", "value": "Calendar" },
+          "layer": { "kind": "enum", "value": "application" },
+          "aspect": { "kind": "enum", "value": "active" }
+        }
+      }
+    },
+    "ports": {},
+    "relations": {
+      "relation:planning-membership": {
+        "id": "relation:planning-membership",
+        "profile": "archimate@2",
+        "type": "groupingContainment",
+        "endpoints": [
+          { "role": "parent", "target": "entity:schedule-group" },
+          { "role": "child", "target": "entity:planner" }
+        ],
+        "attributes": {}
+      },
+      "relation:planner-calendar": {
+        "id": "relation:planner-calendar",
+        "profile": "archimate@2",
+        "type": "association",
+        "endpoints": [
+          { "role": "source", "target": "entity:planner" },
+          { "role": "target", "target": "entity:ghost" }
+        ],
+        "attributes": {
+          "directed": { "kind": "boolean", "value": false }
+        }
+      }
+    },
+    "resources": {},
+    "extensions": []
+  }
+}

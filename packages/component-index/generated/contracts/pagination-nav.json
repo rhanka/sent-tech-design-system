@@ -1,8 +1,8 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:4c8370ffc01174a8f5f7bac415d584b358194ad6d6617ff0562e4900b34f7f21",
-  "entryDigest": "sha256:6747533fb5cabf651a89be8b8a08c607df9c6fcd7c092f7d53b96e97c658fcfc",
+  "digest": "sha256:0a18f7ccb15b2867cd291961e3fa2b64c0f888a8e781de879c3c6759b11e0ddb",
+  "entryDigest": "sha256:471a70e88f1eeb9951ab128204446fb0ea7a6b0d8602cec8badca6e2d0a56477",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,7 +193,7 @@
         "declarationPath": "packages/components-svelte/dist/PaginationNav.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PaginationNavProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

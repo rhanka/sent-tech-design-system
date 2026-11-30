@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert";
-import { existsSync, readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync, rmSync, mkdtempSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { audit, defaultRules } from "../dist/index.js";
@@ -1074,4 +1074,96 @@ test("design check --warn-only refuse un identifiant de règle inconnu", async (
   const result = await runCliCommand(["check", "<p>x</p>", "--tech", "--warn-only", "csp-no-style-atr"]);
   assert.strictEqual(result.status, 2);
   assert.match(result.stderr, /csp-no-style-atr/);
+});
+
+const ARCHIMATE_M1_DIR = resolve(import.meta.dirname, "../../diagram-core/fixtures/archimate-m1");
+
+function readArchimateM1Port() {
+  return {
+    manifestBytes: readFileSync(join(ARCHIMATE_M1_DIR, "manifest.json"), "utf8"),
+    validBytes: readFileSync(join(ARCHIMATE_M1_DIR, "valid.json"), "utf8"),
+    refusedBytes: readFileSync(join(ARCHIMATE_M1_DIR, "refused.json"), "utf8"),
+  };
+}
+
+test("author-diagram answers the scheduling question through the fixture port", async () => {
+  const { authorDiagram } = await import("../dist/author-diagram.js");
+  const result = authorDiagram(
+    { question: "Draw the scheduling application in ArchiMate", family: "archimate" },
+    readArchimateM1Port(),
+  );
+  assert.strictEqual(result.status, "accepted");
+  assert.strictEqual(result.documentId, "document:scheduling-archimate-m1");
+  assert.deepStrictEqual(result.draw.grouping, { group: "entity:schedule-group", member: "entity:planner" });
+  assert.strictEqual(result.draw.association.source, "entity:planner");
+  assert.strictEqual(result.draw.association.target, "entity:calendar");
+  assert.strictEqual(result.placement.layoutMode, "auto");
+  assert.strictEqual(result.eg0, "synthetic-standin");
+});
+
+test("author-diagram refuses an unknown pinned occurrence", async () => {
+  const { authorDiagram } = await import("../dist/author-diagram.js");
+  const result = authorDiagram(
+    {
+      question: "Draw the scheduling application in ArchiMate",
+      family: "archimate",
+      viewOptions: { pins: { "occurrence:ghost": { x: 0, y: 0 } } },
+    },
+    readArchimateM1Port(),
+  );
+  assert.strictEqual(result.status, "refused");
+  assert.ok(result.diagnostics.some((item) => item.code === "unresolved-ref"));
+});
+
+test("author-diagram leaf stays dependency-free (browser-safe subpath)", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "../dist/author-diagram.js"), "utf8");
+  assert.match(source, /authorDiagram/);
+  const specifiers = [...source.matchAll(/(?:from|import)\s*\(?\s*["']([^"']+)["']/g)].map((match) => match[1]);
+  assert.deepStrictEqual(specifiers, [], `leaf must import nothing, saw: ${specifiers.join(", ")}`);
+});
+
+test("design diagram answers through the leaf", async () => {
+  const result = await runCliCommand([
+    "diagram",
+    "--question",
+    "Draw the scheduling application in ArchiMate",
+    "--family",
+    "archimate",
+    "--fixture-dir",
+    ARCHIMATE_M1_DIR,
+  ]);
+  assert.strictEqual(result.status, 0);
+  const report = parseCommandReport(result, "design diagram");
+  assert.strictEqual(report.status, "accepted");
+  assert.strictEqual(report.documentId, "document:scheduling-archimate-m1");
+});
+
+test("design diagram refuses an altered valid.json through the fixture digest gate", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "sent-tech-diagram-tamper-"));
+  try {
+    for (const name of ["manifest.json", "valid.json", "refused.json"]) {
+      copyFileSync(join(ARCHIMATE_M1_DIR, name), join(dir, name));
+    }
+    const valid = readFileSync(join(dir, "valid.json"), "utf8");
+    assert.ok(valid.includes('"revision": 1'), "fixture keeps its revision pin for the tamper test");
+    writeFileSync(join(dir, "valid.json"), valid.replace('"revision": 1', '"revision": 2'), "utf8");
+    const result = await runCliCommand([
+      "diagram",
+      "--question",
+      "Draw the scheduling application in ArchiMate",
+      "--family",
+      "archimate",
+      "--fixture-dir",
+      dir,
+    ]);
+    assert.strictEqual(result.status, 1);
+    const report = parseCommandReport(result, "design diagram tampered valid.json");
+    assert.strictEqual(report.status, "refused");
+    assert.ok(
+      report.diagnostics.some((item) => item.code === "fixture-digest-mismatch" && item.ref === "valid.json"),
+      "the SHA-256 gate names the altered file",
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

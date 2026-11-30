@@ -1,8 +1,8 @@
 {
   "componentId": "error-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:f72a30dd7f7978c3d3c9e86d84cfb403e41807df921802e1cedf2e84ea059cd0",
-  "entryDigest": "sha256:97bb3396948ef27bcb5ded1bd712fc2ce767c3d805b60a6dfc7591444df1aa4f",
+  "digest": "sha256:c4b68d77561a7fdc46203abd93ab5ff5954e7425cdbb4fb03e15092e2b6b6d3f",
+  "entryDigest": "sha256:9c84768ea92aed5707f90da97a5585bc9e2b1bc3ae5ce56fdc31c01508f8d5f4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -259,7 +259,7 @@
         "declarationPath": "packages/components-svelte/dist/ErrorBarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ErrorBarChartProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
