@@ -160,3 +160,12 @@ export const DIAGRAM_GLYPH_NAMES = Object.keys(DIAGRAM_GLYPHS);
 export function getDiagramGlyph(name: string): DiagramGlyph | undefined {
   return Object.hasOwn(DIAGRAM_GLYPHS, name) ? DIAGRAM_GLYPHS[name] : undefined;
 }
+
+export {
+  ARCHIMATE_LAYER_HUES,
+  ARCHIMATE_M1_SPECIMEN,
+  archimateMarkFor,
+  getArchimateGlyph,
+  isArchimateGlyphName,
+} from "./archimate-symbols.js";
+export type { ArchimateGlyph, ArchimateM1Kind, ArchimateMark } from "./archimate-symbols.js";
