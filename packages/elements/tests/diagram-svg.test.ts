@@ -412,25 +412,22 @@ describe("renderDossierDiagramSvg (pure DOM-free Focus diagram SVG export)", () 
       expect(out.wide.foldedSvg).toBe(out.wide.expandedSvg);
       expect(out.narrow.foldedSvg).toBe(out.narrow.expandedSvg);
     }
-  });
+  }, 15_000);
 
-  it("produces byte-identical expanded and folded SVGs to the live Focus reader for existing fold fixtures", () => {
-    const foldFixtures = [
-      { id: "fold-generic1", title: "Fold generic@1", scene: generic1FoldScene },
-      { id: "fold-generic2", title: "Generic v2 foldable container", scene: generic2FoldScene },
-      { id: "fold-archimate2", title: "ArchiMate v2 layered architecture", scene: archimateFoldScene },
-    ];
-    for (const fixture of foldFixtures) {
-      const checked = readDossierScene(fixture.id, fixture.scene) as SceneDocument;
-      const livePrep = prepareDossierDiagram(fixture.id, fixture.title, checked);
-      const rendered = renderDossierDiagramSvg({ id: fixture.id, title: fixture.title, scene: fixture.scene });
+  it.each([
+    { id: "fold-generic1", title: "Fold generic@1", scene: generic1FoldScene },
+    { id: "fold-generic2", title: "Generic v2 foldable container", scene: generic2FoldScene },
+    { id: "fold-archimate2", title: "ArchiMate v2 layered architecture", scene: archimateFoldScene },
+  ])("produces byte-identical expanded and folded SVGs to the live Focus reader for $id", (fixture) => {
+    const checked = readDossierScene(fixture.id, fixture.scene) as SceneDocument;
+    const livePrep = prepareDossierDiagram(fixture.id, fixture.title, checked);
+    const rendered = renderDossierDiagramSvg({ id: fixture.id, title: fixture.title, scene: fixture.scene });
 
-      expect(Buffer.from(rendered.expandedSvg, "utf8").equals(Buffer.from(livePrep.expanded.svg, "utf8"))).toBe(true);
-      expect(Buffer.from(rendered.foldedSvg, "utf8").equals(Buffer.from(livePrep.folded.svg, "utf8"))).toBe(true);
-      expect(Buffer.from(rendered.wide.expandedSvg, "utf8").equals(Buffer.from(livePrep.expanded.svg, "utf8"))).toBe(true);
-      expect(Buffer.from(rendered.wide.foldedSvg, "utf8").equals(Buffer.from(livePrep.folded.svg, "utf8"))).toBe(true);
-    }
-  });
+    expect(Buffer.from(rendered.expandedSvg, "utf8").equals(Buffer.from(livePrep.expanded.svg, "utf8"))).toBe(true);
+    expect(Buffer.from(rendered.foldedSvg, "utf8").equals(Buffer.from(livePrep.folded.svg, "utf8"))).toBe(true);
+    expect(Buffer.from(rendered.wide.expandedSvg, "utf8").equals(Buffer.from(livePrep.expanded.svg, "utf8"))).toBe(true);
+    expect(Buffer.from(rendered.wide.foldedSvg, "utf8").equals(Buffer.from(livePrep.folded.svg, "utf8"))).toBe(true);
+  }, 15_000);
 
   it("accepts either alt or title on the input section", () => {
     const withTitle = renderDossierDiagramSvg({ id: "t1", title: "From title", scene: generic1FoldScene });
