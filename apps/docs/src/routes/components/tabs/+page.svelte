@@ -147,6 +147,7 @@
         <tr><td><code>class</code></td><td><code>string</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Classe(s) supplémentaire(s).", "Additional class(es).")}</td></tr>
       </tbody>
     </table>
+    <p>{fr("Divergence Vue assumée : le Tabs Vue n'a pas de prop controlled — un activeValue (ou activeId) fourni gagne toujours ; sans les deux, la sélection reste interne et cliquable.", "Assumed Vue divergence: Vue Tabs has no controlled prop — a provided activeValue (or activeId) always wins; without either, selection stays internal and clickable.")}</p>
 
     <h3>{fr("Type TabItem", "TabItem type")}</h3>
     <table class="docs-table">
