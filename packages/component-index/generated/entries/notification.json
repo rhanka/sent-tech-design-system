@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Notification.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline/actionable notification with info/success/warning/error tones.",
     "fr": "Notification inline/actionable avec tonalités info/success/warning/error."
   },
-  "digest": "sha256:1e0c3fec085173d9e1639006b0232874d08c9bbae9caa4012b42715a284e0c63",
+  "digest": "sha256:72af88251d4e936237131bbc7c2810225392a38d9aa1661e044d73fb3dd9d12e",
   "displayName": "Notification",
   "format": "component-entry/v1",
   "frameworks": [

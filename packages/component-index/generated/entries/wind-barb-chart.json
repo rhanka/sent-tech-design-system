@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/WindBarbChart.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Wind barbs: one barb per point along a time axis, oriented shaft and feathers encoding the speed.",
     "fr": "Barbes de vent : une barbe par point le long d'un axe temporel, hampe orientée et barbules encodant la vitesse."
   },
-  "digest": "sha256:07c3ec48255d3e0ef338bf9dd15769f8e84ba46700fa25c3dd315ddcfbff982b",
+  "digest": "sha256:844b0c7fd68c37081191d2e21da6c113faa7a55877b7da3231f615e7a1d0fb97",
   "displayName": "WindBarbChart",
   "format": "component-entry/v1",
   "frameworks": [

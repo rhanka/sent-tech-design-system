@@ -2,7 +2,7 @@
 
 ## Unreleased — Engram pivot M1 part 1 (fixture, placement, authoring skill, ArchiMate notation, first paint)
 
-- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`):
+- `@sentropic/diagram-core` (`0.8.0` → `0.10.0`):
   - M1.1: synthetic neutral accepted/refused ArchiMate fixture pair plus
     raw-byte manifest under `fixtures/archimate-m1/` (stand-in for the
     unpublished Engram EG0 artifact, TODO), with the packed `./fixtures/archimate-m1/*`
@@ -11,7 +11,7 @@
   - M1.2: `ds:diagram-placement/1` locks with a compare-and-swap view-head
     manifest (`project-view-manifest.ts`); foreign-view and unknown-occurrence
     locks refuse.
-- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`, pins `@sentropic/diagram-core@0.9.0`):
+- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`, pins `@sentropic/diagram-core@0.10.0`):
   - M1.4a: ArchiMate notation slice (`archimate-symbols.ts`, standard
     silhouettes, upper-left icons, base layer hues pinned in the specimen)
     painted without the decorative duotone diamond in the static SVG
@@ -26,7 +26,7 @@
     `@sentropic/diagram-core` dependency, respecting the layering guard and
     `skills-publish.yml` — raw-byte hash verification stays in the
     diagram-core M1.1 loader.
-- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`, pins `@sentropic/diagram-canvas@0.12.0`):
+- `@sentropic/design-system-svelte` (`0.51.0` → `0.53.0`, pins `@sentropic/diagram-canvas@0.12.0`):
   - M1.4a: `DiagramCardHeader` paints the ArchiMate standard mark without the
     diamond. Demo route-local in docs (`components/diagram-scheduling`), no
     barrel or catalogue change.

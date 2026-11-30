@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TraceWaterfallChart.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Distributed span trace: start → duration bars on the time axis, ordered and indented by hierarchy.",
     "fr": "Trace de spans distribués : barres start → durée sur l'axe temps, ordonnées et indentées par hiérarchie."
   },
-  "digest": "sha256:ddbe986dfa019fbf0660d20e1e3a0beb39df22c50476dc443356af4f25a45751",
+  "digest": "sha256:a7c44227df22df8562410a7f445ec0adcfbff9da2a28feaf244a3dd367ad7a80",
   "displayName": "TraceWaterfallChart",
   "format": "component-entry/v1",
   "frameworks": [

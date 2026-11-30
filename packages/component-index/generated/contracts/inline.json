@@ -1,8 +1,8 @@
 {
   "componentId": "inline",
   "contractSource": "derived",
-  "digest": "sha256:9b771daf154570de30d88fb0763971e1ece4ebe7e89b61c2db406d18814dda09",
-  "entryDigest": "sha256:f8ce2fc50dd498ff67ef2d13cab35e16b44d1c6c8e5772056eacabd3477ffe7a",
+  "digest": "sha256:8f47b6c0c830a3db22c54dccd4e0b8824d3d808aadfe944946f34e2c4faa2d73",
+  "entryDigest": "sha256:bff3c6f5237841d70a64611a65b7bc1eab005a05aa85c1926caa2251f7d0e0ce",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/Inline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InlineProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

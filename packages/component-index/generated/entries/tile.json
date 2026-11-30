@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tile.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Single tile: static, clickable (link/button) or selectable (checkbox).",
     "fr": "Tuile unitaire : présentation, cliquable (lien/bouton) ou sélectionnable (case)."
   },
-  "digest": "sha256:43a4771e6f14b8320fda2f89e95369d2d3c71db4ac7c5ba907c815c3b139e83c",
+  "digest": "sha256:1478a6cfe4e1904ad5bd7541fe4ed702d999c3384e3bf760032006cd1c4d3e98",
   "displayName": "Tile",
   "format": "component-entry/v1",
   "frameworks": [

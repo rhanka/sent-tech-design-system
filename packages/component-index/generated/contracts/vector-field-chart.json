@@ -1,8 +1,8 @@
 {
   "componentId": "vector-field-chart",
   "contractSource": "derived",
-  "digest": "sha256:6f902a5955893eafbc43879cb7972289f6d160b9b12cfba504cd79a5c72b6823",
-  "entryDigest": "sha256:7b3ef2880ee9244d8743be6029d17bea2a2fe763a861a222a18c073eac3a4d2c",
+  "digest": "sha256:30bf8203197a3326380eaf886c1306f415cf8046f4118d5da1d2bc9db11a131a",
+  "entryDigest": "sha256:c264c096cd5000515f552a50cd136b8d992ada4efeb047ea221007c409172d9f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-svelte/dist/VectorFieldChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VectorFieldChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

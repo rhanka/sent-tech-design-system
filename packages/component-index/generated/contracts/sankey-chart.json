@@ -1,8 +1,8 @@
 {
   "componentId": "sankey-chart",
   "contractSource": "derived",
-  "digest": "sha256:e0ddf0c82039c34dbc6a97e8f2ad8d4f7517edf0b1473d87b09774ecfca903d0",
-  "entryDigest": "sha256:d12ec20cb2629b601d508211eb6010e94b4c26980efd971eb98184e5b1bb65e6",
+  "digest": "sha256:673a023bcc5e3a7be07d438706cf8f1cdad41ba7eb4cfeb9006f15663243ff1c",
+  "entryDigest": "sha256:604579c39d71de41abdaf7d63cb6a81781bef22037e2f3503499728be9ed0375",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -351,7 +351,7 @@
         "declarationPath": "packages/components-svelte/dist/SankeyChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SankeyChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

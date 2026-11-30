@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ColorSwatch.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Swatch of an arbitrary color (hex/rgb/oklch/token) with an optional label: a palette or legend building block.",
     "fr": "Pastille d'une couleur arbitraire (hex/rgb/oklch/token) avec libellé optionnel : brique d'une palette ou d'une légende."
   },
-  "digest": "sha256:985dc4a44b96bea4bd4a558ab6fb801b941e24c42ce16eec45e2cf6b9c21f160",
+  "digest": "sha256:2bb1aa088201e6d687b47b85e7eb459723dfb06834b82f0c31cf06158e8c7e1b",
   "displayName": "ColorSwatch",
   "format": "component-entry/v1",
   "frameworks": [

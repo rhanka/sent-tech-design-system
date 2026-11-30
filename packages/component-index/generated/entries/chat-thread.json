@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatThread.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Scrollable message list with auto-scroll and empty-state.",
     "fr": "Liste de messages scrollable avec auto-scroll et état vide."
   },
-  "digest": "sha256:acb3adc27e8e263284cdafe45735dd9bd84108679897574f847e966b61f89a0f",
+  "digest": "sha256:5651c2e5542917695e357b94ce52139a13a84d88a902040c791d7060bac5d04c",
   "displayName": "ChatThread",
   "format": "component-entry/v1",
   "frameworks": [

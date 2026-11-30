@@ -1,8 +1,8 @@
 {
   "componentId": "rose-chart",
   "contractSource": "derived",
-  "digest": "sha256:c8e0f3b27a8a54fbfe23def4ebc9eb0d02defc71737ea59b198d28de8ad79da2",
-  "entryDigest": "sha256:a08a65f975665f82fac63417f2f18171c19e5d977cfa6259b5c2f11968e5bcc8",
+  "digest": "sha256:e2b8e16c430a74812d3c1c4f66d8242de29cd1bcb588da0de3a89605c44ffd0b",
+  "entryDigest": "sha256:1b75befe41b2f0a01ff1dd8ab22f51a102f239858af3bf69b04bd13fb6614e9a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/RoseChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RoseChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

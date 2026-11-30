@@ -1,8 +1,8 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:e6e8a731f4878c51bd181fcafb4e6c94c1097146714b1a21e5422aa3f511ae6b",
-  "entryDigest": "sha256:3645404e0076636977e2d3050e5c9f83aff57a8578fea2eb631eebe39384cd3e",
+  "digest": "sha256:382eac665fd1dc2e071ca10e1cbdd308fca76e99e5179074119ac429fd90fd0d",
+  "entryDigest": "sha256:3fec3ce6ad0160f7894485510fe83205cb15af85b3775010ff6c48fe26724777",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -722,7 +722,7 @@
         "declarationPath": "packages/components-svelte/dist/OverflowMenu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OverflowMenuProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "partial",
       "unresolved": [],

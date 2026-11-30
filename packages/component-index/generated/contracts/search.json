@@ -1,8 +1,8 @@
 {
   "componentId": "search",
   "contractSource": "derived",
-  "digest": "sha256:642fdfd4ce3e4d4a5de24445ae9970b345448b5b6973158393e7c873f6df2892",
-  "entryDigest": "sha256:4bccc39853e10a103ba5f7b24f9365dae1178399d6c08f517b15e1ec914a8288",
+  "digest": "sha256:b45383e793608a5d39fec0c469a2e192219299207ff8ada561c9570db1116b35",
+  "entryDigest": "sha256:21adfb2542d975ec91e3fe4cbd4b63ef10263eafea08c891fbf7d3c4a816c385",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -269,7 +269,7 @@
         "declarationPath": "packages/components-svelte/dist/Search.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SearchProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],

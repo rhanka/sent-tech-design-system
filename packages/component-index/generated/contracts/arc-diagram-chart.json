@@ -1,8 +1,8 @@
 {
   "componentId": "arc-diagram-chart",
   "contractSource": "derived",
-  "digest": "sha256:1b4cb858247bfbdd41a6a5820ba26cbec92a6584b7ef03f95809d0c73f7e06f7",
-  "entryDigest": "sha256:90af3c60a18a7dfbdc06c7d1064dfe9dfd4aba206d05fc242ddd42f9de999fe7",
+  "digest": "sha256:9013af10cc0136024161e875acb97997ee6bc3c0ec6619452f86f7d6a71c2ca2",
+  "entryDigest": "sha256:319166828c3ecbc1268d82dbf59bc95ef9ea4dba5fb6d90ce049270f59634d42",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ArcDiagramChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ArcDiagramChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "partial",
       "unresolved": [],

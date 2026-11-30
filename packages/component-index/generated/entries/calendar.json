@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Calendar.svelte",
-      "version": "0.52.0"
+      "version": "0.53.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Monthly calendar: single date or range, with min/max bounds.",
     "fr": "Calendrier mensuel : date unique ou plage, bornes min/max."
   },
-  "digest": "sha256:52bf1ce4023b1d1063e875f9a3cd91ddc00ef92c16d0ce9c467a9d9305dbb496",
+  "digest": "sha256:a36adb5ac1acedd579fc30ca013bcb44cd491958ead5a14ef702002477b26d42",
   "displayName": "Calendar",
   "format": "component-entry/v1",
   "frameworks": [

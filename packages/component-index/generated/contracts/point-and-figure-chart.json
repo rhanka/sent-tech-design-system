@@ -1,8 +1,8 @@
 {
   "componentId": "point-and-figure-chart",
   "contractSource": "derived",
-  "digest": "sha256:db70af2b03c3f8aaacfedb1284683eb9bbb8045625135c77f3b297173579c8d9",
-  "entryDigest": "sha256:2aac513a58c28c08671146d95bcd415dec91becd590a37402960bcedb7eb869c",
+  "digest": "sha256:6b576f2f645e3aa0b18de0e82d7b28e3682066130e87919ea7799da857d2bb6e",
+  "entryDigest": "sha256:80f2dcbdc36bf2a9a949831023ebb028971e8f17d7a511d1a62682248febd347",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/PointAndFigureChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PointAndFigureChartProps",
-        "version": "0.52.0"
+        "version": "0.53.0"
       },
       "status": "complete",
       "unresolved": [],
