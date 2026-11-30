@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.7.0
+
+Adds the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for rendering standalone expanded and folded Focus
+diagram SVGs on static pages without JavaScript.
+
+### Added
+
+- Exported `renderDossierDiagramSvg` (with `DossierDiagramSvgSection`,
+  `DossierDiagramSvgVariant`, `DossierDiagramSvgResult`, and
+  `DossierDiagramError`) from `@sentropic/design-system-elements/diagram-svg`,
+  accepting Focus diagram sections (`{ id, alt | title, scene }`) across all
+  Focus-accepted profiles (`generic@1`, `generic@2` with
+  `diagram-presentation@2` and `ds-layout-hints@2`, `process@1`, `archimate@2`,
+  `erd@1`) with narrow (< 900 px) and wide variants and `foldedSvg ===
+  expandedSvg` when no container is present.
+- Documented static `<details>` usage in `README.md` and added unit, parity,
+  and Node smoke-pack coverage.
+
+### Changed
+
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.7.0`.
+
 ## 0.6.0
 
 ERD (`erd@1`) and architecture (`archimate@2`, `generic@2`) diagrams in Focus
