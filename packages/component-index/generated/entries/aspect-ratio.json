@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AspectRatio.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Fixed aspect-ratio container (media, embeds).",
     "fr": "Conteneur à ratio d'aspect fixe (média, embeds)."
   },
-  "digest": "sha256:3cf181edc120bd288db002dcc3810fe75ef516e3fdd10031eada901eb16e400d",
+  "digest": "sha256:b5e9b900b4a105410b2eb2d6941c8735d8049a501cf3f0f2d410413f3f4681de",
   "displayName": "AspectRatio",
   "format": "component-entry/v1",
   "frameworks": [

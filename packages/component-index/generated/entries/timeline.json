@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Timeline.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical/horizontal list of dated events: a connecting line, status dots, title, meta (date) and description per item.",
     "fr": "Liste verticale/horizontale d'événements datés : ligne de connexion, pastilles de statut, titre, méta (date) et description par item."
   },
-  "digest": "sha256:8162e1e90d4a0a9b26c335592f4122e9be8aa5e754e1e49c580552c4519078da",
+  "digest": "sha256:aa465b087d9f7d571366e4401a00c772fc4a06db5eb253a276e00f04b3beb9ed",
   "displayName": "Timeline",
   "format": "component-entry/v1",
   "frameworks": [
