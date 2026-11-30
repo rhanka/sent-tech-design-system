@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StepLineChart.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step line chart: the value stays flat until the next threshold.",
     "fr": "Courbe en paliers : la valeur reste stable jusqu'au prochain seuil."
   },
-  "digest": "sha256:33dc172ad69d50837a96ee212d5ad6a077491792cc995581a36dc137c9ef5d77",
+  "digest": "sha256:fdd0a5861ce50eaa9ac94b7c7e9bc1d1aca3a22577d357176ca63ad71287056f",
   "displayName": "StepLineChart",
   "format": "component-entry/v1",
   "frameworks": [

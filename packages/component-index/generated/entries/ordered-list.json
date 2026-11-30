@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/OrderedList.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Numbered ordered list, with nesting.",
     "fr": "Liste ordonnée numérotée, avec imbrication."
   },
-  "digest": "sha256:c473ca82f33ce89c97345af5d7c8f84895bf985491dd1e55c81293584feefc02",
+  "digest": "sha256:3cb0e4e39c47e4f48266331a48bfeca37a789b8a3c439f0d3ab0689b99a44e9b",
   "displayName": "OrderedList",
   "format": "component-entry/v1",
   "frameworks": [

@@ -23,6 +23,7 @@ export * from "./generic2.js";
 export * from "./process.js";
 export * from "./skeletons.js";
 export * from "./archimate2.js";
+export * from "./archimate2-notation.js";
 export * from "./uml2.js";
 
 /** `generic@1` alone: the only complete profile of this lot. */

@@ -1,8 +1,8 @@
 {
   "componentId": "dataviz-score-card",
   "contractSource": "derived",
-  "digest": "sha256:7808b6ecfc2b3d998f4671ea89c5f3d923d55ba571e7ae9a48bbe781f73fbbcc",
-  "entryDigest": "sha256:f1267221dab51d678d3abef38681a6e723f5dd84c48872174262306a64ee713d",
+  "digest": "sha256:8d05140b2b3fb17953cf589066e34acccf70562ec6d3ebe705a2785dbb5f5d43",
+  "entryDigest": "sha256:34d9ff774efec9b9706799dd2e16d4c706c672d74a994bf3163fce02070f9ead",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -267,7 +267,7 @@
         "declarationPath": "packages/components-vue/dist/ScoreCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScoreCardProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

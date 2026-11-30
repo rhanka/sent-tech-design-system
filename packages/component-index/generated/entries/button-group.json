@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ButtonGroup.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Groups buttons, either attached as segments or spaced.",
     "fr": "Regroupe des boutons, en segments joints ou espacés."
   },
-  "digest": "sha256:34ce2b96f6e6eb8b66b06a695b3ccec690357c9d3c4aa1c27ad29d36cd433371",
+  "digest": "sha256:5ee25709b11c8e3fca42d576cde1eb497356a3b5110537ec1fb60453d60179ec",
   "displayName": "ButtonGroup",
   "format": "component-entry/v1",
   "frameworks": [

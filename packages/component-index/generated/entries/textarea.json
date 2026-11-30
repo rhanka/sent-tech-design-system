@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Textarea.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Multi-line text field.",
     "fr": "Champ texte multi-ligne."
   },
-  "digest": "sha256:7a882cf0c05fe1b8a4545768fd045b95aa9fcd55188278ba1d66f40ffa931353",
+  "digest": "sha256:4bb676d013f783b202ad0f7bc40224abfbf6fe78faa39d866e76345fee78540a",
   "displayName": "Textarea",
   "format": "component-entry/v1",
   "frameworks": [

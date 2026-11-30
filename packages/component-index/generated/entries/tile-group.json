@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TileGroup.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Selectable tile group (radio), with legend.",
     "fr": "Groupe de tuiles sélectionnables (radio), avec légende."
   },
-  "digest": "sha256:afb9c2840eabf41c9354ce8231b14beddba4409f01f05b1af3cadef417cb8bde",
+  "digest": "sha256:e85537b3990082884b4ba8f533b3369b7e7bfd4f33c46056adc2e24f38aaa5e6",
   "displayName": "TileGroup",
   "format": "component-entry/v1",
   "frameworks": [

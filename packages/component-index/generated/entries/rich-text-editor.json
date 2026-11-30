@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/rich-text-editor/RichTextEditor.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     }
   ],
   "description": {
     "en": "Structured document editor with capture, Markdown profiles, and collaboration.",
     "fr": "Éditeur de documents structurés, avec capture, profils Markdown et collaboration."
   },
-  "digest": "sha256:4e328681cd1cc9ad64c3b3ed5ae3f78843d283a2553ea0749ed96cc8b8f8127d",
+  "digest": "sha256:a64f59a8e8153a5d8c67ee8488f039c19a178c443532ccc258a83415002b0d81",
   "displayName": "RichTextEditor",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "arc-diagram-chart",
   "contractSource": "derived",
-  "digest": "sha256:16d2a320e255e4241069ec7bc5647e8639d4df2f6911074770c6a7afffcef592",
-  "entryDigest": "sha256:9bf6d24ec6768901e398fac2962327d4f4740c213a1879cdfa5faaa83ddd708d",
+  "digest": "sha256:1b4cb858247bfbdd41a6a5820ba26cbec92a6584b7ef03f95809d0c73f7e06f7",
+  "entryDigest": "sha256:90af3c60a18a7dfbdc06c7d1064dfe9dfd4aba206d05fc242ddd42f9de999fe7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -341,7 +341,7 @@
         "declarationPath": "packages/components-vue/dist/ArcDiagramChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ArcDiagramChartProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

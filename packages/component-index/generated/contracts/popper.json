@@ -1,8 +1,8 @@
 {
   "componentId": "popper",
   "contractSource": "derived",
-  "digest": "sha256:29973a5d68402b29a8c3ce32b89cb571e29f6735fb9ea4b2a8332e9d1707da45",
-  "entryDigest": "sha256:5d7df6a87fe3d3f418c707566e1abc2f88255f9ee1e5ed7ef8b31bb372deffff",
+  "digest": "sha256:b7d6a01ccd5fbd60b221372f57c714e66151263a4d1f95506fe1f85a7c279e98",
+  "entryDigest": "sha256:60e5849b694041b219f5487ce3b229448ca529025c4cb9154cf2ac624adbd5cb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -534,7 +534,7 @@
         "declarationPath": "packages/components-vue/dist/Popper.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PopperProps",
-        "version": "0.45.0-next.0"
+        "version": "0.46.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

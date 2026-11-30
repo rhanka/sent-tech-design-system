@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SelectableList.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Accessible listbox driving its rows: single or multiple selection, keyboard navigation.",
     "fr": "Listbox accessible pilotant ses rangées : sélection unique ou multiple, navigation clavier."
   },
-  "digest": "sha256:89ce1c01081cd3ffab04daf0f769f39c9c1969abc2ac144685b4ed5ff1203c73",
+  "digest": "sha256:7786aa4864abbb73b0db2a9db96719dbc0f06984718690035474f53c454d1406",
   "displayName": "SelectableList",
   "format": "component-entry/v1",
   "frameworks": [

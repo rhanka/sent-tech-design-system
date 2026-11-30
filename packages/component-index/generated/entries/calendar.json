@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Calendar.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Monthly calendar: single date or range, with min/max bounds.",
     "fr": "Calendrier mensuel : date unique ou plage, bornes min/max."
   },
-  "digest": "sha256:a500d2aa54712cd305d259e9b5c4a525c645e04d909dea5ce50f0bc6a721e1f0",
+  "digest": "sha256:52bf1ce4023b1d1063e875f9a3cd91ddc00ef92c16d0ce9c467a9d9305dbb496",
   "displayName": "Calendar",
   "format": "component-entry/v1",
   "frameworks": [

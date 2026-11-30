@@ -41,4 +41,5 @@ export * from "./erd.js";
 export * from "./layout-hints.js";
 export * from "./layout-hints-v2.js";
 export * from "./notation.js";
+export * from "./notation-v2.js";
 export * from "./notation-resolve.js";
