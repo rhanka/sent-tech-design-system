@@ -21,7 +21,7 @@ export type AgentRowProps = {
   decision?: AgentRowDecision | null;
   /** Pin marker for automatic resume. */
   pinned?: boolean;
-  /** Fold state. The chevron toggles it locally. */
+  /** Fold state. The chevron toggles it locally; syncs via `update:expanded` (v-model:expanded). */
   expanded?: boolean;
   /** Selected state of the name button (owned by the parent tree). */
   selected?: boolean;
@@ -63,6 +63,8 @@ const props = withDefaults(defineProps<AgentRowProps>(), {
 });
 const emit = defineEmits<{
   toggle: [expanded: boolean];
+  /** v-model:expanded sync (parity with Svelte bindable `expanded`). */
+  "update:expanded": [expanded: boolean];
   activate: [];
   openConversation: [];
 }>();
@@ -93,6 +95,7 @@ function toggle() {
   if (props.disabled) return;
   internalExpanded.value = !internalExpanded.value;
   emit("toggle", internalExpanded.value);
+  emit("update:expanded", internalExpanded.value);
 }
 
 function activate() {

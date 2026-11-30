@@ -264,6 +264,41 @@ describe("ScopePanel", () => {
     wrapper.unmount();
   });
 
+  it("moves focus on an in-place decisions mutation like Svelte (content-tracked)", async () => {
+    const { ref, nextTick } = await import("vue");
+    const onAnswer = vi.fn();
+    // Reactive host list, same identity throughout (in-place settle).
+    const live = ref([...decisions]);
+    const wrapper = mount(ScopePanel, {
+      attachTo: document.body,
+      props: {
+        scope: { ...workspaceScope },
+        activeTab: "decisions",
+        decisions: live.value,
+        tracking: [],
+        onAnswer,
+      },
+    });
+    const firstAnswer = wrapper.element.querySelector(
+      ".st-scopePanel__answer",
+    ) as HTMLElement;
+    await firstAnswer.click();
+    expect(onAnswer).toHaveBeenCalledWith("d1");
+
+    // Same array identity, settled decision removed in place.
+    live.value.splice(0, 1);
+    await nextTick();
+    const el = wrapper.element as HTMLElement;
+    const remaining = el.querySelector(
+      ".st-scopePanel__answer",
+    ) as HTMLElement;
+    expect(remaining?.getAttribute("aria-label")).toBe(
+      "Répondre à « Choisir le libellé »",
+    );
+    expect(document.activeElement).toBe(remaining);
+    wrapper.unmount();
+  });
+
   it("moves focus to the decisions list heading when the last decision settles", async () => {
     const onAnswer = vi.fn();
     const wrapper = mount(ScopePanel, {

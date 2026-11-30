@@ -119,6 +119,16 @@ describe("AgentRow", () => {
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
 
+  it("syncs expanded via update:expanded (parity with Svelte bindable)", async () => {
+    const wrapper = mount(AgentRow, {
+      props: { name: "opendb-d1", role: "conductor" },
+    });
+    const el = wrapper.element as HTMLElement;
+    await toggleButton(el)!.click();
+    expect(wrapper.emitted("toggle")).toEqual([[true]]);
+    expect(wrapper.emitted("update:expanded")).toEqual([[true]]);
+  });
+
   it("is keyboard accessible with two native tab stops", () => {
     const wrapper = mount(AgentRow, {
       props: { name: "opendb-d1", role: "conductor" },
