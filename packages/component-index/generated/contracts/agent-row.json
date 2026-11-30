@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:97f1554e1216642307aa926eebb06ffe0df77846bd1b3f64a53cf6bc195d8f9d",
-  "entryDigest": "sha256:a9f1989acb4c5472e7ddd8550d0be95c485ac101472ecbb67ca8ff9738c9ba10",
+  "digest": "sha256:8313652ce7860109682b46917608ae20a34257f17e47670acadcb4b560640839",
+  "entryDigest": "sha256:258701d9c35450f10126e5d1dbf76f6c65fe2b46fbaba506a4607e6c804cc3b9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
