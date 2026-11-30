@@ -27,12 +27,13 @@
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git"
   },
   "scripts": {
-    "bench": "npm run sample",
-    "build": "tsc -p tsconfig.json && node scripts/compute-digests.mjs",
+    "bench": "npm run sample:l1b",
+    "build": "tsc -p tsconfig.json && node scripts/vendor-runtime.mjs && node scripts/build-pack.mjs && node scripts/compute-digests.mjs",
     "check": "tsc -p tsconfig.check.json",
     "sample": "npm run build && node scripts/sample-worker.mjs",
+    "sample:l1b": "npm run build && node scripts/sample-l1b.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
-    "test:browser": "npm run build && node scripts/browser-worker-check.mjs"
+    "test:browser": "npm run build && node scripts/browser-worker-check.mjs && node scripts/frame-check.mjs"
   },
   "types": "./dist/index.d.ts",
   "version": "0.1.0",
