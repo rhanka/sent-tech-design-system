@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BumpChart.svelte",
-      "version": "0.55.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BumpChart.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Rankings over time: rising and falling rank lines.",
     "fr": "Classements dans le temps : lignes qui montent et descendent."
   },
-  "digest": "sha256:cfd07c82dcebc4c728f1fbe7a08a01dac80e5a881c8c4367c2924eb1a9d24010",
+  "digest": "sha256:77de8b0032529a93096c22e4afc0f733fe3c2215714ef10eee814c34fea1a03f",
   "displayName": "BumpChart",
   "format": "component-entry/v1",
   "frameworks": [

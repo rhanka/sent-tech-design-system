@@ -1,8 +1,8 @@
 {
   "componentId": "copy-button",
   "contractSource": "derived",
-  "digest": "sha256:f4ed4596f46bddf6f087969d25e86f2468b35d03763b97c2ab02bba0392986de",
-  "entryDigest": "sha256:4829d08f44895128b2c351cc122c31f7a9d752d858442be18a80c5cc1fcfbd7b",
+  "digest": "sha256:823a1806cf104563005a62335c88ba502186ac4ade75508bdae532293f6e3381",
+  "entryDigest": "sha256:7ad0a685c03febf027bbdc7e9cd530927047d7b1f03416786635b1d90143b395",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -187,7 +187,7 @@
         "declarationPath": "packages/components-svelte/dist/CopyButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CopyButtonProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -248,7 +248,7 @@
         "declarationPath": "packages/components-vue/dist/CopyButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CopyButtonProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [

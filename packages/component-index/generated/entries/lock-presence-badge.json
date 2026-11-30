@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/presence-badge/LockPresenceBadge.svelte",
-      "version": "0.55.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/presence-badge/LockPresenceBadge.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     }
   ],
   "description": {
     "en": "Collaborator presence and lock state with capability-controlled unlock actions.",
     "fr": "Présence des collaborateurs et état du verrou, avec actions de déverrouillage autorisées."
   },
-  "digest": "sha256:bb3480e5e6de56eed5c3069b49b3e0d1b4464e9763418610bae1c80d7b89dc95",
+  "digest": "sha256:bd0913e24c5e518cbe602f743531d854cee46a994ee79b99e9a39b9c43a39b10",
   "displayName": "LockPresenceBadge",
   "format": "component-entry/v1",
   "frameworks": [

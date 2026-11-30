@@ -1,8 +1,8 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:b8f8a39b30f07114fd60f4f1585335362b3e91a7ef19a31c465b93dbfaa69aa0",
-  "entryDigest": "sha256:7b14183ffad24b1bd270f0c376637634d2558d0bbe5625358cee79a03811e6cd",
+  "digest": "sha256:5b9a908420962287865c8ffc282a884f3c9323e2374b2e7df4eaadb1f60004ae",
+  "entryDigest": "sha256:d160e8eec9464b5e2037d0d9020d6212123dc4dcba04d44783fc2915596f71de",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -160,11 +160,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -187,7 +187,7 @@
         "declarationPath": "packages/components-svelte/dist/MessageStatusBadge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MessageStatusBadgeProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -221,11 +221,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -281,7 +281,7 @@
         "declarationPath": "packages/components-vue/dist/MessageStatusBadge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MessageStatusBadgeProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

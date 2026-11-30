@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FileUploader.svelte",
-      "version": "0.55.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FileUploader.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "File upload with progress states.",
     "fr": "Téléversement de fichiers avec états de progression."
   },
-  "digest": "sha256:6e01bc7b64c727c6435ef6b8bd4c54a50de9fa08341c997f407ba83f677fa3b2",
+  "digest": "sha256:65a5c2778c9c73fd64e68d8f4d50adb485065fff622564f4584b4900397a92ac",
   "displayName": "FileUploader",
   "format": "component-entry/v1",
   "frameworks": [
