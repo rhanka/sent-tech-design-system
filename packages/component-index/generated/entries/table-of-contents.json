@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TableOfContents.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Page route menu with anchor links by level.",
     "fr": "Menu d’itinéraire de page avec liens ancres par niveau."
   },
-  "digest": "sha256:ab675b144a3fd4a0f5f18d9c6d0012f025b3754476696a34dfe7f13039cd74d4",
+  "digest": "sha256:1ae17d7d1f7822245a64b35957a72319d4ae65a914ee370c399cb38dd4de4985",
   "displayName": "TableOfContents",
   "format": "component-entry/v1",
   "frameworks": [

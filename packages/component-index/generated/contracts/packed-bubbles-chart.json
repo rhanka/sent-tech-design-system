@@ -1,8 +1,8 @@
 {
   "componentId": "packed-bubbles-chart",
   "contractSource": "derived",
-  "digest": "sha256:12f8bb988a5b9bf6ef6faf873060b43fa23c418f4e92436d5b91257eafa9906f",
-  "entryDigest": "sha256:9ac29047324f4822f587fd2a4f04b9c91a20fc58a0e4c43357446865347960ef",
+  "digest": "sha256:cdad85e653d1b144e2442179b84e5813b56835ab1b506875952839e4cc0b2378",
+  "entryDigest": "sha256:7b88e3cc1e7e6bb1caa9254f94423745ca2c96c1f889c6834aa488b203ecee86",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -237,7 +237,7 @@
         "declarationPath": "packages/components-svelte/dist/PackedBubblesChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PackedBubblesChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

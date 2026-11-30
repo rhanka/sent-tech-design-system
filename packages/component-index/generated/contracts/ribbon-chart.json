@@ -1,8 +1,8 @@
 {
   "componentId": "ribbon-chart",
   "contractSource": "derived",
-  "digest": "sha256:81953c21476970822fdc197f8aeb6df98197a2c6e00398e32cc9b5728110d9e9",
-  "entryDigest": "sha256:41431119115d117f0a00ccf2ce8be57318f6e72f594e4c4219748f4e9c4dfc82",
+  "digest": "sha256:3099bbca79b787b102eff7bbbc22bec918f3d13c08518a288501b7aaf329c5fd",
+  "entryDigest": "sha256:b0305aa6f7bbc9ee37990593560e9a333410552ee25060dc60e5ff5799abf4ad",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -275,7 +275,7 @@
         "declarationPath": "packages/components-svelte/dist/RibbonChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RibbonChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

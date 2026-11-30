@@ -1,5 +1,38 @@
 # Changelog
 
+## Unreleased — Engram pivot M1 part 1 (fixture, placement, authoring skill, ArchiMate notation, first paint)
+
+- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`):
+  - M1.1: synthetic neutral accepted/refused ArchiMate fixture pair plus
+    raw-byte manifest under `fixtures/archimate-m1/` (stand-in for the
+    unpublished Engram EG0 artifact, TODO), with the packed `./fixtures/archimate-m1/*`
+    subpaths and a hash-before-parse loader comparing G0/native pins via
+    `familyPinForProfile` and `bindingRowFor`.
+  - M1.2: `ds:diagram-placement/1` locks with a compare-and-swap view-head
+    manifest (`project-view-manifest.ts`); foreign-view and unknown-occurrence
+    locks refuse.
+- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`, pins `@sentropic/diagram-core@0.9.0`):
+  - M1.4a: ArchiMate notation slice (`archimate-symbols.ts`, standard
+    silhouettes, upper-left icons, base layer hues pinned in the specimen)
+    painted without the decorative duotone diamond in the static SVG
+    renderer; strokes reuse published icon/text tokens (exact hues arrive
+    with the R4a token set).
+  - M1.4b: `projectArchimateM1Scene` first-paint helper mapping the authored
+    scheduling graph to scene cards; unknown symbols report their ref.
+- `@sentropic/design-system-skills` (`0.3.2` → `0.4.0`):
+  - M1.3: dependency-free `./author-diagram` leaf answering the scheduling
+    question through the fixture port (unknown pins refuse, other families
+    stay drafts); `design diagram` CLI command. Deviation: no
+    `@sentropic/diagram-core` dependency, respecting the layering guard and
+    `skills-publish.yml` — raw-byte hash verification stays in the
+    diagram-core M1.1 loader.
+- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`, pins `@sentropic/diagram-canvas@0.12.0`):
+  - M1.4a: `DiagramCardHeader` paints the ArchiMate standard mark without the
+    diamond. Demo route-local in docs (`components/diagram-scheduling`), no
+    barrel or catalogue change.
+- Pins, `package-lock.json`, `docs/release.md` aligned. No tag (publish train
+  runs after merge, base first: core, canvas, skills, svelte).
+
 ## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
 
 - `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):

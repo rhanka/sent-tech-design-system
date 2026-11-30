@@ -1,8 +1,8 @@
 {
   "componentId": "flamegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:8dba6831edcdf171df3da2b710aae7e0450d8886fda18a9074ba62992f103e1c",
-  "entryDigest": "sha256:db8f934c319daf768e664b742e45a007a7b4aed247ca0f6b46329643aa7ab6b9",
+  "digest": "sha256:260bb174b4cf96248392ddbdccb908634a1b6dd341a324ee8ed1a1df70257b6e",
+  "entryDigest": "sha256:8fe24779a99e3c1f0f0df2476826c07f87f04deef66ee5283a33b85408d81faa",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/FlamegraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FlamegraphChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

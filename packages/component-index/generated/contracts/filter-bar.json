@@ -1,8 +1,8 @@
 {
   "componentId": "filter-bar",
   "contractSource": "derived",
-  "digest": "sha256:20906016befb9879e72554e3dd9a43b907df38feba99543e78e0d44e4da02f7f",
-  "entryDigest": "sha256:d37a6fa429b73a5eac015f0a393e82a7a1c968a0a1f7de8a9dfa9dc6fe8f47a5",
+  "digest": "sha256:84d25639c2556a79a3471521b432ef523d6b6b7f2321c28934974a7d9354e31c",
+  "entryDigest": "sha256:a7847c83bf49ec1c98db58a9b5617650fa09d6cba0795bf17adf597d18d2e02c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/FilterBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FilterBarProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

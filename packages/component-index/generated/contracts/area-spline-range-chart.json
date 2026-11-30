@@ -1,8 +1,8 @@
 {
   "componentId": "area-spline-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:e84ca44b580eb653620d18c2a9a2b6e181f79ba346bdf8b69c771fb73c52bf1b",
-  "entryDigest": "sha256:ededfea36575fad2dc14a63097593ddbf427ce6ee1cb5489931ad4248c4501af",
+  "digest": "sha256:f7ac7c609801623e4781ec6ad9f42272009f3b040d9a991a7a4f4f0ca97351ca",
+  "entryDigest": "sha256:c9d1ad42e4c281c97e2e4c20fa7d363da7dd7d677025f19518602cce316c8a99",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -268,7 +268,7 @@
         "declarationPath": "packages/components-svelte/dist/AreaSplineRangeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AreaSplineRangeChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

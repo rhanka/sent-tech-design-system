@@ -1,8 +1,8 @@
 {
   "componentId": "timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:4197d8368f7ca48ea5c6d228f759a739736263759a949702798f64ce857792b6",
-  "entryDigest": "sha256:2d8cf2441433086c16a2243fe0ab12b5c2b79ebb784e5e80e10f6dffb94ddb6a",
+  "digest": "sha256:2b953bb47b45cbc9a8ad0a1a2df168c023b66fcbb42101ac3c85b22e50c4c457",
+  "entryDigest": "sha256:ca360c012a56be14036db00406badab57f206f56185e72123ec15f37826214a1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/TimelineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimelineChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

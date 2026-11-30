@@ -1,8 +1,8 @@
 {
   "componentId": "chat-composer",
   "contractSource": "derived",
-  "digest": "sha256:b385bc6542dd4865f43e3be6a40f3b9bdf198744ff3d4336e3616879b8f082c3",
-  "entryDigest": "sha256:e35fca8cf1ac7882f3a89f0d1633f4decada01e4dd1888b01ebf86a87be9d23d",
+  "digest": "sha256:3a482ba82da902309721ee0574140b1c91a15c378fb1830a80e342de44c0cb4f",
+  "entryDigest": "sha256:a0607b4bc5dfe0b9a0e1d86d200f57055ed8ab85b775351b523289e34ecdd800",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -249,7 +249,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatComposer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatComposerProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "partial",
       "unresolved": [

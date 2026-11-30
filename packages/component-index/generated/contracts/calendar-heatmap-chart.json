@@ -1,8 +1,8 @@
 {
   "componentId": "calendar-heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:91190e16064c88e593a5eb4c3bd0894ad489a011779cfe6ea02122089a60b06c",
-  "entryDigest": "sha256:0dec3f3ca87b25c151c3ab0bbcc259616e776cd4bbc02e7d2ae0b02d999dbb73",
+  "digest": "sha256:e2273dcd097d5b1ecdd635605f34778e7d33ee7db7af50797baef394d4c53be7",
+  "entryDigest": "sha256:7ff739ede7486fe2c97cbefd10eeb82dcbdc66d8ecbd2d2ffd9c653b0c5c2104",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -217,7 +217,7 @@
         "declarationPath": "packages/components-svelte/dist/CalendarHeatmapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CalendarHeatmapChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

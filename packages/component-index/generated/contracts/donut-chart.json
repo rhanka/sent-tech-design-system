@@ -1,8 +1,8 @@
 {
   "componentId": "donut-chart",
   "contractSource": "derived",
-  "digest": "sha256:219e9380f406d2fadfd21d9650ea84b0918c670a7facfe9c8414c64a0a08f8de",
-  "entryDigest": "sha256:a9ecf87588186944b443d7965b6a2bfd839b1738aa41dc9425d7d670dfdaab36",
+  "digest": "sha256:46a9305daeeb746966534d54cf81ca07bd6435705fd3ffc30c4e2c36f8f4d8e0",
+  "entryDigest": "sha256:ebb00911d825b2bff9c37c6182de6f7075c1606405e9b27a0d9ba2886cf44241",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -360,7 +360,7 @@
         "declarationPath": "packages/components-svelte/dist/DonutChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DonutChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "partial",
       "unresolved": [],

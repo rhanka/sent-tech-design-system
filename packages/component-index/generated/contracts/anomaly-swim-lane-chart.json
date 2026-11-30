@@ -1,8 +1,8 @@
 {
   "componentId": "anomaly-swim-lane-chart",
   "contractSource": "derived",
-  "digest": "sha256:7192322515b81209213b37c5ef2c85fa7f06c660f365858afed509f3266bc4e2",
-  "entryDigest": "sha256:6129c217d7cf0c6ff12a9e7c35db145c46c781659a4bb14a28229af4ef5a52ad",
+  "digest": "sha256:2dab3a0b31aaf7ea02e176356fe37ac5f4b5eab9386c905862c7bd109f7b1e28",
+  "entryDigest": "sha256:4ad6775f31eb3bff542ecabe5389c1f6d9a7a3ca95bc892b61e1066df099fd7a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -290,7 +290,7 @@
         "declarationPath": "packages/components-svelte/dist/AnomalySwimLaneChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AnomalySwimLaneChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

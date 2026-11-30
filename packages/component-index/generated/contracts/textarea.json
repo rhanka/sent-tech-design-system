@@ -1,8 +1,8 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:876c9a0c25caca62d6c12112f6c89b157b42a6992a34733984e5172ff8c77990",
-  "entryDigest": "sha256:e4505cedc91d1598581a1f2bec954b814a99421e767ece8fee124f7adba31ec4",
+  "digest": "sha256:e4b46b4affe0464045a0a43cc91d75a0043cf37ccd9794eda9b44bf83c777e97",
+  "entryDigest": "sha256:7a882cf0c05fe1b8a4545768fd045b95aa9fcd55188278ba1d66f40ffa931353",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/Textarea.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TextareaProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

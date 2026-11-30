@@ -332,6 +332,31 @@ peer pin (`@sentropic/design-system-elements@0.7.0`),
 third-party notices. Tag after merge: `elements-v0.7.0`
 (`elements-publish.yml`).
 
+### Engram pivot M1 part 1 (fixture, placement, skill, notation, first paint)
+
+Minor bumps shipping milestone 1 lots M1.1–M1.4b: `diagram-core` `0.9.0`
+(synthetic accepted/refused ArchiMate fixture pair + raw-byte manifest as the
+EG0 stand-in with packed fixture subpaths, `ds:diagram-placement/1` locks and
+view-head manifest), `diagram-canvas` `0.12.0` (pins
+`@sentropic/diagram-core@0.9.0`; ArchiMate notation slice, standard marks
+without the diamond in the static renderer with token-reused strokes and hues
+pinned in the specimen, `projectArchimateM1Scene`
+first-paint helper), `design-system-skills` `0.4.0` (dependency-free
+`./author-diagram` leaf + `design diagram` CLI; deviation: no diagram-core
+dependency, respecting the layering guard and `skills-publish.yml`), and
+`design-system-svelte` `0.52.0` (pins `@sentropic/diagram-canvas@0.12.0`;
+`DiagramCardHeader` ArchiMate branch; demo kept route-local in docs
+`components/diagram-scheduling`, no barrel change). Consumer pins
+(`elements`, `components-vue`, `diagram-codecs`, `artifact-shell`,
+`dataviz-svelte`, docs) and `package-lock.json` aligned. No tag in this lane.
+Tag order after merge (each waiting for the previous `post-publish-check` to
+turn green):
+
+1. `diagram-core-v0.9.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.9.0`)
+3. `skills-v0.4.0` (`skills-publish.yml`)
+4. `svelte-v0.52.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
