@@ -319,7 +319,7 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
-### process@1 stage lanes (Diagram Core 0.9.0, Diagram Canvas 0.12.0, Svelte 0.52.0, Vue 0.46.0-next.0)
+### process@1 stage lanes (Diagram Core 0.9.0, Diagram Canvas 0.12.0, Svelte 0.52.0, Vue 0.46.0-next.0, Elements 0.8.0)
 
 Minor bumps for `process@1` stage lanes: `diagram-core` `0.9.0` (optional
 `category` key on steps), `diagram-canvas` `0.12.0` (one horizontal band per
@@ -329,8 +329,10 @@ category palette, synthetic 6-step and 14-step fixtures across 5 stages; pins
 `@sentropic/diagram-core@0.9.0`), `design-system-svelte` `0.52.0` and
 `design-system-vue` `0.46.0-next.0` on the `next` dist-tag (stage lanes, pill
 labels, thin process edges, role legend; pin
-`@sentropic/diagram-canvas@0.12.0`). Downstream `@sentropic/diagram-canvas@0.12.0`
-pins aligned in elements, codecs and dataviz-vue without version bumps. Preserves `v1`
+`@sentropic/diagram-canvas@0.12.0`), `design-system-elements` `0.8.0` (merge
+`origin/main` and pin `@sentropic/diagram-canvas@0.12.0`). Downstream
+`@sentropic/diagram-canvas@0.12.0` pins aligned in codecs and dataviz-vue
+without version bumps. Preserves `v1`
 frozen semantics (`REQ-R7-28`). Tag order after merge (each waiting for the
 previous `post-publish-check` to turn green):
 
@@ -338,6 +340,19 @@ previous `post-publish-check` to turn green):
 2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.9.0`)
 3. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
 4. downstream `diagram-codecs`/`elements` keep their versions with the updated `@sentropic/diagram-canvas@0.12.0` pin
+
+### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
+
+Minor bump of `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, tag
+`elements-v0.7.0`) adding the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for static `<details>` foldable diagrams without
+JavaScript (narrow `< 900 px` and wide standalone SVG variants byte-identical
+to the live Focus reader across `generic@1`, `generic@2`, `process@1`,
+`archimate@2`, and `erd@1`). Aligns `@sentropic/design-system-vue`'s optional
+peer pin (`@sentropic/design-system-elements@0.7.0`),
+`packages/elements/README.md`, `package-lock.json`, `component-index`, and
+third-party notices. Tag after merge: `elements-v0.7.0`
+(`elements-publish.yml`).
 
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
