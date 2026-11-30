@@ -51,6 +51,19 @@
     toggleTopOffset,
   }: DiagramCardHeaderProps = $props();
 
+  /**
+   * ArchiMate standard mark (owner Q6): paint only the standard silhouette
+   * in the upper-left icon slot, never the decorative duotone diamond. The
+   * stroke resolves `--st-archimate-application` with the base layer hue as
+   * fallback (owner Q7); the grouping frame uses the card text ink.
+   */
+  const isArchimateMark = $derived(iconName !== undefined && iconName.startsWith("archimate-"));
+  const archimateInk = $derived(
+    iconName === "archimate-grouping"
+      ? "var(--st-component-diagramCard-text, var(--st-semantic-text-primary))"
+      : "var(--st-archimate-application, #4D7DD1)",
+  );
+
   const toggleOffsetExpr = $derived(
     toggleTopOffset === undefined
       ? "calc(var(--st-component-diagramZone-toggleInset, 8px) - var(--st-component-diagramCard-borderWidth, 2px))"
@@ -73,15 +86,21 @@
       aria-hidden="true"
       focusable="false"
     >
-      <path
-        d="M8 53L32 44L56 53L32 62Z"
-        fill="var(--st-component-diagramIcon-baseFill, color-mix(in srgb, var(--st-semantic-feedback-info) 18%, var(--st-semantic-surface-raised)))"
-      />
+      {#if !isArchimateMark}
+        <path
+          d="M8 53L32 44L56 53L32 62Z"
+          fill="var(--st-component-diagramIcon-baseFill, color-mix(in srgb, var(--st-semantic-feedback-info) 18%, var(--st-semantic-surface-raised)))"
+        />
+      {/if}
       <path
         d={iconGlyph.face}
-        fill="var(--st-component-diagramIcon-faceFill, color-mix(in srgb, var(--st-semantic-feedback-info) 75%, var(--st-semantic-surface-raised)))"
-        stroke="var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info))"
-        stroke-width="1.5"
+        fill={isArchimateMark
+          ? "var(--st-semantic-surface-raised)"
+          : "var(--st-component-diagramIcon-faceFill, color-mix(in srgb, var(--st-semantic-feedback-info) 75%, var(--st-semantic-surface-raised)))"}
+        stroke={isArchimateMark
+          ? archimateInk
+          : "var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info))"}
+        stroke-width={isArchimateMark ? "2" : "1.5"}
         stroke-linejoin="round"
       />
       {#if iconGlyph.line !== undefined}
