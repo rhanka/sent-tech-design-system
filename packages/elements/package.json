@@ -44,6 +44,10 @@
       "types": "./dist/element/bpmn-mount.d.ts",
       "import": "./dist/element/bpmn-mount.js"
     },
+    "./diagram-svg": {
+      "types": "./dist/ports/diagram-svg.d.ts",
+      "import": "./dist/ports/diagram-svg.js"
+    },
     "./dossier-mount": {
       "types": "./dist/element/dom/dossier-mount.d.ts",
       "import": "./dist/dossier/dossier-mount.js"

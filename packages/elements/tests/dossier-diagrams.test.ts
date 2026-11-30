@@ -4,6 +4,7 @@ import { tick } from "svelte";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { createFixtureCommentsAdapter } from "@sentropic/design-system-review-core";
 import { mountDossier } from "../src/element/dom/dossier-mount.js";
+import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
 import { buildDossierViews } from "../src/ports/dossier-views.js";
 import decision from "./fixtures/focus-artifact/decision-v1.json";
 
@@ -369,4 +370,32 @@ it("renders 5-step Mermaid and inline process@1 flows as simple boxes at scale >
   const inlineFigure = mountInline.host.querySelector('[data-anchor-id="diagram-1"]')!;
   expect(inlineFigure.querySelector("svg")?.querySelectorAll('[data-process-variant="decision"]')).toHaveLength(1);
   expect(inlineFigure.querySelector("details.st-diagramProcessTable")).not.toBeNull();
+});
+
+it("matches the live Focus reader expanded and folded states via renderDossierDiagramSvg", () => {
+  const { host, rendered } = mount();
+  rendered.render(dossier("unsupported source", { scene }));
+  const figure = host.querySelector('[data-anchor-id="diagram-1"]')!;
+  const toggle = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
+  const liveExpanded = figure.querySelector("svg")!;
+  toggle.click();
+  const liveFolded = figure.querySelector("svg")!;
+
+  const staticSvg = renderDossierDiagramSvg({ id: "diagram-1", alt: "Shared rendering overview", scene });
+  expect(staticSvg.foldedSvg).not.toBe(staticSvg.expandedSvg);
+  for (const [liveSvg, expectedSvg] of [
+    [liveExpanded, staticSvg.expandedSvg],
+    [liveFolded, staticSvg.foldedSvg],
+  ] as const) {
+    const attr = (name: string) => new RegExp(`\\b${name}="([^"]+)"`).exec(expectedSvg)?.[1];
+    expect(liveSvg.getAttribute("viewBox")).toBe(attr("viewBox"));
+    expect(liveSvg.getAttribute("width")).toBe(attr("width"));
+    expect(liveSvg.getAttribute("height")).toBe(attr("height"));
+    expect(liveSvg.getAttribute("data-viewport-width")).toBe(attr("data-viewport-width"));
+    expect(liveSvg.getAttribute("data-display-scale")).toBe(attr("data-display-scale"));
+  }
+  expect(liveExpanded.textContent).toContain("Child");
+  expect(staticSvg.expandedSvg).toContain("Child");
+  expect(liveFolded.textContent).not.toContain("Child");
+  expect(staticSvg.foldedSvg).not.toContain("Child");
 });

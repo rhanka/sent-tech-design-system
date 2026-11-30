@@ -1,23 +1,20 @@
 # Changelog
 
-## Unreleased — Elements 0.7.0 (workflow family guard)
+## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
 
-- `@sentropic/design-system-elements` (`0.6.0` -> `0.7.0`):
-  - Refuse a `process@1` (or untyped `flowchart` rendered as workflow)
-    diagram whose nodes denote components, with a message naming the
-    architecture profile to use (`generic@2` + `diagram-presentation@2`
-    with r7 component cards and named call arrows). Refusal threshold is
-    explicit and tested: a strict majority of node labels match the
-    deterministic French and English component vocabulary, or any relation
-    label is a call verb. Existing workflow fixtures stay accepted.
-  - Document the family rule in `skill/SKILL.md` with the decision table
-    (components and calls -> architecture, steps by actors -> `process@1`
-    workflow, states -> lifecycle when shipped) and one good and one bad
-    example. The author declares the diagram family; no unvalidated
-    simplified box diagram is accepted.
+- `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
+  - Export pure, DOM-free `renderDossierDiagramSvg(section)` from
+    `@sentropic/design-system-elements/diagram-svg`, returning standalone
+    `{ expandedSvg, foldedSvg, narrow, wide, title }` SVG strings byte-identical
+    to the live Focus reader across all Focus-accepted profiles (`generic@1`,
+    `generic@2` + `diagram-presentation@2` + `ds-layout-hints@2`, `process@1`,
+    `archimate@2`, `erd@1`), with `< 900 px` narrow and wide variants.
+  - Document static `<details>` usage without JavaScript in
+    `packages/elements/README.md` and wire `./diagram-svg` into package
+    exports, dist import-closure, tarball and smoke-pack manifests.
   - Bump `@sentropic/design-system-elements` to `0.7.0`, align the
-    `@sentropic/design-system-vue` peer pin, `package-lock.json`,
-    `README.md`, and `docs/release.md`.
+    `@sentropic/design-system-vue` peer pin, `package-lock.json`, `README.md`,
+    `docs/release.md`, and component-index artifacts.
 
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 
