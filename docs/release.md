@@ -330,7 +330,13 @@ counter, bubbled `Bloquante`/`Attendue` decision badge via
 `mostSevereDecision`, pin marker, chevron separate from the name button) and
 `ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
 portfolio/workspace/agent scope, CONTROLLED scope and tab props, empty
-distinct from `Indisponible`, direct answer or full dossier per decision).
+distinct from `Indisponible`, direct answer or full dossier per decision),
+plus the contract amendment (Svelte/Vue parity): `AgentRow` third opt-in
+action `Ouvrir la conversation`, `ScopePanel` rows-per-tab input with
+`answer`/`open-dossier` intents and post-answer focus (same scope list, next
+pending decision or the `Décisions` heading), and `Drawer` `contained` mode
+bounding panel and backdrop inside a positioned parent (default unchanged,
+`REQ-R7-28`).
 Aligns the `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
 `package-lock.json`, `component-index`, docs pages, and `CHANGELOG.md`. Tag
 order after merge (each waiting for the previous `post-publish-check` to turn
@@ -338,6 +344,19 @@ green):
 
 1. `svelte-v0.52.0` (`svelte-publish.yml`)
 2. `vue-v0.46.0-next.0` (`vue-publish.yml`)
+
+### Diagram Core 0.9.0 (ArchiMate AN-L1)
+
+Minor bump of `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, tag
+`diagram-core-v0.9.0`), aligning `@sentropic/diagram-canvas`'s exact
+`@sentropic/diagram-core@0.9.0` pin: publishes `diagram-notation@2`
+(`DIAGRAM_NOTATION_V2_PIN`, preserving `diagram-notation@1` and `archimate@2`
+digests unchanged), adds `validateNotation`, `validateViewNotation`, and
+`resolveNotation` with `archimate2Notation` (61 concepts + 12 relations), extends
+`withFlowTypes` for single-profile `archimate@2`, and admits `notationAllowsHolds`
+in `validateView` fold bindings (`REQ-R7-02`, `REQ-R7-28`). Tag order:
+`diagram-core-v0.9.0` must publish before any downstream `diagram-canvas` tag
+that carries the `@sentropic/diagram-core@0.9.0` pin.
 
 ### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
 
