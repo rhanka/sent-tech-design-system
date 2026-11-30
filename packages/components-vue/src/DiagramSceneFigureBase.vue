@@ -83,6 +83,7 @@ const layoutResult = computed(() => {
             props.iconBindings,
             props.strictIcons ?? true,
             props.depthParityStart,
+            JSON.stringify(props.palette ?? null),
         ];
         const sameNonFoldInputs =
             orientationInputTuple !== undefined &&
@@ -116,6 +117,7 @@ const layoutResult = computed(() => {
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
+        ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
@@ -135,6 +137,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.legend === undefined ? {} : { legend: props.legend }),
         ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
+        ...(props.palette === undefined ? {} : { palette: props.palette }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
         metrics: effectiveMetrics.value,
     }, props.fitToWindow ? sceneFitInput.value : undefined) : undefined);
@@ -277,7 +280,7 @@ watch(collapsedNow, () => { void nextTick(restoreToggleFocus); }, { flush: 'post
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, autoSize: true, height: node.rect.height } : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
@@ -288,7 +291,7 @@ function zonePropsOf(node: SceneNodeModel) {
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
         ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, autoSize: true, height: rect.height } : undefined;
+    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: rect.height } : undefined;
 }
 const projectedNodes = computed(() => scene.value?.nodes.map(node => ({ node,
     cardProps: node.kind === 'card' ? cardPropsOf(node) : undefined,

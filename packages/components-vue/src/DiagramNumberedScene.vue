@@ -98,6 +98,7 @@ const layout = computed(() => {
     ...(props.legend === undefined ? {} : { legend: props.legend }),
     ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
     ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
+    ...(props.palette === undefined ? {} : { palette: props.palette }),
     metrics: effectiveMetrics.value,
     ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
     ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
@@ -114,6 +115,7 @@ const scene = computed<SceneModel | undefined>(() => layout.value.status !== "la
   ...(props.legend === undefined ? {} : { legend: props.legend }),
   ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
   ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
+  ...(props.palette === undefined ? {} : { palette: props.palette }),
   resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
 }, props.fitToWindow ? sceneFitInput.value : undefined));
 // Paint order (diagram-canvas `scenePaintPlane`): expanded zone frames, the

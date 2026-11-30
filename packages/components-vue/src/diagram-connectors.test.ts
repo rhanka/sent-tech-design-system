@@ -17,6 +17,7 @@ import { expectConnectorPaint, scenePaintOrder } from "../../diagram-canvas/test
 import { flowFixture, flowMeasure } from "../../diagram-canvas/test-support/flowFixture.js";
 import { nestedZoneFixture } from "../../diagram-canvas/test-support/nestedZoneFixture.js";
 import { r7AuthoredLegendFixture } from "../../diagram-canvas/test-support/r7AuthoredLegendFixture.js";
+import { r7CategoryToneFixture } from "../../diagram-canvas/test-support/r7CategoryToneFixture.js";
 import { r7ConnectorsFixture } from "../../diagram-canvas/test-support/r7ConnectorsFixture.js";
 import DiagramSceneFigure from "./DiagramSceneFigure.vue";
 import type { DiagramSceneFigureProps } from "./DiagramSceneFigure.types.js";
@@ -560,5 +561,51 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     const headerGap = parseFloat(combined.style.getPropertyValue("--st-diagram-legend-header-gap"));
     expect(topPx).toBe(maxKeyRelBottom + headerGap);
     expect(rowGap).toBe(6);
+  });
+
+  it("paints r7 category tones on cards and zones (expanded + folded) and respects view-level palette in Vue host", async () => {
+    const fixture = r7CategoryToneFixture();
+    const view = render({
+      document: fixture.document,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: fixture.presentation,
+      hints: fixture.hints,
+      measureLines: flowMeasure,
+      collapsed: [],
+    } as DiagramSceneFigureProps);
+    await tick();
+
+    const collecte = view.container.querySelector<HTMLElement>('.st-diagramCard[data-entity="entity:collecte"]')!;
+    expect(collecte.getAttribute("data-tone")).toBe("outil-metier");
+    expect(collecte.getAttribute("style")).toContain("--st-component-diagramTone-primary-accent");
+    expect(collecte.getAttribute("style")).toContain("--st-component-diagramTone-primary-border");
+
+    const zonePilotage = view.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-pilotage"] .st-diagramZone--expanded')!;
+    expect(zonePilotage.getAttribute("data-tone")).toBe("outil-metier");
+    expect(zonePilotage.getAttribute("style")).toContain("--st-component-diagramTone-primary-zoneSurface");
+    expect(zonePilotage.getAttribute("style")).toContain("--st-component-diagramTone-primary-zoneBorder");
+
+    const legendZone = view.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.legende"] .st-diagramZone--expanded')!;
+    expect(legendZone.getAttribute("style") ?? "").not.toContain("diagramTone");
+
+    const overridden = render({
+      document: fixture.document,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: fixture.presentation,
+      hints: fixture.hints,
+      palette: { "outil-metier": "category5", "stockage-trace": "#0f766e" },
+      measureLines: flowMeasure,
+      collapsed: ["occurrence:e.zone-pilotage"] as never,
+    } as DiagramSceneFigureProps);
+    await tick();
+
+    const swatchOutil = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.key-outil"] [data-legend-key-swatch]')!;
+    expect(swatchOutil.getAttribute("style")).toContain("--st-semantic-data-category5");
+    const foldedZoneCard = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-pilotage"] .st-diagramCard')!;
+    expect(foldedZoneCard.getAttribute("style")).toContain("--st-component-diagramTone-category5-accent");
+    const zoneStockage = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-stockage"] .st-diagramZone--expanded')!;
+    expect(zoneStockage.getAttribute("style")).toContain("#0f766e");
   });
 });
