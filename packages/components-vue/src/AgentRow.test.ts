@@ -143,4 +143,67 @@ describe("AgentRow", () => {
     expect(el.querySelector(".st-statusDot__dot--success")).toBeTruthy();
     expect(el.querySelector(".st-agentRow__name")?.textContent).toBe(longName);
   });
+
+  it("renders no conversation action by default (chevron + name only)", () => {
+    const wrapper = mount(AgentRow, {
+      props: { name: "opendb-d1", role: "conductor" },
+    });
+    const el = wrapper.element as HTMLElement;
+    expect(el.querySelector(".st-agentRow__conversation")).toBeNull();
+    expect(el.querySelectorAll("button")).toHaveLength(2);
+  });
+
+  it("offers a third « Ouvrir la conversation » action separate from chevron and name", async () => {
+    const onToggle = vi.fn();
+    const onActivate = vi.fn();
+    const onOpenConversation = vi.fn();
+    const wrapper = mount(AgentRow, {
+      props: {
+        name: "opendb-d1",
+        role: "conductor",
+        onToggle,
+        onActivate,
+        onOpenConversation,
+      },
+    });
+    const el = wrapper.element as HTMLElement;
+    const buttons = [...el.querySelectorAll("button")];
+    expect(buttons).toHaveLength(3);
+    const conversation = el.querySelector<HTMLButtonElement>(
+      ".st-agentRow__conversation",
+    );
+    expect(conversation).toBeTruthy();
+    expect(conversation?.getAttribute("type")).toBe("button");
+    expect(conversation?.getAttribute("aria-label")).toBe(
+      "Ouvrir la conversation opendb-d1",
+    );
+
+    await conversation!.click();
+    expect(onOpenConversation).toHaveBeenCalledTimes(1);
+    expect(wrapper.emitted("openConversation")).toBeTruthy();
+    expect(onToggle).not.toHaveBeenCalled();
+    expect(onActivate).not.toHaveBeenCalled();
+  });
+
+  it("supports a custom conversation label and follows disabled", async () => {
+    const onOpenConversation = vi.fn();
+    const wrapper = mount(AgentRow, {
+      props: {
+        name: "opendb-d1",
+        openConversationLabel: "Ouvrir la conversation (suivi)",
+        onOpenConversation,
+        disabled: true,
+      },
+    });
+    const el = wrapper.element as HTMLElement;
+    const conversation = el.querySelector<HTMLButtonElement>(
+      ".st-agentRow__conversation",
+    );
+    expect(conversation?.getAttribute("aria-label")).toBe(
+      "Ouvrir la conversation (suivi)",
+    );
+    expect(conversation?.hasAttribute("disabled")).toBe(true);
+    await conversation!.click();
+    expect(onOpenConversation).not.toHaveBeenCalled();
+  });
 });

@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:8313652ce7860109682b46917608ae20a34257f17e47670acadcb4b560640839",
-  "entryDigest": "sha256:258701d9c35450f10126e5d1dbf76f6c65fe2b46fbaba506a4607e6c804cc3b9",
+  "digest": "sha256:882e78863bc81e6afb05a0f992cb53f9c2b204b8b2f36405003f2064134fe2be",
+  "entryDigest": "sha256:850049d8ed347828e1df1b9932aada7867297a6fec380911ed6d9b5500a5bab8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -61,6 +61,9 @@
           "name": "onActivate"
         },
         {
+          "name": "onOpenConversation"
+        },
+        {
           "name": "onToggle",
           "payload": {
             "type": "boolean"
@@ -100,6 +103,10 @@
             "description": "Session title (ellipsed when long, never drops the role).",
             "type": "string"
           },
+          "openConversationLabel": {
+            "description": "Accessible name of the conversation action. Defaults to\n`Ouvrir la conversation ${name}`; include the agent name when overriding\nso sibling rows stay distinguishable.",
+            "type": "string"
+          },
           "pinned": {
             "description": "Pin marker for automatic resume.",
             "type": "boolean"
@@ -131,7 +138,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2192fa7186ddfbd53ae518c9b6055bae44cebdf46edd11c98390a99df389adc9",
+        "declarationDigest": "sha256:847e78a6a9596dd25e087d3fe1ca5f2cf7ccdd3bc7b972c519b23c8496390762",
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",

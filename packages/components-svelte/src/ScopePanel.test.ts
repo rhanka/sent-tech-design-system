@@ -1,4 +1,5 @@
 import { fireEvent, render } from "@testing-library/svelte";
+import { tick } from "svelte";
 import { describe, expect, it, vi } from "vitest";
 import ScopePanel from "./lib/ScopePanel.svelte";
 
@@ -188,5 +189,105 @@ describe("ScopePanel", () => {
     )) {
       expect(actionable.tagName.toLowerCase()).toBe("button");
     }
+  });
+
+  it("names each answer/dossier action with its decision title", () => {
+    const { container } = render(ScopePanel, {
+      props: {
+        scope: workspaceScope,
+        activeTab: "decisions",
+        decisions: [...decisions],
+        tracking: []
+      }
+    });
+    const answers = [
+      ...container.querySelectorAll(".st-scopePanel__answer")
+    ];
+    expect(answers).toHaveLength(2);
+    expect(answers[0].getAttribute("aria-label")).toBe(
+      "Répondre à « Valider l’index »"
+    );
+    expect(answers[1].getAttribute("aria-label")).toBe(
+      "Répondre à « Choisir le libellé »"
+    );
+    const dossiers = [
+      ...container.querySelectorAll(".st-scopePanel__dossier")
+    ];
+    expect(dossiers).toHaveLength(2);
+    expect(dossiers[0].getAttribute("aria-label")).toBe(
+      "Ouvrir le dossier « Valider l’index »"
+    );
+  });
+
+  it("keeps focus on the Decisions list of the same scope after an answer (next pending decision)", async () => {
+    const onAnswer = vi.fn();
+    const { container, rerender } = render(ScopePanel, {
+      props: {
+        scope: workspaceScope,
+        activeTab: "decisions",
+        decisions: [...decisions],
+        tracking: [],
+        onAnswer
+      }
+    });
+    const firstAnswer = container.querySelectorAll(
+      ".st-scopePanel__answer"
+    )[0] as HTMLElement;
+    await fireEvent.click(firstAnswer);
+    expect(onAnswer).toHaveBeenCalledWith("d1");
+
+    // The host refreshes the same scope without switching tab: the settled
+    // decision is gone, the next pending one takes focus.
+    await rerender({
+      scope: workspaceScope,
+      activeTab: "decisions",
+      decisions: [decisions[1]],
+      tracking: [],
+      onAnswer
+    });
+    await tick();
+    const remaining = container.querySelector(
+      ".st-scopePanel__answer"
+    ) as HTMLElement;
+    expect(remaining?.getAttribute("aria-label")).toBe(
+      "Répondre à « Choisir le libellé »"
+    );
+    expect(document.activeElement).toBe(remaining);
+    expect(
+      container.querySelector('[role="tab"][aria-selected="true"]')?.textContent
+    ).toContain("Décisions");
+  });
+
+  it("moves focus to the decisions list heading when the last decision settles", async () => {
+    const onAnswer = vi.fn();
+    const { container, rerender } = render(ScopePanel, {
+      props: {
+        scope: workspaceScope,
+        activeTab: "decisions",
+        decisions: [decisions[1]],
+        tracking: [],
+        onAnswer
+      }
+    });
+    const lastAnswer = container.querySelector(
+      ".st-scopePanel__answer"
+    ) as HTMLElement;
+    await fireEvent.click(lastAnswer);
+    expect(onAnswer).toHaveBeenCalledWith("d2");
+
+    await rerender({
+      scope: workspaceScope,
+      activeTab: "decisions",
+      decisions: [],
+      tracking: [],
+      onAnswer
+    });
+    await tick();
+    const heading = container.querySelector(
+      ".st-scopePanel__listTitle"
+    ) as HTMLElement;
+    expect(heading?.textContent).toContain("Décisions");
+    expect(document.activeElement).toBe(heading);
+    expect(container.querySelector(".st-scopePanel__empty")).toBeTruthy();
   });
 });

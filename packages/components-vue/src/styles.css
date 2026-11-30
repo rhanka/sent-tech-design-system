@@ -2239,6 +2239,13 @@
     z-index: var(--st-component-drawer-zIndex, 90);
   }
 
+  /* Bounded mode (REQ-R7-28): the backdrop stays inside a positioned parent
+     instead of covering the viewport. The host gives that parent
+     `position: relative` (plus size and `overflow: hidden`). */
+  .st-drawer__backdrop--contained {
+    position: absolute;
+  }
+
   .st-drawer {
     background: var(--st-component-drawer-surface, var(--st-semantic-surface-raised));
     border-color: var(--st-component-drawer-border, var(--st-semantic-border-subtle));
@@ -19080,8 +19087,24 @@
   flex: none;
 }
 
+.st-agentRow__conversation {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--st-radius-sm, 0.25rem);
+  color: var(--st-semantic-text-secondary);
+  cursor: var(--st-cursor-interactive, pointer);
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
+  padding: 0;
+}
+
 .st-agentRow__toggle:focus-visible,
-.st-agentRow__main:focus-visible {
+.st-agentRow__main:focus-visible,
+.st-agentRow__conversation:focus-visible {
   outline: 2px solid var(--st-semantic-border-focus, currentColor);
   outline-offset: 1px;
 }
@@ -19121,6 +19144,21 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* List heading: screen-reader landmark and post-answer focus target when
+   the last decision settles. Visually hidden so the tab keeps the visible
+   label. */
+.st-scopePanel__listTitle {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }
 
 .st-scopePanel__list {

@@ -9,6 +9,14 @@ export type DrawerProps = {
   title?: string;
   description?: string;
   placement?: DrawerPlacement;
+  /**
+   * Bound the drawer inside a positioned parent (for example a 520 px chat
+   * dock with `position: relative` and no transform nor contain). The
+   * backdrop switches from `position: fixed` to `position: absolute` so both
+   * layers stay within that parent. Default `false` keeps the
+   * viewport-fixed behaviour (REQ-R7-28).
+   */
+  contained?: boolean;
   class?: string;
   closeLabel?: string;
 };
@@ -19,6 +27,7 @@ const props = withDefaults(defineProps<DrawerProps>(), {
   title: undefined,
   description: undefined,
   placement: 'right',
+  contained: false,
   class: undefined,
   closeLabel: 'Close',
 });
@@ -80,7 +89,7 @@ const onCloseClick = () => emit('close');
 </script>
 
 <template>
-  <div v-if="props.open" class="st-drawer__backdrop" data-testid="st-drawer-backdrop" role="presentation" @click="onBackdropClick">
+  <div v-if="props.open" :class="classNames('st-drawer__backdrop', props.contained && 'st-drawer__backdrop--contained')" data-testid="st-drawer-backdrop" role="presentation" @click="onBackdropClick">
     <aside v-bind="asideProps()">
       <div class="st-drawer__header">
         <h2 v-if="props.title" class="st-drawer__title">{{ props.title }}</h2>
