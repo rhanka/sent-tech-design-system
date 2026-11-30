@@ -319,27 +319,39 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
-### process@1 stage lanes (Diagram Core 0.9.0, Diagram Canvas 0.12.0, Svelte 0.52.0, Vue 0.46.0-next.0, Elements 0.8.0)
+### process@1 stage lanes (Diagram Core 0.10.0, Diagram Canvas 0.12.0, Svelte 0.53.0, Vue 0.47.0-next.0, Elements 0.8.0)
 
-Minor bumps for `process@1` stage lanes: `diagram-core` `0.9.0` (optional
-`category` key on steps), `diagram-canvas` `0.12.0` (one horizontal band per
-stage, steps ranked inside their lane, centred cards with step number and
-category tint, thin `2.5px` `r7` arrows with pill labels, role legend from the
-category palette, synthetic 6-step and 14-step fixtures across 5 stages; pins
-`@sentropic/diagram-core@0.9.0`), `design-system-svelte` `0.52.0` and
-`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (stage lanes, pill
+Minor bumps for `process@1` stage lanes, each the next minor above
+`origin/main` (no version reuse): `diagram-core` `0.10.0` (optional
+`category` key on steps, plus the merged `origin/main` `0.9.0`
+`diagram-notation@2` content), `diagram-canvas` `0.12.0` (one horizontal band
+per stage, steps ranked inside their lane, centred cards with step number and
+category tint, thin `2.5px` `r7` arrows with pill labels, role legend with one
+colour per role from the ordered category slots, synthetic 6-step and 14-step
+fixtures across 5 stages; pins `@sentropic/diagram-core@0.10.0`),
+`design-system-svelte` `0.53.0` and `design-system-vue` `0.47.0-next.0` on the
+`next` dist-tag (merged `origin/main` `AN-L3` content, stage lanes, pill
 labels, thin process edges, role legend; pin
 `@sentropic/diagram-canvas@0.12.0`), `design-system-elements` `0.8.0` (merge
-`origin/main` and pin `@sentropic/diagram-canvas@0.12.0`). Downstream
-`@sentropic/diagram-canvas@0.12.0` pins aligned in codecs and dataviz-vue
-without version bumps. Preserves `v1`
-frozen semantics (`REQ-R7-28`). Tag order after merge (each waiting for the
-previous `post-publish-check` to turn green):
+`origin/main` and pin `@sentropic/diagram-canvas@0.12.0`). Preserves `v1`
+frozen semantics (`REQ-R7-28`). Before/after captures:
+`docs/process-stage-lanes/before-1280.svg`, `docs/process-stage-lanes/after-1280.svg`,
+`docs/process-stage-lanes/before-390.svg`, `docs/process-stage-lanes/after-390.svg`.
+Publish set (tagged) versus pin-only alignment (no tag — a package whose pins
+change is either bumped or listed here): tagged are `diagram-core`,
+`diagram-canvas`, `design-system-svelte`, `design-system-vue`, and
+`design-system-elements`; pin-only (not published in this train) are
+`@sentropic/diagram-canvas@0.12.0` in `diagram-codecs`,
+`@sentropic/design-system-vue@0.47.0-next.0` in `dataviz-vue`,
+`@sentropic/design-system-svelte@0.53.0` in `artifact-shell`, dataviz-svelte
+and `apps/docs` (plus `@sentropic/design-system-vue@0.47.0-next.0` in
+`apps/docs`). Tag order after merge (each waiting for the previous
+`post-publish-check` to turn green):
 
-1. `diagram-core-v0.9.0` (`diagram-core-publish.yml`)
-2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.9.0`)
-3. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
-4. downstream `diagram-codecs`/`elements` keep their versions with the updated `@sentropic/diagram-canvas@0.12.0` pin
+1. `diagram-core-v0.10.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.12.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.10.0`)
+3. `svelte-v0.53.0` (`svelte-publish.yml`) and `vue-v0.47.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
+4. `elements-v0.8.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.12.0`)
 ### ArchiMate Layer & Geometry Tokens (`AN-L3`)
 
 Minor bumps for adding `diagramArchimate` world-unit geometry and ArchiMate 3.2

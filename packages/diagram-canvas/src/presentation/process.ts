@@ -40,13 +40,53 @@ export interface ProcessBoxModel {
 
 const CATEGORY_FALLBACKS = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7"] as const;
 
-export function processCategorySwatch(category: string): { readonly fill: string; readonly stroke: string } {
-  let hash = 0;
-  for (let i = 0; i < category.length; i += 1) hash = (hash * 31 + category.charCodeAt(i)) >>> 0;
-  const idx = hash % CATEGORY_FALLBACKS.length;
-  const fallback = CATEGORY_FALLBACKS[idx]!;
-  const stroke = `var(--st-semantic-data-category${idx + 1}, ${fallback})`;
+/** Fill & stroke swatch for one `process@1` step category. */
+export interface ProcessCategorySwatch {
+  readonly fill: string;
+  readonly stroke: string;
+}
+
+/**
+ * Ordered fallback slot for one `process@1` category. Slots map 1:1 onto the
+ * `st-semantic-data-category*` tokens while the palette lasts; beyond the
+ * palette a deterministic golden-angle hue keeps every extra slot distinct.
+ */
+export function processCategorySlotSwatch(slot: number): ProcessCategorySwatch {
+  const index = Number.isFinite(slot) ? Math.max(0, Math.floor(slot)) : 0;
+  if (index < CATEGORY_FALLBACKS.length) {
+    const fallback = CATEGORY_FALLBACKS[index]!;
+    const stroke = `var(--st-semantic-data-category${index + 1}, ${fallback})`;
+    return { fill: stroke, stroke };
+  }
+  const hue = (index * 137.508) % 360;
+  const fallback = `hsl(${hue.toFixed(1)} 55% 55%)`;
+  const stroke = `var(--st-semantic-data-category${index + 1}, ${fallback})`;
   return { fill: stroke, stroke };
+}
+
+/**
+ * Deterministic per-diagram category assignment. Categories are deduplicated
+ * in first-seen order and take the ordered fallback slots, so two roles of
+ * one diagram never share a colour while the palette lasts. Entries of the
+ * configurable category palette (`categoryTokens`) win when present.
+ */
+export function assignProcessCategorySwatches(
+  categories: readonly string[],
+  configured?: ReadonlyMap<string, ProcessCategorySwatch>,
+): ReadonlyMap<string, ProcessCategorySwatch> {
+  const assigned = new Map<string, ProcessCategorySwatch>();
+  let slot = 0;
+  for (const category of categories) {
+    if (assigned.has(category)) continue;
+    const override = configured?.get(category);
+    if (override !== undefined) {
+      assigned.set(category, override);
+      continue;
+    }
+    assigned.set(category, processCategorySlotSwatch(slot));
+    slot += 1;
+  }
+  return assigned;
 }
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
@@ -78,6 +118,7 @@ export function measureProcessBox(
     readonly direction?: "left-to-right" | "top-to-bottom";
     readonly bandIndex?: number;
     readonly measureLines?: LineMeasurer;
+    readonly categorySwatches?: ReadonlyMap<string, ProcessCategorySwatch>;
   } = {},
 ): ProcessBoxModel {
   const entity = document.entities[entityId];
@@ -112,7 +153,8 @@ export function measureProcessBox(
 
   const stepNumber = options.stepNumber ?? (entity ? textAttr(entity, "stepNumber") : undefined);
   const category = entity ? textAttr(entity, "category") : undefined;
-  const swatch = category === undefined ? undefined : processCategorySwatch(category);
+  const swatch =
+    category === undefined ? undefined : (options.categorySwatches?.get(category) ?? processCategorySlotSwatch(0));
   const measured = measureProcessStepBox(title, subtitle, stepNumber !== undefined, options.measureLines);
 
   return {

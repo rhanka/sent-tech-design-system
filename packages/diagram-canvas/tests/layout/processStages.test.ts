@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+  entityRef,
   m3ProfileRegistry,
   shippedExecutorBindings,
   validateDocument,
 } from "@sentropic/diagram-core";
 import { layoutMeasured } from "../../src/layout/measured.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
+import { assignProcessCategorySwatches } from "../../src/presentation/process.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
-import { DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } from "@sentropic/diagram-core";
 import { processStageFixture14, processStageFixture6 } from "../../test-support/processStageFixtures.js";
 
 const baseOptions = (targetWidth: number) => ({
@@ -86,6 +88,78 @@ describe("process stage lanes (synthetic 6 and 14 steps, 5 stages)", () => {
     expect(result.status).toBe("laid-out");
     if (result.status !== "laid-out") return;
     expect(crossingsOf(result.view)).toBeLessThanOrEqual(1);
+  });
+
+  it("assigns distinct first-seen slots without hashing", () => {
+    const assigned = assignProcessCategorySwatches(["read", "collect", "read", "measure"]);
+    expect([...assigned.keys()]).toEqual(["read", "collect", "measure"]);
+    expect(assigned.get("read")).not.toEqual(assigned.get("collect"));
+    expect(assigned.get("read")).not.toEqual(assigned.get("measure"));
+    expect(assigned.get("collect")).not.toEqual(assigned.get("measure"));
+    const configured = new Map([["collect", { fill: "custom-fill", stroke: "custom-stroke" }]]);
+    const withPalette = assignProcessCategorySwatches(["read", "collect"], configured);
+    expect(withPalette.get("collect")).toEqual({ fill: "custom-fill", stroke: "custom-stroke" });
+    expect(withPalette.get("read")).toEqual(assigned.get("read"));
+  });
+
+  it("gives every flagship role its own colour, shared by boxes and legend", () => {
+    const doc = processStageFixture14();
+    const rendered = renderSceneSvg({
+      document: doc,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: {
+        contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+        entities: {},
+        legends: {},
+        categoryTokens: [],
+      },
+      measureLines: cardLineMeasurer(),
+      collapsed: [],
+      targetWidth: 1280,
+    });
+    expect(rendered.result.status).toBe("laid-out");
+    const legend = rendered.scene.processLegend;
+    expect(legend).toBeDefined();
+    const entries = legend!.entries;
+    expect(entries.map((entry) => entry.category).sort()).toEqual(["collect", "decide", "measure", "read", "share"]);
+    expect(new Set(entries.map((entry) => entry.fill))).toHaveLength(entries.length);
+    expect(new Set(entries.map((entry) => entry.stroke))).toHaveLength(entries.length);
+    const byCategory = new Map(entries.map((entry) => [entry.category, entry] as const));
+    for (const node of rendered.scene.nodes) {
+      const box = node.processBox;
+      if (box?.category === undefined) continue;
+      const entry = byCategory.get(box.category);
+      expect(entry).toBeDefined();
+      expect(box.categoryFill).toBe(entry!.fill);
+      expect(box.categoryStroke).toBe(entry!.stroke);
+    }
+    for (const entry of entries) {
+      expect(rendered.svg).toContain(`data-process-role="${entry.category}"`);
+    }
+  });
+
+  it("honours the configurable category palette when present", () => {
+    const doc = processStageFixture14();
+    const rendered = renderSceneSvg({
+      document: doc,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: {
+        contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+        entities: {},
+        legends: {},
+        categoryTokens: [{ legendRef: entityRef("s2-stage2"), category: "read", token: "accent.primary" }],
+      },
+      measureLines: cardLineMeasurer(),
+      collapsed: [],
+      targetWidth: 1280,
+    });
+    expect(rendered.result.status).toBe("laid-out");
+    const entries = rendered.scene.processLegend!.entries;
+    const byCategory = new Map(entries.map((entry) => [entry.category, entry] as const));
+    expect(byCategory.get("read")!.fill).toBe("var(--st-semantic-action-primary, #2563eb)");
+    expect(new Set(entries.map((entry) => entry.fill)).size).toBe(entries.length);
   });
 
   it("renders centred cards without icon, thin labelled arrows and a role legend", () => {
