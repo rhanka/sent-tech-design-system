@@ -36,13 +36,14 @@ describe("archimate first paint (M1.4b)", () => {
     expect(scene.associationLabel).toBe("planner-calendar: planner → calendar");
   });
 
-  it("reports an unknown symbol with its ref", () => {
+  it("reports an unknown symbol with its ref and emits no card", () => {
     const scene = projectArchimateM1Scene({
       entities: [...M1_INPUT.entities, { id: "entity:odd", type: "uml-class", name: "Odd" }],
       grouping: { ...M1_INPUT.grouping },
       association: { ...M1_INPUT.association },
     });
     expect(scene.diagnostics).toEqual([{ code: "unknown-symbol", ref: "uml-class" }]);
-    expect(scene.cards.some((card) => card.entityId === "entity:odd" && card.icon === "unknown")).toBe(true);
+    expect(scene.cards).toHaveLength(2);
+    expect(scene.cards.some((card) => card.entityId === "entity:odd")).toBe(false);
   });
 });

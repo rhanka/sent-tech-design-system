@@ -1556,8 +1556,8 @@ export function validateSceneDocument(
 /**
  * First paint input (M1.4b): the scheduling subset of an author result.
  * Entity types come from the fixture document; unknown types are reported
- * with their ref and fall back to the visible `unknown` glyph (M1.4b: an
- * unknown symbol reports its ref — never a silent substitution).
+ * with their ref and emit no card (M1.4b: an unknown symbol reports its
+ * ref — never a silent substitution, never an empty card).
  */
 export interface ArchimateM1SceneEntity {
   readonly id: string;
@@ -1592,13 +1592,13 @@ export function projectArchimateM1Scene(input: {
     if (entity.type === "grouping") return [];
     if (entity.type !== "application-component") {
       diagnostics.push({ code: "unknown-symbol", ref: entity.type });
-      return [{ entityId: entity.id, title: entity.name, icon: "unknown", iconFace: "", layer: "none" as const }];
+      return [];
     }
     const mark = archimateMarkFor(entity.type);
     const face = getArchimateGlyph("archimate-application-component")?.face;
     if (mark === undefined || face === undefined) {
       diagnostics.push({ code: "unknown-symbol", ref: entity.type });
-      return [{ entityId: entity.id, title: entity.name, icon: "unknown", iconFace: "", layer: "none" as const }];
+      return [];
     }
     return [{
       entityId: entity.id,

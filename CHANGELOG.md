@@ -18,14 +18,17 @@
     renderer; strokes reuse published icon/text tokens (exact hues arrive
     with the R4a token set).
   - M1.4b: `projectArchimateM1Scene` first-paint helper mapping the authored
-    scheduling graph to scene cards; unknown symbols report their ref.
+    scheduling graph to scene cards; unknown symbols report their ref and
+    emit no card (diagnostic only).
 - `@sentropic/design-system-skills` (`0.3.2` → `0.4.0`):
   - M1.3: dependency-free `./author-diagram` leaf answering the scheduling
     question through the fixture port (unknown pins refuse, other families
-    stay drafts); `design diagram` CLI command. Deviation: no
-    `@sentropic/diagram-core` dependency, respecting the layering guard and
-    `skills-publish.yml` — raw-byte hash verification stays in the
-    diagram-core M1.1 loader.
+    stay drafts); `design diagram` CLI command gated by the
+    loader-equivalent SHA-256 check (an altered `valid.json` is refused).
+    Deviation: no `@sentropic/diagram-core` dependency, respecting the
+    layering guard and `skills-publish.yml` — raw-byte hash verification
+    stays in the diagram-core M1.1 loader, mirrored host-side by the CLI
+    and Docs hosts per the leaf port contract.
 - `@sentropic/design-system-svelte` (`0.53.0` → `0.55.0`, pins `@sentropic/diagram-canvas@0.14.0`):
   - M1.4a: `DiagramCardHeader` paints the ArchiMate standard mark without the
     diamond. Demo route-local in docs (`components/diagram-scheduling`), no

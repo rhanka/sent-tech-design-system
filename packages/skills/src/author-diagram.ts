@@ -18,6 +18,17 @@
  * — so the Skills browser subpath never pulls `node:fs`/`jsdom`. Raw-byte
  * hash verification lives in the diagram-core M1.1 loader, which the host
  * runs before bytes reach this port.
+ *
+ * Port contract: the leaf trusts its bytes, so an unverified host would let
+ * an altered `valid.json` through. Every host must run the loader-equivalent
+ * hash-before-parse gate first — the `design diagram` CLI does it with
+ * `node:crypto` (`checkArchimateM1FixtureBytes`, byte-identical SHA-256),
+ * the Docs route by loading through `loadArchimateM1Fixture` itself.
+ * The application-layer hues below must stay identical to
+ * `ARCHIMATE_LAYER_HUES.application` in
+ * `diagram-canvas/src/presentation/archimate-symbols.ts`: the leaf cannot
+ * import that module, so the pinned M1 specimen (`ARCHIMATE_M1_SPECIMEN`)
+ * and its tests own the shared values.
  */
 
 export const AUTHOR_DIAGRAM_SUBPATH = "./author-diagram" as const;
