@@ -319,6 +319,19 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Elements 0.7.0 (`diagram-svg` static foldable diagrams)
+
+Minor bump of `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`, tag
+`elements-v0.7.0`) adding the pure, DOM-free `./diagram-svg` subpath export
+(`renderDossierDiagramSvg`) for static `<details>` foldable diagrams without
+JavaScript (narrow `< 900 px` and wide standalone SVG variants byte-identical
+to the live Focus reader across `generic@1`, `generic@2`, `process@1`,
+`archimate@2`, and `erd@1`). Aligns `@sentropic/design-system-vue`'s optional
+peer pin (`@sentropic/design-system-elements@0.7.0`),
+`packages/elements/README.md`, `package-lock.json`, `component-index`, and
+third-party notices. Tag after merge: `elements-v0.7.0`
+(`elements-publish.yml`).
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
