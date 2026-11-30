@@ -1,7 +1,7 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:50470a370e9b60056a2cf462c1d90b3f114d599f5e373e6ef92b4444f839a77a",
+  "digest": "sha256:f71cc72f8186d8a604f0b6979e1d0941d14b1cec74dd58ab36ff21e331ac0816",
   "entryDigest": "sha256:9453f1a75ddc94be831ced97354e7863ecfbc5c23b400fad9bd8e9a91a2ef118",
   "format": "component-contract/v1",
   "frameworks": {
@@ -235,6 +235,10 @@
           "closeLabel": {
             "type": "string"
           },
+          "contained": {
+            "description": "Bound the drawer inside a positioned parent (for example a 520 px chat\ndock with `position: relative` and no transform nor contain). The\nbackdrop switches from `position: fixed` to `position: absolute` so both\nlayers stay within that parent. Default `false` keeps the\nviewport-fixed behaviour (REQ-R7-28).",
+            "type": "boolean"
+          },
           "description": {
             "type": "string"
           },
@@ -264,7 +268,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:5d355f6a4dcbc92cee3257418847a690986deaf7643f1fa41ece650dc0e02ab1",
+        "declarationDigest": "sha256:9c9b348dff6145a45770760e3a4c59a78934616b32d2ebb0f384955c01d8cb8f",
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:882e78863bc81e6afb05a0f992cb53f9c2b204b8b2f36405003f2064134fe2be",
+  "digest": "sha256:91184f072937876dd0fed4b475bf2e458b0e58c9b314c6f450c4cb0f290d739c",
   "entryDigest": "sha256:850049d8ed347828e1df1b9932aada7867297a6fec380911ed6d9b5500a5bab8",
   "format": "component-contract/v1",
   "frameworks": {
@@ -159,6 +159,12 @@
         },
         {
           "kind": "function",
+          "name": "onOpenConversation",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
           "name": "onToggle",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "(expanded: boolean) => void"
@@ -172,10 +178,16 @@
           "name": "onActivate"
         },
         {
+          "name": "onOpenConversation"
+        },
+        {
           "name": "onToggle",
           "payload": {
             "type": "boolean"
           }
+        },
+        {
+          "name": "openConversation"
         },
         {
           "name": "toggle",
@@ -218,6 +230,10 @@
             "description": "Session title (ellipsed when long, never drops the role).",
             "type": "string"
           },
+          "openConversationLabel": {
+            "description": "Accessible name of the conversation action. Defaults to\n`Ouvrir la conversation ${name}`; include the agent name when overriding\nso sibling rows stay distinguishable.",
+            "type": "string"
+          },
           "pinned": {
             "description": "Pin marker for automatic resume.",
             "type": "boolean"
@@ -249,7 +265,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c0a231bcec60b9693961f65458134301fc786296a1da42776568d7032a022ccb",
+        "declarationDigest": "sha256:c0e3fca7ec173c7cb8c796f340b4410292e28862d673c52b487c1dc35a356878",
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",
@@ -259,6 +275,7 @@
       "unresolved": [],
       "warnings": [
         "event pair: emits \"activate\" and prop \"onActivate\" both listed verbatim",
+        "event pair: emits \"openConversation\" and prop \"onOpenConversation\" both listed verbatim",
         "event pair: emits \"toggle\" and prop \"onToggle\" both listed verbatim"
       ]
     }
