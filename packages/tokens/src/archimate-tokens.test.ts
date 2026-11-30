@@ -195,15 +195,28 @@ describe("diagramArchimate tokens (AN-L3)", () => {
       expect(navyVal, `navy ${layer} adapts marginally`).not.toBe(darkVal);
     }
 
-    // Semantic brand accent must not hijack ArchiMate layer hues.
+    for (const [label, target, base] of [
+      ["groupingTabFill light", component.diagramArchimate.groupingTabFill, "#e2e8f0"],
+      ["groupingTabFill dark", componentDark.diagramArchimate.groupingTabFill, "#334155"],
+    ] as const) {
+      expect(maxChannelDelta(parseColor(target), parseColor(base)), label).toBeLessThanOrEqual(20);
+    }
+    expect(maxChannelDelta(parseColor(warmTokens.groupingTabFill), parseColor("#e2e8f0")), "warm groupingTabFill").toBeLessThanOrEqual(24);
+    expect(maxChannelDelta(parseColor(navyTokens.groupingTabFill), parseColor("#334155")), "navy groupingTabFill").toBeLessThanOrEqual(24);
+    expect(warmTokens.groupingTabFill, "warm groupingTabFill adapts marginally").not.toBe(component.diagramArchimate.groupingTabFill);
+    expect(navyTokens.groupingTabFill, "navy groupingTabFill adapts marginally").not.toBe(componentDark.diagramArchimate.groupingTabFill);
+
+    // Semantic brand accent and chromatic border.subtle must not hijack ArchiMate layer hues or groupingTabFill.
     const redAccent = {
       ...semantic,
       action: { ...semantic.action, primary: "#dc2626", primaryHover: "#991b1b" },
+      border: { ...semantic.border, subtle: "#007bbc" },
     };
     const redTokens = createComponent(redAccent, foundation).diagramArchimate;
     expect(redTokens.businessFill).toBe(component.diagramArchimate.businessFill);
     expect(redTokens.applicationFill).toBe(component.diagramArchimate.applicationFill);
     expect(redTokens.technologyFill).toBe(component.diagramArchimate.technologyFill);
+    expect(redTokens.groupingTabFill).toBe(component.diagramArchimate.groupingTabFill);
   });
 
   it("clears WCAG AA contrast (>= 4.5:1 text/fill, >= 3:1 border/icon) for every layer across all shipped light and dark themes", () => {
@@ -231,7 +244,11 @@ describe("diagramArchimate tokens (AN-L3)", () => {
           }
           const tabFill = parseColor(arch.groupingTabFill!);
           const groupingText = parseColor(arch.groupingText!);
+          const groupingBorder = parseColor(arch.groupingBorder!);
+          const groupingIcon = parseColor(arch.groupingIcon!);
           expect(contrastRatio(groupingText, tabFill), `${path} ${mode} grouping text/tabFill`).toBeGreaterThanOrEqual(4.5);
+          expect(contrastRatio(groupingBorder, tabFill), `${path} ${mode} grouping border/tabFill`).toBeGreaterThanOrEqual(3);
+          expect(contrastRatio(groupingIcon, tabFill), `${path} ${mode} grouping icon/tabFill`).toBeGreaterThanOrEqual(3);
 
           const jFill = parseColor(arch.junctionFill!);
           const jBorder = parseColor(arch.junctionBorder!);
@@ -241,6 +258,24 @@ describe("diagramArchimate tokens (AN-L3)", () => {
       }
     }
     expect(modes).toBeGreaterThan(150);
+  });
+
+  it("quantizes 8-bit hex channels before contrast checking so 4.5:1 floors never round below AA", () => {
+    const boundaryLight = {
+      ...semantic,
+      surface: { ...semantic.surface, default: "#ffffff", subtle: "#767676", raised: "#ffffff" },
+      text: { ...semantic.text, primary: "hsl(0 0% 46.5%)", secondary: "hsl(0 0% 46.5%)" },
+    };
+    const boundaryTokens = createComponent(boundaryLight, foundation).diagramArchimate;
+    expect(
+      contrastRatio(parseColor(boundaryTokens.junctionBorder), parseColor(boundaryTokens.junctionFill)),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(parseColor(boundaryTokens.groupingText), parseColor(boundaryTokens.groupingFill)),
+    ).toBeGreaterThanOrEqual(4.5);
+    expect(
+      contrastRatio(parseColor(boundaryTokens.groupingText), parseColor(boundaryTokens.groupingTabFill)),
+    ).toBeGreaterThanOrEqual(4.5);
   });
 
   it("falls back cleanly to light ArchiMate colours when semantic surface inputs are unresolved CSS var() expressions", () => {

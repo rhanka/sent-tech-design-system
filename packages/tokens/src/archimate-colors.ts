@@ -1,4 +1,4 @@
-import { contrastRatio, mixRgb, parseRgb, rgbLuminance, toHex, type RgbColor } from "./color-math.js";
+import { contrastRatio, mixRgb, parseRgb, quantizeRgb, rgbLuminance, toHex, type RgbColor } from "./color-math.js";
 
 interface ArchimateLayerSpec {
   fill: string;
@@ -158,12 +158,14 @@ function ensureContrastAgainst(
   minRatio: number,
   extreme: RgbColor,
 ): RgbColor {
-  if (backgrounds.every((bg) => contrastRatio(candidate, bg) >= minRatio)) {
-    return candidate;
+  const quantizedBackgrounds = backgrounds.map(quantizeRgb);
+  const initial = quantizeRgb(candidate);
+  if (quantizedBackgrounds.every((bg) => contrastRatio(initial, bg) >= minRatio)) {
+    return initial;
   }
   for (let amount = 99; amount >= 0; amount--) {
-    const stepped = mixRgb(candidate, extreme, amount / 100);
-    if (backgrounds.every((bg) => contrastRatio(stepped, bg) >= minRatio)) {
+    const stepped = quantizeRgb(mixRgb(candidate, extreme, amount / 100));
+    if (quantizedBackgrounds.every((bg) => contrastRatio(stepped, bg) >= minRatio)) {
       return stepped;
     }
   }
@@ -193,7 +195,6 @@ export function archimateColorsOf(semantic: ArchimateSemanticInputs): ArchimateC
   const surfaceSubtle = resolveRgb(semantic.surface.subtle, surfaceRaised);
   const textPrimary = resolveRgb(semantic.text.primary, extreme);
   const textSecondary = resolveRgb(semantic.text.secondary, textPrimary);
-  const borderSubtle = resolveRgb(semantic.border.subtle, surfaceSubtle);
   const borderStrong = resolveRgb(semantic.border.strong, textSecondary);
 
   const adapted = {} as Record<string, ArchimateLayerSpec>;
@@ -228,7 +229,7 @@ export function archimateColorsOf(semantic: ArchimateSemanticInputs): ArchimateC
   }
 
   const grpFill = mixRgb(parseRgb(base.grouping.fill), surfaceSubtle, 0.8);
-  const grpTabFill = mixRgb(parseRgb(base.grouping.tabFill), borderSubtle, 0.8);
+  const grpTabFill = mixRgb(parseRgb(base.grouping.tabFill), surfaceSubtle, 0.8);
   const grpText = ensureContrastAgainst(
     mixRgb(parseRgb(base.grouping.text), textPrimary, 0.75),
     [grpFill, grpTabFill],
@@ -237,13 +238,13 @@ export function archimateColorsOf(semantic: ArchimateSemanticInputs): ArchimateC
   );
   const grpBorder = ensureContrastAgainst(
     mixRgb(parseRgb(base.grouping.border), borderStrong, 0.85),
-    [grpFill],
+    [grpFill, grpTabFill],
     3.1,
     extreme,
   );
   const grpIcon = ensureContrastAgainst(
     mixRgb(parseRgb(base.grouping.icon), textSecondary, 0.8),
-    [grpFill],
+    [grpFill, grpTabFill],
     3.1,
     extreme,
   );
