@@ -1,5 +1,6 @@
 import {
   createView,
+  DATAFLOW_PROFILE_ID,
   entityRef,
   notationForProfile,
   occurrenceRef,
@@ -1342,17 +1343,24 @@ export function layoutProcess(
     ]);
   }
 
-  const profile = options.registry.get(PROCESS_PROFILE_ID);
-  const notationBlock = notationForProfile(PROCESS_PROFILE_ID);
+  const profileId = document.profileRefs[0] === DATAFLOW_PROFILE_ID ? DATAFLOW_PROFILE_ID : PROCESS_PROFILE_ID;
+  const isDataflow = profileId === DATAFLOW_PROFILE_ID;
+  const profile = options.registry.get(profileId);
+  // `profileId` here is only ever `process@1` or `dataflow@1` (both
+  // `diagram-notation@1`); the explicit per-profile call keeps the overloads
+  // on the V1 block instead of the V1|V2 union.
+  const notationBlock = isDataflow
+    ? notationForProfile(DATAFLOW_PROFILE_ID)
+    : notationForProfile(PROCESS_PROFILE_ID);
   if (profile === undefined || notationBlock === undefined) {
     return refusedLayout([
-      { code: "entity-profile-unsupported", path: "profileRefs", message: "process@1 profile not registered" },
+      { code: "entity-profile-unsupported", path: "profileRefs", message: `${profileId} profile not registered` },
     ]);
   }
 
   const resolvedNotation = resolveNotation(notationBlock, profile, document);
   const flowExt = parseProcessFlowExtension(document);
-  const numbered = flowExt?.numbered ?? true;
+  const numbered = flowExt?.numbered ?? !isDataflow;
 
   const entities = Object.values(document.entities).sort((a, b) => byCodeUnit(a.id, b.id));
   const steps: Entity[] = [];
@@ -1368,8 +1376,12 @@ export function layoutProcess(
   for (const relation of Object.values(document.relations).sort((a, b) => byCodeUnit(a.id, b.id))) {
     const resolvedRel = resolvedNotation.relations[relation.id] as ResolvedNotationRelation | undefined;
     if (resolvedRel?.encoding === "containment") {
-      const laneEnd = relation.endpoints.find((ep) => ep.role === "lane")?.target as EntityRef | undefined;
-      const stepEnd = relation.endpoints.find((ep) => ep.role === "step")?.target as EntityRef | undefined;
+      const laneEnd = relation.endpoints.find((ep) => ep.role === "lane" || ep.role === "stage")?.target as
+        | EntityRef
+        | undefined;
+      const stepEnd = relation.endpoints.find((ep) => ep.role === "step" || ep.role === "node")?.target as
+        | EntityRef
+        | undefined;
       if (laneEnd !== undefined && stepEnd !== undefined) laneOfStep.set(stepEnd, laneEnd);
       continue;
     }
@@ -1393,7 +1405,7 @@ export function layoutProcess(
   const boxes = new Map<EntityRef, MeasuredProcessStepBox>();
   for (const step of steps) {
     const title = attrText(step, "name") ?? step.id;
-    const subtitle = attrText(step, "subtitle");
+    const subtitle = attrText(step, "subtitle") ?? (isDataflow ? attrText(step, "format") : undefined);
     boxes.set(step.id, measureProcessStepBox(title, subtitle, numbered, options.measureLines));
   }
 
@@ -1421,7 +1433,7 @@ export function layoutProcess(
       cycleBroken.backEdges,
       cycleBroken.selfLoops,
     );
-    return finishProcessLayout(document, options, source, steps, lanes, edges, placed, "left-to-right", resolvedNotation);
+    return finishProcessLayout(document, options, source, steps, lanes, edges, placed, "left-to-right", resolvedNotation, isDataflow);
   }
 
   // Rule P-R1: keep LR when B_lr <= targetWidth (or explicitly authored), else switch to TB.
@@ -1461,7 +1473,7 @@ export function layoutProcess(
           cycleBroken.selfLoops,
           options.measureLines,
         );
-  return finishProcessLayout(document, options, source, steps, lanes, edges, placed, chosenDirection, resolvedNotation);
+  return finishProcessLayout(document, options, source, steps, lanes, edges, placed, chosenDirection, resolvedNotation, isDataflow);
 }
 
 function finishProcessLayout(
@@ -1474,6 +1486,7 @@ function finishProcessLayout(
   placed: PlacedGeometry,
   chosenDirection: FlowDirection,
   resolvedNotation: { readonly relations: Readonly<Record<string, ResolvedNotationRelation | undefined>> },
+  isDataflow: boolean,
 ): LayoutResult {
   const entityOccurrences: Record<string, EntityOccurrence> = {};
   const stepOccIdByEntity = new Map<EntityRef, OccurrenceRef>();
@@ -1518,7 +1531,7 @@ function finishProcessLayout(
 
   const view = {
     ...createView({
-      viewId: options.viewId ?? source?.viewId ?? viewRef("process"),
+      viewId: options.viewId ?? source?.viewId ?? viewRef(isDataflow ? "dataflow" : "process"),
       semanticDocumentId: document.documentId,
       revision: document.revision,
     }),

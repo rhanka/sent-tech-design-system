@@ -1,6 +1,7 @@
 import {
   archimate2Profile,
   createProfileRegistry,
+  dataflowProfile,
   erdProfile,
   flowIndex,
   generic2Profile,
@@ -289,7 +290,9 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    if (entity?.profile === "erd@1" || entity?.profile === "process@1") return [id, withViewAnatomy(id, entry)];
+    if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1") {
+      return [id, withViewAnatomy(id, entry)];
+    }
     const binding = bindings[entity === undefined ? "" : entity.profile + ":" + entity.type] ?? bindings[entity?.type ?? ""];
     if (binding?.shape !== undefined && binding.shape !== "component") return [id, withViewAnatomy(id, { ...entry, icon: entry.icon ?? "none" })];
     const role = binding?.role ?? (entry.form === "card" ? "card" : "zone");
@@ -680,6 +683,8 @@ function resolveSceneAtZoom(
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
+  const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
+  const isFlowDoc = isProcessDoc || isDataflowDoc;
   const processDirection: "left-to-right" | "top-to-bottom" =
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
   const processNumbered = isProcessDoc ? (parseProcessFlowExtension(input.document)?.numbered ?? true) : false;
@@ -690,9 +695,12 @@ function resolveSceneAtZoom(
       )
     : undefined;
   const laneBandIndexByEntity = new Map<string, number>();
-  if (isProcessDoc) {
+  if (isFlowDoc) {
     rawNodes
-      .filter((n) => input.document.entities[n.entity]?.type === "lane")
+      .filter((n) => {
+        const laneType = input.document.entities[n.entity]?.type;
+        return laneType === "lane" || (isDataflowDoc && laneType === "stage");
+      })
       .sort((a, b) =>
         (processDirection === "left-to-right" ? a.rect.y - b.rect.y : a.rect.x - b.rect.x) ||
         byCodeUnit(a.entity, b.entity),
@@ -736,7 +744,7 @@ function resolveSceneAtZoom(
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
     const erd = entity?.profile === "erd@1";
-    const isProcess = entity?.profile === "process@1";
+    const isProcess = entity?.profile === "process@1" || entity?.profile === "dataflow@1";
     const kind: SceneNodeKind =
       erd ? "erd" : isProcess ? "process" : form === "legend-key"
         ? "legend-key"
@@ -807,7 +815,7 @@ function resolveSceneAtZoom(
   );
   const margin = input.metrics?.labelMargin ?? DEFAULT_LAYOUT_METRICS.labelMargin;
   const erd = erdDoc;
-  const processDefaultLabelSize = isProcessDoc ? 12 : undefined;
+  const processDefaultLabelSize = isFlowDoc ? 12 : undefined;
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
@@ -819,7 +827,7 @@ function resolveSceneAtZoom(
   // Non-scaling connector paint occupies more world units at a smaller zoom.
   const relationPresentation = input.presentation.relations;
   const baseLinkStrokeWidth = r7Connectors
-    ? (input.metrics?.linkStrokeWidth ?? (isProcessDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
+    ? (input.metrics?.linkStrokeWidth ?? (isFlowDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
     : 1.5;
   const paintClearance = margin + baseLinkStrokeWidth / (2 * clearanceZoom);
   const zoneInset = input.metrics?.containerPadding ?? ZONE_GEOMETRY.contentInsetInline;
@@ -999,7 +1007,7 @@ function resolveSceneAtZoom(
   for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) bounds = bounds === undefined ? arrow.box : rectUnion(bounds,arrow.box);
   const cornerRadius = r7Connectors ? (input.metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS) : 0;
   const strokeMetrics =
-    isProcessDoc && input.metrics?.linkStrokeWidth === undefined
+    isFlowDoc && input.metrics?.linkStrokeWidth === undefined
       ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
       : input.metrics;
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
@@ -1307,7 +1315,7 @@ function resolveSceneAtZoom(
     labels: clearedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
-    ...(isProcessDoc ? { processConnectors: true as const } : {}),
+    ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
     ...(linkLegend === undefined ? {} : { linkLegend }),
     ...(processLegend === undefined ? {} : { processLegend }),
@@ -1619,6 +1627,7 @@ export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegi
   uml2Profile,
   erdProfile,
   processProfile,
+  dataflowProfile,
 ]);
 
 let cachedSceneBindings: NonNullable<LayoutOptions["bindings"]> | undefined;
