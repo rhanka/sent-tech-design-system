@@ -120,8 +120,9 @@ watch(
   },
   // Post-render: the refreshed rows are in the DOM when focus moves, so the
   // next pending answer (or the list heading) receives it instead of a
-  // removed node.
-  { flush: "post" },
+  // removed node. Deep: like Svelte (content-tracked), an in-place mutation
+  // of the list also moves focus.
+  { flush: "post", deep: true },
 );
 
 function openDossier(id: string) {

@@ -186,6 +186,7 @@
   <Tabs
     label="Décisions ou suivi du périmètre"
     activeValue={activeTab}
+    controlled
     onchange={(value) => onTabChange?.(value as ScopeTab)}
     items={[
       { value: "decisions", label: "Décisions", content: decisionsPanel },
