@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:f71cc72f8186d8a604f0b6979e1d0941d14b1cec74dd58ab36ff21e331ac0816",
-  "entryDigest": "sha256:9453f1a75ddc94be831ced97354e7863ecfbc5c23b400fad9bd8e9a91a2ef118",
+  "digest": "sha256:1bf5dc29eeac188c2dc0565dddf5a7feadf537d8bc3372a4a042ba78ab521559",
+  "entryDigest": "sha256:ec0374a0811d45b3931546905d8104caf47a1e1ac3c5e039695f88f5f74768d4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -166,10 +166,6 @@
           "closeLabel": {
             "type": "string"
           },
-          "contained": {
-            "description": "Bound the drawer inside a positioned parent (for example a 520 px chat\ndock with `position: relative` and no transform nor contain). The\nbackdrop switches from `position: fixed` to `position: absolute` so both\nlayers stay within that parent. Default `false` keeps the\nviewport-fixed behaviour (REQ-R7-28).",
-            "type": "boolean"
-          },
           "description": {
             "type": "string"
           },
@@ -202,7 +198,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ee905b5065c9d01d5cfff5c4dec77797fe42e626a3e3bd43cd3771ed897b15e8",
+        "declarationDigest": "sha256:65888a6aaa566289fd5e6920847d07c1c1298de58689062c6a3f55de39beff31",
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
@@ -235,10 +231,6 @@
           "closeLabel": {
             "type": "string"
           },
-          "contained": {
-            "description": "Bound the drawer inside a positioned parent (for example a 520 px chat\ndock with `position: relative` and no transform nor contain). The\nbackdrop switches from `position: fixed` to `position: absolute` so both\nlayers stay within that parent. Default `false` keeps the\nviewport-fixed behaviour (REQ-R7-28).",
-            "type": "boolean"
-          },
           "description": {
             "type": "string"
           },
@@ -268,7 +260,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9c9b348dff6145a45770760e3a4c59a78934616b32d2ebb0f384955c01d8cb8f",
+        "declarationDigest": "sha256:5d355f6a4dcbc92cee3257418847a690986deaf7643f1fa41ece650dc0e02ab1",
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",

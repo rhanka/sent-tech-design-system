@@ -1,7 +1,7 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:057f27871e52053747e1af4ef3762f7dbeb78eefd50b7ac36e387826dba25aeb",
+  "digest": "sha256:47f55b7d74f1137ec7068d1d0a6fff9d271034d832523405ec9e1310ad9066aa",
   "entryDigest": "sha256:37eea5e2baff852796a1e9ab307a36491fdcb2e4bc4e09389e63290f7d5fecdd",
   "format": "component-contract/v1",
   "frameworks": {
@@ -149,11 +149,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
@@ -213,11 +213,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },

@@ -1,7 +1,7 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:ff85ae2e793a96fb8a814534c8189ac502d43a5b00a084755e218a2200cbd422",
+  "digest": "sha256:6573f0767e088ab6400e288794be277917c7ede5e6f4d88b41d225e5bc3b09a4",
   "entryDigest": "sha256:6d261f95de9f975ffb6b519310f2c406686ed5b4b2b34e62ba412abb2d5d20e1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -160,11 +160,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
@@ -221,11 +221,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },

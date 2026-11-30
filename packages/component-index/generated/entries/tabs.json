@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:c7e026d8cb7e5d9f39586b4b5c621b17222d3e8386429671ef39602b42858fef",
+      "digest": "sha256:a8b3dcf9c83a135cdc3a60cb08b8d96df8936fc587260a3ca3bc56de01842c14",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tabs.svelte",
@@ -40,7 +40,7 @@
     "en": "Tabs with tablist/tab/tabpanel.",
     "fr": "Onglets tablist/tab/tabpanel."
   },
-  "digest": "sha256:a2b88db28df297db9bde8d5062bcb38c83e2706bfb20dbd8ab55cae457e4bfdb",
+  "digest": "sha256:75ac27a9edade3cb57568434dc50b62407975399dadb169e7fca7f46c30fb0c0",
   "displayName": "Tabs",
   "format": "component-entry/v1",
   "frameworks": [

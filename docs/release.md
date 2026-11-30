@@ -345,6 +345,20 @@ green):
 1. `svelte-v0.52.0` (`svelte-publish.yml`)
 2. `vue-v0.46.0-next.0` (`vue-publish.yml`)
 
+### ArchiMate Layer & Geometry Tokens (`AN-L3`)
+
+Minor bumps for adding `diagramArchimate` world-unit geometry and ArchiMate 3.2
+light/dark layer colour tokens adapted at the margin to theme polarity/surfaces
+while preserving `diagramScene.linkEmphasisStrokeWidth: "5px"` and `v1` frozen
+anatomy (`REQ-R7-28`): `tokens` `0.20.0`, `themes` `0.20.0` (`theme-devmtl` `0.1.0`
+pins and `devmtl.css` aligned), `design-system-svelte` `0.52.0`, and
+`design-system-vue` `0.46.0-next.0` on the `next` dist-tag (`artifact-shell`,
+`dataviz-svelte`, `dataviz-vue`, and `apps/docs` pins aligned). Tag order after
+merge (each waiting for the previous `post-publish-check` to turn green):
+
+1. `core-v0.20.0` (`npm-publish.yml`: `@sentropic/design-system-tokens` then `@sentropic/design-system-themes`)
+2. `svelte-v0.52.0` (`svelte-publish.yml`) and `vue-v0.46.0-next.0` (`vue-publish.yml`)
+
 ### Diagram Core 0.9.0 (ArchiMate AN-L1)
 
 Minor bump of `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, tag

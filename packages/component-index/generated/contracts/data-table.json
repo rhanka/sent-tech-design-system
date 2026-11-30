@@ -1,7 +1,7 @@
 {
   "componentId": "data-table",
   "contractSource": "derived",
-  "digest": "sha256:af904c11918138364fce7ead24a36ca72a617d63b5baad568cc37c61f4a05af1",
+  "digest": "sha256:5ea750643a4e6eb6534d83eb0ea32bd0608cda07b7ec362f958272f906c7025b",
   "entryDigest": "sha256:4c3a4d6fb48d842e791465246433c38ef24ac323ae968bbf0ceafb16b273f722",
   "format": "component-contract/v1",
   "frameworks": {
@@ -657,9 +657,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
-                  "neutral",
                   "info",
                   "warning",
+                  "neutral",
                   "positive",
                   "negative"
                 ]
@@ -964,9 +964,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
-                  "neutral",
                   "info",
                   "warning",
+                  "neutral",
                   "positive",
                   "negative"
                 ]

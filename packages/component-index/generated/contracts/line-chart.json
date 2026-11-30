@@ -1,7 +1,7 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:44d269df85a5ccd5b22206e864106e5b15e6eaf8bb18510271e0335d9d93ecc5",
+  "digest": "sha256:d6fb9735516340adbf2e5e079ddfcd5b1c609934a87cf92ffc90e111be97393c",
   "entryDigest": "sha256:74e3ed0fe16080f58a749b64dafbf1321d77dd6a05e3720d68e9db49f3997433",
   "format": "component-contract/v1",
   "frameworks": {
@@ -969,11 +969,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -1012,11 +1012,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               },
               "value": {
@@ -1462,11 +1462,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               }
             },
@@ -1505,11 +1505,11 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error"
+                  "error",
+                  "neutral"
                 ]
               },
               "value": {

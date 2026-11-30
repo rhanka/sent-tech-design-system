@@ -1,7 +1,7 @@
 {
   "componentId": "progress-bar",
   "contractSource": "derived",
-  "digest": "sha256:0cf924bf752ea497d298cc3c6e522b1a768c0c58f971a097c249be4875d41e33",
+  "digest": "sha256:0c65a8e6e99815fa7aa4d6d8a44218f832fa4d6433e652200cf6137250d517a1",
   "entryDigest": "sha256:3f75c973ffd02a8875adc1430a8800e6896dfc3de026fd03e9b17e26ba529458",
   "format": "component-contract/v1",
   "frameworks": {
@@ -193,10 +193,10 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "value": {
@@ -265,11 +265,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "value": {

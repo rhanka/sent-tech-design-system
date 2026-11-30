@@ -1,7 +1,7 @@
 {
   "componentId": "status-dot",
   "contractSource": "derived",
-  "digest": "sha256:e4ffcfe2ced74a7dfc5acdf10bd06d54783639fd6c95154035c629a0bd5fd4f2",
+  "digest": "sha256:4a4c496f3a83432ffdb42a9424fb680cee8851159ed00acd2c5efca3cc6e3edd",
   "entryDigest": "sha256:88c65677a079fea68b1694b8c8b0495bf18da2d2cd645fdec699e072d5845f2a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -156,11 +156,11 @@
           "tone": {
             "description": "Ton sémantique, mappé sur --st-semantic-feedback-*. Ignoré si `color` est fourni.",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
@@ -212,11 +212,11 @@
           "tone": {
             "description": "Ton sémantique, mappé sur --st-semantic-feedback-*. Ignoré si `color` est fourni.",
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           }
         },
