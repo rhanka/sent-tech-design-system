@@ -23,6 +23,34 @@
     `@sentropic/design-system-vue` to `0.46.0-next.0`, align the
     `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
     `package-lock.json`, `docs/release.md`, and component-index artifacts.
+  - Fix the pane API contract in parity (Svelte/Vue): `AgentRow` third action
+    `Ouvrir la conversation` (opt-in, named per agent, keyboard reachable);
+    `ScopePanel` rows-per-tab input, `answer`/`open-dossier` intents with
+    named actions, and post-answer focus (same scope list, next pending
+    decision or the `Décisions` heading); `Drawer` `contained` mode bounding
+    panel and backdrop inside a positioned parent (default `fixed`
+    unchanged, `REQ-R7-28`); contracts documented on the DS site pages.
+## Unreleased — Diagram Core 0.9.0 (ArchiMate AN-L1)
+
+- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, `REQ-R7-02`):
+  - Publish `diagram-notation@2` (`DIAGRAM_NOTATION_V2_PIN`, keeping `diagram-notation@1`
+    pin `b4bfa717...` and `archimate2Profile` digest `1ffa38c1...` byte-identical):
+    adds `notation-node`, `notation-group`, `notation-junction` roles, closed `shape`
+    and `layerToken` slots, `strokeStyle`, dual-end `startEnd`/`endEnd` marker slots,
+    `endLabelAttribute`, and `nestable` relation flags.
+  - Implement `validateNotation`, `validateViewNotation`, and `resolveNotation`
+    executors across `diagram-notation@1` and `diagram-notation@2`, and bind
+    `archimate2Notation` (all 61 concrete concepts and 12 relationships) in
+    `notationForProfile("archimate@2")`.
+  - Extend `withFlowTypes` for single-profile `archimate@2` documents (`flow-step`
+    refining `flow` with optional `label`; `flow-scenario` refining `grouping`).
+  - Admit `notationAllowsHolds` (`diagram-notation@2` non-empty `holds`) in `validateView`
+    fold bindings and projected endpoints so non-`grouping` ArchiMate parents (e.g.
+    `node` nesting `system-software`) fold cleanly while keeping `@1` (`process@1`
+    `lane`) untouched (`REQ-R7-28`).
+- Bump `@sentropic/diagram-core` to `0.9.0`, align the `@sentropic/diagram-canvas`
+  dependency pin (`@sentropic/diagram-core@0.9.0`), `package-lock.json`,
+  `view-schema-pin-receipt.json`, and `docs/release.md`.
 
 ## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
 

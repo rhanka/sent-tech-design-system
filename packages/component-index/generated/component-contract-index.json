@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:f7c7dd83237216177c6a07d2c3c0c7b32c39be5372e17acd1001c609c2418219",
+  "contractsRevision": "sha256:e8c63e9d887d68a8fcf6c1e021a30c7c17235b290023d0d74b3dcd3dfd95ee4e",
   "counts": {
     "byFramework": {
       "angular": {
@@ -47,8 +47,8 @@
         "vue": "partial"
       },
       "componentId": "agent-row",
-      "contractDigest": "sha256:8313652ce7860109682b46917608ae20a34257f17e47670acadcb4b560640839",
-      "entryDigest": "sha256:258701d9c35450f10126e5d1dbf76f6c65fe2b46fbaba506a4607e6c804cc3b9",
+      "contractDigest": "sha256:882e78863bc81e6afb05a0f992cb53f9c2b204b8b2f36405003f2064134fe2be",
+      "entryDigest": "sha256:850049d8ed347828e1df1b9932aada7867297a6fec380911ed6d9b5500a5bab8",
       "path": "contracts/agent-row.json",
       "producerId": "sentropic-ds"
     },
@@ -879,8 +879,8 @@
         "vue": "complete"
       },
       "componentId": "drawer",
-      "contractDigest": "sha256:1bf5dc29eeac188c2dc0565dddf5a7feadf537d8bc3372a4a042ba78ab521559",
-      "entryDigest": "sha256:ec0374a0811d45b3931546905d8104caf47a1e1ac3c5e039695f88f5f74768d4",
+      "contractDigest": "sha256:50470a370e9b60056a2cf462c1d90b3f114d599f5e373e6ef92b4444f839a77a",
+      "entryDigest": "sha256:9453f1a75ddc94be831ced97354e7863ecfbc5c23b400fad9bd8e9a91a2ef118",
       "path": "contracts/drawer.json",
       "producerId": "sentropic-ds"
     },
@@ -2088,8 +2088,8 @@
         "vue": "partial"
       },
       "componentId": "scope-panel",
-      "contractDigest": "sha256:4822d120f63a0b454d4b7f844fa8e298312ba0d8d15b3caf2e58ec37a478b976",
-      "entryDigest": "sha256:e8d610beb4b30f776f29c8cd1567e3633436a76c93daf6446fc931d329e50346",
+      "contractDigest": "sha256:60d271ba54afe60303e142d1d9a71756879dbe4dd9901a9108b3213c9d0b172a",
+      "entryDigest": "sha256:b4c2f023e4e0d463da4774cb1ea65c983304341bc6d3463f3d6894ed7a951f73",
       "path": "contracts/scope-panel.json",
       "producerId": "sentropic-ds"
     },
@@ -2889,5 +2889,5 @@
     "version": "0.2.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "e7157659f289e7a1708eb308d5e9a4437c67fd0f"
+  "sourceCommit": "4c79c6256e01a701c3786b0627321d61ea068026"
 }
