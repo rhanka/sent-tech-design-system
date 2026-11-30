@@ -1,8 +1,8 @@
 {
   "componentId": "heikin-ashi-chart",
   "contractSource": "derived",
-  "digest": "sha256:3ef32f7aeba02f93fd84b55cc92f6965673fa39506967cbb825915b4d730529b",
-  "entryDigest": "sha256:51258ad49904f982803187b42966c930b6be6bbef486211133d04781cdc2a5df",
+  "digest": "sha256:cabf6aaa57c2763ba0e726bbfe918e9ddf568ff032f1914a3f99374e4926eca7",
+  "entryDigest": "sha256:fae03343572758d59e9bc2ad3c4b69297265ead89b6c047b0cd798331a7f99e8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/HeikinAshiChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeikinAshiChartProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

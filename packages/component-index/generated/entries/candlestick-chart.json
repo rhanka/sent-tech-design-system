@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CandlestickChart.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "OHLC candlestick chart for financial price data.",
     "fr": "Bougies OHLC pour visualiser les cours financiers."
   },
-  "digest": "sha256:34066a765649a512d2544ef3b7f6cd621b3f9d2e9f781691c38e24610da1607a",
+  "digest": "sha256:27aa625d30f58eb8bcb2d567eba073bb595f077254efc92631bcd4a1e07fadcc",
   "displayName": "CandlestickChart",
   "format": "component-entry/v1",
   "frameworks": [

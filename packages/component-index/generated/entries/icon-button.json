@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/IconButton.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact 32-36 px icon-only button, mandatory aria-label, Lucide.",
     "fr": "Bouton icône compact 32-36 px, aria-label obligatoire, Lucide."
   },
-  "digest": "sha256:758580cc7f99581586683ff3917ed1d2956f70d6f4efd78fd2598bf84d4910b3",
+  "digest": "sha256:3b65c42911a833a7d49113810f4e19892ae76e2be21c69d5d5f253a5c1c4cc2a",
   "displayName": "IconButton",
   "format": "component-entry/v1",
   "frameworks": [

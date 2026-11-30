@@ -1,8 +1,8 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:921ab9be84caec141ce42e40f33ca7079f5e2bcb94dff1319b4000bee3e29ebc",
-  "entryDigest": "sha256:9ad925fd54dde0500ca5a30273c1a95b26a7da8a56ce2269793374dd2eeeecf1",
+  "digest": "sha256:b2fdd84255f6c5b5b152f0bb464b70b94bad7daff3b7cb7187d32c32b9d883dd",
+  "entryDigest": "sha256:7349f395cc6dc06f831a355d0ea93e49521a56be7b1a38e687c981e39dffa1ea",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -268,7 +268,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatThread.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatThreadProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

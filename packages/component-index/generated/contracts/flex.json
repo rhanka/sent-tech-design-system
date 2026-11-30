@@ -1,8 +1,8 @@
 {
   "componentId": "flex",
   "contractSource": "derived",
-  "digest": "sha256:c16c7ebd4d278e81ae1092492335129fbe2b4cb23d27e39742222e3d3bea307f",
-  "entryDigest": "sha256:839a2cc5ad71c674a55bd5dd26050d75a40b29bd7c3d718477456f9237b99c0e",
+  "digest": "sha256:87ef08f71665287916f170c6f4311fec3a2132cc57cadf6bd383def7174a52b8",
+  "entryDigest": "sha256:096548d7b76b0070d410ad5b2811ba42d9cb7b4baddaef938b10f13e697b9fcd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-svelte/dist/Flex.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FlexProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

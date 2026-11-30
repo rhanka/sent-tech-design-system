@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PolygonChart.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Closed filled polygon connecting x/y points in order (zones/clusters), outline + vertices, numeric axes.",
     "fr": "Polygone fermé rempli reliant des points x/y dans l'ordre fourni (zones/clusters), contour + sommets, axes numériques."
   },
-  "digest": "sha256:c23d0b8687a45bfdd84b84522b63df82a6cec64371bdca31d5be9f0ab990913f",
+  "digest": "sha256:f0367459b3f79509dc17154dc12006aff2b6fc775c11b49197c82411072601e2",
   "displayName": "PolygonChart",
   "format": "component-entry/v1",
   "frameworks": [

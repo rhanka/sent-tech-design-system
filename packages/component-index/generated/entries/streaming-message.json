@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StreamingMessage.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Assistant bubble with streaming event rendering (deltas, reasoning, tools, permissions).",
     "fr": "Bulle assistant avec affichage d’événements de streaming (deltas, raisonnement, outils, permissions)."
   },
-  "digest": "sha256:fef0c585a02bfde9b92a31c22b532b88e1494ce9ebb6309f38dc51221964b57b",
+  "digest": "sha256:4f079f83669eb09ebf6550e6ed0071e35dbadecefd23d1c9c2c9b9ddf06261ae",
   "displayName": "StreamingMessage",
   "format": "component-entry/v1",
   "frameworks": [

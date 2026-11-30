@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Embed.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Controlled iframe wrapper with strict sandbox, ratio, and loading control.",
     "fr": "Iframe contrôlée avec sandbox strict, ratio et chargement configurable."
   },
-  "digest": "sha256:ce454a4df0bf57f91c3c83d42d05783db9f9138dcf9a0d237261d1b62812d230",
+  "digest": "sha256:038f04cf1949863cde3929324a8d548c1906983401e576566e9f86c7c669baf5",
   "displayName": "Embed",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:ffa135e324303c0ade4ebdc1afac69c1f6d211596ba1ffb58e096656d60cc733",
-  "entryDigest": "sha256:9e281cc5616e900dac5e35f3f92001b837c22e804b7d3f778c4397c53447c885",
+  "digest": "sha256:296900758624acbc744d15f7be0033817326aadcbd52610d09f0d47ae8960774",
+  "entryDigest": "sha256:7785b7f1cdb00d01870dfdb5adbbf9d36f42acca2e46c833a821c671e9b9d680",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -153,7 +153,7 @@
         "declarationPath": "packages/components-svelte/dist/EmptyState.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EmptyStateProps",
-        "version": "0.51.0"
+        "version": "0.52.0"
       },
       "status": "complete",
       "unresolved": [],

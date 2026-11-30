@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Toggletip.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Click-activated, persistent tooltip.",
     "fr": "Tooltip activable au clic, persistant."
   },
-  "digest": "sha256:9e8be61175986c4e227e832a2dde0f88f860025019685d750cde28138147d74a",
+  "digest": "sha256:606a1c1a87fe37309d00c3fc80ab9e3c13cb3d1d45b363f4a5c556a872a83237",
   "displayName": "Toggletip",
   "format": "component-entry/v1",
   "frameworks": [

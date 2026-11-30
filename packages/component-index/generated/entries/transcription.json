@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Transcription.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Collapsible transcript panel with timestamps and speaker labels.",
     "fr": "Bloc repliable de transcription audio/vidéo avec horodatage et intervenant."
   },
-  "digest": "sha256:6aa1f94284b4cff76fe2f8ac06d6b5046f95557c76cff8488d01945e6e3434da",
+  "digest": "sha256:3bdea9194daa73f4499c9710f66cd72d4bc9eee5bcd503da18fb8549df50e07a",
   "displayName": "Transcription",
   "format": "component-entry/v1",
   "frameworks": [
