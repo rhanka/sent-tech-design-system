@@ -59,6 +59,7 @@ const IMPOSED_ADAPTERS: Readonly<Record<string, DeclarationAdapter>> = {
   "archimate@2": SCOPED_CONSTRAINTS_ADAPTER,
   "uml@2": SCOPED_CONSTRAINTS_ADAPTER,
   "process@1": SCOPED_CONSTRAINTS_ADAPTER,
+  "dataflow@1": SCOPED_CONSTRAINTS_ADAPTER,
 };
 
 /** The imposed adapter for a shipped profile id, or `undefined` when none applies. */

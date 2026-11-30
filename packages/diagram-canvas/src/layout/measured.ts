@@ -793,7 +793,12 @@ export function layoutMeasured(
     return refusedLayout(relationStyleRefusals);
   }
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "erd@1") return layoutErd(document, options, sourceView);
-  if (document.profileRefs.length === 1 && document.profileRefs[0] === "process@1") return layoutProcess(document, options, sourceView);
+  if (
+    document.profileRefs.length === 1 &&
+    (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")
+  ) {
+    return layoutProcess(document, options, sourceView);
+  }
   let stateCtx: PlanExecutionContext | undefined;
   if (options.hints?.composition !== undefined) {
     let nominalPlan = execution?.plan;

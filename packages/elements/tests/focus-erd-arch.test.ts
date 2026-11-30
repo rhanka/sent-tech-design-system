@@ -448,7 +448,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       relations: {},
     };
     expect(() => readDossierScene("bad-g1", badGeneric1)).toThrow(
-      /expected generic@1 or process@1 without views, geometry or layout hints/,
+      /expected generic@1, process@1 or dataflow@1 without views, geometry or layout hints/,
     );
 
     const pageCss = readFileSync(join(process.cwd(), "src/element/dom/dossier-page.css"), "utf8");

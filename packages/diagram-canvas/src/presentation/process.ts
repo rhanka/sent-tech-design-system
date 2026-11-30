@@ -1,4 +1,5 @@
 import {
+  DATAFLOW_PROFILE_ID,
   notationForProfile,
   PROCESS_PROFILE_ID,
   resolveNotationEntity,
@@ -19,7 +20,18 @@ export const PROCESS_BOX_GEOMETRY = {
   laneHeaderSize: PROCESS_LAYOUT_SPACING.laneHeaderSize,
 } as const;
 
-export type ProcessBoxVariant = "task" | "start" | "end" | "decision" | "subprocess" | "lane";
+export type ProcessBoxVariant =
+  | "task"
+  | "start"
+  | "end"
+  | "decision"
+  | "subprocess"
+  | "lane"
+  | "source"
+  | "transform"
+  | "store"
+  | "sink"
+  | "document";
 
 export interface ProcessBoxModel {
   readonly kind: "flow-node" | "lane";
@@ -104,6 +116,11 @@ function textAttr(entityOrRel: { readonly attributes: Entity["attributes"] }, ke
   return attr !== undefined && attr.kind === "text" && attr.value !== "" ? attr.value : undefined;
 }
 
+function enumAttr(entityOrRel: { readonly attributes: Entity["attributes"] }, key: string): string | undefined {
+  const attr = entityOrRel.attributes[key];
+  return attr !== undefined && attr.kind === "enum" ? attr.value : undefined;
+}
+
 /**
  * Measure a process box or swimlane using the resolved `diagram-notation@1`
  * role and variant from `@sentropic/diagram-core`.
@@ -123,7 +140,10 @@ export function measureProcessBox(
 ): ProcessBoxModel {
   const entity = document.entities[entityId];
   const title = (entity ? textAttr(entity, "name") : undefined) ?? entityId;
-  const subtitle = entity ? textAttr(entity, "subtitle") : undefined;
+  const subtitle = entity
+    ? (textAttr(entity, "subtitle") ??
+      (entity.profile === DATAFLOW_PROFILE_ID ? textAttr(entity, "format") : undefined))
+    : undefined;
   const direction = options.direction ?? "left-to-right";
 
   const notationBlock = entity ? notationForProfile(entity.profile) : notationForProfile(PROCESS_PROFILE_ID);
@@ -143,13 +163,22 @@ export function measureProcessBox(
     };
   }
 
+  const dataflowKind = entity?.profile === DATAFLOW_PROFILE_ID ? enumAttr(entity, "kind") : undefined;
   const variant: ProcessBoxVariant =
-    resolved?.variant === "start" ||
-    resolved?.variant === "end" ||
-    resolved?.variant === "decision" ||
-    resolved?.variant === "subprocess"
-      ? resolved.variant
-      : "task";
+    dataflowKind === "source" ||
+    dataflowKind === "transform" ||
+    dataflowKind === "store" ||
+    dataflowKind === "sink" ||
+    dataflowKind === "document"
+      ? dataflowKind
+      : entity?.profile === DATAFLOW_PROFILE_ID
+        ? "transform"
+        : resolved?.variant === "start" ||
+            resolved?.variant === "end" ||
+            resolved?.variant === "decision" ||
+            resolved?.variant === "subprocess"
+          ? resolved.variant
+          : "task";
 
   const stepNumber = options.stepNumber ?? (entity ? textAttr(entity, "stepNumber") : undefined);
   const category = entity ? textAttr(entity, "category") : undefined;
@@ -223,6 +252,26 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     shapeSvg =
       `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
       `<rect x="5" y="5" width="${Math.max(1, w - 10)}" height="${Math.max(1, h - 10)}" rx="${Math.max(4, g.cornerRadius - 3)}" fill="none" stroke="${stroke}" stroke-width="1"/>`;
+  } else if (box.variant === "store") {
+    const rimRy = Math.min(7, Math.max(4, Math.round(h * 0.12)));
+    const rimCy = 1 + rimRy;
+    shapeSvg =
+      `<rect x="1" y="${rimCy}" width="${w - 2}" height="${Math.max(1, h - rimCy - 1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
+      `<ellipse cx="${w / 2}" cy="${rimCy}" rx="${(w - 2) / 2}" ry="${rimRy}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  } else if (box.variant === "document") {
+    const fold = Math.min(14, Math.round(Math.min(w, h) * 0.25));
+    shapeSvg =
+      `<path d="M1 1H${w - 1 - fold}L${w - 1} ${1 + fold}V${h - 1}H1Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M${w - 1 - fold} 1V${1 + fold}H${w - 1}" fill="var(--st-semantic-surface-subtle, #f1f5f9)" stroke="${stroke}" stroke-width="1" stroke-linejoin="round" data-dataflow-fold=""/>`;
+  } else if (box.variant === "source" || box.variant === "sink") {
+    const slant = Math.min(14, Math.round(w * 0.12));
+    const pts =
+      box.variant === "source"
+        ? `${1 + slant},1 ${w - 1},1 ${w - 1 - slant},${h - 1} 1,${h - 1}`
+        : `1,1 ${w - 1 - slant},1 ${w - 1},${h - 1} ${1 + slant},${h - 1}`;
+    shapeSvg = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  } else if (box.variant === "transform") {
+    shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
   } else {
     shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
   }
@@ -328,6 +377,52 @@ export function renderProcessTable(document: SemanticDocument): string {
   return (
     `<details class="st-diagramProcessTable"><summary>Process steps and transitions</summary>` +
     `<table><caption>Process flow</caption><thead><tr><th scope="col">Step</th><th scope="col">Lane</th><th scope="col">Action</th><th scope="col">Next / Condition</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `</details>`
+  );
+}
+
+/** Accessible lineage table fallback for `dataflow@1` documents. */
+export function renderDataFlowTable(document: SemanticDocument): string {
+  const e = escapeProcessXml;
+  const nameOf = (id: string): string => {
+    const entity = document.entities[id];
+    return (entity ? textAttr(entity, "name") : undefined) ?? id;
+  };
+
+  const stageByNode = new Map<string, string>();
+  for (const relation of Object.values(document.relations).sort((a, b) => byCodeUnit(a.id, b.id))) {
+    if (relation.type !== "inStage") continue;
+    const stageEnd = relation.endpoints.find((ep) => ep.role === "stage" || ep.role === "lane")?.target;
+    const nodeEnd = relation.endpoints.find((ep) => ep.role === "node" || ep.role === "step")?.target;
+    if (stageEnd !== undefined && nodeEnd !== undefined) {
+      stageByNode.set(nodeEnd, nameOf(stageEnd));
+    }
+  }
+
+  let rows = "";
+  for (const relation of Object.values(document.relations).sort((a, b) => byCodeUnit(a.id, b.id))) {
+    if (relation.type !== "flow") continue;
+    const sourceId = relation.endpoints.find((ep) => ep.role === "source")?.target;
+    const targetId = relation.endpoints.find((ep) => ep.role === "target")?.target;
+    if (sourceId === undefined || targetId === undefined) continue;
+    const label = textAttr(relation, "label");
+    const payload = textAttr(relation, "payload");
+    const frequency = textAttr(relation, "frequency");
+    const kind = enumAttr(relation, "kind");
+    const main = label ?? payload ?? "—";
+    const detail = label !== undefined && payload !== undefined && payload !== label ? ` — ${payload}` : "";
+    const freq = frequency !== undefined ? ` (${frequency})` : "";
+    const kindMark = kind !== undefined && kind !== "stream" ? ` [${kind}]` : "";
+    const flowText = `${main}${detail}${freq}${kindMark}`;
+    const stageName = stageByNode.get(sourceId) ?? "—";
+    rows +=
+      `<tr data-dataflow-table-node="${e(sourceId)}"><td>${e(stageName)}</td>` +
+      `<th scope="row">${e(nameOf(sourceId))}</th><td>${e(flowText)}</td><td>${e(nameOf(targetId))}</td></tr>`;
+  }
+
+  return (
+    `<details class="st-diagramDataFlowTable"><summary>Data flows and lineage</summary>` +
+    `<table><caption>Data flow</caption><thead><tr><th scope="col">Stage</th><th scope="col">Source</th><th scope="col">Flow / Payload</th><th scope="col">Target</th></tr></thead><tbody>${rows}</tbody></table>` +
     `</details>`
   );
 }

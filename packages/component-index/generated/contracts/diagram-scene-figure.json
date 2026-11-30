@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:a7ab8328032517e85912842f2762b6467b13c207ecca9e8b544fe79ab3a165f0",
-  "entryDigest": "sha256:563b81a12d9a7030da25084b013ef397e3f7cee55aaa102bee342313ce7dd739",
+  "digest": "sha256:c706ff08051e9821fe752fea7071f353e12d95b1066d6a1f27ba2e3a853a66e9",
+  "entryDigest": "sha256:3d0b60d90584bf11e05ae02f98d1ceb3af76a866d6f17a539249a63c87c2e647",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -5209,7 +5209,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.53.0"
+        "version": "0.54.0"
       },
       "status": "partial",
       "unresolved": [
@@ -11024,7 +11024,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "partial",
       "unresolved": [
