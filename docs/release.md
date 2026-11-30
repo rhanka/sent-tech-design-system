@@ -319,6 +319,19 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Diagram Core 0.9.0 (ArchiMate AN-L1)
+
+Minor bump of `@sentropic/diagram-core` (`0.8.0` → `0.9.0`, tag
+`diagram-core-v0.9.0`), aligning `@sentropic/diagram-canvas`'s exact
+`@sentropic/diagram-core@0.9.0` pin: publishes `diagram-notation@2`
+(`DIAGRAM_NOTATION_V2_PIN`, preserving `diagram-notation@1` and `archimate@2`
+digests unchanged), adds `validateNotation`, `validateViewNotation`, and
+`resolveNotation` with `archimate2Notation` (61 concepts + 12 relations), extends
+`withFlowTypes` for single-profile `archimate@2`, and admits `notationAllowsHolds`
+in `validateView` fold bindings (`REQ-R7-02`, `REQ-R7-28`). Tag order:
+`diagram-core-v0.9.0` must publish before any downstream `diagram-canvas` tag
+that carries the `@sentropic/diagram-core@0.9.0` pin.
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
