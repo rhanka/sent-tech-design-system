@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SlideIndicator.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Dots or bars marking the current slide of a carousel.",
     "fr": "Points ou barres signalant la diapositive courante d'un carrousel."
   },
-  "digest": "sha256:4185c46cb13a9558ef5017b9228ad2bda6f3afd1286df7d48602eaf314fd7915",
+  "digest": "sha256:70ef433684bcde63202642d7d50573fcde8a8625b33cc327dcca344069975181",
   "displayName": "SlideIndicator",
   "format": "component-entry/v1",
   "frameworks": [

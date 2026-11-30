@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BoxPlotChart.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Box plots for comparing distributions and outliers.",
     "fr": "Boîtes à moustaches pour comparer des distributions et leurs valeurs atypiques."
   },
-  "digest": "sha256:62b96d3669e737a581f48a2cbddc19ea1f813d82a1ca9c434c77055a0554e64f",
+  "digest": "sha256:2196e6f30d737ff83c67f7d2c53a68fb0666660d2e0bd2290b1b3a729593cf12",
   "displayName": "BoxPlotChart",
   "format": "component-entry/v1",
   "frameworks": [

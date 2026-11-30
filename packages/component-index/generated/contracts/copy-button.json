@@ -1,8 +1,8 @@
 {
   "componentId": "copy-button",
   "contractSource": "derived",
-  "digest": "sha256:3ec7099d63cb9707bbce32ff717e3366d32d98e44fbc282ec3c9411d72b583e2",
-  "entryDigest": "sha256:46b4c31b15a50d85cbf1dda3e8d5a8c5e871233079d1b15ae7edc01e35327d6c",
+  "digest": "sha256:f4ed4596f46bddf6f087969d25e86f2468b35d03763b97c2ab02bba0392986de",
+  "entryDigest": "sha256:4829d08f44895128b2c351cc122c31f7a9d752d858442be18a80c5cc1fcfbd7b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -187,7 +187,7 @@
         "declarationPath": "packages/components-svelte/dist/CopyButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CopyButtonProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "partial",
       "unresolved": [],

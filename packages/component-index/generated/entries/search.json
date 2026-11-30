@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Search.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Search field with icon and clear button.",
     "fr": "Champ de recherche avec icône et bouton clear."
   },
-  "digest": "sha256:122ce292555dd73f5d373d497d476d48aed34bba2197b0e05dd95324a2acf7e5",
+  "digest": "sha256:57497073f8adf9903e25cc0c7c813ca4368dbdb0b2f525914acb409f877f96cf",
   "displayName": "Search",
   "format": "component-entry/v1",
   "frameworks": [

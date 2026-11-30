@@ -1,8 +1,8 @@
 {
   "componentId": "range-slider",
   "contractSource": "derived",
-  "digest": "sha256:9cead3849e2d6473acab00905a976b8f30faf5e22ccaaead80751e005b235aec",
-  "entryDigest": "sha256:2baf548c2c976c44b65cd7902cd20af56d258d24359c8c8a655f44cb5554e3c1",
+  "digest": "sha256:2d3b89cf8d85695bc9cc357458cdc950258da6bca8085fe5164faaca93af69d8",
+  "entryDigest": "sha256:94481f5c472e40b13fa941e23196a6f7dd9bc230ff5a57fcccbf45bb9b10dde6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -376,7 +376,7 @@
         "declarationPath": "packages/components-svelte/dist/RangeSlider.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RangeSliderProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "partial",
       "unresolved": [],

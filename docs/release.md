@@ -345,6 +345,42 @@ green):
 1. `svelte-v0.54.0` (`svelte-publish.yml`)
 2. `vue-v0.48.0-next.0` (`vue-publish.yml`)
 
+### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
+
+Minor bumps for `process@1` stage lanes keeping the merged `origin/main`
+`dataflow@1` profile, each the next minor above `origin/main` (no version
+reuse, slot PR 366): `diagram-core` `0.11.0` (optional `category` key on
+`process@1` steps, plus the merged `origin/main` `dataflow@1` profile),
+`diagram-canvas` `0.13.0` (one horizontal band per stage, steps ranked inside
+their lane, centred cards with step number and category tint, thin `2.5px`
+`r7` arrows with pill labels, role legend with one colour per role from the
+ordered category slots, synthetic 6-step and 14-step fixtures across 5 stages,
+plus the merged `dataflow@1` shapes, flow layout and `renderDataFlowTable`;
+pins `@sentropic/diagram-core@0.11.0`), `design-system-svelte` `0.54.0` and
+`design-system-vue` `0.48.0-next.0` on the `next` dist-tag (stage lanes, pill
+labels, thin process edges, role legend, plus `dataflow@1` 1:1 flow scenes and
+lineage table; pin `@sentropic/diagram-canvas@0.13.0`),
+`design-system-elements` `0.9.0` (merge `origin/main` `dataflow@1` Focus
+support and pin `@sentropic/diagram-canvas@0.13.0`). Preserves `v1`
+frozen semantics (`REQ-R7-28`). Before/after captures:
+`docs/process-stage-lanes/before-1280.svg`, `docs/process-stage-lanes/after-1280.svg`,
+`docs/process-stage-lanes/before-390.svg`, `docs/process-stage-lanes/after-390.svg`,
+plus `docs/dataflow-l4d/` `before`/`after` at 390 and 1280 px.
+Publish set (tagged) versus pin-only alignment (no tag — a package whose pins
+change is either bumped or listed here): tagged are `diagram-core`,
+`diagram-canvas`, `design-system-svelte`, `design-system-vue`, and
+`design-system-elements`; pin-only (not published in this train) are
+`@sentropic/diagram-canvas@0.13.0` in `diagram-codecs`,
+`@sentropic/design-system-vue@0.48.0-next.0` in `dataviz-vue`,
+`@sentropic/design-system-svelte@0.54.0` in `artifact-shell`, dataviz-svelte
+and `apps/docs` (plus `@sentropic/design-system-vue@0.48.0-next.0` in
+`apps/docs`). Tag order after merge (each waiting for the previous
+`post-publish-check` to turn green):
+
+1. `diagram-core-v0.11.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.13.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.11.0`)
+3. `svelte-v0.54.0` (`svelte-publish.yml`) and `vue-v0.48.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.13.0`)
+4. `elements-v0.9.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.13.0`)
 ### ArchiMate Layer & Geometry Tokens (`AN-L3`)
 
 Minor bumps for adding `diagramArchimate` world-unit geometry and ArchiMate 3.2
@@ -384,6 +420,31 @@ peer pin (`@sentropic/design-system-elements@0.7.0`),
 `packages/elements/README.md`, `package-lock.json`, `component-index`, and
 third-party notices. Tag after merge: `elements-v0.7.0`
 (`elements-publish.yml`).
+
+### Engram pivot M1 part 1 (fixture, placement, skill, notation, first paint)
+
+Minor bumps shipping milestone 1 lots M1.1–M1.4b: `diagram-core` `0.12.0`
+(synthetic accepted/refused ArchiMate fixture pair + raw-byte manifest as the
+EG0 stand-in with packed fixture subpaths, `ds:diagram-placement/1` locks and
+view-head manifest), `diagram-canvas` `0.14.0` (pins
+`@sentropic/diagram-core@0.12.0`; ArchiMate notation slice, standard marks
+without the diamond in the static renderer with token-reused strokes and hues
+pinned in the specimen, `projectArchimateM1Scene`
+first-paint helper), `design-system-skills` `0.4.0` (dependency-free
+`./author-diagram` leaf + `design diagram` CLI; deviation: no diagram-core
+dependency, respecting the layering guard and `skills-publish.yml`), and
+`design-system-svelte` `0.55.0` (pins `@sentropic/diagram-canvas@0.14.0`;
+`DiagramCardHeader` ArchiMate branch; demo kept route-local in docs
+`components/diagram-scheduling`, no barrel change). Consumer pins
+(`elements`, `components-vue`, `diagram-codecs`, `artifact-shell`,
+`dataviz-svelte`, docs) and `package-lock.json` aligned. No tag in this lane.
+Tag order after merge (each waiting for the previous `post-publish-check` to
+turn green):
+
+1. `diagram-core-v0.12.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.14.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.12.0`)
+3. `skills-v0.4.0` (`skills-publish.yml`)
+4. `svelte-v0.55.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.14.0`)
 
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 

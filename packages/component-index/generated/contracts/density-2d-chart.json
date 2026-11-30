@@ -1,8 +1,8 @@
 {
   "componentId": "density-2d-chart",
   "contractSource": "derived",
-  "digest": "sha256:c69b143696766a746ae07065b1a964f4bed5176f713b60008ca2bf8f754d2fa2",
-  "entryDigest": "sha256:70994e66eba45af3ebeb56b5b724043b9252ce1eeabfdb3e54d9d09013433d44",
+  "digest": "sha256:26992d3b10beae5d53ce5365cfd1c64811f7ee77c1ae57991e4a9ee411b3c84a",
+  "entryDigest": "sha256:5c4c268e7689258e2fc969c9a005dac5cabc71ee836ebe8fbc703856634732fc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-svelte/dist/Density2DChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "Density2DChartProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

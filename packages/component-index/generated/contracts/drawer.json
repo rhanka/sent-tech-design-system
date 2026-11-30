@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:e1e1216bbec6b259f4d17285747c8576f40b452ea60f039b020f7702b22c18b0",
-  "entryDigest": "sha256:5cf6835eb967e4a12e471bb613daf500ca0b58cfedca40a8178cdbe88a106d5e",
+  "digest": "sha256:186a10c947cd0564801728a09a41fc2c403b5fb00c77d9e6a579527bdceb8c9c",
+  "entryDigest": "sha256:ab243a1326ac0eb89b0758cf32233e47a11d9df299e3959b23683fa04122ea6c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -166,10 +166,6 @@
           "closeLabel": {
             "type": "string"
           },
-          "contained": {
-            "description": "Bound the drawer inside a positioned parent (for example a 520 px chat\ndock with `position: relative` and no transform nor contain). The\nbackdrop switches from `position: fixed` to `position: absolute` so both\nlayers stay within that parent. Default `false` keeps the\nviewport-fixed behaviour (REQ-R7-28).",
-            "type": "boolean"
-          },
           "description": {
             "type": "string"
           },
@@ -202,11 +198,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ee905b5065c9d01d5cfff5c4dec77797fe42e626a3e3bd43cd3771ed897b15e8",
+        "declarationDigest": "sha256:65888a6aaa566289fd5e6920847d07c1c1298de58689062c6a3f55de39beff31",
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -234,10 +230,6 @@
           },
           "closeLabel": {
             "type": "string"
-          },
-          "contained": {
-            "description": "Bound the drawer inside a positioned parent (for example a 520 px chat\ndock with `position: relative` and no transform nor contain). The\nbackdrop switches from `position: fixed` to `position: absolute` so both\nlayers stay within that parent. Default `false` keeps the\nviewport-fixed behaviour (REQ-R7-28).",
-            "type": "boolean"
           },
           "description": {
             "type": "string"
@@ -268,7 +260,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9c9b348dff6145a45770760e3a4c59a78934616b32d2ebb0f384955c01d8cb8f",
+        "declarationDigest": "sha256:5d355f6a4dcbc92cee3257418847a690986deaf7643f1fa41ece650dc0e02ab1",
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",

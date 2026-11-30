@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:ef57ee10d41eeafc68caa7f3cd5f31460a29afa19843f1916ee43ec9ca3b1add",
+      "digest": "sha256:02b3438c7490558b756f81740fc5289b431bfa16a33cc6703ea1231a703e0907",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Drawer.svelte",
-      "version": "0.54.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -21,7 +21,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:f50e9e61755469ddf095d2da41911214991eb333f0890ffd749b2f14e29fff01",
+      "digest": "sha256:1f2e0b738b87e0260e10ac1b5b3bb637f718061ccc772401746230e52bfee569",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Drawer.vue",
@@ -40,7 +40,7 @@
     "en": "Side panel for secondary workflows.",
     "fr": "Panneau latéral pour workflows secondaires."
   },
-  "digest": "sha256:5cf6835eb967e4a12e471bb613daf500ca0b58cfedca40a8178cdbe88a106d5e",
+  "digest": "sha256:ab243a1326ac0eb89b0758cf32233e47a11d9df299e3959b23683fa04122ea6c",
   "displayName": "Drawer",
   "format": "component-entry/v1",
   "frameworks": [

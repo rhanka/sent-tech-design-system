@@ -1,8 +1,8 @@
 {
   "componentId": "state-timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:34e646a1637492c6d87262fdfd016604457d02d666b15baabc313814b0198e7d",
-  "entryDigest": "sha256:41e3c7b9fe977937d41ec7820034b15834afc70f34ed5402dee68e63c7ae92ed",
+  "digest": "sha256:e13247e276b1d7bccc8c3283a6b7adcfaacb8e745d436cff2568eb9ef28a9a13",
+  "entryDigest": "sha256:218f2e8662c8ab44392160ca7159bce47a7bfa1cd4e5a17c8b92ea3cb4896c3b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -262,7 +262,6 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -274,7 +273,8 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8"
+                  "category8",
+                  "neutral"
                 ]
               }
             },
@@ -338,7 +338,7 @@
         "declarationPath": "packages/components-svelte/dist/StateTimelineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StateTimelineChartProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -375,7 +375,6 @@
               },
               "tone": {
                 "enum": [
-                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -387,7 +386,8 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8"
+                  "category8",
+                  "neutral"
                 ]
               }
             },

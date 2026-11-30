@@ -1,0 +1,10 @@
+{
+  "fixture": "archimate-m1",
+  "note": "Synthetic stand-in for the Engram EG0 artifact (neutral accepted/refused ArchiMate pair + raw-byte manifest). TODO: replace with the published EG0 bytes when Engram publishes them; the loader shape stays the same.",
+  "eg0": "unpublished-synthetic-standin",
+  "profile": { "id": "archimate@2", "version": 2 },
+  "files": {
+    "valid.json": "9cf6c66997cf782af794e5efffc4f460c4178ff24c33686abfa5abb0e0d79db6",
+    "refused.json": "bab961c484abad5644b17c660c14407374f94561ebcf037bdad1e32be3263973"
+  }
+}

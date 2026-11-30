@@ -1,8 +1,8 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:69f0089f6f7cf5842a888de98a1e4509f0ea83e2df701a30f64354f9db5e7843",
-  "entryDigest": "sha256:a7b52ca07fe18433dd363378c9173556f4c770612d6a74d1ba402f7f3b01b65f",
+  "digest": "sha256:045e8f05a8dcb3895646476114a1d9aacdc12888c090b7a5a9580850d00832fd",
+  "entryDigest": "sha256:1f106bdf1b5dab34dc87c6c2ae05d1379f0460b0eba1176cbcbbdb6a0380a75d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -191,11 +191,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "value": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/FilterPill.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FilterPillProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -277,11 +277,11 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "value": {

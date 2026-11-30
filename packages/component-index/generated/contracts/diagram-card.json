@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:12d9fe9cb4923108ff6ac7971deb7d820293a709439b637a2a8ccb76dd3f7829",
-  "entryDigest": "sha256:c0de56639ba90829259fb4a83f8e3457b88ad29dc742407853efc0b87d90791a",
+  "digest": "sha256:875f8b8459913673c75c6c7589902b5f43727cdd9f779a65300bff52d0fb1934",
+  "entryDigest": "sha256:5758a6e7e157732a96f2e7d4867602577a4135b951a6a5cdb403cb818517ffcb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -284,7 +284,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "partial",
       "unresolved": [],

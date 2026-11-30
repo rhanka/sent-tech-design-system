@@ -393,6 +393,230 @@ interface PlacedGeometry {
   readonly height: number;
 }
 
+/**
+ * Stage lanes: one horizontal band per declared stage, steps ranked inside
+ * their lane (local columns by global rank, compressed), lanes stacked along
+ * the flow. Inter-lane edges drop vertically through the inter-lane gap with
+ * a short horizontal jog; intra-lane edges flow left-to-right. Keeps the
+ * 14-step flows compact so `LR` fits 1280px at zoom 1 with few crossings.
+ */
+function buildStageGeometryLR(
+  steps: readonly Entity[],
+  lanes: readonly Entity[],
+  laneOfStep: ReadonlyMap<EntityRef, EntityRef>,
+  ranked: RankedGraph,
+  boxes: ReadonlyMap<EntityRef, MeasuredProcessStepBox>,
+  forwardEdges: readonly ProcessEdge[],
+  backEdges: readonly ProcessEdge[],
+  selfLoops: readonly ProcessEdge[],
+): PlacedGeometry {
+  const s = PROCESS_LAYOUT_SPACING;
+  const stepRects = new Map<EntityRef, Rect>();
+  const laneRects = new Map<EntityRef, Rect>();
+  const waypointsByRelation = new Map<string, readonly Vec2[]>();
+
+  const stepPosById = new Map<EntityRef, number>();
+  for (const step of steps) {
+    const r = ranked.rankOf.get(step.id) ?? 0;
+    stepPosById.set(step.id, r);
+  }
+  const laneBarycentre = (laneId: EntityRef): number => {
+    const members = steps.filter((st) => laneOfStep.get(st.id) === laneId);
+    if (members.length === 0) return Number.POSITIVE_INFINITY;
+    return members.reduce((sum, st) => sum + (stepPosById.get(st.id) ?? 0), 0) / members.length;
+  };
+  const sortedLanes = [...lanes].sort((a, b) => {
+    const ordA = attrQuantity(a, "order");
+    const ordB = attrQuantity(b, "order");
+    if (ordA !== undefined && ordB !== undefined) return ordA - ordB || byCodeUnit(a.id, b.id);
+    if (ordA !== undefined) return -1;
+    if (ordB !== undefined) return 1;
+    return laneBarycentre(a.id) - laneBarycentre(b.id) || byCodeUnit(a.id, b.id);
+  });
+
+  const parallelBuckets = new Map<string, ProcessEdge[]>();
+  for (const edge of [...forwardEdges, ...backEdges]) {
+    const key = `${edge.from}\n${edge.to}`;
+    (parallelBuckets.get(key) ?? parallelBuckets.set(key, []).get(key)!).push(edge);
+  }
+  const parallelShift = new Map<string, number>();
+  for (const list of parallelBuckets.values()) {
+    list.sort((a, b) => byCodeUnit(a.id, b.id));
+    list.forEach((edge, idx) => {
+      parallelShift.set(edge.id, (idx - (list.length - 1) / 2) * s.parallelOffset);
+    });
+  }
+
+  interface LaneLayout {
+    readonly laneId: EntityRef | undefined;
+    readonly columns: readonly (readonly EntityRef[])[];
+    readonly columnWidths: readonly number[];
+    readonly columnHeights: readonly number[];
+    readonly laneWidth: number;
+    readonly laneHeight: number;
+  }
+  const buildColumns = (members: readonly Entity[]): Pick<LaneLayout, "columns" | "columnWidths" | "columnHeights" | "laneWidth" | "laneHeight"> => {
+    const byRank = new Map<number, EntityRef[]>();
+    for (const st of members) {
+      const r = ranked.rankOf.get(st.id) ?? 0;
+      (byRank.get(r) ?? byRank.set(r, []).get(r)!).push(st.id);
+    }
+    const sortedRanks = [...byRank.keys()].sort((a, b) => a - b);
+    const columns = sortedRanks.map((r) => {
+      const ids = byRank.get(r)!;
+      ids.sort((a, b) => byCodeUnit(a, b));
+      return ids;
+    });
+    const columnWidths = columns.map((col) => Math.max(...col.map((id) => boxes.get(id)!.width)));
+    const columnHeights = columns.map((col) => {
+      const total = col.reduce((sum, id) => sum + boxes.get(id)!.height, 0);
+      return total + (col.length - 1) * s.siblingGap;
+    });
+    const contentWidth =
+      columns.length === 0
+        ? 0
+        : columnWidths.reduce((a, b) => a + b, 0) + (columns.length - 1) * s.rankGap;
+    const contentHeight = columnHeights.length === 0 ? 0 : Math.max(...columnHeights);
+    return {
+      columns,
+      columnWidths,
+      columnHeights,
+      laneWidth: s.laneHeaderSize + s.lanePadding * 2 + contentWidth,
+      laneHeight: Math.max(56, contentHeight + s.lanePadding * 2),
+    };
+  };
+  const laneLayouts: LaneLayout[] = [];
+  let maxLaneContentWidth = 0;
+  for (const lane of sortedLanes) {
+    const laneId = lane.id as EntityRef;
+    const members = steps
+      .filter((st) => laneOfStep.get(st.id) === laneId)
+      .sort((a, b) => (ranked.rankOf.get(a.id) ?? 0) - (ranked.rankOf.get(b.id) ?? 0) || byCodeUnit(a.id, b.id));
+    const built = buildColumns(members);
+    maxLaneContentWidth = Math.max(maxLaneContentWidth, built.laneWidth - s.laneHeaderSize - s.lanePadding * 2);
+    laneLayouts.push({ laneId, ...built });
+  }
+  const unlanedSteps = steps
+    .filter((st) => laneOfStep.get(st.id) === undefined)
+    .sort((a, b) => (ranked.rankOf.get(a.id) ?? 0) - (ranked.rankOf.get(b.id) ?? 0) || byCodeUnit(a.id, b.id));
+  if (unlanedSteps.length > 0) {
+    const built = buildColumns(unlanedSteps);
+    maxLaneContentWidth = Math.max(maxLaneContentWidth, built.laneWidth - s.laneHeaderSize - s.lanePadding * 2);
+    laneLayouts.push({ laneId: undefined, ...built });
+  }
+  const fullLaneWidth = s.laneHeaderSize + s.lanePadding * 2 + maxLaneContentWidth;
+
+  let bandCursor = 0;
+  const laneTopById = new Map<EntityRef, number>();
+  let unlanedTop: number | undefined;
+  for (const layout of laneLayouts) {
+    if (layout.laneId === undefined) unlanedTop = bandCursor;
+    else laneTopById.set(layout.laneId, bandCursor);
+    if (layout.laneId !== undefined) {
+      laneRects.set(layout.laneId, { x: 0, y: bandCursor, width: Math.max(fullLaneWidth, layout.laneWidth), height: layout.laneHeight });
+    }
+    let xCursor = s.laneHeaderSize + s.lanePadding;
+    layout.columns.forEach((col, colIdx) => {
+      const colW = layout.columnWidths[colIdx]!;
+      const colH = layout.columnHeights[colIdx]!;
+      let yCursor = bandCursor + s.lanePadding + (layout.laneHeight - s.lanePadding * 2 - colH) / 2;
+      for (const id of col) {
+        const box = boxes.get(id)!;
+        const x = xCursor + (colW - box.width) / 2;
+        stepRects.set(id, { x, y: yCursor, width: box.width, height: box.height });
+        yCursor += box.height + s.siblingGap;
+      }
+      xCursor += colW + s.rankGap;
+    });
+    bandCursor += layout.laneHeight;
+  }
+  const totalWidth = Math.max(fullLaneWidth, ...laneLayouts.map((l) => l.laneWidth));
+  const totalHeight = bandCursor;
+
+  const laneIndexById = new Map<EntityRef, number>(sortedLanes.map((l, idx) => [l.id as EntityRef, idx]));
+  const unlanedIdx = unlanedSteps.length > 0 ? sortedLanes.length : -1;
+  const laneIndexOf = (lane: EntityRef | undefined): number => {
+    if (lane === undefined) return unlanedIdx;
+    return laneIndexById.get(lane) ?? 0;
+  };
+  const laneTopOf = (lane: EntityRef | undefined): number => {
+    if (lane === undefined) return unlanedTop ?? 0;
+    return laneTopById.get(lane) ?? 0;
+  };
+  const colIndexByStep = new Map<EntityRef, { lane: EntityRef | undefined; col: number }>();
+  laneLayouts.forEach((layout) => {
+    layout.columns.forEach((col, colIdx) => {
+      for (const id of col) colIndexByStep.set(id, { lane: layout.laneId, col: colIdx });
+    });
+  });
+  for (const edge of [...forwardEdges, ...backEdges]) {
+    const r1 = stepRects.get(edge.from);
+    const r2 = stepRects.get(edge.to);
+    if (r1 === undefined || r2 === undefined) continue;
+    const shift = parallelShift.get(edge.id) ?? 0;
+    const laneFrom = laneOfStep.get(edge.from);
+    const laneTo = laneOfStep.get(edge.to);
+    if (laneFrom !== undefined && laneFrom === laneTo) {
+      const fromCol = colIndexByStep.get(edge.from)?.col ?? 0;
+      const toCol = colIndexByStep.get(edge.to)?.col ?? 0;
+      const start = { x: r1.x + r1.width, y: r1.y + r1.height / 2 + shift };
+      const end = { x: r2.x, y: r2.y + r2.height / 2 + shift };
+      if (Math.abs(fromCol - toCol) > 1) {
+        const laneTop = laneTopById.get(laneFrom) ?? 0;
+        const bypassY = laneTop + s.lanePadding / 2 + shift * 0.5;
+        waypointsByRelation.set(edge.id, [start, { x: start.x, y: bypassY }, { x: end.x, y: bypassY }, end]);
+      } else if (Math.abs(start.y - end.y) < 1e-6) {
+        waypointsByRelation.set(edge.id, [start, end]);
+      } else {
+        const midX = (start.x + end.x) / 2;
+        waypointsByRelation.set(edge.id, [start, { x: midX, y: start.y }, { x: midX, y: end.y }, end]);
+      }
+    } else {
+      const fromIdx = laneIndexOf(laneFrom);
+      const toIdx = laneIndexOf(laneTo);
+      if (fromIdx > toIdx) {
+        const headerX = s.laneHeaderSize / 2 + shift;
+        const fromTop = laneTopOf(laneFrom);
+        const bypassY = fromTop + s.lanePadding + shift * 0.5;
+        const startTop = { x: r1.x + r1.width / 2, y: r1.y };
+        const endSide = { x: r2.x, y: r2.y + r2.height / 2 + shift };
+        waypointsByRelation.set(edge.id, [startTop, { x: startTop.x, y: bypassY }, { x: headerX, y: bypassY }, { x: headerX, y: endSide.y }, endSide]);
+      } else {
+        const start = { x: r1.x + r1.width / 2 + shift, y: r1.y + r1.height };
+        const end = { x: r2.x + r2.width / 2 + shift, y: r2.y };
+        const fromTop = laneTopOf(laneFrom);
+        const fromLayout = laneLayouts.find((l) => (l.laneId ?? null) === (laneFrom ?? null));
+        const gapMidY = fromLayout === undefined ? (start.y + end.y) / 2 : fromTop + fromLayout.laneHeight;
+        const midY = Math.min(Math.max(gapMidY, Math.min(start.y, end.y) + 8), Math.max(start.y, end.y) - 8);
+        const safeMidY = Number.isFinite(midY) ? midY : (start.y + end.y) / 2;
+        if (Math.abs(start.x - end.x) < 1e-6) {
+          waypointsByRelation.set(edge.id, [start, end]);
+        } else {
+          waypointsByRelation.set(edge.id, [start, { x: start.x, y: safeMidY }, { x: end.x, y: safeMidY }, end]);
+        }
+      }
+    }
+  }
+
+  for (const edge of selfLoops) {
+    const r1 = stepRects.get(edge.from);
+    if (r1 === undefined) continue;
+    const out = s.corridorGap;
+    const start = { x: r1.x + r1.width * 0.75, y: r1.y };
+    const end = { x: r1.x + r1.width * 0.25, y: r1.y };
+    waypointsByRelation.set(edge.id, [start, { x: start.x, y: start.y - out }, { x: end.x, y: end.y - out }, end]);
+  }
+
+  return {
+    direction: "left-to-right",
+    stepRects,
+    laneRects,
+    waypointsByRelation,
+    width: Math.max(1, totalWidth),
+    height: Math.max(1, totalHeight),
+  };
+}
+
 function buildGeometryForDirection(
   direction: FlowDirection,
   steps: readonly Entity[],
@@ -1191,6 +1415,27 @@ export function layoutProcess(
     cycleBroken.forwardEdges,
   );
 
+  // Stage lanes: one horizontal band per declared stage, steps ranked inside
+  // their lane, lanes stacked along the flow. Uses compact stage geometry for
+  // every laned flow except explicitly authored TB, so the 14-step flows fit
+  // 1280px at zoom 1 with horizontal bands instead of a diagonal staircase.
+  // Unlaned flows and explicitly authored TB keep the legacy single-level
+  // geometry (REQ-R7-28).
+  const useStageLanes = lanes.length > 0 && flowExt?.direction !== "TB";
+  if (useStageLanes) {
+    const placed = buildStageGeometryLR(
+      steps,
+      lanes,
+      laneOfStep,
+      ranked,
+      boxes,
+      cycleBroken.forwardEdges,
+      cycleBroken.backEdges,
+      cycleBroken.selfLoops,
+    );
+    return finishProcessLayout(document, options, source, steps, lanes, edges, placed, "left-to-right", resolvedNotation, isDataflow);
+  }
+
   // Rule P-R1: keep LR when B_lr <= targetWidth (or explicitly authored), else switch to TB.
   const lrGeometry = buildGeometryForDirection(
     "left-to-right",
@@ -1228,7 +1473,21 @@ export function layoutProcess(
           cycleBroken.selfLoops,
           options.measureLines,
         );
+  return finishProcessLayout(document, options, source, steps, lanes, edges, placed, chosenDirection, resolvedNotation, isDataflow);
+}
 
+function finishProcessLayout(
+  document: SemanticDocument,
+  options: LayoutOptions,
+  source: ViewDocument | undefined,
+  steps: readonly Entity[],
+  lanes: readonly Entity[],
+  edges: readonly ProcessEdge[],
+  placed: PlacedGeometry,
+  chosenDirection: FlowDirection,
+  resolvedNotation: { readonly relations: Readonly<Record<string, ResolvedNotationRelation | undefined>> },
+  isDataflow: boolean,
+): LayoutResult {
   const entityOccurrences: Record<string, EntityOccurrence> = {};
   const stepOccIdByEntity = new Map<EntityRef, OccurrenceRef>();
   for (const lane of lanes) {

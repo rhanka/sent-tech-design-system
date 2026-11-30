@@ -35,6 +35,103 @@
     positioned parent (default `fixed` unchanged, `REQ-R7-28`); contracts
     documented on the DS site pages.
 
+## Unreleased — Engram pivot M1 part 1 (fixture, placement, authoring skill, ArchiMate notation, first paint)
+
+- `@sentropic/diagram-core` (`0.11.0` → `0.12.0`):
+  - M1.1: synthetic neutral accepted/refused ArchiMate fixture pair plus
+    raw-byte manifest under `fixtures/archimate-m1/` (stand-in for the
+    unpublished Engram EG0 artifact, TODO), with the packed `./fixtures/archimate-m1/*`
+    subpaths and a hash-before-parse loader comparing G0/native pins via
+    `familyPinForProfile` and `bindingRowFor`.
+  - M1.2: `ds:diagram-placement/1` locks with a compare-and-swap view-head
+    manifest (`project-view-manifest.ts`); foreign-view and unknown-occurrence
+    locks refuse.
+- `@sentropic/diagram-canvas` (`0.13.0` → `0.14.0`, pins `@sentropic/diagram-core@0.12.0`):
+  - M1.4a: ArchiMate notation slice (`archimate-symbols.ts`, standard
+    silhouettes, upper-left icons, base layer hues pinned in the specimen)
+    painted without the decorative duotone diamond in the static SVG
+    renderer; strokes reuse published icon/text tokens (exact hues arrive
+    with the R4a token set).
+  - M1.4b: `projectArchimateM1Scene` first-paint helper mapping the authored
+    scheduling graph to scene cards; unknown symbols report their ref and
+    emit no card (diagnostic only).
+- `@sentropic/design-system-skills` (`0.3.2` → `0.4.0`):
+  - M1.3: dependency-free `./author-diagram` leaf answering the scheduling
+    question through the fixture port (unknown pins refuse, other families
+    stay drafts); `design diagram` CLI command gated by the
+    loader-equivalent SHA-256 check (an altered `valid.json` is refused).
+    Deviation: no `@sentropic/diagram-core` dependency, respecting the
+    layering guard and `skills-publish.yml` — raw-byte hash verification
+    stays in the diagram-core M1.1 loader, mirrored host-side by the CLI
+    and Docs hosts per the leaf port contract.
+- `@sentropic/design-system-svelte` (`0.54.0` → `0.55.0`, pins `@sentropic/diagram-canvas@0.14.0`):
+  - M1.4a: `DiagramCardHeader` paints the ArchiMate standard mark without the
+    diamond. Demo route-local in docs (`components/diagram-scheduling`), no
+    barrel or catalogue change.
+- Cascade pins without version bumps (`elements`, `components-vue`,
+  `diagram-codecs`, `artifact-shell`, `dataviz-svelte`, `apps/docs`),
+  `package-lock.json`, `docs/release.md` aligned. No tag (publish train
+  runs after merge, base first: core, canvas, skills, svelte).
+
+## Unreleased — process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
+
+- `@sentropic/diagram-core` (`0.10.0` → `0.11.0`):
+  - Keep the `dataflow@1` profile from `origin/main` (`stage`, `node` with
+    `source | transform | store | sink | document` kinds, `flow` with
+    `label | payload | frequency` and `stream | batch | reference` kinds,
+    `inStage` tree containment) executing `diagram-notation@1` through a
+    `flow-node` / `data` (`data | document`) notation block, registered in
+    `m3ProfileRegistry`, `allProfilesRegistry` and `shippedExecutorBindings`
+    (`scoped-constraints@1`). `DIAGRAM_NOTATION_PIN` unchanged.
+  - Allow an optional `category` key on `process@1` steps for role colours from
+    the category palette.
+- `@sentropic/diagram-canvas` (`0.12.0` → `0.13.0`, pins
+  `@sentropic/diagram-core@0.11.0`):
+  - Keep the `dataflow@1` flow path from `origin/main` through `layout/process.ts`
+    (DFS cycle-break, global step ranking, barycentre stage bands, `P-R1`
+    orientation, dashed `reference` flows) and dedicated shapes in
+    `renderProcessBoxSvg`: cylinder with top rim (`store`), folded-corner
+    rect (`document`), mirrored parallelograms (`source` / `sink`), rounded
+    rect (`transform`) — no component-card chrome, shared colour model.
+  - Add `renderDataFlowTable` (`Stage | Source | Flow / Payload | Target`)
+    re-exported from `focus-bridge`, enable `r7` thin labelled arrows with
+    an automatic link legend for `dataflow@1` scenes, and keep `v1` bytes
+    unchanged (`REQ-R7-28`).
+  - Stage lanes for laned `process@1` flows: one horizontal band per declared
+    stage, steps ranked inside their lane, lanes stacked along the flow, with
+    few crossings.
+  - Centred step cards without icon, with step number and category tint, sized
+    to their text.
+  - Role colours assigned by first-seen order onto the category slots (sharing
+    one assignment across `renderSceneSvg`, Svelte and Vue, so two roles never
+    share a colour); the configurable category palette wins when present.
+  - Thin `2.5px` `r7` arrows with pill edge labels and a role legend from the
+    category palette, shared by `renderSceneSvg`, Svelte and Vue.
+  - Add synthetic 6-step and 14-step fixtures across 5 stages.
+- `@sentropic/design-system-svelte` (`0.53.0` → `0.54.0`) and
+  `@sentropic/design-system-vue` (`0.47.0-next.0` → `0.48.0-next.0`, `next`
+  dist-tag, optional `elements@0.9.0` peer pin aligned):
+  - Render `dataflow@1` nodes through the shared flow paint path at 1:1
+    (`isFlowScene`) with the lineage table fallback and no card chrome.
+  - Render `process@1` stage lanes, pill labels, thin process edges and the
+    role legend.
+  - Align the `@sentropic/diagram-canvas@0.13.0` pin.
+- `@sentropic/design-system-elements` (`0.8.0` → `0.9.0`, pins
+  `@sentropic/diagram-canvas@0.13.0`):
+  - Admit inline `dataflow@1` scenes in Focus dossiers (no ports, no
+    extensions, no Mermaid parser), lay them out at
+    `FOCUS_PROCESS_TARGET_WIDTH = 640` with the flow fast path, and mount
+    the `renderDataFlowTable` lineage fallback under the SVG.
+  - Carry the `renderDossierDiagramSvg` export unchanged.
+- Fixtures and captures: synthetic ETL lineage in `docs/dataflow-l4d/`
+  (`before` as `generic@1` cards, `after` as `dataflow@1`, at 390 and 1280 px)
+  and synthetic process lanes in `docs/process-stage-lanes/` (`before`/`after`
+  at 390 and 1280 px).
+- Align downstream pins without version bumps (not published in this train):
+  `@sentropic/diagram-canvas@0.13.0` in codecs, `@sentropic/design-system-vue@0.48.0-next.0`
+  in dataviz-vue, `@sentropic/design-system-svelte@0.54.0` in `artifact-shell`,
+  dataviz-svelte and `apps/docs` (plus `@sentropic/design-system-vue@0.48.0-next.0`
+  in `apps/docs`), `package-lock.json`, and `docs/release.md`.
 ## Unreleased — Diagram `dataflow@1` profile with document and store shapes (Archify lot 4, L4d)
 
 - `@sentropic/diagram-core` (`0.9.0` → `0.10.0`):

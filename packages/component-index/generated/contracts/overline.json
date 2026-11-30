@@ -1,8 +1,8 @@
 {
   "componentId": "overline",
   "contractSource": "derived",
-  "digest": "sha256:7dd1272ec113f750f53c5de7374f18ca06362a2977e1cae54eb04c85b3f5269e",
-  "entryDigest": "sha256:e6e2bcd1e5fed6c03d1c205f33f9219c0fe8f8813f9b1c47c7b296d876451385",
+  "digest": "sha256:e10ac16c7fce83a6f85fce170f0975e9e8135c1cc3b81b6bb3439d18e2c24911",
+  "entryDigest": "sha256:f86254599d865d55d91956e7f8be1fffcba68896f0013c52344bf7e44a1ed9ad",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -136,7 +136,7 @@
         "declarationPath": "packages/components-svelte/dist/Overline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OverlineProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

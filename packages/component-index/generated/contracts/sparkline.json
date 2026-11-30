@@ -1,8 +1,8 @@
 {
   "componentId": "sparkline",
   "contractSource": "derived",
-  "digest": "sha256:6871bf0ec146ccf241e442adbca396b7d824fa3d59dda230f16c7543c929f1d0",
-  "entryDigest": "sha256:f63e47a63b2002bc8dce2faecdf37e192725656ef87a99c370ff8032a3a2860d",
+  "digest": "sha256:4f557f35130c4964241f65acf689270e91825601377950c55e933b0d75cfa746",
+  "entryDigest": "sha256:4c6935289a2fd6576883c72f0ab03227df0e02d4a31efe7ece851ab588c52c96",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -163,10 +163,10 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "width": {
@@ -185,7 +185,7 @@
         "declarationPath": "packages/components-svelte/dist/Sparkline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SparklineProps",
-        "version": "0.54.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -225,10 +225,10 @@
           },
           "tone": {
             "enum": [
-              "neutral",
               "success",
               "warning",
-              "error"
+              "error",
+              "neutral"
             ]
           },
           "width": {
