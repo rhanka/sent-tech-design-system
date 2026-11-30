@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ColumnRangeChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Low/high range bars per category (e.g. min/max temperatures, price ranges).",
     "fr": "Barres d'intervalle bas/haut par catégorie (ex. températures min/max, fourchettes de prix)."
   },
-  "digest": "sha256:fed800a49b2b970c227548f4d8076580750d271a463df01ff1bb19c265012be4",
+  "digest": "sha256:9d762445047661b300b4bcf55f2767f2bbe12dd6fc360709995e9e6ce09ff315",
   "displayName": "ColumnRangeChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PackedBubblesChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Packed bubbles whose area is proportional to value.",
     "fr": "Bulles tassées dont l'aire est proportionnelle à la valeur."
   },
-  "digest": "sha256:b83b543b0a6cc1ccb43e6e5e7a12106a7188541f0d8ae53baba59786fbf224e8",
+  "digest": "sha256:673a22f78e4ed21d4d81679a5568adc798c1153e6c6a0a383e82295c934b8fa9",
   "displayName": "PackedBubblesChart",
   "format": "component-entry/v1",
   "frameworks": [

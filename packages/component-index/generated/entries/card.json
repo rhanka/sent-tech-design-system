@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Card.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Surface container with border and padding.",
     "fr": "Conteneur surface avec bordure et padding."
   },
-  "digest": "sha256:2a0097529f2cdba649b720264ff80f011bd0e745c66127e952318861b6c22e9a",
+  "digest": "sha256:65f4419df716ae0a5663a4d8bd2103e7a4c0167a3e54c295bdbcbe74d30eb395",
   "displayName": "Card",
   "format": "component-entry/v1",
   "frameworks": [

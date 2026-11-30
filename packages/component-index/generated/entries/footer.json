@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Footer.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Application footer: brand, link columns, copyright and legal links.",
     "fr": "Pied de page applicatif : marque, colonnes de liens, copyright et liens légaux."
   },
-  "digest": "sha256:784cbe10e7ffc5d8d8182923169fd4382fce64ea0a8d3dc953d1e9f0610d6d87",
+  "digest": "sha256:17c40b7a186ef501ddf7dc20564a49f8dca9188a489ee939c15de82ce7f5579e",
   "displayName": "Footer",
   "format": "component-entry/v1",
   "frameworks": [

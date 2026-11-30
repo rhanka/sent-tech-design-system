@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Header.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Application header with logo, navigation, and actions.",
     "fr": "En-tête applicatif avec logo, navigation et actions."
   },
-  "digest": "sha256:2ee6a124a924c222e798f0479e60d8b2420ef61d775a294eb26846f8edf1989a",
+  "digest": "sha256:34061c0ed1fefa5e30a904ebd712d5b47d0045bd2e4cd4a75d9dceca89b4b1ff",
   "displayName": "Header",
   "format": "component-entry/v1",
   "frameworks": [

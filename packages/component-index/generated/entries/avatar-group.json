@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AvatarGroup.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Overlapping avatar stack with a “+N” overflow token.",
     "fr": "Pile d'avatars avec recouvrement et jeton de débordement « +N »."
   },
-  "digest": "sha256:5de1a9935caec3be6fc4de4aa7ba4ffb46373a13df042bd9d505a354b7aaa3e8",
+  "digest": "sha256:33e66060a46160e2622fd9b24b4dd3b12bf479f4192137a36b195a63e1f8d27a",
   "displayName": "AvatarGroup",
   "format": "component-entry/v1",
   "frameworks": [

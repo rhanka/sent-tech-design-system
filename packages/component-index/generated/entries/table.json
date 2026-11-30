@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Table.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled HTML table with columns/rows.",
     "fr": "Table HTML stylée colonnes/rows."
   },
-  "digest": "sha256:a0df6bcc7465a7ac83eeab04612fb1bcb5242c2fff7bb18a51f72e6c4389247a",
+  "digest": "sha256:2f160e4bd2c23ae37a5e786b2f62186be8b1eb3f1c4ae09465bee425d6d508fa",
   "displayName": "Table",
   "format": "component-entry/v1",
   "frameworks": [

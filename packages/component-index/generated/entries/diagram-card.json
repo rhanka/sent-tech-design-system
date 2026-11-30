@@ -22,14 +22,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramCard.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     }
   ],
   "description": {
     "en": "Atomic 460×200 diagram card: accent bar, 70 px icon, kicker, title, body lines, rule and footer, faithful to the hrpn kit.",
     "fr": "Carte atomique de diagramme 460×200 : barre d’accent, icône 70 px, kicker, titre, lignes de corps, filet et pied, fidèle au kit hrpn."
   },
-  "digest": "sha256:598cafa37aad12f190dfc788e95dc356e19bc0fd8d9679d791c126b58f37e64b",
+  "digest": "sha256:5758a6e7e157732a96f2e7d4867602577a4135b951a6a5cdb403cb818517ffcb",
   "displayName": "DiagramCard",
   "format": "component-entry/v1",
   "frameworks": [

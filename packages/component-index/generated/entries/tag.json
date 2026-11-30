@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tag.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Short-label tag/chip.",
     "fr": "Tag/chip à libellé court."
   },
-  "digest": "sha256:fc455bb0d88dd6816d9cd9a987b9ef86190e3a9de2700d3479b6c8c2f5648d08",
+  "digest": "sha256:17252461d55e88443717ef6d07dabeffe4d5714d18c2976b8599234da8112609",
   "displayName": "Tag",
   "format": "component-entry/v1",
   "frameworks": [

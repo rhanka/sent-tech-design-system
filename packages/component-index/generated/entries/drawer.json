@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Drawer.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Side panel for secondary workflows.",
     "fr": "Panneau latéral pour workflows secondaires."
   },
-  "digest": "sha256:106120ebe1db96d7c250042299c256bf985b2f37e2827beb1267626dabb00d8e",
+  "digest": "sha256:ab243a1326ac0eb89b0758cf32233e47a11d9df299e3959b23683fa04122ea6c",
   "displayName": "Drawer",
   "format": "component-entry/v1",
   "frameworks": [

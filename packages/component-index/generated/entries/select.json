@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Select.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled native select, sm/md/lg sizes.",
     "fr": "Sélecteur natif stylé, tailles sm/md/lg."
   },
-  "digest": "sha256:9583c755ac2f41647e18670bac1625e1b81c7f696bd5528c9a75342a31a8fbf0",
+  "digest": "sha256:82f48e3ad0ce3458773a09c4beca602e55a1977ba8db5d88de6211f64d926ddb",
   "displayName": "Select",
   "format": "component-entry/v1",
   "frameworks": [

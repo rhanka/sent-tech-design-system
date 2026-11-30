@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/NavItem.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Canonical navigation row: leading (color swatch or tone), title, muted caption, count bubble, typographic depth, and semantic status.",
     "fr": "Rangée de navigation canonique : tête (pastille couleur ou ton), titre, caption muette, bulle de compte, profondeur typographique et statut sémantique."
   },
-  "digest": "sha256:1a3437f64deeef21de01aea23229f0add5f26b0ad37701594afa032d5d4a3206",
+  "digest": "sha256:4faae30238015806dfd7145d3b077d93239888d8edfe196810fca739c4e74b14",
   "displayName": "NavItem",
   "format": "component-entry/v1",
   "frameworks": [

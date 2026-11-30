@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MediaContent.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Media wrapper with caption, title, and related metadata.",
     "fr": "Conteneur de média avec légende, titre et métadonnées associées."
   },
-  "digest": "sha256:9a3d9ead35a0d7deac6dfe2e4abe9c77ab7fa9d343342817b7193cc627d484bb",
+  "digest": "sha256:e8f0398a6646dd8ee3d1d523f9a2b4a2e44f7c860cf8aa7705d2b8bc6de0e93e",
   "displayName": "MediaContent",
   "format": "component-entry/v1",
   "frameworks": [

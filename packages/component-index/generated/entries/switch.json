@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Switch.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "On/off switch.",
     "fr": "Bascule on/off."
   },
-  "digest": "sha256:5cd18217e50f97f9080a5590da5f040cfe996c4bb5b2410f9b9f998a9a0a5d3a",
+  "digest": "sha256:6e54e2e03eb4840224a9a251fb0874660db989c34eaf7ca4b228697241735c21",
   "displayName": "Switch",
   "format": "component-entry/v1",
   "frameworks": [

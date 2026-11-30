@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LanguageSelector.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact language switcher (i18n): current locale + menu.",
     "fr": "Sélecteur de langue compact (i18n) : langue courante + menu."
   },
-  "digest": "sha256:d55a8e28718db5b6e881219257a6b225fb15dd129f4f3f9ff0d081fc8c05a677",
+  "digest": "sha256:2a76d0cf28d3da06fffcb1c5468551b0c59b707cf653cd473d5f1bf1472f2563",
   "displayName": "LanguageSelector",
   "format": "component-entry/v1",
   "frameworks": [

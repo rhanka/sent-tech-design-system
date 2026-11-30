@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ConfigItemCard.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Configuration item card: name, key, description, provenance badge and provenance-aware actions.",
     "fr": "Carte d'item de configuration : nom, clé, description, badge de provenance et actions selon la provenance."
   },
-  "digest": "sha256:a52c3aec42e5711ad98b710f8aded940563484aa476ce226739823bdfb9aac9c",
+  "digest": "sha256:c9ef89520f6e9ada40964e39fd3c3defc314ea1fc88d1107f4e88eaa27843c61",
   "displayName": "ConfigItemCard",
   "format": "component-entry/v1",
   "frameworks": [

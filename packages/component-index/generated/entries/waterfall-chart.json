@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/WaterfallChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Waterfall chart (increases, decreases, totals) with optional connectors.",
     "fr": "Graphique en cascade (augmentations, diminutions, totaux) avec connecteurs."
   },
-  "digest": "sha256:09683a4e0262d8a2d9d56360cd50aa0c0bf55509b0dfc2f035a31576b2bfbb1d",
+  "digest": "sha256:c8d59e7f73842406ee5dc87a073836b0c2b15d920ebc961b06ddf5558d2a45b5",
   "displayName": "WaterfallChart",
   "format": "component-entry/v1",
   "frameworks": [

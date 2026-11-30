@@ -1,8 +1,8 @@
 {
   "componentId": "unordered-list",
   "contractSource": "derived",
-  "digest": "sha256:af0ccbc43236567423792222b0c93dd51a3f565f8ea172610b9346d3c3d5b3fb",
-  "entryDigest": "sha256:47bbcf23771cb54645fcba443144e786864e1706730909736659a35ea308f355",
+  "digest": "sha256:f1346dbd1027969ed65b13ff3a5b8677c415b988adc9832be3c5e9595f2a97db",
+  "entryDigest": "sha256:7fcc26f0930f72a860f6e9f2803f25dd56f379ff19d1f5d7d48b5ef89e849e93",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/UnorderedList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "UnorderedListProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

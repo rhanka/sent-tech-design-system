@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/OHLCChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "OHLC bars: a vertical low→high bar with a left open tick and a right close tick.",
     "fr": "Bâtons OHLC : barre verticale low→high, tick gauche à l'ouverture, tick droite à la clôture."
   },
-  "digest": "sha256:dc9da59ad38b4ed7ba8265d575571b1a9382e6c6973f1949f0d859e6acee5046",
+  "digest": "sha256:81d005dc24ebdf88c866e38c17fb0a8b00c4d32a59ee3985c7ea4cbe4519a2f4",
   "displayName": "OHLCChart",
   "format": "component-entry/v1",
   "frameworks": [

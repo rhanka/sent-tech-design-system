@@ -1,8 +1,8 @@
 {
   "componentId": "area-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:1f2961203022d2aaad557dde3fd61bf4ead1c78ecf3e20f616402531c6bba015",
-  "entryDigest": "sha256:ec0d13454bacc5d6d37b26ab2ad9e1808ae689ad11a368979153ccb014eb6061",
+  "digest": "sha256:89ff8c1ab6c304e1bb0f9ae6dd1ff9fe9c72746709cbf2cb5b01aec7af9d97a6",
+  "entryDigest": "sha256:b19371cc8d4aabddd8e641973265a4241d177ef0aa67af2f890d182bff16f1d6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-vue/dist/AreaRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AreaRangeChartProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
