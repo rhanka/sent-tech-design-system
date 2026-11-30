@@ -70,7 +70,9 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(base.svg).toContain('stroke="var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"');
     expect(base.svg).toContain('stroke-width="3.5"');
     expect(base.svg).toContain('<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"/></marker>');
-    expect(base.svg).toContain('vector-effect="non-scaling-stroke"');
+    const r7EdgePaths = base.svg.match(/<path[^>]*data-scene-edge[^>]*>/g) ?? [];
+    expect(r7EdgePaths.length).toBeGreaterThan(0);
+    expect(r7EdgePaths.some((tag) => tag.includes('vector-effect="non-scaling-stroke"'))).toBe(false);
     expect(base.svg).toContain('font-size="18"');
     expect(base.svg).toContain("--st-component-diagramScene-linkStroke:#0f172a");
     expect(base.svg).toContain("--st-component-diagramScene-linkStrokeWidth:3.5px");
