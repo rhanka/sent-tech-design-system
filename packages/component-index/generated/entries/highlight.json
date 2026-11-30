@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Highlight.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Editorial highlight / callout box, with accent tone.",
     "fr": "Mise en avant / encart éditorial, avec tonalité d'accent."
   },
-  "digest": "sha256:e990b2eeabeba711fa975a030786235603c0f19f90efb392435c28b47b48209c",
+  "digest": "sha256:50bf9ce8b6e905c7c7669a553de6dc76b82fadc99281fcc52238d3a252f3db54",
   "displayName": "Highlight",
   "format": "component-entry/v1",
   "frameworks": [

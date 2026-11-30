@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FileUploader.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "File upload with progress states.",
     "fr": "Téléversement de fichiers avec états de progression."
   },
-  "digest": "sha256:b8bfd7a816eacbb45e83d73a9c2b182e86c825fff4409f9829f136595c3aff8f",
+  "digest": "sha256:535a2773003f820fe8a725c76fe778f08d6a859c712bbe30f858a7de66fe4d51",
   "displayName": "FileUploader",
   "format": "component-entry/v1",
   "frameworks": [

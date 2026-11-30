@@ -1,8 +1,8 @@
 {
   "componentId": "gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:1b7454eddf04a8085b250a85aab5aa7e3fb6734d85a4768de7614522411189a8",
-  "entryDigest": "sha256:634252ea00c023781a6a8852c883065360f7bb68779d74568d08859a71653390",
+  "digest": "sha256:217645da1f1312aedc5a5589ab2180414729387900024d6d6d84ee4717c0f925",
+  "entryDigest": "sha256:aad08e49cf0f575e92f9c7f0253472be63a9de557df108f48e549ca06f1aee2d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -431,7 +431,7 @@
         "declarationPath": "packages/components-vue/dist/GaugeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GaugeChartProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

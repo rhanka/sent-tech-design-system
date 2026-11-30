@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TreegraphChart.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Horizontal tree/dendrogram (left→right): circular hierarchical nodes by depth, Bézier-curve links, leaves spread vertically.",
     "fr": "Arbre/dendrogramme horizontal (gauche→droite) : nœuds circulaires hiérarchiques par profondeur, liens en courbes de Bézier, feuilles réparties verticalement."
   },
-  "digest": "sha256:df66f7249dff3f1d794d8a4995fd7c16bd67f4e4b8c136fbeb3b74790d73e1fe",
+  "digest": "sha256:158a909c433b60fe64e76f681e54a4292767d037ca45c95ca2885878919bbc2b",
   "displayName": "TreegraphChart",
   "format": "component-entry/v1",
   "frameworks": [

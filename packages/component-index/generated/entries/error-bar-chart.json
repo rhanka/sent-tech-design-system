@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ErrorBarChart.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Per category, a marker at the central value (mean) and a whisker from the low to the high bound capped at each end (uncertainty / confidence interval).",
     "fr": "Pour chaque catégorie, un marqueur au point central (moyenne) et une moustache de la borne basse à la borne haute avec un capuchon à chaque extrémité (intervalle d'incertitude / de confiance)."
   },
-  "digest": "sha256:a271459a911f2128a84d36f0d004fe0edef36e294191675f5b8ef8073b6cb20b",
+  "digest": "sha256:96e282a4296de1b7eb4fdb92a370b4b2951f71c075701fabda4db6ee7b9a70cb",
   "displayName": "ErrorBarChart",
   "format": "component-entry/v1",
   "frameworks": [

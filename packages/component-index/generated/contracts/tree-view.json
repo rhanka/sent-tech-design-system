@@ -1,8 +1,8 @@
 {
   "componentId": "tree-view",
   "contractSource": "derived",
-  "digest": "sha256:adafb45a3b0b5e14113bc526f63b5b86390f91ffc806be8120ec209ca7e62691",
-  "entryDigest": "sha256:8187def9f88d073e4651313af7e2a5be2ea1b6e6ada2bcbbf0b25d88daa096f1",
+  "digest": "sha256:9ba910cc49354110419604bbfc2b23a604cfde0320ed4ff15c002c83910fda40",
+  "entryDigest": "sha256:a490084656a45e47fd457c93c895fd8642387ad3b156738b094d5a5cb1d8cba7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -473,7 +473,7 @@
         "declarationPath": "packages/components-vue/dist/TreeView.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreeViewProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

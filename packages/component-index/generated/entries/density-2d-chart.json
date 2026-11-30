@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Density2DChart.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Binned 2D density on numeric axes: (x,y) points aggregated into cells whose color encodes density.",
     "fr": "Densité 2D binned sur axes numériques : points (x,y) agrégés en cellules dont la couleur encode la densité."
   },
-  "digest": "sha256:0a4bbe62fef43da45e827ebe8e152df8aea2045d14dfbd038a3697c2ab061fcc",
+  "digest": "sha256:158209e38f9e9409ae3af4f63d382bdd0b7ee06fc2df3c2af03d0e5da01ac58c",
   "displayName": "Density2DChart",
   "format": "component-entry/v1",
   "frameworks": [

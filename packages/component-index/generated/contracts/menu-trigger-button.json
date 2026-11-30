@@ -1,8 +1,8 @@
 {
   "componentId": "menu-trigger-button",
   "contractSource": "derived",
-  "digest": "sha256:5ee98c4dced34c622c4c07e01859b329ebea13e2422ef4b3c71aecac1f16ddac",
-  "entryDigest": "sha256:342dfe7a7733febdf391a5e27b80bb1dee2560cce24f3c320d88796b37168462",
+  "digest": "sha256:bbb6f26b1de385f086eac43010ec788d523472195da41f2b5854724d215e5670",
+  "entryDigest": "sha256:80bc634e39f5bc0551f654f178a977885cf18c039ee053e5946481fa59513375",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-vue/dist/MenuTriggerButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuTriggerButtonProps",
-        "version": "0.46.0-next.0"
+        "version": "0.47.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

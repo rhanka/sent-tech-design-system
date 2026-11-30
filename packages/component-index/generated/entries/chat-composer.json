@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ChatComposer.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.47.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Composer with action slots and send/stop handling.",
     "fr": "Barre de rédaction avec slots d’actions et envoi/arrêt."
   },
-  "digest": "sha256:ec82147fe7b26da3ea2d2cf7693574dc47d96f8d66b9ccd9a91815081fe1cd1f",
+  "digest": "sha256:d16294bf671170264b4de819d945211c494637ced7cfd820dbdd217250270be8",
   "displayName": "ChatComposer",
   "format": "component-entry/v1",
   "frameworks": [
