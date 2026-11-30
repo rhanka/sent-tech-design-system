@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Checkbox.svelte",
-      "version": "0.51.0"
+      "version": "0.52.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Checkbox.vue",
-      "version": "0.45.0-next.0"
+      "version": "0.46.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Checkbox with error/disabled states and helper text.",
     "fr": "Case à cocher avec états error/disabled et helper text."
   },
-  "digest": "sha256:a7fe5696f89ac6b4bb85a15354deeb608d958457e4cc0122c7797361bac9775d",
+  "digest": "sha256:c94ac07e49331417e9f07799f7db45ef45ac42e09157894c86f0ac1ea22322cf",
   "displayName": "Checkbox",
   "format": "component-entry/v1",
   "frameworks": [

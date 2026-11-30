@@ -1,5 +1,29 @@
 # Changelog
 
+## Unreleased — Svelte 0.52.0 & Vue 0.46.0-next.0 (portfolio pane)
+
+- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`) and
+  `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`):
+  - Add `AgentRow` (compact one-line agent row: `StatusDot`, declared `role`
+    defaulting to `agent`, ellipsed `name`, folded-children `childCount`
+    badge, bubbled `Bloquante`/`Attendue` decision badge, pin marker,
+    chevron toggle separate from the name button, keyboard accessible, light
+    and dark) with the `mostSevereDecision` helper (red over yellow).
+  - Add `ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
+    portfolio/workspace/agent scope, CONTROLLED `scope` and `activeTab`
+    props with change events, empty state distinct from `Indisponible`, per
+    decision direct answer or full dossier), composing `Tabs`, `Badge`, and
+    `EmptyState`.
+  - Harden `Tabs` (Svelte) to CONTROLLED parity with Vue: a provided
+    `activeValue` wins over internal state and internal state stays
+    untouched, so controlled parents keep the drawer on the same tab.
+  - Add `agent-row` and `scope-panel` docs pages, catalog entries, and
+    component-index artifacts (svelte source-of-truth, vue match).
+  - Bump `@sentropic/design-system-svelte` to `0.52.0` and
+    `@sentropic/design-system-vue` to `0.46.0-next.0`, align the
+    `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
+    `package-lock.json`, `docs/release.md`, and component-index artifacts.
+
 ## Unreleased — Elements 0.7.0 (`renderDossierDiagramSvg`)
 
 - `@sentropic/design-system-elements` (`0.6.0` → `0.7.0`):
