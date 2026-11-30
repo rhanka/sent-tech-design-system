@@ -45,7 +45,7 @@ export function expectedLegendAnchor(name) {
 /** Explicit non-legend `[data-scene-occurrence]` ids to fold/unfold per scene in browser.mjs. */
 export function foldTargets(name) {
   if (name === 'r7-authored-legend' || name === 'r7-connectors') return ['occurrence:e.zone-core'];
-  if (name === 'r7-category-tone') return ['occurrence:e.zone-pilotage'];
+  if (name === 'r7-category-tone') return ['occurrence:e.zone-routage', 'occurrence:e.zone-garde'];
   if (name === 'r7-nested-styles') return ['occurrence:e.zone-platform', 'occurrence:e.zone-core'];
   if (name === 'h2-example-a') return ['occurrence:e.tools'];
   if (name === 'h2-example-b') return ['occurrence:e.layer-a', 'occurrence:e.layer-b'];
