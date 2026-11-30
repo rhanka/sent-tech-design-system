@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased — process@1 stage lanes (Diagram Core 0.9.0, Diagram Canvas 0.12.0, Svelte 0.52.0, Vue 0.46.0-next.0)
+
+- `@sentropic/diagram-core` (`0.8.0` → `0.9.0`):
+  - Allow an optional `category` key on `process@1` steps for role colours from
+    the category palette.
+- `@sentropic/diagram-canvas` (`0.11.0` → `0.12.0`):
+  - Stage lanes for laned flows: one horizontal band per declared stage, steps
+    ranked inside their lane, lanes stacked along the flow, with few crossings.
+  - Centred step cards without icon, with step number and category tint, sized
+    to their text.
+  - Thin `2.5px` `r7` arrows with pill edge labels and a role legend from the
+    category palette, shared by `renderSceneSvg`, Svelte and Vue.
+  - Add synthetic 6-step and 14-step fixtures across 5 stages.
+  - Align the `@sentropic/diagram-core@0.9.0` pin. Preserve `v1` byte-identity
+    (`REQ-R7-28`).
+- `@sentropic/design-system-svelte` (`0.51.0` → `0.52.0`) and
+  `@sentropic/design-system-vue` (`0.45.0-next.0` → `0.46.0-next.0`):
+  - Render stage lanes, pill labels, thin process edges and the role legend.
+  - Align the `@sentropic/diagram-canvas@0.12.0` pin.
+- Align downstream `@sentropic/diagram-canvas@0.12.0` pins (elements, codecs),
+  `package-lock.json`, and `docs/release.md`.
+
 ## Unreleased — Elements 0.6.0 & Diagram Canvas `archimate@2` (Archify lot 2, L2a–L2b)
 
 - `@sentropic/diagram-canvas`:
