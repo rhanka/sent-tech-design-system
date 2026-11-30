@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/OrderedList.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Numbered ordered list, with nesting.",
     "fr": "Liste ordonnée numérotée, avec imbrication."
   },
-  "digest": "sha256:abfc7cd1b725867ef932b4ba086a8fb58972d64b293fd99e9d32f423ffc8e0b8",
+  "digest": "sha256:0d1605e5453ea9cf3b16f8b20591ae0a0b327d9e56fecce5e24f4c308b7839d2",
   "displayName": "OrderedList",
   "format": "component-entry/v1",
   "frameworks": [

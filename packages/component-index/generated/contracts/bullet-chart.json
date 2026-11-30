@@ -1,8 +1,8 @@
 {
   "componentId": "bullet-chart",
   "contractSource": "derived",
-  "digest": "sha256:a64cb83e26c30c4959af42dd94bed9a9a79ad893d6cf202b04abce5ef6a71220",
-  "entryDigest": "sha256:75db779d1360311e536584236a2dd22df6ecbf9c7bb625d5b4a41c07faed6600",
+  "digest": "sha256:1a44dc565d689e9a702f810c6f535d670664291a4aed483e5a21803b5455f3d3",
+  "entryDigest": "sha256:ba5b1d656c62fecacbf64a6a479d251c0b6ff575f475d2318dc802cd12f906b8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/BulletChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BulletChartProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:421c8742194ce290f4292d45b8bf01e6bd7bdfdd3bf2b4dd02562c82ff9cffbe",
-  "entryDigest": "sha256:17751beed047b4f001f30a473ab29b28523945c8ae33e8c9f5a021ef0d95c4cd",
+  "digest": "sha256:18262945a353f8a289b3fd498f0ea21e88c552aaf7237c6257174168965e9745",
+  "entryDigest": "sha256:484f396100256dfe16c0538d6461784fcd9631f014db7b969dad3b8265a5a6da",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -587,7 +587,7 @@
         "declarationPath": "packages/components-svelte/dist/Menu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "partial",
       "unresolved": [],

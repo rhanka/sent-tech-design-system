@@ -1,8 +1,8 @@
 {
   "componentId": "dumbbell-chart",
   "contractSource": "derived",
-  "digest": "sha256:fbcfdcfdeb22ebc62f701ede72214a1c7ee6e8bd88212c73b6ae5e4c58834073",
-  "entryDigest": "sha256:81bab5c180287c23039875db5f13a8385b2a9e76ba8d89b32f3ff28b343eb89a",
+  "digest": "sha256:6948392382e79f9f2dfb5cce45c642a0d1b850418db0a55f5de3a657bf9f3e56",
+  "entryDigest": "sha256:3eab1f661453f504ff0a8956673c8111d5f1289e5041507d39b9895ef7120756",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -301,7 +301,7 @@
         "declarationPath": "packages/components-svelte/dist/DumbbellChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DumbbellChartProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

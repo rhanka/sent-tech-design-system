@@ -1,8 +1,8 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:04d81d463b0e4f5932f86d56685f7d43540ed46c8b10c3a954367aa4f32a09c0",
-  "entryDigest": "sha256:4ca4a96d5128efffd3fcdf5131270a08813552787da037c17d1df09a6691328e",
+  "digest": "sha256:b17878011639293d5b2357951af3ba4da11b72a4909e49ed4129669dd7cf2a10",
+  "entryDigest": "sha256:74388513d4ef381466ff97fa9a580141479ec408bab30ca8dd1f38d7a9df4063",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/FilterPill.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FilterPillProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],

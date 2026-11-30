@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/HeikinAshiChart.svelte",
-      "version": "0.53.0"
+      "version": "0.55.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Heikin-Ashi candlesticks: OHLC smoothed by successive averages to surface the trend.",
     "fr": "Chandeliers Heikin-Ashi : OHLC lissé par moyennes successives pour faire ressortir la tendance."
   },
-  "digest": "sha256:26a80c90de51b7861890cda870160e8b2daa932dfa08f8d6753c084326fab5cd",
+  "digest": "sha256:866cdcbf71fcfcac4dc265fa1ee5c878194e65ea77aef9e71e50ad8848bfb961",
   "displayName": "HeikinAshiChart",
   "format": "component-entry/v1",
   "frameworks": [

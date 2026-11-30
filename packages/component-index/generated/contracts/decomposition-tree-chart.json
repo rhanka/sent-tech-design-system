@@ -1,8 +1,8 @@
 {
   "componentId": "decomposition-tree-chart",
   "contractSource": "derived",
-  "digest": "sha256:aa9a1fde619bde104930e80685b42316b1a2857522f91c904630e2e84f31942c",
-  "entryDigest": "sha256:9639301d3f3281c72186475f6e9ca10c764eca607c2a8bc92e237948665cd2e6",
+  "digest": "sha256:59a8cac50fd0042556feb35312d49f4bccf09e1c4a6351239a799443993a36de",
+  "entryDigest": "sha256:3c434c2fba9d825c67b56e424758928fe24c49ce7b1a5312a8e20102a557f774",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -320,7 +320,7 @@
         "declarationPath": "packages/components-svelte/dist/DecompositionTreeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecompositionTreeChartProps",
-        "version": "0.53.0"
+        "version": "0.55.0"
       },
       "status": "complete",
       "unresolved": [],
