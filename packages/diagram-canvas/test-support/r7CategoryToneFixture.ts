@@ -240,7 +240,7 @@ export function r7CategoryToneFixture(options?: {
       "relation:lecture-champs": { id: "relation:lecture-champs", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:lecture" }, { role: "target", target: "entity:champs" }], attributes: { label: { kind: "text", value: "écrit" } } },
       "relation:controle-instantanes": { id: "relation:controle-instantanes", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:controle" }, { role: "target", target: "entity:instantanes" }], attributes: { label: { kind: "text", value: "vérifie" } } },
       "relation:controle-champs": { id: "relation:controle-champs", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:controle" }, { role: "target", target: "entity:champs" }], attributes: { label: { kind: "text", value: "complète" } } },
-      "relation:consolidation-champs": { id: "relation:consolidation-champs", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:consolidation" }, { role: "target", target: "entity:champs" }], attributes: { label: { kind: "text", value: "lit" } } },
+      "relation:consolidation-score": { id: "relation:consolidation-score", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:consolidation" }, { role: "target", target: "entity:score" }], attributes: { label: { kind: "text", value: "alimente" } } },
       "relation:consolidation-cle": { id: "relation:consolidation-cle", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:consolidation" }, { role: "target", target: "entity:cle" }], attributes: { label: { kind: "text", value: "scelle" } } },
       "relation:score-cle": { id: "relation:score-cle", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:score" }, { role: "target", target: "entity:cle" }], attributes: { label: { kind: "text", value: "déchiffre" } } },
       "relation:score-champs": { id: "relation:score-champs", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:score" }, { role: "target", target: "entity:champs" }], attributes: { label: { kind: "text", value: "compare" } } },
@@ -295,8 +295,8 @@ export function r7CategoryToneFixture(options?: {
     },
     relations: {
       "relation:collecte-instantanes": { emphasis: "emphasis" },
-      "relation:consolidation-champs": { emphasis: "emphasis" },
       "relation:consolidation-cle": { emphasis: "emphasis" },
+      "relation:consolidation-score": { emphasis: "emphasis" },
       "relation:lecture-champs": { emphasis: "emphasis" },
       "relation:lecture-passerelle": { emphasis: "emphasis" },
       "relation:score-cle": { emphasis: "emphasis" },
