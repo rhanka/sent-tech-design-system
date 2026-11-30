@@ -21,6 +21,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./author-diagram": {
+      "types": "./dist/author-diagram.d.ts",
+      "import": "./dist/author-diagram.js"
     }
   },
   "files": [

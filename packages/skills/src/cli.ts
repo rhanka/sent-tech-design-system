@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import readline from "node:readline/promises";
+import { authorDiagram } from "./author-diagram.js";
 import { audit } from "./engine/run.js";
 import { heuristicReview } from "./engine/heuristics.js";
 import { openDom } from "./engine/openDom.js";
@@ -1732,6 +1733,33 @@ async function handlePolish(args: string[]) {
   process.exit(issues > 0 ? 1 : 0);
 }
 
+async function handleDiagram(args: string[]) {
+  if (args.includes("-h") || args.includes("--help")) {
+    process.stdout.write(
+      `${JSON.stringify({ command: "diagram", usage: "design diagram --question <text> --family archimate --fixture-dir <dir>" })}\n`,
+    );
+    process.exit(0);
+  }
+  const valueOf = (flag: string): string | undefined => {
+    const index = args.indexOf(flag);
+    return index >= 0 && index + 1 < args.length ? args[index + 1] : undefined;
+  };
+  const question = valueOf("--question") ?? "";
+  const family = valueOf("--family") ?? "archimate";
+  const fixtureDir = valueOf("--fixture-dir");
+  if (fixtureDir === undefined) {
+    process.stderr.write("sentech-design: diagram needs --fixture-dir <dir>\n");
+    process.exit(2);
+  }
+  const read = (name: string): string => readFileSync(resolve(fixtureDir, name), "utf8");
+  const result = authorDiagram(
+    { question, family, viewOptions: { layoutMode: "auto" } },
+    { manifestBytes: read("manifest.json"), validBytes: read("valid.json"), refusedBytes: read("refused.json") },
+  );
+  process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
+  process.exit(result.status === "accepted" ? 0 : 1);
+}
+
 async function runCommandFromArgs(args: string[]) {
   if (args.length === 0 || args[0] === "--help" || args[0] === "-h" || args[0] === "help") {
     printGlobalHelp();
@@ -1765,6 +1793,9 @@ async function runCommandFromArgs(args: string[]) {
       break;
     case "polish":
       await handlePolish(remainingArgs);
+      break;
+    case "diagram":
+      await handleDiagram(remainingArgs);
       break;
     default:
       // Rétrocompatibilité : si ce n'est pas une commande connue, on considère
