@@ -56,12 +56,11 @@ export const contrastRatio = (a: RgbColor, b: RgbColor): number => {
   return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
 };
 
+export const quantizeRgb = (color: RgbColor): RgbColor =>
+  color.map((v) => Math.round(Math.max(0, Math.min(1, v)) * 255) / 255);
+
 export const toHex = (color: RgbColor): string =>
   "#" +
-  color
-    .map((v) =>
-      Math.round(Math.max(0, Math.min(1, v)) * 255)
-        .toString(16)
-        .padStart(2, "0"),
-    )
+  quantizeRgb(color)
+    .map((v) => Math.round(v * 255).toString(16).padStart(2, "0"))
     .join("");
