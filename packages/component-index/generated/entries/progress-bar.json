@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ProgressBar.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Determinate or indeterminate progress bar.",
     "fr": "Barre de progression déterminée ou indéterminée."
   },
-  "digest": "sha256:43200daefa54d70bc8aeeeefe972c4a50a3bdf9c6ff7b2085adb80cd9894d5e2",
+  "digest": "sha256:e0abea9e7f8af81cdb66133a3ced3559bced275255325c2d24e9ad58919efb30",
   "displayName": "ProgressBar",
   "format": "component-entry/v1",
   "frameworks": [

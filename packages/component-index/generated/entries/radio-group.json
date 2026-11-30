@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/RadioGroup.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Exclusive choice among options, with legend and a11y.",
     "fr": "Choix exclusif parmi plusieurs options, légende et a11y."
   },
-  "digest": "sha256:2b31f4e4239684892258a84bd02b547c58dd01d14713af2444fce7df1d95de8e",
+  "digest": "sha256:e2aa47d1e288d5ed27ab44979d20253df3fd91fc5fa04b7d61c0aa73b4a2a508",
   "displayName": "RadioGroup",
   "format": "component-entry/v1",
   "frameworks": [

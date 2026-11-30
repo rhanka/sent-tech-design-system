@@ -1,8 +1,8 @@
 {
   "componentId": "link",
   "contractSource": "derived",
-  "digest": "sha256:3b5ee500538718b26898638e192a44c1de41b4dcd561012b432c035c65a77c4e",
-  "entryDigest": "sha256:a556b51a32d212d87273b4aac1f7bff2adfe0e79dc14ce33c8458de8509b6393",
+  "digest": "sha256:4b779c85fc7a919a5ebcc943c7c3667f49afb4d13c38ece15271a897da0a4126",
+  "entryDigest": "sha256:26ccc0bec300384ea3f1e0ef6f8a320f238ed741811b057b923788afa23ab94f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-vue/dist/Link.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LinkProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

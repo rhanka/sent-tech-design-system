@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Modal.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Centered modal dialog.",
     "fr": "Dialogue modal recentré."
   },
-  "digest": "sha256:108e0ef52e50c631a4c68e9db4978ca73e7e9ebb377507c185ba5a6dc63f9722",
+  "digest": "sha256:0f79ef930c8ebe67134c76df91b714aaf92d6934a862ca4c49b845bbcc865660",
   "displayName": "Modal",
   "format": "component-entry/v1",
   "frameworks": [

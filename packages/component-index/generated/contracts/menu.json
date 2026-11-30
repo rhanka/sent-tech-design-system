@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:18262945a353f8a289b3fd498f0ea21e88c552aaf7237c6257174168965e9745",
-  "entryDigest": "sha256:484f396100256dfe16c0538d6461784fcd9631f014db7b969dad3b8265a5a6da",
+  "digest": "sha256:1c1fa9415a9aaf2cafc3291efe8d500ee6807359bba9bd658c5cc7044ecfd406",
+  "entryDigest": "sha256:c8464e0718b64bede014cd0d55da75cc6a1c7144cd06732a771ae021cdce6250",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -860,7 +860,7 @@
         "declarationPath": "packages/components-vue/dist/Menu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/RangeSlider.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Two-handle slider for selecting a value range.",
     "fr": "Curseur à deux poignées pour sélectionner une plage de valeurs."
   },
-  "digest": "sha256:766c29ee9f5276da4e89ddae3030c64d85e86893f1ae73a60d7bc0f894a01867",
+  "digest": "sha256:94481f5c472e40b13fa941e23196a6f7dd9bc230ff5a57fcccbf45bb9b10dde6",
   "displayName": "RangeSlider",
   "format": "component-entry/v1",
   "frameworks": [

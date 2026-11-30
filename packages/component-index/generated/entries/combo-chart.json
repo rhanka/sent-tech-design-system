@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ComboChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Combo chart with bars and lines, dual Y axis, and legend.",
     "fr": "Graphique combiné barres + courbes, double axe Y, légende."
   },
-  "digest": "sha256:1ffaa830c80ab3aeee7d21593626ca57812d28de35e86d3c6b294a3c8d845f44",
+  "digest": "sha256:e0c17c0f67dbda9720a0fd8e55352c32c165abe4d81a9189383ddc6fdd4c4b22",
   "displayName": "ComboChart",
   "format": "component-entry/v1",
   "frameworks": [

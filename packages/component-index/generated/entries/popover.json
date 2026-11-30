@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Popover.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact contextual content anchored to a trigger.",
     "fr": "Contenu contextuel compact ancré à un déclencheur."
   },
-  "digest": "sha256:1d2a13151893b41c6823357d1c409b2e6a4ab24ecfaefb7dc8c5358399e1722c",
+  "digest": "sha256:dd2ed603fe4537937b0ea9b35e0b642bcac2135a3e9dd176449713b2c424a9b1",
   "displayName": "Popover",
   "format": "component-entry/v1",
   "frameworks": [

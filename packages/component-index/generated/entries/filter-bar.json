@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FilterBar.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Bar grouping FilterPill chips with an optional clear-all action.",
     "fr": "Barre regroupant des FilterPill avec action optionnelle « Tout effacer »."
   },
-  "digest": "sha256:38ba363c909ac441d78de09e4fd826078125605d00e27219c4af3110890ab47c",
+  "digest": "sha256:0a2b3f83e7036716999b5510dbee7e050b171eb9318256030876c84ef5711d76",
   "displayName": "FilterBar",
   "format": "component-entry/v1",
   "frameworks": [

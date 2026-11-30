@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:3495cbdb64a545f315da6a9b4c0945d6e30f8d622d49ef5140ddca75d29f39e3",
-  "entryDigest": "sha256:679ed34c07d5178ea679d1c805d361de760ed16af526ffe1f0e1242aba8f00dc",
+  "digest": "sha256:09ef724b9eab4ca9b924a3170f2a7a15617f7cf888e24e0e368bdeb3de0a7cfd",
+  "entryDigest": "sha256:83dd1553b798d90647fa84f5492b622aad71dcccf63f1b01aece164167535961",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -4181,7 +4181,7 @@
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Hidden.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hides its content above/below a breakpoint.",
     "fr": "Masque son contenu au-dessus/en-dessous d'un breakpoint."
   },
-  "digest": "sha256:cd0cb79a5be95da665dde9452c8e96087fa832fbfb04f17f7e042c92f5a862ad",
+  "digest": "sha256:de9333c0ad381bab3703f889a422ef61356c505f8811be0e4c5d28ba16ddf436",
   "displayName": "Hidden",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/WordCloudChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Word cloud: font size ∝ weight, deterministic Archimedean-spiral placement with no overlap.",
     "fr": "Nuage de mots : taille de police ∝ poids, placement déterministe en spirale d'Archimède sans chevauchement."
   },
-  "digest": "sha256:ef7835eacf5ec01a0ecbbb0cb6cea0e89e4c98034aa724daa15dc73b35d08cb0",
+  "digest": "sha256:2ea5296fc3b9dbd40b83f3d30892b159b8437cfebda6a842e303153091d2a7b1",
   "displayName": "WordCloudChart",
   "format": "component-entry/v1",
   "frameworks": [

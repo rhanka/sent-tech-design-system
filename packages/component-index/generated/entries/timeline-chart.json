@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TimelineChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Timeline: events positioned on a graduated horizontal axis, categorical markers and labels alternated above/below.",
     "fr": "Frise chronologique : événements positionnés sur un axe horizontal gradué, marqueurs catégoriels et libellés alternés au-dessus/dessous."
   },
-  "digest": "sha256:dda7343a6babdd7fa8a6be712815501b1f124d230f1671ac26308ce03287456f",
+  "digest": "sha256:77842bda65104bc267588073a94f09b5d3cf3fe027d7be790961605330e03962",
   "displayName": "TimelineChart",
   "format": "component-entry/v1",
   "frameworks": [

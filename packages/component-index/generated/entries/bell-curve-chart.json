@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BellCurveChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "From a raw sample of numbers, computes the mean μ and standard deviation σ then draws the normal-distribution density (bell curve) with markers at μ and μ±σ, μ±2σ.",
     "fr": "À partir d'un échantillon de nombres bruts, calcule la moyenne μ et l'écart-type σ puis trace la densité de la loi normale (courbe en cloche) avec repères à μ et μ±σ, μ±2σ."
   },
-  "digest": "sha256:3858f427c8537e0932cc2f8e9342bd879d8587166e7815155df8c5f5b9a1e20c",
+  "digest": "sha256:a60c49876a3dfa939f4354780d0e9672f894b6075059ecf0d847d63e35dc072e",
   "displayName": "BellCurveChart",
   "format": "component-entry/v1",
   "frameworks": [

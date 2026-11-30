@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StateTimelineChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Discrete state bands over time: one lane per series, contiguous segments colored by state.",
     "fr": "Bandes d'états discrets dans le temps : une ligne par série, segments contigus colorés par état."
   },
-  "digest": "sha256:0651c7c1c55d1130f8afa00fe140f0c81bd1ba06d9acbe7ac3bddadcf6f75e29",
+  "digest": "sha256:218f2e8662c8ab44392160ca7159bce47a7bfa1cd4e5a17c8b92ea3cb4896c3b",
   "displayName": "StateTimelineChart",
   "format": "component-entry/v1",
   "frameworks": [

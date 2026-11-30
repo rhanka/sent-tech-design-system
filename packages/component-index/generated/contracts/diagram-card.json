@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:bef8c293c1c21e2cbeac5ac13ab3f4b4433e047a4f4af4ca0505b0e73f61ff1e",
-  "entryDigest": "sha256:598cafa37aad12f190dfc788e95dc356e19bc0fd8d9679d791c126b58f37e64b",
+  "digest": "sha256:875f8b8459913673c75c6c7589902b5f43727cdd9f779a65300bff52d0fb1934",
+  "entryDigest": "sha256:5758a6e7e157732a96f2e7d4867602577a4135b951a6a5cdb403cb818517ffcb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -557,7 +557,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

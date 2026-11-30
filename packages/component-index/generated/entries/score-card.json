@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScoreCard.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Score card: title, symbolic rating (stars / crosses) and numeric score, value and complexity types.",
     "fr": "Carte de score : titre, notation symbolique (étoiles / croix) et score chiffré, types value et complexity."
   },
-  "digest": "sha256:e7a96c57b1057d251b5244bc25da157aa5b03b9d242f1a1e6c50c08de0fac952",
+  "digest": "sha256:0df15d89b12ecb369c5ae535b75a751b94518623d82071fc8d098bf4e71eecb9",
   "displayName": "ScoreCard",
   "format": "component-entry/v1",
   "frameworks": [

@@ -31,7 +31,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BarChart.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -47,14 +47,14 @@
       "element": "st-bar-chart",
       "package": "@sentropic/design-system-elements",
       "path": "packages/elements/schemas/BarChart.v1.json",
-      "version": "0.8.0"
+      "version": "0.9.0"
     }
   ],
   "description": {
     "en": "Bar chart (vertical or horizontal) with categorical tones.",
     "fr": "Graphique en barres (vertical ou horizontal) avec tons catégoriels."
   },
-  "digest": "sha256:bf4d3e3962ff3653c3ce857c509714022b2054a6789a6a4e2bf319b56f7f018d",
+  "digest": "sha256:485854089ab13d97f0b8021563d17ecc2aa1abac2018d2b5f8f402083a8ea8d5",
   "displayName": "BarChart",
   "format": "component-entry/v1",
   "frameworks": [

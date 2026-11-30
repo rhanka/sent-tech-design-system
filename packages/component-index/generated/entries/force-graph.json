@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ForceGraph.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Force-directed graph (nodes/edges), self-contained simulation, focusable nodes, tooltip.",
     "fr": "Graphe à force dirigée (nœuds/liens), simulation autonome, nœuds focusables, tooltip."
   },
-  "digest": "sha256:653d64661506f86330a84bb8d4071e06e9e2d023dcf51b2bc3fe9857c97aac21",
+  "digest": "sha256:895390743b85e1fae14db2f23a33fe91b6d3a3f4a19def78a1228cfe2e731c68",
   "displayName": "ForceGraph",
   "format": "component-entry/v1",
   "frameworks": [

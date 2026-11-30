@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SlideIndicator.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Dots or bars marking the current slide of a carousel.",
     "fr": "Points ou barres signalant la diapositive courante d'un carrousel."
   },
-  "digest": "sha256:9a22cbc0aa16c5e766ab5f03d1c90b523bb778d671d6a5677d7fa3cc2c1523a3",
+  "digest": "sha256:70ef433684bcde63202642d7d50573fcde8a8625b33cc327dcca344069975181",
   "displayName": "SlideIndicator",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Menu.vue",
-      "version": "0.47.0-next.0"
+      "version": "0.48.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Contextual actions menu.",
     "fr": "Menu d’actions contextuel."
   },
-  "digest": "sha256:484f396100256dfe16c0538d6461784fcd9631f014db7b969dad3b8265a5a6da",
+  "digest": "sha256:c8464e0718b64bede014cd0d55da75cc6a1c7144cd06732a771ae021cdce6250",
   "displayName": "Menu",
   "format": "component-entry/v1",
   "frameworks": [

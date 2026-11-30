@@ -1,8 +1,8 @@
 {
   "componentId": "ordered-list",
   "contractSource": "derived",
-  "digest": "sha256:58384efa8b7b09f4090d61d957094804c571d4c94fb736d817476156521c28d1",
-  "entryDigest": "sha256:0d1605e5453ea9cf3b16f8b20591ae0a0b327d9e56fecce5e24f4c308b7839d2",
+  "digest": "sha256:1dd1401b2deb937e1cf0670144dff7271f91b88ce1083bf543ebc4071b22608c",
+  "entryDigest": "sha256:63cdb66e8e3360af216cb138d046c6a9c9fe5020cf0226247e353922329cfc5e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/OrderedList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OrderedListProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

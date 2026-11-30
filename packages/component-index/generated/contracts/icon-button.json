@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:0f01c069213852594c8a747eb5a573626b248fecb43a64a40783b544ae9af381",
-  "entryDigest": "sha256:b8f9a0a32aa5b5192b0d42222e1c35c06373ea8a14ae63da2d82e3809dc45bf4",
+  "digest": "sha256:939e044ee3b85b1cfe6cfd8cffdd4ab2573c295a04633a9e52d0e3ded7136861",
+  "entryDigest": "sha256:2a5187a460142fbeabb5b153753ee70cbe9a62cb3e1e0a734d7e45c9ed9dab80",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -232,7 +232,7 @@
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",
-        "version": "0.47.0-next.0"
+        "version": "0.48.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
