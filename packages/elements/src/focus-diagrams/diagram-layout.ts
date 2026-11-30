@@ -138,6 +138,9 @@ const foldableGenericProfile: NonNullable<ReturnType<SceneLayoutInput["registry"
 
 const isProcessScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "process@1";
+const isDataflowScene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.length === 1 && scene.profileRefs[0] === "dataflow@1";
+const isFlowScene = (scene: SceneDocument): boolean => isProcessScene(scene) || isDataflowScene(scene);
 
 export const focusSceneRegistry: SceneLayoutInput["registry"] = {
   get: (id) => (id === "generic@1" ? foldableGenericProfile : shippedSceneRegistry.get(id)),
@@ -182,7 +185,7 @@ const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): strin
 };
 
 export function dossierDiagramLayout(scene: SceneDocument) {
-  const processScene = isProcessScene(scene);
+  const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
   const useV2Presentation = presExt !== undefined;
@@ -256,7 +259,7 @@ export function drawDossierDiagram(
   let drawing: ReturnType<typeof renderSceneSvg>;
   try {
     // renderSceneSvg uses layoutScene and resolveScene for the drawing.
-    drawing = renderSceneSvg(input, isProcessScene(layout.document) ? { title } : { title, measure });
+    drawing = renderSceneSvg(input, isFlowScene(layout.document) ? { title } : { title, measure });
   } catch (error) {
     const result = layoutScene(input);
     if (result.status === "laid-out") throw error;
