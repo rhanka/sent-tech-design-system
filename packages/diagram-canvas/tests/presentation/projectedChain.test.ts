@@ -171,7 +171,7 @@ describe("projected model chain E1 engine & SVG contract", () => {
     }
     expect(svg, "depth-1 inner zone uses surface2").toContain("var(--st-component-diagramZone-surface2");
 
-    for (const edge of direct.scene.edges) {
+    for (const edge of svgScene.edges) {
       const expectedD = connectorPath(edge.points, DEFAULT_EDGE_CORNER_RADIUS, edge.head?.pullbackWorld ?? 0);
       expect(svg, `${edge.occurrence} id`).toContain(`data-scene-edge="${edge.occurrence}"`);
       expect(svg, `${edge.occurrence} path d`).toContain(`d="${expectedD}"`);

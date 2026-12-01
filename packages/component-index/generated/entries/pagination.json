@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Pagination.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Page navigation with current page.",
     "fr": "Navigation de pages avec page courante."
   },
-  "digest": "sha256:00048c818f5bc19d07c552e0e6e0fc812bc95726e23d5f2c2b6f7beb28afeebb",
+  "digest": "sha256:c2af95e09af8e8c093c4c2e2a97f7c95ba489db89d06986e81a12e6ac53312c0",
   "displayName": "Pagination",
   "format": "component-entry/v1",
   "frameworks": [

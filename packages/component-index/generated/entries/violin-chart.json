@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ViolinChart.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Mirrored distribution density per category, with median and quartiles.",
     "fr": "Densité de distribution en miroir par catégorie, avec médiane et quartiles."
   },
-  "digest": "sha256:c0a6a64ee14d1ba750ca8da9a5a9dc182cfed19773eabe858bf0c556e2396b73",
+  "digest": "sha256:f0fb90605b240835fd8dd17f2f7ccc24aa25a77bc4e8f7c7a5bca1c56477cbe0",
   "displayName": "ViolinChart",
   "format": "component-entry/v1",
   "frameworks": [

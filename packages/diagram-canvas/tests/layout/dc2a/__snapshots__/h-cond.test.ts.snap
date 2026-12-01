@@ -3,10 +3,10 @@
 exports[`h-cond golden scenes > should keep architecture/folded/390 complete and separated 1`] = `
 {
   "bounds": {
-    "height": 767.34375,
-    "width": 1353.671875,
-    "x": -337.671875,
-    "y": -39.671875,
+    "height": 726,
+    "width": 1344,
+    "x": -328,
+    "y": -8,
   },
   "edges": [
     {
@@ -93,7 +93,7 @@ exports[`h-cond golden scenes > should keep architecture/folded/390 complete and
         "height": 238,
         "width": 320,
         "x": 348,
-        "y": 485.6666666666667,
+        "y": 476,
       },
       "bundle": {
         "groups": [
@@ -169,7 +169,7 @@ analysé en AST · Svelte & HTTP statique",
       "box": {
         "height": 90,
         "width": 320,
-        "x": -333.6666666666667,
+        "x": -324,
         "y": 167.5,
       },
       "bundle": {
@@ -215,7 +215,7 @@ route la récupération paginée",
         "height": 22,
         "width": 248.2823904,
         "x": 383.85880480000003,
-        "y": -35.666666666666664,
+        "y": 207.66666666666666,
       },
       "lines": [
         "appelle · MCP distant OAuth",
@@ -2212,8 +2212,8 @@ exports[`h-cond golden scenes > should keep ontology/folded/390 complete and sep
 {
   "bounds": {
     "height": 800,
-    "width": 1691.34375,
-    "x": -337.671875,
+    "width": 1352,
+    "x": -328,
     "y": 0,
   },
   "edges": [
@@ -2428,8 +2428,8 @@ governs",
       "box": {
         "height": 120,
         "width": 320,
-        "x": 1029.6666666666667,
-        "y": 176,
+        "x": 465.6666666666667,
+        "y": 611.3333333333334,
       },
       "bundle": {
         "groups": [
@@ -2495,7 +2495,7 @@ decides",
       "box": {
         "height": 90,
         "width": 320,
-        "x": -333.6666666666667,
+        "x": -324,
         "y": 194.5,
       },
       "bundle": {
@@ -2540,7 +2540,7 @@ writes",
       "box": {
         "height": 22,
         "width": 120.25489919999998,
-        "x": -2.333333333333334,
+        "x": 97.07843413333336,
         "y": 477.6666666666667,
       },
       "lines": [

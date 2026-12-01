@@ -1,8 +1,8 @@
 {
   "componentId": "error-summary",
   "contractSource": "derived",
-  "digest": "sha256:7937a90c5f810c823b8d7001a70669f49c3e472a550654678656dcb25e99e969",
-  "entryDigest": "sha256:71fcc9de1e026c490a84c822919c4f131204c57823a1cc73c9d91ec918eb5a7e",
+  "digest": "sha256:b55607067cc3d052f9745667de3b41d6c022aaa94853694756f3d7ea9c2f2f24",
+  "entryDigest": "sha256:36565e65b998009e093847507dbbb9aa91314b79de3a65055b69e1c73e36ddd2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -237,7 +237,7 @@
         "declarationPath": "packages/components-vue/dist/ErrorSummary.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ErrorSummaryProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

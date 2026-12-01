@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StructuredList.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Structured key/value list (term/definition pairs).",
     "fr": "Liste clé/valeur structurée (paires terme/définition)."
   },
-  "digest": "sha256:01296548698223ba68f62ad3664a37574827a3899f663b8b9f335f5b8b4a8f0f",
+  "digest": "sha256:916a8ad573ec82a0b4592db6d623cf8b8a9835a32ed54b4c2f876520e6fd7ec0",
   "displayName": "StructuredList",
   "format": "component-entry/v1",
   "frameworks": [

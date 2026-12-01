@@ -1,8 +1,8 @@
 {
   "componentId": "progress-bar",
   "contractSource": "derived",
-  "digest": "sha256:f2a1be86d8301443a662895b5b5fd695c95f15100f0e4cb8a520b76f3b8587a0",
-  "entryDigest": "sha256:8815f69eeca7ae4054ac3ff61c6b34bce8038e261e13dacd32600c07d5bf7028",
+  "digest": "sha256:f591431a0b6cd784dbb36280a792b1df5a765e12764dd564fd4b19f93016c5c9",
+  "entryDigest": "sha256:609496992a4cc5a765734a8f900b3c934b033176960ca17f342303cd685883a6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -292,7 +292,7 @@
         "declarationPath": "packages/components-vue/dist/ProgressBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ProgressBarProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

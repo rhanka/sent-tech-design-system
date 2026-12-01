@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LanguageToggle.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Controlled language toggle, as a desktop select or mobile accordion.",
     "fr": "Bascule de langue contrôlée, en select desktop ou accordéon mobile."
   },
-  "digest": "sha256:81d4822ee596f18fb397b1a07c74a5a9df07af9ea65343160942c990e2ab40e9",
+  "digest": "sha256:210ac3c9f8c6b37121e8ef26ad9e60b1134ef102a022e5a3c6d87a6d755a887b",
   "displayName": "LanguageToggle",
   "format": "component-entry/v1",
   "frameworks": [

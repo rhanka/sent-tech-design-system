@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Form.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Form wrapper with submitting/error/success status.",
     "fr": "Wrapper formulaire avec statut submitting/error/success."
   },
-  "digest": "sha256:98f46bc5ec90bf844a94c71fd9ae68bd8e93e30b148389efa24f327c4dfde6ff",
+  "digest": "sha256:ae64a3326a428d94a85839492ca08e1ad3eb61f6a829b88fe6476e18c1b9b255",
   "displayName": "Form",
   "format": "component-entry/v1",
   "frameworks": [

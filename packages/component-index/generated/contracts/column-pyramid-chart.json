@@ -1,8 +1,8 @@
 {
   "componentId": "column-pyramid-chart",
   "contractSource": "derived",
-  "digest": "sha256:dcf61b5022d998ddb750549a6dfe98884e66888f83fe7b94c6b41ed7c21ad599",
-  "entryDigest": "sha256:3b8fee22e156e9669007f843f8b5142f29345146170fbd8d912cf0bef210a722",
+  "digest": "sha256:a24982abb18147ad123465cb9bd4955ebb10b64d5b49b8681ed578fa9260b0ab",
+  "entryDigest": "sha256:70403ab9c54194370973bef0c9037689a0098538709629408a7c038edd08d15f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -365,7 +365,7 @@
         "declarationPath": "packages/components-vue/dist/ColumnPyramidChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColumnPyramidChartProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

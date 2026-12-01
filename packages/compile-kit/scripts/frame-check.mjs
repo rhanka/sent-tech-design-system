@@ -8,9 +8,9 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { resolveChromiumExecutable } from "./resolve-chromium.mjs";
 
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
-const SHELL_1243 = "/home/antoinefa/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell";
 
 // ScoreCard acceptance island. It lives here rather than in src/fixture.ts
 // because the repository layering guard textually scans design-system package
@@ -38,10 +38,9 @@ export default function Island() {
 `;
 
 export async function launchBrowser() {
-  const { existsSync } = await import("node:fs");
-  return chromium.launch(
-    existsSync(SHELL_1243) ? { args: ["--no-sandbox"], executablePath: SHELL_1243 } : { args: ["--no-sandbox"] },
-  );
+  const executablePath = resolveChromiumExecutable();
+  if (executablePath !== undefined) console.log(`chromium: ${executablePath}`);
+  return chromium.launch({ ...(executablePath === undefined ? {} : { executablePath }), args: ["--no-sandbox"] });
 }
 
 export async function runFrameChecks({ preview, page, pack, sessions, token, tenant } = {}) {

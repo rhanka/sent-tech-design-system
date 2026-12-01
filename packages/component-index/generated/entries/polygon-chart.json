@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PolygonChart.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Closed filled polygon connecting x/y points in order (zones/clusters), outline + vertices, numeric axes.",
     "fr": "Polygone fermé rempli reliant des points x/y dans l'ordre fourni (zones/clusters), contour + sommets, axes numériques."
   },
-  "digest": "sha256:051d65baeda691fb5ba774d27a5f1ef6fd66f71bad26572857f9bf4a0f1bc90e",
+  "digest": "sha256:d7522ca43e082bf52969c7f900933a1f39f4b6610b6b76c284fa344e22d3004f",
   "displayName": "PolygonChart",
   "format": "component-entry/v1",
   "frameworks": [

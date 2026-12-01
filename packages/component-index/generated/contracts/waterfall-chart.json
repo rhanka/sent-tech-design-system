@@ -1,8 +1,8 @@
 {
   "componentId": "waterfall-chart",
   "contractSource": "derived",
-  "digest": "sha256:4350f501d42c0b4c24f68d22925ba032bb10363389ead6ebd8fed5347513df15",
-  "entryDigest": "sha256:a2fb793cb55f513acc1d860b5645e866e0f02685168f4d4518e4961d57202e89",
+  "digest": "sha256:fb7c30ee706eb2ea494478e1ce0ddcf2c0d59ab05ae72a7a798f636bbdd0a09e",
+  "entryDigest": "sha256:b8d429cc0828f2633f660f23eebc9ac34ad60ac55405ca6568a5c7dd692bd279",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -334,7 +334,7 @@
         "declarationPath": "packages/components-vue/dist/WaterfallChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WaterfallChartProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

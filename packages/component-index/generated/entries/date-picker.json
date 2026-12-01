@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DatePicker.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Date picker, single or range mode.",
     "fr": "Sélecteur de date, mode simple ou plage."
   },
-  "digest": "sha256:6254857ecfc72f4a3a78c40538f03ad5d8fc70d081de40f6ce1abb5798ece06f",
+  "digest": "sha256:86fb540d3c074694d8e017de8de11ae2d58503035f1bcd308e6eb80f570e973e",
   "displayName": "DatePicker",
   "format": "component-entry/v1",
   "frameworks": [

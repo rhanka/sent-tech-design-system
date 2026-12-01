@@ -32,7 +32,7 @@
     "bench": "npm run sample:l1b",
     "build": "tsc -p tsconfig.json && node scripts/vendor-acorn.mjs && node scripts/vendor-runtime.mjs && node scripts/build-bootstrap.mjs && node scripts/build-pack.mjs && node scripts/compute-digests.mjs",
     "check": "tsc -p tsconfig.check.json",
-    "sample": "npm run build && node scripts/sample-worker.mjs",
+    "sample": "npm run build && node ../../tools/compile-bench/src/run.mjs --engine preact --mode worker --out reports",
     "sample:l1b": "npm run build && node scripts/sample-l1b.mjs",
     "test": "npm run build && node --test tests/*.test.mjs",
     "test:browser": "npm run build && node scripts/browser-worker-check.mjs && node scripts/frame-check.mjs"

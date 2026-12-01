@@ -41,8 +41,10 @@ function scanCache() {
   return bestShell?.[1] ?? bestFull?.[1];
 }
 
-export function resolveChromiumExecutable() {
-  const flag = process.argv.find((arg) => arg.startsWith("--browser="))?.slice("--browser=".length);
+export function resolveChromiumExecutable(argv = process.argv) {
+  const joined = argv.find((arg) => arg.startsWith("--browser="))?.slice("--browser=".length);
+  const separate = argv[argv.indexOf("--browser") + 1];
+  const flag = joined ?? (argv.includes("--browser") && separate !== undefined && !separate.startsWith("--") ? separate : undefined);
   if (flag !== undefined) {
     if (!existsSync(flag)) throw new Error(`--browser executable not found: ${flag}`);
     return flag;

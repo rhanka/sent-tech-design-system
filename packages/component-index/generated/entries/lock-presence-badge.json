@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/presence-badge/LockPresenceBadge.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     }
   ],
   "description": {
     "en": "Collaborator presence and lock state with capability-controlled unlock actions.",
     "fr": "Présence des collaborateurs et état du verrou, avec actions de déverrouillage autorisées."
   },
-  "digest": "sha256:c2c2e268c15d7a1e701f8ac95f14f4238e89bf1e8face9a78c8a8a3a48414e2d",
+  "digest": "sha256:18c8e67c5ff41b2f6ad42dba470c2036b42bdf5e67fa5e9a20a0942ef08990f1",
   "displayName": "LockPresenceBadge",
   "format": "component-entry/v1",
   "frameworks": [

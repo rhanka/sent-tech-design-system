@@ -1,8 +1,8 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:4269b688155f669409ca3ac158d510eee12b939a6d2b7e017d3b8292b65c18b4",
-  "entryDigest": "sha256:e1141297454ef115db5cf834eaff9d4f1902fffd55c0d68fbbaeae81684f3736",
+  "digest": "sha256:393bbb283f8ebb8e07fb36b723c16ce41aa204b91f726db96dbf4e66650edce6",
+  "entryDigest": "sha256:2b91d59197e0df37ce87b67aed4611fc20942426d976c3df08c0fac10179f53c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1584,7 +1584,7 @@
         "declarationPath": "packages/components-vue/dist/ComboChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboChartProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

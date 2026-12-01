@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ParetoChart.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Descending bars with a cumulative percentage curve (Pareto principle).",
     "fr": "Barres triées décroissantes avec courbe cumulée en pourcentage (loi de Pareto)."
   },
-  "digest": "sha256:13126341dfae12b3400c17a9eaab56a9f5d4b4e4802e04be53e5a29675a5e7e8",
+  "digest": "sha256:bd5cf15c53709893032de05d736047b6f68f1ec887968c59d4b1b51c5ac2f4cb",
   "displayName": "ParetoChart",
   "format": "component-entry/v1",
   "frameworks": [

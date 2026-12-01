@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Icon.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "DS-prescribed icon set, addressed by frozen names (IconName).",
     "fr": "Jeu d'icônes prescrit par le DS, adressé par noms gelés (IconName)."
   },
-  "digest": "sha256:5007324594204d5b2f5aebe6790ecae0b793cc6b9cd6e76aadbb0d19121adf0c",
+  "digest": "sha256:2a878ecf22057f68576918f74b2a5af3216827a9d4b1e10cb6d4be4311dce68c",
   "displayName": "Icon",
   "format": "component-entry/v1",
   "frameworks": [

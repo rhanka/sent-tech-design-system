@@ -666,7 +666,12 @@ export function resolveScene(
   return scene;
 }
 
-function resolveSceneAtZoom(
+/**
+ * Re-resolve one laid-out result at an explicit paint zoom so r7 arrowheads,
+ * label clearances and cutouts are world-sized for the zoom they are painted
+ * at (not the 0.45 reference). Used by the static target's paint-zoom pass.
+ */
+export function resolveSceneAtZoom(
   result: SceneLaidOut,
   input: SceneResolveInput,
   paintZoom?: number,
@@ -819,12 +824,22 @@ function resolveSceneAtZoom(
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-  const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX
-    ? Math.ceil(MIN_EDGE_LABEL_CSS_PX / paintZoom * 64) / 64
+  // Floor slip: downstream fits (measured bounds, scrollbars, zoom quantum)
+  // may paint up to ~2% below the resolve zoom, so the 8 CSS px floor holds
+  // a 2% margin — a label sized exactly at the floor would otherwise render
+  // a fraction under it in a live frame.
+  const edgeLabelFloorSlip = 1.02;
+  const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip
+    ? Math.ceil(MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
-  const clearanceZoom = Math.min(LABEL_CLEARANCE_REFERENCE_SCALE, paintZoom ?? LABEL_CLEARANCE_REFERENCE_SCALE);
-  // Non-scaling connector paint occupies more world units at a smaller zoom.
+  // Head clearance is computed at the paint zoom: r7 shafts and heads are
+  // world-unit geometry (fixed rapport 3.5/2, emphasis 5/2), so the world
+  // clearance holding the CSS-px stroke and the spec head shrinks as the
+  // paint zoom grows. Without an explicit paint zoom, keep the 0.45
+  // reference the v1 and flow paths were validated against (REQ-R7-28).
+  const clearanceZoom = paintZoom ?? LABEL_CLEARANCE_REFERENCE_SCALE;
+  // World-unit connector paint occupies more world units at a smaller zoom.
   const relationPresentation = input.presentation.relations;
   const baseLinkStrokeWidth = r7Connectors
     ? (input.metrics?.linkStrokeWidth ?? (isFlowDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
@@ -1100,16 +1115,29 @@ function resolveSceneAtZoom(
     ...edges.flatMap(edge => edge.arrows.map(arrow => arrow.box)),
     ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box]),
   ];
+  // Narrow phone column (defect A F1 expanded labels): the paint-zoom
+  // clearance pushes edge labels outside the stacked column (-182..591 for a
+  // 0..380 column), so the viewBox stays ~785 wide. Constrain the clearing
+  // search to the pre-label content bounds instead: displaced labels land on
+  // a link segment inside the column, so the union below is a no-op for
+  // stacked scenes; labels the column cannot clear keep their layout
+  // placement (still covered by the union, as wide). Wide passes no limit.
+  const narrowPhone = result.fit.phone;
+  const clearLimit = narrowPhone ? bounds : undefined;
   const clearedLabels = r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance, cornerRadius,
       edges.map(edge => edge.r7
         ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
-        : 0))
+        : 0),
+      clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
-      paintClearance);
+      paintClearance,
+      0,
+      undefined,
+      clearLimit);
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
@@ -1387,6 +1415,45 @@ export interface SceneCameraInput {
  * hit size and the painted-bounds read. Nothing is rounded again downstream.
  */
 export const FIT_QUANTUM = 1e-3;
+
+/**
+ * Paint-zoom resolve for r7 scenes (defect B « rapport fixe »): reference
+ * resolve, then r7 head, label-clearance and cutout sizing at the actual fit
+ * zoom instead of the 0.45 reference, so the 3.5/2 resting and 5/2 emphasis
+ * world-unit ratios hold in every state. Shared by the static SVG target and
+ * the live Svelte/Vue hosts so all three paint the same world-unit geometry
+ * (REQ-R7-19). v1 and flow scenes keep the reference sizing (REQ-R7-28).
+ */
+export function resolveSceneAtPaintZoom(
+  result: SceneLaidOut,
+  input: SceneResolveInput,
+  viewport: Omit<SceneCameraInput, "bounds">,
+  isProcess: boolean,
+): SceneModel {
+  const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
+  let scene = resolveScene(result, input, resolvedViewport);
+  // Bounded loop mirroring the fitToWindow pass in resolveScene.
+  if (scene.r7Connectors && !isProcess) {
+    const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
+    for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (!(zoom > 0 && zoom < paintZoom)) break;
+      paintZoom = zoom;
+      scene = resolveSceneAtZoom(result, input, paintZoom);
+    }
+    // Above the reference, one paint-zoom pass sizes heads and clearances to
+    // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
+    // conservative reference oversize. Single pass: shrinking the world
+    // clearances only ever shrinks the bounds, so the final fit stays within
+    // a few percent of the zoom the heads were sized at.
+    if (scene.bounds !== undefined) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+    }
+  }
+  return scene;
+}
 
 /** §5.1 / BF-2 fit of the scene bounds, as `cameraFit` computes it on the `FIT_QUANTUM` grid. */
 export function sceneFit(input: SceneCameraInput): CameraFit {

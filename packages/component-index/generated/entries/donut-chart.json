@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DonutChart.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Donut chart (parts of a whole), tooltip and center total.",
     "fr": "Graphique en anneau (parts d'un total), tooltip et total au centre."
   },
-  "digest": "sha256:553b72cf5d3cd33ba9fc420678d03ca8ff9075842ecaef871d6a5fa5b6f17891",
+  "digest": "sha256:ec2580b34ac4b2d08c7af40270d359bc0db8c995827d1d5bfc954d75640ab380",
   "displayName": "DonutChart",
   "format": "component-entry/v1",
   "frameworks": [

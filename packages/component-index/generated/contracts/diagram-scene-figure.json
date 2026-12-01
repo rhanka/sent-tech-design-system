@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:521bd2a3433cc771b56c2659d409e774996f8ddb7fcd6699edce9022479050d1",
-  "entryDigest": "sha256:1df2edd6591258223dd743a787ea6ebeff964feabd5a796e58f7f4f4b622ecc1",
+  "digest": "sha256:26f54d8c1d89dd6fa3a2587d7a3d0e5553beebd647d775da80d428260d52a758",
+  "entryDigest": "sha256:ffb883dbde2ce0336cd6d12be41b64b23f49fe5902f81e1a4ab6190f462d81d0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -11024,7 +11024,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "partial",
       "unresolved": [

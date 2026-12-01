@@ -1,8 +1,8 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:a695bc44eedbaf198299f415080c72caab37e3fd39fd86c70c727541348b48a9",
-  "entryDigest": "sha256:25d251349c6359a00ed7de9e0b106017231846da00ac267491cff214c78a7b35",
+  "digest": "sha256:edca400afc3d60500d37ec9bca4e11a20761ed45bf0a19ea93e8ad08f26b2264",
+  "entryDigest": "sha256:7f5db37b22b0fe4740df8cc9d9d361dbb651811e307341aa7bc3e9a3104cb1eb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -261,7 +261,7 @@
         "declarationPath": "packages/components-vue/dist/Alert.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AlertProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "accordion",
   "contractSource": "derived",
-  "digest": "sha256:1b1ca99686d8fe2a9b4aa85e646b56f3b20ddb7c360d96c23fd39532634d137c",
-  "entryDigest": "sha256:79e1fe7769a1209fce1e6132a612b45554e1d61e709bdb18a3f277b0060d51cd",
+  "digest": "sha256:5f4b9dbb22901b2f6c464f9dfdcd90c1c3630fa2aebaaff1f3fcbc5a3a3e454d",
+  "entryDigest": "sha256:40dde436ebec17023d183bd5dae7240f46a50a574b82224be112d395ff5c3b3b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -472,7 +472,7 @@
         "declarationPath": "packages/components-vue/dist/Accordion.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AccordionProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

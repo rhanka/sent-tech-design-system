@@ -1,8 +1,8 @@
 {
   "componentId": "candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:598b7a7bd95bf41ccb583ec77a73f14331ef95c54edd5fca7a31a2fd9c68ec66",
-  "entryDigest": "sha256:b10350f828e9734de279a07129ed84f8ab8f7e525e804f9ee5f28d1b032c9c35",
+  "digest": "sha256:476b679619044aeae7288a19c5740fc8b75c49955a0b9022d1cc3020a6bc8741",
+  "entryDigest": "sha256:24ced93de8d4f2e9e5d5d9d8acb02fa6c9a43853c5014b8489b6dba32dd23166",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1287,7 +1287,7 @@
         "declarationPath": "packages/components-vue/dist/CandlestickChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CandlestickChartProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
