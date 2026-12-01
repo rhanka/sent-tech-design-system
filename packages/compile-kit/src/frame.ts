@@ -20,8 +20,9 @@ export interface FrameMount {
   session: BoundSession;
 }
 
-/** Guards a frame-side mount: fresh session, sane envelope, htm profile. */
+/** Guards a frame-side mount: bound pack digest, fresh session, sane envelope, htm profile. */
 export function verifyFrameMount(mount: FrameMount, current: BoundSession): string | undefined {
+  if (mount.session.digest !== current.digest) return "digest-mismatch";
   if (mount.session.nonce !== current.nonce || isStaleMount(mount.session.epoch, current.epoch)) {
     return "stale-session";
   }

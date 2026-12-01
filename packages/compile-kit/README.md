@@ -5,24 +5,31 @@ controller, static frame bootstrap and an editable fixture, stacked on the
 L1a worker and admission contract.
 
 - Pack: one shared Preact `10.29.8` / `@preact/signals` `2.11.4` / `htm`
-  `3.1.1` instance, DS Button/Badge plus KpiCard/DataTable facades, the
-  four Elements tags with a lazy BPMN chunk, the vendored DS class styles
+  `3.1.1` instance, the real `@sentropic/design-system-preact` build
+  (Button, Badge, KpiCard, DataTable), the real
+  `@sentropic/dataviz-preact` build (ScoreCard, createDashboardStore),
+  the real `@sentropic/design-system-elements` browser closure (its entry
+  plus every hashed chunk, mapped to stable pack-local specifiers; the
+  engine chunks load lazily on first mount), the vendored DS class styles
   (`ds-styles.css`, verbatim from `components-react`), pack extras, theme
   CSS and notices. Stable logical specifiers only; trusted lazy imports from
   `dist/browser/elements.js` and its chunk closure resolve through the
-  pack-local mapping. No React in the graph.
+  pack-local mapping. No reimplementation, no React in the graph.
 - Delivery: the build emits the private pack to an access-controlled store.
   The editor reads it over its own same-origin authenticated asset route;
   every read authorizes principal, tenant and allowed digest and answers
   `Cache-Control: private, no-store` plus
   `Cross-Origin-Resource-Policy: same-origin`, with no CORS allowance.
-  Anonymous, wrong-tenant, cross-origin and stale reads get zero bytes.
-- Origins: A embeds the controller on B (exact origins, windows, fresh
-  nonce, `MessagePort`). B owns the worker and embeds the static child
-  from B with `sandbox="allow-scripts"` (opaque origin). The child binds
-  its window and a fresh nonce/port before receiving private bytes, then
-  installs one nonce-authorized import map over local Blob URLs and loads
-  Elements once per frame. Session replacement drops ports, workers,
+  Anonymous, wrong-tenant, cross-origin, opaque-origin and stale reads get
+  zero bytes. B serves only its public module closure (no pack or runtime
+  copies, no CORS allowance anywhere).
+- Origins: A embeds the controller on B (exact expected origins both ways,
+  windows, fresh nonce, `MessagePort`). B owns the worker and embeds the
+  static child from B with `sandbox="allow-scripts"` (opaque origin). The
+  child binds its window and a fresh nonce/port before receiving private
+  bytes, then installs one nonce-authorized import map over local Blob URLs
+  and loads Elements once per frame. Mounts carry the real pack digest and
+  the live session epoch. Session replacement drops ports, workers,
   object URLs and material.
 - Not in this lot: harness rewrite (L1c), Svelte, Vue, Sucrase and any
   persistent cache.

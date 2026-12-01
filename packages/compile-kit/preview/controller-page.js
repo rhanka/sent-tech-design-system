@@ -4,11 +4,15 @@
 // reused across edits, and mounts verified island bytes. Private bytes never
 // touch the publicly readable bootstrap: controller.html carries none.
 
-import { PreviewController, verifyMount } from "/dist/controller.js";
+import { PreviewController, isBoundParent, verifyMount } from "/dist/controller.js";
 import { frameFiles, sha256Hex } from "/dist/codec.js";
 
 const statusEl = document.getElementById("status");
 const expectDigest = new URL(location.href).searchParams.get("expect") ?? "";
+// The editor that framed this controller tells B which origin to bind: A
+// fills expectA when it serves editor.html, so B pins the exact A origin
+// instead of trusting the first window that posts.
+const expectAOrigin = new URL(location.href).searchParams.get("expectA") ?? "";
 
 let pinnedAOrigin = "";
 let pinnedAWindow = null;
@@ -69,7 +73,7 @@ async function verifyPack(digest, files, manifest) {
   return undefined;
 }
 
-async function provisionFrame(files, epoch) {
+async function provisionFrame(files, digest, epoch) {
   const child = childWindow();
   if (!child) throw new Error("child frame missing");
   // The child announces one bare transfer (nonce plus port, no pack or
@@ -109,6 +113,7 @@ async function provisionFrame(files, epoch) {
   });
   const manifest = provisioned.manifest;
   portToFrame.postMessage({
+    digest,
     epoch,
     files,
     imports: manifest.imports,
@@ -198,8 +203,9 @@ async function onIslandEdit(message) {
     session: controller.currentSession(provisioned.digest),
   };
   // The child binds its own window plus a fresh nonce/port: the mount it
-  // receives carries the frame session, not the A/B session.
-  const frameMount = { ...mount, session: { digest: provisioned.digest, epoch: 0, nonce: frameNonce } };
+  // receives carries the frame session (real pack digest and controller
+  // epoch), not the A/B session.
+  const frameMount = { ...mount, session: { ...controller.currentSession(provisioned.digest), nonce: frameNonce } };
   const verdict = verifyMount(mount, controller.currentSession(provisioned.digest));
   if (!verdict.ok) {
     portToA?.postMessage({ code: verdict.code, id: message.id, kind: "island-result", status: "refused", v: 1 });
@@ -219,10 +225,12 @@ async function onIslandEdit(message) {
 
 window.addEventListener("message", async (event) => {
   const message = event.data;
-  // First contact: bind one parent window and pin its origin.
+  // First contact: bind one parent window and pin its origin, which must be
+  // the origin the editor configured when it framed this controller.
   if (message?.kind === "preview-bind") {
     if (portToA !== null) return;
-    if (event.source !== window.parent || event.ports.length === 0) return;
+    if (!isBoundParent(event.source, window.parent, event.origin, expectAOrigin)) return;
+    if (event.ports.length === 0) return;
     if (typeof message.nonce !== "string" || message.nonce.length !== 32) return;
     pinnedAOrigin = event.origin;
     pinnedAWindow = event.source;
@@ -254,7 +262,7 @@ async function onBoundMessage(event) {
     provisioned = { digest: message.digest, files: message.files, manifest };
     spawnWorker();
     try {
-      await provisionFrame(message.files, 0);
+      await provisionFrame(message.files, message.digest, controller.currentSession(message.digest).epoch);
       portToA?.postMessage({ kind: "pack-accepted", v: 1 });
       setStatus("provisioned");
     } catch (error) {
@@ -303,8 +311,9 @@ async function onBoundMessage(event) {
   }
 }
 
-// No private bytes here: readiness carries nothing but the signal.
-window.parent.postMessage({ kind: "controller-ready", v: 1 }, "*");
+// No private bytes here: readiness carries nothing but the signal, posted
+// to the configured A origin only (never '*').
+if (expectAOrigin !== "") window.parent.postMessage({ kind: "controller-ready", v: 1 }, expectAOrigin);
 
 window.__controller = {
   get expectDigest() {
