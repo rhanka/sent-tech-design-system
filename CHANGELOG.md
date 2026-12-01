@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Live-host `r7` stroke ratio (`rapport fixe + défilement`)
+
+- `@sentropic/design-system-svelte` (`0.59.0` → `0.60.0`) & `@sentropic/design-system-vue` (`0.52.0-next.0` → `0.53.0-next.0`):
+  - Paint `r7` connector shafts, leaders and legend swatches in world units on the live hosts (`vector-effect: none` on `data-connector-mode="r7"`, no `non-scaling-stroke` on `r7` paint), so the validated `3.5/2` resting and `5/2` emphasis ratios hold in every zoom/fit state, collapsed and expanded; heads resolve at the paint zoom through the shared `resolveSceneAtPaintZoom` helper (the numbered-flows Vue host now uses it too); the `0.30` readability floor keeps native scale with scroll instead of shrinking further.
+  - `v1` and flow/process connectors keep their screen-constant paint (`REQ-R7-28`).
+  - Tests: live-vs-static ratio parity across zooms, Svelte/Vue parity, no `non-scaling-stroke` on `r7` shafts; themed live-host captures at 390/1280, collapsed/expanded (`docs/live-host-stroke-ratio/`).
+- Align workspace consumer pins (`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs`), `package-lock.json`. No `diagram-canvas` change (slot `0.17.0` not consumed).
 ## Unreleased — Diagram `r7` Category Tones & Configurable Palette
 
 - `@sentropic/design-system-tokens` & `@sentropic/design-system-themes` (no version bump, `0.20.0`):
