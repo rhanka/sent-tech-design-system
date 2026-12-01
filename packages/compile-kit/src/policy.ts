@@ -5,6 +5,7 @@
 
 import { canonicalJsonBytes, sha256Hex } from "./codec.js";
 import { PREACT_HTM_MANIFEST } from "./manifest.js";
+import { DS_CUSTOM_ELEMENT_TAGS } from "./registry.js";
 
 export const REFUSAL_POLICY_REVISION = "l1a.1";
 
@@ -61,6 +62,7 @@ export interface PolicyDocument {
   authorExports: Record<string, string[]>;
   emittedImports: string[];
   permittedIntrinsics: string[];
+  permittedCustomElements: string[];
   refusalCodes: string[];
 }
 
@@ -82,6 +84,7 @@ export function buildPolicy(): PolicyDocument {
     authorExports,
     emittedImports: [...authorImports],
     permittedIntrinsics: [...PERMITTED_INTRINSICS].sort(),
+    permittedCustomElements: sortedUnique([...DS_CUSTOM_ELEMENT_TAGS], "permitted custom elements"),
     refusalCodes: [...REFUSAL_CODES].sort(),
   };
 }
