@@ -1,8 +1,8 @@
 {
   "componentId": "button-group",
   "contractSource": "derived",
-  "digest": "sha256:e9d9f67562c89234737da1cf78f0a33053db4753085aef89e2cd703874b2abca",
-  "entryDigest": "sha256:c41424571dcca75e91e57a6ab536a611511a20bfaf4b047d6d20a94e86064e24",
+  "digest": "sha256:e8168d7ef42a165300964b7fc2f9ba218a1b59f21adee3251f878c43ffef3a9c",
+  "entryDigest": "sha256:b648a1d0c08ed34e81888e83474d79808737a8bcfd4ceba7cf7a8e727f97e4a3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -180,7 +180,7 @@
         "declarationPath": "packages/components-svelte/dist/ButtonGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonGroupProps",
-        "version": "0.59.0"
+        "version": "0.60.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-vue/dist/ButtonGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonGroupProps",
-        "version": "0.52.0-next.0"
+        "version": "0.53.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

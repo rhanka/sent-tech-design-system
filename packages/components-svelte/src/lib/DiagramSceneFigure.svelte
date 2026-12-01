@@ -1497,7 +1497,6 @@
                                 stroke-width={swatch.strokeWidth}
                                 stroke-dasharray={swatch.dashArray}
                                 style={connectorDashPaint(entry.strokeStyle)}
-                                vector-effect="non-scaling-stroke"
                               />
                               {#if swatch.arrowPath !== undefined}
                                 <path
@@ -1647,7 +1646,6 @@
                           stroke-width={swatch.strokeWidth}
                           stroke-dasharray={swatch.dashArray}
                           style={connectorDashPaint(entry.strokeStyle)}
-                          vector-effect="non-scaling-stroke"
                         />
                         {#if swatch.arrowPath !== undefined}
                           <path
@@ -1891,6 +1889,7 @@
   .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
     stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));
     stroke-width: var(--st-diagram-link-stroke-width, var(--st-component-diagramScene-linkStrokeWidth, 3.5px));
+    vector-effect: none;
   }
   .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-arrowhead="none"] {
     stroke-width: var(--st-diagram-link-related-stroke-width, var(--st-component-diagramScene-linkRelatedStrokeWidth, 3.5px));
@@ -1898,10 +1897,12 @@
   .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
     stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
     stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+    vector-effect: non-scaling-stroke;
   }
   .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
     stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
     stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+    vector-effect: non-scaling-stroke;
   }
   .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
     stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LabelledIconButton.svelte",
-      "version": "0.59.0"
+      "version": "0.60.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LabelledIconButton.vue",
-      "version": "0.52.0-next.0"
+      "version": "0.53.0-next.0"
     }
   ],
   "description": {
     "en": "Labelled icon button: the hover tooltip and the aria-label share the same label.",
     "fr": "Bouton icône étiqueté : infobulle au survol et aria-label partagent le même libellé."
   },
-  "digest": "sha256:53d786e536561bafa8c5ff3c2b21015de8cb558a4f77925fd74d9dacb66568ea",
+  "digest": "sha256:0c592672c6ec71e799a29e74f8627ca4dbeeea3211842704cd5529c4adebecdd",
   "displayName": "LabelledIconButton",
   "format": "component-entry/v1",
   "frameworks": [

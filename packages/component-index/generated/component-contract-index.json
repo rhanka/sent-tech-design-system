@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:ca34a57f7607a6ca616fe92ab9a8a6ff747a2555a2a0326d99a42ce4350b8f6b",
+  "contractsRevision": "sha256:416d3664a5e6aedaddf0ea39ceec9859c91134f1d98d40ac8eb3fa4d050d3e4f",
   "counts": {
     "byFramework": {
       "angular": {
@@ -34,8 +34,8 @@
         "vue": "partial"
       },
       "componentId": "accordion",
-      "contractDigest": "sha256:1e91afaff490bc9d2b1ceec8abbf030a66186cbf471e1a17d7f7c9eaa03718f4",
-      "entryDigest": "sha256:fd5b6aca96ed747ed44ca624f0c9ce4eeb86d86d8fbd02f23da4b1a93b8eb1c2",
+      "contractDigest": "sha256:b7d9974c7fbaee13ff0c7f7e97f1668089ac7d85603c6cd58ad62c0aa1764a24",
+      "entryDigest": "sha256:1893757fe29a0c28863a65cc35148942fe51b2bcab0c67740b1baedaf816885a",
       "path": "contracts/accordion.json",
       "producerId": "sentropic-ds"
     },
@@ -47,8 +47,8 @@
         "vue": "partial"
       },
       "componentId": "agent-row",
-      "contractDigest": "sha256:ed6fef52e99cd98302f91cb8a380b2e5d4a5e2521868567ce01918bdbc12715e",
-      "entryDigest": "sha256:5f29709f66b90d30dba3bd84f9f8da646c602cd47dbca8cfd97cc4aab0644589",
+      "contractDigest": "sha256:673400ed4ce549896df0d6d89ba700b18dc02bb5581a533790a7a9ec95b3747e",
+      "entryDigest": "sha256:3005f5804ffa95016f9ae8b794b5b4e36973fb2ec4f63e529b260aec9f718edd",
       "path": "contracts/agent-row.json",
       "producerId": "sentropic-ds"
     },
@@ -60,8 +60,8 @@
         "vue": "complete"
       },
       "componentId": "alert",
-      "contractDigest": "sha256:65a5994144a0f26a6b2cee30956ef4b31c18cad904cec093eb4a748943900b8c",
-      "entryDigest": "sha256:f39631444dcf0783f138a8f267566519dc3e49354d64e48b2cd0335fd84ef420",
+      "contractDigest": "sha256:05969d21fb6959dedc0f105fea832d30cd7a26f4b5dfb89ca4f0ae2f98d4197a",
+      "entryDigest": "sha256:26aa831b88f32e7706a9a6cb78e5891b7992c0f0b8a521d1368fd17d9a57461d",
       "path": "contracts/alert.json",
       "producerId": "sentropic-ds"
     },
@@ -73,8 +73,8 @@
         "vue": "complete"
       },
       "componentId": "anomaly-swim-lane-chart",
-      "contractDigest": "sha256:a910f2c4d54195ac98e4a7f4e01d61d6690d174c3ee5e678f8da71fd1c7c9271",
-      "entryDigest": "sha256:cba87a1e2ccc5c5b9a2f0e7050fd193656b9b0ae5af77f484813d893daa81e7b",
+      "contractDigest": "sha256:c425f3585635b3728c5b06f19be35236221b3a9c341facd55fabff579adb9f5b",
+      "entryDigest": "sha256:e19d029d5f6086a0df84855e1a9fbf31e21bba88f115ca87e778c44c64f46b59",
       "path": "contracts/anomaly-swim-lane-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -86,8 +86,8 @@
         "vue": "partial"
       },
       "componentId": "app-chrome",
-      "contractDigest": "sha256:41e03d3ac1921f81a8cdd388dd3291b63f50d85c6339c9481a62cfdea7d40f95",
-      "entryDigest": "sha256:3afc513f7bcc808558ee75f339a3bcfeadc7265f3d0b4259ec4a8902f65fc636",
+      "contractDigest": "sha256:bc3cb7a0f2304696bc020cb8462421d98727d5bfaee62007a45420e2e2d395da",
+      "entryDigest": "sha256:bb840542fbe6fce4736c471581ecace64fb80a32019862a5d8e7ffeb1d7fb41b",
       "path": "contracts/app-chrome.json",
       "producerId": "sentropic-ds"
     },
@@ -99,8 +99,8 @@
         "vue": "complete"
       },
       "componentId": "app-header",
-      "contractDigest": "sha256:9b6f9f9f4993891cb063588a89ee500856eab9fa7db5b62bfcb3d408f0d55044",
-      "entryDigest": "sha256:ff0532d2160d61e629c73efe6ac694023d6bf736b901d3f455b53d0d8d6722a6",
+      "contractDigest": "sha256:513e6066a311fd5c52b355df5743c30a12a9bf04b9b6d1a06123551b843bb219",
+      "entryDigest": "sha256:562e65a651fe7377f04d2b2afb898e288698519d37c71595ae67a4e61f36924d",
       "path": "contracts/app-header.json",
       "producerId": "sentropic-ds"
     },
@@ -112,8 +112,8 @@
         "vue": "partial"
       },
       "componentId": "arc-diagram-chart",
-      "contractDigest": "sha256:1ad4f1f257d91b98008863515506c01d8d2a051a218a3eb14f6d64ddaafdff05",
-      "entryDigest": "sha256:20b50247d6e0ab7a13545fda88c3a49d51386c22c34dbc56711856e9e1f46702",
+      "contractDigest": "sha256:c239a72f37e9bd9be3a141ca9b00466e1146951b310e3b398bdd0c2fde8f4867",
+      "entryDigest": "sha256:5d6f558125d3a9cc936cf364abc8d13814eb2fbebfa0428137e4cc1dad8285c7",
       "path": "contracts/arc-diagram-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -125,8 +125,8 @@
         "vue": "partial"
       },
       "componentId": "area-chart",
-      "contractDigest": "sha256:da930ea2b10769f36c5f5cd539fd4e70c86c853ee947ba38d86c4c0bf4685218",
-      "entryDigest": "sha256:f9492183d90b9ec88fbc03e801cf64d293b3e8a9a5a819f8c383fe32669c88cd",
+      "contractDigest": "sha256:e28c9e2314f70a9b0b806d2aad52922ebca68db2b8acbd5e9c43bdd46e877a7c",
+      "entryDigest": "sha256:069bb3589bc353b627715348a13a111b666a5ec704b14ffd147e434139951e64",
       "path": "contracts/area-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -138,8 +138,8 @@
         "vue": "complete"
       },
       "componentId": "area-range-chart",
-      "contractDigest": "sha256:756cab085b2b15cfb0b69d50c4e31eb8c40afda85be180137920edaf02ea9b20",
-      "entryDigest": "sha256:08775ce1cc9855b0addc55beaf1857f3d101f73474963511a2bdb9e1c5daba3f",
+      "contractDigest": "sha256:4e80f359cb1ea7a218f7ffd9b04c08dcad236ee581d163fa41e3479dfef65220",
+      "entryDigest": "sha256:8097c3cf7eaaea1c8c1d8aa9764af1eac9a8974e010474d01c432a1f8c3d8e2b",
       "path": "contracts/area-range-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -151,8 +151,8 @@
         "vue": "complete"
       },
       "componentId": "area-spline-range-chart",
-      "contractDigest": "sha256:cd498d26ece8b4612170e60fb585320a6f7d2206490e120b2d6456b0ce386443",
-      "entryDigest": "sha256:46797e7cea9381852297d383f2b905505130b4c65d4965e98cdc37facf9eec64",
+      "contractDigest": "sha256:6c458e16445ea658fb50437564b14f22bfb2136902e54f17d887e5d47b686697",
+      "entryDigest": "sha256:70fc438419025a376dd1662e6fa24640a4d9e0cf3a611504b5b5cbf6dbe29c7f",
       "path": "contracts/area-spline-range-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -164,8 +164,8 @@
         "vue": "complete"
       },
       "componentId": "aspect-ratio",
-      "contractDigest": "sha256:6198e62ab9a6a5ecd2715f54fac6a3b237f91ecb20c75a0e5c73bc1d895f0215",
-      "entryDigest": "sha256:b64d464054d2be93f51b1806f49e21851a269468504a1de543f05a5334df5230",
+      "contractDigest": "sha256:34f025d995d1362c96eb54a10e75851b6abbd4d40a600ad33d3777b3b911bf62",
+      "entryDigest": "sha256:8f5e6bcdf0699e78d615fef45f84ebdc193306fd0bc0a19720f5484890cfad46",
       "path": "contracts/aspect-ratio.json",
       "producerId": "sentropic-ds"
     },
@@ -177,8 +177,8 @@
         "vue": "partial"
       },
       "componentId": "autosave",
-      "contractDigest": "sha256:bdfcd5b23ffd3cb4209095ff7fc76a14f166c400836a302ca702b4d415743465",
-      "entryDigest": "sha256:b8e120c7449fa442b1d859243e5a99ba3b8ae4cc291cf445d3a161d90f930546",
+      "contractDigest": "sha256:6866236f88d7f61051a58b1544d35236aa89242b88cc50651ccbde8d9fc1553e",
+      "entryDigest": "sha256:2834ab07465fdf3eacf46961b866ad51bd1aa64a54297ac93e27f07195c91a29",
       "path": "contracts/autosave.json",
       "producerId": "sentropic-ds"
     },
@@ -190,8 +190,8 @@
         "vue": "complete"
       },
       "componentId": "avatar",
-      "contractDigest": "sha256:18390f539da7925cb7476a592fc9a462d60ad6c2df2f43af8aeadfd091dbc136",
-      "entryDigest": "sha256:d2ab65c546d2686a6cfa29953f777120329eaea8f0a5f488b6ba3d951f23e9e6",
+      "contractDigest": "sha256:509d349d285c918719be428189d87c6624b03bda6afc323f105af6c6a1d5f118",
+      "entryDigest": "sha256:d6fb7cabf3849944dbe9cf2a8f1e7505a77a190de94b333203648fbcb794cc27",
       "path": "contracts/avatar.json",
       "producerId": "sentropic-ds"
     },
@@ -203,8 +203,8 @@
         "vue": "complete"
       },
       "componentId": "avatar-group",
-      "contractDigest": "sha256:c6c3c47ab03c6f9c8348526b4bcdd306b2211ef6d5fef3cc707586f4881d0fa0",
-      "entryDigest": "sha256:b3c1d852ba08bd219916d8e1c14d7d29d665373363a931b409afb5821ffbb0a2",
+      "contractDigest": "sha256:0ae6f5be9cf40f9706eb23c733375078255df62fa2a0961998031bffd75ebc51",
+      "entryDigest": "sha256:6f6470bc20fcb3939dfa3870d901b53c46fecad23086e9eb924d2bf11f595eda",
       "path": "contracts/avatar-group.json",
       "producerId": "sentropic-ds"
     },
@@ -216,8 +216,8 @@
         "vue": "complete"
       },
       "componentId": "back-to-top",
-      "contractDigest": "sha256:bad5c0ab3422adc99bd058253d977f0163808a60b2b5a6f5325e4afc2bb38c16",
-      "entryDigest": "sha256:f2a2fe7dbcbae52c0c50175db8862e301af62df2928aaa54456ce7e7fe6e8d84",
+      "contractDigest": "sha256:266c8f659cf869f1c7f9cfbb02b2d4edba4cc4f14d23505acfcbd8207984aae2",
+      "entryDigest": "sha256:a8d8191a0b626f8baf4bd0f2d430e29138fb1ba30c8644ba9df3641824890610",
       "path": "contracts/back-to-top.json",
       "producerId": "sentropic-ds"
     },
@@ -229,8 +229,8 @@
         "vue": "complete"
       },
       "componentId": "badge",
-      "contractDigest": "sha256:a812d473c79fd18ee7043ef53b675a4c8201be36fabbd26f06bc8a6a81fad965",
-      "entryDigest": "sha256:93c302b474d3114b55eb7f1123bacc713adc71134704e07d274b26aaf8df0d67",
+      "contractDigest": "sha256:27bb2a6415a32bac8d2a21afd6445c42fe0fbb83061d0097107a0f61c2407063",
+      "entryDigest": "sha256:5cb9a3e33bc2647a632a1d4bc97f4c9d1cbd58dddd6322b47b08fcd23a0fccc2",
       "path": "contracts/badge.json",
       "producerId": "sentropic-ds"
     },
@@ -242,8 +242,8 @@
         "vue": "complete"
       },
       "componentId": "bell-curve-chart",
-      "contractDigest": "sha256:a3bd45d7817130151f7ec0a8ddcdba2b1861bb221e6ad5d8a79aee07e87d4432",
-      "entryDigest": "sha256:fe2638a8dbcbf2a038dd21464fa7d5f112def95dae6a612a7b646ff18dddeefa",
+      "contractDigest": "sha256:60c90e2f39c61612ad32cd8780f09d3c488a8e5c976cbea73207ed936e27d8d1",
+      "entryDigest": "sha256:5943820cee6a98cddbe35b6917603204adf1ca991c9174932a70e824c6c4f0d2",
       "path": "contracts/bell-curve-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -255,8 +255,8 @@
         "vue": "complete"
       },
       "componentId": "box-plot-chart",
-      "contractDigest": "sha256:8dee7d076a591fc7906ac250e0f9f01011c92fb8615edd00b6eb590b48f8c055",
-      "entryDigest": "sha256:1c4fe81ee5b5544fc4b72f75c765f21219071c2e02470bbfa414600c909e8e31",
+      "contractDigest": "sha256:2a097616b35a7085fe6612637dc911b03c35331c0a6263161535a3f72e1f8d4b",
+      "entryDigest": "sha256:494b57b8ba968a82138791ed5dac435403207cba8bf105b3f83f00ccd280f2d4",
       "path": "contracts/box-plot-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -268,8 +268,8 @@
         "vue": "complete"
       },
       "componentId": "breadcrumb",
-      "contractDigest": "sha256:2e4464558b1c9407be1b8afe2bdf9eb3effa4ac72fac7dad5eb7c43613ac4939",
-      "entryDigest": "sha256:c231480c95d67f553190b77083f99c855a0efea7a2890d925877078661162bb9",
+      "contractDigest": "sha256:e8c382752a5a0f3dd831f8509b54ac0effdf4cb44f4f43abb6b3a95076e2366b",
+      "entryDigest": "sha256:a6c8a94c5255bf04dee55f301e5df1dae21f0fc3c9da46d2b75e51397999cc41",
       "path": "contracts/breadcrumb.json",
       "producerId": "sentropic-ds"
     },
@@ -281,8 +281,8 @@
         "vue": "complete"
       },
       "componentId": "bullet-chart",
-      "contractDigest": "sha256:2cfbfe73ec0d501c71a80f1b95767583070593af447f5fdff1df30649e84cda1",
-      "entryDigest": "sha256:1ae37df231e270ef482cbe4f59bc3f74410d76723eb65bb9514c38e6a2d160ed",
+      "contractDigest": "sha256:fa951a6c726af23e1344b83c29505c50705411c7f798f7f256b2121a29186232",
+      "entryDigest": "sha256:176318bad6bffd3a13714f534d303c0f26cf34c42b7fe95661ae4f1c431f25e5",
       "path": "contracts/bullet-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -294,8 +294,8 @@
         "vue": "complete"
       },
       "componentId": "bump-chart",
-      "contractDigest": "sha256:87a4d78d39327eb2077deeaae0efd39e39864893d38cce3f06563f9b6b91d31a",
-      "entryDigest": "sha256:4a2d46c79e9b90119b4d061f4e7c081ff8c7d45760ccc7b64ef3f20aedbc330c",
+      "contractDigest": "sha256:960c266d389d75365971fdf447d4081b79f236a1c1dc813273c2f59fbc5502f0",
+      "entryDigest": "sha256:9c9c8cc30e83a92392595b423ee7ebf27bc02c692df730e3f2630e47e7157810",
       "path": "contracts/bump-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -307,8 +307,8 @@
         "vue": "complete"
       },
       "componentId": "button",
-      "contractDigest": "sha256:51277ebf563ba1c4f91eb1c8c2d2559fdb8f507b98ccfef7adf1c1d6b960cea5",
-      "entryDigest": "sha256:bc7a55d94847aceb7dacdc97499c9111d54a9efc64aa298e07d3816f22eed821",
+      "contractDigest": "sha256:deb0c36f564cc7ecf89a7a4f29d7accab6f7d2175ed0f97399f99601ac6f665c",
+      "entryDigest": "sha256:b24ff2645adee41c022e3c21f20a775f0a7e095f62569b709519271111667fe2",
       "path": "contracts/button.json",
       "producerId": "sentropic-ds"
     },
@@ -320,8 +320,8 @@
         "vue": "complete"
       },
       "componentId": "button-group",
-      "contractDigest": "sha256:e9d9f67562c89234737da1cf78f0a33053db4753085aef89e2cd703874b2abca",
-      "entryDigest": "sha256:c41424571dcca75e91e57a6ab536a611511a20bfaf4b047d6d20a94e86064e24",
+      "contractDigest": "sha256:e8168d7ef42a165300964b7fc2f9ba218a1b59f21adee3251f878c43ffef3a9c",
+      "entryDigest": "sha256:b648a1d0c08ed34e81888e83474d79808737a8bcfd4ceba7cf7a8e727f97e4a3",
       "path": "contracts/button-group.json",
       "producerId": "sentropic-ds"
     },
@@ -333,8 +333,8 @@
         "vue": "partial"
       },
       "componentId": "calendar",
-      "contractDigest": "sha256:29b1743728b8068f58b4dd953a2931437f62dde1fcc5f8d10ded17e6488dfd8f",
-      "entryDigest": "sha256:2ccbefa8c8d7bb8b6611f818fe8ec4ef6d160878b181ba19a12412dd30a9cf22",
+      "contractDigest": "sha256:013e1f47c7b9e7776523e6e8edf52eed35e6a84012c106c92dda0cb56d0242f3",
+      "entryDigest": "sha256:cb3bd8c23d03779ea67a3eb096abd748e1e21a9ed4a28957bf26ab2c2d53a89a",
       "path": "contracts/calendar.json",
       "producerId": "sentropic-ds"
     },
@@ -346,8 +346,8 @@
         "vue": "complete"
       },
       "componentId": "calendar-heatmap-chart",
-      "contractDigest": "sha256:d5b9f49efff16cfcc985095f9988d1ddb70fec9a85f6e21d94e91ec03efad5e1",
-      "entryDigest": "sha256:d90086633ca28bfe023456cf38f8c4f077c314837e577cff794c20d9988c1081",
+      "contractDigest": "sha256:10611141eed5161e86270882dfff9950ae74a830ee232d3e17500d484bb23d0f",
+      "entryDigest": "sha256:bae316309fa5188ea5d6e7285448fad3e02a31923a107cb9d7d9870a72ad7794",
       "path": "contracts/calendar-heatmap-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -359,8 +359,8 @@
         "vue": "partial"
       },
       "componentId": "candlestick-chart",
-      "contractDigest": "sha256:ca90e3c742aedcefda0fbaef8a79c6db3e646c9ba3e0cfa4e516386cdddc043a",
-      "entryDigest": "sha256:b668314e0fc8cde17610ef5d2a62be40a7d418d075b046a41ab1100b8c174fe3",
+      "contractDigest": "sha256:e3dd135dd6ddd024588ada6b1fe273f4bcc3f23f5d975edf110f7a7ffa557644",
+      "entryDigest": "sha256:c18b725c99bf46f76dc42676a41ead2a8459992f8800e964f05463c661308da6",
       "path": "contracts/candlestick-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -372,8 +372,8 @@
         "vue": "complete"
       },
       "componentId": "card",
-      "contractDigest": "sha256:727108893be0adc9fa674d38c94a034b72658fc90f97195936d76fefacf72c03",
-      "entryDigest": "sha256:3e9e850775c625145f2c3c62f3dee1700fc01ed87895bb2bfabdc239759644ca",
+      "contractDigest": "sha256:29a2b60e689f546da3e8bb90896842598fc70ba63a40604c82c3c6672f7d95b3",
+      "entryDigest": "sha256:a6d9f9fdc746d02ac57c377492373c36d0144746df19e5c184b70c971f163e90",
       "path": "contracts/card.json",
       "producerId": "sentropic-ds"
     },
@@ -385,8 +385,8 @@
         "vue": "complete"
       },
       "componentId": "chat-composer",
-      "contractDigest": "sha256:52381b27cb6a23e826512c90e5c147e5a7c99ff07db81ac2383c8d4a5ebc7fc8",
-      "entryDigest": "sha256:420bb1c4661c3951b67c3d3836051a83d31870daf338f3eb677b081688b4fe02",
+      "contractDigest": "sha256:45bbc15d444effa4962b27860cb90acb3547506a6e379514a6379b60fa840e40",
+      "entryDigest": "sha256:70455193ba609fedf8781afa15c9fe67053276cf33c5c92d8067f5e5799dfa6d",
       "path": "contracts/chat-composer.json",
       "producerId": "sentropic-ds"
     },
@@ -398,8 +398,8 @@
         "vue": "complete"
       },
       "componentId": "chat-message",
-      "contractDigest": "sha256:b7c6b450c052acd9049a66c6d3626d995a0247f22107a3f02f2a47722b637648",
-      "entryDigest": "sha256:529b28a262a54c36275511c7541b6f00653c82ea56d55cb7029f3beb7908dd2e",
+      "contractDigest": "sha256:f301fc7b88a7be1c6867e9270110945edcb5598f541f8419d101a978adb72aed",
+      "entryDigest": "sha256:58e1f05244a97e84157b340eaae60f6f3843396ec5d05353d475eac56a408fd9",
       "path": "contracts/chat-message.json",
       "producerId": "sentropic-ds"
     },
@@ -411,8 +411,8 @@
         "vue": "complete"
       },
       "componentId": "chat-thread",
-      "contractDigest": "sha256:3a02c91faf21345bb5f2294f2757401be0da77c1fc67cfcd179a9a6e6cbe19de",
-      "entryDigest": "sha256:aa5452a3c6452d6c8495fe3f115a4fa8e7c46214f67ff68c132411a2efd1816e",
+      "contractDigest": "sha256:a5d9ff0c8a56bc1c86be13f537a7de8bd24c2280acc753ec2b3090094fe267f1",
+      "entryDigest": "sha256:6534fc4857fd724e0ed8d742a1b99de23b9d1a12884e171fc4f5c07040cc56ab",
       "path": "contracts/chat-thread.json",
       "producerId": "sentropic-ds"
     },
@@ -424,8 +424,8 @@
         "vue": "partial"
       },
       "componentId": "checkbox",
-      "contractDigest": "sha256:a50fe6a3753aab13acb99c5ab7ff72328f06c25d36a0657d5d0bbe1107fbd72c",
-      "entryDigest": "sha256:65a6eb737344e6e6e3232bd18fbbf3893ae565764d17a330ac78a178aada889d",
+      "contractDigest": "sha256:3f789ed7ff1092075e548b39b0c9ee840963d58d9536f29c90131137a6b95b5e",
+      "entryDigest": "sha256:8547af33c75505c88f10903183fef2f2f38c01cd5f01cd9d23478f4148897267",
       "path": "contracts/checkbox.json",
       "producerId": "sentropic-ds"
     },
@@ -437,8 +437,8 @@
         "vue": "partial"
       },
       "componentId": "checkbox-group",
-      "contractDigest": "sha256:57380f733fce5798a680326524a5d8317c75ef011326a23b5c908317501e6b0a",
-      "entryDigest": "sha256:447caf038e0c136718e96c95f3c7ca2c1338637fd19e261bb4b575bc4c0dc817",
+      "contractDigest": "sha256:84899e41468354af09d343c59fd0d34f9c6c8084558f77dc0232a728af0c7a26",
+      "entryDigest": "sha256:cf12b18c243832e86f01d5ce49d100f5f7ec1ad04a25be498ff3c7243864f627",
       "path": "contracts/checkbox-group.json",
       "producerId": "sentropic-ds"
     },
@@ -450,8 +450,8 @@
         "vue": "partial"
       },
       "componentId": "chord-diagram",
-      "contractDigest": "sha256:0a07a612a28ee1bd886e0ddb7b6808d5a881267f355daa931e59a6b8be39ac77",
-      "entryDigest": "sha256:cdd56b25af4651ea9331157c19ef796313a739ff7537a10eaf9742dda960e283",
+      "contractDigest": "sha256:28d60d9cb573ce8305ae56141a692340e0ea8814caf9fd72d5bc8fd27def3a74",
+      "entryDigest": "sha256:374e364b6b600b1ed40cb1ac9945d5c4e021307b6ba508780ceb7a8cd62906e9",
       "path": "contracts/chord-diagram.json",
       "producerId": "sentropic-ds"
     },
@@ -463,8 +463,8 @@
         "vue": "complete"
       },
       "componentId": "code-snippet",
-      "contractDigest": "sha256:45dbe549bd11cb127c04cbb8dc4b27b68dfec03ffe200fc86de955f85c29a34f",
-      "entryDigest": "sha256:e0286966834dd8135a40715d7b1866e62176ed5bb5cd3a6a25b29711b360acb6",
+      "contractDigest": "sha256:93453b6d157e36c39a3cde0bea01c0765851e40de4948e37526cea5e1b167860",
+      "entryDigest": "sha256:925fb6a393bf7d4009a2bb2e77db91d3f25295575a2eecd81fb8560bfb8346e7",
       "path": "contracts/code-snippet.json",
       "producerId": "sentropic-ds"
     },
@@ -476,8 +476,8 @@
         "vue": "complete"
       },
       "componentId": "col",
-      "contractDigest": "sha256:6fb60e3e43c4bd81ec384bb17f4796d3a38eca585be8ac162c7f78a6cbd36821",
-      "entryDigest": "sha256:90bb13b403801f8fb5faaac925af0620d75b039eefd1a1d4a69164fe0a2ba0fb",
+      "contractDigest": "sha256:30a7595dd0922991394ad81985438c017fc9cc1a4da909f7bd4832779bbdbca2",
+      "entryDigest": "sha256:7bf3895d313f97e8b873e3ab36f7581975a4e3bbac161f0bbd35de268061f3d4",
       "path": "contracts/col.json",
       "producerId": "sentropic-ds"
     },
@@ -489,8 +489,8 @@
         "vue": "partial"
       },
       "componentId": "collapsible",
-      "contractDigest": "sha256:f972ebb6cace8a1899cf695fc7a6f1093b0c2e6c8f95d97c2e9ffb99a7fe0266",
-      "entryDigest": "sha256:0892476fe2ee7edd2ea1fb3c04f44f0d3c966c51635bb6c3d8b2d3e8d78e80fd",
+      "contractDigest": "sha256:6cfaebf06f4f0c43d55537197bf1db1aeb225c1c639c34691bcd5eaedef5730c",
+      "entryDigest": "sha256:f18f186df80a232b70dcf61a7a317bdc1791c8399f8994b0b5e18c0e0cbc9361",
       "path": "contracts/collapsible.json",
       "producerId": "sentropic-ds"
     },
@@ -502,8 +502,8 @@
         "vue": "complete"
       },
       "componentId": "color-scale-bar",
-      "contractDigest": "sha256:050dc34f7ad144b1c8c26600a3fd2ed7c3f6c81f4787915d26a6ebdf35d59279",
-      "entryDigest": "sha256:3ccd6a4e6fe7c0c257102b3cf7ef97e0640a2822a6ffcbd35479b3537e614d2f",
+      "contractDigest": "sha256:954189b1c7eaa602b5839768e5bc722b4524dc827d63888e151bc2b7a65f1104",
+      "entryDigest": "sha256:22ac8759eaac2c410f9852b419f8f68c966eeded2b6906770f790f5fbcab7b26",
       "path": "contracts/color-scale-bar.json",
       "producerId": "sentropic-ds"
     },
@@ -515,8 +515,8 @@
         "vue": "complete"
       },
       "componentId": "color-swatch",
-      "contractDigest": "sha256:558974c77e8f3a03d6b2ce818f61d0af72968000e720ba13aa3968a644ce114e",
-      "entryDigest": "sha256:3e61c6c1b883bb95f371183071e46f8ce752e65f7a95599990147a427cd5ad4e",
+      "contractDigest": "sha256:f64d28a4e20b88c60c9fa860373f3ad1e84100d365fdbabc04d4ee4342648ed3",
+      "entryDigest": "sha256:880f1786609d95c9df89646cddc2d69daef2869e140818cab020e6ee6b4931b9",
       "path": "contracts/color-swatch.json",
       "producerId": "sentropic-ds"
     },
@@ -528,8 +528,8 @@
         "vue": "complete"
       },
       "componentId": "column-pyramid-chart",
-      "contractDigest": "sha256:d4b5bc89036f76c6b55259f4f0686aabcc363c0b7f7a56eb8e50d616ce9d8c85",
-      "entryDigest": "sha256:4799ac7af15d9220712bf3be10ba0b62cb81e105a7fa69474842815b7e3e11b3",
+      "contractDigest": "sha256:6e178698c1934c9787e4d8f3972f2974b9f210efad27abcd70fc7b43ef4b1f3c",
+      "entryDigest": "sha256:4148690e20394aca21b1fdb57890b0715d91ee98bdc9c57f427ece442e8c754b",
       "path": "contracts/column-pyramid-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -541,8 +541,8 @@
         "vue": "complete"
       },
       "componentId": "column-range-chart",
-      "contractDigest": "sha256:53c231113479903ddbb1a432c2c81f7879a3311d7d16a7c502c751ce719c9146",
-      "entryDigest": "sha256:262666761036fac3addc34ec731978af03c868488415561533037a162d76f150",
+      "contractDigest": "sha256:7475f44fc0fbf14447dad1fbcd2210f4b8a05ee7f960548e4cb2f73bbae34ecc",
+      "entryDigest": "sha256:bb2a5254ad407b2ae937633a5b79627dde2ffb7f01065202148058ba157e3a10",
       "path": "contracts/column-range-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -554,8 +554,8 @@
         "vue": "partial"
       },
       "componentId": "combo-chart",
-      "contractDigest": "sha256:c7ef4475d7fff14c141e8f85c7f211a0f2d09a7469b7feaaeb463fbe37c720ef",
-      "entryDigest": "sha256:58e46427a68ef17ef6cc3b6b6d923297d17b1b9f71958c2d5c919b8ad099134b",
+      "contractDigest": "sha256:3f8c2c1b88e42942219b1fefe620d7baeab53b6c0759d9035f7b8e912ba0ed2b",
+      "entryDigest": "sha256:85424bb8634da978ff56cde537549e3b8c86ff1ae5020691cd642443fbff9c9f",
       "path": "contracts/combo-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -567,8 +567,8 @@
         "vue": "complete"
       },
       "componentId": "combobox",
-      "contractDigest": "sha256:399f3cb8b8d425ede260d43950d3f788ab03f90874e67e498fde9e44a354d507",
-      "entryDigest": "sha256:32a5059198921966493251ab706d1bd3dd05b050d0231975579dbffedbdfd1aa",
+      "contractDigest": "sha256:fc30a09a18d82679232b2c4005fb202076e34ac8781e77688fd64c605eb8df8a",
+      "entryDigest": "sha256:f3637c22cc442d8af0643e682d5d9116c515fa7cc3f8f48069176f4514a85045",
       "path": "contracts/combobox.json",
       "producerId": "sentropic-ds"
     },
@@ -580,8 +580,8 @@
         "vue": "partial"
       },
       "componentId": "composer-editor",
-      "contractDigest": "sha256:d844b7c273fd495aa1de428af497b6ba36deae29f4a10e8d53e0fda301ca3652",
-      "entryDigest": "sha256:f352e4fb358cb3673b19e1abb6964b54fbc22dcc94d39b7a5c9117cbcd75b735",
+      "contractDigest": "sha256:6093bdfc69e8cdabade1a9a09a5e9e4d7f793da4caf9b94d9617b181d9e81b0c",
+      "entryDigest": "sha256:e9dbd215e49bba7825d0723abf439cc0a40213dc991d6bd59b90335ac00e53b5",
       "path": "contracts/composer-editor.json",
       "producerId": "sentropic-ds"
     },
@@ -593,8 +593,8 @@
         "vue": "partial"
       },
       "componentId": "config-item-card",
-      "contractDigest": "sha256:bd8c121acc65b1f52a50687381d8af188ee539821db065d18970b25adff8801e",
-      "entryDigest": "sha256:656a44702a1002079140dce96ab68c7858876a741e23b1c1a30f3c983aa06723",
+      "contractDigest": "sha256:1e5212b2bc9d40e11b85906feccf120571bfe5e4f05ee5275e7e9104f50fad63",
+      "entryDigest": "sha256:b61750ab9cf7c2f8f63c921d72418717c8efe706418821af0575cfc3bdc24ca3",
       "path": "contracts/config-item-card.json",
       "producerId": "sentropic-ds"
     },
@@ -606,8 +606,8 @@
         "vue": "complete"
       },
       "componentId": "container",
-      "contractDigest": "sha256:8a226ac326cdb1da3a3e2985889c151d51911b427a550b54749e03d5674fe2e9",
-      "entryDigest": "sha256:46cb36ba03a61a4e8c10069003218eb54c27c402a8375e28091b161d1aebf317",
+      "contractDigest": "sha256:9b1186f18e93302ffcbe391d9162035c7e1f0ee2104af3a847d7233706e75161",
+      "entryDigest": "sha256:c7ed94a627d765ce0d65634c6b926ca3ce2a2bc777a7282ec38e4c9d4d8583e0",
       "path": "contracts/container.json",
       "producerId": "sentropic-ds"
     },
@@ -619,8 +619,8 @@
         "vue": "partial"
       },
       "componentId": "content-switcher",
-      "contractDigest": "sha256:8d1fdaf600f23e9426bee45cce941b455dabc3cbb124a93dad69f5e9dbdbdecc",
-      "entryDigest": "sha256:1fe11da48cca49461f817899a226841b8dd4b9ec5fe2523d091787586fb2d805",
+      "contractDigest": "sha256:5e5acf63c1e2249a770d1b067ffdca26df23b05fbf6a70a1224cdc6edce7995e",
+      "entryDigest": "sha256:29163ca2bbeb7205ef01e59c726ef3810476e2db64864059115834c9c29c654e",
       "path": "contracts/content-switcher.json",
       "producerId": "sentropic-ds"
     },
@@ -632,8 +632,8 @@
         "vue": "complete"
       },
       "componentId": "contour-chart",
-      "contractDigest": "sha256:d74484ef79fc6827d9f7f7b746f562d331afa91a82d40b9fac398d89933d02f6",
-      "entryDigest": "sha256:a6a6e356091cceebca2404d8b0fc7e33ad3f8f71a3acef7c2a35eb6f1fdfb16c",
+      "contractDigest": "sha256:20142e70abe921fd34404186453fd8ea8b9cf65a9f07c32c00ca0007cabb5e95",
+      "entryDigest": "sha256:900b8a22d3799fa32eab56696c1c8e2e58ab15d38e990bc301375d623080c93b",
       "path": "contracts/contour-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -645,8 +645,8 @@
         "vue": "partial"
       },
       "componentId": "copy-button",
-      "contractDigest": "sha256:9c6271379b79dea38cd7f3d7914a78bcfe23d72a8b3b0953e72fe06daa3886bc",
-      "entryDigest": "sha256:910b6610c798696ac5ed5501a2bce9b7dd958a27507f0e48f0b8158f24599d66",
+      "contractDigest": "sha256:6b43e5e774f12faa8471eab81b6a4e95384153d77cc3dc747b7bfed349b7897e",
+      "entryDigest": "sha256:74b3c88ed1979d87d39da8e0e515b04c9f3777a8cd8cc505719e18fa2befb0b4",
       "path": "contracts/copy-button.json",
       "producerId": "sentropic-ds"
     },
@@ -658,8 +658,8 @@
         "vue": "partial"
       },
       "componentId": "dashboard-grid",
-      "contractDigest": "sha256:778dbdd7b2bcb2ffca126a7805b7044494f97c2a7e84057d3642915624a92815",
-      "entryDigest": "sha256:70cb23e80b22b9463ba114972401030a2b306e36518d31f93b1e8a19b85b0c40",
+      "contractDigest": "sha256:917748168c182aabde66eb4f5cf927d52ca518d6910ed6234ba0109f749d8050",
+      "entryDigest": "sha256:d708d2dbebb882b940db0b6e0db67cc43711265654155442f3669872cb68953a",
       "path": "contracts/dashboard-grid.json",
       "producerId": "sentropic-ds"
     },
@@ -671,8 +671,8 @@
         "vue": "complete"
       },
       "componentId": "data-image",
-      "contractDigest": "sha256:73d3b879c8b9e7ebdb69a43cb18999db9db2dcee1f1716ebe2f0173f89f3f2ca",
-      "entryDigest": "sha256:6022c7c044a799691cd5b4835c6dc481fe64a95ec7dcfe313d1e892369e9eb6b",
+      "contractDigest": "sha256:56cc75c355dce0f50a04ab39e9cde74978754637ea29a3bb8d5873ed7e4faa20",
+      "entryDigest": "sha256:69cc928024128e0df6d5bd563389475845aea56aa82958a552e796ca24c96c57",
       "path": "contracts/data-image.json",
       "producerId": "sentropic-ds"
     },
@@ -684,8 +684,8 @@
         "vue": "partial"
       },
       "componentId": "data-table",
-      "contractDigest": "sha256:15786f3befb71f7f0366ac3da45e73ed2f924cfa921d42c50f2296d6e94edbed",
-      "entryDigest": "sha256:c3018b74031a14d1c1eb12e2f05c5abd0b00ccc1fcdaf9520f312d4f6cecc202",
+      "contractDigest": "sha256:89a4af942d58d2cb63c36d6203617a000ab02500d7f441683095cfa90f26b2b9",
+      "entryDigest": "sha256:4e604fc8a8b32b7fe68c6f13bb73523ecbc637056081d716b441343abd9707c9",
       "path": "contracts/data-table.json",
       "producerId": "sentropic-ds"
     },
@@ -697,8 +697,8 @@
         "vue": "partial"
       },
       "componentId": "dataviz-dashboard-grid",
-      "contractDigest": "sha256:a1207b84da5be959af0e2daa4de13a175e3b61633d7ecd3c491e1d60482bdf44",
-      "entryDigest": "sha256:a83ae4f9c8d63baddf970cc525d1dffb80aba6ac19e0c5230d0c2a12822272ed",
+      "contractDigest": "sha256:0a7d1e87434c544f41745d7a63c9e2d97268e0722a003f544bc9e753902ece97",
+      "entryDigest": "sha256:5e2b36a850df2e7ae81b5ba6d3eb2df82d29bdafd4c3502bf01abfda6d91e0c0",
       "path": "contracts/dataviz-dashboard-grid.json",
       "producerId": "sentropic-ds"
     },
@@ -710,8 +710,8 @@
         "vue": "complete"
       },
       "componentId": "dataviz-data-image",
-      "contractDigest": "sha256:c5351a6d998390ab3ad2164845a912a067ee8a4bd02bf29f31f5e34fb4a6630b",
-      "entryDigest": "sha256:78aece3d37af215b974ce3f5f9b3f056e32c18311ae64fef7e38ed8d3bf665a2",
+      "contractDigest": "sha256:51c0490319d32d91cff4e1b59a48b1968a18a9b64934755dc6f80826f7cb23ce",
+      "entryDigest": "sha256:2afe01ab833431ca0b62e77c8cc4bce113535dca2b28cd61506fbf9ad404f442",
       "path": "contracts/dataviz-data-image.json",
       "producerId": "sentropic-ds"
     },
@@ -723,8 +723,8 @@
         "vue": "complete"
       },
       "componentId": "dataviz-score-card",
-      "contractDigest": "sha256:7144615cb143d53cf8c32c0cb43943bde6e6bca7fc201dabcd56da16ce688a91",
-      "entryDigest": "sha256:3a49000aacda8ca28ad7f05a916d1adf841c30fda3a380527f124bcf00336b3d",
+      "contractDigest": "sha256:fbf0420bb4162e994cc1790bb49cab49183a1a885057390f604a9bb241854b31",
+      "entryDigest": "sha256:07fc0a4a004b7dab0a9d3a72dad0df404048aebab59b2ff12515598162244b25",
       "path": "contracts/dataviz-score-card.json",
       "producerId": "sentropic-ds"
     },
@@ -736,8 +736,8 @@
         "vue": "partial"
       },
       "componentId": "date-picker",
-      "contractDigest": "sha256:87486a590365174b71f9852711edd54cca9d02040b99f6320dc41d4680923101",
-      "entryDigest": "sha256:fd82518206c217f0097296805235db1409462dcd37f91eef3c0c5a4d8132f1e6",
+      "contractDigest": "sha256:fc36002fe0349f764472416956e4092e0d6625a26ff60bdf1be32de6b136123b",
+      "entryDigest": "sha256:eca3623ef13c5ef9e9daab4722fa47bf9524997505749854b6c83515b6983730",
       "path": "contracts/date-picker.json",
       "producerId": "sentropic-ds"
     },
@@ -749,8 +749,8 @@
         "vue": "complete"
       },
       "componentId": "decomposition-tree-chart",
-      "contractDigest": "sha256:1b5c7824345431ed5c594fe032dbf469f8604275672194d0bcf2065b2cae218b",
-      "entryDigest": "sha256:71e0ff8b64260ab76f5d74bb78a7c70f84c8130ea6a63bedec5e18c6e6548d2a",
+      "contractDigest": "sha256:41afb38f8decbf5df2e044c6ccdee6750efa175b48f3f28d92c22a8aa6a11121",
+      "entryDigest": "sha256:5ba05dd437fabc1be475f3146a175ea2ce5d61c219685bd1a18bef8da82f3d55",
       "path": "contracts/decomposition-tree-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -762,8 +762,8 @@
         "vue": "complete"
       },
       "componentId": "density-2d-chart",
-      "contractDigest": "sha256:000dec87c3ad4d0112b190e9287216b9b30177cfc5f1fe39b8323e6ba241538d",
-      "entryDigest": "sha256:d2955044069079fb3c9b912d14304720dd87ab9aec34ef3049b7571d8b02fdff",
+      "contractDigest": "sha256:baf61ccfce1fb7d3f908d707ae222057757f9893e7943bf7c01d854b5afdfe68",
+      "entryDigest": "sha256:1284060157fc7daaddf2e68496007370fc95ef2ad2d28b65cf4c855fb8c5a3ec",
       "path": "contracts/density-2d-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -775,8 +775,8 @@
         "vue": "partial"
       },
       "componentId": "dependency-wheel-chart",
-      "contractDigest": "sha256:aba290e31edc51bbc8676718fe38ef32e3b70597a3c99be3982484bc70760f1e",
-      "entryDigest": "sha256:1e61d7351ddbc9796d9086ee0e3dda769d1a8b4cbc2dafec92451e72e97d244a",
+      "contractDigest": "sha256:fe35955fea683579dfd7259b22feeba365fbb592a46ead794967b50407e9db46",
+      "entryDigest": "sha256:27ff47b1e8d21a2d1b4f30dbc4b839771f9ae1fcd06329456be0139e2d2ca4e7",
       "path": "contracts/dependency-wheel-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -788,8 +788,8 @@
         "vue": "partial"
       },
       "componentId": "diagram-card",
-      "contractDigest": "sha256:1e6d32d6d8f0de2e807cd8235ec3dc296bf44689e44cbb4291914368fece11f7",
-      "entryDigest": "sha256:879dd66061857ed472a70b0ea657db47cb4d0a82fdc683c54a857cc026679cc6",
+      "contractDigest": "sha256:135e58502a54d5a0d359accb1ff3f888e05cb3bcdfa90bbbdd3264eca5ae3fd5",
+      "entryDigest": "sha256:33454236dd16eb80f5e0ead49fc189d7df8849bc886a5006be9232615ab7f770",
       "path": "contracts/diagram-card.json",
       "producerId": "sentropic-ds"
     },
@@ -801,8 +801,8 @@
         "vue": "partial"
       },
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:1d79d323db7a21f88f13c18e920e976e4f1b7401c3e6ca8ece7360cba6182226",
-      "entryDigest": "sha256:532b231ad41a4b672c955b0b43ff30888d095ac2a474bc422a8d6d36be10a444",
+      "contractDigest": "sha256:92ed07b85efd6cd20842a182abd9ded12dd0a3aa685b995fabda2845adf89402",
+      "entryDigest": "sha256:d235b8930126bb469206fd9fc7a176cfc74f7d714509acb459756a81b2997bd8",
       "path": "contracts/diagram-scene-figure.json",
       "producerId": "sentropic-ds"
     },
@@ -814,8 +814,8 @@
         "vue": "partial"
       },
       "componentId": "diagram-zone",
-      "contractDigest": "sha256:5cbf254903ea8ed75b1900a20159dd5a56623b4d26353b6f36dd3ac2787b5fdd",
-      "entryDigest": "sha256:41a476c2abf6dc138dff9ba6733651fb54eb3f15b8d9ab3398b960c1cc22d0d4",
+      "contractDigest": "sha256:ad7bfc89f8f57e524cd39eabb7693dbc947ab15fa8a4d1bae2091bddefddae2d",
+      "entryDigest": "sha256:0fc334b1c08fea6c4c566d1d54fca4ab3ccd74eb4f556fe8829a790f4c765ce9",
       "path": "contracts/diagram-zone.json",
       "producerId": "sentropic-ds"
     },
@@ -827,8 +827,8 @@
         "vue": "partial"
       },
       "componentId": "display-settings",
-      "contractDigest": "sha256:a767c96d44f275ce13308ffefb597da53319bdd0b66a4269ff6d4f1699b0e45c",
-      "entryDigest": "sha256:89052463817a6fe03aaf59872eca53b025f476e381f5dea40d4d0000cdea0912",
+      "contractDigest": "sha256:2ad51cbe3824aed5f436dd80bb54e4959e4cf7e72216ae97b7922cadfa336f2c",
+      "entryDigest": "sha256:712ee5316b4c89e25e635dc3f4207ba4286c3bdd2b5f87d06c8da77b5cda21d4",
       "path": "contracts/display-settings.json",
       "producerId": "sentropic-ds"
     },
@@ -840,8 +840,8 @@
         "vue": "partial"
       },
       "componentId": "divergent-bar-chart",
-      "contractDigest": "sha256:55e75467dca05d5ab30271201bc9698ba8b74ed262336456fe861a57f388fbed",
-      "entryDigest": "sha256:b9d2b11714120e53ce8157ee34e2bcc42f1519c423f1fec37e1d56be230590c4",
+      "contractDigest": "sha256:17eed7defc58b57865f9aef4ef14f386c655c576f77b202dfe6f153140311b62",
+      "entryDigest": "sha256:ff82d4f5926a0a2f0f06e8e7dc9a6e6f0f1a0f4a65bb2f31d86f067a2a1f4ffd",
       "path": "contracts/divergent-bar-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -853,8 +853,8 @@
         "vue": "complete"
       },
       "componentId": "divider",
-      "contractDigest": "sha256:c291b5111bfbc75a1d1db5357b7fc50530ea0be3597814659f175ee84bdff266",
-      "entryDigest": "sha256:0beb76ba12903fee787308571efe51b2154e09ebdc9bbe8036c9e44e46a4345e",
+      "contractDigest": "sha256:d5eebc6fe9b9c9bdb4f0bb1bf2d5caa1555444dce17fe22a2b3ac5109046c817",
+      "entryDigest": "sha256:d2c178c76a7d7dd413ce48184783e607eaa577a7c4b66a3c78e58db24e83a12b",
       "path": "contracts/divider.json",
       "producerId": "sentropic-ds"
     },
@@ -866,8 +866,8 @@
         "vue": "partial"
       },
       "componentId": "donut-chart",
-      "contractDigest": "sha256:79d1fe6df3513bead14234c4e2b803043d409306168ba3e3ff757b5349ebd45d",
-      "entryDigest": "sha256:f7b241b8255f934dde3e5b35c02cbaefa1f57261543b7e15643e0238e1309be1",
+      "contractDigest": "sha256:d4fdb88d1abe25491a2a31baf3309e121f42e71080fdd16aec9d1ce8db9f9c79",
+      "entryDigest": "sha256:282b580fdb5a5a7d5772226cc8b6262fbc310a94657441800b2334c4e8ad0520",
       "path": "contracts/donut-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -879,8 +879,8 @@
         "vue": "complete"
       },
       "componentId": "drawer",
-      "contractDigest": "sha256:eb5c57a10963721c2ccd1ecef903070e7288df4857872c4d75e253ef415981e6",
-      "entryDigest": "sha256:f5385f9cf286b3cde8c528ab3c2b5777e928050a00d2f6973126304f32562de0",
+      "contractDigest": "sha256:d8a8c04e53d1743aa3fe0e9868eb2ee987d9b2e94cb34dd969166c7877f4b89f",
+      "entryDigest": "sha256:b151bb98895ef7f7825163d70e612ddf5a25d54c9e17782e36cca108af10ea1a",
       "path": "contracts/drawer.json",
       "producerId": "sentropic-ds"
     },
@@ -892,8 +892,8 @@
         "vue": "partial"
       },
       "componentId": "dropdown",
-      "contractDigest": "sha256:f860fb3fca2e0e42325ad53a6d504a7dbcce31e0dd584d99a0489de155618c61",
-      "entryDigest": "sha256:a1d2bddbd63cb8245f2bc72465caeedf26c68c60e67770a149459968a0cd3d4e",
+      "contractDigest": "sha256:40dec4bd9631231088f4a81d27fb090c993c1e958e728fa6bff6726290614c5a",
+      "entryDigest": "sha256:8b58d263418f20fdc37860b2d7640e268908f5b87ce2da323a77eda88c9cef27",
       "path": "contracts/dropdown.json",
       "producerId": "sentropic-ds"
     },
@@ -905,8 +905,8 @@
         "vue": "complete"
       },
       "componentId": "dumbbell-chart",
-      "contractDigest": "sha256:103b509f6224d93d310eb411fda59a96b46e4aa018f2c667eb536c2802a53249",
-      "entryDigest": "sha256:4d6cfb9221fdba20502cf7afbd4f65cdb9b30f825cb6dd056a4b9d201cd0c689",
+      "contractDigest": "sha256:e84fe05f32835d4572101fd76887aa7f2bb0f96fadb8973bdad8620aaec2d4a2",
+      "entryDigest": "sha256:c4cb989cb769d485f2d83cc864ee3514b1da64629362010bd257c64e8975ea71",
       "path": "contracts/dumbbell-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -918,8 +918,8 @@
         "vue": "complete"
       },
       "componentId": "embed",
-      "contractDigest": "sha256:c6f5edd07de860e5d4829acafee64def5d85bbe7371abf02819c023b4539456b",
-      "entryDigest": "sha256:e5cc94bc4d2517f6726b4c593e70f2980b33649cdfd120d8bb99fca2f52edc38",
+      "contractDigest": "sha256:0ef4646a8696092872b5e413174753dc0e42dc68ed0a23e3342cf90682169fc2",
+      "entryDigest": "sha256:73ae72ccab94949c200962facf4af7be0c5524fe68f49b611c5d9acf0a1756e8",
       "path": "contracts/embed.json",
       "producerId": "sentropic-ds"
     },
@@ -931,8 +931,8 @@
         "vue": "complete"
       },
       "componentId": "empty-state",
-      "contractDigest": "sha256:c80ac0943cdb085ceaeb24b23c02e3f228fcab62e52c2e7b8a6a69f59263e1d6",
-      "entryDigest": "sha256:3686644833f150052a151f22da6bc3335da5162f53086c343a64d68690077b2a",
+      "contractDigest": "sha256:6d2154de37afc7fec40a80b42234b9ea1c6f4f786789df5f4cabe2829345e867",
+      "entryDigest": "sha256:0b9a38c2b5e71aeb654691744a055df485a59b460bef31fb423d9aba00180df6",
       "path": "contracts/empty-state.json",
       "producerId": "sentropic-ds"
     },
@@ -944,8 +944,8 @@
         "vue": "complete"
       },
       "componentId": "error-bar-chart",
-      "contractDigest": "sha256:53aeac747cab359635714218794fe97a852248c89f4d7e6d37db081d65f4eeea",
-      "entryDigest": "sha256:56a081e043013cc3b5cdeacae04a931351fb1abe878bdccdadef146c950a196d",
+      "contractDigest": "sha256:2950d8d363777b921e8294315434cf309f363c5391863625224e2207fcc3d522",
+      "entryDigest": "sha256:3296ac15d84b982b540caad34c5c2a1b58e9a3c70ce10de5a96039a761c06db0",
       "path": "contracts/error-bar-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -957,8 +957,8 @@
         "vue": "complete"
       },
       "componentId": "error-summary",
-      "contractDigest": "sha256:f634f37d739d2a90a8ee44660246a1cf9b8d309f6e47662cc3b3505596c22930",
-      "entryDigest": "sha256:c12a536633612a85919f28460cf03eecf48ffcad86fed84425520d83965dbff9",
+      "contractDigest": "sha256:22474c38976162e27c61cb725dcacbb6da433aa6a77e37e6c4270e20f1aec5f4",
+      "entryDigest": "sha256:a199870d0c377581e9299ddd72d73ec4456bd46902fe1ecccd4abcdd24363bee",
       "path": "contracts/error-summary.json",
       "producerId": "sentropic-ds"
     },
@@ -970,8 +970,8 @@
         "vue": "complete"
       },
       "componentId": "event-feed-panel",
-      "contractDigest": "sha256:dce7b310592cbea03d2b02c9bcded3a82e58823c298251ad3e22bb09080d2956",
-      "entryDigest": "sha256:7bd464d3bb155d4de8cef5896f4025a9a64395129a1d2dcb8948cdeb282873be",
+      "contractDigest": "sha256:3d8e94e013d4b3a5f541a266e82942cabdd8cbf8dbf45343f23cc78875ccb18f",
+      "entryDigest": "sha256:449f7c2822b3460982b1fd8f1d7bde7a2210ff7c65b25d49391176a983c2aaa0",
       "path": "contracts/event-feed-panel.json",
       "producerId": "sentropic-ds"
     },
@@ -983,8 +983,8 @@
         "vue": "partial"
       },
       "componentId": "field-card",
-      "contractDigest": "sha256:6eb37bf6b1ec01ef48b7c6904d140afacb5334bfc064ee80a99d3e48441e1b34",
-      "entryDigest": "sha256:f77d88711122a698298f2b6292f7c0edbff1faf08111919644cd0ee81d7e0007",
+      "contractDigest": "sha256:f0f1f1de1cac28e37ff44ee63faf61352be4fbdeb77be77f14e6faf88038b273",
+      "entryDigest": "sha256:38ef647b950df0d10c01d01151d4683e5dab5d07a066ac37bf6eb9e3c9ef6527",
       "path": "contracts/field-card.json",
       "producerId": "sentropic-ds"
     },
@@ -996,8 +996,8 @@
         "vue": "partial"
       },
       "componentId": "file-uploader",
-      "contractDigest": "sha256:1ae180f9ddeaf186b42b3d2f2191a24ba48d09aef0080d51cef2886a1f7dfd63",
-      "entryDigest": "sha256:c9bcc5d2da6553933489e106c04d8481df3f2295d3e48aeb856f0c2077371b93",
+      "contractDigest": "sha256:bd32c159dd7402ed21b2e608d6a60cc6632109de9fbf9102bf85fa9b690b0240",
+      "entryDigest": "sha256:a1ec9609b38e1dc21b5efe1d8cbe63bfb6d92e13cc37b429b76eeafd775c9a47",
       "path": "contracts/file-uploader.json",
       "producerId": "sentropic-ds"
     },
@@ -1009,8 +1009,8 @@
         "vue": "partial"
       },
       "componentId": "filter-bar",
-      "contractDigest": "sha256:dff45e6390b7d7f52040cd82e51c2d7436726614babae665fa1a3a96289d5a75",
-      "entryDigest": "sha256:47c26ee9dc38571d61234c05eea78b128b65ea6467366adab07cbf997ecb707f",
+      "contractDigest": "sha256:80da24966cce2c8e23b761d6fffbfd95382daf662afc5f725e7f642eb41f3c09",
+      "entryDigest": "sha256:70e2374dac7d018c42028f66f112a388afc0fa74ebfadaa9a2accfa472973a5b",
       "path": "contracts/filter-bar.json",
       "producerId": "sentropic-ds"
     },
@@ -1022,8 +1022,8 @@
         "vue": "partial"
       },
       "componentId": "filter-pill",
-      "contractDigest": "sha256:ee705367196fdba8e26924827c1561ebc5e1dde3a8f81ebaa988bc4728b6d2a8",
-      "entryDigest": "sha256:8ab3c9a5c204d01745279c5c449c97f74a98fbaf3608a4af1999dfefa43c7696",
+      "contractDigest": "sha256:b91c1609fe3456231c3ddb40032e7253ce4d156c857dac38153041692f8348e6",
+      "entryDigest": "sha256:df58a597111c11e1fb71bd57cf96054b2f10b568c8486f54f6815938b4ac61aa",
       "path": "contracts/filter-pill.json",
       "producerId": "sentropic-ds"
     },
@@ -1035,8 +1035,8 @@
         "vue": "complete"
       },
       "componentId": "flamegraph-chart",
-      "contractDigest": "sha256:c43aa40cef3bb1959ce637d52e9e01e33b98ef7dd1f02e231e5217c15ed4adff",
-      "entryDigest": "sha256:477dbd127dd32ee059efee5588d5afb63c2f756248f58f3c67587b4832c26647",
+      "contractDigest": "sha256:45c0c83464fcb9666ea305aa78feeb41a86a18f676a3ae549e600aea22fff359",
+      "entryDigest": "sha256:06f7f8f6371a1e302a6f049d3f8ef498825f6a47657e931e3cddf6df7ae364f8",
       "path": "contracts/flamegraph-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1048,8 +1048,8 @@
         "vue": "complete"
       },
       "componentId": "flex",
-      "contractDigest": "sha256:61bd02a5a17ba0fbda8781b3d5a02beed4f1d39587c5de5a18c3dbeed23f81d9",
-      "entryDigest": "sha256:87cc786e79f61e65c3148018a2cbde91c1326f3c85de435f587badb7d0aacd33",
+      "contractDigest": "sha256:f3806fed9ed603546a169a9947e87491eea2800c182821a90291ff6f0cc05604",
+      "entryDigest": "sha256:0c73f0b529c5e51e0d403a41e0cc012409755cfee7567457ba48f52c964cb49b",
       "path": "contracts/flex.json",
       "producerId": "sentropic-ds"
     },
@@ -1061,8 +1061,8 @@
         "vue": "complete"
       },
       "componentId": "footer",
-      "contractDigest": "sha256:59193e2295d1831e24dbd525fd4931a6792822dac07e1ca5b952acf7d9c15230",
-      "entryDigest": "sha256:c29219c0f5e9d1185b1ac927aa7f9e35bdb4acc9029ae0c10262200db3d4c5ba",
+      "contractDigest": "sha256:da0d590b6540a752c5e7bad5d314a1ad7fd9069e8cb664164b6229f86f511d41",
+      "entryDigest": "sha256:7b638dac6429a11bfa8cde2513252a29664fc7fec4597fe345b076e62a3cdd0f",
       "path": "contracts/footer.json",
       "producerId": "sentropic-ds"
     },
@@ -1074,8 +1074,8 @@
         "vue": "partial"
       },
       "componentId": "force-graph",
-      "contractDigest": "sha256:b66f880b0fef1a365178a4f55375be2bd9a62a82aa8754bf8747c2a6954b3299",
-      "entryDigest": "sha256:99f621ef096230b38a6ff3ebfe3a2c403c2a1234664b2aa1f1cb59b3a9fa536f",
+      "contractDigest": "sha256:54fd67d74a5523ad03e1fcfa97adfe8d13e54c782d8b974274d6c8924f09f685",
+      "entryDigest": "sha256:199db7a2298c8ada25ec50c450e7a2688679618bca4a6ea7c5befec959891f37",
       "path": "contracts/force-graph.json",
       "producerId": "sentropic-ds"
     },
@@ -1087,8 +1087,8 @@
         "vue": "partial"
       },
       "componentId": "form",
-      "contractDigest": "sha256:bd135bb61df3e0e1db970dbcc233dcb5609e971542aa6dee407209274f8da7e3",
-      "entryDigest": "sha256:b28eef67249e6c9f3ade0e8088fc8a7b19ca21f1057b78913bd694cf3b96984b",
+      "contractDigest": "sha256:9043da45fd8cb84a45af78aff2d28aa94139b5a7a4404cf6aa56a1d09bba00ff",
+      "entryDigest": "sha256:5681396d74ad6e5e6dbd9614002d81d80ce8d317341ca14672ed77be19a9e47f",
       "path": "contracts/form.json",
       "producerId": "sentropic-ds"
     },
@@ -1100,8 +1100,8 @@
         "vue": "complete"
       },
       "componentId": "form-group",
-      "contractDigest": "sha256:484ce391284cded67f26c22c423bb41928b0f9be72eb3edf9a315f92ca2a500b",
-      "entryDigest": "sha256:d36ba358846f2d285acb90e952027f8a7ed37bf39cf29e916626a603c796f235",
+      "contractDigest": "sha256:d10e09b8054095ee7994ea635156bf3382717e360156007135a765e5b0bf96c1",
+      "entryDigest": "sha256:322fdcbde15b4b1d96cd90b5e0ae204bc5214272ebc8eba15ff0ab55b3a80e2a",
       "path": "contracts/form-group.json",
       "producerId": "sentropic-ds"
     },
@@ -1113,8 +1113,8 @@
         "vue": "complete"
       },
       "componentId": "funnel-chart",
-      "contractDigest": "sha256:4b9d39a58a95c997043a3e9ee33c33e63684d6067dedac89c7d339f490b705ad",
-      "entryDigest": "sha256:9d77f19a9397a9e0c61a8ae6f62f58e146eb166667c8f0ba84cda49b96c03652",
+      "contractDigest": "sha256:3e5fbe9ef17c2171216194c3189dfd184f6c6c5dfdd1af156020a4b6dc4e53b5",
+      "entryDigest": "sha256:0424373caba98c93548635b005da7eb33e6dbdd19cafdbb9b0a433df08d78654",
       "path": "contracts/funnel-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1126,8 +1126,8 @@
         "vue": "complete"
       },
       "componentId": "gantt-chart",
-      "contractDigest": "sha256:9e2ac708d317334f60eb51e85f935f5e29c07c86e2053b50e3598dced0113058",
-      "entryDigest": "sha256:986aa900ca748a262add256db89786bf520dcc061cc0de5fdb203dc60a0602d4",
+      "contractDigest": "sha256:90eab5da8c86fbca580ad5fb48d38b19f10bd879210957ac842faae24df385bb",
+      "entryDigest": "sha256:42ce29fbc28f852d56660e72fb9329a2da380ac66560c22b105e8a9d0f761d8b",
       "path": "contracts/gantt-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1139,8 +1139,8 @@
         "vue": "complete"
       },
       "componentId": "gauge-chart",
-      "contractDigest": "sha256:3738b0da2b77212cac14076477eacc3ffff62891829f76c5e77e7808cb6895cd",
-      "entryDigest": "sha256:b91dc7134cfe8f7e6280b4a91c857339d79744dc1c723cedd9790b1521cb77f5",
+      "contractDigest": "sha256:805d50159924d41a642e56ce2f737c366451614537c0080d7c859a4d7d939fe8",
+      "entryDigest": "sha256:edbfceb2daa42b48c42104a8801e2c8449f94c935da88e441f7daee4f757d031",
       "path": "contracts/gauge-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1152,8 +1152,8 @@
         "vue": "partial"
       },
       "componentId": "geo-chart",
-      "contractDigest": "sha256:fbd6eaaca8b4de78103c53bee12179ae2beedb0aa0c99fea1c1b14fb52746d3e",
-      "entryDigest": "sha256:d4f5c64152c284dbc8bb854435b493d5bb5adab43e0a1ad0428160e6888f131c",
+      "contractDigest": "sha256:07a2cdf1ce8587e34d6f109310f4535e50ebe77bb290fa54ae1fa33f70029c48",
+      "entryDigest": "sha256:bfd2eb6a30dd278afff2168dab9a9960af98f336ef36939664747583252210a4",
       "path": "contracts/geo-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1165,8 +1165,8 @@
         "vue": "complete"
       },
       "componentId": "grid",
-      "contractDigest": "sha256:fd11ed9563c4e6b78f729be5be5ad4e5af5543e860ef5670c734ec88df6ae754",
-      "entryDigest": "sha256:1a697e74c0141c9f396edce4bf8bc4e25b2974ee6c6bee98581df8e6c049ec31",
+      "contractDigest": "sha256:f5989a079e4c450b618cbed174404433ca1747b53beee3955ad07e4e13bf963d",
+      "entryDigest": "sha256:b0e297cc597fa44a0a30308cf758d938201c1079a83faaa5a2eff89eaf949033",
       "path": "contracts/grid.json",
       "producerId": "sentropic-ds"
     },
@@ -1178,8 +1178,8 @@
         "vue": "complete"
       },
       "componentId": "header",
-      "contractDigest": "sha256:48659ed39f549290f9820ab57a28782fe7bf589837ff2a4015d5100a502f8e09",
-      "entryDigest": "sha256:1d908a5b7af9990c0f9b484af7b12d85337b283f1ca7e85759e0f10904e84478",
+      "contractDigest": "sha256:9ded22cf3f735f409664fd763b7b49c7321aa54ea0f05825aba7bd3461f5ed26",
+      "entryDigest": "sha256:cdd33e70a3a0562672aa251858210b7c66e7c4f8f0e6ef1e0374532d136e3f2e",
       "path": "contracts/header.json",
       "producerId": "sentropic-ds"
     },
@@ -1191,8 +1191,8 @@
         "vue": "complete"
       },
       "componentId": "heatmap-chart",
-      "contractDigest": "sha256:7d479d9d8ff47517c253696f9b98642eb6dbfcd979173cbd824b8b6bd34326ea",
-      "entryDigest": "sha256:26b4c898f167086d2bc56fb2828d1f0fff0221b86fd9f86646b14c5e66bff019",
+      "contractDigest": "sha256:4e53a0fa07c1da271e92cda9e504cd34451378c6c8422fa2321913afe4286448",
+      "entryDigest": "sha256:2bdfd3e73e106e69dde553bd7001eb90c92acb90c025e1c50e3465e05b0716b7",
       "path": "contracts/heatmap-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1204,8 +1204,8 @@
         "vue": "complete"
       },
       "componentId": "heikin-ashi-chart",
-      "contractDigest": "sha256:bfb5b033c84cf1db3fbb0a56bf7443f6cd6cbcb072b37ae82bcd38b47897bae2",
-      "entryDigest": "sha256:c17fcc86725a322502b0ec0bffacbb809a2a4e20fc597e437de6e5e8d48907bb",
+      "contractDigest": "sha256:c63d71b8df234e63008dc4c1b6aa099ec4e60ff4b588aba8c63d2a10074ff992",
+      "entryDigest": "sha256:f328bd861c56c5e69cd93c4d3e39ec37a2fac3c80bb48be951a112d45831a42e",
       "path": "contracts/heikin-ashi-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1217,8 +1217,8 @@
         "vue": "complete"
       },
       "componentId": "hidden",
-      "contractDigest": "sha256:ba9f8196c0f87c8fcf77a96b3d439dc95dd5634fd471045dfa0bb5141df84cb7",
-      "entryDigest": "sha256:7d7726df61f73772779c178b94d06eff4cf9a5b3f926e3b5776eaba94b35dbf4",
+      "contractDigest": "sha256:347a339b644a22c6b39c6b5219de90d4604f2b05bf2936bed8ba3e3c9a60f950",
+      "entryDigest": "sha256:9a4e77e5cfd4b1f323d733fe750074a2fcc680f26300fd6780bd19513c5bf263",
       "path": "contracts/hidden.json",
       "producerId": "sentropic-ds"
     },
@@ -1230,8 +1230,8 @@
         "vue": "complete"
       },
       "componentId": "highlight",
-      "contractDigest": "sha256:9a991494fbd43a8def4a718421e4fc7bb0f7cd1d611b6732756692ca8280a742",
-      "entryDigest": "sha256:a28b4acf810a4614c6550eae9b42f631d29d3c3d7d524cf72863f2c1ae7675b8",
+      "contractDigest": "sha256:06266a4c577a4d714869d448af5687f50a16c0b4ee8dbe58e038b441d4f33d8c",
+      "entryDigest": "sha256:7eca8bb5717d7eb8b2838014bbc656782a33fa33c156c76b2691f9cfafdeed1a",
       "path": "contracts/highlight.json",
       "producerId": "sentropic-ds"
     },
@@ -1243,8 +1243,8 @@
         "vue": "complete"
       },
       "componentId": "histogram-chart",
-      "contractDigest": "sha256:b5295dc02d14dc48c6d3506288b933a31d81f2d3a8c3566f11651967b9ae250f",
-      "entryDigest": "sha256:32ea2a1edbc45185ae65ef17dc8f352ec006bae606321836a92a8e443b8633b3",
+      "contractDigest": "sha256:9c8295bd4175c1883d0df787fce5203090791bbf0e539decdd4c1a587585c979",
+      "entryDigest": "sha256:28d7ca7bf8db0c5dd9b140c8250560022ec58ca2a38007992368514a66cec606",
       "path": "contracts/histogram-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1256,8 +1256,8 @@
         "vue": "complete"
       },
       "componentId": "hlc-chart",
-      "contractDigest": "sha256:ddef607c1f16e579f1147dcb10a612ae88e7cfcb9bd591fbc36957d56d4d56b6",
-      "entryDigest": "sha256:8d7fd7ad9072015b0b6336bf20c796a153e5bf2ebaa25954e667f6e4f1a96f34",
+      "contractDigest": "sha256:d9fd8d7cb981d8ea44de86797874a7aa621b18e8375c9d90bfcb5f3d0bdaa92b",
+      "entryDigest": "sha256:ea6f2c50e89422c7b593a5820e28867b1a6086bcea6b9e5bd75cb1416a4575b6",
       "path": "contracts/hlc-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1269,8 +1269,8 @@
         "vue": "complete"
       },
       "componentId": "hollow-candlestick-chart",
-      "contractDigest": "sha256:e948d2bd22d291301109fd21d869f5a0af9949eafe20b2e4484b0a23b286d0a2",
-      "entryDigest": "sha256:3a1ae315840a4740910f38f3e7988f86a028ccef83bffcff30f25d281fdb9fa5",
+      "contractDigest": "sha256:5c8262d5605596aab3aa36453d8971ed3de267f12847ba7e45ebffbc145ce297",
+      "entryDigest": "sha256:aa18a49d60ea73a2b56514fa0e611e0588c908ceb3cd8fa746879aaa5c4104af",
       "path": "contracts/hollow-candlestick-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1282,8 +1282,8 @@
         "vue": "partial"
       },
       "componentId": "icon",
-      "contractDigest": "sha256:e17db19d75c6a828b8ae8efa08730a3392afebb6e6ea5cce70ecb12d2ec94d42",
-      "entryDigest": "sha256:cf5f016e582b7c05215b1e1dab177fb377eb5824a1c3484ae64c936e74add34a",
+      "contractDigest": "sha256:bfba646d1eedb5ebbf5131b910cb0650940dd0907cf464af304167ee9ef84bfd",
+      "entryDigest": "sha256:5314f6c1b18b67dbf3ed9e3a5e9e4f58670a1694e292e510d14cabbf922f2019",
       "path": "contracts/icon.json",
       "producerId": "sentropic-ds"
     },
@@ -1295,8 +1295,8 @@
         "vue": "complete"
       },
       "componentId": "icon-button",
-      "contractDigest": "sha256:74e1de4488aacef97f381763ac1f6d9b0c56f65051ac9b2d1d7924869c012d32",
-      "entryDigest": "sha256:a1c42f05022dadc3db04bfd923b147dd57775a7c99df498e1810b46be817fd9a",
+      "contractDigest": "sha256:3ed67657b4c026d64b5e95eae0f90a21c191d77a89552d589abacc09e4311e22",
+      "entryDigest": "sha256:131366534f1922fd77099742215042afae6bc68242669f96cdb83e23d987b121",
       "path": "contracts/icon-button.json",
       "producerId": "sentropic-ds"
     },
@@ -1308,8 +1308,8 @@
         "vue": "complete"
       },
       "componentId": "inline",
-      "contractDigest": "sha256:1c10baba1cd1024c5721ba8285cae39384616c5e7473dfc977378522450ec97f",
-      "entryDigest": "sha256:031dfb6b5d99adb3a170863b66bef7ba0cb75d4356fb2ae08417b54d76824e40",
+      "contractDigest": "sha256:4c9f6ba05b21f37c55f9ce8b1b96ff7d0876bd139c556696e352a1764af72bde",
+      "entryDigest": "sha256:611e32d2e137c8f5134eda568e2b7e27386c27b26b4de3844a278062c16edc00",
       "path": "contracts/inline.json",
       "producerId": "sentropic-ds"
     },
@@ -1321,8 +1321,8 @@
         "vue": "complete"
       },
       "componentId": "inline-loading",
-      "contractDigest": "sha256:3abda48fd6f57907ae7aa2ce753d284f8e718e39f52407cb78a8258a9efd37dd",
-      "entryDigest": "sha256:b171dd7ac712cd298e062f25fd2103acd361114709213445dcc3ec678ddf15f6",
+      "contractDigest": "sha256:17b47a36437767fef6fbb0f5581ca17caa453d085f0547cd3606124d48c06efb",
+      "entryDigest": "sha256:ded32183dcc7a2b75ebbd5e8596b1362050b793532a5c140a729ce03a609160b",
       "path": "contracts/inline-loading.json",
       "producerId": "sentropic-ds"
     },
@@ -1334,8 +1334,8 @@
         "vue": "partial"
       },
       "componentId": "input",
-      "contractDigest": "sha256:416991c26d0cfecbe1c7cf456247bcf8b8a47661d48ec2354bfa647163fe6489",
-      "entryDigest": "sha256:8fb20cd19c72bcdc2724f44d7b2d65aaa4b8674d4fcf65af8c42d6f4c1c32d0d",
+      "contractDigest": "sha256:d679948c1a03bbd061932e299ec1e71f5974dfa76abf5b8d1ea567d28a202aaf",
+      "entryDigest": "sha256:1541313afd31a59c85180a56a59f703fbe50885394672b45c9ca0eb70c7ed7a4",
       "path": "contracts/input.json",
       "producerId": "sentropic-ds"
     },
@@ -1347,8 +1347,8 @@
         "vue": "complete"
       },
       "componentId": "item-chart",
-      "contractDigest": "sha256:38b26c707030f77c587ccdacd85c60c046125ceb0d444c9cdd73bb6b677a0067",
-      "entryDigest": "sha256:2e19f0c1fd5297197d1f5269cf11b1716792f29c5efb67617ad1f2f3d2e667e7",
+      "contractDigest": "sha256:d55e12897fe33c28d436877946903374f106da50f04f29747e252392fd4ce542",
+      "entryDigest": "sha256:09dc198b168dd24c65a16cb20e04515e2e128cb57925a2df67fc41b7365b12bd",
       "path": "contracts/item-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1360,8 +1360,8 @@
         "vue": "complete"
       },
       "componentId": "kpi-card",
-      "contractDigest": "sha256:47f8f5c3f5db9b6c3366f445c70be9b968f5d2e23149f5675ce1d0869cf35bbf",
-      "entryDigest": "sha256:71a30f972b7c0daeaaac5af42a6e0140d1bbd37920b9706b2f8900626b0268ab",
+      "contractDigest": "sha256:7e919503ba5142239aceddd54bec8a720a3fa45e12175bd312a055dc4e1bfb58",
+      "entryDigest": "sha256:3e930c44d288436e745043ecfd77bb365c55bdff7bfb5322a97d2fc2589fb125",
       "path": "contracts/kpi-card.json",
       "producerId": "sentropic-ds"
     },
@@ -1373,8 +1373,8 @@
         "vue": "partial"
       },
       "componentId": "labelled-icon-button",
-      "contractDigest": "sha256:1d8496077962c747a210f7e39e8a79416ad1cd0cde74394f2fbee919b4e50940",
-      "entryDigest": "sha256:53d786e536561bafa8c5ff3c2b21015de8cb558a4f77925fd74d9dacb66568ea",
+      "contractDigest": "sha256:bee470408bf889621791a94a631b2630ff2c5045f17b23d863bd4fb7d233ae32",
+      "entryDigest": "sha256:0c592672c6ec71e799a29e74f8627ca4dbeeea3211842704cd5529c4adebecdd",
       "path": "contracts/labelled-icon-button.json",
       "producerId": "sentropic-ds"
     },
@@ -1386,8 +1386,8 @@
         "vue": "complete"
       },
       "componentId": "language-selector",
-      "contractDigest": "sha256:a18e42f341e7a45d73c71075f84570e2212b57d8d271f7fbc155a6d7c1128ca7",
-      "entryDigest": "sha256:899b8887ed718e42844d3a069bb74ff3450d6b00cb7f1a2882478afc3a4b6461",
+      "contractDigest": "sha256:ca1c9b2b8b7701daf95a55d1a60482bb7b12138a1dc847b7c35bbf1e5dad81d0",
+      "entryDigest": "sha256:38c2126a63dd71db564a08b41f1a6695bd68af09142c48fdfb37b75debe70e86",
       "path": "contracts/language-selector.json",
       "producerId": "sentropic-ds"
     },
@@ -1399,8 +1399,8 @@
         "vue": "complete"
       },
       "componentId": "language-toggle",
-      "contractDigest": "sha256:55c7a09c74483373dc79b1440e7f2b56964b74c65330bfad680bcb2c56c134b7",
-      "entryDigest": "sha256:29517094001dbfcd0ff0ccba2b65c4ed58887692b18d326f959cb9abda85a8de",
+      "contractDigest": "sha256:443a47b7a3cccf2055552efe2e5b4f7c2db93d542af672ca50f083cec0a375b5",
+      "entryDigest": "sha256:e27e9bdeb594ef78e248270d43dea651bdf82d1b68ea60f76d9adc735a8f8582",
       "path": "contracts/language-toggle.json",
       "producerId": "sentropic-ds"
     },
@@ -1412,8 +1412,8 @@
         "vue": "partial"
       },
       "componentId": "line-chart",
-      "contractDigest": "sha256:ec1df076fcd939456ffd61bc7abdd9e3631689c7f21523756cd8c7c015048207",
-      "entryDigest": "sha256:46107dc35c5621eea26d3c0d1537da43c15cdfa8477d2cf032d32f6fc67044a9",
+      "contractDigest": "sha256:49f20ee5e68cb1dd2446dd56c506a9432d267b976be71557d24e557ada5af74d",
+      "entryDigest": "sha256:5a3f52510d0b8534d6bfe0000e85f1d6f3cf600841e1f48d4ab320a28cd5ded2",
       "path": "contracts/line-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1425,8 +1425,8 @@
         "vue": "complete"
       },
       "componentId": "link",
-      "contractDigest": "sha256:2053aa4be2fa28390a49748e5eebe9ccedf1d85234f535db13a96fd01a33fabb",
-      "entryDigest": "sha256:5e3e8ce5fc848511d68bb3ffc422f4443db8a71079e2da7ea1b44f2a527f48de",
+      "contractDigest": "sha256:792cc022c87c7af68bb8b8549edc349a0ec12ed9ed17bd308b170b8d1d99b41f",
+      "entryDigest": "sha256:c5ef9aff326c09140a40d00b66f68b5ccafcdd5bfc6b2c42443d19aa15000808",
       "path": "contracts/link.json",
       "producerId": "sentropic-ds"
     },
@@ -1438,8 +1438,8 @@
         "vue": "complete"
       },
       "componentId": "loading-state",
-      "contractDigest": "sha256:c505f243574cd610822f91576a2a78065a64675fe438ec07238e5d4438137bde",
-      "entryDigest": "sha256:586fe61600cf958e77aa79b2f200661d46cd03266b76be0a8a708e620fc89316",
+      "contractDigest": "sha256:9d0e39de4983de778b320387b6e1ea71882add729009b0d4fac827fa457b4140",
+      "entryDigest": "sha256:7db95d27b9896e82602ae86b4f4e1640ba59c5b3754911ac0fd21fc1516f3b0d",
       "path": "contracts/loading-state.json",
       "producerId": "sentropic-ds"
     },
@@ -1451,8 +1451,8 @@
         "vue": "partial"
       },
       "componentId": "lock-presence-badge",
-      "contractDigest": "sha256:ce0b53d911d9d8bfd0ab99af29acede124f93aa706f21aaac46932d80ad6d0e9",
-      "entryDigest": "sha256:fb4c88a6a91b0654bd221d0cd54c0445f44c1771d6db529caf997eb1f3c8f1ff",
+      "contractDigest": "sha256:0bc420ba9da4087f48c608d4fd0807cfb07f92c363408b48f4f015fcebf660a0",
+      "entryDigest": "sha256:4e3e9dffef0464caa40d750b4b586d154ddd9fb05c7c9efa3b42487b9eea071b",
       "path": "contracts/lock-presence-badge.json",
       "producerId": "sentropic-ds"
     },
@@ -1464,8 +1464,8 @@
         "vue": "complete"
       },
       "componentId": "lollipop-chart",
-      "contractDigest": "sha256:48089c90702fe7bc4274cd238bd34c5971ba81d8f64e2e142e1f479045104a6d",
-      "entryDigest": "sha256:f589b2cce82546471bc0d6f3a6dd07d64afc8e84bccdac2ff34632795393e1e7",
+      "contractDigest": "sha256:330b7d17eecab05ba21be36023842bcb75b7182da82e8be4b0f5eb8b332ec953",
+      "entryDigest": "sha256:2194e21777c115abd1685506708b11343c1ae03dac0da8b2e84bed4746ea9e6a",
       "path": "contracts/lollipop-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1477,8 +1477,8 @@
         "vue": "complete"
       },
       "componentId": "marimekko-chart",
-      "contractDigest": "sha256:928c71aac2c823f2917444d65a28aed16f40e440196f961e83481e197d9904da",
-      "entryDigest": "sha256:e86478bc5323556ed14c91c8d2e9a4c58b53b2e9a207e48f31a06d371daa0c32",
+      "contractDigest": "sha256:2aef5bb24a4178ac88e55c8327a0a3bcd852c00cdab5db974ca367618bb8cc7a",
+      "entryDigest": "sha256:b99d74acf68229c4b8d1f20878f0d1c7c60c71868cf8f88fb811aebf28f9000f",
       "path": "contracts/marimekko-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1490,8 +1490,8 @@
         "vue": "complete"
       },
       "componentId": "media-content",
-      "contractDigest": "sha256:ce6d8a5763326bbd44ce672d5639ff6e008b655fd54e1f2db808ed24da99b08b",
-      "entryDigest": "sha256:e88867292306f8dbbeec4beb73450634242e98f9d465d87c58089f21a32f71ad",
+      "contractDigest": "sha256:db6da8999893fe89104a010af72f757ee5c77da32fe837ffce7f238b3949e3d1",
+      "entryDigest": "sha256:c01905f323a829c33dfbba086ce411a2dd1f266d1fd03fc90e06c48cf32e61ed",
       "path": "contracts/media-content.json",
       "producerId": "sentropic-ds"
     },
@@ -1503,8 +1503,8 @@
         "vue": "partial"
       },
       "componentId": "menu",
-      "contractDigest": "sha256:62db899d3490a4bf114339b07b8fb8cf90f4eb11f7b51aced12dd740230911a7",
-      "entryDigest": "sha256:6ef2596842c6cb4d9e431312e9a708771a822611c24e141a10b328558d518cc2",
+      "contractDigest": "sha256:f66dba17c14c275010bddb89e3b512d4a900f306709efe630a298aec2ac98348",
+      "entryDigest": "sha256:e9071dce83cfb9c3117d608e269e8e2657d198ec713ee827a869e54a71472089",
       "path": "contracts/menu.json",
       "producerId": "sentropic-ds"
     },
@@ -1516,8 +1516,8 @@
         "vue": "partial"
       },
       "componentId": "menu-popover",
-      "contractDigest": "sha256:84591b5ffe0ac3cbe7f50aec868d82c4a9c03be69e8c2d677aca7810a44e6822",
-      "entryDigest": "sha256:1fa0d24f0ff96fded946675e096a024dbe0db9c6dd79ce731fd6a972ce39a8d5",
+      "contractDigest": "sha256:990a3cabfcd7ecb4e7742c30945a170326db34297952e958ea0682ec440680d9",
+      "entryDigest": "sha256:df0c57c7a041c8e1d747a8d4a1b87b0444b255a8a778a9d88eee63dfd5a8a540",
       "path": "contracts/menu-popover.json",
       "producerId": "sentropic-ds"
     },
@@ -1529,8 +1529,8 @@
         "vue": "complete"
       },
       "componentId": "menu-trigger-button",
-      "contractDigest": "sha256:42097893eea1e3850cea26f29db399e7f9c194389621bc6d1cc4043d0581a70c",
-      "entryDigest": "sha256:67abe272a7d16dfd1640091e9a2e287d07decce7c943a8bc181ce769a8e10cee",
+      "contractDigest": "sha256:2f8d553e0ebe742de9ead96a7b5ebae3f2c74a062f0a813b0950c35588cd3854",
+      "entryDigest": "sha256:8ed2aa0cbc51e8f79a02f72e53b46e2f37aac6a8addc7a82ca2b9e138ccdf76f",
       "path": "contracts/menu-trigger-button.json",
       "producerId": "sentropic-ds"
     },
@@ -1542,8 +1542,8 @@
         "vue": "partial"
       },
       "componentId": "message-actions",
-      "contractDigest": "sha256:dedcaab71876c8df2662aeb03b2c5ac8bedf70281b4f065bc54f5f2804f80a12",
-      "entryDigest": "sha256:a9d3e58c005ea29078d3b473da33495979e80432dd8b8a837516a97067249e15",
+      "contractDigest": "sha256:e8d028bb485a8127aad8a422fa0ce3b8f10f58aa66f8cfab1aabad4ca49cc1fb",
+      "entryDigest": "sha256:d02f9516b765d9edfb3b604d194d40d27f13558919f80659d289ef22100e48a8",
       "path": "contracts/message-actions.json",
       "producerId": "sentropic-ds"
     },
@@ -1555,8 +1555,8 @@
         "vue": "partial"
       },
       "componentId": "message-status-badge",
-      "contractDigest": "sha256:771429ed94555b1eb60e7e8185b07cef2ff14cee7aea73985a6c9bb005227281",
-      "entryDigest": "sha256:923a88ce77b06b96936ed13f9b3510d5b3c48946983b74630106e16a5f60b7d2",
+      "contractDigest": "sha256:eb486a459ae3e91d8f21ea49f8b80c1626831d5b6491dedc288c13c69f44320b",
+      "entryDigest": "sha256:2ed0d2e1a03032d08f1411d8ee5a4a6c286a92ae2f54459765501b5162b03c91",
       "path": "contracts/message-status-badge.json",
       "producerId": "sentropic-ds"
     },
@@ -1568,8 +1568,8 @@
         "vue": "complete"
       },
       "componentId": "modal",
-      "contractDigest": "sha256:cb2c57df2cdd458da5c52d32bdefaca17ab13191811468e018cdd99a492fa966",
-      "entryDigest": "sha256:7f7aec0c403214118f3c06ffef21673019f43b8b2c3aac3adf06dd8e70607301",
+      "contractDigest": "sha256:2c6339fb819db6ed32040bdc34b57faf0d1f70c290d5b98dd63cf7a9634c7402",
+      "entryDigest": "sha256:3b4e74656e958f337afd58c09129ea2232be0089dd9a7e2d07362c5aeef57bb0",
       "path": "contracts/modal.json",
       "producerId": "sentropic-ds"
     },
@@ -1581,8 +1581,8 @@
         "vue": "complete"
       },
       "componentId": "multi-select",
-      "contractDigest": "sha256:9eb7e9395fb6d3bf647cebe135c0c006c8f6ee3c834b35d90e895057bab188b4",
-      "entryDigest": "sha256:631e19f4713d7a482f546bb030abd28c8b6e9a3121fad7ccc2bd3cba850d58d1",
+      "contractDigest": "sha256:166e0108eed6b130744c31af7d498c4fd77f2976ed509f4408dc0ae7b4d587ac",
+      "entryDigest": "sha256:9cfac17515579706febb609c8a164f8b59371ec4ed4a102fc809018a61b8afe2",
       "path": "contracts/multi-select.json",
       "producerId": "sentropic-ds"
     },
@@ -1594,8 +1594,8 @@
         "vue": "partial"
       },
       "componentId": "nav-action-stack",
-      "contractDigest": "sha256:f5356f81499ec109ce1b4ae9ea64105db2f31b3016d24adcf6548d3efe59e19a",
-      "entryDigest": "sha256:74490e44438476c32096689752d5f29ab49e2a4e5b1444ae7f6c9fd2ba5d1ebc",
+      "contractDigest": "sha256:715fe54b53851cc25960296f7fb2b576670aa93e82c53a2467db441096ff0de4",
+      "entryDigest": "sha256:12ad9a093d265f19f8924afe057cbbd577f1dc7fca4aba9697396c1a2f23d296",
       "path": "contracts/nav-action-stack.json",
       "producerId": "sentropic-ds"
     },
@@ -1607,8 +1607,8 @@
         "vue": "partial"
       },
       "componentId": "nav-item",
-      "contractDigest": "sha256:9b999d12f182a8069919e1ec618a1b9af66d30e418b90f857eda9d62174d070e",
-      "entryDigest": "sha256:7f04bb651d80d3cf8d1cf4130d766cbf624fcfe3da2abaa89e14498df0c6f873",
+      "contractDigest": "sha256:40e9d41cf0281ac60ca523a006cdf7cadd1d27c4a36382368c084641b1582f2a",
+      "entryDigest": "sha256:bae083ed1326f5840f323d274920711313fceec3855bad974bfe97be6daa3b27",
       "path": "contracts/nav-item.json",
       "producerId": "sentropic-ds"
     },
@@ -1620,8 +1620,8 @@
         "vue": "partial"
       },
       "componentId": "nav-section",
-      "contractDigest": "sha256:dd32a23ec9b3fb1f9371f575b334e9a5a120e5848bea86c4ebe888af9d9f9538",
-      "entryDigest": "sha256:9f0a53f9bd162e2f3fc1fcbc0396926986b511c22b0fa9c3e63d140aa12b8a0c",
+      "contractDigest": "sha256:45b2a3e8cd472ee3dd92fa94906b974df3520908bdb177ae7ae8f12362408bff",
+      "entryDigest": "sha256:9fc03abf5284127d0f0c81a4c8cc28b83211a229bdad67adb112f5c1db713a22",
       "path": "contracts/nav-section.json",
       "producerId": "sentropic-ds"
     },
@@ -1633,8 +1633,8 @@
         "vue": "complete"
       },
       "componentId": "notification",
-      "contractDigest": "sha256:d12fa64817b3300b60983dafd905783d1b27151dee9d7e6cd6b5e7c926559791",
-      "entryDigest": "sha256:f8f824f7755098b023311dd316bccd0b8e52e721e02ac8fd2f1bd173f946a2b7",
+      "contractDigest": "sha256:56108f9993dc68057a6d6711ced15c329d96f9b74b08bf02fadd52f1b444ecf3",
+      "entryDigest": "sha256:3de9a30795e202b504b54e47f6d9f35b7bb59807a137a25bcf995b4574aa6ae4",
       "path": "contracts/notification.json",
       "producerId": "sentropic-ds"
     },
@@ -1646,8 +1646,8 @@
         "vue": "partial"
       },
       "componentId": "number-input",
-      "contractDigest": "sha256:303df2d0aec05f5a421c476846cdf57e9c31b959808cbd8ec98b3bc71bf5bb41",
-      "entryDigest": "sha256:4a7122dc96112357be118b591a215cd1717bc216949d121ae1ac13054a9fb6df",
+      "contractDigest": "sha256:61a3f3049196a8e5ff8c7de00abc5a131b5eb31d8657cbaabc25649d538189d1",
+      "entryDigest": "sha256:1c8149d3ac8822aacb72a66059e0e4f280639a7bf1495b5394c0873aa5e218dc",
       "path": "contracts/number-input.json",
       "producerId": "sentropic-ds"
     },
@@ -1659,8 +1659,8 @@
         "vue": "partial"
       },
       "componentId": "ohlc-chart",
-      "contractDigest": "sha256:5eb0a252c065afe68a0df3c4a2618a208ea9d7dba8d518841931e8c6a2824522",
-      "entryDigest": "sha256:8704a406d996462619704f84707276ae4ab9fb720823ea12005e8df90250546f",
+      "contractDigest": "sha256:86996ff70392766e78ac8d9343f0bfa71a39bde5778ed3b5ffa4370f3d230e86",
+      "entryDigest": "sha256:7ba777460e70ad6105e1aa08c097d6a1a655a14bd88bb96f1cb1c47e6e0fad8b",
       "path": "contracts/ohlc-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1672,8 +1672,8 @@
         "vue": "complete"
       },
       "componentId": "ordered-list",
-      "contractDigest": "sha256:0fa65a507fe3bf32d49ad85a2306c062d52ce8641b1d3c81ed87cce3d402366f",
-      "entryDigest": "sha256:5d80ec0a24c36d4d151fa9a08a0b46ff8ff8cc162a0218d0f8de392d88d65944",
+      "contractDigest": "sha256:614c7ecb2ba21d48cb0ce21fc94dd99677f716b4f9b569e44b0b0c639007ea76",
+      "entryDigest": "sha256:a667737c3bcb5e17491e4aaf9a61475556aea285d2065437067f6eb1844d5096",
       "path": "contracts/ordered-list.json",
       "producerId": "sentropic-ds"
     },
@@ -1685,8 +1685,8 @@
         "vue": "complete"
       },
       "componentId": "organization-chart",
-      "contractDigest": "sha256:4ea50695654dd80a487ebadc72f18fcff14ba9c44a55efd1d16b158d26d50de0",
-      "entryDigest": "sha256:daf22d7f53a9ababc834e2c19f86e21d30bd998a374a3847f4beffab635a575b",
+      "contractDigest": "sha256:42fbf9a3e02565233bded42dd6ab678f2defd74d96f808f741bdeaaa4c8f93dc",
+      "entryDigest": "sha256:1a062e88839f97a50255f6ae2062ae969ed964374f407dc3426ec858c53e4540",
       "path": "contracts/organization-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1698,8 +1698,8 @@
         "vue": "partial"
       },
       "componentId": "overflow-menu",
-      "contractDigest": "sha256:e8467b3331c7d25de7ec7772563a43a231be8d598ee53400cd054751d35cd751",
-      "entryDigest": "sha256:195c5130da10d6579f524a4c6ed9e979303a94ec13659c64dcd9bf135140752d",
+      "contractDigest": "sha256:eddfad30240d161bbf4ad07fef002a60d9a642735189019fbb58c72a83272d08",
+      "entryDigest": "sha256:200c4f59f24d4763b7478fc3262d8fa07d5fcbfa5cf4a82cd2c10b8470f7f863",
       "path": "contracts/overflow-menu.json",
       "producerId": "sentropic-ds"
     },
@@ -1711,8 +1711,8 @@
         "vue": "complete"
       },
       "componentId": "overline",
-      "contractDigest": "sha256:b15246b48bf8d9c7d9c6974de2294f742116c21f859cfdc39b10a588ab87aef0",
-      "entryDigest": "sha256:32c1f0a14287356bcf7e0db126a2abb1443627a71daa465c2892546e0d11db60",
+      "contractDigest": "sha256:3fe2fe4fd2663419e5198c73e9f07a1b6e6a2b42da40e913bb38e208bce76718",
+      "entryDigest": "sha256:21538e2b70a7f5d691b4cb4101b8f87f23a9b5e47938a4d3aea9ce69d6649c17",
       "path": "contracts/overline.json",
       "producerId": "sentropic-ds"
     },
@@ -1724,8 +1724,8 @@
         "vue": "complete"
       },
       "componentId": "packed-bubbles-chart",
-      "contractDigest": "sha256:c586980a6335cdee48895498c764d6a3d29768e0ae87efe561367c45f50e29f0",
-      "entryDigest": "sha256:753545d615cf31fb845d0dc2c370c4f802de80c03ca3593ca189e1080448acc8",
+      "contractDigest": "sha256:7acaa47a933fcb6ff27cc193606d535efbcaf663ef07780c14f24743136f7983",
+      "entryDigest": "sha256:8152f9404977e40096f9de8e32f69d18d617086eae9e278c9b715b6cbf6c7e14",
       "path": "contracts/packed-bubbles-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1737,8 +1737,8 @@
         "vue": "complete"
       },
       "componentId": "pagination",
-      "contractDigest": "sha256:63a9ba8dbff4453a7b5d320e773e249e612e1ac23a17f7776709b44e5e9693e4",
-      "entryDigest": "sha256:a457cfb70fbbac35e39456fc385ef49b8a4ac1f5cbeb9d3cdc0f481d224f9d03",
+      "contractDigest": "sha256:2cfe5f0ef0e5279c37f22afac8cc70c9baeb6d25a5403ba6207a332cef1eee60",
+      "entryDigest": "sha256:6f4f9f13ba59e08808d905470ee3d6f256a2b82b027ee22294718abd4d9e04e5",
       "path": "contracts/pagination.json",
       "producerId": "sentropic-ds"
     },
@@ -1750,8 +1750,8 @@
         "vue": "complete"
       },
       "componentId": "pagination-nav",
-      "contractDigest": "sha256:47b99c8f0cba0a9638d8dc3e09ce50ef960c898bf7a69fd2e484d47ac1c204d4",
-      "entryDigest": "sha256:d1585319aacc99cc0b16d5e3252fc2f8147b2ee7e64cb95846d6c2931bcad924",
+      "contractDigest": "sha256:789c84f1e1b360398cbb2b91b1ca4dc478aa5b9ca6f4f611a58c80f5e7ff0e9a",
+      "entryDigest": "sha256:01cbbadc610e6f19463a42bddf4bd0169d183d53311c6b25ce36946f1ca88271",
       "path": "contracts/pagination-nav.json",
       "producerId": "sentropic-ds"
     },
@@ -1763,8 +1763,8 @@
         "vue": "complete"
       },
       "componentId": "panel-section",
-      "contractDigest": "sha256:a7b11e74fdf72a07f786080e5ebd8827ddb2c936ef596a2b3970cc54dc20faf7",
-      "entryDigest": "sha256:5517a121b8fb2caef226a85dfd66b021227b0765aaecbaea527831ffd6380458",
+      "contractDigest": "sha256:9397f6c23ef34a2688056e902da7d2ec66a2b9eab4f884615feb69049228f876",
+      "entryDigest": "sha256:e740685517c6101669aa2265493ee397ab5a3c93909445434158d8a91fd333d2",
       "path": "contracts/panel-section.json",
       "producerId": "sentropic-ds"
     },
@@ -1776,8 +1776,8 @@
         "vue": "partial"
       },
       "componentId": "parallel-coordinates-chart",
-      "contractDigest": "sha256:2597c17571f5bcf97c380684f6740948187643ceef92dbdde58c97dfa9e9c6df",
-      "entryDigest": "sha256:4344994c2c979d714d8a8b531bc12d45bd2514e6c71a0ac7e307edcfbff830d2",
+      "contractDigest": "sha256:4ec4a20c82393a0d5f6e5753ce19e18cc59597ffcc260a1d1ca0ab08a56292d0",
+      "entryDigest": "sha256:afdb82c2fd00c0de4a5c4c5beb003b119137e3186219acbef1ac87f6e3b6a04d",
       "path": "contracts/parallel-coordinates-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1789,8 +1789,8 @@
         "vue": "complete"
       },
       "componentId": "pareto-chart",
-      "contractDigest": "sha256:143fac4b26137a4f0a48b20209566c89f6573d42ddc8edfb63418c1f8a600135",
-      "entryDigest": "sha256:3613ea7f1e92352a19ac8b76efdb98bc32c79e1b4e39b1313e419d0158c10269",
+      "contractDigest": "sha256:805ab4b1398a525280405ce7bd9ca4a120fe3b0139997e9b3ccccb16a8f847a0",
+      "entryDigest": "sha256:bf9f6a098a21008b36684dd64bb1f663e40cd29104ff4e2f292dd6acd8851628",
       "path": "contracts/pareto-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1802,8 +1802,8 @@
         "vue": "partial"
       },
       "componentId": "password-input",
-      "contractDigest": "sha256:265bb83bf30a4ed630b5b3a579360f202d241996c6ca6a2a2b80e9b64d399140",
-      "entryDigest": "sha256:42173ee09b0c661a0d905949d47bde48d706ec10393f0f7e876227b7e059e649",
+      "contractDigest": "sha256:74da1ea23bff381f21f88ea009aac07b8e90f816100d62902e94a88bb469422e",
+      "entryDigest": "sha256:6c4523712b5be55bc6b6cf30e995fdfae02060f5882db461388fb6528f7b8aed",
       "path": "contracts/password-input.json",
       "producerId": "sentropic-ds"
     },
@@ -1815,8 +1815,8 @@
         "vue": "complete"
       },
       "componentId": "point-and-figure-chart",
-      "contractDigest": "sha256:c47e445f26593c5203aeffa5675e71f2dd4f50cc03a73f43e6e4e134069a62c7",
-      "entryDigest": "sha256:315da8ec80416c08e65d0fe03eb965bade43d808b8f965da600d45e1332785a0",
+      "contractDigest": "sha256:7c87b888e045456561d09bdf33a8e600299f2494c698db57291e95a339f62fec",
+      "entryDigest": "sha256:fddebeb8b8bd24b67b0b26f0941fccbaa6dbf8677e1ea6387b1371a559547320",
       "path": "contracts/point-and-figure-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1828,8 +1828,8 @@
         "vue": "complete"
       },
       "componentId": "polygon-chart",
-      "contractDigest": "sha256:0720ae804c70313e5c405c9787ccd5c7b737c4b647b3fc6af3fe62f2f9065355",
-      "entryDigest": "sha256:83fe48134d2ebebaf5b7ba1bae81c81b10d18c41f034aad7c5767ed0d6d83b43",
+      "contractDigest": "sha256:d7683cd106dc5cd9ab88d239ac04d5bb755248bd99373f28f92829c3383ac0be",
+      "entryDigest": "sha256:b8a4d10c169a127e82d19a5c046e0ca238a100b7b7abe00b02f434f5bf55ab50",
       "path": "contracts/polygon-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1841,8 +1841,8 @@
         "vue": "complete"
       },
       "componentId": "popover",
-      "contractDigest": "sha256:e048a90f2c237cbfca2f13683118b276ecf575097a40e4c3bf3d7844f45238af",
-      "entryDigest": "sha256:1d01e1f2f79274a7cd6a77002995a56955be7a6f1a7148f685eea4611473addc",
+      "contractDigest": "sha256:5d96ee549b9bea058c44ad6c46e605e847b482093f0764fc335b0ed64a24ed0d",
+      "entryDigest": "sha256:1daf7f524abdcf07e3c127dd7d912f1200f45382074c67c649f9577fc3f3b2c7",
       "path": "contracts/popover.json",
       "producerId": "sentropic-ds"
     },
@@ -1854,8 +1854,8 @@
         "vue": "partial"
       },
       "componentId": "popper",
-      "contractDigest": "sha256:860f30c4f039f5deac2e6ead0cff8ebb193d1075ad0120305900b227e60bd1ce",
-      "entryDigest": "sha256:b3abee38f0be9b958f3a6f70a1f670aa942d7a1437c5ca4974e7ee441375fd3e",
+      "contractDigest": "sha256:f32aeea44af699289d12fb42941fa55664fd18eba35895112f4c404d118e094e",
+      "entryDigest": "sha256:b63d137d0301e4b78a5b028af8107f1cb2b3826d626bfa24b7d6e129df8a1d3b",
       "path": "contracts/popper.json",
       "producerId": "sentropic-ds"
     },
@@ -1867,8 +1867,8 @@
         "vue": "partial"
       },
       "componentId": "portal",
-      "contractDigest": "sha256:8b6330906106e2685e80a3b6b9cab2976125100be6edb1c82526ae021e0ed729",
-      "entryDigest": "sha256:e62c04acfc66169d43830d20ac2035714f80243a9f4894bebe069c7576e4a356",
+      "contractDigest": "sha256:c53bdb89597c13ff06bcf1286a7cfc619f365d4b6ff9e21ddc9fc4beeb1cadc8",
+      "entryDigest": "sha256:1cbbbcbc607cf7f11a296eab43fa2ea9f16743ca844dc0b20da15fe4e5e7a995",
       "path": "contracts/portal.json",
       "producerId": "sentropic-ds"
     },
@@ -1880,8 +1880,8 @@
         "vue": "complete"
       },
       "componentId": "priority-matrix",
-      "contractDigest": "sha256:b913765d98646e10772d3586b6170c6631a5db9687ab9625ccfa6ab0a26a6855",
-      "entryDigest": "sha256:b202441947923dbbac71af9fbec1876b106921313b70a659325431b2861d5c36",
+      "contractDigest": "sha256:361d1cb46f900c93206a5ee6160db4a8273fc317c8ae176c6cc18c8af09f7edd",
+      "entryDigest": "sha256:df9f2f1dead86d07f9ced29b71a28b5a177d3af9d96afbb106eb68afa0955e16",
       "path": "contracts/priority-matrix.json",
       "producerId": "sentropic-ds"
     },
@@ -1893,8 +1893,8 @@
         "vue": "complete"
       },
       "componentId": "progress-bar",
-      "contractDigest": "sha256:c3181979aa94783ea8e3c8c5db66ccdc7dd09e8d8873eb7ef55ca7cb877f6587",
-      "entryDigest": "sha256:24abf0b6b1e375280315530e7dbb1e18f5fa777e9193dd828178700d1a94c65f",
+      "contractDigest": "sha256:352d363f03b2b8446e0741c092a629bc1be7d662a5d5c6147c1d7a47befb66bc",
+      "entryDigest": "sha256:846fc88a8c1fc667971bd3fadf78599ddc22c52cb5790e1378ed947296e01b4a",
       "path": "contracts/progress-bar.json",
       "producerId": "sentropic-ds"
     },
@@ -1906,8 +1906,8 @@
         "vue": "complete"
       },
       "componentId": "progress-indicator",
-      "contractDigest": "sha256:cdbb2584155e8be0587d52e0fb3d38cb6f21c7aad5893ce815f7da63e4d54e35",
-      "entryDigest": "sha256:61ddc6eda43966eab1aa3a3347eee1c8ca4dbdcc9564d8c0de36a917a4303a41",
+      "contractDigest": "sha256:fe65e21c892dc2b241aa39bdc832e84f322d8efd9280d5d9af173001e0b33987",
+      "entryDigest": "sha256:a5967bb9ee93d0c85da0894fff8448eb4c8ed5bf332f8741d204ff5826e27e72",
       "path": "contracts/progress-indicator.json",
       "producerId": "sentropic-ds"
     },
@@ -1919,8 +1919,8 @@
         "vue": "complete"
       },
       "componentId": "quote",
-      "contractDigest": "sha256:59cd79644acdec606018809a1276721ce33148b33dc6406dadc84d060a204c35",
-      "entryDigest": "sha256:5d798acda4df1d5c3b0df6c7f08d3785711f20b219a0b9a588520ed2db1efb85",
+      "contractDigest": "sha256:6df98d408781525f63dd192085e3e39e64e5775a9a67bed8887c2913f835de21",
+      "entryDigest": "sha256:8d28bd63d2c41ca0879f031ca67fdd6a550de89eadad0be6b5b43217e479739a",
       "path": "contracts/quote.json",
       "producerId": "sentropic-ds"
     },
@@ -1932,8 +1932,8 @@
         "vue": "complete"
       },
       "componentId": "radar-chart",
-      "contractDigest": "sha256:15e58d624f7237a508a9f46176c4d3e9aac0fe36324ecc244a010ed4270465b9",
-      "entryDigest": "sha256:a8c18be03738b629e069ae268c5fa5f74bcc700521191c52fe5fc4adcbbe04e0",
+      "contractDigest": "sha256:7212d72e7d042211e39311552cebb1ac29f219a3d4f91253db49dd4bb6173551",
+      "entryDigest": "sha256:24a5cc4d0189887e23f87da58a6c907780e4707dfbc76598762fe3b410ef797a",
       "path": "contracts/radar-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -1945,8 +1945,8 @@
         "vue": "partial"
       },
       "componentId": "radio",
-      "contractDigest": "sha256:4e4c4b14b011ff24aa871c5ea321b8d8460523846412207257b221ed888de5d3",
-      "entryDigest": "sha256:e930e319772b02677618d14ce921ddc1602fbefcc427c54eb87c1d14f3e6d1f2",
+      "contractDigest": "sha256:e8c8f2dbfc9c3aceeb44a7afc4f89a1781bc2a8f52a855218bc5fa5fcef15b86",
+      "entryDigest": "sha256:904d6898cfc87ddf5ab20c3f1aed42338e750c5d6dac1f83dd37bb873cffe52b",
       "path": "contracts/radio.json",
       "producerId": "sentropic-ds"
     },
@@ -1958,8 +1958,8 @@
         "vue": "partial"
       },
       "componentId": "radio-group",
-      "contractDigest": "sha256:6c4fdc88d7e1713a37b0d85b19d18d376769d825933c119198bb7e6fdc1fe457",
-      "entryDigest": "sha256:df41bcfbbf9f6ce90c7c7e22f28c0041c9f4ef8590c2a6fc745e396876c7ec81",
+      "contractDigest": "sha256:ca6efe7cd13e8ede3ae7b614d62a31657b60fc7c225d058bcd0b0720f7c30e08",
+      "entryDigest": "sha256:73479e6555e05546f0f74c978337feeebc5af2cc9f01800ab22a9df477ae18d9",
       "path": "contracts/radio-group.json",
       "producerId": "sentropic-ds"
     },
@@ -1971,8 +1971,8 @@
         "vue": "partial"
       },
       "componentId": "range-slider",
-      "contractDigest": "sha256:0e9542c81e706eda7cca28230ac30d0e1a8e48b3a559d8e3725fc1fcfedbbbbd",
-      "entryDigest": "sha256:6a2c97f20bffe3787c41ac0de7c1f1cf7ba43b852886a8a1530298e041fd4894",
+      "contractDigest": "sha256:6f393d601e50b0f2810f1c6743ccce9f1e8b97516c01e535673d41771f4e19b7",
+      "entryDigest": "sha256:67aa3eae471c84fcc1e4883586738f3964fc887bbff9845e875618ceea7705b1",
       "path": "contracts/range-slider.json",
       "producerId": "sentropic-ds"
     },
@@ -1984,8 +1984,8 @@
         "vue": "partial"
       },
       "componentId": "rating",
-      "contractDigest": "sha256:d38bb1a4feabd2312e1aa102e0f94119f42568a7b26d59b12deceafaa6fb2289",
-      "entryDigest": "sha256:dc988fea1250513c9ed455ecb7bee57c5b44f17461b9482a00e6dc3dcd8bf28a",
+      "contractDigest": "sha256:aa512bcf20dbcd4d4d52b77c16d3b7d7bdef2e1ca49e01a10c5e3587eeff97bb",
+      "entryDigest": "sha256:3da0f56f4eecd137c655b2e138fee63d2b7023c5b3925c639540a55f21d8512f",
       "path": "contracts/rating.json",
       "producerId": "sentropic-ds"
     },
@@ -1997,8 +1997,8 @@
         "vue": "complete"
       },
       "componentId": "renko-chart",
-      "contractDigest": "sha256:6fc19dfc71d8ab317f903ed70a3fc91ac6543f303d15005b142bf29306620f45",
-      "entryDigest": "sha256:51a391fe6372e310ffb0e2e78911a0195ab7a9db28aa5785a4ff37b65339cee1",
+      "contractDigest": "sha256:67adfbed40fd32b0e80adf8b547f7f754f2048c1f06e9aed7435acfa1a467107",
+      "entryDigest": "sha256:e9d7967686d590145ccb2b52465031fe54518aa02fa3c97280c3da0b2b62bafa",
       "path": "contracts/renko-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2010,8 +2010,8 @@
         "vue": "complete"
       },
       "componentId": "ribbon-chart",
-      "contractDigest": "sha256:f35ebd47712ba22ca271f1e01feb8c2d1b5073df7573bf80139584fb7350b042",
-      "entryDigest": "sha256:f9fe22824b5c5730f530f6220438bfcef2ddd707bf28d60d200cb006f2593561",
+      "contractDigest": "sha256:0740b9887177f7e54b2c0414dd564f73bdfc241aae7f1b0e57408fd59ef733de",
+      "entryDigest": "sha256:bab37e0d2dbe354e159fdb6698729a8186a6b8c4ac56c077e1cb85209cfe157b",
       "path": "contracts/ribbon-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2023,8 +2023,8 @@
         "vue": "partial"
       },
       "componentId": "rich-text-editor",
-      "contractDigest": "sha256:baf89174594bbac0c99479a810c425ff4844a78bf0687dbfa7dbc5f17598b91c",
-      "entryDigest": "sha256:2671359a61045eac9db5e63ddc3fc3eb06d7416b4934211bdfb407715bedc3a0",
+      "contractDigest": "sha256:2c3a9f7148bfc95bb814f1b0f8e021dd6ae66368cb5c4629484ce66c53aa672f",
+      "entryDigest": "sha256:1b6182107ed3b118dfe11a98e50b6d1a21f11b25296ddc91216d2adcdf5c82d0",
       "path": "contracts/rich-text-editor.json",
       "producerId": "sentropic-ds"
     },
@@ -2036,8 +2036,8 @@
         "vue": "complete"
       },
       "componentId": "rose-chart",
-      "contractDigest": "sha256:c22f79702921f28c3527f2554927513a409a0a751cb129b9ad84a9e34659ed21",
-      "entryDigest": "sha256:7c4680f0e6d1b567744adae0f09ed3faaa498d74e9baba6437094325b4e0832e",
+      "contractDigest": "sha256:94f3b150cf1fd1e443ccdeb840fc36109c23b0e0f34e5b1bd3b5bc0127dcd222",
+      "entryDigest": "sha256:7badc22f07303c3fce1c42b4f936ddfc99584b50cf9e7dff9455b55e8108a48c",
       "path": "contracts/rose-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2049,8 +2049,8 @@
         "vue": "complete"
       },
       "componentId": "row",
-      "contractDigest": "sha256:c1ebc91cd79b9b3cab6f8798eb81a68191081064839cf7fabd53b83327d69434",
-      "entryDigest": "sha256:67c1e563d2a8f28e2a7ea67194a5532859e69dcce4cc21e2fe254f573477710f",
+      "contractDigest": "sha256:7fcb632f987cfe86ce2d41d5b464d01eb406a7e981b2508db8b6043a795fe4a7",
+      "entryDigest": "sha256:8b1fba1c7c45c2693789612cedf667a4af137e6508a0a2e895b148d91fe35f9d",
       "path": "contracts/row.json",
       "producerId": "sentropic-ds"
     },
@@ -2062,8 +2062,8 @@
         "vue": "complete"
       },
       "componentId": "sankey-chart",
-      "contractDigest": "sha256:96cd6444afdedaa54f0a2fbac919c290d52a3d9c36664e6e0c695c63ae0147fd",
-      "entryDigest": "sha256:6ab92e94e83ce6be956f31de7a5a3257ff5383ffc04cd11b761059ed7b1adb45",
+      "contractDigest": "sha256:5a4101554812f6cdaa49074ebc459d4bb5d67ed3baa9c9ca3f215d3507d1b80f",
+      "entryDigest": "sha256:d5e70a0ad5e554e6714ef940dae5dba1dcb4a62ff38631a9eb6bfb0e3c9c94ab",
       "path": "contracts/sankey-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2075,8 +2075,8 @@
         "vue": "partial"
       },
       "componentId": "scatter-plot",
-      "contractDigest": "sha256:c10324b8ac72abe2bf852ba6595d952bf74f1cba6781c0d95321adf613790558",
-      "entryDigest": "sha256:33287f995b53d75e64c15ce03214950f94e84e28c733785bede9c653eeb73545",
+      "contractDigest": "sha256:a1dc8ddf24d9f60751bf7bebfeed61ee8cccde8fa3232bb15b93bdf8eba55f18",
+      "entryDigest": "sha256:8049506da8b044edeec21dc200e1a7f082ec6face576729d99e4657bdb56b824",
       "path": "contracts/scatter-plot.json",
       "producerId": "sentropic-ds"
     },
@@ -2088,8 +2088,8 @@
         "vue": "partial"
       },
       "componentId": "scope-panel",
-      "contractDigest": "sha256:f77129a944508d542577e3602a7d326f01b0a2f229ff7316ff2adba2d5f88732",
-      "entryDigest": "sha256:814eadf26ce56c3399af900d4bfbbddb2571b562d856237f2ef63cb4185a3dee",
+      "contractDigest": "sha256:c29c70be90d43cc84431db377fd07b52fd64fe9b5414bf3ce13791b6e9161147",
+      "entryDigest": "sha256:8b4e0db7e287025249a3a93e3ed7d69f0db3f636cb12372a63694fc7185b2988",
       "path": "contracts/scope-panel.json",
       "producerId": "sentropic-ds"
     },
@@ -2101,8 +2101,8 @@
         "vue": "complete"
       },
       "componentId": "score-card",
-      "contractDigest": "sha256:c7b0810ee9db5917a7a7974eab94a23e54c1ef62106d6df743330de186392c2b",
-      "entryDigest": "sha256:5a44e40b737606b07c2e3f29b77b7b61be8ba013e3f6a5bc0744435b1a5b1f37",
+      "contractDigest": "sha256:2636cb119d32c3e535ec9f04f9e4035fef5f5c0726c2d92d1d13dacee7153b40",
+      "entryDigest": "sha256:6979a46286c8ce870bd4b3eb9c7838f98ab2574b82066356ed91d526662baaeb",
       "path": "contracts/score-card.json",
       "producerId": "sentropic-ds"
     },
@@ -2114,8 +2114,8 @@
         "vue": "partial"
       },
       "componentId": "search",
-      "contractDigest": "sha256:4839cce79529002933b9769777d80ce187a9296f7c8cddf70e890f4e6fb3c44e",
-      "entryDigest": "sha256:721316581bdd97f530d439feea5071d0bb4b3c564621a3e4b93e47b125b9e8a3",
+      "contractDigest": "sha256:caebb89768f9873663e7516fbcaf7f37126f4993c0cb6814a3c8e508d1bd0156",
+      "entryDigest": "sha256:a3c74c25af454008d0a5fbea1c51585c8c84641bb162b037a28a9db9f9e543e6",
       "path": "contracts/search.json",
       "producerId": "sentropic-ds"
     },
@@ -2127,8 +2127,8 @@
         "vue": "partial"
       },
       "componentId": "select",
-      "contractDigest": "sha256:1a3bf74eeaf1c7d39ed24fb71fcb471a58e0eae40759ef6c3a0d5075da8f4b6b",
-      "entryDigest": "sha256:04534c298ebb4fee4b047a61e1439f1bf78a63aee8cde48596c98c715b220835",
+      "contractDigest": "sha256:3f8d0dc41b6a8729339f03e4cce4a7a4a4131bbc378513df88f4a96efa60a142",
+      "entryDigest": "sha256:471de9e45dc9a8b101f2e594e5776b12c4379b5a658a9e817cd2daea3cefe5d0",
       "path": "contracts/select.json",
       "producerId": "sentropic-ds"
     },
@@ -2140,8 +2140,8 @@
         "vue": "partial"
       },
       "componentId": "selectable-list",
-      "contractDigest": "sha256:db99cda843da80b40a7b808480ebd989cdd06c0c3ad3535cb2f49c91e0fa0733",
-      "entryDigest": "sha256:bf52f8267e01ef81291ac32f51ff6f1938e1a7155856673e0d51dba32de30757",
+      "contractDigest": "sha256:627bf83af82852b8d8d1e3be0143156c244f5f8b30f1b0217e7a8fca329bfe3e",
+      "entryDigest": "sha256:fb4766dd05617af64335fb33f85adcd5c6e5b6ac705b8f81c642a62e916ebc3d",
       "path": "contracts/selectable-list.json",
       "producerId": "sentropic-ds"
     },
@@ -2153,8 +2153,8 @@
         "vue": "partial"
       },
       "componentId": "selectable-row",
-      "contractDigest": "sha256:00496f55ebdcb2d6d18e7b3feeeac216a2322c60bf61852baf0aed311a5b3869",
-      "entryDigest": "sha256:f8c5164dddce05edf36ece65775ccb42347454706436867aefac7065cc4def4a",
+      "contractDigest": "sha256:ea7f5104b669d79ef91dfac179db3f5c208bff9927871dd7b5d74496e70a6ba1",
+      "entryDigest": "sha256:f22c9fe8e1b45ed39a5eab19873e6889939a8f86efe568550b052d8203bc81fb",
       "path": "contracts/selectable-row.json",
       "producerId": "sentropic-ds"
     },
@@ -2166,8 +2166,8 @@
         "vue": "partial"
       },
       "componentId": "selection-chip",
-      "contractDigest": "sha256:d7653adf03437ef1bc781fd0a082141e333b893bc5adeb527af5c2670e0948c3",
-      "entryDigest": "sha256:5f808aab8ab5edf2363c29a67b2131e192064f5b1dfde8c1a0613b6111527606",
+      "contractDigest": "sha256:7bb1bb2b356198722b994e1f743c0900c795ddbf704ac2901b19857d35fd63fd",
+      "entryDigest": "sha256:52411ec52c0ae89c798bd0380186c47ea778d5bd8ccf66c8bf6d2a353f98f95b",
       "path": "contracts/selection-chip.json",
       "producerId": "sentropic-ds"
     },
@@ -2179,8 +2179,8 @@
         "vue": "complete"
       },
       "componentId": "side-nav",
-      "contractDigest": "sha256:b67d82890910d60ff1195d017c53434c3801ef058fb92541851cff7155a8969b",
-      "entryDigest": "sha256:b7f08c9667ad30104d075cb2beff2a9dadadbf2c29a6319f10a0d15702007331",
+      "contractDigest": "sha256:5dd317105a031b8dc8426248b17567e41716ef82b9a00f01ed0d2efa6e12b1e2",
+      "entryDigest": "sha256:58bfb70b0fd3f386429299a1ac675a822bea1dcdc61c3ec3608caacd779dd9f2",
       "path": "contracts/side-nav.json",
       "producerId": "sentropic-ds"
     },
@@ -2192,8 +2192,8 @@
         "vue": "complete"
       },
       "componentId": "skeleton-text",
-      "contractDigest": "sha256:04dfb671487f1842aee462ff3392d0d0c3b3c5b04b229adccbb1c31e30aefb5a",
-      "entryDigest": "sha256:0bbe61148cacdd1bc8d976fdabe4e146a42649a74ca3dca86b36f4f6a6ac33ee",
+      "contractDigest": "sha256:75dce9ca0cf2bb48a3ad2e6aa7e3c94adc4c9a30875ce9af28d2271ca123eda2",
+      "entryDigest": "sha256:c9e0d01519894ddb5fd34af2df3dbaeff205af2bbca73913e74309c45da62f06",
       "path": "contracts/skeleton-text.json",
       "producerId": "sentropic-ds"
     },
@@ -2205,8 +2205,8 @@
         "vue": "complete"
       },
       "componentId": "skip-link",
-      "contractDigest": "sha256:3ba627dde81e9a5c120c553021b03bd6d38f3f23824f7b3c7c85236e54d7e9c0",
-      "entryDigest": "sha256:66a12940cf0fe2e3e8ff195c961a6a1178ad1d12bdc08aae5880afb907e12e80",
+      "contractDigest": "sha256:cd5baf2491d1e04ec77249d0bf3eea13a516620af8f67b6ebcdeb73b22b5a701",
+      "entryDigest": "sha256:dd62ccbab78fad4765ad28fdfb971f074057789e4e21aa6ef1fa36a30e3ee06f",
       "path": "contracts/skip-link.json",
       "producerId": "sentropic-ds"
     },
@@ -2218,8 +2218,8 @@
         "vue": "partial"
       },
       "componentId": "slide-indicator",
-      "contractDigest": "sha256:2901a27ef39ebbda592bdba4eb669c9c562d83cbb0414bc0385999a6989c533b",
-      "entryDigest": "sha256:8b4ac330623f52211daa69bad80aeb6d400ddfb0647edde30421695616e4eb0d",
+      "contractDigest": "sha256:4539b0267e72a436a3e481774a801cc2386e3279e706798c51574bdaa53ecf40",
+      "entryDigest": "sha256:b38f20687108a42fa06be904036e0e7df89c88de247758f3609975b7f647541f",
       "path": "contracts/slide-indicator.json",
       "producerId": "sentropic-ds"
     },
@@ -2231,8 +2231,8 @@
         "vue": "partial"
       },
       "componentId": "slider",
-      "contractDigest": "sha256:1cace36a94c9f9dcae518a05ece2ae012211647e513b0a012bd431eacc711bc6",
-      "entryDigest": "sha256:8694189ef47f46e3bad1ad25bc52da0db7d3946e7b83eab99186f312c63b503c",
+      "contractDigest": "sha256:b4af6259f38412be9c58e7f7de33e675ec758b7a18cb272a5018f7fa32d15296",
+      "entryDigest": "sha256:fc94d2249c17ca5b4f99de901d36d67001bf00434563d8f7973a95797b430d5c",
       "path": "contracts/slider.json",
       "producerId": "sentropic-ds"
     },
@@ -2244,8 +2244,8 @@
         "vue": "complete"
       },
       "componentId": "solid-gauge-chart",
-      "contractDigest": "sha256:3faa576ca9debec34daf4ce01ed851cce141ccfaf50ee7d03709d50309fd0545",
-      "entryDigest": "sha256:e11a35e34c38dbf872b475002268ab13bf3a006e0fdf2cfbc8974a4a1cce4674",
+      "contractDigest": "sha256:a7817125ed9c687dcb9f785730d910cea3b05fa0f2bce21b85ed2e4e4ca293e7",
+      "entryDigest": "sha256:6c99b22da23dc0429ee1a1b8f1c16d72b0021950b0e5de374b8a4afd63704ca4",
       "path": "contracts/solid-gauge-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2257,8 +2257,8 @@
         "vue": "complete"
       },
       "componentId": "sparkline",
-      "contractDigest": "sha256:24defed8b7552c317d62fe9c6801d79cfada0083408c3e22f9bc685b0befb531",
-      "entryDigest": "sha256:f377efede680fb9fbfcfe1a515e5214a4c2e96b7a92a5b74e158334933102539",
+      "contractDigest": "sha256:35cf3eda12ac192f724ee2d5cdf23b746aeb52138884d0feab9c75fcb4d6340d",
+      "entryDigest": "sha256:3eecf95b97870ff98494d1b075bd62c6185368f911ec42cbe8eb313440291fb3",
       "path": "contracts/sparkline.json",
       "producerId": "sentropic-ds"
     },
@@ -2270,8 +2270,8 @@
         "vue": "complete"
       },
       "componentId": "stack",
-      "contractDigest": "sha256:0a1f230506b80efa20f45fba27d51084a0eaab5a20d31e5b7a8092200c0073d7",
-      "entryDigest": "sha256:3e4e6be79b9ca14818b578ba5d463781c8f17e9475e01c219c29955010b53f24",
+      "contractDigest": "sha256:964c66faf91f11d9bb83b355e42c1481bdf3365a7d5b4ad70cc7954161190220",
+      "entryDigest": "sha256:a74d36d55d74c0bd15ed763d03e9cab2d399433da61ac1ec300c9817b5963472",
       "path": "contracts/stack.json",
       "producerId": "sentropic-ds"
     },
@@ -2283,8 +2283,8 @@
         "vue": "partial"
       },
       "componentId": "stacked-bar-chart",
-      "contractDigest": "sha256:df1a1bc2587c7ac9ddc162ea441628d8342eae5d0f1999c52f5483b5d479e535",
-      "entryDigest": "sha256:1c56f2c1b0e73b0bdf9377fb96d51ea6892dae84c192d497db9bbe8f769bd05e",
+      "contractDigest": "sha256:580926023f82848006120d534fcefe6616ffa1672184c97ec46668c0a5467dd5",
+      "entryDigest": "sha256:6d31e2003a1ffebae7e1717193d2db2afdf512f4c0408283ea4d7a461d31024a",
       "path": "contracts/stacked-bar-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2296,8 +2296,8 @@
         "vue": "complete"
       },
       "componentId": "state-timeline-chart",
-      "contractDigest": "sha256:129b971c0f9f5d5548d0980b9759cc9897b0bbc43e14e550de908d2bd34f2751",
-      "entryDigest": "sha256:a8f6fc24785f03ffb629b212a51710cd3c021e1561e17c677c4a700a4841082c",
+      "contractDigest": "sha256:19f689ea783357b283e94cbf63b3c7de7058365133b54f44b807e54e262e5e06",
+      "entryDigest": "sha256:073a3cb64b6747bb32ffb83dc10deabb78401a190ae1a318f85e21ee682f91f8",
       "path": "contracts/state-timeline-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2309,8 +2309,8 @@
         "vue": "complete"
       },
       "componentId": "status-dot",
-      "contractDigest": "sha256:f72ad3c4ccc324c74a32712afdfd04ea3ba96093e4b4e8293c16d3285d602945",
-      "entryDigest": "sha256:270766f53286cbd730c413310115912be15a0785d0592e6a4eed09e0313941f3",
+      "contractDigest": "sha256:188a8455d9bd18ac6791ef0885da576e197a3dc4942b8188418611c5f46c1d40",
+      "entryDigest": "sha256:0c72f526a46a5cfc40e3df16848bf13992e27854bd0b7f2d6a34a7c503f5c203",
       "path": "contracts/status-dot.json",
       "producerId": "sentropic-ds"
     },
@@ -2322,8 +2322,8 @@
         "vue": "complete"
       },
       "componentId": "status-history-chart",
-      "contractDigest": "sha256:5f74dc86007bd941c0e0984e3130307aae7e5c351202ce297c517cb0f692cd82",
-      "entryDigest": "sha256:a2c7f60edfe0fe33a8288b773cf351742702fa03c17c19e1701652764fb9a5ce",
+      "contractDigest": "sha256:3b0d0bfd1cb4d2507b7f3b4c71e5eedd74684a417ead1d6826b50d56a3613477",
+      "entryDigest": "sha256:2b390ffdcf353ca619046ebe4a44f0f3653075bd657d927c3978aa65aafc5ca0",
       "path": "contracts/status-history-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2335,8 +2335,8 @@
         "vue": "complete"
       },
       "componentId": "step-line-chart",
-      "contractDigest": "sha256:e79ff21fba0b88896a5bad8725812471740b3f4a358526bb7d5623e655855852",
-      "entryDigest": "sha256:1b4ba2eaa5b30110de6ce61c688792604f0ecd775e80dea44680ee1615599e76",
+      "contractDigest": "sha256:7611b1a8c1469ddc901c822f08cb47be8664be3f7f9cd280ddf9492e24f996a2",
+      "entryDigest": "sha256:64a0b785e495cda010478aaff5433e30726fac9852785e4296e1d6e2b12892ae",
       "path": "contracts/step-line-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2348,8 +2348,8 @@
         "vue": "partial"
       },
       "componentId": "stepper",
-      "contractDigest": "sha256:e4e5dc4aa30ef89ed06e5666ba3ecb8f26b4b3455a99bd2de04e618262ed1ee5",
-      "entryDigest": "sha256:7c501ab5ef1468947afd64c7110f7a7f04917560d74ffed4e55f748c349fe6b8",
+      "contractDigest": "sha256:f60c757a1e16bbc32f6b47a547c2757c0ad569de7657ccc629d9de4cf6194f2f",
+      "entryDigest": "sha256:196484f46750215bf059397885c626ddf9beb4b9be807a7f2660f9b2119c3938",
       "path": "contracts/stepper.json",
       "producerId": "sentropic-ds"
     },
@@ -2361,8 +2361,8 @@
         "vue": "complete"
       },
       "componentId": "streamgraph-chart",
-      "contractDigest": "sha256:499d756582db2eac010706b6383c16ef19f34b33ec8a52678ecbd67ab51c7ebb",
-      "entryDigest": "sha256:d9f37a48b60958e37a268e2d1d876526379f79759c856dad37fbc2486d2363cf",
+      "contractDigest": "sha256:485b3f856177244b4e9fc95da4c06784edfc7f37dcd3f163310af1d4d710150b",
+      "entryDigest": "sha256:08ed36aa7e79add78cea2427fb13a56371075b84abd3a67ad6d79592cb02dea9",
       "path": "contracts/streamgraph-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2374,8 +2374,8 @@
         "vue": "partial"
       },
       "componentId": "streaming-message",
-      "contractDigest": "sha256:663ca8c01d40cb95f7162362fe34f7f0763efaa21a13b4565272c8ed9d4276fa",
-      "entryDigest": "sha256:4ec26c2c6750cbc8c73548aad51d27383edde59877cbd484dc8418097d3e4fad",
+      "contractDigest": "sha256:31279bcc9abfa13d75f6c3186788228c02e150a86e14711634cbfe998b26dde5",
+      "entryDigest": "sha256:95d41d63c2319db97a95fedec9a894fbec07a0c2f8adc7629e3ac0ed4a97089a",
       "path": "contracts/streaming-message.json",
       "producerId": "sentropic-ds"
     },
@@ -2387,8 +2387,8 @@
         "vue": "complete"
       },
       "componentId": "structured-list",
-      "contractDigest": "sha256:1e664504e1d44e7968d2b554e9ef6ece5693bf734ef320e15d3723037a572a02",
-      "entryDigest": "sha256:07be9d6ddd9569351b7c5fa5ea9ce706af733e1953c700101ecfaef155bc3c33",
+      "contractDigest": "sha256:960931e0ab92af7b60ef4fd64928874a4a2c3fcdb669cd952e3ada8341d26c9f",
+      "entryDigest": "sha256:9ad20aa6c70653cad84d73d667ff84224ad00abd2c1c43dfa12f6a42371e32b0",
       "path": "contracts/structured-list.json",
       "producerId": "sentropic-ds"
     },
@@ -2400,8 +2400,8 @@
         "vue": "complete"
       },
       "componentId": "sunburst-chart",
-      "contractDigest": "sha256:1f0eb032f95caf57ab1f21e484312bc54324ce6fe3cf47118a0d0b80b62b7170",
-      "entryDigest": "sha256:47db1b5a544af5bdd097795edb0bd2bba334ae68e3ab6d3ecd09f7300bbc61e9",
+      "contractDigest": "sha256:cf8ab8556eb5f45582a19a333d88cc702defa86e7359278c42d5eb4ee8c9e9c9",
+      "entryDigest": "sha256:c7e8fb5fcf9f131caf2d63d3ada04fd5cce66546d576bb6a818f7659e7fca913",
       "path": "contracts/sunburst-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2413,8 +2413,8 @@
         "vue": "partial"
       },
       "componentId": "switch",
-      "contractDigest": "sha256:4793b4294fd4c6a279b97a05d0be064eac6d9c27038a886423f2e7e357bf3d29",
-      "entryDigest": "sha256:96c6215559d9fc815fd22fcc811bfceab4c5142e2cffb7388a3fe59868a8ae8c",
+      "contractDigest": "sha256:8aad4e46212cff3f7573992f08b1008a84df1e2c787fe6c743a0cce44486f643",
+      "entryDigest": "sha256:f7a386a2f1351b660e09f571c87c94a742e67169bd234689d8447d8961a16e68",
       "path": "contracts/switch.json",
       "producerId": "sentropic-ds"
     },
@@ -2426,8 +2426,8 @@
         "vue": "partial"
       },
       "componentId": "table",
-      "contractDigest": "sha256:23a7d97af444ffb9c496f131b0651dc618114e232c6061e6e61a37eb16776b4a",
-      "entryDigest": "sha256:d3206dd12cb9bc020b32543f0cccc9c7319875b9d48928a10b9e8a974c4cf537",
+      "contractDigest": "sha256:5437e528b4c40af5e8d3e36cee7229548c75ea5240b88d6ab886df9b2aabd34e",
+      "entryDigest": "sha256:f2ee41cd1d4a994c5c8e810e15d7d7d31ccd380a1a4f7911a3a01bc9a01b0302",
       "path": "contracts/table.json",
       "producerId": "sentropic-ds"
     },
@@ -2439,8 +2439,8 @@
         "vue": "complete"
       },
       "componentId": "table-of-contents",
-      "contractDigest": "sha256:51af602ad597844d7cf078a1f20c74bf064e04d6c1cdd5b07d92f56afee9591c",
-      "entryDigest": "sha256:35e8560ae859357d815e54c9730739fccdc0049197440f48f96676efefbf96e2",
+      "contractDigest": "sha256:883eb5daaba1e87f21c36f0eb1a343773990ba4ee1f58f56b444ea7b42c1d02b",
+      "entryDigest": "sha256:90bf6ca239c8c30839ddeedad6bec95fe3cea0b642d4c1f5e853c424bef60e79",
       "path": "contracts/table-of-contents.json",
       "producerId": "sentropic-ds"
     },
@@ -2452,8 +2452,8 @@
         "vue": "partial"
       },
       "componentId": "tabs",
-      "contractDigest": "sha256:8cd7ba5acf1a6dbd9b67378e96ec5671755d57bc15cc7a30b8f7ac558fa77369",
-      "entryDigest": "sha256:b14a2ca518781e28f8ed4caa2450e12ed3d10f39b98ce1540f695e21b772ef1b",
+      "contractDigest": "sha256:8c980565502500fcbb078243781733a3065732533c004c5d35978f1049581812",
+      "entryDigest": "sha256:4b988e32dc6c60effabfcb760091440afa467d31a56b36afeb88898330322b4b",
       "path": "contracts/tabs.json",
       "producerId": "sentropic-ds"
     },
@@ -2465,8 +2465,8 @@
         "vue": "partial"
       },
       "componentId": "tag",
-      "contractDigest": "sha256:e4d91a8598a6d3bef86791d3e87fd42560698dc63958f3de09d3d35eb864c05d",
-      "entryDigest": "sha256:d8d157c9c9c0beab43ca43092fbb26b07355877e8c5a1d44ca083338ea1c39b7",
+      "contractDigest": "sha256:0de764a709c4daeef7cea6fd1f49ebf22a7482bed2da1101d0a8e1eec19901f4",
+      "entryDigest": "sha256:23efb5658c0d5dd91f72827ffd25501bf2b65e4fc342399b27fef7e8a3d3fe1e",
       "path": "contracts/tag.json",
       "producerId": "sentropic-ds"
     },
@@ -2478,8 +2478,8 @@
         "vue": "partial"
       },
       "componentId": "textarea",
-      "contractDigest": "sha256:65f65ef652b1d7eb9f0abd8463c24e14de07dfb9430563635e11e5d4dfa75b7e",
-      "entryDigest": "sha256:080f45322f643fc5a038b1c91644d3e68525355aedc8e6ea595b64fabbdbb391",
+      "contractDigest": "sha256:f3f58cbdfa5e7e797310f773f208aba8e2225bb95b2dc7c1245950a8272bb1c6",
+      "entryDigest": "sha256:6453bf69ff98e45bd31d6e99531fee85b6e7b049ea590171a0eb4e194438ae59",
       "path": "contracts/textarea.json",
       "producerId": "sentropic-ds"
     },
@@ -2491,8 +2491,8 @@
         "vue": "complete"
       },
       "componentId": "tile",
-      "contractDigest": "sha256:227efb7a40fc39e7652d4da1aacf88e9338f0ac423a18dc52c101acf8274bdc3",
-      "entryDigest": "sha256:525459011f4ae24071cb07dec381c036cafe476e15e99a22b816196f9d606131",
+      "contractDigest": "sha256:109c324708b9ce1d563ecc7710c4b64dbb593f2f718f9a6b50b713ab7d74765b",
+      "entryDigest": "sha256:46c2f2c269ca3d143f6016da26816cf33ce5521787840440540783961f143c34",
       "path": "contracts/tile.json",
       "producerId": "sentropic-ds"
     },
@@ -2504,8 +2504,8 @@
         "vue": "partial"
       },
       "componentId": "tile-group",
-      "contractDigest": "sha256:2ebff2a7be024c90c87099a1430f28d029c04a9ffd0bb34340f002b1814d4e4d",
-      "entryDigest": "sha256:80b5060af7c3bc19bfa9df6747207babd98ce21263b2208eaa979e7ba1dd02a4",
+      "contractDigest": "sha256:e86277f6891b22cd4888f6aaa7e49beefa82631621020b6d6232fd66dc1ebd29",
+      "entryDigest": "sha256:c37e12036b7a25566069eae7e2042c0a9dcf8a9d369a7f10720d81067f2d5fc3",
       "path": "contracts/tile-group.json",
       "producerId": "sentropic-ds"
     },
@@ -2517,8 +2517,8 @@
         "vue": "complete"
       },
       "componentId": "tile-map-chart",
-      "contractDigest": "sha256:fdc77743e6408c37b31e045c31980c0eeaf6e6326a63f2d17dc7025e9b1fa800",
-      "entryDigest": "sha256:de3d7fa38d7e4dc9f4fc79af6119fb14d748f193405c17c495580338a48fadb1",
+      "contractDigest": "sha256:df3766a65b7791574d9a4253b759c8fadb44f428317302564a6ba05c97a6e09f",
+      "entryDigest": "sha256:24ec7bb722b471e246c8874c31bfcadbca6f8384f15a8549fa0db4f24c543046",
       "path": "contracts/tile-map-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2530,8 +2530,8 @@
         "vue": "partial"
       },
       "componentId": "time-picker",
-      "contractDigest": "sha256:8168ab35639dd17c39d555539564e78c8e8f851e9a4cb3da5ef6a3b915cdb6f2",
-      "entryDigest": "sha256:ef3d736563a4ec67d849af69149c7d4c011173c72fdf8d97c431e3ddd8b4d45b",
+      "contractDigest": "sha256:72eb7681b603d314a0e9165076171bbecb73b698bd20d8decea66f1429d93bb4",
+      "entryDigest": "sha256:35aa14cae087c1eb4aaee99a90e3d00bfe5ca4ef46c72b3f2a2687e0584a476e",
       "path": "contracts/time-picker.json",
       "producerId": "sentropic-ds"
     },
@@ -2543,8 +2543,8 @@
         "vue": "partial"
       },
       "componentId": "time-range-picker",
-      "contractDigest": "sha256:5dbb15d75879a6c334fcfd62aa6981d258ed4975beebc09f9a5587a81fe1b56c",
-      "entryDigest": "sha256:b4694c7c2f47c07211e703b76f0d6b80d0e98929808ab2bfc2c91130dbea4306",
+      "contractDigest": "sha256:7c53c43a1d9d20200e90caa172a47381f388bd92cbe56ac972affce924d24f47",
+      "entryDigest": "sha256:00145c3382372e6242a69d4df65139499136126c5c9fd3a6affd7c406d90ee5e",
       "path": "contracts/time-range-picker.json",
       "producerId": "sentropic-ds"
     },
@@ -2556,7 +2556,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:ec7c61099258f0f7d88ec38a208ddaa26364332c7c33362abe402dfa8e7f4a38",
+      "contractDigest": "sha256:d9a7e70aabe3c1dc140906db2898d6aaf857cb1e008740e77d87aa128c802a1a",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -2569,8 +2569,8 @@
         "vue": "complete"
       },
       "componentId": "timeline",
-      "contractDigest": "sha256:6dde8a40c0f02c6aa9ea6810dc16c919db5a7f4c6331a3603c59d08602389522",
-      "entryDigest": "sha256:e7584982d514c934442e2b5120f41369494f1c4607930c7406783f43e2c683c3",
+      "contractDigest": "sha256:2449dd4ec30c901c3dd2c550bd87308ed00259008ed83fae369ae8b099f7b4e4",
+      "entryDigest": "sha256:946d3f3e75d917b33f067703d941db63b7c84ab6a77e88515ca95e6003f723de",
       "path": "contracts/timeline.json",
       "producerId": "sentropic-ds"
     },
@@ -2582,8 +2582,8 @@
         "vue": "complete"
       },
       "componentId": "timeline-chart",
-      "contractDigest": "sha256:f5294487af1d91b37ca8cfca1650ebf52ba60c7358694bb7673fcf2be92db6c1",
-      "entryDigest": "sha256:3214a42a6815fd8a185eb6b6690388ed10058f2441a191deb49f59e0f5411af6",
+      "contractDigest": "sha256:42a0ed55f675e74b5421304c5ed04c1901fb2214ed616acd44355f3c406b5822",
+      "entryDigest": "sha256:f40d54aea77dd7797919cdede32d3c51c6168abb46b56729b46b93f2b895aa9f",
       "path": "contracts/timeline-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2595,8 +2595,8 @@
         "vue": "partial"
       },
       "componentId": "toast",
-      "contractDigest": "sha256:aff09faf194d0d462b4aec3516cf23b1fe5b26d190caa259305ef34f38e72d5e",
-      "entryDigest": "sha256:6f02371bfa33bc2ec88c45b2fc110394097f1556a5f63184c08049fa130abc98",
+      "contractDigest": "sha256:94c6c64501e78cdb7b408aa83eb47318616ce845d836f94ed25d51a82a139e7c",
+      "entryDigest": "sha256:bf2e520bd832eb0e1e6bbd5f6f994f126d3107d218f8d054d3f661ef535efe72",
       "path": "contracts/toast.json",
       "producerId": "sentropic-ds"
     },
@@ -2608,8 +2608,8 @@
         "vue": "partial"
       },
       "componentId": "toggle",
-      "contractDigest": "sha256:a3671d2135dd6005ffef2cef0734a333c7cd867d442ae30f42080d5709fdb5c4",
-      "entryDigest": "sha256:190a1587b340517dc05f70b19a3783fa8ed3a6bac6536c05553863cd3fe81da1",
+      "contractDigest": "sha256:af063ebd75672c7dfdd4c316b0d8cbb0eb8ca0941ba4c0214e1f8a950b7ded15",
+      "entryDigest": "sha256:aec16e760086cb503b6877e5eeda48b52acd032ab9172d101756792fc875500c",
       "path": "contracts/toggle.json",
       "producerId": "sentropic-ds"
     },
@@ -2621,8 +2621,8 @@
         "vue": "complete"
       },
       "componentId": "toggletip",
-      "contractDigest": "sha256:03ae5d7a6019cd7f9ebc3cf30417d23d5e059642a9d78b44e9ae253d49ba9ff8",
-      "entryDigest": "sha256:062e005d2440e3aa2b0ef9e4ea9f877452848830d1466ffee9afada67a944dad",
+      "contractDigest": "sha256:c684528c52b7a0356f3f7888d7d4f28bbbcd8dd21740a0897e8c90e6c5851c11",
+      "entryDigest": "sha256:79130e5b5638e94caa99f5c1efa4c93680e17699077ac9e5d834f9bdedeedb87",
       "path": "contracts/toggletip.json",
       "producerId": "sentropic-ds"
     },
@@ -2634,8 +2634,8 @@
         "vue": "complete"
       },
       "componentId": "tooltip",
-      "contractDigest": "sha256:0ba2b672ccb88dfe04d44b7e6adc3ff968f7dd6c6518c65d4d00d1164311d2d2",
-      "entryDigest": "sha256:306f9aef0471c9a12c08f4dd925bc6de70a924090534b1844a9c9e9efd82f625",
+      "contractDigest": "sha256:5f06e906bb16857adbfa0205f74d9af10224dafb91eb143466094d8b86f9197c",
+      "entryDigest": "sha256:c9485fd86d634b40531e895d31b17c8209ef43d3dacfebb061a7aee081268a3b",
       "path": "contracts/tooltip.json",
       "producerId": "sentropic-ds"
     },
@@ -2647,8 +2647,8 @@
         "vue": "complete"
       },
       "componentId": "trace-waterfall-chart",
-      "contractDigest": "sha256:b176aef1912fd2dd1dc1e77d805478d3cdd468f4f0df81b94cb839eddb60ce61",
-      "entryDigest": "sha256:bf4d0b632d27c995adc34068cb1994f43041fbc5f618e245e47aa1387242272a",
+      "contractDigest": "sha256:9ed17f6d6523852234463bbdcf958cbf31d4e00ede13c2a541dbf5ea1c13125f",
+      "entryDigest": "sha256:7f10e48eaedfb93a0110ff0d63e2c8570f5e18745cf4a2b5c36cd6b8d7b03790",
       "path": "contracts/trace-waterfall-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2660,8 +2660,8 @@
         "vue": "complete"
       },
       "componentId": "transcription",
-      "contractDigest": "sha256:6a6bb9d9ee6d2364656574b7f8236ec35bf20356a3eed6ad2fead5efda6305aa",
-      "entryDigest": "sha256:7e65ea46de678dc12c6cbdc53f28dd8b62d183c509367718c1f1d82ee78d0b07",
+      "contractDigest": "sha256:2c99e302a57b43a02fe781eb77bbdf5320acb4f4731c77797ee8a990347f6711",
+      "entryDigest": "sha256:40eac4c94fc0da357360743ee05c8d610a7f92bdcdd3c4cc9227b24c26c64925",
       "path": "contracts/transcription.json",
       "producerId": "sentropic-ds"
     },
@@ -2673,8 +2673,8 @@
         "vue": "partial"
       },
       "componentId": "tree-view",
-      "contractDigest": "sha256:1c462ca08b3498f6658e9599eda00bbfd878544dc0d3edb691166de78b38703b",
-      "entryDigest": "sha256:a5080a6b5f0f23b58c6503b5eed7c40d810169c3bfbba77f737caf641c4cc50c",
+      "contractDigest": "sha256:0d227a3b724e3fe539e775d1e744e694d5063e772a037eab876abaf2c1a732ca",
+      "entryDigest": "sha256:099de44699174a07bc268fc9c26988bdb9c342e8d76ebf73dad25d35b11af6b7",
       "path": "contracts/tree-view.json",
       "producerId": "sentropic-ds"
     },
@@ -2686,8 +2686,8 @@
         "vue": "complete"
       },
       "componentId": "treegraph-chart",
-      "contractDigest": "sha256:759eb0bec6fad941e5f01fc45717904ff55b41c73a0b98439156bdea5fa8941e",
-      "entryDigest": "sha256:85d783b212470a9efaadfc71a729e6343424424ac89ae9a3cb114803cb15edbf",
+      "contractDigest": "sha256:3e421df1fbf3bc0ba1b325a3b947a374210d7ee14f9bc0ba49cf73fe8de132d5",
+      "entryDigest": "sha256:9e4a2b408a99357c2f723866c63ac87763b075fa995cd50cc8e1076a499624d7",
       "path": "contracts/treegraph-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2699,8 +2699,8 @@
         "vue": "complete"
       },
       "componentId": "treemap-chart",
-      "contractDigest": "sha256:408ad0fa0afc995773495d47562692024dceb1c64d6ac1c185973ba1e18337af",
-      "entryDigest": "sha256:a523752fdc7b9cbc681df6208f50b783f2706b74836c0425adb9e1586051b0e4",
+      "contractDigest": "sha256:78d9a30b0448397156863e8aa254e2f5d496717f50d4325fc2b80054999d498c",
+      "entryDigest": "sha256:d7229d7b99fcad0c1a77faa4343d92c4151ce6b1f27ef61ed36ab45f950aa067",
       "path": "contracts/treemap-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2712,8 +2712,8 @@
         "vue": "complete"
       },
       "componentId": "typography",
-      "contractDigest": "sha256:0f1733f77fdbe5c8bec90473180a6625a4f8b021ed82f2fbc9cbf45a2d8f4d94",
-      "entryDigest": "sha256:5b7dfc2d5e05738961df0492c585b9f225f30477837475ea84ff3309757788bf",
+      "contractDigest": "sha256:20f92be4eb8bc72b83f78dba71f537ee2d8b5b47906ff7700d463903fa7a92b9",
+      "entryDigest": "sha256:54a22057fc520f05e9809a937dbe9697c9f096dbbbf98f10e98792cf7d65a67e",
       "path": "contracts/typography.json",
       "producerId": "sentropic-ds"
     },
@@ -2725,8 +2725,8 @@
         "vue": "complete"
       },
       "componentId": "unordered-list",
-      "contractDigest": "sha256:75e132f13f316786a93ea6188a312bdb1e4eb547cd43c18d3ef998a34109540a",
-      "entryDigest": "sha256:22914aac0e2daab55d7b872a370ea52de2a4fa445fd7424f6af2f00e6be8f156",
+      "contractDigest": "sha256:d96e0adc032b7d08652d4bca3d0dce065834e1ebd31507becc2a56dd0b187371",
+      "entryDigest": "sha256:02af4202bc22424fa24cd0144ed7329525997486e26d8cf77b76062a99059d73",
       "path": "contracts/unordered-list.json",
       "producerId": "sentropic-ds"
     },
@@ -2738,7 +2738,7 @@
         "vue": "none"
       },
       "componentId": "url-sync",
-      "contractDigest": "sha256:8a505cf885add9de29d37b0d2e272493865c3a45d8436ff15b265b5ff9cfdcdc",
+      "contractDigest": "sha256:f4ab4552d6dfc7f59cd4e9bb486df4ca633fdfe9212c414a0873a936d63a6245",
       "entryDigest": "sha256:b7db4ae16c07f2c6ff7aea352985d6a15f800a69dea0616710487080b36bca52",
       "path": "contracts/url-sync.json",
       "producerId": "sentropic-ds"
@@ -2751,8 +2751,8 @@
         "vue": "complete"
       },
       "componentId": "variable-pie-chart",
-      "contractDigest": "sha256:4c59ca90eaeb3293254cc9fc3c9ec1b4358da45b3ecc5e1fd4eda749877fa74c",
-      "entryDigest": "sha256:7bbcd4993b11eb62ca9a14806636b0f2dc87a1657cc265526dea03d722d83723",
+      "contractDigest": "sha256:90199250b2aab716eba543ecd26169cc4aa6cfc20dd5c46a9044de5366277963",
+      "entryDigest": "sha256:b24c779899f26269dc35ebf8b50e6e0f3130858afa8e779ba756fb009eb3feb4",
       "path": "contracts/variable-pie-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2764,8 +2764,8 @@
         "vue": "complete"
       },
       "componentId": "vector-field-chart",
-      "contractDigest": "sha256:1d47e386f71e06f39e7e4e0e5697476ac7c781f9105f61e1f4ffa95e89f4fc86",
-      "entryDigest": "sha256:ee48da98617f171d20fe4c316f4ffd463ca058fad62d9b0f1365215d49046fe9",
+      "contractDigest": "sha256:43c30d41aa0093216eb7f90450665880b62fc2b42eb68d479de3a818e742bc78",
+      "entryDigest": "sha256:d61f89bc1a408d1a974d91fbb927b2902cfe7cc64c5bc9bfb860869323f0ca76",
       "path": "contracts/vector-field-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2777,8 +2777,8 @@
         "vue": "complete"
       },
       "componentId": "venn-chart",
-      "contractDigest": "sha256:0767b6f244900c0cb0ab31f50eb8d9f851904992435878e02a879c757660af2d",
-      "entryDigest": "sha256:8f349902c763b45110202e7457a4a28c02a876b63ce0ebbfc79575637e6a8f5c",
+      "contractDigest": "sha256:06dcdd3b95a0699e1ab7628b7be7f4e6f93c3c64c85f5012557bd8f2414411c5",
+      "entryDigest": "sha256:57450fe37fe9d123b471bafb8a801c50660a2a4c1570a30b758f1b5bd35b2971",
       "path": "contracts/venn-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2790,8 +2790,8 @@
         "vue": "complete"
       },
       "componentId": "violin-chart",
-      "contractDigest": "sha256:1a71941d4feaef596c5ca8694a64c406b27489fbdb08e689bd722dbe5f4ca0d8",
-      "entryDigest": "sha256:21f91052a3ef840836311d64959781d0f5bad04f06abff264b0dc585f7741b0b",
+      "contractDigest": "sha256:fffbf3ca84178c89ae5186aa513efeff8ecb37d11e62c7ca403fab6e8ee49d23",
+      "entryDigest": "sha256:07c1af41dad29bdb414c0b8bb6bea20aa5fd30e59a2bec177bc5b0b16d36c03b",
       "path": "contracts/violin-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2803,8 +2803,8 @@
         "vue": "complete"
       },
       "componentId": "waffle-chart",
-      "contractDigest": "sha256:2d1f7c9fb615ed2660954e3931dde2b7ad901a2651dd047d8ca9f2c35ef781da",
-      "entryDigest": "sha256:c17b0f267e860591ecff141c0ba9515971e4a674376225ea6bf4cbcdc21b96bc",
+      "contractDigest": "sha256:9ca581752b237248ff896e7b0217f5eca7db734646e35ffeae679b62488cf3e1",
+      "entryDigest": "sha256:baeea40b128e7a552cbd2c3ad8af7f2f4f1a867dde236aa86ff013cebbfbe58a",
       "path": "contracts/waffle-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2816,8 +2816,8 @@
         "vue": "partial"
       },
       "componentId": "waterfall-chart",
-      "contractDigest": "sha256:5692b984c2f77fbb85f4edc923779f5b86aa68587600d3bbd40caf21c6eaa84e",
-      "entryDigest": "sha256:e32c1f2f4b9b9d58cf0863174a539767060919417194c187d4205e43c66a19fe",
+      "contractDigest": "sha256:8a1fe56ad57234f133157b6e50ee1b46cd01361512cebd433090cffb18fe534f",
+      "entryDigest": "sha256:b68b94c7ded2a6fcceba3ba7901129baaa4605ad78d985e08d2465675a12123e",
       "path": "contracts/waterfall-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2829,8 +2829,8 @@
         "vue": "complete"
       },
       "componentId": "web-frame",
-      "contractDigest": "sha256:585df8f0c0092d58b0d033c54f606d26f8e13f8e9b3981e1b38f41a49abc2e69",
-      "entryDigest": "sha256:983b8e2c76e4bf10197c28d1698f9c97300f1d46423210b7cc284a94b20bb45d",
+      "contractDigest": "sha256:565660488120016ab7b94f0726e49d966a63422ab394623d004162d3dd154a77",
+      "entryDigest": "sha256:cbe31959b19cf659f212c7bc47de862e8c76618edaa2f247b4f29823ef5ac2e8",
       "path": "contracts/web-frame.json",
       "producerId": "sentropic-ds"
     },
@@ -2842,8 +2842,8 @@
         "vue": "complete"
       },
       "componentId": "wind-barb-chart",
-      "contractDigest": "sha256:a333944cca0221a53a2c357ee07933d69d70e494a5d1677d5e50369030ac6853",
-      "entryDigest": "sha256:06301db9e4786dd83457d9376683add59cf3afbbe6c6e14bf32576e40d93d5d9",
+      "contractDigest": "sha256:c67549fd86d8a0e0e92b502e460516096fa1816811d2ccf285264b9d57ac7b72",
+      "entryDigest": "sha256:f2fff713d039aaf002c763fc70fab441b02f96ffb705177e759438d9bdf255b9",
       "path": "contracts/wind-barb-chart.json",
       "producerId": "sentropic-ds"
     },
@@ -2855,8 +2855,8 @@
         "vue": "complete"
       },
       "componentId": "word-cloud-chart",
-      "contractDigest": "sha256:82d6e6ec51b0636efe409e1ce8874d7fd5ba26e2d6980ed975931336fa76aaf9",
-      "entryDigest": "sha256:762c198d63613a489a550c76166b6d6f0be044f3dfb3084c68976b2b69efaabb",
+      "contractDigest": "sha256:5fe934bd4bb6264ebc715e8e62047161b1b23d40f0f862ab5fd1e3dda7cf41e8",
+      "entryDigest": "sha256:910f241666f1beedd66c37f890cb7cdb01d4208f309289f25c3a62a5891fce72",
       "path": "contracts/word-cloud-chart.json",
       "producerId": "sentropic-ds"
     }
@@ -2889,5 +2889,5 @@
     "version": "0.2.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "b3a157e34979cae649cb9144f0ccf7c072cb49f2"
+  "sourceCommit": "d0415373a8f02537463f3e7bc21a73559e01f04b"
 }

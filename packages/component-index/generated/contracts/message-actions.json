@@ -1,8 +1,8 @@
 {
   "componentId": "message-actions",
   "contractSource": "derived",
-  "digest": "sha256:dedcaab71876c8df2662aeb03b2c5ac8bedf70281b4f065bc54f5f2804f80a12",
-  "entryDigest": "sha256:a9d3e58c005ea29078d3b473da33495979e80432dd8b8a837516a97067249e15",
+  "digest": "sha256:e8d028bb485a8127aad8a422fa0ce3b8f10f58aa66f8cfab1aabad4ca49cc1fb",
+  "entryDigest": "sha256:d02f9516b765d9edfb3b604d194d40d27f13558919f80659d289ef22100e48a8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -264,7 +264,7 @@
         "declarationPath": "packages/components-svelte/dist/MessageActions.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MessageActionsProps",
-        "version": "0.59.0"
+        "version": "0.60.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -394,7 +394,7 @@
         "declarationPath": "packages/components-vue/dist/MessageActions.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MessageActionsProps",
-        "version": "0.52.0-next.0"
+        "version": "0.53.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
