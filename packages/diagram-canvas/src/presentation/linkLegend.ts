@@ -19,6 +19,7 @@ import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import type { LayoutMetrics } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
+import { resolveCategoryTokenToPaint } from "./categoryTone.js";
 import { connectorDashArray, connectorMarkerKind, connectorStrokeWidth, LINK_EMPHASIS_STROKE, LINK_STROKE } from "./connectorStyle.js";
 import { cardLineMeasurer } from "./diagramCardModel.js";
 
@@ -216,54 +217,14 @@ export function defaultLinkStyleLabel(style: LinkLegendStyleKey, locale: LegendL
   return parts.join(" · ");
 }
 
-const KNOWN_SWATCH_TOKENS: Readonly<Record<string, [string, string]>> = {
-  "accent.primary": ["--st-semantic-action-primary", "#2563eb"],
-  "accent.secondary": ["--st-semantic-data-category2", "#f28e2b"],
-  "st-accent-primary": ["--st-semantic-action-primary", "#2563eb"],
-  "st-semantic-action-primary": ["--st-semantic-action-primary", "#2563eb"],
-  "st-feedback-warning": ["--st-semantic-feedback-warning", "#d97706"],
-  "st-feedback-positive": ["--st-semantic-feedback-success", "#059669"],
-  "st-feedback-negative": ["--st-semantic-feedback-error", "#dc2626"],
-};
-
-const SWATCH_FALLBACK_PALETTE = [
-  "#4e79a7",
-  "#f28e2b",
-  "#e15759",
-  "#76b7b2",
-  "#59a14f",
-  "#edc948",
-  "#b07aa1",
-] as const;
-
-function fallbackSwatchHex(seed: string): string {
-  let hash = 0;
-  for (let i = 0; i < seed.length; i += 1) {
-    hash = (hash * 31 + seed.charCodeAt(i)) >>> 0;
-  }
-  return SWATCH_FALLBACK_PALETTE[hash % SWATCH_FALLBACK_PALETTE.length]!;
-}
-
 /**
  * Resolve a legend-key token/category pair to a CSS fill & stroke expression
- * compatible with Sentropic tokens (`st-*`) and dot-notation presentation pins.
+ * compatible with Sentropic tokens (`st-*`), palette slots, and dot-notation pins.
  */
 export function resolveLegendKeySwatch(token: string | undefined, category?: string): AuthoredLegendKeySwatch {
   const stroke = "var(--st-semantic-border-default, #94a3b8)";
-  if (token === undefined || token.trim() === "") {
-    return { fill: fallbackSwatchHex(category ?? "neutral"), stroke };
-  }
-  const trimmed = token.trim();
-  const known = KNOWN_SWATCH_TOKENS[trimmed];
-  if (known !== undefined) {
-    return { fill: `var(${known[0]}, ${known[1]})`, stroke };
-  }
-  const cssVar = trimmed.startsWith("st-")
-    ? `--${trimmed}`
-    : trimmed.startsWith("semantic.")
-      ? `--st-${trimmed.replaceAll(".", "-")}`
-      : `--st-semantic-${trimmed.replaceAll(".", "-")}`;
-  return { fill: `var(${cssVar}, ${fallbackSwatchHex(trimmed + (category ?? ""))})`, stroke };
+  const paint = resolveCategoryTokenToPaint(token, category);
+  return { fill: paint.swatchFill, stroke };
 }
 
 function readStatusField(entry: unknown): string | undefined {

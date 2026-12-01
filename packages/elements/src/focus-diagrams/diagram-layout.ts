@@ -250,6 +250,7 @@ export function dossierDiagramLayout(scene: SceneDocument) {
     ...(presExt?.legend === undefined ? {} : { legend: presExt.legend }),
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
+    ...(presExt?.palette === undefined ? {} : { palette: presExt.palette }),
     ...(presExt?.depthParityStart === undefined ? {} : { depthParityStart: presExt.depthParityStart }),
     ...(processScene ? { targetWidth: FOCUS_PROCESS_TARGET_WIDTH } : {}),
   };

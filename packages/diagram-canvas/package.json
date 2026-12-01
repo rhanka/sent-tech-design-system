@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-canvas",
-  "version": "0.15.0",
+  "version": "0.16.0",
   "description": "Headless diagram scenes, layout, hit testing and pure presentation models/SVG helpers. No DOM or framework.",
   "publishConfig": {
     "access": "public"
@@ -42,6 +42,10 @@
     "./renderZoneSvg": {
       "types": "./dist/presentation/renderZoneSvg.d.ts",
       "import": "./dist/presentation/renderZoneSvg.js"
+    },
+    "./categoryTone": {
+      "types": "./dist/presentation/categoryTone.d.ts",
+      "import": "./dist/presentation/categoryTone.js"
     },
     "./diagram-render": {
       "types": "./dist/presentation/index.d.ts",
