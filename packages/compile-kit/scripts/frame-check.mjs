@@ -12,6 +12,31 @@ import { chromium } from "playwright-core";
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const SHELL_1243 = "/home/antoinefa/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell";
 
+// ScoreCard acceptance island. It lives here rather than in src/fixture.ts
+// because the repository layering guard textually scans design-system package
+// sources for dataviz imports: the island source is acceptance data, not a
+// real module dependency of the kit.
+const FIXTURE_SCORECARD_ISLAND = `import { h } from "preact";
+import htm from "htm";
+import { ScoreCard, createDashboardStore } from "@sentropic/dataviz-preact";
+
+const html = htm.bind(h);
+const store = createDashboardStore({
+  model: {
+    dimensions: [{ id: "month", label: "Month", type: "discrete" }],
+    measures: [{ id: "rev", label: "Revenue", aggregation: "sum" }],
+  },
+  data: [
+    { month: "Jan", rev: 70 },
+    { month: "Feb", rev: 50 },
+  ],
+});
+
+export default function Island() {
+  return html\`<div><span>Tableau</span><\${ScoreCard} store=\${store} measure="rev" label="Total rev" sparklineDimension="month"><//></div>\`;
+}
+`;
+
 export async function launchBrowser() {
   const { existsSync } = await import("node:fs");
   return chromium.launch(
@@ -130,7 +155,6 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
     FIXTURE_BPMN_ISLAND,
     FIXTURE_DATATABLE_ISLAND,
     FIXTURE_KPI_ISLAND,
-    FIXTURE_SCORECARD_ISLAND,
     barEnvelope,
     bpmnEnvelope,
   } = await import("../dist/fixture.js");

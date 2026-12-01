@@ -15,7 +15,6 @@ export {
   FIXTURE_BUTTON_BADGE_EDITED,
   FIXTURE_DATATABLE_ISLAND,
   FIXTURE_KPI_ISLAND,
-  FIXTURE_SCORECARD_ISLAND,
 } from "./fixture.js";
 export { FrameHost, verifyBareTransfer, verifyFrameMount } from "./frame.js";
 export type { FrameMount, FrameWiring } from "./frame.js";
