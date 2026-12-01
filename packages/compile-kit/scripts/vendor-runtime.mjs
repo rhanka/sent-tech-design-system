@@ -16,6 +16,7 @@ const outDir = join(root, "dist", ".runtime");
 const WANTED = [
   { file: "preact.js", inner: "package/dist/preact.mjs", tarball: "node_modules/preact" },
   { file: "preact-hooks.js", inner: "package/hooks/dist/hooks.module.js", tarball: "node_modules/preact" },
+  { file: "jsx-runtime.js", inner: "package/jsx-runtime/dist/jsxRuntime.mjs", tarball: "node_modules/preact" },
   { file: "signals-core.js", inner: "package/dist/signals-core.mjs", tarball: "node_modules/@preact/signals-core" },
   { file: "signals.js", inner: "package/dist/signals.mjs", tarball: "node_modules/@preact/signals" },
   { file: "htm.js", inner: "package/dist/htm.mjs", tarball: "node_modules/htm" },
@@ -24,6 +25,7 @@ const WANTED = [
 const DIRECT = {
   "preact.js": "node_modules/preact/dist/preact.mjs",
   "preact-hooks.js": "node_modules/preact/hooks/dist/hooks.module.js",
+  "jsx-runtime.js": "node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs",
   "signals-core.js": "node_modules/@preact/signals-core/dist/signals-core.mjs",
   "signals.js": "node_modules/@preact/signals/dist/signals.mjs",
   "htm.js": "node_modules/htm/dist/htm.mjs",

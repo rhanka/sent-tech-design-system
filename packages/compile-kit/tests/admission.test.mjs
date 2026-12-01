@@ -86,8 +86,10 @@ describe("admission corpus", () => {
       ["@preact/signals", "signal"],
       ["@sentropic/design-system-preact", "Badge"],
       ["@sentropic/design-system-preact", "Button"],
-      ["@sentropic/dataviz-preact", "DataTable"],
-      ["@sentropic/dataviz-preact", "KpiCard"],
+      ["@sentropic/design-system-preact", "DataTable"],
+      ["@sentropic/design-system-preact", "KpiCard"],
+      ["@sentropic/dataviz-preact", "ScoreCard"],
+      ["@sentropic/dataviz-preact", "createDashboardStore"],
     ];
     const importLines = [];
     for (let n = 0; n < policy.limits.maxImports; n += 1) {
