@@ -22,6 +22,28 @@
 - `@sentropic/design-system-svelte` (`0.58.0` → `0.59.0`) & `@sentropic/design-system-vue` (`0.51.0-next.0` → `0.52.0-next.0`):
   - Paint category `tonePaint` / direct category tones on `DiagramCard`, `DiagramZone` (expanded and folded), `DiagramFlowNode`, and `diagram-render` SVG helpers, and forward `palette` in `DiagramSceneFigure`.
 - Align workspace consumer pins (`theme-devmtl`, `dataviz-svelte`, `dataviz-vue`, `artifact-shell`, `apps/docs`), `package-lock.json`, component-index artifacts, provenance digests, third-party notices, and `docs/release.md`.
+
+## Unreleased — Elements 0.12.0 (workflow family guard)
+
+- `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`, after the
+  category-tone lot, consuming `@sentropic/diagram-canvas@0.16.0`):
+  - Refuse a `process@1` (or untyped `flowchart` rendered as workflow)
+    diagram whose nodes denote components, with a message naming the
+    architecture profile to use (`generic@2` + `diagram-presentation@2`
+    with r7 component cards and named call arrows). Refusal threshold is
+    explicit and tested: a strict majority of node labels match the
+    deterministic French and English component vocabulary (with plurals
+    including `bases de donnees`, `files`, `queues`, `caches`, `journals`),
+    or any relation label is a call verb; an empty `name` falls back to
+    `label`. Existing workflow fixtures stay accepted.
+  - Document the family rule in `skill/SKILL.md` with the decision table
+    (components and calls -> architecture, steps by actors -> `process@1`
+    workflow, states -> lifecycle when shipped) and one good and one bad
+    example. The author declares the diagram family; no unvalidated
+    simplified box diagram is accepted.
+  - Bump `@sentropic/design-system-elements` to `0.12.0`, align the
+    `@sentropic/design-system-vue` peer pin, `package-lock.json`,
+    `README.md`, and `docs/release.md`.
 ## Unreleased — Svelte 0.58.0 (Pages pinned-comments bridge PR 2)
 
 - `@sentropic/design-system-svelte` (`0.56.0` → `0.58.0`, reserving `0.57.0`
