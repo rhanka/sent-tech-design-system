@@ -225,7 +225,7 @@ qu'ils arrivent dans le `node_modules` du consommateur de notre fait.
 | `cookie` | 0.7.2 | MIT |
 | `cookie-signature` | 1.2.2 | MIT |
 | `cors` | 2.8.6 | MIT |
-| `cross-spawn` | 7.0.6 | MIT |
+| `cross-spawn` | 7.1.2 | MIT |
 | `debug` | 4.4.3 | MIT |
 | `depd` | 2.0.0 | MIT |
 | `devalue` | 5.9.4 | MIT |
@@ -1636,7 +1636,7 @@ qu'ils arrivent dans le `node_modules` du consommateur de notre fait.
 > TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
 > SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-#### `cross-spawn` 7.0.6 — MIT
+#### `cross-spawn` 7.1.2 — MIT
 
 > The MIT License (MIT)
 >
