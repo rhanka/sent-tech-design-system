@@ -319,6 +319,22 @@ const ATTR_NAME_PATTERN = /([A-Za-z0-9:_-]+)\s*=/g;
 const V_HTML_PATTERN = /[<'"\s]v-html(?=[\s=/>])/;
 const STYLE_TAG_PATTERN = /<style[\s>/]/i;
 const STYLE_ATTR_PATTERN = /[<'"\s]style\s*=/i;
+const BARE_STYLE_PATTERN = /[<'"\s]style(?=[\s/>])/i;
+/** Method reads that must never be taken as values (extraction bypasses direct-call refusals). */
+const EXTRACTED_METHOD_NAMES: ReadonlySet<string> = new Set([
+  "setattribute",
+  "createelement",
+  "createelementns",
+  "outerhtml",
+  "innerhtml",
+]);
+const isExtractedMethodName = (raw: string | undefined): boolean => {
+  if (raw === undefined) return false;
+  const lowered = raw.toLowerCase();
+  return EXTRACTED_METHOD_NAMES.has(lowered) || lowered.startsWith("insertadjacent");
+};
+const codeForExtractedMethod = (raw: string): string =>
+  raw.toLowerCase() === "setattribute" ? "eval-not-allowed" : "svg-hand-drawn-not-allowed";
 
 export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   const violations: Diagnostic[] = [];
@@ -424,7 +440,7 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       }
       case "ExportNamedDeclaration":
       case "ExportAllDeclaration":
-        if (node["source"] !== undefined && node["source"] !== null) reExports.push(node);
+        reExports.push(node);
         break;
       case "ImportDeclaration": {
         const sourceNode = asNode(node["source"]);
@@ -639,15 +655,24 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
     }
   }
 
-  // Collect every declared name (scope-approximate, fail-closed under renaming).
+  // Lexical scope resolution (fail closed): module, function, arrow, block,
+  // catch, class and loop scopes; `var` hoists to the nearest function or
+  // module scope, `let`/`const`/class/params/catch stay local. A reference
+  // admits only when it resolves to an enclosing binding or to the free
+  // allowlist; declaring a name never admits it elsewhere.
   // declaredNodes marks Identifier nodes that bind (not references).
-  const declaredNames = new Set<string>();
   const declaredNodes = new Set<AstNode>();
-  const collectPattern = (pattern: AstNode | undefined): void => {
+  interface Scope {
+    kind: string;
+    parent: Scope | null;
+    bindings: Set<string>;
+  }
+  const rootScope: Scope = { kind: "module", parent: null, bindings: new Set<string>() };
+  const scopeForNode = new Map<AstNode, Scope>();
+  const patternIdNodes = (pattern: AstNode | undefined, out: AstNode[]): void => {
     if (pattern === undefined) return;
-    if (pattern.type === "Identifier" && typeof pattern["name"] === "string") {
-      declaredNames.add(pattern["name"] as string);
-      declaredNodes.add(pattern);
+    if (pattern.type === "Identifier") {
+      out.push(pattern);
       return;
     }
     if (pattern.type === "ObjectPattern") {
@@ -656,9 +681,9 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         for (const prop of props) {
           if (!isNode(prop)) continue;
           if (prop.type === "Property") {
-            collectPattern(asNode(prop["value"]));
+            patternIdNodes(asNode(prop["value"]), out);
           } else if (prop.type === "RestElement") {
-            collectPattern(asNode(prop["argument"]));
+            patternIdNodes(asNode(prop["argument"]), out);
           }
         }
       }
@@ -668,69 +693,207 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       const elements = pattern["elements"];
       if (Array.isArray(elements)) {
         for (const el of elements) {
-          if (isNode(el)) collectPattern(el);
+          if (isNode(el)) patternIdNodes(el, out);
         }
       }
       return;
     }
     if (pattern.type === "RestElement") {
-      collectPattern(asNode(pattern["argument"]));
+      patternIdNodes(asNode(pattern["argument"]), out);
       return;
     }
     if (pattern.type === "AssignmentPattern") {
-      collectPattern(asNode(pattern["left"]));
+      patternIdNodes(asNode(pattern["left"]), out);
     }
   };
-  const collectDeclarations = (node: AstNode): void => {
-    switch (node.type) {
-      case "VariableDeclarator": {
-        collectPattern(asNode(node["id"]));
-        break;
+  const declarePatternIn = (pattern: AstNode | undefined, scope: Scope): void => {
+    const ids: AstNode[] = [];
+    patternIdNodes(pattern, ids);
+    for (const idNode of ids) {
+      declaredNodes.add(idNode);
+      const n: unknown = idNode["name"];
+      if (typeof n === "string") scope.bindings.add(n);
+    }
+  };
+  const nearestFunctionScope = (stack: Scope[]): Scope => {
+    for (let index = stack.length - 1; index >= 0; index -= 1) {
+      const candidate = stack[index] as Scope | undefined;
+      if (candidate !== undefined && (candidate.kind === "module" || candidate.kind === "function")) {
+        return candidate;
       }
-      case "FunctionDeclaration":
-      case "FunctionExpression": {
+    }
+    return rootScope;
+  };
+  const buildScopes = (node: AstNode, stack: Scope[]): void => {
+    const top = stack[stack.length - 1] ?? rootScope;
+    switch (node.type) {
+      case "ImportDeclaration": {
+        const specifiers = node["specifiers"];
+        if (Array.isArray(specifiers)) {
+          for (const item of specifiers) {
+            if (!isNode(item)) continue;
+            const local = asNode(item["local"]);
+            if (local !== undefined && local.type === "Identifier" && typeof local["name"] === "string") {
+              rootScope.bindings.add(local["name"] as string);
+            }
+          }
+        }
+        for (const child of childNodes(node)) buildScopes(child, stack);
+        return;
+      }
+      case "VariableDeclaration": {
+        const kind: unknown = node["kind"];
+        const target = kind === "var" ? nearestFunctionScope(stack) : top;
+        const decls = node["declarations"];
+        if (Array.isArray(decls)) {
+          for (const decl of decls) {
+            if (!isNode(decl)) continue;
+            declarePatternIn(asNode(decl["id"]), target);
+          }
+        }
+        for (const child of childNodes(node)) buildScopes(child, stack);
+        return;
+      }
+      case "FunctionDeclaration": {
         const id = asNode(node["id"]);
-        if (id !== undefined && id.type === "Identifier") {
-          declaredNames.add(id["name"] as string);
+        if (id !== undefined && id.type === "Identifier" && typeof id["name"] === "string") {
           declaredNodes.add(id);
+          top.bindings.add(id["name"] as string);
+        }
+        const fnScope: Scope = { kind: "function", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, fnScope);
+        const params = node["params"];
+        if (Array.isArray(params)) {
+          for (const param of params) {
+            if (isNode(param)) declarePatternIn(param, fnScope);
+          }
+        }
+        const next = [...stack, fnScope];
+        for (const child of childNodes(node)) {
+          if (child === id) continue;
+          buildScopes(child, next);
+        }
+        return;
+      }
+      case "FunctionExpression": {
+        const fnScope: Scope = { kind: "function", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, fnScope);
+        const id = asNode(node["id"]);
+        if (id !== undefined && id.type === "Identifier" && typeof id["name"] === "string") {
+          declaredNodes.add(id);
+          fnScope.bindings.add(id["name"] as string);
         }
         const params = node["params"];
         if (Array.isArray(params)) {
           for (const param of params) {
-            if (isNode(param)) collectPattern(param);
+            if (isNode(param)) declarePatternIn(param, fnScope);
           }
         }
-        break;
+        const next = [...stack, fnScope];
+        for (const child of childNodes(node)) {
+          if (child === id) continue;
+          buildScopes(child, next);
+        }
+        return;
       }
       case "ArrowFunctionExpression": {
+        const fnScope: Scope = { kind: "function", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, fnScope);
         const params = node["params"];
         if (Array.isArray(params)) {
           for (const param of params) {
-            if (isNode(param)) collectPattern(param);
+            if (isNode(param)) declarePatternIn(param, fnScope);
           }
         }
-        break;
+        const next = [...stack, fnScope];
+        for (const child of childNodes(node)) buildScopes(child, next);
+        return;
       }
-      case "ClassDeclaration":
-      case "ClassExpression": {
-        const id = asNode(node["id"]);
-        if (id !== undefined && id.type === "Identifier") {
-          declaredNames.add(id["name"] as string);
-          declaredNodes.add(id);
-        }
-        break;
+      case "BlockStatement":
+      case "StaticBlock": {
+        const blockScope: Scope = { kind: "block", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, blockScope);
+        const next = [...stack, blockScope];
+        for (const child of childNodes(node)) buildScopes(child, next);
+        return;
       }
       case "CatchClause": {
-        collectPattern(asNode(node["param"]));
-        break;
+        const catchScope: Scope = { kind: "catch", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, catchScope);
+        declarePatternIn(asNode(node["param"]), catchScope);
+        const next = [...stack, catchScope];
+        for (const child of childNodes(node)) {
+          const param = asNode(node["param"]);
+          if (param !== undefined && child === param) continue;
+          buildScopes(child, next);
+        }
+        // Param defaults may hold nested functions; build them inside the catch scope.
+        const param = asNode(node["param"]);
+        if (param !== undefined) buildScopes(param, next);
+        return;
+      }
+      case "ClassDeclaration": {
+        const id = asNode(node["id"]);
+        if (id !== undefined && id.type === "Identifier" && typeof id["name"] === "string") {
+          declaredNodes.add(id);
+          top.bindings.add(id["name"] as string);
+        }
+        const classScope: Scope = { kind: "class", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, classScope);
+        const superClass = asNode(node["superClass"]);
+        if (superClass !== undefined) buildScopes(superClass, stack);
+        const next = [...stack, classScope];
+        for (const child of childNodes(node)) {
+          if (child === id || (superClass !== undefined && child === superClass)) continue;
+          buildScopes(child, next);
+        }
+        return;
+      }
+      case "ClassExpression": {
+        const classScope: Scope = { kind: "class", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, classScope);
+        const id = asNode(node["id"]);
+        if (id !== undefined && id.type === "Identifier" && typeof id["name"] === "string") {
+          declaredNodes.add(id);
+          classScope.bindings.add(id["name"] as string);
+        }
+        const superClass = asNode(node["superClass"]);
+        if (superClass !== undefined) buildScopes(superClass, stack);
+        const next = [...stack, classScope];
+        for (const child of childNodes(node)) {
+          if (child === id || (superClass !== undefined && child === superClass)) continue;
+          buildScopes(child, next);
+        }
+        return;
+      }
+      case "ForStatement":
+      case "ForInStatement":
+      case "ForOfStatement": {
+        const loopScope: Scope = { kind: "loop", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, loopScope);
+        const next = [...stack, loopScope];
+        for (const child of childNodes(node)) {
+          const childNode = child;
+          // `var` heads hoist via VariableDeclaration handling; `let`/`const` stay in the loop scope.
+          void childNode;
+          buildScopes(child, next);
+        }
+        return;
       }
       default:
         break;
     }
-    for (const child of childNodes(node)) collectDeclarations(child);
+    for (const child of childNodes(node)) buildScopes(child, stack);
   };
-  collectDeclarations(root);
-  for (const name of allImportLocals) declaredNames.add(name);
+  buildScopes(root, [rootScope]);
+  const isBound = (name: string, scope: Scope): boolean => {
+    let current: Scope | null = scope;
+    while (current !== null) {
+      if (current.bindings.has(name)) return true;
+      current = current.parent;
+    }
+    return false;
+  };
 
   // Refuse shadowing of imports, of the htm/h/html bindings and of known globals.
   // FAIL CLOSED: every declaration site is covered (var/let/const, function and
@@ -874,6 +1037,10 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       add("style-not-allowed", "authored inline style attribute is not admitted; use a packed DS component", "style=");
       continue;
     }
+    if (BARE_STYLE_PATTERN.exec(text) !== null) {
+      add("style-not-allowed", "authored bare style attribute is not admitted; use a packed DS component", "style");
+      continue;
+    }
     const attrSink = ATTR_SINK_PATTERN.exec(text) ?? V_HTML_PATTERN.exec(text);
     if (attrSink !== null) {
       add(
@@ -943,11 +1110,16 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       const ending = previous !== undefined ? quasiText(previous) : "";
       const expression = template.expressions[index] as AstNode;
       if (ending.endsWith("<")) {
-        const rootName = rootIdentifier(expression);
-        if (rootName === undefined || !dsLocals.has(rootName)) {
+        const tagName = expression.type === "Identifier" && typeof expression["name"] === "string"
+          ? (expression["name"] as string)
+          : undefined;
+        if (tagName === undefined || !dsLocals.has(tagName)) {
+          const rootName = rootIdentifier(expression);
           add(
             "import-not-allowed",
-            `dynamic tag ${rootName ?? "?"} does not resolve to a permitted binding`,
+            expression.type === "Identifier"
+              ? `dynamic tag ${rootName ?? "?"} does not resolve to a permitted binding`
+              : "dynamic tag member or computed expression is not admitted; use a permitted binding directly",
             needleOf(expression, "<${"),
           );
           interpolationRefused = true;
@@ -1060,6 +1232,8 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
           add("eval-not-allowed", `member ${folded} is not admitted; code constructors are refused`, needleOf(node, folded));
         } else if (foldedKind !== null) {
           add(codeForPropKind(foldedKind), `forbidden property ${folded ?? "?"} is not admitted`, needleOf(node, folded ?? undefined));
+        } else if (folded !== undefined && isExtractedMethodName(folded)) {
+          add(codeForExtractedMethod(folded), `member ${folded} is not admitted as a value; direct use is refused`, needleOf(node, folded));
         } else {
           add("svg-hand-drawn-not-allowed", "computed member with an unresolvable key is not admitted", needleOf(node));
         }
@@ -1070,6 +1244,8 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
           const lowered = key.name.toLowerCase();
           if (lowered === "eval" || lowered === "function") {
             add("eval-not-allowed", `member ${key.name} is not admitted; code constructors are refused`, needleOf(node, key.name));
+          } else if (isExtractedMethodName(key.name) && classifyPropName(key.name) === null) {
+            add(codeForExtractedMethod(key.name), `member ${key.name} is not admitted as a value; direct use is refused`, needleOf(node, key.name));
           }
         }
       }
@@ -1079,10 +1255,14 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       checkPropKey(resolved.name, node, resolved.dynamic);
       // FAIL CLOSED: `eval` / `Function` as object, class or destructuring keys
       // enable code constructors through any base, literal or computed.
+      // Method extraction (`setAttribute`, `createElement`, ...) is refused in
+      // any key position as well (destructured extraction included).
       if (!resolved.dynamic && resolved.name !== undefined) {
         const lowered = resolved.name.toLowerCase();
         if (lowered === "eval" || lowered === "function") {
           add("eval-not-allowed", `property ${resolved.name} is not admitted; code constructors are refused`, needleOf(node, resolved.name));
+        } else if (isExtractedMethodName(resolved.name) && classifyPropName(resolved.name) === null) {
+          add(codeForExtractedMethod(resolved.name), `property ${resolved.name} is not admitted as a value; direct use is refused`, needleOf(node, resolved.name));
         }
       } else if (resolved.dynamic) {
         const rawKey = asNode((node as AstNode)["key"]);
@@ -1101,8 +1281,23 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
 
   // Factory and sink calls. Any call whose first static string arg is SVG is
   // refused regardless of callee (closes hh/ce alias bypasses). createElementNS
-  // is always refused. Direct h() factories are inspected for tag and props.
+  // is always refused. `new` admits only allowlisted globals (Date, ...);
+  // every other constructor is refused fail-closed. Direct h() factories are
+  // inspected for tag and props.
   for (const call of calls) {
+    if (call.construct === true) {
+      const calleeName = call.callee.type === "Identifier" && typeof call.callee["name"] === "string"
+        ? (call.callee["name"] as string)
+        : undefined;
+      if (calleeName === undefined || !ALLOWED_GLOBALS.has(calleeName)) {
+        add(
+          "eval-not-allowed",
+          `new ${calleeName ?? "expression"} is not admitted; only allowlisted constructors admit`,
+          needleOf(call.node, calleeName ?? "new"),
+        );
+        continue;
+      }
+    }
     const args = call.node["arguments"];
     const first = Array.isArray(args) && args.length > 0 ? asNode(args[0]) : undefined;
     const firstStatic = staticString(first);
@@ -1275,7 +1470,9 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   if (violations.length > 0) return finish();
 
   // Allowlist over free identifiers and restricted htm/h/html bindings.
-  const walkAllowlist = (node: AstNode, ancestors: AstNode[]): void => {
+  // Lexical resolution: a reference admits only when it resolves to an
+  // enclosing binding (scope chain) or to the free allowlist.
+  const walkAllowlist = (node: AstNode, ancestors: AstNode[], scope: Scope): void => {
     const parent = ancestors.length > 0 ? ancestors[ancestors.length - 1] : undefined;
     if (node.type === "ThisExpression") {
       add("eval-not-allowed", "`this` is not admitted", needleOf(node, "this"));
@@ -1387,19 +1584,33 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
           if (!allowed) {
             add("import-not-allowed", `binding ${name} may only be used directly; aliasing, rebinding or passing as a value is not admitted`, needleOf(node, name));
           }
-        } else if (!declaredNames.has(name) && !ALLOWED_GLOBALS.has(name)) {
+        } else if (!isBound(name, scope) && !ALLOWED_GLOBALS.has(name)) {
           add("eval-not-allowed", `global ${name} is not admitted; only ${[...ALLOWED_GLOBALS].sort().join(", ")} may appear free`, needleOf(node, name));
         }
       }
     }
     if (violations.length >= POLICY_LIMITS.maxDiagnostics * 2) return;
     const nextAncestors = [...ancestors, node];
+    const scoped = scopeForNode.get(node);
+    if ((node.type === "ClassDeclaration" || node.type === "ClassExpression") && scoped !== undefined) {
+      const superClass = asNode(node["superClass"]);
+      for (const child of childNodes(node)) {
+        if (superClass !== undefined && child === superClass) {
+          walkAllowlist(child, nextAncestors, scope);
+        } else {
+          walkAllowlist(child, nextAncestors, scoped);
+        }
+        if (violations.length >= POLICY_LIMITS.maxDiagnostics * 2) return;
+      }
+      return;
+    }
+    const nextScope = scoped ?? scope;
     for (const child of childNodes(node)) {
-      walkAllowlist(child, nextAncestors);
+      walkAllowlist(child, nextAncestors, nextScope);
       if (violations.length >= POLICY_LIMITS.maxDiagnostics * 2) return;
     }
   };
-  walkAllowlist(root, []);
+  walkAllowlist(root, [], rootScope);
   if (violations.length > 0) return finish();
 
   // Unrestricted props objects for direct h() factories: only literal objects,
