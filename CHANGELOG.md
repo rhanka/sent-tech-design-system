@@ -5,7 +5,7 @@
 - `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`):
   - Add the cross-origin frame bridge (block-level anchors only): the
     browser agent as a separately loadable asset (`./agent`,
-    `dist/agent.js`, 22,158 bytes / 7,247 bytes gzip, self-contained IIFE,
+    `dist/agent.js`, 22,630 bytes / 7,334 bytes gzip, self-contained IIFE,
     no network requests of its own), the typed parent port controller
     (`ReviewFrameHost`), and the shared DOM resolver plus validators
     (`resolveBlockTarget`, `captureBlockAnchor`, `measureBlockRect`).
