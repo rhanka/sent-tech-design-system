@@ -1115,16 +1115,29 @@ export function resolveSceneAtZoom(
     ...edges.flatMap(edge => edge.arrows.map(arrow => arrow.box)),
     ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box]),
   ];
+  // Narrow phone column (defect A F1 expanded labels): the paint-zoom
+  // clearance pushes edge labels outside the stacked column (-182..591 for a
+  // 0..380 column), so the viewBox stays ~785 wide. Constrain the clearing
+  // search to the pre-label content bounds instead: displaced labels land on
+  // a link segment inside the column, so the union below is a no-op for
+  // stacked scenes; labels the column cannot clear keep their layout
+  // placement (still covered by the union, as wide). Wide passes no limit.
+  const narrowPhone = result.fit.phone;
+  const clearLimit = narrowPhone ? bounds : undefined;
   const clearedLabels = r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance, cornerRadius,
       edges.map(edge => edge.r7
         ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
-        : 0))
+        : 0),
+      clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
-      paintClearance);
+      paintClearance,
+      0,
+      undefined,
+      clearLimit);
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
