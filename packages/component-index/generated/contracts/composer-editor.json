@@ -1,8 +1,8 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:956ce7dc319f012babd9cddeee0b3d40e04da661596b1136e9a618670defb12c",
-  "entryDigest": "sha256:838741f87897fac6dd6b7306ffa0c686d7bfbf1859facb8c5f18262521174664",
+  "digest": "sha256:d971772b0dcbcd2850e8a3711090f2e1e81ec24f5228736679b597b46280d782",
+  "entryDigest": "sha256:7fefb76f776d4e4c2134a5266b86529ed93af571a2309578958240f5bc81e789",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -270,7 +270,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/ComposerEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComposerEditorProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],

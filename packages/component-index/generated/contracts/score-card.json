@@ -1,8 +1,8 @@
 {
   "componentId": "score-card",
   "contractSource": "derived",
-  "digest": "sha256:2cd83e43cc4bb21082528c52b5125b5b04c11c906ca58433a0aa133244de1e48",
-  "entryDigest": "sha256:4c6e1eec2edd6a1f5862726737557371101729d59312619073edbace3a3be21f",
+  "digest": "sha256:dc22dbeaf1691dfe756b71335553c013d25285cd71710006be2ac5b648cb1bcd",
+  "entryDigest": "sha256:6ae3be7d465539e145dddf4e9453b6a3317cc1b5b4ae49365c100b2c26eea31b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/ScoreCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScoreCardProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

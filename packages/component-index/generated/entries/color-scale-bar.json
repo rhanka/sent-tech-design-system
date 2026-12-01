@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ColorScaleBar.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Continuous color scale (gradient) from arbitrary stops, with optional min/max end labels.",
     "fr": "Échelle de couleur continue (gradient) à partir de stops arbitraires, avec libellés d'extrémités min/max."
   },
-  "digest": "sha256:5edc4b7ab96f0337e31b0b1992aded37cbb209068cba3191190269d4576c5f20",
+  "digest": "sha256:b2c8feb5f4b46fe9c47a69c1a37484b7502b917c29acae5a5a2e3042076b5996",
   "displayName": "ColorScaleBar",
   "format": "component-entry/v1",
   "frameworks": [

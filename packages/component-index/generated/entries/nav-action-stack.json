@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/NavActionStack.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Action stack with hierarchy encoded in the type (a single primary) and an isolated destructive danger zone.",
     "fr": "Pile d'actions avec hiérarchie encodée dans le type (une seule primaire) et zone sensible destructrice isolée."
   },
-  "digest": "sha256:0385bd019805e18d5584c73426ff07d0690080d0a969f8977a8adf8770b752dd",
+  "digest": "sha256:22c12b0e18410a75fa9e8acff5ebb9b72228494a16378e104d81ca34847d3d48",
   "displayName": "NavActionStack",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SkipLink.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Skip link (a11y): off-screen until keyboard focus.",
     "fr": "Lien d'évitement (a11y) : hors écran jusqu'au focus clavier."
   },
-  "digest": "sha256:acc81bb6c368a7a48920300c78819607964ffaeca7d7b0cb3685852131c95e70",
+  "digest": "sha256:b734ac4a043517b4f0e5769d9f4cfdf7ad0bca0ed733a1ce63d211024ff49bf9",
   "displayName": "SkipLink",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "radio",
   "contractSource": "derived",
-  "digest": "sha256:174c298086310f4771631071661aa9abde2194d778b93ad8e04c6c14543c3db0",
-  "entryDigest": "sha256:21271e8917a91c3e62dc2709be7d85ce347da90b3a5c24e7b7ebea02affdb04b",
+  "digest": "sha256:aa1db5edcd2efc3dbfbb1442889ddd86f0db3e14ee3f6f0261726eb5990beb20",
+  "entryDigest": "sha256:3746800a75c07f9fadc4d5b31b13d5d23f203659fac78c8ed1d278d5fd1eba7d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -195,7 +195,7 @@
         "declarationPath": "packages/components-svelte/dist/Radio.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RadioProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScoreCard.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Score card: title, symbolic rating (stars / crosses) and numeric score, value and complexity types.",
     "fr": "Carte de score : titre, notation symbolique (étoiles / croix) et score chiffré, types value et complexity."
   },
-  "digest": "sha256:4c6e1eec2edd6a1f5862726737557371101729d59312619073edbace3a3be21f",
+  "digest": "sha256:6ae3be7d465539e145dddf4e9453b6a3317cc1b5b4ae49365c100b2c26eea31b",
   "displayName": "ScoreCard",
   "format": "component-entry/v1",
   "frameworks": [

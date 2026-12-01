@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DependencyWheelChart.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Dependency wheel: nodes on a circle, weighted ribbons coloured by source.",
     "fr": "Roue de dépendances : nœuds sur un cercle, rubans pondérés colorés par source."
   },
-  "digest": "sha256:4b8a56c22d28b8268ec77c3667bbeaae0286dd06eec4f869a3cf23ab9c63795d",
+  "digest": "sha256:f6232180c415ca87a68a560881a094656d18ba646be2ee179f054c77f4d39c82",
   "displayName": "DependencyWheelChart",
   "format": "component-entry/v1",
   "frameworks": [

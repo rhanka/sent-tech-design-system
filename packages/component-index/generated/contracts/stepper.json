@@ -1,8 +1,8 @@
 {
   "componentId": "stepper",
   "contractSource": "derived",
-  "digest": "sha256:ee4e1c87628dcbefef51a39d695d0932490d5355ba55403bc9001e5116a674da",
-  "entryDigest": "sha256:18386fd868d8514a0e59262092418df990fde4222e58355576cbe94f082a027f",
+  "digest": "sha256:ae1c8a8addd1faddc3db56ffee9f3d5bbb7de60897709d0b0e8916131a886236",
+  "entryDigest": "sha256:13c2845e5a953c108d77a10807661b7dc8e488df44b46462c3c659c600611936",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/Stepper.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StepperProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

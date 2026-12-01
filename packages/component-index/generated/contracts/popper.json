@@ -1,8 +1,8 @@
 {
   "componentId": "popper",
   "contractSource": "derived",
-  "digest": "sha256:368714db2ce66f941c3fc0539c1f5330eed75bf7034f04ca73a77ff453afd8d8",
-  "entryDigest": "sha256:eeec5c6d916f37856f01e08ee5cf5bff6cf7fc5fad1b3caee53eb1f33e3a8985",
+  "digest": "sha256:3a4d3bdde4dafc56fff3077829eb756f06f16099838cc5b32d107cf9a2320545",
+  "entryDigest": "sha256:b4fef8bb6248afb0b5dd0d1455d5b85caada974e93d20d6e60b52978d843f792",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-svelte/dist/Popper.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopperProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],

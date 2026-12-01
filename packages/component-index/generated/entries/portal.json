@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Portal.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Teleports its content elsewhere in the DOM (defaults to <body>); SSR-safe.",
     "fr": "Téléporte son contenu ailleurs dans le DOM (par défaut <body>) ; SSR-safe."
   },
-  "digest": "sha256:96dd7d42ee30d8c02b03f757af937f04471f896e6a09e857f6d52e03a655e076",
+  "digest": "sha256:89888bd989575e5a60ddafe5ee1a6cf48bebc4842b13e493c116c4d2616d1b84",
   "displayName": "Portal",
   "format": "component-entry/v1",
   "frameworks": [

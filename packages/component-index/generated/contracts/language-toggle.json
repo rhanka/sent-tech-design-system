@@ -1,8 +1,8 @@
 {
   "componentId": "language-toggle",
   "contractSource": "derived",
-  "digest": "sha256:3d1b7f665e3327d80e78f2f80e32bf6cf8858e11c18e59a7b21bd38411f4f96c",
-  "entryDigest": "sha256:01a484c0d8596e63898d09f8d1e87af99bfe4446e25b66c06829d347712c2609",
+  "digest": "sha256:9326a874ad745a1e7790d5117632e5a9f896432ade8fd80f11be96982f603d9d",
+  "entryDigest": "sha256:81d4822ee596f18fb397b1a07c74a5a9df07af9ea65343160942c990e2ab40e9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/LanguageToggle.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LanguageToggleProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

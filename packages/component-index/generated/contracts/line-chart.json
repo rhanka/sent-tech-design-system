@@ -1,8 +1,8 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:89a8f36a7c049bbddd21951d388c821055f584a2eecac7993b21fcfe93f1d109",
-  "entryDigest": "sha256:06562fc693117b9d662f461a4d92689f427e44f87b1736b56b1b1187d0730dca",
+  "digest": "sha256:4a82fb19ce3a817da290a8481d23a5fe65dfbf2af1c9e091ba0e81e5a19bed5d",
+  "entryDigest": "sha256:5e01ea41265c3f724bed990f46eac42daa908aef45e414433f76cfc5a806d5ef",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1394,7 +1394,7 @@
         "declarationPath": "packages/components-svelte/dist/LineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LineChartProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],

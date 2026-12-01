@@ -1,8 +1,8 @@
 {
   "componentId": "timeline",
   "contractSource": "derived",
-  "digest": "sha256:6974169c6466bb6408321df30b34431f157dcc033350efbafd608a0ad7592a62",
-  "entryDigest": "sha256:149958710aede6f9f42f4a4d2737465bb42d88771e50780c6bc063c55868736e",
+  "digest": "sha256:d1b089c8a30154e5e499bccc5766574b85fcbb9fde94dc83d5e753ad85175011",
+  "entryDigest": "sha256:6a15b5ee7d62e424500a9805c25e384286634a48f6713390cdc2b598624dadf5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/Timeline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimelineProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

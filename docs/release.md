@@ -481,6 +481,33 @@ PR 2 (`svelte`, pinning exact core `0.2.0`) tags only once `0.2.0` is
 visible on npm. Do not move a published tag unless the npm publish failed
 before creating any package version.
 
+### Svelte 0.58.0 (Pages pinned-comments bridge PR 2)
+
+Minor bump of `@sentropic/design-system-svelte` (`0.56.0` → `0.58.0`,
+reserving `0.57.0` for the narrow+stroke lot) with an exact
+`@sentropic/design-system-review-core@0.2.0` dependency, carrying the
+bridge PR 2 lot: the virtual `anchorSource` frame source for `CommentLayer`
+(mutually exclusive with the DOM root), block-level element anchors only
+(legacy text/region anchors stay list-only), and a read-only picking guard
+(`canComment`, default `true`). The frame path uses numeric SVG geometry
+attributes (`x`, `y`, `width`, `height`) plus external static classes only —
+no `style` attribute, runtime `<style>` tag, or CSSOM mutation anywhere in
+the layer, composer, panel, or authorship subtree — so pins render under a
+parent CSP of `script-src 'self'; style-src 'self'` with no `unsafe-inline`
+(CSP3 governs `style-src-attr`/`style-src-elem` CSS text only, not SVG
+geometry attributes; external `shell.css` classes stay allowed by `'self'`).
+Actor colours move to a finite 8-tone external palette and floating
+popover/trigger/composer dialogs move to shell flow (visible behaviour
+change, no inline positioning). The existing root/slot entry points and
+their tests are unchanged. Aligns the `artifact-shell`, `dataviz-svelte`,
+and `apps/docs` pins, `package-lock.json`, and `component-index` artifacts.
+Tag order after merge (each waiting for the previous `post-publish-check`
+to turn green, after `svelte-v0.57.0` of the narrow+stroke lot is published):
+
+1. `review-core-v0.2.0` (`review-core-publish.yml`)
+2. `svelte-v0.58.0` (`svelte-publish.yml`, refuses while the exact pinned
+   core `0.2.0` is absent from the registry)
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag

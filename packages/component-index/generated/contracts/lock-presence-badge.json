@@ -1,8 +1,8 @@
 {
   "componentId": "lock-presence-badge",
   "contractSource": "derived",
-  "digest": "sha256:710120ac4707e6a1eff9455c296342ad2bf933d290edc9c9d7d1f1c6369be37d",
-  "entryDigest": "sha256:bd0913e24c5e518cbe602f743531d854cee46a994ee79b99e9a39b9c43a39b10",
+  "digest": "sha256:d6cee12cc7579a7137010867b479bbac2f17dd72ef814e61bf30423f9fc449e0",
+  "entryDigest": "sha256:c2c2e268c15d7a1e701f8ac95f14f4238e89bf1e8face9a78c8a8a3a48414e2d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -425,7 +425,7 @@
         "declarationPath": "packages/components-svelte/dist/presence-badge/LockPresenceBadge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],
