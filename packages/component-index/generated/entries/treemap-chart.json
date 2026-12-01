@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TreemapChart.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Squarified hierarchical treemap, 1 or 2 levels, with optional labels.",
     "fr": "Carte proportionnelle hiérarchique (squarified), 1 ou 2 niveaux, labels."
   },
-  "digest": "sha256:77b2a67d6e75c62d4ea6864bf0282e9241173b01c8624c2c24947ee34f668023",
+  "digest": "sha256:cd1b36b1ae346549520eaa4e31fab6f137d5696bcc3a8a956ebf48501937a601",
   "displayName": "TreemapChart",
   "format": "component-entry/v1",
   "frameworks": [

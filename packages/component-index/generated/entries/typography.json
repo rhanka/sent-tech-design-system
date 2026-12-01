@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Typography.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Text component: variants, weight, tone, and alignment.",
     "fr": "Composant de texte : variantes, poids, ton, alignement."
   },
-  "digest": "sha256:e0d964099b3601daeb2f19550bf6a6ba168e8f122f0a4a018e27f798835f62f8",
+  "digest": "sha256:16586018ac9800bd61d0a366fd5134a01847ec08d4723ca27e5cf19b014af5c0",
   "displayName": "Typography",
   "format": "component-entry/v1",
   "frameworks": [

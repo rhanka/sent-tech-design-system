@@ -1,8 +1,8 @@
 {
   "componentId": "renko-chart",
   "contractSource": "derived",
-  "digest": "sha256:fc1d95d14d17dec53bc2106f1fd0a9bd9adbf823f81ed8214a8611c2a0f35f74",
-  "entryDigest": "sha256:584d69e379076238d169754caf1ad363a4914d767151e405f752430542540f15",
+  "digest": "sha256:7d4c1f6bbac92d984f188e9bca0d986c210a06636d08a303196260831b8aba92",
+  "entryDigest": "sha256:0fac9afca645b29b3d0e9fce255c0408a3aea08fec28b9d588e3584bff4dd101",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -293,7 +293,7 @@
         "declarationPath": "packages/components-vue/dist/RenkoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RenkoChartProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

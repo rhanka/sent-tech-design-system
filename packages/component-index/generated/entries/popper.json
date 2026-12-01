@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Popper.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Positions a floating panel next to an anchor: flip, shift, arrow.",
     "fr": "Positionne un panneau flottant près d'une ancre : flip, shift, arrow."
   },
-  "digest": "sha256:b4fef8bb6248afb0b5dd0d1455d5b85caada974e93d20d6e60b52978d843f792",
+  "digest": "sha256:f1e5aab32e8f1a9dbbef1e908844b15fb9f112bf86a1a94ba8a3b40e5b9f681f",
   "displayName": "Popper",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Collapsible.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Clickable header revealing a collapsible content region.",
     "fr": "En-tête cliquable révélant une région de contenu repliable."
   },
-  "digest": "sha256:3492c2b328ecf1a5bd64915f9499111320017598d08fc1a1ba81a96ffef1f17d",
+  "digest": "sha256:ad1a9c402590867f7a5177f4cd2dae170bc05bb017280a233048ace94a9dd163",
   "displayName": "Collapsible",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Inline.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Wrapping horizontal flow with uniform gap.",
     "fr": "Flux horizontal qui passe à la ligne, gap homogène."
   },
-  "digest": "sha256:e565b5067d1237438bc5e37bec8e67d4e4c34dff53aef4f6f13157c181e5662b",
+  "digest": "sha256:cbdff3a77ed64a5d0b7406466c4fafc75c6cf95f048e9163d0ff9b6ea9bda1e7",
   "displayName": "Inline",
   "format": "component-entry/v1",
   "frameworks": [

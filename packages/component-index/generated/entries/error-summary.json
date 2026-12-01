@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ErrorSummary.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Aggregated list of a form's errors, each entry linked to the offending field.",
     "fr": "Liste agrégée des erreurs d’un formulaire, chaque entrée reliée au champ fautif."
   },
-  "digest": "sha256:71fcc9de1e026c490a84c822919c4f131204c57823a1cc73c9d91ec918eb5a7e",
+  "digest": "sha256:36565e65b998009e093847507dbbb9aa91314b79de3a65055b69e1c73e36ddd2",
   "displayName": "ErrorSummary",
   "format": "component-entry/v1",
   "frameworks": [

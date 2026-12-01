@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Stepper.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step indicator for a flow, horizontal or vertical.",
     "fr": "Indicateur d'étapes d'un parcours, horizontal ou vertical."
   },
-  "digest": "sha256:13c2845e5a953c108d77a10807661b7dc8e488df44b46462c3c659c600611936",
+  "digest": "sha256:5c5a42398343a5073b519137f0cd888bda3c736a880fba3fc569c72d9f444662",
   "displayName": "Stepper",
   "format": "component-entry/v1",
   "frameworks": [

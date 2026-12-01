@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Link.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled link consistent with the DS, disabled/external support.",
     "fr": "Lien stylé cohérent avec le DS, support disabled/external."
   },
-  "digest": "sha256:b891c3ed859b743d423b524be71ac8bb689c8a5891d44bc98d53053b1a328052",
+  "digest": "sha256:692643ed3164f282393299f746b4703d5e89a7a8d6aadcad12f4cf330573a627",
   "displayName": "Link",
   "format": "component-entry/v1",
   "frameworks": [

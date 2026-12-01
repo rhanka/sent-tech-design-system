@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tile.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Single tile: static, clickable (link/button) or selectable (checkbox).",
     "fr": "Tuile unitaire : présentation, cliquable (lien/bouton) ou sélectionnable (case)."
   },
-  "digest": "sha256:66d6bda52b53d442ad5ffe6c6fe84fcf0792c79b6a905b4a399242f45f59ae16",
+  "digest": "sha256:b21c3115e565a4c1565710347072093a2e0afa5adf45fdffa7676f07b74be8d5",
   "displayName": "Tile",
   "format": "component-entry/v1",
   "frameworks": [

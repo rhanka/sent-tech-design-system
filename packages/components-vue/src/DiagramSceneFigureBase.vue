@@ -12,7 +12,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
 import { projectCardProps, projectZoneProps } from './diagramCardModel.js';
-import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, parseDurationMs, parseEasing, rectsOf, resolveScene, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneOrientations, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, parseDurationMs, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneOrientations, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -125,8 +125,13 @@ const layoutResult = computed(() => {
         previousOrientation = result.orientations;
     return result;
 });
+// Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
+// cutouts at the actual paint zoom (same helper as the static SVG target),
+// so live and static paint the same world-unit geometry. v1 and flow
+// scenes keep the reference sizing.
+const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
 const scene = computed(() => layoutResult.value.status === 'laid-out'
-    ? resolveScene(layoutResult.value, {
+    ? resolveSceneAtPaintZoom(layoutResult.value, {
         document: props.document, presentation: props.presentation, measureLines: measureLines.value,
         ...(props.view === undefined ? {} : { view: props.view }),
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
@@ -137,7 +142,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
         ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
         resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
         metrics: effectiveMetrics.value,
-    }, props.fitToWindow ? sceneFitInput.value : undefined) : undefined);
+    }, { ...sceneFitInput.value }, isProcessDocument.value) : undefined);
 const sceneRects = computed<ReadonlyMap<string, Rect>>(() => scene.value === undefined ? new Map() : rectsOf(scene.value));
 onMounted(() => {
     watch(layoutResult, result => emit('layout', result), { immediate: true });

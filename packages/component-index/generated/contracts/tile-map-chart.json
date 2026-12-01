@@ -1,8 +1,8 @@
 {
   "componentId": "tile-map-chart",
   "contractSource": "derived",
-  "digest": "sha256:8729b3ee92e0270947b71ea6699b62a8f0c5aa698ecc62080329a66d05cd8173",
-  "entryDigest": "sha256:301f110e1bf790c47da55023c8e76a19f12afffb56190a89dfa2e95721eef463",
+  "digest": "sha256:43b1df8ebee2fe34cad5dc152bcf2bacceca173b66f816b4e61b221b1e560899",
+  "entryDigest": "sha256:84b818708bf4eebbd474e3f95033332e078d4d847c6baebc0387399306405793",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -298,7 +298,7 @@
         "declarationPath": "packages/components-vue/dist/TileMapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileMapChartProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

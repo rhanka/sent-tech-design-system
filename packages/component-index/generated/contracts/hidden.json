@@ -1,8 +1,8 @@
 {
   "componentId": "hidden",
   "contractSource": "derived",
-  "digest": "sha256:2cf954f79b50d5dcc6b39308df901e28a60a61faba0cbc5e1c92adb678277606",
-  "entryDigest": "sha256:885163d1174966d13b90f8e01710060ad824f3652ea38547093e37629730f554",
+  "digest": "sha256:0577cc3ece0f1698b2f0cd61082b07bf9a299d34c92ac10d82acb922719a96be",
+  "entryDigest": "sha256:cb91b0e9fb1facc05f5454cd993d1593862117d9cd98a0fa0866f161bc92bea4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -221,7 +221,7 @@
         "declarationPath": "packages/components-vue/dist/Hidden.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HiddenProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

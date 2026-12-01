@@ -1,8 +1,8 @@
 {
   "componentId": "combobox",
   "contractSource": "derived",
-  "digest": "sha256:6344dddd60851dda38168845af70327c64f2d52c446edbc8c8a2aa79a7f2d6a6",
-  "entryDigest": "sha256:b8906dff13c049e19a56b1eaedc9f1a13eeebf590f314cbb882b1a3635c513b1",
+  "digest": "sha256:77e3a8c7b7083af58d8ed4b4dab455a8520eac29d1424efe2c603d423a8b8619",
+  "entryDigest": "sha256:d60ca7d41d47ce5327b2c667ccf6b8b31de26bad95bb20e375206a7ef9c1a038",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -589,7 +589,7 @@
         "declarationPath": "packages/components-vue/dist/Combobox.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboboxProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

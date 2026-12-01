@@ -23,6 +23,7 @@
     "parity:dataviz-angular": "vitest run --config tools/dataviz-angular-parity/vitest.config.ts",
     "re:harness": "node tools/re-harness/src/harness.mjs run",
     "re:harness:selftest": "node tools/re-harness/src/harness.mjs selftest && node tools/re-harness/src/harness.mjs coverage && node --test tools/re-harness/tests/harness.test.mjs",
+    "bench:compile-kit": "node tools/compile-bench/src/run.mjs",
     "lint:vue-vapor": "node scripts/vue-vapor-lint.mjs",
     "coverage:vue-vapor": "node scripts/vue-vapor-coverage.mjs",
     "test:vue-packed": "node scripts/vue-vapor-packed.mjs",

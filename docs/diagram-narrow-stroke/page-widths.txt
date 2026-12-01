@@ -1,0 +1,5 @@
+measured dossier page widths (light theme, [data-st-dossier-page] bounding width):
+390 -> 390px
+1280 -> 1280px
+1920 -> 1920px
+prose-only 72ch on .st-dossier__prose/.st-dossier__questionContext/.st-dossier__optionBody; diagrams/tables/options/answer full width.
