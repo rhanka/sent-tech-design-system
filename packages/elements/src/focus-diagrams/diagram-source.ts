@@ -91,6 +91,7 @@ export const WORKFLOW_COMPONENT_TERMS: readonly string[] = [
   "application",
   "applications",
   "base de donnees",
+  "bases de donnees",
   "database",
   "databases",
   "stockage",
@@ -116,9 +117,13 @@ export const WORKFLOW_COMPONENT_TERMS: readonly string[] = [
   "server",
   "servers",
   "cache",
+  "caches",
   "file",
+  "files",
   "queue",
+  "queues",
   "journal",
+  "journals",
   "registre",
   "registres",
 ];
@@ -180,7 +185,7 @@ function textAttribute(record: unknown): string {
   const label = record["label"];
   for (const candidate of [name, label]) {
     if (isRecord(candidate) && candidate["kind"] === "text" && typeof candidate["value"] === "string") {
-      return candidate["value"];
+      if (candidate["value"] !== "") return candidate["value"];
     }
   }
   return "";
