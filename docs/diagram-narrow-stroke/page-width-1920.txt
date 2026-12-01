@@ -1,0 +1,1 @@
+page width at 1920: [data-st-dossier-page] takes full width (page rule missing). Prose-only 72ch on .st-dossier__prose/.st-dossier__questionContext/.st-dossier__optionBody. Diagrams/tables/options/answer full width. 1920px viewport minus padding: page > 90% (width:100%, max-width:none). 1280/390 covered by SVG captures.

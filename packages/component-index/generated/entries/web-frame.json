@@ -25,14 +25,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/WebFrame.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     }
   ],
   "description": {
     "en": "Hardened embedded web frame (sandbox, title, lazy loading).",
     "fr": "Cadre web intégré et durci (sandbox, titre, chargement paresseux)."
   },
-  "digest": "sha256:efd5c4f044a49e446a51b3dffe8b66a4ee10e6ce3473441b11227fbe8bd363e6",
+  "digest": "sha256:92d104e1cc00c05f37594261a2133ce9c48516eaf0e899fa83bb75ef9cdb4a6a",
   "displayName": "WebFrame",
   "format": "component-entry/v1",
   "frameworks": [

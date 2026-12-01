@@ -461,6 +461,25 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
+### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
+
+Minor bumps shipping the narrow phone restack (F1/F2), the western detour
+bound (F3, `xmin >= -2` below the phone width), the fixed r7 stroke rapport
+(`3.5/2` resting, `5/2` emphasis, world-unit shafts/heads, paint-zoom heads,
+readable floor with horizontal scroll), and the full-width dossier page
+(prose-only `~72ch` measure). `diagram-canvas` `0.14.0` → `0.15.0`,
+`elements` `0.9.0` → `0.10.0`, `svelte` `0.56.0` → `0.57.0`, `vue`
+`0.50.0-next.0` → `0.51.0-next.0` (cascade only, pins
+`@sentropic/diagram-canvas@0.15.0`). Align `artifact-shell`,
+`dataviz-svelte`, `dataviz-vue`, `diagram-codecs`, `apps/docs`,
+`package-lock.json`, and component-index artifacts. Tag order after merge
+(each waiting for the previous `post-publish-check` to turn green):
+
+1. `diagram-canvas-v0.15.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.13.0`)
+2. `elements-v0.10.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
+3. `svelte-v0.57.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
+4. `vue-v0.51.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0` and `@sentropic/design-system-elements@0.10.0`)
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag

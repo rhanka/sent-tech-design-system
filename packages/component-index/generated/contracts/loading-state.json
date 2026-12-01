@@ -1,8 +1,8 @@
 {
   "componentId": "loading-state",
   "contractSource": "derived",
-  "digest": "sha256:02f5529a2133fc1b0c159028b934e40de68c486307a6feb80afdd96b6b163cad",
-  "entryDigest": "sha256:8bca231173329090f76bf6e92ebfcbf3f9492c8908078441033980233c4fe2c9",
+  "digest": "sha256:216c7da5062de47487dc450047c6f1c8bc733c7dcebc24223cc8bea20c2d3408",
+  "entryDigest": "sha256:39395c7345c2c87c3f848273cbe6306786d7aad2a803d8e47cd3a0758277f034",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -130,7 +130,7 @@
         "declarationPath": "packages/components-svelte/dist/LoadingState.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LoadingStateProps",
-        "version": "0.56.0"
+        "version": "0.57.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-vue/dist/LoadingState.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoadingStateProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
