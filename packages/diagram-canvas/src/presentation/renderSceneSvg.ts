@@ -22,12 +22,16 @@ import {
   LINK_LEGEND_CORNER_RADIUS,
   linkLegendSwatchGeometry,
   resolveScene,
+  resolveSceneAtZoom,
   sceneConnectorMask,
   sceneFit,
   sceneNodesOnPlane,
   type SceneLayoutInput,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
+import { LABEL_CLEARANCE_REFERENCE_SCALE } from '../layout/labels.js';
+import { MIN_EDGE_LABEL_CSS_PX } from '../camera.js';
+import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
@@ -47,8 +51,42 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false};
   const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1');
   const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}:viewport;
-  const scene=resolveScene(result,measuredInput,resolvedViewport),box=scene.bounds??{x:0,y:0,width:1,height:1};
+  let scene=resolveScene(result,measuredInput,resolvedViewport);
+  // Defect B (rapport fixe + défilement): size r7 heads, label clearances
+  // and cutouts at the actual paint zoom instead of the 0.45 reference, so
+  // the 3.5/2 (resting) and 5/2 (emphasis) ratios hold in every state.
+  // v1 and flow scenes keep the reference sizing (REQ-R7-28). Bounded loop
+  // mirroring the fitToWindow pass in resolveScene.
+  if(scene.r7Connectors&&!isProcess){
+    const labelSize=input.metrics?.edgeLabelSize??DEFAULT_EDGE_LABEL_SIZE;
+    let paintZoom=Math.max(LABEL_CLEARANCE_REFERENCE_SCALE,MIN_EDGE_LABEL_CSS_PX/labelSize);
+    for(let pass=0;pass<4&&scene.bounds!==undefined;pass+=1){
+      const {zoom}=sceneFit({bounds:scene.bounds,...resolvedViewport});
+      if(!(zoom>0&&zoom<paintZoom))break;
+      paintZoom=zoom;
+      scene=resolveSceneAtZoom(result,measuredInput,paintZoom);
+    }
+    // Above the reference, one paint-zoom pass sizes heads and clearances to
+    // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
+    // conservative reference oversize. Single pass: shrinking the world
+    // clearances only ever shrinks the bounds, so the final fit stays within
+    // a few percent of the zoom the heads were sized at.
+    if(scene.bounds!==undefined){
+      const {zoom}=sceneFit({bounds:scene.bounds,...resolvedViewport});
+      if(zoom>LABEL_CLEARANCE_REFERENCE_SCALE+1e-9) scene=resolveSceneAtZoom(result,measuredInput,zoom);
+    }
+  }
+  const box=scene.bounds??{x:0,y:0,width:1,height:1};
   const fit=sceneFit({bounds:box,...resolvedViewport,...(isProcess&&!viewport.fitToWindow?{viewHeight:Math.max(1,box.height+16)}:{})});
+  // Defect A F3: below the phone width, shift the painted scene so its
+  // western edge sits at x=0 (viewBox xmin = -2) instead of dragging the
+  // viewBox origin negative. Wide keeps the authored coordinates.
+  const westShift=viewportWidth<=PHONE_MAX_WIDTH&&box.x<0?-box.x:0;
+  const viewX=box.x+westShift-2;
+  // Defect B: r7 shafts, leaders and legend swatches are world-unit geometry
+  // (no vector-effect), so the validated ratio holds at every zoom. v1 and
+  // flow scenes keep their pinned paint (REQ-R7-28).
+  const worldStrokes=scene.r7Connectors&&!isProcess;
   const cornerRadius=input.metrics?.edgeCornerRadius??DEFAULT_EDGE_CORNER_RADIUS;
   const linkStrokeWidth=input.metrics?.linkStrokeWidth??(isProcess?2.5:DEFAULT_LINK_STROKE_WIDTH);
   const processMetrics=isProcess&&input.metrics?.linkStrokeWidth===undefined?{...input.metrics,linkStrokeWidth:2.5,linkRelatedStrokeWidth:2.5,linkEmphasisStrokeWidth:2.5}:input.metrics;
@@ -82,7 +120,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
       'fill="none"',
       `stroke="${stroke}"`,
       `stroke-width="${strokeWidth}"`,
-      'vector-effect="non-scaling-stroke"',
+      ...(worldStrokes?[]:['vector-effect="non-scaling-stroke"']),
       'stroke-linejoin="round"',
       ...(dash===undefined?[]:[`stroke-dasharray="${dash}"`,`style="${connectorDashPaint(edge.strokeStyle)}"`]),
       ...(markerRef===undefined?[]:[`marker-end="${markerRef}"`]),
@@ -104,7 +142,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
         'fill="none"',
         `stroke="${escape(swatch.stroke)}"`,
         `stroke-width="${swatch.strokeWidth}"`,
-        'vector-effect="non-scaling-stroke"',
+        ...(worldStrokes?[]:['vector-effect="non-scaling-stroke"']),
         ...(swatch.dashArray===undefined?[]:[`stroke-dasharray="${escape(swatch.dashArray)}"`,`style="${connectorDashPaint(entry.strokeStyle)}"`]),
       ].join(' ');
       const arrow=swatch.arrowPath===undefined?'':`<path d="${swatch.arrowPath}" fill="${escape(swatch.arrowFill??swatch.stroke)}"${swatch.arrowStroke===undefined?'':` stroke="${escape(swatch.arrowStroke)}" stroke-width="${swatch.arrowStrokeWidth??1.5}"`}/>`;
@@ -146,9 +184,12 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   };
   // Expanded zone surfaces are opaque: they paint under the connectors, the boxes above them.
   // The connector layer is masked over the footer text the frames paint themselves.
+  // The F3 west shift moves the mask with the paint (userSpaceOnUse follows
+  // the translated group below).
   const mask=sceneConnectorMask(scene);
+  const shiftedMask=mask===undefined||westShift===0?mask:{region:{...mask.region,x:mask.region.x+westShift},cutouts:mask.cutouts.map(cutout=>({...cutout,x:cutout.x+westShift}))};
   const box4=(r:{x:number;y:number;width:number;height:number})=>`x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}"`;
-  const maskDef=mask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse" ${box4(mask.region)}><rect ${box4(mask.region)} fill="#fff"/>${mask.cutouts.map(cutout=>`<rect data-scene-cutout="" ${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
+  const maskDef=shiftedMask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse" ${box4(shiftedMask.region)}><rect ${box4(shiftedMask.region)} fill="#fff"/>${shiftedMask.cutouts.map(cutout=>`<rect data-scene-cutout="" ${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
   const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}</g>`;
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
@@ -165,7 +206,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
       });
     }else label.lines.forEach((line,i)=>{text+=`<text x="${b.width/2}" y="${firstBaseline+i*labelLineHeight}" text-anchor="middle">${escape(line)}</text>`;});
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
-      ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`
+      ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
     const isProcessLabel = isProcess && !label.bundle && label.erd !== true;
     const pillRx = isProcessLabel ? ` rx="${b.height / 2}"` : "";
@@ -196,6 +237,14 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     }).join('');
     return `<g data-scene-legend="" data-legend-anchor="${escape(p.anchor)}" data-process-legend="" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${p.padding}" y="${titleY}" font-size="${p.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(p.title)}</text><path d="M${p.padding} ${ruleY}H${r.width-p.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
   })();
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box.x-2} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}" role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>${scene.r7Connectors ? `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#f8fafc;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px}` : "@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#f8fafc;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-feedback-info:#2563eb}"}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${frames}${connectors}${boxes}${labels}${legend}</svg>`;
+  // Defect B scroll frame: a scene the readability floor cannot fit (fit pans)
+  // keeps its native width inside the horizontally scrolling viewport instead
+  // of being CSS-shrunk a second time (`dossier-page.css` drops `max-width`
+  // for `data-pans`). `Tout voir` stays the opt-in whole-scene fit.
+  // The F3 west shift wraps the paint so the translated content and the
+  // viewBox origin agree; metadata attributes keep world coordinates.
+  const paintInner=`${frames}${connectors}${boxes}${labels}${legend}`;
+  const paint=westShift>0?`<g transform="translate(${westShift} 0)">${paintInner}</g>`:paintInner;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewX} ${box.y-2} ${box.width+4} ${box.height+4}" width="${(box.width+4)*fit.zoom}" height="${(box.height+4)*fit.zoom}" data-viewport-width="${viewportWidth}" data-display-scale="${fit.zoom}"${fit.pans?' data-pans="true"':''} role="img" aria-label="${escape(options.title??input.document.documentId)}" font-family="Inter, system-ui, sans-serif"><title>${escape(options.title??input.document.documentId)}</title><style>${scene.r7Connectors ? `@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#f8fafc;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-border-interactive:#2563eb;--st-semantic-feedback-info:#2563eb;--st-component-diagramScene-edgeStroke:#64748b;--st-component-diagramScene-linkStroke:${LINK_STROKE_FALLBACK};--st-component-diagramScene-linkStrokeWidth:3.5px;--st-component-diagramScene-linkRelatedStrokeWidth:3.5px;--st-component-diagramScene-linkPrimaryStrokeWidth:3.5px;--st-component-diagramScene-linkEmphasisStroke:${LINK_EMPHASIS_STROKE_FALLBACK};--st-component-diagramScene-linkEmphasisStrokeWidth:5px;--st-component-diagramScene-linkDashDashed:8 6;--st-component-diagramScene-linkDashDotted:2 5;--st-component-diagramScene-edgeCornerRadius:16px;--st-component-diagramScene-edgeLabelSize:18px}` : "@font-face{font-family:Inter;src:local('Inter');font-weight:100 900}svg:root{--st-font-sans:Inter,system-ui,sans-serif;--st-semantic-surface-raised:#fff;--st-semantic-surface-subtle:#f8fafc;--st-component-diagramZone-surface1:#fff;--st-component-diagramZone-surface2:#f8fafc;--st-semantic-text-primary:#172033;--st-semantic-text-secondary:#475569;--st-semantic-border-strong:#64748b;--st-semantic-border-subtle:#cbd5e1;--st-semantic-feedback-info:#2563eb}"}</style><defs>${defaultMarker}${extraMarkerDefs}${maskDef}</defs>${paint}</svg>`;
   return {svg,result,scene};
 }
