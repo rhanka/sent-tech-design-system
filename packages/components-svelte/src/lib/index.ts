@@ -144,6 +144,20 @@ export { default as StatusDot } from "./StatusDot.svelte";
 export { default as NavActionStack } from "./NavActionStack.svelte";
 export { default as NavItem } from "./NavItem.svelte";
 export { default as NavSection } from "./NavSection.svelte";
+export { default as AgentRow } from "./AgentRow.svelte";
+export { mostSevereDecision } from "./AgentRow.svelte";
+export type { AgentRowDecision, AgentRowStatus, AgentRowProps } from "./AgentRow.svelte";
+export { default as ScopePanel } from "./ScopePanel.svelte";
+export type {
+  ScopeKind,
+  ScopeRef,
+  ScopeTab,
+  ScopeDecisionSeverity,
+  ScopeDecision,
+  ScopeTrackingItem,
+  ScopeSourceState,
+  ScopePanelProps
+} from "./ScopePanel.svelte";
 export { default as Timeline } from "./Timeline.svelte";
 export { default as RibbonChart } from "./RibbonChart.svelte";
 export { default as AnomalySwimLaneChart } from "./AnomalySwimLaneChart.svelte";
@@ -641,6 +655,19 @@ export type {
   CommentLayerProps,
   ReviewMode,
 } from "./CommentLayer.svelte";
+export { createReviewFrameSource } from "./comment-frame-source.js";
+export type {
+  CommentLayerFrameSource,
+  FrameSourceAdmission,
+  FrameSourceDrop,
+  FrameSourceDropReason,
+  FrameSourceGeometry,
+  FrameSourceGeometryListener,
+  FrameSourcePick,
+  FrameSourceRect,
+  FrameSourceVisibility,
+  FrameSourceWatchEntry,
+} from "./comment-frame-source.js";
 export { default as ReviewModeToggle } from "./ReviewModeToggle.svelte";
 export type { ReviewModeToggleProps } from "./ReviewModeToggle.svelte";
 export { default as OrphanList } from "./OrphanList.svelte";
@@ -648,6 +675,7 @@ export type { OrphanListProps } from "./OrphanList.svelte";
 export { default as ThreadPanel } from "./ThreadPanel.svelte";
 export type { ThreadPanelProps } from "./ThreadPanel.svelte";
 export {
+  actorColorTone,
   formatAnchorLabel,
   formatPinAriaLabel,
   formatReviewError,

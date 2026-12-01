@@ -89,7 +89,7 @@
 
   <section class="docs-section">
     <h2>{fr("Onglet actif initial", "Initial active tab")}</h2>
-    <p>{fr("activeValue fixe l'onglet sélectionné au montage.", "activeValue sets the selected tab on mount.")}</p>
+    <p>{fr("activeValue fixe l'onglet sélectionné au montage (la sélection reste cliquable). Passez controlled pour un pilotage parent : activeValue gagne alors et la sélection interne est bloquée (ScopePanel).", "activeValue sets the selected tab on mount (selection stays clickable). Pass controlled for parent-driven tabs: activeValue then wins and internal selection is blocked (ScopePanel).")}</p>
     <TabbedExample nodes={initialDemo} title={fr("Avec onglet initial", "With initial tab")} />
   </section>
 
@@ -140,12 +140,14 @@
       </thead>
       <tbody>
         <tr><td><code>items</code></td><td><code>TabItem[]</code></td><td><em>{fr("requis", "required")}</em></td><td>{fr("Onglets à rendre.", "Tabs to render.")}</td></tr>
-        <tr><td><code>activeValue</code></td><td><code>string</code></td><td><em>{fr("1er actif", "first enabled")}</em></td><td>{fr("Valeur de l'onglet initialement actif.", "Value of the initially active tab.")}</td></tr>
+        <tr><td><code>activeValue</code></td><td><code>string</code></td><td><em>{fr("1er actif", "first enabled")}</em></td><td>{fr("Valeur de l'onglet initialement actif (gagnante seulement si controlled).", "Value of the initially active tab (winning only when controlled).")}</td></tr>
+        <tr><td><code>controlled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>{fr("Pilotage parent opt-in : activeValue gagne, la sélection interne est bloquée.", "Opt-in parent control: activeValue wins, internal selection is blocked.")}</td></tr>
         <tr><td><code>label</code></td><td><code>string</code></td><td><code>"Tabs"</code></td><td>{fr("aria-label de la tablist.", "aria-label of the tablist.")}</td></tr>
         <tr><td><code>onchange</code></td><td><code>(value: string) => void</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Appelé au changement d'onglet.", "Called when the active tab changes.")}</td></tr>
         <tr><td><code>class</code></td><td><code>string</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Classe(s) supplémentaire(s).", "Additional class(es).")}</td></tr>
       </tbody>
     </table>
+    <p>{fr("Divergence Vue assumée : le Tabs Vue n'a pas de prop controlled — un activeValue (ou activeId) fourni gagne toujours ; sans les deux, la sélection reste interne et cliquable.", "Assumed Vue divergence: Vue Tabs has no controlled prop — a provided activeValue (or activeId) always wins; without either, selection stays internal and clickable.")}</p>
 
     <h3>{fr("Type TabItem", "TabItem type")}</h3>
     <table class="docs-table">
