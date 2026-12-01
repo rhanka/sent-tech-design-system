@@ -225,3 +225,159 @@ describe("reviewer probes", () => {
     }
   });
 });
+
+describe("allowlist admission (round 2)", () => {
+  const head = 'import { h } from "preact";\nimport htm from "htm";\nconst html = htm.bind(h);\n';
+  const withBadge = `${head}import { Badge } from "@sentropic/design-system-preact";\n`;
+
+  it("refuses aliased html tags and direct htm.bind tags", async () => {
+    const cases = [
+      ["html alias svg", `${head}export default function Island() { const html2 = html; return html2\`<div><svg><circle cx="5"/></svg></div>\`; }`, "import-not-allowed"],
+      ["htm.bind direct svg", `${head}export default function Island() { return htm.bind(h)\`<div><svg></svg></div>\`; }`, "import-not-allowed"],
+      ["html alias script", `${head}export default function Island() { const html2 = html; return html2\`<div><script>alert(1)<\/script></div>\`; }`, "import-not-allowed"],
+      ["html alias dynamic tag", `${withBadge}export default function Island(props) { const html2 = html; return html2\`<div><\${props.tag}>x<//></div>\`; }`, "import-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses aliased factories and inspects factory props", async () => {
+    const cases = [
+      ["hh factory svg", `${head}export default function Island() { const hh = h; return hh("circle", { cx: 5 }); }`, "svg-hand-drawn-not-allowed"],
+      ["ce factory svg", `${head}export default function Island() { const ce = document.createElement; return ce("circle"); }`, "svg-hand-drawn-not-allowed"],
+      ["h sink prop", `${head}export default function Island() { return h("div", { dangerouslySetInnerHTML: { __html: "x" } }); }`, "svg-hand-drawn-not-allowed"],
+      ["h spread props", `${head}export default function Island(props) { return h("div", { ...props }); }`, "eval-not-allowed"],
+      ["h bare props", `${head}export default function Island(props) { return h("div", props); }`, "eval-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses eval/Function laundering through globals, sequence, call and Reflect", async () => {
+    const cases = [
+      ["destructured eval", `${head}export default function Island() { const {eval: e} = globalThis; return html\`<div>\${e("1")}</div>\`; }`, "eval-not-allowed"],
+      ["destructured Function", `${head}export default function Island() { const {Function: F} = globalThis; return html\`<div>\${F("return 1")()}</div>\`; }`, "eval-not-allowed"],
+      ["sequence eval", `${head}export default function Island() { const f = (0, eval); return html\`<div>\${f("1")}</div>\`; }`, "eval-not-allowed"],
+      ["eval.call", `${head}export default function Island() { return html\`<div>\${eval.call(null, "1")}</div>\`; }`, "eval-not-allowed"],
+      ["Reflect.get eval", `${head}export default function Island() { return html\`<div>\${Reflect.get(globalThis, "eval")("1")}</div>\`; }`, "eval-not-allowed"],
+      ["constructor chain", `${head}export default function Island() { return html\`<div>\${({}).constructor.constructor("return 1")()}</div>\`; }`, "eval-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses Reflect.set and Object.assign sinks", async () => {
+    const cases = [
+      ["Reflect.set innerHTML", `${head}export default function Island(props) { const el = props.el; Reflect.set(el, "innerHTML", "x"); return html\`<div></div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["Object.assign innerHTML", `${head}export default function Island(props) { const el = props.el; Object.assign(el, { innerHTML: "x" }); return html\`<div></div>\`; }`, "svg-hand-drawn-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses authored inline styles in templates and factories", async () => {
+    const cases = [
+      ["template style attr", `${head}export default function Island() { return html\`<div style="color:red">hi</div>\`; }`, "style-not-allowed"],
+      ["template style binding", `${head}export default function Island(props) { return html\`<div style=\${props.s}>hi</div>\`; }`, "style-not-allowed"],
+      ["factory style prop", `${head}export default function Island() { return h("div", { style: "color:red" }); }`, "style-not-allowed"],
+      ["member style", `${head}export default function Island(props) { const el = props.el; el.style = "color:red"; return html\`<div></div>\`; }`, "style-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses forbidden props in member, literal, computed and destructuring positions", async () => {
+    const forbiddenEval = ["constructor", "__proto__", "prototype"];
+    const forbiddenSink = ["innerHTML", "outerHTML", "insertAdjacentHTML", "srcdoc", "dangerouslySetInnerHTML"];
+    for (const prop of forbiddenEval) {
+      const expected = "eval-not-allowed";
+      for (const [name, source] of [
+        [`member ${prop}`, `${head}export default function Island(props) { const x = props.el.${prop}; return html\`<div></div>\`; }`],
+        [`computed ${prop}`, `${head}export default function Island(props) { const x = props.el["${prop}"]; return html\`<div></div>\`; }`],
+        [`literal ${prop}`, `${head}export default function Island() { const o = { "${prop}": 1 }; return html\`<div></div>\`; }`],
+        [`destructured ${prop}`, `${head}export default function Island(props) { const { "${prop}": v } = props.el; return html\`<div>\${v}</div>\`; }`],
+      ]) {
+        const outcome = await compile({ source, profileId: "preact-htm.v1" });
+        assert.equal(outcome.status, "refused", name);
+        assert.equal(outcome.code, expected, name);
+      }
+    }
+    for (const prop of forbiddenSink) {
+      const expected = "svg-hand-drawn-not-allowed";
+      for (const [name, source] of [
+        [`member ${prop}`, `${head}export default function Island(props) { const el = props.el; el.${prop} = "x"; return html\`<div></div>\`; }`],
+        [`computed ${prop}`, `${head}export default function Island(props) { const el = props.el; el["${prop.slice(0, 5)}" + "${prop.slice(5)}"] = "x"; return html\`<div></div>\`; }`],
+        [`literal ${prop}`, `${head}export default function Island() { return h("div", { "${prop}": "x" }); }`],
+      ]) {
+        const outcome = await compile({ source, profileId: "preact-htm.v1" });
+        assert.equal(outcome.status, "refused", name);
+        assert.equal(outcome.code, expected, name);
+      }
+    }
+  });
+
+  it("refuses free globals because they are not allowlisted", async () => {
+    const freeGlobals = ["eval", "Function", "globalThis", "window", "self", "document", "Reflect", "Proxy", "Object", "setTimeout", "fetch"];
+    for (const name of freeGlobals) {
+      const source = `${head}export default function Island() { return html\`<div>\${${name}}</div>\`; }`;
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", `free ${name}`);
+      assert.equal(outcome.code, "eval-not-allowed", `free ${name}`);
+    }
+    const importCall = `${head}export default function Island() { return html\`<div>\${import("x")}</div>\`; }`;
+    const importOutcome = await compile({ source: importCall, profileId: "preact-htm.v1" });
+    assert.equal(importOutcome.status, "refused");
+    assert.equal(importOutcome.code, "import-not-allowed");
+  });
+
+  it("refuses htm/h/html rebinding, bind/call/apply, value passing and re-exports", async () => {
+    const cases = [
+      ["alias html", `${head}export default function Island() { const html2 = html; return html2\`<div></div>\`; }`, "import-not-allowed"],
+      ["alias h", `${head}export default function Island() { const hh = h; return hh("div"); }`, "import-not-allowed"],
+      ["h.bind", `${head}export default function Island() { const f = h.bind(null, "div"); return f(); }`, "import-not-allowed"],
+      ["h.call", `${head}export default function Island() { return h.call(null, "div"); }`, "import-not-allowed"],
+      ["html.call", `${head}export default function Island() { return html.call(null, ["<div></div>"]); }`, "import-not-allowed"],
+      ["htm.apply", `${head}export default function Island() { return htm.apply(null, [h]); }`, "import-not-allowed"],
+      ["pass h as value", `${head}export default function Island() { const run = (fn) => fn("div"); return run(h); }`, "import-not-allowed"],
+      ["pass html as value", `${head}export default function Island() { const run = (fn) => fn; run(html); return html\`<div></div>\`; }`, "import-not-allowed"],
+      ["re-export h", `import { h } from "preact";\nimport htm from "htm";\nconst html = htm.bind(h);\nexport { h };\nexport default function Island() { return html\`<div></div>\`; }`, "import-not-allowed"],
+      ["rebind html", `${head}export default function Island() { html = 1; return html\`<div></div>\`; }`, "import-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("admits normal islands with allowlisted globals and DS bindings", async () => {
+    const okAllowlisted = `${head}export default function Island() { const n = Math.max(1, 2); const s = String(n); const b = Boolean(s); const ok = Array.isArray([]); const text = JSON.stringify({ n }); const when = new Date(0); console.log(when); const num = Number("3"); return html\`<div><span>\${s}-\${b}-\${ok}-\${text}-\${num}</span></div>\`; }`;
+    const admitted = await compile({ source: okAllowlisted, profileId: "preact-htm.v1" });
+    assert.equal(admitted.status, "ok", "allowlisted globals admit");
+
+    const okFactory = `${head}export default function Island() { return h("div", { id: "a" }); }`;
+    const factoryOutcome = await compile({ source: okFactory, profileId: "preact-htm.v1" });
+    assert.equal(factoryOutcome.status, "ok", "literal h(div) with safe props admits");
+
+    const okButton = `${head}export default function Island() { return h("button", null); }`;
+    assert.equal((await compile({ source: okButton, profileId: "preact-htm.v1" })).status, "ok", "h(button) admits");
+
+    const okUndefined = `${head}export default function Island(props) { const v = props.v === undefined ? "none" : props.v; return html\`<div><span>\${v}</span></div>\`; }`;
+    assert.equal((await compile({ source: okUndefined, profileId: "preact-htm.v1" })).status, "ok", "undefined comparison admits");
+  });
+});

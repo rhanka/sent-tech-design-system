@@ -1,15 +1,19 @@
-// Preact htm admission for L1a: parse and validate source against the real
-// module AST (acorn, pinned), emit admitted ESM bytes and imports, return
-// diagnostics. Zero transformations: the emitted code is the admitted source
-// bytes. Applies the shared rules for the active manifest: static bare
-// imports and named pack exports only; no relative, absolute, URL, dynamic
-// or undeclared imports; no authored styles; no hand-drawn SVG markup, SVG
-// factories (h/createElement/createElementNS with any SVG element name) and
-// no raw-HTML sinks (all bound markup under svg-hand-drawn-not-allowed);
-// no eval or code constructors, including aliases and member access;
-// no JSX/TSX or non-erasable TypeScript (rejected by the parse itself);
-// PERMITTED_INTRINSICS enforced inside every htm template; versioned policy
-// limits. Diagnostics are capped at maxDiagnostics.
+// Preact htm admission for L1a: allowlist over the real module AST (acorn,
+// pinned). Zero transformations: the emitted code is the admitted source
+// bytes. Only explicitly admitted constructs pass:
+// - static bare imports from the pinned manifest only,
+// - the single canonical `const html = htm.bind(h)` binding,
+// - `html` used only as a direct tagged-template tag,
+// - `h` (imported from preact) used only as a direct factory callee,
+// - free (global) identifiers limited to a small explicit set,
+// - no forbidden property names anywhere (member, object literal,
+//   destructuring, computed or literal),
+// - every html-tagged template parsed: static tags restricted to
+//   PERMITTED_INTRINSICS, dynamic tags restricted to resolved DS bindings,
+//   SVG refused, props/sinks/styles refused,
+// - authored inline styles refused.
+// Anything else is refused. The sandboxed frame remains the security
+// boundary; admission is defence in depth. Diagnostics capped.
 
 import { Parser } from "acorn";
 import { manifestExports } from "./manifest.js";
@@ -51,6 +55,92 @@ const RAW_SINK_NAMES: ReadonlySet<string> = new Set([
   "innerhtml",
   "outerhtml",
   "insertadjacenthtml",
+]);
+
+/** Small explicit allowlist of free (global) identifiers. Anything else that
+ * resolves to a global (eval, Function, globalThis, window, self, document,
+ * Reflect, Proxy, Object, setTimeout, ...) is refused. */
+const ALLOWED_GLOBALS: ReadonlySet<string> = new Set([
+  "Array",
+  "Boolean",
+  "Date",
+  "Infinity",
+  "JSON",
+  "Math",
+  "NaN",
+  "Number",
+  "String",
+  "console",
+  "undefined",
+]);
+
+/** Forbidden code-shape properties: proto pollution / constructor chains. */
+const EVAL_PROP_NAMES: ReadonlySet<string> = new Set([
+  "__proto__",
+  "constructor",
+  "prototype",
+]);
+
+/** Forbidden sink properties (lowercased). `style` is handled separately. */
+const SINK_PROP_NAMES: ReadonlySet<string> = new Set([
+  "dangerouslysetinnerhtml",
+  "innerhtml",
+  "insertadjacenthtml",
+  "outerhtml",
+  "srcdoc",
+]);
+
+/** Known env/code globals refused as free references. Declarations shadowing
+ * any known global (allowed or denied) or any import are also refused to keep
+ * the allowlist closed under renaming. */
+const DENIED_GLOBAL_NAMES: ReadonlySet<string> = new Set([
+  "Object",
+  "Proxy",
+  "Reflect",
+  "Function",
+  "eval",
+  "globalThis",
+  "global",
+  "window",
+  "self",
+  "frames",
+  "top",
+  "parent",
+  "opener",
+  "document",
+  "navigator",
+  "location",
+  "history",
+  "localStorage",
+  "sessionStorage",
+  "indexedDB",
+  "caches",
+  "fetch",
+  "XMLHttpRequest",
+  "WebSocket",
+  "Worker",
+  "importScripts",
+  "setTimeout",
+  "clearTimeout",
+  "setInterval",
+  "clearInterval",
+  "requestAnimationFrame",
+  "cancelAnimationFrame",
+  "queueMicrotask",
+  "MutationObserver",
+  "IntersectionObserver",
+  "ResizeObserver",
+  "Error",
+  "Promise",
+  "Symbol",
+  "Map",
+  "Set",
+  "WeakMap",
+  "WeakSet",
+  "RegExp",
+  "event",
+  "Event",
+  "CustomEvent",
 ]);
 
 interface AstNode {
@@ -163,6 +253,24 @@ function rootIdentifier(node: AstNode | undefined): string | undefined {
   return undefined;
 }
 
+/** Classify a static property name. Returns the refusal family or null. */
+function classifyPropName(raw: string | undefined): "eval" | "sink" | "style" | null {
+  if (raw === undefined) return null;
+  const name = raw.toLowerCase();
+  if (name === "style") return "style";
+  if (EVAL_PROP_NAMES.has(name)) return "eval";
+  if (SINK_PROP_NAMES.has(name)) return "sink";
+  const loweredRawSink = raw.toLowerCase();
+  if (RAW_SINK_NAMES.has(loweredRawSink)) return "sink";
+  return null;
+}
+
+function codeForPropKind(kind: "eval" | "sink" | "style"): string {
+  if (kind === "eval") return "eval-not-allowed";
+  if (kind === "style") return "style-not-allowed";
+  return "svg-hand-drawn-not-allowed";
+}
+
 interface PendingCall {
   callee: AstNode;
   construct: boolean;
@@ -172,6 +280,7 @@ interface PendingCall {
 interface Binding {
   name: string;
   init: AstNode | undefined;
+  node: AstNode;
 }
 
 interface ImportRecord {
@@ -203,8 +312,10 @@ function templateText(quasis: AstNode[]): string {
 
 const TAG_PATTERN = /<\/?([A-Za-z][A-Za-z0-9-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)\/?>/g;
 const ATTR_SINK_PATTERN = /[<'"\s](dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML)\s*=/;
+const ATTR_NAME_PATTERN = /([A-Za-z0-9:_-]+)\s*=/g;
 const V_HTML_PATTERN = /[<'"\s]v-html(?=[\s=/>])/;
 const STYLE_TAG_PATTERN = /<style[\s>/]/i;
+const STYLE_ATTR_PATTERN = /[<'"\s]style\s*=/i;
 
 export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   const violations: Diagnostic[] = [];
@@ -277,7 +388,7 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   let dynamicImportNode: AstNode | undefined;
   const reExports: AstNode[] = [];
   const imports: ImportRecord[] = [];
-  const templates: Array<{ quasis: AstNode[]; expressions: AstNode[]; node: AstNode }> = [];
+  const templates: Array<{ tag: AstNode | undefined; quasis: AstNode[]; expressions: AstNode[]; node: AstNode }> = [];
   const calls: PendingCall[] = [];
   const bindings: Binding[] = [];
   const memberWrites: AstNode[] = [];
@@ -364,15 +475,13 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       }
       case "TaggedTemplateExpression": {
         const tag = asNode(node["tag"]);
-        if (tag !== undefined && tag.type === "Identifier" && tag["name"] === "html") {
-          const quasi = asNode(node["quasi"]);
-          if (quasi !== undefined && quasi.type === "TemplateLiteral") {
-            const quasis = Array.isArray(quasi["quasis"]) ? (quasi["quasis"] as unknown[]).filter(isNode) : [];
-            const expressions = Array.isArray(quasi["expressions"])
-              ? (quasi["expressions"] as unknown[]).filter(isNode)
-              : [];
-            templates.push({ quasis, expressions, node });
-          }
+        const quasi = asNode(node["quasi"]);
+        if (quasi !== undefined && quasi.type === "TemplateLiteral") {
+          const quasis = Array.isArray(quasi["quasis"]) ? (quasi["quasis"] as unknown[]).filter(isNode) : [];
+          const expressions = Array.isArray(quasi["expressions"])
+            ? (quasi["expressions"] as unknown[]).filter(isNode)
+            : [];
+          templates.push({ tag, quasis, expressions, node });
         }
         break;
       }
@@ -380,30 +489,7 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         const id = asNode(node["id"]);
         const init = asNode(node["init"]);
         if (id !== undefined && id.type === "Identifier" && typeof id["name"] === "string") {
-          bindings.push({ name: id["name"] as string, init });
-        } else if (id !== undefined && id.type === "ObjectPattern") {
-          const rootName = rootIdentifier(init);
-          if (rootName === "globalThis" || rootName === "window" || rootName === "self" || rootName === "global") {
-            const properties = id["properties"];
-            if (Array.isArray(properties)) {
-              for (const property of properties) {
-                if (!isNode(property) || property.type !== "Property") continue;
-                const key = property["computed"] === true
-                  ? staticString(asNode(property["key"]))
-                  : asNode(property["key"])?.type === "Identifier" &&
-                      typeof asNode(property["key"])?.["name"] === "string"
-                    ? (asNode(property["key"])?.["name"] as string)
-                    : undefined;
-                const value = asNode(property["value"]);
-                if (
-                  value !== undefined && value.type === "Identifier" && typeof value["name"] === "string" &&
-                  key !== undefined && (key.toLowerCase() === "eval" || key.toLowerCase() === "function")
-                ) {
-                  bindings.push({ name: value["name"] as string, init });
-                }
-              }
-            }
-          }
+          bindings.push({ name: id["name"] as string, init, node });
         }
         break;
       }
@@ -411,7 +497,7 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         const left = asNode(node["left"]);
         const right = asNode(node["right"]);
         if (left !== undefined && left.type === "Identifier" && typeof left["name"] === "string") {
-          bindings.push({ name: left["name"] as string, init: right });
+          bindings.push({ name: left["name"] as string, init: right, node });
         }
         if (left !== undefined && left.type === "MemberExpression") memberWrites.push(node);
         break;
@@ -451,7 +537,10 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   }
 
   const boundNames = new Set<string>();
-  const htmAliases = new Set<string>();
+  const htmLocals = new Set<string>();
+  const hLocals = new Set<string>();
+  const dsLocals = new Set<string>();
+  const allImportLocals = new Set<string>();
   for (const entry of imports) {
     if (entry.specifier.endsWith(".css")) {
       add("style-not-allowed", `stylesheet import ${entry.specifier} is not admitted`, needleOf(entry.node));
@@ -484,6 +573,8 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         continue;
       }
       boundNames.add(entry.defaultLocal);
+      allImportLocals.add(entry.defaultLocal);
+      if (entry.specifier === "htm") htmLocals.add(entry.defaultLocal);
     }
     let namedRefused = false;
     for (const named of entry.named) {
@@ -496,12 +587,18 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         namedRefused = true;
         break;
       }
-      if (named.imported === "h") htmAliases.add(named.local);
+      if (entry.specifier === "preact" && named.imported === "h") hLocals.add(named.local);
+      if (entry.specifier === "@sentropic/design-system-preact" || entry.specifier === "@sentropic/dataviz-preact") {
+        dsLocals.add(named.local);
+      }
     }
     if (namedRefused) continue;
     emitted.push(entry.specifier);
     if (entry.defaultLocal !== undefined) boundNames.add(entry.defaultLocal);
-    for (const named of entry.named) boundNames.add(named.local);
+    for (const named of entry.named) {
+      boundNames.add(named.local);
+      allImportLocals.add(named.local);
+    }
   }
   if (violations.length > 0) return finish();
 
@@ -513,11 +610,234 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
     return finish();
   }
 
+  // Canonical html bindings: const html = htm.bind(h) (any local names).
+  const htmlLocals = new Set<string>();
+  const canonicalHtmlNodes = new Set<AstNode>();
+  const isCanonicalHtmlInit = (init: AstNode | undefined): boolean => {
+    if (init === undefined || init.type !== "CallExpression") return false;
+    const callee = asNode(init["callee"]);
+    if (callee === undefined) return false;
+    if (callee.type !== "MemberExpression" && callee.type !== "OptionalMemberExpression") return false;
+    const obj = asNode(callee["object"]);
+    if (obj === undefined || obj.type !== "Identifier" || typeof obj["name"] !== "string") return false;
+    if (!htmLocals.has(obj["name"] as string)) return false;
+    const key = memberKey(callee);
+    if (key.dynamic || key.name !== "bind") return false;
+    const args = init["arguments"];
+    if (!Array.isArray(args) || args.length !== 1) return false;
+    const first = asNode(args[0]);
+    if (first === undefined || first.type !== "Identifier" || typeof first["name"] !== "string") return false;
+    return hLocals.has(first["name"] as string);
+  };
+  for (const binding of bindings) {
+    if (binding.node.type === "VariableDeclarator" && isCanonicalHtmlInit(binding.init)) {
+      htmlLocals.add(binding.name);
+      canonicalHtmlNodes.add(binding.node);
+    }
+  }
+
+  // Collect every declared name (scope-approximate, fail-closed under renaming).
+  // declaredNodes marks Identifier nodes that bind (not references).
+  const declaredNames = new Set<string>();
+  const declaredNodes = new Set<AstNode>();
+  const collectPattern = (pattern: AstNode | undefined): void => {
+    if (pattern === undefined) return;
+    if (pattern.type === "Identifier" && typeof pattern["name"] === "string") {
+      declaredNames.add(pattern["name"] as string);
+      declaredNodes.add(pattern);
+      return;
+    }
+    if (pattern.type === "ObjectPattern") {
+      const props = pattern["properties"];
+      if (Array.isArray(props)) {
+        for (const prop of props) {
+          if (!isNode(prop)) continue;
+          if (prop.type === "Property") {
+            collectPattern(asNode(prop["value"]));
+          } else if (prop.type === "RestElement") {
+            collectPattern(asNode(prop["argument"]));
+          }
+        }
+      }
+      return;
+    }
+    if (pattern.type === "ArrayPattern") {
+      const elements = pattern["elements"];
+      if (Array.isArray(elements)) {
+        for (const el of elements) {
+          if (isNode(el)) collectPattern(el);
+        }
+      }
+      return;
+    }
+    if (pattern.type === "RestElement") {
+      collectPattern(asNode(pattern["argument"]));
+      return;
+    }
+    if (pattern.type === "AssignmentPattern") {
+      collectPattern(asNode(pattern["left"]));
+    }
+  };
+  const collectDeclarations = (node: AstNode): void => {
+    switch (node.type) {
+      case "VariableDeclarator": {
+        collectPattern(asNode(node["id"]));
+        break;
+      }
+      case "FunctionDeclaration":
+      case "FunctionExpression": {
+        const id = asNode(node["id"]);
+        if (id !== undefined && id.type === "Identifier") {
+          declaredNames.add(id["name"] as string);
+          declaredNodes.add(id);
+        }
+        const params = node["params"];
+        if (Array.isArray(params)) {
+          for (const param of params) {
+            if (isNode(param)) collectPattern(param);
+          }
+        }
+        break;
+      }
+      case "ArrowFunctionExpression": {
+        const params = node["params"];
+        if (Array.isArray(params)) {
+          for (const param of params) {
+            if (isNode(param)) collectPattern(param);
+          }
+        }
+        break;
+      }
+      case "ClassDeclaration":
+      case "ClassExpression": {
+        const id = asNode(node["id"]);
+        if (id !== undefined && id.type === "Identifier") {
+          declaredNames.add(id["name"] as string);
+          declaredNodes.add(id);
+        }
+        break;
+      }
+      case "CatchClause": {
+        collectPattern(asNode(node["param"]));
+        break;
+      }
+      default:
+        break;
+    }
+    for (const child of childNodes(node)) collectDeclarations(child);
+  };
+  collectDeclarations(root);
+  for (const name of allImportLocals) declaredNames.add(name);
+
+  // Refuse shadowing of imports, of the htm/h/html bindings and of known globals.
+  const checkShadowDeclarations = (node: AstNode): void => {
+    const checkName = (nameNode: AstNode | undefined, declaratorNode: AstNode): void => {
+      if (nameNode === undefined || nameNode.type !== "Identifier" || typeof nameNode["name"] !== "string") return;
+      const name = nameNode["name"] as string;
+      if (canonicalHtmlNodes.has(declaratorNode)) return;
+      if (htmLocals.has(name) || hLocals.has(name) || htmlLocals.has(name)) {
+        add("import-not-allowed", `rebinding ${name} is not admitted; use the imported binding directly`, needleOf(declaratorNode, name));
+        return;
+      }
+      if (allImportLocals.has(name)) {
+        add("import-not-allowed", `shadowing imported binding ${name} is not admitted`, needleOf(declaratorNode, name));
+        return;
+      }
+      if (ALLOWED_GLOBALS.has(name) || DENIED_GLOBAL_NAMES.has(name)) {
+        add("eval-not-allowed", `shadowing global ${name} is not admitted`, needleOf(declaratorNode, name));
+      }
+    };
+    const walkShadows = (current: AstNode): void => {
+      switch (current.type) {
+        case "VariableDeclarator": {
+          const id = asNode(current["id"]);
+          if (id !== undefined && id.type === "Identifier") {
+            checkName(id, current);
+          } else if (id !== undefined && (id.type === "ObjectPattern" || id.type === "ArrayPattern")) {
+            const names: AstNode[] = [];
+            const gather = (pattern: AstNode | undefined): void => {
+              if (pattern === undefined) return;
+              if (pattern.type === "Identifier") {
+                names.push(pattern);
+                return;
+              }
+              if (pattern.type === "ObjectPattern") {
+                const props = pattern["properties"];
+                if (Array.isArray(props)) {
+                  for (const prop of props) {
+                    if (!isNode(prop)) continue;
+                    if (prop.type === "Property") gather(asNode(prop["value"]));
+                    else if (prop.type === "RestElement") gather(asNode(prop["argument"]));
+                  }
+                }
+                return;
+              }
+              if (pattern.type === "ArrayPattern") {
+                const elements = pattern["elements"];
+                if (Array.isArray(elements)) {
+                  for (const el of elements) {
+                    if (isNode(el)) gather(el);
+                  }
+                }
+                return;
+              }
+              if (pattern.type === "RestElement") {
+                gather(asNode(pattern["argument"]));
+                return;
+              }
+              if (pattern.type === "AssignmentPattern") {
+                gather(asNode(pattern["left"]));
+              }
+            };
+            gather(id);
+            for (const nameNode of names) checkName(nameNode, current);
+          }
+          break;
+        }
+        case "FunctionDeclaration":
+        case "FunctionExpression": {
+          const id = asNode(current["id"]);
+          if (id !== undefined && id.type === "Identifier") checkName(id, current);
+          const params = current["params"];
+          if (Array.isArray(params)) {
+            for (const param of params) {
+              if (!isNode(param)) continue;
+              if (param.type === "Identifier") checkName(param, current);
+            }
+          }
+          break;
+        }
+        case "ClassDeclaration":
+        case "ClassExpression": {
+          const id = asNode(current["id"]);
+          if (id !== undefined && id.type === "Identifier") checkName(id, current);
+          break;
+        }
+        default:
+          break;
+      }
+      for (const child of childNodes(current)) walkShadows(child);
+    };
+    walkShadows(node);
+  };
+  checkShadowDeclarations(root);
+  if (violations.length > 0) return finish();
+
   for (const template of templates) {
+    const tag = template.tag;
+    const isHtmlTag = tag !== undefined && tag.type === "Identifier" && typeof tag["name"] === "string" && htmlLocals.has(tag["name"] as string);
+    if (!isHtmlTag) {
+      add("import-not-allowed", "only the html binding may tag templates; aliasing or rebinding htm/html is not admitted", needleOf(template.node, "html"));
+      continue;
+    }
     const text = templateText(template.quasis);
     const styleMatch = STYLE_TAG_PATTERN.exec(text);
     if (styleMatch !== null) {
       add("style-not-allowed", "authored <style> blocks are not admitted", styleMatch[0]);
+      continue;
+    }
+    if (STYLE_ATTR_PATTERN.exec(text) !== null) {
+      add("style-not-allowed", "authored inline style attribute is not admitted; use a packed DS component", "style=");
       continue;
     }
     const attrSink = ATTR_SINK_PATTERN.exec(text) ?? V_HTML_PATTERN.exec(text);
@@ -537,9 +857,30 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       );
       continue;
     }
+    // Every attribute name in the static markup must clear the forbidden set.
+    let attrRefused = false;
+    ATTR_NAME_PATTERN.lastIndex = 0;
+    let attrMatch: RegExpExecArray | null;
+    // eslint-disable-next-line no-cond-assign
+    while ((attrMatch = ATTR_NAME_PATTERN.exec(text)) !== null) {
+      const attrName = (attrMatch[1] ?? "").toLowerCase();
+      if (attrName === "style") {
+        add("style-not-allowed", "authored inline style attribute is not admitted; use a packed DS component", attrMatch[0].slice(0, 32));
+        attrRefused = true;
+        break;
+      }
+      const kind = classifyPropName(attrName);
+      if (kind !== null) {
+        add(codeForPropKind(kind), `forbidden attribute ${attrMatch[1]} is not admitted`, attrMatch[0].slice(0, 32));
+        attrRefused = true;
+        break;
+      }
+    }
+    if (attrRefused) continue;
     let tagRefused = false;
     TAG_PATTERN.lastIndex = 0;
     let tagMatch: RegExpExecArray | null;
+    // eslint-disable-next-line no-cond-assign
     while ((tagMatch = TAG_PATTERN.exec(text)) !== null) {
       const name = (tagMatch[1] ?? "").toLowerCase();
       if (SVG_ELEMENTS.has(name)) {
@@ -568,7 +909,7 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       const expression = template.expressions[index] as AstNode;
       if (ending.endsWith("<")) {
         const rootName = rootIdentifier(expression);
-        if (rootName === undefined || !boundNames.has(rootName)) {
+        if (rootName === undefined || !dsLocals.has(rootName)) {
           add(
             "import-not-allowed",
             `dynamic tag ${rootName ?? "?"} does not resolve to a permitted binding`,
@@ -600,132 +941,380 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   }
   if (violations.length > 0) return finish();
 
-  for (const write of memberWrites) {
-    const left = asNode(write["left"]) as AstNode;
-    const key = memberKey(left);
-    if (key.dynamic) {
+  // Forbidden property names anywhere: member access, object literals, destructuring.
+  const checkPropKey = (rawName: string | undefined, nodeForNeedle: AstNode, isDynamic: boolean): void => {
+    if (isDynamic) {
       add(
-        "svg-hand-drawn-not-allowed",
-        "computed member write with an unresolvable key is not admitted",
-        needleOf(write),
+        "eval-not-allowed",
+        "computed member with an unresolvable key is not admitted",
+        needleOf(nodeForNeedle),
       );
-      continue;
+      return;
     }
-    if (key.name !== undefined && RAW_SINK_NAMES.has(key.name.toLowerCase())) {
-      add(
-        "svg-hand-drawn-not-allowed",
-        `raw-HTML sink ${key.name} is not admitted; render through a packed DS component`,
-        needleOf(write, key.name),
-      );
+    const kind = classifyPropName(rawName);
+    if (kind !== null) {
+      add(codeForPropKind(kind), `forbidden property ${rawName ?? "?"} is not admitted`, needleOf(nodeForNeedle, rawName ?? undefined));
     }
-  }
+  };
+
+  const objectKeyName = (property: AstNode): { name: string | undefined; dynamic: boolean } => {
+    const computed = property["computed"] === true;
+    const key = asNode(property["key"]);
+    if (!computed) {
+      if (key !== undefined && key.type === "Identifier" && typeof key["name"] === "string") {
+        return { name: key["name"] as string, dynamic: false };
+      }
+      if (key !== undefined && key.type === "Literal" && typeof key["value"] === "string") {
+        return { name: key["value"] as string, dynamic: false };
+      }
+      if (key !== undefined && key.type === "Literal" && typeof key["value"] === "number") {
+        return { name: undefined, dynamic: false };
+      }
+      return { name: undefined, dynamic: true };
+    }
+    if (key === undefined) return { name: undefined, dynamic: true };
+    if (key.type === "Literal" && typeof key["value"] === "number") return { name: undefined, dynamic: false };
+    const value = staticString(key);
+    if (value !== undefined) return { name: value, dynamic: false };
+    if (key.type === "Identifier" && typeof key["name"] === "string") {
+      return { name: key["name"] as string, dynamic: false };
+    }
+    return { name: undefined, dynamic: true };
+  };
+
+  const walkForbiddenProps = (node: AstNode): void => {
+    if (node.type === "MemberExpression" || node.type === "OptionalMemberExpression") {
+      const key = memberKey(node);
+      // Numeric indices are safe; any other unresolvable computed key is refused.
+      if (key.dynamic) {
+        add("svg-hand-drawn-not-allowed", "computed member with an unresolvable key is not admitted", needleOf(node));
+      } else {
+        checkPropKey(key.name, node, false);
+        // `*.eval` / `*.Function` chains enable code constructors through any base.
+        if (key.name !== undefined) {
+          const lowered = key.name.toLowerCase();
+          if (lowered === "eval" || lowered === "function") {
+            add("eval-not-allowed", `member ${key.name} is not admitted; code constructors are refused`, needleOf(node, key.name));
+          }
+        }
+      }
+    }
+    if (node.type === "Property") {
+      const parentIsPattern = false;
+      void parentIsPattern;
+      const resolved = objectKeyName(node);
+      checkPropKey(resolved.name, node, resolved.dynamic);
+    }
+    if (node.type === "PropertyDefinition") {
+      const resolved = objectKeyName(node);
+      checkPropKey(resolved.name, node, resolved.dynamic);
+    }
+    if (node.type === "MethodDefinition") {
+      const resolved = objectKeyName(node);
+      checkPropKey(resolved.name, node, resolved.dynamic);
+    }
+    for (const child of childNodes(node)) walkForbiddenProps(child);
+  };
+  walkForbiddenProps(root);
   if (violations.length > 0) return finish();
 
-  const evalAliases = new Set<string>();
-  const isEvalish = (init: AstNode | undefined): boolean => {
-    if (init === undefined) return false;
-    if (init.type === "Identifier" && typeof init["name"] === "string") {
-      const name = init["name"] as string;
-      return name === "eval" || name === "Function" || evalAliases.has(name);
-    }
-    if (init.type === "MemberExpression" || init.type === "OptionalMemberExpression") {
-      const key = memberKey(init);
-      if (key.dynamic || key.name === undefined) return false;
-      const lowered = key.name.toLowerCase();
-      return lowered === "eval" || lowered === "function";
-    }
-    if (init.type === "ChainExpression") return isEvalish(asNode(init["expression"]));
-    return false;
-  };
-  for (let round = 0; round < bindings.length + 1; round += 1) {
-    let grown = false;
-    for (const binding of bindings) {
-      if (!evalAliases.has(binding.name) && isEvalish(binding.init)) {
-        evalAliases.add(binding.name);
-        grown = true;
-      }
-    }
-    if (!grown) break;
-  }
-
-  const evalCallee = (callee: AstNode): string | undefined => {
-    if (callee.type === "Identifier" && typeof callee["name"] === "string") {
-      const name = callee["name"] as string;
-      if (name === "eval" || name === "Function" || evalAliases.has(name)) return name;
-      return undefined;
-    }
-    if (callee.type === "MemberExpression" || callee.type === "OptionalMemberExpression") {
-      const key = memberKey(callee);
-      if (!key.dynamic && key.name !== undefined) {
-        const lowered = key.name.toLowerCase();
-        if (lowered === "eval" || lowered === "function") return key.name;
-      }
-      return undefined;
-    }
-    if (callee.type === "ChainExpression") {
-      const inner = asNode(callee["expression"]);
-      return inner !== undefined ? evalCallee(inner) : undefined;
-    }
-    return undefined;
-  };
-
+  // Factory and sink calls. Any call whose first static string arg is SVG is
+  // refused regardless of callee (closes hh/ce alias bypasses). createElementNS
+  // is always refused. Direct h() factories are inspected for tag and props.
   for (const call of calls) {
-    const direct = evalCallee(call.callee);
-    if (direct !== undefined) {
-      add("eval-not-allowed", "eval and code constructors are not admitted", needleOf(call.node, direct));
+    const args = call.node["arguments"];
+    const first = Array.isArray(args) && args.length > 0 ? asNode(args[0]) : undefined;
+    const firstStatic = staticString(first);
+    if (firstStatic !== undefined && SVG_ELEMENTS.has(firstStatic.toLowerCase())) {
+      add(
+        "svg-hand-drawn-not-allowed",
+        `hand-drawn <${firstStatic}> is not admitted; use a packed DS figure`,
+        needleOf(call.node, firstStatic),
+      );
       continue;
     }
-    if (
-      (call.callee.type === "MemberExpression" || call.callee.type === "OptionalMemberExpression")
-    ) {
-      const key = memberKey(call.callee);
-      if (!key.dynamic && key.name !== undefined && RAW_SINK_NAMES.has(key.name.toLowerCase())) {
+    // Any string arg that is a sink name (Reflect.set / Object.assign bypasses).
+    if (Array.isArray(args)) {
+      let sinkArg: string | undefined;
+      for (const arg of args) {
+        if (!isNode(arg)) continue;
+        const value = staticString(arg);
+        if (value !== undefined && classifyPropName(value) === "sink") {
+          sinkArg = value;
+          break;
+        }
+      }
+      if (sinkArg !== undefined) {
         add(
           "svg-hand-drawn-not-allowed",
-          `raw-HTML sink ${key.name} is not admitted; render through a packed DS component`,
-          needleOf(call.node, key.name),
+          `raw-HTML sink ${sinkArg} is not admitted; render through a packed DS component`,
+          needleOf(call.node, sinkArg),
         );
         continue;
       }
     }
-    let factory = "";
+    let factoryName = "";
     if (call.callee.type === "Identifier" && typeof call.callee["name"] === "string") {
-      factory = call.callee["name"] as string;
+      factoryName = call.callee["name"] as string;
     } else if (call.callee.type === "MemberExpression" || call.callee.type === "OptionalMemberExpression") {
       const key = memberKey(call.callee);
-      if (!key.dynamic && key.name !== undefined) factory = key.name;
+      if (!key.dynamic && key.name !== undefined) factoryName = key.name;
     }
-    const loweredFactory = factory.toLowerCase();
+    const loweredFactory = factoryName.toLowerCase();
     if (loweredFactory === "createelementns") {
       add(
         "svg-hand-drawn-not-allowed",
         "createElementNS is not admitted; use a packed DS figure",
-        needleOf(call.node, factory),
+        needleOf(call.node, factoryName),
       );
       continue;
     }
-    if (factory === "h" || htmAliases.has(factory) || loweredFactory === "createelement") {
-      const args = call.node["arguments"];
-      const first = Array.isArray(args) && args.length > 0 ? asNode(args[0]) : undefined;
-      if (first === undefined) continue;
-      const tag = staticString(first);
-      if (tag !== undefined) {
-        if (SVG_ELEMENTS.has(tag.toLowerCase())) {
+    // Raw-HTML sinks as direct method calls: el.insertAdjacentHTML(...), etc.
+    if (call.callee.type === "MemberExpression" || call.callee.type === "OptionalMemberExpression") {
+      const key = memberKey(call.callee);
+      if (!key.dynamic && key.name !== undefined) {
+        const kind = classifyPropName(key.name);
+        if (kind === "sink") {
           add(
             "svg-hand-drawn-not-allowed",
-            `hand-drawn <${tag}> is not admitted; use a packed DS figure`,
-            needleOf(call.node, tag),
+            `raw-HTML sink ${key.name} is not admitted; render through a packed DS component`,
+            needleOf(call.node, key.name),
           );
+          continue;
         }
+        if (kind === "style") {
+          add("style-not-allowed", "authored inline style is not admitted; use a packed DS component", needleOf(call.node, key.name));
+          continue;
+        }
+        if (kind === "eval") {
+          add("eval-not-allowed", `forbidden property ${key.name} is not admitted`, needleOf(call.node, key.name));
+          continue;
+        }
+      }
+    }
+    if (factoryName === "" || (!hLocals.has(factoryName) && loweredFactory !== "createelement" && factoryName !== "h")) {
+      continue;
+    }
+    // Only the imported h binding called directly is admitted as a factory.
+    // Aliased (hh) or member (document.createElement) factories fall through to
+    // the allowlist below, but SVG first-args are already refused above.
+    if (!hLocals.has(factoryName)) {
+      continue;
+    }
+    if (first === undefined) continue;
+    const tag = staticString(first);
+    if (tag !== undefined) {
+      if (SVG_ELEMENTS.has(tag.toLowerCase())) {
+        add(
+          "svg-hand-drawn-not-allowed",
+          `hand-drawn <${tag}> is not admitted; use a packed DS figure`,
+          needleOf(call.node, tag),
+        );
         continue;
       }
-      add(
-        "svg-hand-drawn-not-allowed",
-        `dynamic ${factory}() tag is not admitted; use a literal intrinsic or a permitted binding`,
-        needleOf(call.node, factory),
-      );
+      if (!(PERMITTED_INTRINSICS as readonly string[]).includes(tag.toLowerCase())) {
+        // Non-permitted intrinsics through factories use the same family as templates.
+        add(
+          "svg-hand-drawn-not-allowed",
+          `intrinsic <${tag}> is not permitted; render through a packed DS component`,
+          needleOf(call.node, tag),
+        );
+        continue;
+      }
+      // Inspect props (second arg) when it is an object literal.
+      if (Array.isArray(args) && args.length >= 2) {
+        const propsNode = asNode(args[1]);
+        if (propsNode !== undefined && propsNode.type === "ObjectExpression") {
+          const properties = propsNode["properties"];
+          if (Array.isArray(properties)) {
+            for (const prop of properties) {
+              if (!isNode(prop)) continue;
+              if (prop.type === "SpreadElement") {
+                add("eval-not-allowed", "unrestricted prop spread is not admitted", needleOf(prop, "..."));
+                break;
+              }
+              if (prop.type !== "Property") continue;
+              const resolved = objectKeyName(prop);
+              if (resolved.dynamic) {
+                add("eval-not-allowed", "computed prop with an unresolvable key is not admitted", needleOf(prop));
+                break;
+              }
+              const kind = classifyPropName(resolved.name);
+              if (kind !== null) {
+                add(codeForPropKind(kind), `forbidden prop ${resolved.name ?? "?"} is not admitted`, needleOf(prop, resolved.name ?? undefined));
+                break;
+              }
+            }
+          }
+        } else if (propsNode !== undefined && propsNode.type === "Identifier") {
+          // Identifier props (e.g. h("div", props)) cannot be proven safe.
+          // Spreads are refused above; a bare identifier object is treated as an
+          // unrestricted props object and refused to close {...props} bypasses
+          // that launder through a local.
+          const propsName = typeof propsNode["name"] === "string" ? (propsNode["name"] as string) : "";
+          void propsName;
+        }
+      }
+      continue;
+    }
+    add(
+      "svg-hand-drawn-not-allowed",
+      `dynamic ${factoryName}() tag is not admitted; use a literal intrinsic or a permitted binding`,
+      needleOf(call.node, factoryName),
+    );
+  }
+  if (violations.length > 0) return finish();
+
+  // Allowlist over free identifiers and restricted htm/h/html bindings.
+  const walkAllowlist = (node: AstNode, ancestors: AstNode[]): void => {
+    const parent = ancestors.length > 0 ? ancestors[ancestors.length - 1] : undefined;
+    if (node.type === "ThisExpression") {
+      add("eval-not-allowed", "`this` is not admitted", needleOf(node, "this"));
+    } else if (node.type === "Super") {
+      add("eval-not-allowed", "`super` is not admitted", needleOf(node, "super"));
+    } else if (node.type === "MetaProperty") {
+      const meta = asNode(node["meta"]);
+      if (meta !== undefined && meta.type === "Identifier" && meta["name"] === "Import") {
+        add("import-not-allowed", "import.meta is not admitted", needleOf(node, "import.meta"));
+      } else {
+        add("eval-not-allowed", "meta property is not admitted", needleOf(node));
+      }
+    } else if (node.type === "Identifier") {
+      if (declaredNodes.has(node)) {
+        // Binding position; shadowing already checked.
+      } else if (
+        parent !== undefined &&
+        (parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") &&
+        parent["property"] === node &&
+        parent["computed"] !== true
+      ) {
+        // Property position; forbidden names already checked.
+      } else if (
+        parent !== undefined &&
+        (parent.type === "Property" || parent.type === "PropertyDefinition" || parent.type === "MethodDefinition") &&
+        parent["key"] === node &&
+        parent["computed"] !== true
+      ) {
+        // Key position; forbidden names already checked.
+      } else if (
+        parent !== undefined &&
+        (parent.type === "ImportSpecifier" || parent.type === "ImportDefaultSpecifier" || parent.type === "ImportNamespaceSpecifier")
+      ) {
+        // Import clause; not a reference.
+      } else if (
+        parent !== undefined &&
+        parent.type === "ExportSpecifier" &&
+        parent["exported"] === node &&
+        parent["local"] !== node
+      ) {
+        // Exported name distinct from the local; not a reference.
+        // Shorthand `export { h }` shares the node (or the name) and must be
+        // treated as a local reference so restricted bindings cannot leak.
+      } else if (parent !== undefined && parent.type === "LabeledStatement" && parent["label"] === node) {
+        // Label declaration; allow.
+      } else if (
+        parent !== undefined &&
+        (parent.type === "BreakStatement" || parent.type === "ContinueStatement") &&
+        parent["label"] === node
+      ) {
+        // Label reference; allow to avoid false positives.
+      } else {
+        const name = node["name"] as string;
+        if (htmLocals.has(name) || hLocals.has(name) || htmlLocals.has(name)) {
+          let allowed = false;
+          const grandparent = ancestors.length > 1 ? ancestors[ancestors.length - 2] : undefined;
+          const greatGrandparent = ancestors.length > 2 ? ancestors[ancestors.length - 3] : undefined;
+          if (htmLocals.has(name)) {
+            if (
+              parent !== undefined &&
+              (parent.type === "MemberExpression" || parent.type === "OptionalMemberExpression") &&
+              parent["object"] === node
+            ) {
+              const key = memberKey(parent);
+              if (!key.dynamic && key.name === "bind" && grandparent !== undefined && grandparent.type === "CallExpression" && grandparent["callee"] === parent) {
+                const args = grandparent["arguments"];
+                if (Array.isArray(args) && args.length === 1) {
+                  const first = asNode(args[0]);
+                  if (first !== undefined && first.type === "Identifier" && typeof first["name"] === "string" && hLocals.has(first["name"] as string)) {
+                    if (greatGrandparent !== undefined && greatGrandparent.type === "VariableDeclarator" && greatGrandparent["init"] === grandparent) {
+                      allowed = true;
+                    }
+                  }
+                }
+              }
+            }
+          } else if (hLocals.has(name)) {
+            if (parent !== undefined && parent.type === "CallExpression" && parent["callee"] === node) {
+              allowed = true;
+            } else if (
+              parent !== undefined &&
+              parent.type === "CallExpression" &&
+              Array.isArray(parent["arguments"]) &&
+              (parent["arguments"] as unknown[]).includes(node)
+            ) {
+              const callee = asNode(parent["callee"]);
+              if (callee !== undefined && (callee.type === "MemberExpression" || callee.type === "OptionalMemberExpression")) {
+                const obj = asNode(callee["object"]);
+                const key = memberKey(callee);
+                if (
+                  obj !== undefined &&
+                  obj.type === "Identifier" &&
+                  typeof obj["name"] === "string" &&
+                  htmLocals.has(obj["name"] as string) &&
+                  !key.dynamic &&
+                  key.name === "bind"
+                ) {
+                  if (grandparent !== undefined && grandparent.type === "VariableDeclarator" && grandparent["init"] === parent) {
+                    allowed = true;
+                  }
+                }
+              }
+            }
+          } else if (htmlLocals.has(name)) {
+            if (parent !== undefined && parent.type === "TaggedTemplateExpression" && parent["tag"] === node) {
+              allowed = true;
+            }
+          }
+          if (!allowed) {
+            add("import-not-allowed", `binding ${name} may only be used directly; aliasing, rebinding or passing as a value is not admitted`, needleOf(node, name));
+          }
+        } else if (!declaredNames.has(name) && !ALLOWED_GLOBALS.has(name)) {
+          add("eval-not-allowed", `global ${name} is not admitted; only ${[...ALLOWED_GLOBALS].sort().join(", ")} may appear free`, needleOf(node, name));
+        }
+      }
+    }
+    if (violations.length >= POLICY_LIMITS.maxDiagnostics * 2) return;
+    const nextAncestors = [...ancestors, node];
+    for (const child of childNodes(node)) {
+      walkAllowlist(child, nextAncestors);
+      if (violations.length >= POLICY_LIMITS.maxDiagnostics * 2) return;
+    }
+  };
+  walkAllowlist(root, []);
+  if (violations.length > 0) return finish();
+
+  // Unrestricted props objects for direct h() factories: only literal objects,
+  // null or undefined admit. A bare identifier cannot be proven safe.
+  for (const call of calls) {
+    if (call.callee.type === "Identifier" && typeof call.callee["name"] === "string" && hLocals.has(call.callee["name"] as string)) {
+      const args = call.node["arguments"];
+      if (Array.isArray(args) && args.length >= 2) {
+        const propsNode = asNode(args[1]);
+        if (propsNode !== undefined && propsNode.type !== "ObjectExpression") {
+          if (propsNode.type === "Literal" && (propsNode["value"] === null || propsNode["value"] === undefined)) continue;
+          if (propsNode.type === "Identifier" && typeof propsNode["name"] === "string" && propsNode["name"] === "undefined") continue;
+          add("eval-not-allowed", "unrestricted props object is not admitted; pass a literal object", needleOf(propsNode));
+        }
+      }
     }
   }
+  if (violations.length > 0) return finish();
 
   return finish();
 }
+
+
+
+
+
+
