@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PointAndFigureChart.svelte",
-      "version": "0.55.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PointAndFigureChart.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Point & Figure: columns of X (up) and O (down) following the price movement (boxSize + reversal).",
     "fr": "Point & Figure : colonnes de X (hausse) et de O (baisse) selon le mouvement de prix (boxSize + reversal)."
   },
-  "digest": "sha256:c4e9d7c407ed21f3f168640f6923562261e8d45077107a48cffc87044d7593fb",
+  "digest": "sha256:def32396706d18613441f1a4de428de8aae79765d49b95b9b5aeca9807dcc7c9",
   "displayName": "PointAndFigureChart",
   "format": "component-entry/v1",
   "frameworks": [

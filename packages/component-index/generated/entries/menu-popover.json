@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MenuPopover.svelte",
-      "version": "0.55.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MenuPopover.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Floating panel anchored to an external trigger, with placement, outside-click, and Escape close.",
     "fr": "Panneau flottant ancré à un déclencheur externe, avec placement, fermeture extérieure et Escape."
   },
-  "digest": "sha256:25625652f79d0102912c176fdac308d5d35394ea0f9ce5afe388e77b340846f6",
+  "digest": "sha256:4c3d871e4e80db614727a65bc3f50a7fa2a0f6af9506a5d4e0b5a468c862c916",
   "displayName": "MenuPopover",
   "format": "component-entry/v1",
   "frameworks": [

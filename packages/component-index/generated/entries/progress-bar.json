@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ProgressBar.svelte",
-      "version": "0.55.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ProgressBar.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Determinate or indeterminate progress bar.",
     "fr": "Barre de progression déterminée ou indéterminée."
   },
-  "digest": "sha256:e0abea9e7f8af81cdb66133a3ced3559bced275255325c2d24e9ad58919efb30",
+  "digest": "sha256:5b9b15f918bfb5d15e1c5c8955f721d2b1580aa6d2c40861c84df5e22616a561",
   "displayName": "ProgressBar",
   "format": "component-entry/v1",
   "frameworks": [

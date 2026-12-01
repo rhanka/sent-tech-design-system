@@ -319,6 +319,32 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Svelte 0.56.0 & Vue 0.50.0-next.0 (portfolio pane: AgentRow and ScopePanel)
+
+Minor bumps of `@sentropic/design-system-svelte` (`0.55.0` → `0.56.0`, tag
+`svelte-v0.56.0`) and `@sentropic/design-system-vue` (`0.48.0-next.0` →
+`0.50.0-next.0` on the `next` dist-tag, tag `vue-v0.50.0-next.0`) adding the
+portfolio pane pair in parity: `AgentRow` (compact one-line agent row — status
+dot, declared role defaulting to `agent`, ellipsed name, folded-children
+counter, bubbled `Bloquante`/`Attendue` decision badge via
+`mostSevereDecision`, pin marker, chevron separate from the name button) and
+`ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
+portfolio/workspace/agent scope, CONTROLLED scope and tab props, empty
+distinct from `Indisponible`, direct answer or full dossier per decision),
+plus the contract amendment (Svelte/Vue parity): `AgentRow` third opt-in
+action `Ouvrir la conversation`, `ScopePanel` rows-per-tab input with
+`answer`/`open-dossier` intents and post-answer focus (same scope list, next
+pending decision or the `Décisions` heading), and `Drawer` `contained` mode
+bounding panel and backdrop inside a positioned parent (default unchanged,
+`REQ-R7-28`).
+Aligns the `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
+`package-lock.json`, `component-index`, docs pages, and `CHANGELOG.md`. Tag
+order after merge (each waiting for the previous `post-publish-check` to turn
+green):
+
+1. `svelte-v0.56.0` (`svelte-publish.yml`)
+2. `vue-v0.50.0-next.0` (`vue-publish.yml`)
+
 ### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
 
 Minor bumps for `process@1` stage lanes keeping the merged `origin/main`
