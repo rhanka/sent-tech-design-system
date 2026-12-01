@@ -9,7 +9,8 @@
 // - no forbidden property names anywhere (member, object literal,
 //   destructuring, computed or literal),
 // - every html-tagged template parsed: static tags restricted to
-//   PERMITTED_INTRINSICS, dynamic tags restricted to resolved DS bindings,
+//   PERMITTED_INTRINSICS plus the pack-declared DS custom elements (static
+//   tags only), dynamic tags restricted to resolved DS bindings,
 //   SVG refused, props/sinks/styles refused,
 // - authored inline styles refused.
 // Anything else is refused. The sandboxed frame remains the security
@@ -18,6 +19,7 @@
 import { Parser } from "acorn";
 import { manifestExports } from "./manifest.js";
 import { PERMITTED_INTRINSICS, POLICY_LIMITS } from "./policy.js";
+import { DS_CUSTOM_ELEMENT_TAGS } from "./registry.js";
 import type { Diagnostic } from "./types.js";
 
 export interface AdmissionOk {
@@ -337,6 +339,14 @@ const isExtractedMethodName = (raw: string | undefined): boolean => {
 };
 const codeForExtractedMethod = (raw: string): string =>
   raw.toLowerCase() === "setattribute" ? "eval-not-allowed" : "svg-hand-drawn-not-allowed";
+
+/** Pack-declared DS custom elements (the four Elements registrations from the
+ * pinned pack manifest): admitted exactly as static tags with the same
+ * attribute/prop rules as intrinsics. Every other custom element stays
+ * refused. Dynamic tags never resolve to custom elements. */
+const DS_CUSTOM_ELEMENTS: ReadonlySet<string> = new Set(
+  DS_CUSTOM_ELEMENT_TAGS.map((tag) => tag.toLowerCase()),
+);
 
 export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   const violations: Diagnostic[] = [];
@@ -1126,7 +1136,10 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         tagRefused = true;
         break;
       }
-      if (!(PERMITTED_INTRINSICS as readonly string[]).includes(name)) {
+      if (
+        !(PERMITTED_INTRINSICS as readonly string[]).includes(name) &&
+        !DS_CUSTOM_ELEMENTS.has(name)
+      ) {
         add(
           "svg-hand-drawn-not-allowed",
           `intrinsic <${tagMatch[1]}> is not permitted; render through a packed DS component`,
@@ -1449,7 +1462,10 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         );
         continue;
       }
-      if (!(PERMITTED_INTRINSICS as readonly string[]).includes(tag.toLowerCase())) {
+      if (
+        !(PERMITTED_INTRINSICS as readonly string[]).includes(tag.toLowerCase()) &&
+        !DS_CUSTOM_ELEMENTS.has(tag.toLowerCase())
+      ) {
         // Non-permitted intrinsics through factories use the same family as templates.
         add(
           "svg-hand-drawn-not-allowed",

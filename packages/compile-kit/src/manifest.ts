@@ -1,6 +1,8 @@
-// Synthetic pinned manifest for contract-only L1a tests.
+// Pinned manifest for preact-htm.v1 (L1a contract, L1b export lists).
 // Enumerates exact specifiers and exported names admitted for preact-htm.v1.
-// Engine lots complete the export lists of the unshipped profiles.
+// The DS names resolve to the real @sentropic/design-system-preact build and
+// the dataviz names to the real @sentropic/dataviz-preact build staged in the
+// private pack. Engine lots complete the export lists of the unshipped profiles.
 
 export interface ManifestEntry {
   specifier: string;
@@ -9,8 +11,10 @@ export interface ManifestEntry {
 
 export const PREACT_HTM_MANIFEST: readonly ManifestEntry[] = [
   { specifier: "@preact/signals", exports: ["signal"] },
-  { specifier: "@sentropic/dataviz-preact", exports: ["DataTable", "KpiCard"] },
-  { specifier: "@sentropic/design-system-preact", exports: ["Badge", "Button"] },
+  // The dataviz names exist in @sentropic/dataviz-preact and the DS names in
+  // @sentropic/design-system-preact; the pack stages the real built modules.
+  { specifier: "@sentropic/dataviz-preact", exports: ["ScoreCard", "createDashboardStore"] },
+  { specifier: "@sentropic/design-system-preact", exports: ["Badge", "Button", "DataTable", "KpiCard"] },
   { specifier: "htm", exports: ["default"] },
   { specifier: "preact", exports: ["h"] },
 ];
