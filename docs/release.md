@@ -337,6 +337,26 @@ contracts. Tag order after merge (each waiting for the previous
 
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
+
+### Elements 0.12.0 (workflow family guard)
+
+Minor bump of `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`,
+after the category-tone lot, tag `elements-v0.12.0`)
+shipping the workflow family guard: a `process@1` (or untyped `flowchart`
+rendered as workflow) scene whose node labels or kinds denote components is
+refused with a message naming the architecture profile to use (`generic@2` +
+`diagram-presentation@2` with r7 component cards and named call arrows). The
+deterministic French and English vocabulary (with plurals including `bases
+de donnees`, `files`, `queues`, `caches`, `journals`; empty `name` falls back
+to `label`) and the explicit threshold (strict majority of node labels match,
+or any relation label is a call verb) are tested, and existing workflow
+fixtures stay accepted. Consumes `@sentropic/diagram-canvas@0.16.0`.
+Aligns `@sentropic/design-system-vue`'s optional peer pin
+(`@sentropic/design-system-elements@0.12.0`), `packages/elements/README.md`,
+and `package-lock.json`. Tag order after merge (each waiting for the
+previous `post-publish-check` to clear):
+
+1. `elements-v0.12.0` (`elements-publish.yml`)
 ### Svelte 0.56.0 & Vue 0.50.0-next.0 (portfolio pane: AgentRow and ScopePanel)
 
 Minor bumps of `@sentropic/design-system-svelte` (`0.55.0` → `0.56.0`, tag

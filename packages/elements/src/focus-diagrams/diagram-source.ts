@@ -67,6 +67,168 @@ export const PROCESS_FLOW_EXTENSION_NAMESPACE = "sentropic:process-flow";
 export const PRESENTATION_EXTENSION_NAMESPACE = "sentropic:diagram-presentation";
 export const LAYOUT_HINTS_EXTENSION_NAMESPACE = "sentropic:ds-layout-hints";
 
+/**
+ * Workflow family guard vocabularies (deterministic, French + English).
+ *
+ * A `process@1` workflow describes a real sequence of steps performed by
+ * actors. A diagram that talks about components (services, applications,
+ * APIs, stores, routers, databases, tools, modules...) must instead be an
+ * architecture scene (`generic@2` + `diagram-presentation@2` with r7 component
+ * cards and named call arrows).
+ *
+ * Matching is case- and accent-insensitive and whole-word only: the text is
+ * NFD-decomposed, diacritics stripped, lowercased, then split on
+ * non-alphanumerics. The multi-word term "base de donnees" is matched as a
+ * phrase because "base" alone is too generic.
+ */
+export const WORKFLOW_COMPONENT_TERMS: readonly string[] = [
+  "service",
+  "services",
+  "microservice",
+  "microservices",
+  "api",
+  "apis",
+  "application",
+  "applications",
+  "base de donnees",
+  "bases de donnees",
+  "database",
+  "databases",
+  "stockage",
+  "storage",
+  "store",
+  "stores",
+  "outil",
+  "outils",
+  "tool",
+  "tools",
+  "routeur",
+  "routeurs",
+  "router",
+  "routers",
+  "module",
+  "modules",
+  "composant",
+  "composants",
+  "component",
+  "components",
+  "serveur",
+  "serveurs",
+  "server",
+  "servers",
+  "cache",
+  "caches",
+  "file",
+  "files",
+  "queue",
+  "queues",
+  "journal",
+  "journals",
+  "registre",
+  "registres",
+];
+
+export const WORKFLOW_CALL_VERBS: readonly string[] = [
+  "appelle",
+  "appeler",
+  "call",
+  "calls",
+  "lit",
+  "lire",
+  "read",
+  "reads",
+  "ecrit",
+  "ecrire",
+  "write",
+  "writes",
+  "renvoie",
+  "renvoyer",
+  "return",
+  "returns",
+];
+
+const COMPONENT_TERM_SET = new Set<string>(WORKFLOW_COMPONENT_TERMS);
+const CALL_VERB_SET = new Set<string>(WORKFLOW_CALL_VERBS);
+
+function normalizeFamilyText(value: string): string {
+  return value
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function familyTokens(value: string): readonly string[] {
+  const normalized = normalizeFamilyText(value);
+  return normalized === "" ? [] : normalized.split(" ");
+}
+
+function matchesComponentTerm(text: string): boolean {
+  const tokens = familyTokens(text);
+  if (tokens.some((token) => COMPONENT_TERM_SET.has(token))) return true;
+  // Phrases (e.g. "base de donnees") never match a single token.
+  const joined = ` ${tokens.join(" ")} `;
+  return WORKFLOW_COMPONENT_TERMS.some(
+    (term) => term.includes(" ") && joined.includes(` ${normalizeFamilyText(term)} `),
+  );
+}
+
+function matchesCallVerb(text: string): boolean {
+  return familyTokens(text).some((token) => CALL_VERB_SET.has(token));
+}
+
+function textAttribute(record: unknown): string {
+  if (!isRecord(record)) return "";
+  const name = record["name"];
+  const label = record["label"];
+  for (const candidate of [name, label]) {
+    if (isRecord(candidate) && candidate["kind"] === "text" && typeof candidate["value"] === "string") {
+      if (candidate["value"] !== "") return candidate["value"];
+    }
+  }
+  return "";
+}
+
+/**
+ * Refuse a `process@1` scene whose content denotes components.
+ *
+ * Explicit threshold: refusal when a strict majority of the node labels
+ * (`matched * 2 > total`) match the component vocabulary, or when any
+ * relation label is a call verb. A single component-flavoured word inside a
+ * genuine step sequence stays accepted. Untyped Mermaid flowcharts lower to
+ * `process@1`, so both entry points share this guard.
+ */
+function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse): void {
+  const entities = isRecord(scene["entities"]) ? Object.values(scene["entities"]) : [];
+  const relations = isRecord(scene["relations"]) ? Object.values(scene["relations"]) : [];
+  if (entities.length === 0) return;
+
+  let matched = 0;
+  for (const entity of entities) {
+    if (!isRecord(entity)) continue;
+    const labelText = textAttribute(entity["attributes"]);
+    const kindText = typeof entity["type"] === "string" ? entity["type"] : "";
+    if (matchesComponentTerm(labelText) || matchesComponentTerm(kindText)) {
+      matched += 1;
+    }
+  }
+  const majority = matched * 2 > entities.length;
+  const hasCallVerb = relations.some(
+    (relation) => isRecord(relation) && matchesCallVerb(textAttribute(relation["attributes"])),
+  );
+  if (!majority && !hasCallVerb) return;
+
+  const reason = majority
+    ? `${matched}/${entities.length} nodes look like components`
+    : "a relation label is a call verb";
+  refuse(
+    `Workflow (process@1) describes components (${reason}); ` +
+      "use an architecture scene (generic@2 + diagram-presentation@2) with component cards and named call arrows",
+  );
+}
+
 const ICON_KEY_PATTERN = /^[a-z][a-z0-9-]*$/;
 const LEGEND_ANCHORS = new Set<LinkLegendAnchor>(["right", "bottom", "free-cell", "auto", "none"]);
 const STROKE_STYLES = new Set(["solid", "dashed", "dotted"]);
@@ -380,6 +542,9 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   const errors = diagnostics.filter((item) => item.severity === "error");
   if (errors.length > 0) {
     throw new DossierDiagramError("", "diagram-source-unsupported", errors.map((d) => d.message).join("; "), errors);
+  }
+  if (soleProfile === "process@1") {
+    checkWorkflowFamilyGuard(scene, refuse);
   }
 }
 

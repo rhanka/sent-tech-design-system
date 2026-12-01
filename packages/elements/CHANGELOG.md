@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.12.0
+
+Workflow family guard in Focus dossiers: a `process@1` (or untyped
+`flowchart` rendered as workflow) scene whose nodes denote components is
+refused with a message naming the architecture profile to use, consuming
+`@sentropic/diagram-canvas@0.16.0`.
+
+### Added
+
+- Family rule in the rendering skill (`skill/SKILL.md`): components and
+  calls map to an architecture view (`generic@2` + `diagram-presentation@2`
+  with r7 component cards and named call arrows), steps by actors map to
+  `process@1`, states map to lifecycle when shipped, with one good and one
+  bad example. The author declares the diagram family; no unvalidated
+  simplified box diagram is accepted.
+- `checkWorkflowFamilyGuard` in the Focus diagram-source validation
+  (`resolveDossierScene` and `readDossierScene`). Deterministic French and
+  English component vocabulary (`WORKFLOW_COMPONENT_TERMS`, with plurals
+  including `bases de donnees`, `files`, `queues`, `caches`, `journals`) and
+  call verbs (`WORKFLOW_CALL_VERBS`, e.g. appelle/calls, lit/reads,
+  ecrit/writes, renvoie/returns), matched case- and accent-insensitively on
+  whole words. Refusal threshold is explicit: a strict majority of node
+  labels match the vocabulary, or any relation label is a call verb;
+  existing workflow fixtures stay accepted.
+- Empty `name` text falls back to `label` in the guard text lookup, so a
+  labelled component node with an empty name is still refused.
+- Exported `WORKFLOW_COMPONENT_TERMS` and `WORKFLOW_CALL_VERBS` from the
+  diagram-source module for tests and tooling.
+
+### Changed
+
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.12.0`.
+
 ## 0.11.0
 
 Focus `r7` category colouring support, consuming `@sentropic/diagram-canvas@0.16.0`
