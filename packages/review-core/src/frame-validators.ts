@@ -1,0 +1,341 @@
+// Shared bridge validators (parent and child enforce the same wire rules).
+// Stable ids stay codec-aligned: length-only, no charset restriction, exact
+// equality against the DOM, never selector interpolation (REVIEW-wonder P1).
+// No DOM access in this module.
+
+import {
+  FRAME_PROTOCOL,
+  MAX_NONCE_LENGTH,
+  MAX_PICK_ID_LENGTH,
+  MAX_PORT_MESSAGE_BYTES,
+  MAX_SELECTOR_LENGTH,
+  MAX_SELECTOR_STEPS,
+  MAX_STABLE_ID_LENGTH,
+  MAX_VERSION_LENGTH,
+  MIN_NONCE_LENGTH,
+  type ChildPortMessage,
+  type GeometryEntry,
+  type ParentPortMessage,
+  type ViewportRect,
+  type WatchEntry,
+  type WindowBridgeMessage,
+} from "./frame-protocol.js";
+
+export type InvalidReason = string;
+
+export type Valid<T> = { ok: true; value: T } | { ok: false; reason: InvalidReason };
+
+const NONCE_PATTERN = /^[A-Za-z0-9_-]+$/;
+const ASCII_PATTERN = /^[\x20-\x7e]*$/;
+const SAFE_ID_PATTERN = /^[A-Za-z][A-Za-z0-9_:.~-]*$/;
+const SAFE_TAG_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
+const SAFE_STEP_PATTERN = /^([a-zA-Z][a-zA-Z0-9_-]*):nth-of-type\((\d+)\)$/;
+
+export function isAsciiOnly(value: string): boolean {
+  return ASCII_PATTERN.test(value);
+}
+
+/** Parses one bounded ASCII JSON port message; rejects other clone types. */
+export function parseBoundedPortMessage(text: unknown): Valid<unknown> {
+  if (typeof text !== "string") return { ok: false, reason: "port-message-not-a-string" };
+  if (text.length > MAX_PORT_MESSAGE_BYTES) return { ok: false, reason: "port-message-too-large" };
+  if (!isAsciiOnly(text)) return { ok: false, reason: "port-message-not-ascii" };
+  let value: unknown;
+  try {
+    value = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: "port-message-not-json" };
+  }
+  if (value === null || typeof value !== "object" || Array.isArray(value)) {
+    return { ok: false, reason: "port-message-not-an-object" };
+  }
+  return { ok: true, value };
+}
+
+function hasExactKeys(value: Record<string, unknown>, allowed: readonly string[]): boolean {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) return false;
+  }
+  return true;
+}
+
+export function isValidNonce(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length >= MIN_NONCE_LENGTH &&
+    value.length <= MAX_NONCE_LENGTH &&
+    NONCE_PATTERN.test(value)
+  );
+}
+
+export function isValidVersion(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_VERSION_LENGTH;
+}
+
+export function isValidPickId(value: unknown): value is string {
+  return (
+    typeof value === "string" &&
+    value.length > 0 &&
+    value.length <= MAX_PICK_ID_LENGTH &&
+    isAsciiOnly(value)
+  );
+}
+
+/**
+ * Codec-aligned stable-id check: any non-empty string within the length
+ * bound. The codec accepts every non-empty `aid`; rejecting by charset here
+ * would orphan valid DS pins, so only length is enforced.
+ */
+export function isValidStableId(value: unknown): value is string {
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_STABLE_ID_LENGTH;
+}
+
+export function isValidHandle(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+export function isValidCounter(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
+}
+
+/**
+ * New `sel` shapes admitted on the `picked` verb (DESIGN §51): `:scope`, one
+ * safe `#id`, or a bounded chain of `tag:nth-of-type(n)` steps. Anything
+ * else (arbitrary selectors, CSS, URLs) is rejected.
+ */
+export function isSafeSelector(value: unknown): value is string {
+  if (typeof value !== "string" || value.length === 0 || value.length > MAX_SELECTOR_LENGTH) {
+    return false;
+  }
+  if (value === ":scope") return true;
+  if (value.startsWith("#")) {
+    const id = value.slice(1);
+    return id.length <= MAX_STABLE_ID_LENGTH && SAFE_ID_PATTERN.test(id);
+  }
+  const steps = value.split(" > ");
+  if (steps.length === 0 || steps.length > MAX_SELECTOR_STEPS) return false;
+  for (const step of steps) {
+    const match = SAFE_STEP_PATTERN.exec(step);
+    if (match === null) return false;
+    const ordinal = Number(match[2]);
+    if (!Number.isSafeInteger(ordinal) || ordinal < 1) return false;
+  }
+  return true;
+}
+
+/** Raw HTTPS origins only; opaque (`"null"`) and non-HTTPS are refused. */
+export function isHttpsOrigin(value: unknown): value is string {
+  if (typeof value !== "string" || value === "null") return false;
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.protocol !== "https:") return false;
+  if (url.username !== "" || url.password !== "") return false;
+  return url.origin === value;
+}
+
+export function isFiniteRectNumbers(value: unknown): value is ViewportRect {
+  if (value === null || typeof value !== "object") return false;
+  const rect = value as Record<string, unknown>;
+  return (
+    typeof rect["x"] === "number" &&
+    typeof rect["y"] === "number" &&
+    typeof rect["width"] === "number" &&
+    typeof rect["height"] === "number" &&
+    Number.isFinite(rect["x"]) &&
+    Number.isFinite(rect["y"]) &&
+    Number.isFinite(rect["width"]) &&
+    Number.isFinite(rect["height"])
+  );
+}
+
+/**
+ * Visible-rect check against the actual frame: finite numbers, positive
+ * dimensions, intersecting the viewport. Empty intersections are discarded
+ * by the caller (reported as `hidden`, never placed).
+ */
+export function intersectRectWithViewport(
+  rect: ViewportRect,
+  viewport: { width: number; height: number },
+): ViewportRect | null {
+  if (
+    !Number.isFinite(viewport.width) ||
+    !Number.isFinite(viewport.height) ||
+    viewport.width <= 0 ||
+    viewport.height <= 0
+  ) {
+    return null;
+  }
+  const x = Math.max(0, rect.x);
+  const y = Math.max(0, rect.y);
+  const right = Math.min(viewport.width, rect.x + rect.width);
+  const bottom = Math.min(viewport.height, rect.y + rect.height);
+  const width = right - x;
+  const height = bottom - y;
+  if (!(width > 0 && height > 0)) return null;
+  return { x, y, width, height };
+}
+
+export function isValidWatchEntry(value: unknown): value is WatchEntry {
+  if (value === null || typeof value !== "object") return false;
+  const entry = value as Record<string, unknown>;
+  if (!hasExactKeys(entry, ["handle", "sectionKey"])) return false;
+  return (
+    isValidHandle(entry["handle"]) &&
+    typeof entry["sectionKey"] === "string" &&
+    entry["sectionKey"].length > 0 &&
+    entry["sectionKey"].length <= MAX_PORT_MESSAGE_BYTES
+  );
+}
+
+export function isValidGeometryEntry(value: unknown): value is GeometryEntry {
+  if (value === null || typeof value !== "object") return false;
+  const entry = value as Record<string, unknown>;
+  if (!hasExactKeys(entry, ["handle", "state", "rect"])) return false;
+  if (!isValidHandle(entry["handle"])) return false;
+  if (entry["state"] !== "visible" && entry["state"] !== "hidden" && entry["state"] !== "missing") {
+    return false;
+  }
+  if (entry["state"] === "visible") return isFiniteRectNumbers(entry["rect"]);
+  return entry["rect"] === undefined;
+}
+
+const WINDOW_KEYS = ["protocol", "kind", "nonce", "release"] as const;
+
+/** Validates a window bootstrap envelope for either side of the handshake. */
+export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage> {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, reason: "window-message-not-an-object" };
+  }
+  const message = data as Record<string, unknown>;
+  for (const key of Object.keys(message)) {
+    if (!(WINDOW_KEYS as readonly string[]).includes(key)) {
+      return { ok: false, reason: "window-message-unknown-field" };
+    }
+  }
+  if (message["protocol"] !== FRAME_PROTOCOL) return { ok: false, reason: "window-message-protocol" };
+  if (!isValidNonce(message["nonce"])) return { ok: false, reason: "window-message-nonce" };
+  switch (message["kind"]) {
+    case "hello":
+      if (!isValidVersion(message["release"])) return { ok: false, reason: "window-message-release" };
+      return {
+        ok: true,
+        value: {
+          protocol: FRAME_PROTOCOL,
+          kind: "hello",
+          nonce: message["nonce"],
+          release: message["release"],
+        } as WindowBridgeMessage,
+      };
+    case "ready":
+    case "bind":
+      if (message["release"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
+      return {
+        ok: true,
+        value: { protocol: FRAME_PROTOCOL, kind: message["kind"], nonce: message["nonce"] },
+      };
+    default:
+      return { ok: false, reason: "window-message-kind" };
+  }
+}
+
+const PORT_PARENT_KEYS: Record<string, readonly string[]> = {
+  watch: ["type", "revision", "part", "final", "entries"],
+  arm: ["type", "pickId", "version"],
+  cancel: ["type", "pickId"],
+  reveal: ["type", "handle"],
+};
+
+const PORT_CHILD_KEYS: Record<string, readonly string[]> = {
+  geometry: ["type", "revision", "seq", "entries"],
+  picked: ["type", "pickId", "sectionKey", "rect"],
+  ack: ["type", "nonce"],
+};
+
+function checkKeys(value: Record<string, unknown>, allowed: readonly string[] | undefined): boolean {
+  return allowed !== undefined && hasExactKeys(value, allowed);
+}
+
+/** Validates a parent-to-child port payload (exact fields, known verbs). */
+export function validateParentPortMessage(data: unknown): Valid<ParentPortMessage> {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, reason: "port-message-not-an-object" };
+  }
+  const message = data as Record<string, unknown>;
+  if (!checkKeys(message, PORT_PARENT_KEYS[message["type"] as string] ?? undefined)) {
+    return { ok: false, reason: "port-message-keys" };
+  }
+  switch (message["type"]) {
+    case "watch": {
+      if (
+        !isValidCounter(message["revision"]) ||
+        !isValidCounter(message["part"]) ||
+        typeof message["final"] !== "boolean" ||
+        !Array.isArray(message["entries"])
+      ) {
+        return { ok: false, reason: "watch-shape" };
+      }
+      for (const entry of message["entries"]) {
+        if (!isValidWatchEntry(entry)) return { ok: false, reason: "watch-entry" };
+      }
+      return { ok: true, value: message as unknown as ParentPortMessage };
+    }
+    case "arm":
+      if (!isValidPickId(message["pickId"]) || !isValidVersion(message["version"])) {
+        return { ok: false, reason: "arm-shape" };
+      }
+      return { ok: true, value: message as unknown as ParentPortMessage };
+    case "cancel":
+      if (!isValidPickId(message["pickId"])) return { ok: false, reason: "cancel-shape" };
+      return { ok: true, value: message as unknown as ParentPortMessage };
+    case "reveal":
+      if (!isValidHandle(message["handle"])) return { ok: false, reason: "reveal-shape" };
+      return { ok: true, value: message as unknown as ParentPortMessage };
+    default:
+      return { ok: false, reason: "port-message-kind" };
+  }
+}
+
+/** Validates a child-to-parent port payload (exact fields, known verbs). */
+export function validateChildPortMessage(data: unknown): Valid<ChildPortMessage> {
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    return { ok: false, reason: "port-message-not-an-object" };
+  }
+  const message = data as Record<string, unknown>;
+  if (!checkKeys(message, PORT_CHILD_KEYS[message["type"] as string] ?? undefined)) {
+    return { ok: false, reason: "port-message-keys" };
+  }
+  switch (message["type"]) {
+    case "geometry": {
+      if (
+        !isValidCounter(message["revision"]) ||
+        !isValidCounter(message["seq"]) ||
+        !Array.isArray(message["entries"])
+      ) {
+        return { ok: false, reason: "geometry-shape" };
+      }
+      for (const entry of message["entries"]) {
+        if (!isValidGeometryEntry(entry)) return { ok: false, reason: "geometry-entry" };
+      }
+      return { ok: true, value: message as unknown as ChildPortMessage };
+    }
+    case "picked":
+      if (
+        !isValidPickId(message["pickId"]) ||
+        typeof message["sectionKey"] !== "string" ||
+        message["sectionKey"].length === 0 ||
+        !isFiniteRectNumbers(message["rect"])
+      ) {
+        return { ok: false, reason: "picked-shape" };
+      }
+      return { ok: true, value: message as unknown as ChildPortMessage };
+    case "ack":
+      if (!isValidNonce(message["nonce"])) return { ok: false, reason: "ack-shape" };
+      return { ok: true, value: message as unknown as ChildPortMessage };
+    default:
+      return { ok: false, reason: "port-message-kind" };
+  }
+}
