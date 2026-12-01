@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:b7bd0df42e517bea8b7349c41bae6315e067cab6040600397d7c9e415b61ebf2",
+  "digest": "sha256:1d79d323db7a21f88f13c18e920e976e4f1b7401c3e6ca8ece7360cba6182226",
   "entryDigest": "sha256:532b231ad41a4b672c955b0b43ff30888d095ac2a474bc422a8d6d36be10a444",
   "format": "component-contract/v1",
   "frameworks": {
@@ -4771,6 +4771,14 @@
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
           },
+          "palette": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
+            "properties": {},
+            "type": "object"
+          },
           "presentation": {
             "additionalProperties": false,
             "properties": {
@@ -5125,6 +5133,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "palette",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
@@ -5205,7 +5219,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:069cc3605204f73a54aee77dbc291abdfc90918836d47afa295a5edad763e337",
+        "declarationDigest": "sha256:b4b63f68f0b78aaa32343f8fa5ddafea45ab9a8564121e8260267b62a62b34dd",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -10544,6 +10558,14 @@
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
           },
+          "palette": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
+            "properties": {},
+            "type": "object"
+          },
           "presentation": {
             "additionalProperties": false,
             "properties": {
@@ -10938,6 +10960,12 @@
           "reason": "primitive intersection constraints (including brands) are not represented in JSON",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "OccurrenceRef"
+        },
+        {
+          "name": "palette",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
         },
         {
           "name": "presentation.entities",
