@@ -63,7 +63,7 @@
     parseEasing,
     parseScale,
     rectsOf,
-    resolveScene,
+    resolveSceneAtPaintZoom,
     resolveZoom,
     sameRects,
     scaleEdgeLabelMeasurer,
@@ -419,9 +419,13 @@
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
 
+  // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
+  // cutouts at the actual paint zoom (same helper as the static SVG target),
+  // so live and static paint the same world-unit geometry. v1 and flow
+  // scenes keep the reference sizing.
   const scene = $derived<SceneModel | undefined>(
     layoutResult.status === "laid-out"
-      ? resolveScene(layoutResult, {
+      ? resolveSceneAtPaintZoom(layoutResult, {
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
           presentation,
@@ -435,7 +439,7 @@
           measureLines: lineMeasurer,
           flows: flowOptions,
           metrics: effectiveMetrics,
-        }, fitToWindow ? sceneFitInput : undefined)
+        }, { ...sceneFitInput }, isFlowScene)
       : undefined,
   );
   const sceneRects = $derived<ReadonlyMap<string, Rect>>(scene === undefined ? new Map() : rectsOf(scene));

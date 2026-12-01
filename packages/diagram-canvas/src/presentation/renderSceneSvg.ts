@@ -21,16 +21,13 @@ import {
   layoutScene,
   LINK_LEGEND_CORNER_RADIUS,
   linkLegendSwatchGeometry,
-  resolveScene,
-  resolveSceneAtZoom,
+  resolveSceneAtPaintZoom,
   sceneConnectorMask,
   sceneFit,
   sceneNodesOnPlane,
   type SceneLayoutInput,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
-import { LABEL_CLEARANCE_REFERENCE_SCALE } from '../layout/labels.js';
-import { MIN_EDGE_LABEL_CSS_PX } from '../camera.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
@@ -51,31 +48,10 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false};
   const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1');
   const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}:viewport;
-  let scene=resolveScene(result,measuredInput,resolvedViewport);
-  // Defect B (rapport fixe + défilement): size r7 heads, label clearances
-  // and cutouts at the actual paint zoom instead of the 0.45 reference, so
-  // the 3.5/2 (resting) and 5/2 (emphasis) ratios hold in every state.
-  // v1 and flow scenes keep the reference sizing (REQ-R7-28). Bounded loop
-  // mirroring the fitToWindow pass in resolveScene.
-  if(scene.r7Connectors&&!isProcess){
-    const labelSize=input.metrics?.edgeLabelSize??DEFAULT_EDGE_LABEL_SIZE;
-    let paintZoom=Math.max(LABEL_CLEARANCE_REFERENCE_SCALE,MIN_EDGE_LABEL_CSS_PX/labelSize);
-    for(let pass=0;pass<4&&scene.bounds!==undefined;pass+=1){
-      const {zoom}=sceneFit({bounds:scene.bounds,...resolvedViewport});
-      if(!(zoom>0&&zoom<paintZoom))break;
-      paintZoom=zoom;
-      scene=resolveSceneAtZoom(result,measuredInput,paintZoom);
-    }
-    // Above the reference, one paint-zoom pass sizes heads and clearances to
-    // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
-    // conservative reference oversize. Single pass: shrinking the world
-    // clearances only ever shrinks the bounds, so the final fit stays within
-    // a few percent of the zoom the heads were sized at.
-    if(scene.bounds!==undefined){
-      const {zoom}=sceneFit({bounds:scene.bounds,...resolvedViewport});
-      if(zoom>LABEL_CLEARANCE_REFERENCE_SCALE+1e-9) scene=resolveSceneAtZoom(result,measuredInput,zoom);
-    }
-  }
+  // Defect B (rapport fixe + défilement): r7 heads, label clearances and
+  // cutouts sized at the actual paint zoom (shared helper, also used by the
+  // live hosts), so the 3.5/2 and 5/2 ratios hold in every state.
+  const scene=resolveSceneAtPaintZoom(result,measuredInput,viewport,isProcess);
   const box=scene.bounds??{x:0,y:0,width:1,height:1};
   const fit=sceneFit({bounds:box,...resolvedViewport,...(isProcess&&!viewport.fitToWindow?{viewHeight:Math.max(1,box.height+16)}:{})});
   // Defect A F3: below the phone width, shift the painted scene so its

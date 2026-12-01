@@ -42,11 +42,11 @@ function sectionOf(dossier: { readonly sections: readonly { readonly id: string;
 }
 
 function viewBoxOf(svg: string): readonly [number, number, number, number] {
-  const parts = svg.match(/viewBox="([^"]+)"/)?.[1].split(" ").map(Number);
+  const parts = svg.match(/viewBox="([^"]+)"/)?.[1]!.split(" ").map(Number);
   if (parts === undefined || parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) {
     throw new Error("SVG without a numeric viewBox");
   }
-  return parts as readonly [number, number, number, number];
+  return parts as unknown as readonly [number, number, number, number];
 }
 
 function widthAttrOf(svg: string): number {
