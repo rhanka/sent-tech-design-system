@@ -31,6 +31,9 @@ export const PACK_JSON = {
   closure: "private-preact-pack",
   dataviz: "0.0.0-p6.0",
   ds: "0.0.0-p0.0",
+  // Custom-element tags registered by the pinned Elements browser entry
+  // (dist/browser/elements.js) staged as elements.js with its lazy chunks.
+  elementTags: ["st-bar-chart", "st-bpmn-canvas", "st-decision-dossier", "st-time-series-chart"],
   elementChunks: {
     entry: "elements.js",
     lazy: [

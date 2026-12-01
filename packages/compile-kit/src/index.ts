@@ -34,7 +34,7 @@ export {
 } from "./pack.js";
 export type { PackFile } from "./pack.js";
 export { allowListDigestOf, buildPolicy } from "./policy.js";
-export { PROFILES, lookupProfile } from "./registry.js";
+export { DS_CUSTOM_ELEMENT_TAGS, PROFILES, lookupProfile } from "./registry.js";
 export { freshNonce, isBarePortTransfer, isExpectedSource, isFreshSession, isStaleMount } from "./session.js";
 export type { BoundSession } from "./session.js";
 export type * from "./types.js";

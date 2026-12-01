@@ -2,7 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { compile, getBuildDigests } from "../dist/compile.js";
-import { lookupProfile } from "../dist/registry.js";
+import { DS_CUSTOM_ELEMENT_TAGS, lookupProfile } from "../dist/registry.js";
 import { allowListDigestOf, buildPolicy } from "../dist/policy.js";
 
 const fixture = (name) => readFileSync(new URL(`../fixtures/preact-htm.v1/${name}`, import.meta.url), "utf8");
@@ -575,6 +575,79 @@ describe("reviewer probes (round 5 switch scope, spec scopes and spaced tags)", 
       const outcome = await compile({ source, profileId: "preact-htm.v1" });
       assert.equal(outcome.status, "refused", name);
       assert.equal(outcome.code, "svg-hand-drawn-not-allowed", name);
+    }
+  });
+});
+
+describe("pack-declared DS custom elements", () => {
+  const head = 'import { h } from "preact";\nimport htm from "htm";\nconst html = htm.bind(h);\n';
+
+  it("exposes exactly the four Elements registrations from the pinned pack manifest", async () => {
+    assert.deepEqual([...DS_CUSTOM_ELEMENT_TAGS], [
+      "st-bar-chart",
+      "st-bpmn-canvas",
+      "st-decision-dossier",
+      "st-time-series-chart",
+    ]);
+    assert.deepEqual(lookupProfile("preact-htm.v1")?.customElements, [...DS_CUSTOM_ELEMENT_TAGS]);
+    assert.deepEqual(buildPolicy().permittedCustomElements, [...DS_CUSTOM_ELEMENT_TAGS].sort());
+  });
+
+  it("admits each declared st-* tag as a static tag and through the h factory", async () => {
+    for (const tag of DS_CUSTOM_ELEMENT_TAGS) {
+      const template = await compile({
+        source: `${head}export default function Island() { return html\`<div><${tag} id="panel"></${tag}></div>\`; }`,
+        profileId: "preact-htm.v1",
+      });
+      assert.equal(template.status, "ok", `static <${tag}> admits`);
+      const factory = await compile({
+        source: `${head}export default function Island() { return h("${tag}", { id: "panel" }); }`,
+        profileId: "preact-htm.v1",
+      });
+      assert.equal(factory.status, "ok", `h("${tag}") admits`);
+    }
+  });
+
+  it("refuses every other custom element as a non-permitted intrinsic", async () => {
+    for (const tag of ["st-foo", "st-chart", "my-widget", "x-app"]) {
+      const template = await compile({
+        source: `${head}export default function Island() { return html\`<div><${tag} id="panel"></${tag}></div>\`; }`,
+        profileId: "preact-htm.v1",
+      });
+      assert.equal(template.status, "refused", `static <${tag}> refuses`);
+      assert.equal(template.code, "svg-hand-drawn-not-allowed", `static <${tag}> family`);
+      const factory = await compile({
+        source: `${head}export default function Island() { return h("${tag}", { id: "panel" }); }`,
+        profileId: "preact-htm.v1",
+      });
+      assert.equal(factory.status, "refused", `h("${tag}") refuses`);
+      assert.equal(factory.code, "svg-hand-drawn-not-allowed", `h("${tag}") family`);
+    }
+  });
+
+  it("refuses dynamic tags resolving to custom elements", async () => {
+    const dynamic = await compile({
+      source: `${head}export default function Island(props) { return html\`<div><\${"st-bar-chart"}></\${"st-bar-chart"}></div>\`; }`,
+      profileId: "preact-htm.v1",
+    });
+    assert.equal(dynamic.status, "refused");
+    assert.equal(dynamic.code, "import-not-allowed");
+  });
+
+  it("applies the intrinsic attribute and prop rules to declared custom elements", async () => {
+    const cases = [
+      ["template style", `${head}export default function Island() { return html\`<div><st-bar-chart style="color:red"></st-bar-chart></div>\`; }`, "style-not-allowed"],
+      ["template sink", `${head}export default function Island() { return html\`<div><st-bar-chart innerHTML="x"></st-bar-chart></div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["template spread", `${head}export default function Island(props) { return html\`<div><st-bar-chart \${props}></st-bar-chart></div>\`; }`, "eval-not-allowed"],
+      ["template attr-name interpolation", `${head}export default function Island() { return html\`<div><st-bar-chart \${"id"}="x"></st-bar-chart></div>\`; }`, "eval-not-allowed"],
+      ["factory style prop", `${head}export default function Island() { return h("st-bar-chart", { style: "color:red" }); }`, "style-not-allowed"],
+      ["factory sink prop", `${head}export default function Island() { return h("st-bar-chart", { innerHTML: "x" }); }`, "svg-hand-drawn-not-allowed"],
+      ["factory spread props", `${head}export default function Island(props) { return h("st-bar-chart", { ...props }); }`, "eval-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
     }
   });
 });
