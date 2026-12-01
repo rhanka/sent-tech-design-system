@@ -666,7 +666,12 @@ export function resolveScene(
   return scene;
 }
 
-function resolveSceneAtZoom(
+/**
+ * Re-resolve one laid-out result at an explicit paint zoom so r7 arrowheads,
+ * label clearances and cutouts are world-sized for the zoom they are painted
+ * at (not the 0.45 reference). Used by the static target's paint-zoom pass.
+ */
+export function resolveSceneAtZoom(
   result: SceneLaidOut,
   input: SceneResolveInput,
   paintZoom?: number,
@@ -823,8 +828,13 @@ function resolveSceneAtZoom(
     ? Math.ceil(MIN_EDGE_LABEL_CSS_PX / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
-  const clearanceZoom = Math.min(LABEL_CLEARANCE_REFERENCE_SCALE, paintZoom ?? LABEL_CLEARANCE_REFERENCE_SCALE);
-  // Non-scaling connector paint occupies more world units at a smaller zoom.
+  // Head clearance is computed at the paint zoom: r7 shafts and heads are
+  // world-unit geometry (fixed rapport 3.5/2, emphasis 5/2), so the world
+  // clearance holding the CSS-px stroke and the spec head shrinks as the
+  // paint zoom grows. Without an explicit paint zoom, keep the 0.45
+  // reference the v1 and flow paths were validated against (REQ-R7-28).
+  const clearanceZoom = paintZoom ?? LABEL_CLEARANCE_REFERENCE_SCALE;
+  // World-unit connector paint occupies more world units at a smaller zoom.
   const relationPresentation = input.presentation.relations;
   const baseLinkStrokeWidth = r7Connectors
     ? (input.metrics?.linkStrokeWidth ?? (isFlowDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
