@@ -824,8 +824,13 @@ export function resolveSceneAtZoom(
   const effectiveInputLabelSize = input.metrics?.edgeLabelSize ?? processDefaultLabelSize;
   const edgeLabelMeasure = scaleEdgeLabelMeasurer(input.measureLines, r7Connectors ? effectiveInputLabelSize : undefined, DEFAULT_EDGE_LABEL_SIZE);
   const baseLabelSize = effectiveInputLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-  const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX
-    ? Math.ceil(MIN_EDGE_LABEL_CSS_PX / paintZoom * 64) / 64
+  // Floor slip: downstream fits (measured bounds, scrollbars, zoom quantum)
+  // may paint up to ~2% below the resolve zoom, so the 8 CSS px floor holds
+  // a 2% margin — a label sized exactly at the floor would otherwise render
+  // a fraction under it in a live frame.
+  const edgeLabelFloorSlip = 1.02;
+  const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip
+    ? Math.ceil(MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
   // Head clearance is computed at the paint zoom: r7 shafts and heads are
