@@ -77,6 +77,8 @@ import {
   layoutGridScope,
   layoutInheritedGridScope,
   layoutStackScope,
+  narrowRestackGridForPhone,
+  sortNarrowStackByAdjacency,
   type ComposedGridReport,
   type ComposedGutter,
   type FreeCellItemSpec,
@@ -919,7 +921,7 @@ function layoutMeasuredPass(
       (r7Routing ? Math.max(routeSpacing, baseSlotSpacing) : baseSlotSpacing),
   };
   const hints: LayoutHints = options.hints ?? {};
-  const composition = hints.composition;
+  let composition = hints.composition;
   const zoneRule = r7Routing || composition !== undefined;
   const gaps = resolveGaps(options.hints, metrics);
   const globalStretch = hints.stretch ?? false;
@@ -1236,6 +1238,50 @@ function layoutMeasuredPass(
     [...graph.nodes.keys()].filter((id) => visible(id) && placementParentOf(id) === undefined).sort(byString),
     hints.rootOrder,
   );
+  // F1 narrow restack: below the phone width, a composed root grid with more
+  // than one stage column is re-solved single-column (bands/cells stacked
+  // vertically), ordered so linked zones stay adjacent: a long cross-stack
+  // link must route around the zones between its endpoints and would widen
+  // the narrow viewBox back to (or past) the wide one. Wide keeps the
+  // authored grid. Collapsed inputs share the same treatment because
+  // `rootOrder` already reflects the fold state.
+  if (
+    options.targetWidth <= PHONE_MAX_WIDTH &&
+    composition?.grids.root !== undefined &&
+    Array.isArray(composition.grids.root.stage_columns) &&
+    composition.grids.root.stage_columns.length > 1
+  ) {
+    const topRootOf = (id: EntityRef): EntityRef => {
+      let current = id;
+      let parent = placementParentOf(current);
+      while (parent !== undefined) {
+        current = parent;
+        parent = placementParentOf(current);
+      }
+      return current;
+    };
+    const pairWeight = new Map<string, number>();
+    const pairKey = (left: EntityRef, right: EntityRef): string =>
+      left < right ? `${left}|${right}` : `${right}|${left}`;
+    for (const edge of graph.edges) {
+      const left = topRootOf(edge.source.entity);
+      const right = topRootOf(edge.target.entity);
+      if (left === right) continue;
+      const key = pairKey(left, right);
+      pairWeight.set(key, (pairWeight.get(key) ?? 0) + 1);
+    }
+    const stackedOrder = sortNarrowStackByAdjacency(
+      rootOrder,
+      (left, right) => pairWeight.get(pairKey(left, right)) ?? 0,
+    );
+    composition = {
+      ...composition,
+      grids: {
+        ...composition.grids,
+        root: narrowRestackGridForPhone(composition.grids.root, stackedOrder),
+      },
+    };
+  }
   const orderedChildren = new Map<EntityRef, EntityRef[]>();
   const orderedChildrenOf = (id: EntityRef): EntityRef[] => {
     let ordered = orderedChildren.get(id);
