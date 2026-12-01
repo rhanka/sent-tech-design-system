@@ -111,7 +111,7 @@ describe("fixed stroke rapport and scroll frame (defect B)", () => {
     expect(zoom).toBe(0.3);
     expect(svg).toContain('data-pans="true"');
     // The baked width is the floor-scale width (no second shrink downstream).
-    const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1].split(" ").map(Number)!;
+    const viewBox = svg.match(/viewBox="([^"]+)"/)?.[1]!.split(" ").map(Number)!;
     const width = Number(svg.match(/ width="([^"]+)"/)?.[1]);
     expect(width).toBeCloseTo(viewBox[2]! * zoom, 6);
     const roomy = render(1440, false);

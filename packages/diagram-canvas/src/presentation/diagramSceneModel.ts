@@ -1398,6 +1398,45 @@ export interface SceneCameraInput {
  */
 export const FIT_QUANTUM = 1e-3;
 
+/**
+ * Paint-zoom resolve for r7 scenes (defect B « rapport fixe »): reference
+ * resolve, then r7 head, label-clearance and cutout sizing at the actual fit
+ * zoom instead of the 0.45 reference, so the 3.5/2 resting and 5/2 emphasis
+ * world-unit ratios hold in every state. Shared by the static SVG target and
+ * the live Svelte/Vue hosts so all three paint the same world-unit geometry
+ * (REQ-R7-19). v1 and flow scenes keep the reference sizing (REQ-R7-28).
+ */
+export function resolveSceneAtPaintZoom(
+  result: SceneLaidOut,
+  input: SceneResolveInput,
+  viewport: Omit<SceneCameraInput, "bounds">,
+  isProcess: boolean,
+): SceneModel {
+  const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
+  let scene = resolveScene(result, input, resolvedViewport);
+  // Bounded loop mirroring the fitToWindow pass in resolveScene.
+  if (scene.r7Connectors && !isProcess) {
+    const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
+    for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (!(zoom > 0 && zoom < paintZoom)) break;
+      paintZoom = zoom;
+      scene = resolveSceneAtZoom(result, input, paintZoom);
+    }
+    // Above the reference, one paint-zoom pass sizes heads and clearances to
+    // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
+    // conservative reference oversize. Single pass: shrinking the world
+    // clearances only ever shrinks the bounds, so the final fit stays within
+    // a few percent of the zoom the heads were sized at.
+    if (scene.bounds !== undefined) {
+      const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+    }
+  }
+  return scene;
+}
+
 /** §5.1 / BF-2 fit of the scene bounds, as `cameraFit` computes it on the `FIT_QUANTUM` grid. */
 export function sceneFit(input: SceneCameraInput): CameraFit {
   return cameraFit({
