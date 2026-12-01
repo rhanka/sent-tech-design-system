@@ -217,11 +217,25 @@ describe("ReviewFrameHost budgets and flood handling", () => {
     expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }] })).toEqual({ ok: false, reason: "stale-revision" });
   });
 
-  it("refuses cross-edition and non-block anchors in sendWatch", () => {
+  it("sends cross-edition aid anchors and refuses sel-only stale keys", () => {
     const { host } = bindHost();
-    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey("#cle-pages", "cle-pages", "edition-2026-11-01") }] })).toEqual({ ok: false, reason: "bad-edition" });
-    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: textKey() }] })).toEqual({ ok: false, reason: "bad-entry" });
-    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: "not-a-key" }] })).toEqual({ ok: false, reason: "bad-entry" });
+    // DESIGN §45: a stale `aid` key stays sendable (exact `aid` to block
+    // level), so `admitWatchEntries` output always passes `sendWatch`.
+    const staleAid = elementKey("#cle-pages", "cle-pages", "edition-2026-11-01");
+    const admission = admitWatchEntries([{ handle: 0, sectionKey: staleAid }], RELEASE);
+    expect(admission.accepted.map((entry) => entry.handle)).toEqual([0]);
+    expect(admission.dropped).toEqual([]);
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: admission.accepted }).ok).toBe(true);
+    expect(host.reveal(0)).toEqual({ ok: true });
+    // A cross-edition `sel`-only key is unattached: dropped by admission,
+    // refused by `sendWatch`, and it never fails the admitted chunk.
+    const selOnlyStale = elementKey("#cle-pages", null, "edition-2026-11-01");
+    const selAdmission = admitWatchEntries([{ handle: 1, sectionKey: selOnlyStale }], RELEASE);
+    expect(selAdmission.accepted).toEqual([]);
+    expect(selAdmission.dropped).toEqual([{ handle: 1, reason: "unattached-edition" }]);
+    expect(host.sendWatch({ revision: 1, part: 0, final: true, entries: [{ handle: 1, sectionKey: selOnlyStale }] })).toEqual({ ok: false, reason: "bad-edition" });
+    expect(host.sendWatch({ revision: 1, part: 0, final: true, entries: [{ handle: 0, sectionKey: textKey() }] })).toEqual({ ok: false, reason: "bad-entry" });
+    expect(host.sendWatch({ revision: 1, part: 0, final: true, entries: [{ handle: 0, sectionKey: "not-a-key" }] })).toEqual({ ok: false, reason: "bad-entry" });
     expect(host.getPhase()).toBe("bound");
   });
 
@@ -445,26 +459,33 @@ describe("FrameAgent child side", () => {
     expect(port.posted.map((text) => JSON.parse(text)).filter((m) => m.type === "disarmed")).toEqual([{ type: "disarmed", pickId: "esc-1", reason: "escape" }]);
   });
 
-  it("refuses cross-edition watches on commit even when the parent bypasses sendWatch", () => {
+  it("commits cross-edition aid anchors and leaves sel-only stale unattached", () => {
     const { agent, port } = helloAgent();
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
-    const stale = elementKey("#cle-pages", "cle-pages", "edition-2026-11-01");
-    agent.handlePortText(JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: stale }] }), ctx);
-    expect(agent.hasCommittedHandles()).toBe(false);
-    // Mixed revision commits only the current-edition entry.
-    agent.handlePortText(JSON.stringify({ type: "watch", revision: 1, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }, { handle: 1, sectionKey: stale }] }), ctx);
+    // DESIGN §45: a stale `aid` key commits by exact `aid` to block level.
+    const staleAid = elementKey("#cle-pages", "cle-pages", "edition-2026-11-01");
+    agent.handlePortText(JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: staleAid }] }), ctx);
+    expect(agent.hasCommittedHandles()).toBe(true);
+    // A mixed chunk commits every valid entry; the sel-only stale key stays
+    // unattached without failing the chunk.
+    const selOnlyStale = elementKey("#cle-pages", null, "edition-2026-11-01");
+    agent.handlePortText(JSON.stringify({ type: "watch", revision: 1, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }, { handle: 1, sectionKey: staleAid }, { handle: 2, sectionKey: selOnlyStale }] }), ctx);
     expect(agent.hasCommittedHandles()).toBe(true);
     const geometries = port.posted.map((text) => JSON.parse(text)).filter((m) => m.type === "geometry" && m.revision === 1);
     expect(geometries.length).toBeGreaterThan(0);
-    expect(geometries[geometries.length - 1].entries).toEqual([{ handle: 0, state: "missing" }]);
+    expect(geometries[geometries.length - 1].entries).toEqual([
+      { handle: 0, state: "missing" },
+      { handle: 1, state: "missing" },
+    ]);
   });
 
-  it("rejects unexpected transferred ports on the bound port", () => {
+  it("closes the session on unexpected transferred ports", () => {
     const { agent } = helloAgent();
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
     agent.handlePortText(JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }] }), ctx, 1);
     expect(agent.getStats().discarded).toBe(1);
     expect(agent.hasCommittedHandles()).toBe(false);
+    expect(agent.getPhase()).toBe("disposed");
   });
 
   it("retries dropped geometry on the next frame after the bucket admits", () => {

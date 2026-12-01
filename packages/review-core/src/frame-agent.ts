@@ -182,9 +182,11 @@ export class FrameAgent {
   handlePortText(text: unknown, ctx: AgentDomContext, transferredPortCount = 0): void {
     if (this.phase !== "bound" || this.port === null) return;
     this.stats.received += 1;
-    // DESIGN §49: the bound port never carries transferred ports.
+    // DESIGN §49: the bound port never carries transferred ports — an
+    // unexpected transfer closes the session, like the parent.
     if (transferredPortCount !== 0) {
       this.discard();
+      this.dispose();
       return;
     }
     const parsed = parseBoundedPortMessage(text);
@@ -273,15 +275,22 @@ export class FrameAgent {
       return;
     }
     // Atomic commit: the whole revision replaces the previous watch.
-    // Mandatory edition re-check: only current-edition block anchors commit,
-    // so a forged or stale-edition key never resolves positionally.
+    // Mandatory edition re-check (DESIGN §45): same-edition block anchors
+    // commit, and a cross-edition anchor carrying a stable `aid` commits too
+    // (exact `aid` only, to block level — the resolver is `aid`-first, never
+    // positional). A cross-edition `sel`-only key never commits; the rest of
+    // the revision still commits, so one stale entry never fails the chunk.
     this.committedRevision = revision;
     this.committed.clear();
     this.resolvedCache.clear();
     this.lastReported.clear();
     for (const entry of ordered) {
       const decoded = decodeAnchor(entry.sectionKey);
-      if (decoded !== null && decoded.t === "element" && decoded.v === this.release) {
+      if (
+        decoded !== null &&
+        decoded.t === "element" &&
+        (decoded.v === this.release || decoded.aid !== undefined)
+      ) {
         this.committed.set(entry.handle, entry.sectionKey);
       }
     }
