@@ -1,8 +1,8 @@
 {
   "componentId": "ohlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:222454a60e792abdc89f8837214729d1e11d3f95f98172a6a1314f2baf938ac5",
-  "entryDigest": "sha256:81d005dc24ebdf88c866e38c17fb0a8b00c4d32a59ee3985c7ea4cbe4519a2f4",
+  "digest": "sha256:7ed5ec2053ac252cc7749a794e7991cbe10f77ad87122db0eaa462b4bcebede1",
+  "entryDigest": "sha256:c474853ac1e3e1eb1451ac0c76470701422b97c42d967d2c43afa54b47d7faf8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -955,7 +955,7 @@
         "declarationPath": "packages/components-svelte/dist/OHLCChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OHLCChartProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1287,7 +1287,7 @@
         "declarationPath": "packages/components-vue/dist/OHLCChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OHLCChartProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

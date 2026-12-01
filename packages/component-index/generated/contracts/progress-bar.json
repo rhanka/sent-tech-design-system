@@ -1,8 +1,8 @@
 {
   "componentId": "progress-bar",
   "contractSource": "derived",
-  "digest": "sha256:5e1131ae8a2ef593f9247bc2a8b584ee12c48fb48531fa831f434204e08d919c",
-  "entryDigest": "sha256:e0abea9e7f8af81cdb66133a3ced3559bced275255325c2d24e9ad58919efb30",
+  "digest": "sha256:e7a32079081f41aca3d7567fab92ec3411d8bd9a51bc15c26452ba66b0f14851",
+  "entryDigest": "sha256:5b9b15f918bfb5d15e1c5c8955f721d2b1580aa6d2c40861c84df5e22616a561",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,10 +193,10 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           },
           "value": {
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/ProgressBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ProgressBarProps",
-        "version": "0.55.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -265,11 +265,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           },
           "value": {
@@ -292,7 +292,7 @@
         "declarationPath": "packages/components-vue/dist/ProgressBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ProgressBarProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

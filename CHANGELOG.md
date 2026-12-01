@@ -1,5 +1,40 @@
 # Changelog
 
+## Unreleased — Svelte 0.56.0 & Vue 0.50.0-next.0 (portfolio pane)
+
+- `@sentropic/design-system-svelte` (`0.55.0` → `0.56.0`) and
+  `@sentropic/design-system-vue` (`0.48.0-next.0` → `0.50.0-next.0`):
+  - Add `AgentRow` (compact one-line agent row: `StatusDot`, declared `role`
+    defaulting to `agent`, ellipsed `name`, folded-children `childCount`
+    badge, bubbled `Bloquante`/`Attendue` decision badge, pin marker,
+    chevron toggle separate from the name button, keyboard accessible, light
+    and dark) with the `mostSevereDecision` helper (red over yellow).
+  - Add `ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
+    portfolio/workspace/agent scope, CONTROLLED `scope` and `activeTab`
+    props with change events, empty state distinct from `Indisponible`, per
+    decision direct answer or full dossier), composing `Tabs`, `Badge`, and
+    `EmptyState`.
+  - Harden `Tabs` (Svelte) with opt-in `controlled` parity with Vue:
+    `activeValue` stays the initial tab by default (existing consumers keep
+    clicking), and only wins over internal state when the parent opts in
+    with `controlled` (ScopePanel), so controlled parents keep the drawer
+    on the same tab.
+  - Add `agent-row` and `scope-panel` docs pages, catalog entries, and
+    component-index artifacts (svelte source-of-truth, vue match).
+  - Bump `@sentropic/design-system-svelte` to `0.56.0` and
+    `@sentropic/design-system-vue` to `0.50.0-next.0`, align the
+    `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
+    `package-lock.json`, `docs/release.md`, and component-index artifacts.
+  - Fix the pane API contract in parity (Svelte/Vue): `AgentRow` third action
+    `Ouvrir la conversation` (opt-in, named per agent, keyboard reachable)
+    and `expanded` sync (`bindable` Svelte, `update:expanded` Vue);
+    `ScopePanel` rows-per-tab input, `answer`/`open-dossier` intents with
+    named actions, and post-answer focus (same scope list, next pending
+    decision or the `Décisions` heading, content-tracked both sides);
+    `Drawer` `contained` mode bounding panel and backdrop inside a
+    positioned parent (default `fixed` unchanged, `REQ-R7-28`); contracts
+    documented on the DS site pages.
+
 ## Unreleased — Engram pivot M1 part 1 (fixture, placement, authoring skill, ArchiMate notation, first paint)
 
 - `@sentropic/diagram-core` (`0.11.0` → `0.12.0`):

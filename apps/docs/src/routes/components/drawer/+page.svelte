@@ -1,10 +1,41 @@
 <script lang="ts">
-  import { Badge } from "@sentropic/design-system-svelte";
+  import { Badge, Button, CodeSnippet, Drawer } from "@sentropic/design-system-svelte";
   import { t } from "$lib/i18n";
   import { locale } from "$lib/locale.svelte";
   import TabbedLiveExample from "$lib/framework/TabbedLiveExample.svelte";
 
   const fr = (frText: string, enText: string) => (locale.value === "fr" ? frText : enText);
+
+  // Bounded-dock demo (REQ-R7-28): a 520 px chat surface with
+  // `position: relative` keeps a contained drawer and its backdrop inside.
+  let dockOpen = $state(true);
+
+  const containedSvelteCode = `<!-- Parent positionné : le drawer borné reste dedans. -->
+<div style="position: relative; width: 520px; max-width: 100%; overflow: hidden;">
+  <Drawer
+    bind:open={dockOpen}
+    side="left"
+    contained
+    title="Portefeuilles"
+    closeLabel="Fermer"
+  >
+    <p>Arbre et panneau du périmètre…</p>
+  </Drawer>
+</div>`;
+
+  const containedVueCode = `<!-- Positioned parent: the contained drawer stays inside. -->
+<div style="position: relative; width: 520px; max-width: 100%; overflow: hidden;">
+  <Drawer
+    :open="dockOpen"
+    placement="left"
+    contained
+    title="Portefeuilles"
+    close-label="Fermer"
+    @close="dockOpen = false"
+  >
+    <p>Arbre et panneau du périmètre…</p>
+  </Drawer>
+</div>`;
 </script>
 
 <div class="docs-page">
@@ -49,7 +80,7 @@
   <section class="docs-section">
     <h2>{fr("Anatomie", "Anatomy")}</h2>
     <ul class="docs-list docs-list--plain">
-      <li>{fr("Fond (.st-drawer__backdrop) : calque plein écran ; un clic dessus ferme le panneau.", "Backdrop (.st-drawer__backdrop): full-screen layer; clicking it closes the panel.")}</li>
+      <li>{fr("Fond (.st-drawer__backdrop) : calque plein écran ; un clic dessus ferme le panneau. Avec contained (.st-drawer__backdrop--contained), calque borné au parent positionné.", "Backdrop (.st-drawer__backdrop): full-screen layer; clicking it closes the panel. With contained (.st-drawer__backdrop--contained), layer bounded to the positioned parent.")}</li>
       <li>{fr("Panneau (.st-drawer, role=\"dialog\", aria-modal) : largeur 24 rem par défaut, hauteur pleine.", "Panel (.st-drawer, role=\"dialog\", aria-modal): 24 rem wide by default, full height.")}</li>
       <li>{fr("En-tête (.st-drawer__header) : titre, description optionnelle et bouton de fermeture.", "Header (.st-drawer__header): title, optional description, and close button.")}</li>
       <li>{fr("Corps (.st-drawer__body) : contenu défilable.", "Body (.st-drawer__body): scrollable content.")}</li>
@@ -88,6 +119,43 @@
   </section>
 
   <section class="docs-section">
+    <h2>{fr("Tiroir borné (contained)", "Bounded drawer (contained)")}</h2>
+    <p>
+      {fr(
+        "Par défaut, le fond couvre tout le viewport (position: fixed). Avec contained, le fond passe en position: absolute : le panneau et son fond restent dans le parent positionné — par exemple un dock de discussion de 520 px en position: relative, sans transform ni contain. Le parent donne la taille et overflow: hidden. Démo : le tiroir est borné au cadre ci-dessous, le reste de la page reste cliquable.",
+        "By default the backdrop covers the whole viewport (position: fixed). With contained, the backdrop switches to position: absolute: panel and backdrop stay inside the positioned parent — for example a 520 px chat dock with position: relative and no transform or contain. The parent provides size and overflow: hidden. Demo: the drawer is bounded to the frame below; the rest of the page stays clickable."
+      )}
+    </p>
+    <div class="docs-demo">
+      <Button variant="secondary" onclick={() => (dockOpen = true)}>{fr("Rouvrir le tiroir borné", "Reopen the bounded drawer")}</Button>
+      <div
+        style="position: relative; width: 520px; max-width: 100%; height: 26rem; overflow: hidden; border: 1px solid var(--st-semantic-border-subtle); border-radius: 0.5rem; margin-block-start: 1rem;"
+      >
+        <div style="padding: 1rem;">
+          <p style="margin: 0 0 0.5rem;"><strong>{fr("Fil de discussion (520 px)", "Thread (520 px)")}</strong></p>
+          <p style="margin: 0; color: var(--st-semantic-text-secondary);">
+            {fr("Le tiroir borné recouvre cette surface uniquement.", "The bounded drawer covers this surface only.")}
+          </p>
+        </div>
+        <Drawer
+          bind:open={dockOpen}
+          side="left"
+          contained
+          title={fr("Portefeuilles", "Portfolios")}
+          description={fr("Tiroir borné au dock.", "Drawer bounded to the dock.")}
+          closeLabel={fr("Fermer", "Close")}
+        >
+          <p>{fr("Arbre et panneau du périmètre : le fond ne déborde pas du dock.", "Scope tree and panel: the backdrop never leaves the dock.")}</p>
+        </Drawer>
+      </div>
+    </div>
+    <h3>Svelte</h3>
+    <CodeSnippet code={containedSvelteCode} language="svelte" />
+    <h3>Vue</h3>
+    <CodeSnippet code={containedVueCode} language="vue" />
+  </section>
+
+  <section class="docs-section">
     <h2>{t(locale.value, "apiTitle")}</h2>
     <table class="docs-table">
       <thead>
@@ -98,6 +166,7 @@
         <tr><td><code>title</code></td><td><code>string</code></td><td><em>{fr("requis", "required")}</em></td><td>{fr("Titre du panneau, repris dans aria-label.", "Panel title, mirrored in aria-label.")}</td></tr>
         <tr><td><code>description</code></td><td><code>string</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Texte secondaire sous le titre.", "Secondary text under the title.")}</td></tr>
         <tr><td><code>side</code></td><td><code>"left" | "right"</code></td><td><code>"right"</code></td><td>{fr("Côté d'ancrage du panneau.", "Side the panel anchors to.")}</td></tr>
+        <tr><td><code>contained</code></td><td><code>boolean</code></td><td><code>false</code></td><td>{fr("Borne le panneau et son fond dans le parent positionné (fond absolute au lieu de fixed). Vue : prop contained. Défaut inchangé (REQ-R7-28).", "Bounds the panel and its backdrop inside the positioned parent (absolute instead of fixed backdrop). Vue: contained prop. Default unchanged (REQ-R7-28).")}</td></tr>
         <tr><td><code>closeLabel</code></td><td><code>string</code></td><td><code>"Close"</code></td><td>{fr("aria-label du bouton de fermeture.", "aria-label of the close button.")}</td></tr>
         <tr><td><code>onclose</code></td><td><code>() =&gt; void</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Appelé à la fermeture (Escape, clic fond ou bouton).", "Called on close (Escape, backdrop click, or button).")}</td></tr>
         <tr><td><code>children</code></td><td><code>Snippet</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Contenu du corps.", "Body content.")}</td></tr>
