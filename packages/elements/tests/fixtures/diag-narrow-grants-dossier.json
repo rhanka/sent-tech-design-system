@@ -1,0 +1,1182 @@
+{
+  "schemaVersion": 2,
+  "ref": "decision:droits-des-conductors",
+  "subject": "3 décisions sur la publication privée, les ressources disponibles et les dépenses d’un lot",
+  "title": "Droits et contrôle",
+  "cursor": "revision:droits-2",
+  "readability": {
+    "ownerRequestQuote": "ce devrait être un mécanisme plus fluide, via mcp pas seulement en cli, et avec des contrôle d'identité.",
+    "stakes": "Votre signature détermine qui peut publier un dossier, réserver un siège ou engager une dépense. Un destinataire peut conserver sa copie et une somme versée peut être difficile à récupérer.",
+    "stakesLevel": "high",
+    "readingBudgetMinutes": 7,
+    "glossary": [
+      {
+        "term": "grant",
+        "definition": "Autorisation signée qui précise qui peut agir, sur quelle cible et jusqu’à quand."
+      },
+      {
+        "term": "conductor",
+        "definition": "Responsable qui dirige les sous-traitants dans l’espace de travail confié."
+      },
+      {
+        "term": "swarm",
+        "definition": "Assistant qui surveille les règles communes et peut répartir les ressources sous un mandat distinct."
+      },
+      {
+        "term": "PRINCIPAL",
+        "definition": "Propriétaire humain qui ratifie les règles et peut reprendre la main."
+      },
+      {
+        "term": "CONTROL",
+        "definition": "Rôle indépendant qui surveille les actes, applique les contraintes de son domaine et signale les écarts."
+      },
+      {
+        "term": "MCP",
+        "definition": "Interface par laquelle un agent identifié appelle les outils autorisés de sa session."
+      },
+      {
+        "term": "CLI",
+        "definition": "Interface qui permet d’appeler une opération depuis un terminal."
+      },
+      {
+        "term": "cluster-mesh",
+        "definition": "Service fédéré qui relie les espaces de travail et les postes enrôlés d’un utilisateur."
+      },
+      {
+        "term": "hook",
+        "definition": "Script qu’un outil exécute automatiquement lors d’un événement prévu."
+      },
+      {
+        "term": "siège",
+        "definition": "Accès à un service fournisseur déjà payé et disponible pour un agent."
+      },
+      {
+        "term": "quota",
+        "definition": "Quantité de ressources disponible chez un fournisseur pour une période donnée."
+      },
+      {
+        "term": "bail",
+        "definition": "Attribution temporaire d’un siège ou d’une part de quota à un projet."
+      }
+    ]
+  },
+  "sections": [
+    {
+      "kind": "diagram",
+      "id": "architecture",
+      "targetRef": "architecture",
+      "syntax": "mermaid",
+      "source": "flowchart LR\nsubgraph z_federation[\"Périmètre fédéré\"]\n  owner[\"Owner\"]\n  controle[\"swarm\"]\n  operateur[\"swarm opérateur\"]\nend\nsubgraph z_projet[\"Espace du projet\"]\n  conductors[\"Conductors\"]\n  agents[\"Sous-traitants\"]\nend\nsubgraph z_voies[\"Voies MCP et CLI\"]\n  mcp[\"MCP\"]\n  cli[\"CLI\"]\nend\nsubgraph z_service[\"Service des droits\"]\n  evaluateur[\"Évaluateur\"]\n  registre[\"Registre des grants\"]\n  journal[\"Audit et révocation\"]\nend\nowner -->|signe le mandat| cli\ncontrole -->|applique la liste| mcp\noperateur -->|attribue un bail| mcp\nconductors -->|mandatent| agents\nconductors -->|approuvent un dossier| mcp\nagents -->|exercent un droit| cli\ncli -->|soumet la commande| evaluateur\nmcp -->|soumet l’appel| evaluateur\nevaluateur -->|lit les droits| registre\nevaluateur -->|consigne la décision| journal\njournal -->|inscrit le retrait| registre",
+      "alt": "Swarm et les 21 conductors mandatés pour les dossiers passeraient par le même évaluateur, via MCP ou CLI.",
+      "scene": {
+        "documentId": "document:architecture-des-droits",
+        "schemaVersion": {
+          "major": 1,
+          "minor": 1
+        },
+        "revision": 2,
+        "profileRefs": [
+          "generic@2"
+        ],
+        "typeDefinitions": {},
+        "entities": {
+          "entity:federation": {
+            "id": "entity:federation",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Périmètre fédéré"
+              }
+            }
+          },
+          "entity:projet": {
+            "id": "entity:projet",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Espace du projet"
+              }
+            }
+          },
+          "entity:voies": {
+            "id": "entity:voies",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Voies MCP et CLI"
+              }
+            }
+          },
+          "entity:service": {
+            "id": "entity:service",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Service des droits"
+              }
+            }
+          },
+          "entity:owner": {
+            "id": "entity:owner",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Owner"
+              }
+            }
+          },
+          "entity:controle": {
+            "id": "entity:controle",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "swarm"
+              }
+            }
+          },
+          "entity:operateur": {
+            "id": "entity:operateur",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "swarm opérateur"
+              }
+            }
+          },
+          "entity:conductors": {
+            "id": "entity:conductors",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Conductors"
+              }
+            }
+          },
+          "entity:agents": {
+            "id": "entity:agents",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Sous-traitants"
+              }
+            }
+          },
+          "entity:mcp": {
+            "id": "entity:mcp",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "MCP"
+              }
+            }
+          },
+          "entity:cli": {
+            "id": "entity:cli",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "CLI"
+              }
+            }
+          },
+          "entity:evaluateur": {
+            "id": "entity:evaluateur",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Évaluateur"
+              }
+            }
+          },
+          "entity:registre": {
+            "id": "entity:registre",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Registre des grants"
+              }
+            }
+          },
+          "entity:journal": {
+            "id": "entity:journal",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Audit et révocation"
+              }
+            }
+          }
+        },
+        "relations": {
+          "relation:zone-owner": {
+            "id": "relation:zone-owner",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:federation"
+              },
+              {
+                "role": "child",
+                "target": "entity:owner"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-controle": {
+            "id": "relation:zone-controle",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:federation"
+              },
+              {
+                "role": "child",
+                "target": "entity:controle"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-operateur": {
+            "id": "relation:zone-operateur",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:federation"
+              },
+              {
+                "role": "child",
+                "target": "entity:operateur"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-conductors": {
+            "id": "relation:zone-conductors",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:projet"
+              },
+              {
+                "role": "child",
+                "target": "entity:conductors"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-agents": {
+            "id": "relation:zone-agents",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:projet"
+              },
+              {
+                "role": "child",
+                "target": "entity:agents"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-mcp": {
+            "id": "relation:zone-mcp",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:voies"
+              },
+              {
+                "role": "child",
+                "target": "entity:mcp"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-cli": {
+            "id": "relation:zone-cli",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:voies"
+              },
+              {
+                "role": "child",
+                "target": "entity:cli"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-evaluateur": {
+            "id": "relation:zone-evaluateur",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:service"
+              },
+              {
+                "role": "child",
+                "target": "entity:evaluateur"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-registre": {
+            "id": "relation:zone-registre",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:service"
+              },
+              {
+                "role": "child",
+                "target": "entity:registre"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:zone-journal": {
+            "id": "relation:zone-journal",
+            "profile": "generic@2",
+            "type": "contains",
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:service"
+              },
+              {
+                "role": "child",
+                "target": "entity:journal"
+              }
+            ],
+            "attributes": {}
+          },
+          "relation:owner-cli": {
+            "id": "relation:owner-cli",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:owner"
+              },
+              {
+                "role": "target",
+                "target": "entity:cli"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "signe le mandat"
+              }
+            }
+          },
+          "relation:controle-mcp": {
+            "id": "relation:controle-mcp",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:controle"
+              },
+              {
+                "role": "target",
+                "target": "entity:mcp"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "applique la liste"
+              }
+            }
+          },
+          "relation:operateur-mcp": {
+            "id": "relation:operateur-mcp",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:operateur"
+              },
+              {
+                "role": "target",
+                "target": "entity:mcp"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "attribue un bail"
+              }
+            }
+          },
+          "relation:conductors-agents": {
+            "id": "relation:conductors-agents",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:conductors"
+              },
+              {
+                "role": "target",
+                "target": "entity:agents"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "mandatent"
+              }
+            }
+          },
+          "relation:conductors-mcp": {
+            "id": "relation:conductors-mcp",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:conductors"
+              },
+              {
+                "role": "target",
+                "target": "entity:mcp"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "approuvent un dossier"
+              }
+            }
+          },
+          "relation:agents-cli": {
+            "id": "relation:agents-cli",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:agents"
+              },
+              {
+                "role": "target",
+                "target": "entity:cli"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "exercent un droit"
+              }
+            }
+          },
+          "relation:cli-evaluateur": {
+            "id": "relation:cli-evaluateur",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:cli"
+              },
+              {
+                "role": "target",
+                "target": "entity:evaluateur"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "soumet la commande"
+              }
+            }
+          },
+          "relation:mcp-evaluateur": {
+            "id": "relation:mcp-evaluateur",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:mcp"
+              },
+              {
+                "role": "target",
+                "target": "entity:evaluateur"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "soumet l’appel"
+              }
+            }
+          },
+          "relation:evaluateur-registre": {
+            "id": "relation:evaluateur-registre",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:evaluateur"
+              },
+              {
+                "role": "target",
+                "target": "entity:registre"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "lit les droits"
+              }
+            }
+          },
+          "relation:evaluateur-journal": {
+            "id": "relation:evaluateur-journal",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:evaluateur"
+              },
+              {
+                "role": "target",
+                "target": "entity:journal"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "consigne la décision"
+              }
+            }
+          },
+          "relation:journal-registre": {
+            "id": "relation:journal-registre",
+            "profile": "generic@2",
+            "type": "link",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:journal"
+              },
+              {
+                "role": "target",
+                "target": "entity:registre"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "inscrit le retrait"
+              }
+            }
+          }
+        },
+        "ports": {},
+        "resources": {},
+        "extensions": [
+          {
+            "namespace": "sentropic:diagram-presentation",
+            "schemaVersion": "2",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:72de03015ccc0016",
+            "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:owner\":{\"form\":\"card\",\"text\":{\"kicker\":\"PRINCIPAL\",\"body\":\"Signe la politique\"}},\"entity:controle\":{\"form\":\"card\",\"text\":{\"kicker\":\"CONTROL\",\"body\":\"Un mandat par poste\"}},\"entity:operateur\":{\"form\":\"card\",\"text\":{\"kicker\":\"Mandat distinct\",\"body\":\"Alloue des baux courts\"}},\"entity:conductors\":{\"form\":\"card\",\"text\":{\"kicker\":\"Responsables\",\"body\":\"21 mandats de dossiers\"}},\"entity:agents\":{\"form\":\"card\",\"text\":{\"kicker\":\"Titulaires\",\"body\":\"Agissent dans le lot\"}},\"entity:mcp\":{\"form\":\"card\",\"text\":{\"kicker\":\"Outils des agents\",\"body\":\"Vérifie le signataire\"}},\"entity:cli\":{\"form\":\"card\",\"text\":{\"kicker\":\"Terminal\",\"body\":\"Vérifie la session\"}},\"entity:evaluateur\":{\"form\":\"card\",\"text\":{\"kicker\":\"Droits communs\",\"body\":\"Vérifie la chaîne\"}},\"entity:registre\":{\"form\":\"card\",\"text\":{\"kicker\":\"Cluster-mesh\",\"body\":\"Sert les droits actifs\"}},\"entity:journal\":{\"form\":\"card\",\"text\":{\"kicker\":\"Journal signé\",\"body\":\"Trace chaque décision\"}},\"entity:federation\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Owner et swarm CONTROL\"}},\"entity:projet\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Conductors et sous-traitants\"}},\"entity:voies\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Terminal et outils des agents\"}},\"entity:service\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Registre, audit et révocation\"}}}}"
+          },
+          {
+            "namespace": "sentropic:ds-layout-hints",
+            "schemaVersion": "2",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:f6e9b3b6fb234eb6",
+            "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"c0\",\"c1\"],\"transverse_bands\":[{\"id\":\"b0\",\"items\":[\"entity:federation\",\"entity:projet\"]},{\"id\":\"b1\",\"items\":[\"entity:voies\",\"entity:service\"]}],\"cells\":{\"entity:federation\":{\"column\":\"c0\"},\"entity:projet\":{\"column\":\"c1\"},\"entity:voies\":{\"column\":\"c0\"},\"entity:service\":{\"column\":\"c1\"}}}},\"stacks\":{\"entity:federation\":{\"axis\":\"column\"},\"entity:projet\":{\"axis\":\"column\"},\"entity:voies\":{\"axis\":\"column\"},\"entity:service\":{\"axis\":\"column\"}},\"aspect\":\"free\",\"fanIn\":\"separate\",\"fanOut\":\"separate\",\"legend\":\"none\"}"
+          }
+        ]
+      },
+      "citationRefs": [
+        "cite-autorite",
+        "cite-federation"
+      ]
+    },
+    {
+      "kind": "prose",
+      "id": "signature",
+      "targetRef": "signature",
+      "markdown": "## Ce qui donne effet à un droit\n\nVous signez la liste des titulaires ou la politique qui les désigne. Une simple inscription au registre ne donne aucun droit à l’agent.\n\n- Chaque **signature** identifie l’agent, son rôle et son périmètre.\n- Une **révocation** bloque aussi les délégations qui en dépendent dès la prochaine action.\n\n[Lire le tableau des appels entre composants](#appels-composants)",
+      "citationRefs": [
+        "cite-demande",
+        "cite-autorite",
+        "cite-retrait"
+      ]
+    },
+    {
+      "kind": "prose",
+      "id": "socle-actuel",
+      "targetRef": "socle-actuel",
+      "markdown": "## Les droits déjà accordés\n\nVous avez déjà autorisé les conductors de votre liste à approuver les dossiers de leurs sous-traitants. Chacun agit dans son espace de travail.\n\n- Le conductor relit les hooks. Activer un hook relu exige un droit distinct pour cette version.\n- Il répartit les sièges et quotas disponibles et lance les sous-traitants admis.",
+      "citationRefs": [
+        "cite-dossiers",
+        "cite-politique"
+      ],
+      "questionId": "socle"
+    },
+    {
+      "kind": "question",
+      "id": "socle",
+      "targetRef": "socle",
+      "question": "Quel socle de droits voulez-vous ratifier pour les conductors ?",
+      "context": "Un architecte vous présente **les changements effectifs** pour chaque espace. Vous décidez si le socle autorise aussi la publication d’une Page ou d’un artefact privé. Une diffusion aux clients ou au public exige un accord distinct.",
+      "recommendedAnswer": "Socle avec publication privée — je le recommande pour que l’équipe lise le dossier dès sa publication. Après votre signature, le conductor pourra publier vers les destinations inscrites du projet.",
+      "recommendedOptionId": "publication-privee",
+      "readingTimeMinutes": 1.1,
+      "state": "open",
+      "citationRefs": [
+        "cite-socle",
+        "cite-politique"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "choix-socle",
+      "targetRef": "choix-socle",
+      "questionId": "socle",
+      "title": "Publication dans le projet",
+      "options": [
+        {
+          "kind": "option",
+          "id": "publication-privee",
+          "targetRef": "publication-privee",
+          "label": "Socle avec publication privée",
+          "consequence": "Le conductor publie vers une destination inscrite dès que le service confirme que l’audience se limite au projet.",
+          "annotation": "none"
+        },
+        {
+          "kind": "option",
+          "id": "accord-destination",
+          "targetRef": "accord-destination",
+          "label": "Socle avec accord par destination",
+          "consequence": "Vous accordez un droit distinct avant la première publication vers chaque destination, même inscrite.",
+          "annotation": "none"
+        },
+        {
+          "kind": "option",
+          "id": "socle-amende",
+          "targetRef": "socle-amende",
+          "label": "Socle à amender",
+          "consequence": "Vous indiquez le droit, l’espace et la limite à modifier. L’architecte vous soumet les changements à signer.",
+          "annotation": "none"
+        }
+      ]
+    },
+    {
+      "kind": "prose",
+      "id": "mandat-swarm",
+      "targetRef": "mandat-swarm",
+      "markdown": "## Le mandat de swarm dans la fédération\n\nVotre périmètre fédéré peut couvrir plusieurs postes ou se limiter à certains. Chaque poste enrôlé applique la politique sous un mandat explicite.\n\n**Swarm attribue les baux** sous un mandat d’opérateur distinct. Un autre titulaire audite ses allocations, y compris quand swarm agit comme conductor.\n\nLe contrôle des ressources actualise la stratégie de disponibilité par MCP. Les conductors la consultent avant de choisir leurs ressources.",
+      "citationRefs": [
+        "cite-federation",
+        "cite-strategie",
+        "cite-mandats"
+      ],
+      "questionId": "ressources"
+    },
+    {
+      "kind": "question",
+      "id": "ressources",
+      "targetRef": "ressources",
+      "question": "Comment swarm peut-il attribuer les sièges et les quotas dans votre périmètre fédéré ?",
+      "context": "La répartition porte sur des sièges déjà payés et des quotas disponibles. Vous gardez la décision sur les achats, les plafonds et les transferts entre activités.",
+      "recommendedAnswer": "Réserve commune plafonnée — je la recommande pour éviter qu’un lot attende un siège déjà libre. Swarm pourra l’attribuer à un projet admis dans la limite prévue.",
+      "recommendedOptionId": "reserve-commune",
+      "readingTimeMinutes": 1,
+      "state": "open",
+      "citationRefs": [
+        "cite-ressources",
+        "cite-federation"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "choix-ressources",
+      "targetRef": "choix-ressources",
+      "questionId": "ressources",
+      "title": "Attribution des ressources disponibles",
+      "options": [
+        {
+          "kind": "option",
+          "id": "reserve-commune",
+          "targetRef": "reserve-commune",
+          "label": "Réserve commune plafonnée",
+          "consequence": "Swarm prête un siège libre ou des unités de quota aux espaces admis. Chaque attribution respecte les plafonds du projet et de la réserve.",
+          "annotation": "none"
+        },
+        {
+          "kind": "option",
+          "id": "parts-nominatives",
+          "targetRef": "parts-nominatives",
+          "label": "Répartition nominative",
+          "consequence": "Swarm applique les parts que vous fixez par espace de travail. Il vous soumet tout déplacement d’une part libre.",
+          "annotation": "none"
+        }
+      ]
+    },
+    {
+      "kind": "prose",
+      "id": "solde-lot",
+      "targetRef": "solde-lot",
+      "markdown": "## Le solde du lot\n\nRéserver un siège déjà payé relève de la gestion des ressources. Engager de l’argent exige un droit de paiement signé pour un titulaire désigné.",
+      "citationRefs": [
+        "cite-depenses",
+        "cite-politique"
+      ],
+      "questionId": "depenses"
+    },
+    {
+      "kind": "question",
+      "id": "depenses",
+      "targetRef": "depenses",
+      "question": "Comment autorisez-vous les dépenses d’un lot ?",
+      "context": "Le socle permet au conductor de **demander une dépense**. Vous décidez quand le titulaire devra solliciter une nouvelle signature avant de payer.",
+      "recommendedAnswer": "Enveloppe par lot — je la recommande pour fixer la dépense totale en une signature. Chaque paiement réduira le solde et tout relèvement du plafond exigera votre accord.",
+      "recommendedOptionId": "enveloppe-lot",
+      "readingTimeMinutes": 0.9,
+      "state": "open",
+      "citationRefs": [
+        "cite-depenses"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "choix-depenses",
+      "targetRef": "choix-depenses",
+      "questionId": "depenses",
+      "title": "Autorisation de paiement",
+      "options": [
+        {
+          "kind": "option",
+          "id": "enveloppe-lot",
+          "targetRef": "enveloppe-lot",
+          "label": "Enveloppe par lot",
+          "consequence": "Vous désignez le titulaire et les dépenses couvertes. Vous fixez le plafond, la devise et l’échéance. Chaque paiement produit un reçu.",
+          "annotation": "none"
+        },
+        {
+          "kind": "option",
+          "id": "visa-paiement",
+          "targetRef": "visa-paiement",
+          "label": "Accord par dépense",
+          "consequence": "Vous validez le montant et le bénéficiaire avant chaque paiement. Le titulaire reçoit alors un droit à usage unique.",
+          "annotation": "none"
+        }
+      ]
+    }
+  ],
+  "interactions": [],
+  "amendmentTrace": [],
+  "annexes": [
+    {
+      "id": "appels-composants",
+      "title": "Les appels entre composants",
+      "summary": "Chaque ligne nomme l’appelant, l’appel et son destinataire. Le terminal et les outils des agents utilisent le même évaluateur.",
+      "backRefs": [
+        "architecture"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Appelant",
+            "Appel",
+            "Destinataire"
+          ],
+          "rows": [
+            [
+              "Owner",
+              "signe le mandat",
+              "CLI"
+            ],
+            [
+              "swarm en CONTROL",
+              "applique la liste",
+              "MCP"
+            ],
+            [
+              "swarm sous mandat d’opérateur",
+              "attribue un bail",
+              "MCP"
+            ],
+            [
+              "Conductors",
+              "mandatent",
+              "Sous-traitants"
+            ],
+            [
+              "Conductors",
+              "approuvent un dossier",
+              "MCP"
+            ],
+            [
+              "Sous-traitants",
+              "exercent un droit",
+              "CLI"
+            ],
+            [
+              "CLI",
+              "soumet la commande",
+              "Évaluateur"
+            ],
+            [
+              "MCP",
+              "soumet l’appel",
+              "Évaluateur"
+            ],
+            [
+              "Évaluateur",
+              "lit les droits",
+              "Registre des grants"
+            ],
+            [
+              "Évaluateur",
+              "consigne la décision",
+              "Audit et révocation"
+            ],
+            [
+              "Audit et révocation",
+              "inscrit le retrait",
+              "Registre des grants"
+            ]
+          ]
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-autorite",
+            "cite-mandats",
+            "cite-retrait"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "trace",
+      "title": "Ce que vous pouvez vérifier dans le journal",
+      "summary": "Le journal associe chaque acte à une signature et à une règle. La durée de conservation des reçus est configurable.",
+      "backRefs": [
+        "architecture",
+        "ressources",
+        "depenses"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Situation",
+            "Preuve ou effet"
+          ],
+          "rows": [
+            [
+              "Attribution d’un siège",
+              "Le journal conserve le rôle cardinal et le nom du profil déclaré dans la configuration des rôles."
+            ],
+            [
+              "Modèle imposé",
+              "Le reçu du fournisseur identifie le modèle effectivement servi. Le lot exige cette preuve pour constater l’exécution."
+            ],
+            [
+              "Retrait d’un droit",
+              "L’émetteur, un ancêtre autorisé ou un contrôle mandaté peut signer le retrait dans son périmètre."
+            ],
+            [
+              "Dossier déjà approuvé",
+              "Pour retirer la confiance déjà inscrite sur le poste, vous ajoutez un refus persistant visant le dossier."
+            ]
+          ]
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-retrait",
+            "cite-journal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "repli",
+      "title": "Repli proposé au 2 décembre 2026",
+      "summary": "Le pilote signé dépend de la vérification d’identité par le lanceur. La prévisualisation distingue les liaisons appariées, révoquées et non résolues.",
+      "backRefs": [
+        "socle"
+      ],
+      "blocks": [
+        {
+          "kind": "text",
+          "text": "Si la fusion tarde, seul le droit d’approuver les dossiers survit à une relance grâce au nom et à l’espace. Le terminal précise que ce nom peut être usurpé dans le même espace de travail."
+        },
+        {
+          "kind": "text",
+          "text": "Le nombre de cas non résolus détermine le temps consacré aux exceptions. Les retraits déjà enregistrés restent applicables pendant la migration."
+        },
+        {
+          "kind": "code",
+          "language": "text",
+          "text": "Durée estimée de migration\nPréparation          30 à 60 minutes\nPar cas non résolu    5 à 10 minutes supplémentaires"
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-repli"
+          ]
+        }
+      ]
+    }
+  ],
+  "sources": [
+    {
+      "id": "demande-origine",
+      "title": "Demande du propriétaire et liste approuvée",
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "origin": {
+        "uri": "file:///home/antoinefa/src/ubuntu/owner-verbatim/2026-11-29-portfolios-pane.md#L69-L74"
+      },
+      "data": "IyMgT3duZXIgZGVjaXNpb24g4oCUIDMwLzExIH4wODo0NSAodmlhIHN3YXJtIEFza1VzZXJRdWVzdGlvbikKPiBjJ2VzdCB0b2kgcXVpIG1lIGZhaXQgdmFsaWRlciB1bmUgbGlzdGUgZXQgdHUgbGUgZmFpcyBhcHJlcwpMaXN0IHZhbGlkYXRlZDogIk91aSwgbGVzIDIxIiDigJQgYWxsIDIxIHBpbm5lZCBjb25kdWN0b3JzIG1heSBncmFudCBmb2xkZXIgdHJ1c3QgdG8gdGhlaXIgc3ViY29udHJhY3RvcnMgaW4gdGhlaXIgb3duIHdvcmtzcGFjZS4gU2NyaXB0OiBqYW5pdG9yL2dyYW50LWNvbmR1Y3RvcnMuc2ggKHRvIHJ1biBvbmNlIHRoZSByYyB3aXRoIFBSICM1ODQgaXMgZGVwbG95ZWQ7IGBoMmEgdHJ1c3RgIHJlcXVpcmVzIGFuIGludGVyYWN0aXZlIG93bmVyIHRlcm1pbmFsKS4KCiMjIE93bmVyIOKAlCAzMC8xMSB+MDg6NTAgKGdyYW50IG1lY2hhbmlzbSB0b28gbmFycm93OyBzd2FybSByb2xlIHRvIGZvcm1hbGlzZSkKPiBQYXJkb24gbWFpcyBsZSBtw6ljYW5pc21lIHRydXN0IGdyYW5kIHNlbWJsZSBqdXN0ZSBsacOpIGF1eCBjbGkgY2UgbcOpY2FuaXNtZSBtZSBzZW1ibGUgaHlwZXIgc3DDqWNpZmlxdWUgZXQgw6l0cm9pdCA6IGlsIG4neSBhcyBwYXMgcXVlIGxlcyBkcm9pdCBhdXggY2xpIChjbGF1ZGUgZXRjKSBpbCB2YSB5IGF2b2lyIHBsZWluIGRlIGdyYW5kIGRlIGRyb2l0IGEgZmFpcmUuIGNlIGRldnJhaXQgw6p0cmUgdW4gbcOpY2FuaXNtZSBwbHVzIGZsdWlkZSwgdmlhIG1jcCBwYXMgc2V1bGVtZW50IGVuIGNsaSwgZXQgYXZlYyBkZXMgY29udHLDtGxlIGQnaWRlbnRpdMOpLiBUb2kgZW4gdGFudCBxdWUgc3dhcm0gdG9uIHLDtGxlIGRvaXQgw6p0cmUgYXNzZXogZm9ybWFsaXPDqSAoc2NvcGUgZGUgY29udHJvbGUgPyBsYSBvdSBsZSBjb25kdWN0b3IgaGVyaXRlIHBhciBkw6lmYXV0IGQndW5lIHBvbGl0aXF1ZSBkZSBjb250csO0bGUgLSBpbCBmYXV0IGEgbGEgZm9pcyB1bmUgcG9pbGljeSBkZSBjb25kdWN0b3IgZGUgYmFzZSwgYSB2YWxpZGVyIC8gbW9kaWZpZXIgZXQgZGVzIHLDtGxlcyBkZSBjb250cm9sZSBub24/KQo=",
+      "size": 1052,
+      "sha256": "abe2818cf7b07bcf55a3a95d17fd2f093ad99e5d74ebdb46a388a0049d8075b1"
+    },
+    {
+      "id": "questions-origine",
+      "title": "Choix soumis au propriétaire",
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "origin": {
+        "uri": "file:///home/antoinefa/src/h2a/tmp/h-cond/grants-model/QUESTIONS-owner.md"
+      },
+      "data": "IyBQb2xpdGlxdWUgZGUgZHJvaXRzIGRlcyBjb25kdWN0b3JzIGV0IGRlIHN3YXJtCgpMZXMgMjEgY29uZHVjdG9ycyDDqXBpbmdsw6lzIG9udCBkw6lqw6Agdm90cmUgYWNjb3JkIHBvdXIgYXBwcm91dmVyIGxlcyBkb3NzaWVycyBkZSBsZXVycyBzb3VzLXRyYWl0YW50cywgY2hhY3VuIHN1ciBzb24gd29ya3NwYWNlLiBMZSBzb2NsZSBwcm9wb3PDqSBjb3V2cmUgYXVzc2kgbGEgcmV2dWUgZGVzIGhvb2tzLCBs4oCZYWZmZWN0YXRpb24gZGVzIHNpw6hnZXMgZXQgcXVvdGFzIGRpc3BvbmlibGVzIGV0IGxlIGxhbmNlbWVudCBkZXMgc291cy10cmFpdGFudHMgYWRtaXMuIExlcyB0cm9pcyBjaG9peCBjaS1kZXNzb3VzIHLDqGdsZW50IGxhIHBvcnTDqWUgZHUgc29jbGUgZXQgZGUgZGV1eCBkw6lsw6lnYXRpb25zIGZhY3VsdGF0aXZlcy4KCiMjIDEuIFF1ZWwgc29jbGUgZGUgZHJvaXRzIHZvdWxlei12b3VzIHJhdGlmaWVyIHBvdXIgbGVzIGNvbmR1Y3RvcnMgPwoKLSAqKlNvY2xlIGF2ZWMgcHVibGljYXRpb24gcHJpdsOpZS4qKiBMZSBjb25kdWN0b3IgcGV1dCBwdWJsaWVyIHVuZSBQYWdlIG91IHVuIGFydGlmYWN0IHZlcnMgdW5lIGRlc3RpbmF0aW9uIGluc2NyaXRlIGRvbnQgbGUgc2VydmljZSBjb25maXJtZSBxdWUgbOKAmWF1ZGllbmNlIHNlIGxpbWl0ZSBhdSBwcm9qZXQuCi0gKipTb2NsZSBhdmVjIGFjY29yZCBwYXIgZGVzdGluYXRpb24uKiogTcOqbWUgcG91ciB1bmUgZGVzdGluYXRpb24gaW5zY3JpdGUsIGxlIGNvbmR1Y3RvciBkZW1hbmRlIHVuIGRyb2l0IGRpc3RpbmN0IGF2YW50IHNhIHByZW1pw6hyZSBwdWJsaWNhdGlvbi4KLSAqKlNvY2xlIMOgIGFtZW5kZXIuKiogVm91cyBkw6lzaWduZXogbGUgZHJvaXQsIGxlIHdvcmtzcGFjZSBldCBsYSBsaW1pdGUgw6AgbW9kaWZpZXIuIFZvdXMgc2lnbmV6IGVuc3VpdGUgbGEgcsOpdmlzaW9uIHF1aSBpbnTDqGdyZSBjZSBjaGFuZ2VtZW50LgoKKipKZSByZWNvbW1hbmRlIGxlIHNvY2xlIGF2ZWMgcHVibGljYXRpb24gcHJpdsOpZS4qKiBM4oCZw6lxdWlwZSBwZXV0IGxpcmUgdW4gZG9zc2llciBkZSBkw6ljaXNpb24gZMOocyBzYSBwdWJsaWNhdGlvbi4gVW5lIG91dmVydHVyZSDDoCBkZXMgY2xpZW50cyBvdSBhdSBwdWJsaWMgZXhpZ2UgdW4gYWNjb3JkIGRpc3RpbmN0LgoKIyMgMi4gQ29tbWVudCBzd2FybSBwZXV0LWlsIGF0dHJpYnVlciBsZXMgcmVzc291cmNlcyBkaXNwb25pYmxlcyBzdXIgbGUgcG9zdGUgPwoKLSAqKlLDqXNlcnZlIGNvbW11bmUgcGxhZm9ubsOpZS4qKiBEYW5zIHVuIG3Dqm1lIHDDqXJpbcOodHJlIGF1dG9yaXPDqSwgc3dhcm0gYXR0cmlidWUgdW4gc2nDqGdlIGxpYnJlIG91IHVuZSBwYXJ0IGRlIHF1b3RhIGF1eCB3b3Jrc3BhY2VzIGFkbWlzLCBkYW5zIGxldXJzIHBsYWZvbmRzIHJlc3BlY3RpZnMuCi0gKipSw6lwYXJ0aXRpb24gbm9taW5hdGl2ZS4qKiBTd2FybSBhcHBsaXF1ZSBsZXMgcGFydHMgcXVlIHZvdXMgYXZleiBmaXjDqWVzIHBhciB3b3Jrc3BhY2UuIFBvdXIgZMOpcGxhY2VyIHVuZSBwYXJ0IGxpYnJlLCBpbCB2b3VzIHByw6lzZW50ZSBsYSBtb2RpZmljYXRpb24uCgoqKkplIHJlY29tbWFuZGUgbGEgcsOpc2VydmUgY29tbXVuZSBwbGFmb25uw6llLioqIFVuIGxvdCBwZXV0IGTDqW1hcnJlciBkw6hzIHF14oCZdW4gc2nDqGdlIHNlIGxpYsOocmUuIFZvdXMgZ2FyZGV6IGxhIGTDqWNpc2lvbiBzdXIgbGVzIGFjaGF0cywgbGVzIHBsYWZvbmRzIGV0IGxlcyB0cmFuc2ZlcnRzIGVudHJlIGFjdGl2aXTDqXMuIERhbnMgbGVzIGRldXggY2FzLCBsZSBjb250csO0bGUgZGVzIHJlc3NvdXJjZXMgcGV1dCBhY3R1YWxpc2VyIGxhIHN0cmF0w6lnaWUgZGUgZGlzcG9uaWJpbGl0w6kgZXQgbGVzIGNvbmR1Y3RvcnMgcGV1dmVudCBsYSBjb25zdWx0ZXIuCgojIyAzLiBDb21tZW50IGF1dG9yaXNlei12b3VzIGxlcyBkw6lwZW5zZXMgZOKAmXVuIGxvdCA/CgotICoqRW52ZWxvcHBlIHBhciBsb3QuKiogVm91cyBkw6lzaWduZXogbGUgdGl0dWxhaXJlIGV0IGxlcyBkw6lwZW5zZXMgY291dmVydGVzLCBwdWlzIGZpeGV6IGxlIG1vbnRhbnQsIGxhIGRldmlzZSBldCBs4oCZw6ljaMOpYW5jZS4gQ2hhcXVlIHBhaWVtZW50IGNvbnNvbW1lIGxlIHNvbGRlIGV0IHByb2R1aXQgdW4gcmXDp3UuCi0gKipBY2NvcmQgcGFyIGTDqXBlbnNlLioqIFZvdXMgdmFsaWRleiBsZSBtb250YW50IGV0IGxlIGLDqW7DqWZpY2lhaXJlIGF2YW50IGNoYXF1ZSBwYWllbWVudC4gTGUgdGl0dWxhaXJlIHJlw6dvaXQgdW4gZHJvaXQgdmFsYWJsZSBwb3VyIGNlIHNldWwgcGFpZW1lbnQuCgoqKkplIHJlY29tbWFuZGUgbOKAmWVudmVsb3BwZSBwYXIgbG90LioqIFZvdXMgYm9ybmV6IGxhIGTDqXBlbnNlIHRvdGFsZSBlbiB1bmUgZMOpY2lzaW9uLiBMZSB0aXR1bGFpcmUgZG9pdCByZXZlbmlyIHZlcnMgdm91cyBwb3VyIGxhIGTDqXBhc3Nlci4gTGEgcsOpc2VydmF0aW9uIGTigJl1biBzacOoZ2UgZMOpasOgIHBhecOpIHJlc3RlIHVuIGFjdGUgZGUgZ2VzdGlvbiBkdSBoYXJuYWlzLgoKTGVzIGTDqWNpc2lvbnMgc3VyIGxlcyBzb3VzLWNvbmR1Y3RvcnMsIGxhIG3DqW1vaXJlLCBsZXMgb3BzIGVuIHByb2R1Y3Rpb24gZXQgbGUgc3VpdmkgZGUgZmxvdHRlIHJlc3RlbnQgZGFucyBsZSBkb3NzaWVyIMKrIFLDtGxlcyBjYXJkaW5hdXggwrsuIFtEb3NzaWVyIG91dmVydF0oLi4vcm9sZXMtbW9kZWwvcmVkby9NT0TDiExFLm1kKQo=",
+      "size": 2732,
+      "sha256": "34f22c5ef60c95be334fbba2ea2c153893802b4a728f3fa85aba28026d60a63a"
+    },
+    {
+      "id": "reponses-origine",
+      "title": "Réponses du propriétaire sur les rôles",
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "origin": {
+        "uri": "file:///home/antoinefa/src/h2a/tmp/h-cond/roles-model/answers/owner-answer-2026-11-29.md#L5-L14"
+      },
+      "data": "UTQgKHJlY29tbWFuZMOpLCByZWpldMOpIHN1ciBsZSBmb25kKSDigJQgwqsgTidpbXBvcnRlIHF1b2kgLyBIYXJkY29kZXIgY29tbWUgY2EgdW5lIGRpcmVjdGl2ZSBlc3QgZMOpYmlsZSAvIE9uIGEgZGVzIHJlc3NvdXJjZXMgZGUgZm91cm5pc3NldXIgKEFudGhyb3BpYywgT3BlbkFpLCBHZW1pbmksIE11c2UsIE1pc3RyYWwuLi4pIGV0IGRlcyBxdW90YXMgZGlzcG8uIC8gTGVzICJJQSBNYXgiIGRlIGNoYXF1ZSBmb3Vybmlzc2V1ciAoc2F1ZiBtaXN0cmFsKSBzb250IGF1dG9yaXPDqWVzIHBvdXIgbGVzIGJyYWluc3Ryb20sIGFyY2hpLCBzcGVjIC8gcGxhbiwgZXQgbGVzIGF1dHJlcyBwb3VyIGxlIGJ1aWxkLCBjb25kdWN0b3IuIC8gRG9uYyBsZXMgYnVpbGRlcnMgZ8OpbsOpcmlxdWU6IC0gdHJlcyBzaW1wbGU6IGVtYmVyIHhoaWdoLCBoeWRyb2dlbmUgaGlnaCwgLSBzaW1wbGUgOiBzb2wgNi4yIG1lZGl1bSwgbmVvbiBtZWRpdW0sIG11c2UgMS4zIHhoaWdoLCBvcHVzIDUuNSBtZWRpdW0gLSBjb21wbGV4OiBzb2wgNi4yIHhoaWdoLCBuZW9uIGhpZ2gsIG11c2UgMS4zIG1heCwgb3B1cyA1LjUgeGhpZ2ggLyBPbiBvdWJsaWUgbGVzIHZpZXV4IG1vZGVsZXMgdGVycmEgZXN0IGF1am91cmQnaHVpIGEgb3VibGllci4gb24gdXRpbGlzZSBhcnRpZmljaWFsIGluZGVsbGlnZW5jZSBpbmRleCBjb21tZSBhaWRlIGVuIGNhcyBkZSBkb3V0ZS4gLyBsZSBzd2FybSBkZXZyYWl0IGfDqXJlciBsYSBkaXNwb25pYmlsaXTDqSwgw6l2ZW50dWVsbGVtZW50IGF2ZWMgdW4gZMOpbMOpZ3XDqSBlbiBjb250cm9sIGRlcyByZXNzb3VyY2VzIHBvdXIgbGEgbWVpbGxldXJlIHN0cmF0w6lnaWUgYSBjaGFxdWUgaW5zdGFudCwgb3UgbWlldXggdW5lIGFjdHVhbGlzYXRpb24gZGUgbGEgZGlzcG8gZGVzIHJlc3NvdXJjZXMgcGFyIHVuIG1jcCAobGUgY29udHJvbGV1ciBhIGxlIGRyb2l0IGQnYWN0dWFsaXNlciBsYSBzdHJhdMOpZ2llLCBsZXMgY29uZHVjdG9yIG9uIGxlIGRyb2l0IGRlIGxhIGNvbnN1bHRlcikgwrsKUTUgKHJlY29tbWFuZMOpKSDigJQgwqsgdW4gYXZpcyBpbmTDqXBlbmRhbnQgYXZlYyB1bmUgSUEgbWF4IGluZMOpcGVuZGFudGUgKG9uIG5lIGhhcmRjb2RlIHBhcyBsZXMgY2hvaXgsIGVuY29yZSB1bmUgZm9pcyBjYSBkZXBlbmQgZGVzIGRpc3BvbmliaWxpdMOpKS4gdW4gYXZpcyBpbmTDqXBlbmRhbnQgc3VmZml0IGVuIHRvdXQgY2FzLCBzYXVmIGV4Y2VwdGlvbiAoZXggY2EgY29udmVyZ2UgcGFzLCBvdSBlbmpldSBzdHJhdMOpZ2lxdWUgcG91ciBsYSBkw6ljaXNpb24pIMK7ClE2IEEgwqsgVW4gZ3JvdXBlIGRlIHByb2pldCB2w6lyaWZpw6kgwrsg4oCUIMKrIGlsIGZhdXQgcG91dm9pciBkYW5zIGxlIGZvbmQgYXZvaXIgbGVzIGRldXggc3RyYXTDqWdpZXMgwrsKUTcgQSDCqyBGYWlyZSByZWxpcmUgcHVpcyByYXRpZmllciBsYSBub3V2ZWxsZSBjb25maWd1cmF0aW9uIMK7IOKAlCDCqyBoMmEgZGV2cmFpdCBhdm9pciB1biByZWdpc3RyZSBsaXZlLiBsYSBicmFuY2hlIGRldnJhaXQgw6p0cmUgdW5lIHNvdXJjZSBkZSB2w6lyaXTDqSBww6lyZW5uZS4gbGEgcsOpc29sdXRpb24gZGUgY29uZmxpdCBzZSBmYWl0IGF2ZWMgbCdvd25lciAtIGRlcyByZXNvbHV0aW9ucyBzaW1wbGVzIHBldXZlbnQgc2UgZmFpcmUgcGFyIGTDqWzDqWdhdGlvbiBhIGRlcyBjb25kdWN0b3Igc3VyIGxldXIgcMOpcmltw6h0cmUgc2FucyBzb2xsaWN0ZXIgbCdvd25lciBzZWxvbiBsYSBjcml0aWNpdMOpIGR1IHByb2pldCBjb25maWd1csOpZSBwYXIgbCdvd25lci4gwrsKUTggQSDCqyBSYXR0YWNoZXIgbGEgc2Vzc2lvbiDDoCB1biBlc3BhY2UgZGUgY29udHLDtGxlIGRlIGwnYWN0aXZpdMOpIMK7ClE5IEEgwqsgRXhpZ2VyIGxlIHJlw6d1IHBvdXIgdW4gcsO0bGUgw6AgbW9kw6hsZSBpbXBvc8OpIMK7ClExMCBBIMKrIEFyY2hpdmVyIGxlcyBwcmV1dmVzIHBvdXIgbGEgZHVyw6llIGR1IGpvdXJuYWwgwrsg4oCUIMKrIGxhIGR1csOpZSBkdSBqb3VybmFsIGVsbGUgbWVtZSBkb2l0IMOqdHJlIGNvbmZpZ3VyYWJsZSDCuwpRMTEgQSDCqyBOb20gZHUgcsO0bGUgZGUgcm9sZXMuaDJhLnlhbWwgYXZlYyBlbXByZWludGUgZGUgbGEgcG9saXRpcXVlIMK7ClExMiBBIMKrIEVzcGFjZSBkZSBsJ2FjdGl2aXTDqSBwb3N0ZSwgdGVudSBwYXIgc3dhcm0gwrsg4oCUIMKrIFBsdXTDtHQgcXVlIHBvc3RlLCBpbCBmYXV0IHBlbnNlciAiY2x1c3Rlci1tZXNoIGZlZGVyYXRlZCB1c2VyIHNjb3BlIiAoaDJhIGEgc29uIGNsdXN0ZXItbWVzaCwgcGV1dCBsZSBkw6lsw6lndWVyLCBsZSBzd2FybSBwb3VycmFpdCBnw6lyZXIgcGx1c2lldXJzIGNsdXN0ZXItbWVzaCA6IHBsdXNpZXVycyBwb3N0ZXMsIGV0YykuIE1haXMgdW4gc3dhcm0gcG91cnJhaXQgw6p0cmUgc2NvcMOpLiBEYW5zIGwnZXNwcml0IGMnZXN0IHVuIGFzc2lzdGFudCBkJ2FpZGUgYSBsYSBnZXN0aW9uIGRlcyByZXNzb3VyY2VzLCBoYXJuYWlzIHBhcnRhZ8OpcyBwZXJtZXR0YW50IGRlIGfDqXJlciBhdXNzaSBsYSBkaXNwb25pYmlsaXTDqSB1dGlsaXNhdGV1ciAodW4gbWV0YSBhc3Npc3RhbnQgdHJhbnN2ZXJzZSBhIHBsdXNpZXVycyBwb3J0bG9mbGlvKSDCuwpRMTMgKHJlY29tbWFuZMOpKSDCqyBFbnJlZ2lzdHJlciBsZXMgc2tpbGxzIGRvY3VtZW50YWlyZXMgZGFucyBsZSByZWdpc3RyZSBoMmEgwrsg4oCUIMKrIEF0dGVudGlvbjogbGUgcmVnaXN0cmUgZXN0IHVuZSBmb25jdGlvbiBkdSBjbHVzdGVyLW1lc2ggcGFzIHNldWxlbWVudCBkZSBoMmEgLyBzZW50cm9waWMgZG9pdCBhdm9pciBkZXMgcmVnaXN0cmVzIGQnYWdlbnQsIHZvaXJlIGRlIHJvbGVzIGgyYSwgZGUgbWNwLCBkZSBza2lsbHMsIGQnb250b2xvZ2llcyDCuwo=",
+      "size": 2885,
+      "sha256": "feed40931e3ffe9af28ec748612584ca02bbd46f0bbe06c285ef4ccec8701d3b"
+    },
+    {
+      "id": "conception-revisee",
+      "title": "Conception révisée des droits signés",
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "origin": {
+        "uri": "file:///home/antoinefa/src/h2a/tmp/h-cond/grants-model/DESIGN-r2.md"
+      },
+      "data": "IyBTaWduZWQgY2FwYWJpbGl0eSBncmFudHMKCioqMzAgTm92ZW1iZXIgMjAyNiDCtyBSZXZpc2lvbiAyLioqIFRoZSBvd25lciBhdXRob3JpemVkIDIxIHBpbm5lZCBjb25kdWN0b3JzIHRvIGFwcHJvdmUgZm9sZGVycyBmb3IgdGhlaXIgc3ViY29udHJhY3RvcnMsIGVhY2ggaW4gaXRzIG93biB3b3Jrc3BhY2UuIERlbGl2ZXIgdGhhdCByaWdodCBmaXJzdCBhbmQgcHJlc2VydmUgdGhlIG93bmVy4oCZcyB3aXRoZHJhd2FscyBhY3Jvc3MgcmVsYXVuY2hlcy4gW093bmVyIGRlY2lzaW9uXSguLi8uLi8uLi8uLi91YnVudHUvb3duZXItdmVyYmF0aW0vMjAyNi0xMS0yOS1wb3J0Zm9saW9zLXBhbmUubWQpIMK3IFtUcmFjayBkZWNpc2lvbl0oLi4vLi4vLi4vLnRyYWNrL2V2ZW50cy5qc29ubCNMMzMyOSkKCiMjIDEuIFRoZSBzaWduZWQgZ3JhbnQgYW5kIGl0cyBhdXRob3JpdHkKCioqRGVkaWNhdGVkIGRlc2lnbiBkZWNpc2lvbiDigJQgaW50cm9kdWNlIEdSQU5ULioqIEdSQU5UIGlzIGEgbmV3IHNpZ25lZCBhcnRpZmFjdCBmb3Igb25lIHR5cGVkIGNhcGFiaWxpdHkuIFJlY29yZCB0aGlzIGRlY2lzaW9uIGluIHRoZSBhdXRob3JpdHkgY2F0YWxvZ3VlIGJlZm9yZSBlbmFibGluZyBzaWduZWQgaXNzdWFuY2UgaW4gbG90IEIuIERFQy0wMjEgcmVzZXJ2ZXMgTUFOREFURSBzaWduYXR1cmVzIHRvIFBSSU5DSVBBTCBhbmQgRVhFQ1VUSUYuIEEgY29uZHVjdG9yIG1heSBkZXJpdmUgYSBHUkFOVCBvbmx5IHdpdGggYW4gZXhwbGljaXQgaXNzdWUgcmlnaHQuIFN3YXJtIGNhbiBpc3N1ZSBzaG9ydCByZXNvdXJjZSBsZWFzZXMgb25seSBhcyBhIHNlcGFyYXRlbHkgbWFuZGF0ZWQgb3BlcmF0b3IgKEFHRU5UUykuIENPTlRST0wgbWF5IGVuZm9yY2UsIHZldG8sIGFsZXJ0IGFuZCByZXZva2Ugd2l0aGluIGl0cyBkb21haW4uIEl0IGhhcyBubyBwb3NpdGl2ZSBpc3N1YW5jZSByaWdodC4gW1ZvY2FidWxhcnldKC4uLy4uLy4uL1ZPQ0FCVUxBUlkubWQpIMK3IFtBdXRob3JpdHkgbWF0cml4XSguLi8uLi8uLi9wYWNrYWdlcy9oMmEvc3JjL2F1dGhvcml0eS50cykKCi0gKipTaWduYXR1cmVzLioqIFNpZ24gZXZlcnkgYWN0IHVuZGVyIHRoZSBhY3RpbmcgYmluZGluZ+KAmXMgYHtpbnN0YW5jZSwgcm9sZSwgc2NvcGV9YC4gQSBHUkFOVCBiaW5kcyBpdHMgSUQsIHZlcnNpb24sIGNhcGFiaWxpdHksIGV4ZXJjaXNlIGFuZCBpc3N1ZSByaWdodHMsIGhvbGRlciBhbmQgaXNzdWVyIGlkZW50aXRpZXMsIGtleSBJRHMgYW5kIGJpbmRpbmcgcmV2aXNpb25zLiBJdCBjaXRlcyBpdHMgcGFyZW50IGdyYW50IG9yIHJvb3QgbWFuZGF0ZSBhbmQgdGhlIHBvbGljeSBkaWdlc3QuCi0gKipMaW1pdHMuKiogU2lnbiB0aGUgdHlwZWQgdGFyZ2V0LCBzdGFydCwgZXhwaXJ5LCB1c2UgY291bnQgb3IgbGVhc2UsIHJlbWFpbmluZyBkZWxlZ2F0aW9uIGRlcHRoLCByZWFzb24gYW5kIGRlY2lzaW9uIHJlZmVyZW5jZS4gQSBzaWduZWQgcmV2b2NhdGlvbiBuYW1lcyB0aGUgaW1tdXRhYmxlIGdyYW50IElELgotICoqSW50ZXJmYWNlcy4qKiBQcm9wb3NlZCBgaDJhIGdyYW50IHJlcXVlc3R8aXNzdWV8bGlzdHxjaGVja3xyZXZva2V8YXVkaXRgIGFuZCBtYXRjaGluZyBgaDJhX2dyYW50XypgIE1DUCB0b29scyBzaGFyZSBhbiBldmFsdWF0b3IuIExpc3QgYW5kIGF1ZGl0IGNoZWNrIGRpc2Nsb3N1cmUgcmlnaHRzLiBUaGUgcmVjZWlwdCBpZGVudGlmaWVzIHJlcXVlc3RlciwgaXNzdWVyLCBkZWNpc2lvbiwgcmVhc29uLCBncmFudCwgcG9saWN5IHJldmlzaW9uIGFuZCBvcGVyYXRpb24uIEVhY2ggYWRhcHRlciBjaGVja3MgYWdhaW4gYXQgZXhlY3V0aW9uLiBDTEkgYGgyYSB0cnVzdGAgYW5kIHByb3Bvc2VkIE1DUCB0b29sIGBoMmFfdHJ1c3RgIHNoYXJlIHRoZSBuYXRpdmUgd3JpdGVyLgoKUGluIHRoZSBob2xkZXLigJlzIFVVSUQgYW5kIEVkMjU1MTkga2V5IHRvIHRoZSBzbG90IGFjcm9zcyBsYXVuY2hlcy4gQ0xJIHZlcmlmaWVzIGAtLWFzYCwgc2Vzc2lvbiByZWNvcmQsIGxpbmVhZ2UgYW5kIHNlY3JldC4gTUNQIHZlcmlmaWVzIHRoZSBzZXNzaW9uLWJvdW5kIHNpZ25lciBhbmQgaXRzIHJpZ2h0cyB0aHJvdWdoIGFueSByZWxheS4gQ2hlY2sgdGhlIGN1cnJlbnQgZ2VuZXJhdGlvbiBhbmQgYSBvbmUtdXNlIHNpZ25hdHVyZSBvdmVyIG9wZXJhdGlvbiBJRCwgYWN0aW9uLCB0YXJnZXQgYW5kIHBhcmFtZXRlcnMuIFNpZ25lZCBmb2xkZXIgYXBwcm92YWwgcmVxdWlyZXMgYSBsaXZlLCBwcm92aXNpb25lZCB0b3AtbGV2ZWwgY29uZHVjdG9yLiBVbmRlciB0aGUgYWNjZXB0ZWQgUTMtQSBib3VuZGFyeSwgdW50YWdnZWQgaW4tcHJvY2VzcyBjYWxscyB1c2UgdGhlIHBhcmVudCBpZGVudGl0eS4gRGlyZWN0IHNhbWUtdXNlciBPUyBlZGl0cyBhcmUgZGV0ZWN0YWJsZSB3aGVyZSB0aGUgYWRhcHRlciBvYnNlcnZlcyBkcmlmdC4gW0lkZW50aXR5IGRlc2lnbl0oLi4vY2xpLWlkZW50aXR5L0RFU0lHTi1yMTgubWQpIMK3IFtQUiAjNTY2XShodHRwczovL2dpdGh1Yi5jb20vcmhhbmthL2gyYS9wdWxsLzU2NikKClRoZSBvd25lcuKAmXMgaW5kZXBlbmRlbnQgdGVybWluYWwgZW5yb2xscyB0aGUgaHVtYW4ga2V5IGFuZCBzaWducyB0aGUgcm9zdGVyIG9yIHBvbGljeSBkaWdlc3QgZm9yIE1DUCBzdWJtaXNzaW9uLiBPbmx5IHRoZSBvd25lciBDTEkgaXNzdWVzIHRoZSBvbmUtc2hvdCBmb3IgYGNlbnRyYWwgc3RvcGAgb3IgYGNlbnRyYWwgY29tcGFjdGAuIFRoZSBhZ2VudCBDTEkgY2hlY2tzIGNhbGxlciBhbmQgYXJndW1lbnRzIGJlZm9yZSBhdG9taWMgY29uc3VtcHRpb24uIFRoZSB2b3VjaGVyIGJpbmRzIGxvZ2luLCBhY3QsIG1hY2hpbmUgYW5kIGJvb3QgZm9yIDUgbWludXRlcyBieSBkZWZhdWx0LCBhdCBtb3N0IDE1LiBbT25lLXNob3QgZGVzaWduIMKnMS4yLkddKC4uL2NsaS1pZGVudGl0eS9ERVNJR04tcjE4Lm1kKQoKPGRpdiBzdHlsZT0icGFnZS1icmVhay1hZnRlcjogYWx3YXlzIj48L2Rpdj4KCiMjIDIuIFRoZSBjb25kdWN0b3LigJlzIHdvcmtzcGFjZSBwb2xpY3kKCkFuIGFyY2hpdGVjdCByZXZpZXdzIHRoZSBiYXNlIGFuZCB3b3Jrc3BhY2Ugb3ZlcnJpZGVzLiBUaGUgb3duZXIgc2lnbnMgdGhlIGVmZmVjdGl2ZSBkaWZmLiBUaGUgYWN0aXZpdHkgYnJhbmNoIGtlZXBzIHRoZSBwb2xpY3ksIGBzb3VyY2VBdXRob3JpdHlgLCBgYWRvcHRpb25Nb2RlYCBhbmQgZGlnZXN0LiBUaGUgY2x1c3Rlci1tZXNoIHJlZ2lzdHJ5IHNlcnZlcyB0aGUgYWN0aXZlIHJldmlzaW9uLiBEZWZhdWx0cyBhY3RpdmF0ZSBvbmx5IHdoZW4gdGhlIHZlcmlmaWVkIHNsb3QgbWF0Y2hlcyBhbiAqKm93bmVyLXNpZ25lZCBiaW5kaW5nKiogaW4gdGhlIHJvc3RlciBvciBjb3ZlcmVkIGJ5IHRoZSBzaWduZWQgcG9saWN5IGRpZ2VzdC4gUmVnaXN0cnkgcHJlc2VuY2UsIGByZWdpc3RlcmAgYW5kIGBjbGFpbWAgY29uZmVyIG5vIHJpZ2h0cy4gVGhlIDIxIGV4aXN0aW5nIGFwcHJvdmFscyBjb3ZlciBmb2xkZXJzLiBUaGUgaGFybmVzcyBtYW5kYXRlIGFscmVhZHkgY292ZXJzIGhvb2sgcmV2aWV3IGFuZCBzZWF0cyB3aXRob3V0IHBlci1hY3Qgb3duZXIgY29uZmlybWF0aW9uLiBbT3duZXIgYW5zd2VycyA0LCA3IGFuZCAxM10oLi4vcm9sZXMtbW9kZWwvYW5zd2Vycy9vd25lci1hbnN3ZXItMjAyNi0xMS0yOS5tZCkgwrcgW1JvbGUgbW9kZWxdKC4uL3JvbGVzLW1vZGVsL3JlZG8vTU9Ew4hMRS5tZCkKCnwgQ2FwYWJpbGl0eSB8IFdvcmtzcGFjZSBkZWZhdWx0IGFuZCBlbmZvcmNlbWVudCB0YXJnZXQgfAp8IC0tLSB8IC0tLSB8CnwgYGZvbGRlci50cnVzdGAgfCBDb25kdWN0b3IgYXBwcm92ZXMgYW4gZXhhY3QgTXVzZSBvciBDb2RleCBwcm9qZWN0IHJvb3Qgb3IgcGh5c2ljYWxseSBpbnRlcm5hbCwgR2l0LXJlZ2lzdGVyZWQgd29ya3RyZWUgZm9yIGl0cyBzdWJjb250cmFjdG9ycy4gUHJlc2VydmUgcHJvdGVjdGVkIHBhdGhzIGFuZCBzdGlja3kgb3duZXIgcmVmdXNhbHMuIE5hdGl2ZSBwcm9qZWN0IHRydXN0IGlzIHNoYXJlZCBieSB0aGF0IENMSSBvbiB0aGUgd29ya3N0YXRpb24uIHwKfCBgaG9vay5yZXZpZXdgIHwgRW5hYmxlZCBmb3IgdGhlIGJvdW5kIGNvbmR1Y3Rvci4gUmV2aWV3IG9yIGNvbW1pc3Npb24gcmV2aWV3IG9mIGEgbmFtZWQgaG9vayBhbmQgcmVjb3JkIGl0cyBkaWdlc3QuIEEgY2hhbmdlZCBkaWdlc3QgcmVxdWlyZXMgZnJlc2ggcmV2aWV3LiB8CnwgYGhvb2suYWN0aXZhdGVgIHwgT2ZmIGJ5IGRlZmF1bHQuIEFjdGl2YXRpb24gcmVxdWlyZXMgYW4gZXhwbGljaXQgcmlnaHQgYW5kIGEgcmV2aWV3IG1hdGNoaW5nIHRoZSBleGFjdCBkaWdlc3QgYmVpbmcgZW5hYmxlZC4gfAp8IGBzZWF0LmFzc2lnbmAsIGBxdW90YS5yZXNlcnZlYCB8IEFzc2lnbiBhbiBhdmFpbGFibGUgc2VhdCBvciByZXNlcnZlIHVuaXRzIGZvciBhbiBhc3NpZ25lZCBhZ2VudCB3aXRoaW4gdGhlIG5hbWVkIHByb3ZpZGVyIHBvb2wsIGNvbmN1cnJlbmN5IGxpbWl0LCBxdWFudGl0eSBhbmQgcGVyaW9kLiBDcmVkZW50aWFscyBzdGF5IHdpdGggdGhlIHByb3ZpZGVyIGFkYXB0ZXIuIHwKfCBgYWdlbnQubGF1bmNoYCB8IExhdW5jaCBhbiBhcHByb3ZlZCBzdWJjb250cmFjdG9yIGZvciBhIG5hbWVkIGxvdCB3aXRoIGFuIGFsbG93ZWQgbW9kZWwgY2xhc3MsIHNlYXQsIHF1b3RhIGFuZCBleHBpcnkuIFJlY29yZCB0aGUgYWN0dWFsIGRlbGVnYXRvci4gQ2hpbGRyZW4gcmVjZWl2ZSBvbmx5IGV4cGxpY2l0bHkgaXNzdWVkIHJpZ2h0cy4gfAp8IGBwdWJsaXNoLnBhZ2VgLCBgcHVibGlzaC5hcnRpZmFjdGAgfCBCaW5kIHdvcmtzcGFjZSwgZGVzdGluYXRpb24sIGNvbnRlbnQgZGlnZXN0IGFuZCBhdWRpZW5jZS4gVGhlIHByb3Bvc2VkIGJhc2UgcGVybWl0cyByZXN0cmljdGVkIHB1YmxpY2F0aW9uIHRvIGFuIGVucm9sbGVkIHByb2plY3QgZGVzdGluYXRpb24gdXBvbiByYXRpZmljYXRpb24gYW5kIHNlcnZpY2UgY29uZmlybWF0aW9uIG9mIHRoYXQgYXVkaWVuY2UuIFdpZGVyIGF1ZGllbmNlcyByZXF1aXJlIGEgc2VwYXJhdGUgZ3JhbnQuIHwKfCBgZGVwbG95Lm9yZGVyYCwgYGRlcGxveS5leGVjdXRlYCB8IENvbmR1Y3RvciBtYXkgdHJhbnNtaXQgYW4gYXV0aG9yaXplZCBvcmRlci4gT25seSBhc3NpZ25lZCBvcHMgZXhlY3V0ZSB0aHJvdWdoIHRoZSBhcHByb3ZlZCBNQ1AgdG9vbCBmb3IgdGhlIG5hbWVkIHRlbmFudCwgYWNjb3VudCwgZW52aXJvbm1lbnQsIHZlcmIgYW5kIHJlbGVhc2UuIFByb2R1Y3Rpb24gYXdhaXRzIGl0cyBwb2xpY3kgZGVjaXNpb24uIHwKfCBgYnVkZ2V0LnNwZW5kYCB8IEJhc2UgcGVybWl0cyBhIHJlcXVlc3QuIFRoZSBvd25lciBuYW1lcyB0aGUgc3BlbmRlciwgbG90LCBwYXllZSBvciBleHBlbnNlIGNhdGVnb3J5LCBjdXJyZW5jeSwgY2VpbGluZyBhbmQgcGVyaW9kLiBBIHNlYXQgYXNzaWdubWVudCBjYXJyaWVzIG5vIHB1cmNoYXNpbmcgYXV0aG9yaXR5LiB8CgpBdCBpc3N1ZSBhbmQgdXNlLCBpbnRlcnNlY3QgYWN0aXZlIHBvbGljeSwgbWFuZGF0ZSBjaGFpbiBhbmQgYWRhcHRlciBsaW1pdHMuIEFuIGlzc3VlciBjYW5ub3QgZ3JhbnQgaXRzZWxmIGEgcmlnaHQuIEEgY2hpbGQgbmVlZHMgYSBzdHJpY3QgZGVzY2VuZGFudCBzY29wZSwgZXF1YWwgb3IgbmFycm93ZXIgc2VsZWN0b3JzLCBubyBsYXRlciBleHBpcnkgYW5kIGxlc3MgZGVwdGguIEVuZm9yY2UgYWdncmVnYXRlIGNlaWxpbmdzIGFjcm9zcyBzaWJsaW5ncy4gTWlzc2luZyByaWdodHMsIHVua25vd24gY2FwYWJpbGl0aWVzLCBpbmhlcml0ZWQgZGVuaWVzIGFuZCBhcHBsaWNhYmxlIHZldG9lcyBibG9jayB0aGUgYWN0LiBDb25kdWN0b3JzIHJlc29sdmUgY29uZmxpY3RzIGRlbGVnYXRlZCBhdCB0aGUgY29uZmlndXJlZCBjcml0aWNhbGl0eS4gQW1lbmRtZW50cyBzaG93IGFmZmVjdGVkIGhvbGRlcnMgYW5kIGNoaWxkcmVuLiBSZXN0cmljdGlvbnMgYmluZCBsaXZlIHNlc3Npb25zIGF0IHRoZWlyIG5leHQgYWN0LiBXaWRlbmluZyByZXF1aXJlcyBhIHNpZ25lZCBvd25lciBhbWVuZG1lbnQgYW5kIGV4cGxpY2l0IGlzc3VhbmNlLgoKPGRpdiBzdHlsZT0icGFnZS1icmVhay1hZnRlcjogYWx3YXlzIj48L2Rpdj4KCiMjIDMuIEZlZGVyYXRlZCBjb250cm9sIGFuZCBsb2NhbCBlbmZvcmNlbWVudAoKVGhlIGNvbnRyb2wgYm91bmRhcnkgaXMgdGhlICoqY2x1c3Rlci1tZXNoIGZlZGVyYXRlZCB1c2VyIHNjb3BlKiouIEl0IG1heSBjb3ZlciBzZXZlcmFsIHdvcmtzdGF0aW9ucyBvciBhIHJlc3RyaWN0ZWQgc3Vic2V0LiBFYWNoIGVucm9sbGVkIGRldmljZSBpcyBhbiBlbmZvcmNlbWVudCBwb2ludCBhbmQgbmVlZHMgaXRzIG93biBleHBsaWNpdCBzdGF0aW9uIG1hbmRhdGUuIFRoZSBlbmdhZ2VtZW504oCZcyBFTkZPUkNFTUVOVF9QTEFOIG5hbWVzIGVhY2ggaG9sZGVyLCBkb21haW4sIHJpZ2h0cyBhbmQgZXNjYWxhdGlvbiByb3V0ZS4gQ09OVFJPTCBvcGVyYXRlcyBvdXRzaWRlIHRoZSBjb25kdWN0b3LigJlzIHJlcG9ydGluZyBsaW5lLiBbT3duZXIgYW5zd2VycyA54oCTMTNdKC4uL3JvbGVzLW1vZGVsL2Fuc3dlcnMvb3duZXItYW5zd2VyLTIwMjYtMTEtMjkubWQpCgotICoqT3duZXIgYXMgUFJJTkNJUEFMLioqIEVzdGFibGlzaGVzIHJvb3RzIGFuZCB0cnVzdGVkIGJpbmRpbmdzLCByYXRpZmllcyBwb2xpY3kgYW5kIGFtZW5kbWVudHMsIHNldHMgY2VpbGluZ3MgYW5kIGFwcHJvdmVzIGluY3JlYXNlcyBhbmQgZXhjZXB0aW9ucy4gVGhlIG93bmVyIG1heSByZXZva2UgYW55IGRlc2NlbmRhbnQgb3IgY2xlYXIgYSBzdGlja3kgb3duZXIgcmVmdXNhbC4gQSBtYW5kYXRlZCBFWEVDVVRJRiBhcmJpdHJhdGVzIGZlZGVyYXRlZCBjb25mbGljdHMuIE1BTkRBVEFJUkUgcHJlc2VudHMgZGVjaXNpb25zIGFuZCBhbGVydHMgdG8gdGhlIGNvbXBldGVudCBhdXRob3JpdHkuCi0gKipTd2FybSBhcyBDT05UUk9MLioqIFN1Ym1pdHMgdGhlIG93bmVyLXNpZ25lZCByb3N0ZXIgdGhyb3VnaCBNQ1AsIGFwcGxpZXMgcG9saWN5IGF0IG1hbmRhdGVkIHN0YXRpb25zLCB2ZXJpZmllcyBvdGhlciBob2xkZXJz4oCZIGFjdHMsIHJlY29yZHMgZHJpZnQgYW5kIGFsZXJ0cyB0aGUgb3duZXIuIEFyY2hpdGVjdHMgZGVzaWduIHBvbGljeS4gU3dhcm0gY2Fubm90IGFkZCBiZW5lZmljaWFyaWVzLCBpbmNyZWFzZSBidWRnZXRzIG9yIHdpZGVuIGl0cyBvd24gcmlnaHRzLgotICoqU3dhcm0gYXMgb3BlcmF0b3Igb3IgY29uZHVjdG9yLioqIEEgc2VwYXJhdGUgb3BlcmF0b3IgbWFuZGF0ZSBtYXkgcGVybWl0IHNob3J0IGxlYXNlcyB0byBsaXN0ZWQgd29ya3NwYWNlcyB3aXRoaW4gdGhlIHNpZ25lZCBwb29sIGFuZCB0aGVpciByZXNwZWN0aXZlIGNlaWxpbmdzLiBTd2FybSBhbHNvIGhvbGRzIHNlcGFyYXRlIENPTkRVQ1RPUiBiaW5kaW5ncyBmb3IgZmxlZXQgY29vcmRpbmF0aW9uIGFuZCBpdHMgdWJ1bnR1IHdvcmtzcGFjZS4gQSBkaWZmZXJlbnQgYXV0aG9yaXplZCBob2xkZXIgaW5kZXBlbmRlbnRseSBhdWRpdHMgc3dhcm3igJlzIGFsbG9jYXRpb25zIGluIGVpdGhlciBjYXBhY2l0eS4gQ2hhbmdpbmcgc3dhcm3igJlzIHJvbGUgb3Igc3RhdGlvbiBjYW5ub3QgbWFrZSBpdCBpdHMgb3duIGF1ZGl0b3IuCi0gKipEb21haW4gY29udHJvbHMuKiogUmVzb3VyY2UgQ09OVFJPTCB1cGRhdGVzIHRoZSBhdmFpbGFiaWxpdHkgc3RyYXRlZ3kgdGhyb3VnaCBNQ1AuIENvbmR1Y3RvcnMgY29uc3VsdCBpdCBhbmQgYXNzaWduIGFyY2hpdGVjdHMsIGJ1aWxkZXJzIGFuZCBvcHMgYXMgQUdFTlRTLiBDeWJlciBjYW4gYXR0ZXN0IGEgaG9vaywgZmluYW5jZSBjYW4gdmV0byBhIGNoYXJnZSBhbmQgcXVhbGl0eSBjYW4gY2hlY2sgYSByZWxlYXNlLiBEb21haW4gYW5kIGRpc2Nsb3N1cmUgcmlnaHRzIGdvdmVybiBlYWNoIGFjdC4gW0NhcmRpbmFsIHJvbGVzXSguLi9yb2xlcy1tb2RlbC9yZWRvL01PRMOITEUubWQpCgoqKkZvbGRlciBleGFtcGxlLioqIEFmdGVyIHN3YXJtIHN1Ym1pdHMgdGhlIHJvc3RlciwgYGgtY29uZGAgY2FsbHMgYGgyYV90cnVzdGAgd2l0aCBNdXNlLCB0aGUgZXhhY3Qgd29ya3RyZWUgYW5kIGl0cyByZWFzb24gZm9yIGFuIGFzc2lnbmVkIGJ1aWxkZXIuIFRoZSByZWNlaXB0IGxpbmtzIGFsbCAzIGFjdG9ycy4gUmV2b2tpbmcgdGhlIGNvbmR1Y3RvciBzdG9wcyBmdXR1cmUgYXBwcm92YWxzLiBXaXRoZHJhd2luZyBhbiBleGlzdGluZyBuYXRpdmUgYXBwcm92YWwgdGFrZXMgYSBzZXBhcmF0ZSBzdGlja3kgZm9sZGVyIHJlZnVzYWwuCgoqKkF1ZGl0IGFuZCByZXZvY2F0aW9uLioqIFRoZSBpc3N1ZXIsIGF1dGhvcml6ZWQgYW5jZXN0b3Igb3IgbWFuZGF0ZWQgQ09OVFJPTCBtYXkgcmV2b2tlIHdpdGhpbiBzY29wZS4gVGhlIHNjb3BlIHdyaXRlciBzZXJpYWxpemVzIHJldm9jYXRpb25zLCBwYXJlbnQgY2hlY2tzLCBvbmUtc2hvdCBjbGFpbXMgYW5kIHJlc2VydmF0aW9ucy4gSXQgam91cm5hbHMgdGhlIGRlY2lzaW9uIGJlZm9yZSBkaXNwYXRjaCBhbmQgbGlua3MgdGhlIGV4ZWN1dGlvbiByZWNlaXB0IGJ5IG9wZXJhdGlvbiBJRC4gUmVwbGF5cyByZXR1cm4gcmVzdWx0cyBvbmx5IGZvciB0aGUgc2FtZSBhY3RvciBhbmQgcGF5bG9hZC4gUmVjb25jaWxlIHVuY2VydGFpbiBlZmZlY3RzIGJlZm9yZSByZXRyeS4gQW4gZXhwaXJlZCBvciByZXZva2VkIHBhcmVudCBkaXNhYmxlcyBpdHMgZGVzY2VuZGFudHMuIFN0YWxlIHN0YXRlIG9yIHVuYXZhaWxhYmxlIGF1ZGl0IGJsb2NrcyBkaXNwYXRjaC4KClRoZSBzaWduZWQsIGFwcGVuZC1vbmx5IGpvdXJuYWwga2VlcHMgdGhlIGFjdGluZyB0cmlwbGV0LCBjYXJkaW5hbCByb2xlLCAqKnByb2ZpbGUgbmFtZSBmcm9tIGByb2xlcy5oMmEueWFtbGAqKiwgc2Vzc2lvbiwgY2hhbm5lbCwgdGFyZ2V0LCBjaGFpbiwgcG9saWN5IGRpZ2VzdCBhbmQgcmV2aXNpb24sIHJlYXNvbiBhbmQgb3V0Y29tZS4gV2hlbiBhIG1vZGVsIGlzIHByZXNjcmliZWQsIGNvbXBsZXRpb24gcmVxdWlyZXMgdGhlIHByb3ZpZGVy4oCZcyByZWNlaXB0IG5hbWluZyB0aGUgKiptb2RlbCBhY3R1YWxseSBzZXJ2ZWQqKi4gUmV0YWluIGl0IHdpdGggdGhlIG9wZXJhdGlvbiBmb3IgdGhlIGNvbmZpZ3VyZWQgam91cm5hbCBsaWZldGltZS4gVHJhY2sgY2FycmllcyByZWRhY3RlZCBldmlkZW5jZSByZWZlcmVuY2VzLgoKKipQZW5kaW5nIGNhcmRpbmFsIGRlY2lzaW9ucy4qKiBGaXJzdCBidWlsZGVyIHJlYWQvcmV2aWV3LCBuZXN0ZWQgY29uZHVjdG9yIGRlcHRoLCBsb3Qtc3RvcCBub3RpY2UsIG9wcyBwcm9kdWN0aW9uIGFwcHJvdmFsLCBzaGFyaW5nLCBjbGFzcyBhbmQgbWVtb3J5LCBpbmRlcGVuZGVudC1hZ2VudCBjcml0ZXJpYSBhbmQgZmxlZXQgY29udGFjdCBzdGF5IGluIHRoZWlyIGV4aXN0aW5nIGRvc3NpZXIuIERlcGVuZGVudCBncmFudHMgYXdhaXQgdGhvc2UgYW5zd2Vycy4gW09wZW4gZG9zc2llcl0oLi4vcm9sZXMtbW9kZWwvcmVkby9kb3NzaWVyLmpzb24pCgo8ZGl2IHN0eWxlPSJwYWdlLWJyZWFrLWFmdGVyOiBhbHdheXMiPjwvZGl2PgoKIyMgNC4gTWlncmF0aW9uLCBhY2NlcHRhbmNlIGFuZCBlbmdpbmVlcmluZyBidWRnZXQKCioqQnJpZGdlIGFuZCBmYWxsYmFjay4qKiBLZWVwIFQw4oCZcyBleGFjdC1pbnN0YW5jZSBDTEksIGxvY2tzLCBiYWNrdXBzLCBub3RpY2VzLCBhdWRpdCBhbmQgc3RpY2t5IHJlZnVzYWxzIHVudGlsIGN1dG92ZXIuIFRoZSBpbnN0YW5jZSBzdWZmaXggY2hhbmdlcyBvbiByZWxhdW5jaC4gVDAuMeKAmXMgbmFtZeKAk3dvcmtzcGFjZSBwYWlyIGxvY2F0ZXMgdGhlIGxhdW5jaGVyIHBpbi4gKipQcm9wb3NlZCBjaGVja3BvaW50OiAyIERlY2VtYmVyIDIwMjYsIDE3OjAwIE1vbnRyw6lhbC4qKiBJZiBQUiAjNTY2IGlzIHN0aWxsIHVubWVyZ2VkLCBzaGlwIGRlY2xhcmF0aXZlIFQwLjEgYWxvbmUgZm9yIHRoZSAyMSBhcHByb3ZlZCBmb2xkZXIgYmluZGluZ3MuIFRoZSBwcmV2aWV3IGFuZCBDTEkgbXVzdCBkaXNwbGF5IHRoYXQgdGhlIGRlY2xhcmVkIHNlc3Npb24gbmFtZSBjYW4gYmUgaW1wZXJzb25hdGVkIHdpdGhpbiB0aGUgd29ya3NwYWNlLiBUaGF0IGZhbGxiYWNrIHN1cHBvcnRzIHJlbGF1bmNoLCBwcmVzZXJ2ZXMgcmV2b2NhdGlvbnMgYW5kIGdyYW50cyBubyBvdGhlciBjYXBhYmlsaXR5LiBNb3ZlIHRvIHRoZSBzaWduZWQgcGF0aCBvbmNlIEIgcGFzc2VzLiBbVDBdKC4uL2NsaS1vbmJvYXJkaW5nL1RSVVNULUNPTkRVQ1RPUi1ERVNJR04ubWQpIMK3IFtQUiAjNTg0XShodHRwczovL2dpdGh1Yi5jb20vcmhhbmthL2gyYS9wdWxsLzU4NCkgwrcgW1QwLjFdKC4uL2NsaS1vbmJvYXJkaW5nL1QwMS1ERVNJR04ubWQpCgoqKk1pZ3JhdGlvbiBwcmV2aWV3LioqIFJlY29uY2lsZSBhbGwgMjEgcGFpcnMgd2l0aCB3b3Jrc3BhY2UgSURzIGRlcml2ZWQgZnJvbSBtYWNoaW5lIElEIGFuZCByZWFsIHBhdGguIFB1Ymxpc2ggY291bnRzIGZvciAqKm1hdGNoZWQsIHJldm9rZWQgYW5kIHVucmVzb2x2ZWQqKiBiZWZvcmUgd3JpdGluZy4gVGhlaXIgc3VtIG11c3QgZXF1YWwgMjEuIFdpdGggVSB1bnJlc29sdmVkIGV4Y2VwdGlvbnMsIGFsbG93ICoqMzDigJM2MCBtaW51dGVzIHBsdXMgNeKAkzEwIG1pbnV0ZXMgcGVyIGV4Y2VwdGlvbioqLiBGb3Igc2lnbmVkIGltcG9ydCwgbWF0Y2ggdHJ1c3RlZCBsYXVuY2hlciBiaW5kaW5ncy4gU3dhcm0gcHJlcGFyZXMgb25lIG93bmVyLXNpZ25lZCBtYW5pZmVzdCB3aGVyZSBwcm92ZW5hbmNlIGlzIHVuc2lnbmVkLiBIb2xkIGFtYmlndW91cyBvciByZXBsYWNlbWVudCBrZXlzIGZvciB0YXJnZXRlZCBlbnJvbGxtZW50LgoKSW1wb3J0IG9uY2UgcGVyIHNvdXJjZSBkaWdlc3QgYW5kIGJpbmRpbmcgcmV2aXNpb24uIFVuZGVyIGxvY2ssIHByZXNlcnZlIHdpdGhkcmF3YWxzIGFuZCBzdGlja3kgcmVmdXNhbHMsIGFwcGVuZCBhIFQwIHJldm9jYXRpb24gcGVyIG9sZCBwb3NpdGl2ZSBhbGlhcyBpbiBgdHJ1c3QtY29uZHVjdG9ycy5qc29ubGAsIHN3aXRjaCByZWFkZXJzIGFuZCBmZW5jZSBvbGQgd3JpdGVycy4gUm9sbGJhY2sgcGF1c2VzIG1pZ3JhdGVkIHJpZ2h0cyBhbmQga2VlcHMgYWxpYXNlcyByZXZva2VkLiBOYXRpdmUgY29uZmlncyByZW1haW4gaW50YWN0LgoKLSAqKkEgwrcgVDAgYnJpZGdlLCDCveKAkzEgZGF5LioqIFJ1biBhbGwgMzcgVDAgcmVncmVzc2lvbnMuIFR3byBwcmV2aWV3cyBtdXN0IHJldHVybiB0aGUgc2FtZSBjbGFzc2lmaWNhdGlvbnMgYW5kIGNvdW50cy4gUmVmdXNlIGEgcmVnaXN0ZXJlZCB3b3JrdHJlZSBwaHlzaWNhbGx5IG91dHNpZGUgdGhlIHdvcmtzcGFjZS4gRm9yIHRoZSBkYXRlZCBmYWxsYmFjaywgdGVzdCByZXN0b3JlLCBmcmVzaCBsYXVuY2gsIGR1cGxpY2F0ZSBuYW1lcyBhbmQgc3RhYmxlIHJldm9jYXRpb24gYWNyb3NzIGJvdGgga2V5IGZvcm1zLgotICoqQiDCtyBTaWduZWQgVDAuMSBhbmQgZXZhbHVhdG9yLCAy4oCTMyBkYXlzLiBCdWRnZXQgMy4qKiBQaWxvdCBvbmUgcGluIHRocm91Z2ggQ0xJIGFuZCBob3N0IE1DUCBmcm9tIGEgcmVhZC1vbmx5IHNoZWxsLiBSZXN0b3JlIGFuZCByZWxhdW5jaCBwcm92ZSB0aGUgc2FtZSBrZXkuIE5hcnJvdyAjNTY24oCZcyBvd25lci1vbmx5IGB0cnVzdGAgZ3VhcmQgYnkgb3BlcmF0aW9uLiBTdXBlcnNlZGVkIHNlc3Npb24sIG5hbWVzYWtlLCBidWlsZGVyLCB0YWdnZWQgY2hpbGQgYW5kIGZvcmVpZ24gd29ya3NwYWNlIGxlYXZlIG5hdGl2ZSBoYXNoZXMgdW5jaGFuZ2VkLiBGb3IgKipldmVyeSBpc3N1ZS1jYXBhYmxlIGNhcGFiaWxpdHkqKiwgcmVnaXN0cnkgcHJlc2VuY2Ugb3Igc2VsZi1jbGFpbSB3aXRob3V0IHRoZSBzaWduZWQgYmluZGluZyB5aWVsZHMgemVybyBpc3N1YW5jZXMuIEEgcHJpb3IgcmV2b2tlIGJsb2NrcyBkaXNwYXRjaCwgcm9zdGVyIHJlcGxheSBhbmQgdGhlIG9sZCBDTEkgYWZ0ZXIgcm9sbGJhY2suCi0gKipCIGFuZCBDIMK3IFNoYXJlZCByZWZ1c2FsIHRlc3RzLioqIEluIEIgcnVuIGJvdGggY2hhbm5lbHMgYWdhaW5zdCB0aGUgZXZhbHVhdG9yLiBJbiBDIHJlcGVhdCBhZ2FpbnN0IHRoZSBsaXZlIHBvbGljeSBhbmQgcmVzb3VyY2UgYWRhcHRlcnMuIFNpYmxpbmcgcmVzZXJ2YXRpb25zIHdob3NlIHN1bSBleGNlZWRzIHRoZSBwYXJlbnQgY2VpbGluZyBhbmQgYWN0cyB1bmRlciBhIGRvbWFpbiB2ZXRvIG11c3QgZmFpbC4gQSB0YXJnZXQgY2hhbmdlZCBhZnRlciBzaWduaW5nIHRoZSBjaGFsbGVuZ2UgYW5kIGEgZm9ybWVyIGtleSB1c2VkIGFmdGVyIHJvdGF0aW9uIG11c3QgZmFpbC4gRWFjaCByZWZ1c2FsIGxlYXZlcyByZXNlcnZhdGlvbnMgYW5kIG5hdGl2ZSBzdGF0ZSBpbnRhY3QsIHJlY29yZHMgdGhlIHJlYXNvbiBhbmQgZGlzcGF0Y2hlcyB6ZXJvIGFkYXB0ZXIgY2FsbHMuCi0gKipDIMK3IFBvbGljeSwgaG9va3MsIHNlYXRzIGFuZCBsYXVuY2gsIDPigJM0IGRheXMuIEJ1ZGdldCA0LioqIFJvc3RlciByZXBsYXkgaXMgaWRlbXBvdGVudC4gQSAyMm5kIGhvbGRlciBmYWlscy4gQSBsaXZlIGNoaWxkIGxvc2VzIGEgd2l0aGRyYXduIHJpZ2h0LiBSZXZpZXcgYWxvbmUgY2Fubm90IGFjdGl2YXRlIGEgaG9vay4gQSBjaGFuZ2VkIGRpZ2VzdCBmYWlscy4gQ29uY3VycmVudCBjbGFpbXMgb24gdGhlIGxhc3Qgc2VhdCB5aWVsZCBvbmUgbGVhc2UuIFZlcmlmeSB0aGUgb3BlcmF0b3LigJlzIGRpc3RpbmN0IHNpZ25hdHVyZSBhbmQgaW5kZXBlbmRlbnQgYXVkaXRvci4gTGF1bmNoIHJlY29yZHMgdGhlIGFjdHVhbCBwYXJlbnQsIHJvbGUgcHJvZmlsZSBhbmQgc2VydmVkLW1vZGVsIHJlY2VpcHQgd2hlbiByZXF1aXJlZC4KLSAqKlQyIMK3IGFneSBhbmQgQ2xhdWRlLCAy4oCTMsK9IGRheXMuKiogYWd5IHByZXNlcnZlcyBleGFjdCB0cnVzdCBvbiBleGl0LiBDbGF1ZGUgcmVmdXNlcyBpbmNvbXBsZXRlIG9uYm9hcmRpbmcuIE5laXRoZXIgc2VuZHMga2V5c3Ryb2tlcyB0byBhIHRydXN0IHByb21wdC4KLSAqKkQgwrcgUHVibGljYXRpb24sIDHigJMyIGRheXMuKiogUHVibGlzaCBhIHJlc3RyaWN0ZWQgYXJ0aWZhY3QgYW5kIGEgcHJpdmF0ZSBQYWdlLiBUaGUgc2VydmljZSByZWplY3RzIHVua25vd24gb3Igd2lkZXIgYXVkaWVuY2VzIGFuZCBmb3JlaWduIHRlbmFudHMuIEEgcmV0cnkgeWllbGRzIG9uZSByZWxlYXNlLiBbQXJ0aWZhY3QgYWRhcHRlcl0oaHR0cHM6Ly9naXRodWIuY29tL3JoYW5rYS9oMmEvYmxvYi9iNGEzMWRkN2QxL3BhY2thZ2VzL2gyYS1ydW50aW1lL3NyYy9zZW50cm9waWMvZm9jdXMtcHVibGlzaC50cykKLSAqKkUgwrcgRGVwbG95bWVudCBhbmQgYnVkZ2V0LCAy4oCTNCBkYXlzLioqIE9ubHkgYXNzaWduZWQgb3BzIGV4ZWN1dGUuIEEgd3JvbmcgYWNjb3VudCBvciByZXZva2VkIG9yZGVyIHlpZWxkcyB6ZXJvIGNhbGxzLiBDb25jdXJyZW50IGNoYXJnZXMgcmVzcGVjdCB0aGUgY2VpbGluZy4gUmVjb25jaWxlIGEgbG9zdCByZWNlaXB0IGJlZm9yZSByZXRyeS4KCioqUGxhbm5pbmcgYmFzaXMuKiogVGhlIGxvdCBlc3RpbWF0ZXMgc3BhbiAxMMK94oCTMTbCvSBlbmdpbmVlci1kYXlzIGluY2x1ZGluZyBhY2NlcHRhbmNlLiBSZXNlcnZpbmcgdGhlIHVwcGVyIGJvdW5kcyBmb3IgQiBhbmQgQyBnaXZlcyBhIHdvcmtpbmcgYnVkZ2V0IG9mICoqMTLCveKAkzE2wr0gZW5naW5lZXItZGF5cyoqLiBUaGUgd2FpdCBmb3IgIzU2NiB0byBtZXJnZSBpcyBleGNsdWRlZC4gUHJvdmlkZXIgYWRhcHRlcnMsIHRoZSBjbHVzdGVyLW1lc2ggcmVnaXN0cnkgYW5kIHNlcnZpY2Utc2lkZSBhdWRpZW5jZSBjb25maXJtYXRpb24gYXJlIGFzc3VtZWQgYXZhaWxhYmxlLiBBIHN0YXJ0cyBpbW1lZGlhdGVseS4gVGhlIHNpZ25lZCBwaWxvdCBuZWVkcyBBIGFuZCBCLiBMYXRlciBhZGFwdGVycyBtYXkgcHJvY2VlZCBpbiBwYXJhbGxlbC4gSW5oZXJpdGVkIGRlZmF1bHRzIHJlcXVpcmUgQyBhbmQgdGhlIHJhdGlmaWVkIHBvbGljeS4K",
+      "size": 13986,
+      "sha256": "3be0655a495c66cbd0b6c9d6be2d20ac904857912922ec887d722eca1f77efd2"
+    }
+  ],
+  "citations": [
+    {
+      "id": "cite-demande",
+      "label": "Demande sur l’identité et les interfaces",
+      "sourceId": "demande-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 6,
+        "end": 6
+      }
+    },
+    {
+      "id": "cite-dossiers",
+      "label": "Accord donné aux 21 conductors",
+      "sourceId": "demande-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 2,
+        "end": 3
+      }
+    },
+    {
+      "id": "cite-socle",
+      "label": "Options de publication privée",
+      "sourceId": "questions-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 5,
+        "end": 11
+      }
+    },
+    {
+      "id": "cite-ressources",
+      "label": "Réserve partagée et parts nominatives",
+      "sourceId": "questions-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 13,
+        "end": 18
+      }
+    },
+    {
+      "id": "cite-depenses",
+      "label": "Plafond du lot et autorisation par paiement",
+      "sourceId": "questions-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 20,
+        "end": 25
+      }
+    },
+    {
+      "id": "cite-strategie",
+      "label": "Stratégie de disponibilité des fournisseurs",
+      "sourceId": "reponses-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 1
+      }
+    },
+    {
+      "id": "cite-journal",
+      "label": "Modèle servi et profil du titulaire",
+      "sourceId": "reponses-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 6,
+        "end": 8
+      }
+    },
+    {
+      "id": "cite-federation",
+      "label": "Périmètre fédéré et fonction du registre",
+      "sourceId": "reponses-origine",
+      "locator": {
+        "kind": "lines",
+        "start": 9,
+        "end": 10
+      }
+    },
+    {
+      "id": "cite-autorite",
+      "label": "Signature, identité et interfaces",
+      "sourceId": "conception-revisee",
+      "locator": {
+        "kind": "lines",
+        "start": 7,
+        "end": 15
+      }
+    },
+    {
+      "id": "cite-politique",
+      "label": "Droits par défaut dans un espace de travail",
+      "sourceId": "conception-revisee",
+      "locator": {
+        "kind": "lines",
+        "start": 21,
+        "end": 36
+      }
+    },
+    {
+      "id": "cite-mandats",
+      "label": "Mandats distincts de swarm",
+      "sourceId": "conception-revisee",
+      "locator": {
+        "kind": "lines",
+        "start": 38,
+        "end": 45
+      }
+    },
+    {
+      "id": "cite-retrait",
+      "label": "Effet du retrait et contenu du journal",
+      "sourceId": "conception-revisee",
+      "locator": {
+        "kind": "lines",
+        "start": 47,
+        "end": 51
+      }
+    },
+    {
+      "id": "cite-repli",
+      "label": "Repli daté et estimation de la migration",
+      "sourceId": "conception-revisee",
+      "locator": {
+        "kind": "lines",
+        "start": 59,
+        "end": 65
+      }
+    }
+  ],
+  "evidenceGroups": [],
+  "provenance": {
+    "source": "Demande et réponses du propriétaire, questions initiales et conception révisée après la revue de Muse Wonder Full.",
+    "readAt": "2026-12-01T00:34:44.049Z"
+  },
+  "hash": "sha256:75b3aad2456f877b353e865040d45482d9cabb3c1066cbb1a5654cfd99807ba3"
+}
