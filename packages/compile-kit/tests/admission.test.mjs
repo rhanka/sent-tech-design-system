@@ -460,3 +460,62 @@ describe("reviewer probes (round 3 fail closed)", () => {
     }
   });
 });
+
+describe("reviewer probes (round 4 lexical scope and fail closed)", () => {
+  const head = 'import { h } from "preact";\nimport htm from "htm";\nconst html = htm.bind(h);\n';
+  const withBadge = `${head}import { Badge } from "@sentropic/design-system-preact";\n`;
+
+  it("refuses dead declarations of unlisted globals used in another scope", async () => {
+    const cases = [
+      ["dead SharedWorker params then new chain", `${head}const dead = (SharedWorker, Blob, URL) => 0;\nexport default function Island() { const u = new SharedWorker(URL.createObjectURL(new Blob(["x"]))); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["dead Image param then new", `${head}const dead = (Image) => 0;\nexport default function Island() { const i = new Image(); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["dead crypto param then member", `${head}const dead = (crypto) => 0;\nexport default function Island() { return html\`<div>\${crypto.getRandomValues(new Uint8Array(1))}</div>\`; }`, "eval-not-allowed"],
+      ["dead SharedWorker block then outer use", `${head}export default function Island() { { const SharedWorker = 1; } const u = new SharedWorker(); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["dead Blob catch then outer use", `${head}export default function Island() { try {} catch (e) { const Blob = 1; } const b = new Blob([]); return html\`<div></div>\`; }`, "eval-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+    const sameScope = await compile({ source: `${head}export default function Island() { const SharedWorker = 1; return html\`<div>\${SharedWorker}</div>\`; }`, profileId: "preact-htm.v1" });
+    assert.equal(sameScope.status, "ok", "same-scope local use admits");
+  });
+
+  it("refuses extracted sink and factory methods read as values", async () => {
+    const cases = [
+      ["extract setAttribute", `${head}export default function Island(props) { const m = props.el.setAttribute; m("style", "color:red"); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["extract createElement", `${head}export default function Island(props) { const ce = props.make.createElement; ce("script"); return html\`<div></div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["extract createElementNS", `${head}export default function Island(props) { const ce = props.make.createElementNS; ce("http://www.w3.org/2000/svg", "rect"); return html\`<div></div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["extract insertAdjacentHTML", `${head}export default function Island(props) { const f = props.el.insertAdjacentHTML; f("beforeend", "x"); return html\`<div></div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["read outerHTML", `${head}export default function Island(props) { const v = props.el.outerHTML; return html\`<div>\${v}</div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["read innerHTML", `${head}export default function Island(props) { const v = props.el.innerHTML; return html\`<div>\${v}</div>\`; }`, "svg-hand-drawn-not-allowed"],
+      ["computed read setAttribute", `${head}export default function Island(props) { const m = props.el["setAttribute"]; return html\`<div></div>\`; }`, "eval-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses member tags, non-allowlisted new, local re-exports and bare style", async () => {
+    const cases = [
+      ["member tag", `${withBadge}export default function Island() { return html\`<div><\${Badge.foo}>x<//></div>\`; }`, "import-not-allowed"],
+      ["computed tag", `${withBadge}export default function Island() { return html\`<div><\${Badge["x"]}>x<//></div>\`; }`, "import-not-allowed"],
+      ["new member ctor", `${head}export default function Island(props) { const o = new (props.ctor)(); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["new Image", `${head}export default function Island() { const i = new Image(); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["local re-export", `import { Badge } from "@sentropic/design-system-preact";\n${head}export { Badge };\nexport default function Island() { return html\`<div></div>\`; }`, "import-not-allowed"],
+      ["bare style", `${head}export default function Island() { return html\`<div style>hi</div>\`; }`, "style-not-allowed"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+    const okDate = await compile({ source: `${head}export default function Island() { const when = new Date(0); return html\`<div></div>\`; }`, profileId: "preact-htm.v1" });
+    assert.equal(okDate.status, "ok", "new Date admits");
+    const okTag = await compile({ source: `${withBadge}export default function Island() { return html\`<div><\${Badge} tone="info">x<//></div>\`; }`, profileId: "preact-htm.v1" });
+    assert.equal(okTag.status, "ok", "plain DS tag admits");
+  });
+});
