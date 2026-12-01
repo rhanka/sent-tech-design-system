@@ -146,10 +146,12 @@ test('should include 3 r7 reference scenes and 3 H2 composed scenes with expecte
   assert.ok(cases.includes('r7-connectors'));
   assert.ok(cases.includes('r7-connectors-folded'));
   assert.ok(cases.includes('r7-nested-styles'));
+  assert.ok(cases.includes('r7-authored-legend'));
+  assert.ok(cases.includes('r7-category-tone'));
   assert.ok(cases.includes('h2-example-a'));
   assert.ok(cases.includes('h2-example-b'));
   assert.ok(cases.includes('h2-aspect-16-9'));
-  assert.ok(cases.length >= 16);
+  assert.ok(cases.length >= 19);
   assert.deepEqual(expectedLegendStyles('r7-connectors'), ['solid:arrow:default', 'solid:none:emphasis', 'dashed:arrow:default', 'dotted:arrow:default']);
   assert.deepEqual(expectedLegendStyles('r7-connectors--folded'), ['dashed:arrow:default', 'dotted:arrow:default']);
   assert.deepEqual(expectedLegendStyles('r7-nested-styles--folded'), []);
@@ -343,4 +345,30 @@ test('should verify targetDock contact for trimmed shafts and flag overlapping a
     ],
   });
   assert.ok(verticalGap.some(f => f.includes('exceeds 144')));
+});
+
+test('should verify r7 category tones paint non-neutral cards and zones matching legend swatches', async () => {
+  const { categoryToneFindings } = await import('../tools/diagram-first-paint/geometry.mjs');
+  assert.deepEqual(categoryToneFindings({
+    swatches: [{ backgroundColor: 'rgb(37, 99, 235)' }, { backgroundColor: 'rgb(242, 142, 43)' }],
+    cards: [
+      { id: 'c1', tone: 'outil-metier', borderLeftColor: 'rgb(37, 99, 235)', borderTopColor: 'rgb(115, 172, 207)' },
+      { id: 'c2', tone: 'routage-flux', borderLeftColor: 'rgb(242, 142, 43)', borderTopColor: 'rgb(248, 193, 138)' },
+    ],
+    zones: [
+      { id: 'z1', tone: 'outil-metier', backgroundColor: 'rgb(230, 240, 246)', borderColor: 'rgb(115, 172, 207)' },
+    ],
+  }), []);
+
+  const neutralCard = categoryToneFindings({
+    swatches: [{ backgroundColor: 'rgb(37, 99, 235)' }],
+    cards: [
+      { id: 'c1', tone: 'outil-metier', borderLeftColor: 'rgb(100, 116, 139)', borderTopColor: 'rgb(100, 116, 139)' },
+    ],
+    zones: [
+      { id: 'z1', tone: 'outil-metier', backgroundColor: 'rgb(255, 255, 255)', borderColor: 'rgb(100, 116, 139)' },
+    ],
+  });
+  assert.ok(neutralCard.some(f => f.includes('kept neutral accent')));
+  assert.ok(neutralCard.some(f => f.includes('kept neutral background')));
 });

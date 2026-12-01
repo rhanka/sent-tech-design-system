@@ -82,6 +82,11 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
+import {
+  resolveCategoryTokenToPaint,
+  resolveDirectDiagramTone,
+  type DiagramTonePaint,
+} from "./categoryTone.js";
 import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry.js";
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
@@ -377,6 +382,8 @@ export interface SceneLayoutInput {
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
+  readonly palette?: Readonly<Record<string, string>>;
   readonly resolveGlyph?: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined;
   readonly cache?: SceneLayoutCache;
   readonly document: SceneDocument;
@@ -474,6 +481,10 @@ export interface SceneNodeModel {
   readonly text: string;
   /** Resolved category fill & stroke swatch for `r7` `legend-key` items. */
   readonly swatch?: AuthoredLegendKeySwatch;
+  /** Normalized category key or legacy tone name for this node. */
+  readonly tone?: string;
+  /** Resolved category colour paint for cards and zones (`r7` + direct category tones). */
+  readonly tonePaint?: DiagramTonePaint;
   /** Combined link-style & entity-mark legend entries painted inside an `r7` authored legend frame. */
   readonly combinedLegend?: AuthoredCombinedLegend;
   readonly erd?: ErdCard;
@@ -635,7 +646,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels">;
+type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -743,6 +754,33 @@ export function resolveSceneAtZoom(
       }
     }
   }
+  const readEntityAttr = (entityId: string | undefined, key: string): string | undefined => {
+    if (entityId === undefined) return undefined;
+    const attr = input.document.entities[entityId]?.attributes[key];
+    if (attr === undefined || typeof attr !== "object" || !("value" in attr)) return undefined;
+    return typeof attr.value === "string" && attr.value.length > 0 ? attr.value : undefined;
+  };
+  const legendKeyCategories = new Set<string>();
+  if (r7Connectors) {
+    for (const candidate of Object.values(input.document.entities)) {
+      if (candidate.type !== "legend-key") continue;
+      const cat = readEntityAttr(candidate.id, "category");
+      if (cat !== undefined) legendKeyCategories.add(cat);
+    }
+  }
+  const resolveTokenForCategory = (category: string, keyEntityId?: string): string | undefined => {
+    const paletteOverride = input.palette?.[category]
+      ?? (keyEntityId !== undefined ? input.palette?.[keyEntityId] : undefined);
+    if (paletteOverride !== undefined) return paletteOverride;
+    const parentLegend = keyEntityId === undefined ? undefined : legendParentByKeyEntity.get(keyEntityId);
+    const tokenEntry =
+      resolved.presentation.categoryTokens.find(
+        (entry) =>
+          entry.category === category &&
+          (parentLegend === undefined || entry.legendRef === parentLegend),
+      ) ?? resolved.presentation.categoryTokens.find((entry) => entry.category === category);
+    return tokenEntry?.token;
+  };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
     const presentation = resolved.presentation.entities[node.occurrence] as (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined;
     const form = presentation?.form;
@@ -773,26 +811,39 @@ export function resolveSceneAtZoom(
           categorySwatches: processCategorySwatches,
         })
       : undefined;
-    const readStringAttr = (key: string): string | undefined => {
-      const attr = entity?.attributes[key];
-      if (attr === undefined || typeof attr !== "object" || !("value" in attr)) return undefined;
-      return typeof attr.value === "string" && attr.value.length > 0 ? attr.value : undefined;
-    };
-    const keyFallbackName = r7Connectors && kind === "legend-key" ? readStringAttr("name") : undefined;
+    const keyFallbackName = r7Connectors && kind === "legend-key" ? readEntityAttr(node.entity, "name") : undefined;
     const swatch = (() => {
       if (!r7Connectors || kind !== "legend-key") return undefined;
-      const category = readStringAttr("category");
-      const parentLegend = legendParentByKeyEntity.get(node.entity);
-      const tokenEntry = category === undefined
-        ? undefined
-        : resolved.presentation.categoryTokens.find(
-            (entry) =>
-              entry.category === category &&
-              (parentLegend === undefined || entry.legendRef === parentLegend),
-          ) ??
-          resolved.presentation.categoryTokens.find((entry) => entry.category === category);
-      return resolveLegendKeySwatch(tokenEntry?.token, category);
+      const category = readEntityAttr(node.entity, "category");
+      const token = category === undefined ? undefined : resolveTokenForCategory(category, node.entity);
+      return resolveLegendKeySwatch(token, category);
     })();
+    let resolvedTone: string | undefined;
+    let resolvedTonePaint: DiagramTonePaint | undefined;
+    if (r7Connectors && (kind === "card" || kind === "zone") && presentation?.form !== "legend") {
+      const refCategory = readEntityAttr(presentation?.categoryRef, "category");
+      const entityCategory = readEntityAttr(node.entity, "category");
+      const candidateCategory = refCategory ?? entityCategory ?? presentation?.categoryRef;
+      if (candidateCategory !== undefined) {
+        const keyEntityId = refCategory !== undefined ? presentation?.categoryRef : undefined;
+        const effectiveToken = resolveTokenForCategory(candidateCategory, keyEntityId);
+        const isLegendKeyCategory =
+          legendKeyCategories.has(candidateCategory) ||
+          (keyEntityId !== undefined && input.document.entities[keyEntityId]?.type === "legend-key");
+        if (effectiveToken !== undefined || isLegendKeyCategory) {
+          resolvedTone = candidateCategory;
+          resolvedTonePaint = resolveCategoryTokenToPaint(effectiveToken, candidateCategory);
+        } else {
+          const direct = resolveDirectDiagramTone(candidateCategory);
+          if (direct !== undefined) {
+            resolvedTone = candidateCategory;
+            resolvedTonePaint = direct;
+          }
+        }
+      }
+    } else if (!r7Connectors && (kind === "card" || kind === "zone") && presentation?.categoryRef !== undefined) {
+      resolvedTone = presentation.categoryRef;
+    }
     return {
       occurrence: node.occurrence,
       entity: node.entity,
@@ -803,6 +854,8 @@ export function resolveSceneAtZoom(
       rect: node.rect,
       ...(presentation === undefined ? {} : { presentation }),
       ...(swatch === undefined ? {} : { swatch }),
+      ...(resolvedTone === undefined ? {} : { tone: resolvedTone }),
+      ...(resolvedTonePaint === undefined ? {} : { tonePaint: resolvedTonePaint }),
       text: processBox?.title ?? (presentation?.text.title || undefined) ?? (presentation?.text.body || undefined) ?? keyFallbackName ?? "",
     };
   });

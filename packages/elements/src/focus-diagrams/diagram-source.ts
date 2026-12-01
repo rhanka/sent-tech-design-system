@@ -97,11 +97,12 @@ export interface FocusPresentationExtension {
   readonly legend?: LinkLegendAnchor;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
+  readonly palette?: Readonly<Record<string, string>>;
   readonly depthParityStart?: 0 | 1;
 }
 
 function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusPresentationExtension {
-  if (!closed(raw, ["anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "depthParityStart"])) {
+  if (!closed(raw, ["anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
     refuse("Unsupported diagram-presentation@2 extension payload");
   }
   if (raw.anatomy !== undefined && raw.anatomy !== "v1" && raw.anatomy !== "v2") {
@@ -122,6 +123,14 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
   if (raw.legendLabels !== undefined) {
     if (!isRecord(raw.legendLabels) || !Object.values(raw.legendLabels).every((v) => typeof v === "string")) {
       refuse("Invalid diagram-presentation@2 legendLabels");
+    }
+  }
+  if (raw.palette !== undefined) {
+    if (
+      !isRecord(raw.palette) ||
+      !Object.entries(raw.palette).every(([k, v]) => k.length > 0 && typeof v === "string" && v.length > 0)
+    ) {
+      refuse("Invalid diagram-presentation@2 palette");
     }
   }
   if (raw.entities !== undefined) {

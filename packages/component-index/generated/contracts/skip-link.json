@@ -1,8 +1,8 @@
 {
   "componentId": "skip-link",
   "contractSource": "derived",
-  "digest": "sha256:959ffd62f71b7699be118cdc9f10e71b625a225d4b3b9dce4367475619ab4a83",
-  "entryDigest": "sha256:31fb2c018d1c9824ec490e6c502381f9a02f06b9b58603afd8f465dc348d27a3",
+  "digest": "sha256:3ba627dde81e9a5c120c553021b03bd6d38f3f23824f7b3c7c85236e54d7e9c0",
+  "entryDigest": "sha256:66a12940cf0fe2e3e8ff195c961a6a1178ad1d12bdc08aae5880afb907e12e80",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -112,7 +112,7 @@
         "declarationPath": "packages/components-svelte/dist/SkipLink.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SkipLinkProps",
-        "version": "0.58.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-vue/dist/SkipLink.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SkipLinkProps",
-        "version": "0.51.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

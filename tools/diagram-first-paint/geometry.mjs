@@ -521,3 +521,57 @@ export function verticalEconomyFindings({ nodes = [], scale = 1, maxVerticalGap 
   }
   return findings;
 }
+
+/**
+ * Verify category-toned r7 cards, expanded zones, and legend swatches carry
+ * non-neutral painted colors and that card accents match legend swatches.
+ */
+export function categoryToneFindings({
+  cards = [],
+  zones = [],
+  swatches = [],
+  neutralColors = ['rgb(100, 116, 139)', 'rgb(255, 255, 255)', 'rgba(0, 0, 0, 0)', 'transparent'],
+} = {}) {
+  const findings = [];
+  const neutralSet = new Set(neutralColors.map(color => color.trim().toLowerCase()));
+  const swatchColors = swatches
+    .map(swatch => String(swatch.backgroundColor ?? '').trim().toLowerCase())
+    .filter(Boolean);
+  if (swatches.length === 0) {
+    findings.push('expected rendered category legend swatches');
+  }
+  const seenAccents = new Set();
+  for (const card of cards) {
+    if (!card.tone) continue;
+    const accent = String(card.borderLeftColor ?? '').trim().toLowerCase();
+    const border = String(card.borderTopColor ?? card.borderColor ?? '').trim().toLowerCase();
+    if (!accent || neutralSet.has(accent)) {
+      findings.push(`card ${card.id} (${card.tone}) kept neutral accent color ${accent}`);
+    } else {
+      seenAccents.add(accent);
+    }
+    if (!border || neutralSet.has(border)) {
+      findings.push(`card ${card.id} (${card.tone}) kept neutral border color ${border}`);
+    }
+  }
+  for (const zone of zones) {
+    if (!zone.tone) continue;
+    const bg = String(zone.backgroundColor ?? '').trim().toLowerCase();
+    const border = String(zone.borderColor ?? '').trim().toLowerCase();
+    if (!bg || neutralSet.has(bg)) {
+      findings.push(`zone ${zone.id} (${zone.tone}) kept neutral background ${bg}`);
+    }
+    if (!border || neutralSet.has(border)) {
+      findings.push(`zone ${zone.id} (${zone.tone}) kept neutral border ${border}`);
+    }
+  }
+  if (seenAccents.size < 2) {
+    findings.push(`expected >= 2 distinct card accent colors, got ${seenAccents.size}`);
+  }
+  for (const accent of seenAccents) {
+    if (!swatchColors.includes(accent)) {
+      findings.push(`card accent color ${accent} has no matching legend swatch`);
+    }
+  }
+  return findings;
+}

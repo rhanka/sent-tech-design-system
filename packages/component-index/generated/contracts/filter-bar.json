@@ -1,8 +1,8 @@
 {
   "componentId": "filter-bar",
   "contractSource": "derived",
-  "digest": "sha256:a10fc1e5c93606300b9d20e8eb8eb4550dd23b0e9fc8fe528678098ea7de2317",
-  "entryDigest": "sha256:13a0c449fad30dbc16264783c1f5b52d3d2938f970c5decec92367ff5c659091",
+  "digest": "sha256:dff45e6390b7d7f52040cd82e51c2d7436726614babae665fa1a3a96289d5a75",
+  "entryDigest": "sha256:47c26ee9dc38571d61234c05eea78b128b65ea6467366adab07cbf997ecb707f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/FilterBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FilterBarProps",
-        "version": "0.58.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -196,7 +196,7 @@
         "declarationPath": "packages/components-vue/dist/FilterBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FilterBarProps",
-        "version": "0.51.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
