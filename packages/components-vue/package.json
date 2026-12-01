@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-vue",
-  "version": "0.51.0-next.0",
+  "version": "0.52.0-next.0",
   "license": "MIT",
   "description": "Vue 3 components for the Sentropic design system.",
   "type": "module",
@@ -82,13 +82,13 @@
   },
   "dependencies": {
     "@sentropic/design-system-themes": "0.20.0",
-    "@sentropic/diagram-canvas": "0.15.0",
+    "@sentropic/diagram-canvas": "0.16.0",
     "@sentropic/graph": "0.3.1",
     "@sentropic/design-system-rich-text": "0.1.1"
   },
   "peerDependencies": {
     "vue": "^3.5 || ^3.6.0-0",
-    "@sentropic/design-system-elements": "0.10.0",
+    "@sentropic/design-system-elements": "0.11.0",
     "@tiptap/core": "^3.0.0",
     "@tiptap/extension-blockquote": "^3.0.0",
     "@tiptap/extension-bold": "^3.0.0",

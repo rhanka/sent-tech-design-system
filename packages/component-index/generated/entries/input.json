@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Input.svelte",
-      "version": "0.58.0"
+      "version": "0.59.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Input.vue",
-      "version": "0.51.0-next.0"
+      "version": "0.52.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Standard text field, sm/md/lg sizes.",
     "fr": "Champ texte standard, tailles sm/md/lg."
   },
-  "digest": "sha256:e42a59f67418e6c9936e46cbbfc4881a0528bb2b761639fbf2c3599695a1c1e0",
+  "digest": "sha256:8fb20cd19c72bcdc2724f44d7b2d65aaa4b8674d4fcf65af8c42d6f4c1c32d0d",
   "displayName": "Input",
   "format": "component-entry/v1",
   "frameworks": [

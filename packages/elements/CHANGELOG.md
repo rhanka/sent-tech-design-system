@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.11.0
+
+Focus `r7` category colouring support, consuming `@sentropic/diagram-canvas@0.16.0`
+and updating the bundled browser runtime (`dist/browser/elements.js`).
+
+### Added
+
+- Validate and forward optional view-level `palette` mappings (`category` ->
+  palette slot, token, or CSS color) on `sentropic:diagram-presentation` (`v2`)
+  extension payloads so Focus legends, cards, zones, and `renderDossierDiagramSvg`
+  exports render matching category tints.
+
+### Changed
+
+- Updated `@sentropic/diagram-canvas` dependency pin to `0.16.0` and CDN pin in
+  `README.md` to `0.11.0`.
+
 ## 0.8.0
 
 `dataflow@1` qualitative pipeline / lineage diagrams in Focus dossiers

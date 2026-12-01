@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:26f54d8c1d89dd6fa3a2587d7a3d0e5553beebd647d775da80d428260d52a758",
-  "entryDigest": "sha256:ffb883dbde2ce0336cd6d12be41b64b23f49fe5902f81e1a4ab6190f462d81d0",
+  "digest": "sha256:1d79d323db7a21f88f13c18e920e976e4f1b7401c3e6ca8ece7360cba6182226",
+  "entryDigest": "sha256:532b231ad41a4b672c955b0b43ff30888d095ac2a474bc422a8d6d36be10a444",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -4771,6 +4771,14 @@
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
           },
+          "palette": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
+            "properties": {},
+            "type": "object"
+          },
           "presentation": {
             "additionalProperties": false,
             "properties": {
@@ -5125,6 +5133,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "palette",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
@@ -5205,11 +5219,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:069cc3605204f73a54aee77dbc291abdfc90918836d47afa295a5edad763e337",
+        "declarationDigest": "sha256:b4b63f68f0b78aaa32343f8fa5ddafea45ab9a8564121e8260267b62a62b34dd",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.58.0"
+        "version": "0.59.0"
       },
       "status": "partial",
       "unresolved": [
@@ -10544,6 +10558,14 @@
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
           },
+          "palette": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
+            "properties": {},
+            "type": "object"
+          },
           "presentation": {
             "additionalProperties": false,
             "properties": {
@@ -10940,6 +10962,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "palette",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
+        },
+        {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"$ref\":\"#/$defs/EntityPresentation\"}",
@@ -11024,7 +11052,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.51.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [

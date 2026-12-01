@@ -1,8 +1,8 @@
 {
   "componentId": "nav-action-stack",
   "contractSource": "derived",
-  "digest": "sha256:7646516e1e81a5664ec1bb14daf933828aa5a9d339318c64be24c00f77bf9fa1",
-  "entryDigest": "sha256:bf9941e02621e6c7330914a87cc46a9462cd4eea653af22805060e248dd38374",
+  "digest": "sha256:f5356f81499ec109ce1b4ae9ea64105db2f31b3016d24adcf6548d3efe59e19a",
+  "entryDigest": "sha256:74490e44438476c32096689752d5f29ab49e2a4e5b1444ae7f6c9fd2ba5d1ebc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-svelte/dist/NavActionStack.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavActionStackProps",
-        "version": "0.58.0"
+        "version": "0.59.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -536,7 +536,7 @@
         "declarationPath": "packages/components-vue/dist/NavActionStack.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NavActionStackProps",
-        "version": "0.51.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:839b6684177f260077c0d56f4df8b64f025f009d8f781af1361149b24647e95b",
-  "entryDigest": "sha256:c782af65ed8974a0ff7549cde501c599a556276b8ec8ae8dd647900ea1a7961b",
+  "digest": "sha256:1e6d32d6d8f0de2e807cd8235ec3dc296bf44689e44cbb4291914368fece11f7",
+  "entryDigest": "sha256:879dd66061857ed472a70b0ea657db47cb4d0a82fdc683c54a857cc026679cc6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -160,6 +160,28 @@
             ],
             "type": "object"
           },
+          "DiagramCardTonePaint": {
+            "additionalProperties": false,
+            "properties": {
+              "accent": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "zoneBorder": {
+                "type": "string"
+              },
+              "zoneSurface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accent",
+              "border"
+            ],
+            "type": "object"
+          },
           "DiagramGlyphPaths": {
             "additionalProperties": false,
             "properties": {
@@ -268,6 +290,9 @@
           },
           "tone": {
             "type": "string"
+          },
+          "tonePaint": {
+            "$ref": "#/$defs/DiagramCardTonePaint"
           }
         },
         "required": [
@@ -284,7 +309,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.58.0"
+        "version": "0.59.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -433,6 +458,28 @@
             ],
             "type": "object"
           },
+          "DiagramCardTonePaint": {
+            "additionalProperties": false,
+            "properties": {
+              "accent": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "zoneBorder": {
+                "type": "string"
+              },
+              "zoneSurface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accent",
+              "border"
+            ],
+            "type": "object"
+          },
           "DiagramGlyphPaths": {
             "additionalProperties": false,
             "properties": {
@@ -541,6 +588,9 @@
           },
           "tone": {
             "type": "string"
+          },
+          "tonePaint": {
+            "$ref": "#/$defs/DiagramCardTonePaint"
           }
         },
         "required": [
@@ -557,7 +607,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.51.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

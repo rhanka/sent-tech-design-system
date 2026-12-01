@@ -1,6 +1,6 @@
 import { archimateColorsOf } from "./archimate-colors.js";
 import { DIAGRAM_SCENE_SPACING as spacing } from './diagramSpacing.js';
-import { flowInk } from "./flow-colors.js";
+import { diagramToneBorder, diagramToneZoneSurface, flowInk } from "./flow-colors.js";
 import { foundation } from "./foundation.js";
 import { semantic } from "./semantic.js";
 import type { ComponentAnatomy, DensityAnatomy, FieldAnatomy, TypographyAnatomy } from "./anatomy.js";
@@ -14,7 +14,7 @@ interface SemanticInput {
   action: { primary: string; primaryText: string; secondary: string; secondaryText: string; primaryHover?: string; secondaryHover?: string };
   border: { subtle: string; strong: string; interactive: string };
   feedback: { info: string; success: string; warning: string; error: string };
-  data: { category1: string; category2: string; category3: string; category4: string };
+  data: { category1: string; category2: string; category3: string; category4: string; category5?: string; category6?: string; category7?: string; category8?: string };
 }
 
 // Density / typography / focus leaves a theme may or may not provide. Anatomy
@@ -2037,6 +2037,32 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       lineStroke: "var(--st-semantic-surface-raised)",
       lineDarkStroke: "var(--st-semantic-feedback-info)"
     },
+    diagramTone: (() => {
+      const toneSlot = (accent: string) => {
+        const border = diagramToneBorder(accent, semantic.surface.raised);
+        return {
+          accent,
+          border,
+          zoneSurface: diagramToneZoneSurface(accent, semantic.surface.raised, semantic.text.primary, semantic.text.secondary),
+          zoneBorder: border,
+        };
+      };
+      return {
+        category1: toneSlot(semantic.data.category1),
+        category2: toneSlot(semantic.data.category2),
+        category3: toneSlot(semantic.data.category3),
+        category4: toneSlot(semantic.data.category4),
+        category5: toneSlot(semantic.data.category5 ?? semantic.data.category1),
+        category6: toneSlot(semantic.data.category6 ?? semantic.data.category2),
+        category7: toneSlot(semantic.data.category7 ?? semantic.data.category3),
+        category8: toneSlot(semantic.data.category8 ?? semantic.data.category4),
+        primary: toneSlot(semantic.action.primary),
+        info: toneSlot(semantic.feedback.info),
+        success: toneSlot(semantic.feedback.success),
+        warning: toneSlot(semantic.feedback.warning),
+        error: toneSlot(semantic.feedback.error),
+      };
+    })(),
     // AN-L3 — ArchiMate 3.2 world-unit geometry and layer colour tokens.
     diagramArchimate: {
       nodeWidth: "260px",
