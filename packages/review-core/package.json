@@ -1,7 +1,7 @@
 {
   "name": "@sentropic/design-system-review-core",
-  "version": "0.1.2",
-  "description": "Framework-neutral core for artifact review comments: 1:1 packages/comments contract view models, CommentsAdapter interface, authorship fallback, thread grouping, filters, unread rules, pin layout, and sectionKey anchors. Zero runtime dependencies.",
+  "version": "0.2.0",
+  "description": "Framework-neutral core for artifact review comments: 1:1 packages/comments contract view models, CommentsAdapter interface, authorship fallback, thread grouping, filters, unread rules, pin layout, sectionKey anchors, and the cross-origin frame bridge (parent controller plus separately loadable browser agent). Zero runtime dependencies.",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -19,6 +19,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./agent": {
+      "types": "./dist/agent.d.ts",
+      "import": "./dist/agent.js"
     }
   },
   "files": [
@@ -28,11 +32,13 @@
     "!dist/**/*.test.*"
   ],
   "scripts": {
-    "build": "tsc -p tsconfig.json",
+    "build": "tsc -p tsconfig.json && node scripts/build-agent.mjs",
     "check": "tsc -p tsconfig.check.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "node tests/browser/two-origin.browser.test.mjs"
   },
   "devDependencies": {
-    "@sentropic/comments": "0.3.2"
+    "@sentropic/comments": "0.3.2",
+    "playwright-core": "^1.60.0"
   }
 }
