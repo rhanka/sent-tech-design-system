@@ -138,14 +138,16 @@ function randomNonce(): string {
 }
 
 /**
- * Parent-side edition guard (REVIEW-wonder P1 on DESIGN §43-45).
+ * Parent-side edition guard (DESIGN §45).
  *
- * The fast path carries block anchors only. When a watched anchor's edition
- * `v` differs from the session release, an `aid`-carrying anchor still
- * resolves to its stable block, but a `sel`-only locator is never resolved
- * positionally: it is dropped here as `unattached-edition`. Legacy text and
- * region anchors stay list-only in the shell and never reach the port
- * (`deferred-anchor`).
+ * The fast path carries block anchors only. An anchor from another edition
+ * that carries a stable `aid` resolves by exact `aid` only, to block level
+ * (any finer position is dropped, never resolved positionally). An anchor
+ * from another edition without `aid` (`sel`-only) is never resolved
+ * positionally: it is dropped here as `unattached-edition` and its thread
+ * stays listed in the shell. Legacy text and region anchors stay list-only
+ * in the shell and never reach the port (`deferred-anchor`). Same-edition
+ * anchors behave as before.
  */
 export function admitWatchEntries(
   entries: readonly WatchEntry[],
@@ -312,11 +314,16 @@ export class ReviewFrameHost {
   }
 
   /**
-   * Sends one `watch` chunk. Every key is decoded here and refused unless it
-   * is a block anchor whose edition matches the bound session release: the
-   * guard is mandatory, not opt-in. Each committed revision REPLACES the
-   * active handle set — handles absent from the new revision retire (stale
-   * handles are no longer revealable) and a new revision may reuse handles.
+   * Sends one `watch` chunk. Every key is decoded here under DESIGN §45: a
+   * block anchor is refused unless its edition matches the bound session
+   * release or it carries a stable `aid` (cross-edition `aid` resolves by
+   * exact `aid` only, to block level); a cross-edition `sel`-only key is
+   * refused as `bad-edition` — callers list it as UNATTACHED via
+   * `admitWatchEntries` instead of sending it, so one stale entry never
+   * fails the chunk. The guard is mandatory, not opt-in. Each committed
+   * revision REPLACES the active handle set — handles absent from the new
+   * revision retire (stale handles are no longer revealable) and a new
+   * revision may reuse handles.
    */
   sendWatch(message: {
     revision: number;
@@ -341,13 +348,14 @@ export class ReviewFrameHost {
         return { ok: false, reason: "duplicate-handle" };
       }
       seen.add(entry.handle);
-      // Mandatory edition guard: decode every key, refuse anything that is
-      // not a current-edition block anchor.
+      // Mandatory edition guard (DESIGN §45): decode every key; a
+      // cross-edition anchor carrying a stable `aid` stays sendable (exact
+      // `aid` to block level), a cross-edition `sel`-only key is refused.
       const payload = decodeAnchor(entry.sectionKey);
       if (payload === null || payload.t !== "element") {
         return { ok: false, reason: "bad-entry" };
       }
-      if (payload.v !== this.release) {
+      if (payload.v !== this.release && payload.aid === undefined) {
         return { ok: false, reason: "bad-edition" };
       }
     }

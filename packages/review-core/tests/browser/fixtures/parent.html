@@ -17,7 +17,7 @@
   const CHILD_ORIGIN = params.get("child") ?? "";
   const ATTACKER_URL = params.get("attacker") ?? "";
   const RELEASE = "edition-2026-12-01";
-  const results = { steps: [], geometry: null, picked: null, error: null };
+  const results = { steps: [], geometry: null, staleGeometry: null, picked: null, error: null };
   window.__bridge = results;
   const step = (name) => results.steps.push(name);
 
@@ -48,6 +48,10 @@
         const first = message.entries.find((entry) => entry.handle === 0);
         if (first && first.state === "visible" && results.geometry === null) {
           results.geometry = { ...first.rect };
+        }
+        const stale = message.entries.find((entry) => entry.handle === 9);
+        if (stale && stale.state === "visible" && results.staleGeometry === null) {
+          results.staleGeometry = { ...stale.rect };
         }
       },
       onPick: (message) => {
@@ -132,11 +136,30 @@
   }
 
   async function staleEdition() {
-    const stale = encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: "edition-2026-11-01" });
-    const sent = host.sendWatch({ revision: 3, part: 0, final: true, entries: [{ handle: 9, sectionKey: stale }] });
-    if (sent.ok) throw new Error("stale-edition watch accepted, expected bad-edition");
-    if (sent.reason !== "bad-edition") throw new Error(`unexpected stale-edition reason: ${sent.reason}`);
-    step("edition-refused");
+    // DESIGN §45: a cross-edition `aid` resolves by exact `aid` only, to
+    // block level — the admitted key stays sendable and the child reports
+    // the stable `cle-pages` block, not the `:scope` root.
+    const staleAid = encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: "edition-2026-11-01" });
+    const admission = admitWatchEntries([{ handle: 9, sectionKey: staleAid }], RELEASE);
+    if (admission.accepted.length !== 1 || admission.dropped.length !== 0) {
+      throw new Error(`stale-aid admission unexpected ${JSON.stringify(admission)}`);
+    }
+    const admitted = host.sendWatch({ revision: 3, part: 0, final: true, entries: admission.accepted });
+    if (!admitted.ok) throw new Error(`stale-aid sendWatch refused: ${admitted.reason}`);
+    await waitFor("stale-aid geometry", () => results.staleGeometry !== null);
+    if (!host.reveal(9).ok) throw new Error("stale-aid handle 9 not revealable after commit");
+    step("stale-aid-resolved");
+    // A cross-edition `sel`-only key stays UNATTACHED: dropped by admission,
+    // refused by `sendWatch`, and the admitted chunk still commits.
+    const selOnly = encodeAnchor({ t: "element", sel: ":scope", v: "edition-2026-11-01" });
+    const selAdmission = admitWatchEntries([{ handle: 10, sectionKey: selOnly }], RELEASE);
+    if (selAdmission.accepted.length !== 0 || selAdmission.dropped.length !== 1) {
+      throw new Error(`sel-only admission unexpected ${JSON.stringify(selAdmission)}`);
+    }
+    const refused = host.sendWatch({ revision: 4, part: 0, final: true, entries: [{ handle: 10, sectionKey: selOnly }] });
+    if (refused.ok) throw new Error("sel-only stale watch accepted, expected bad-edition");
+    if (refused.reason !== "bad-edition") throw new Error(`unexpected sel-only reason: ${refused.reason}`);
+    step("sel-only-unattached");
   }
 
   async function flood() {

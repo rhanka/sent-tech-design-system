@@ -228,8 +228,22 @@ async function main() {
     await page.evaluate(() => window.__api.replaceWatch());
     ok("committed revision replaces the active handle set (reuse allowed)");
 
+    await childFrame.evaluate(() => window.scrollTo(0, 0));
     await page.evaluate(() => window.__api.staleEdition());
-    ok("stale-edition watch refused (bad-edition)");
+    ok("stale-aid watch resolves by exact aid, sel-only stays unattached");
+    const staleGeometry = await page.evaluate(() => window.__bridge.staleGeometry);
+    const expectedStale = await childFrame.evaluate(() => {
+      const el = document.querySelector('[data-anchor-id="cle-pages"]');
+      if (!el) throw new Error("pinned section missing");
+      const box = el.getBoundingClientRect();
+      return { x: box.x, y: box.y, width: box.width, height: box.height };
+    });
+    for (const key of ["x", "y", "width", "height"]) {
+      if (Math.abs(staleGeometry[key] - expectedStale[key]) > 2) {
+        throw new Error(`stale-aid geometry mismatch on ${key}: agent ${staleGeometry[key]} vs measured ${expectedStale[key]}`);
+      }
+    }
+    ok("stale-aid pin matches the stable block within 2 CSS px (no positional fallback)");
 
     await page.evaluate(() => window.__api.flood());
     ok("flooding port closed");
@@ -238,7 +252,7 @@ async function main() {
     ok("wrong origin refused, live session undisturbed");
 
     const steps = await page.evaluate(() => window.__bridge.steps);
-    for (const expectedStep of ["frame-loaded", "bound", "watched", "armed", "revealed", "replaced", "edition-refused", "flood-closed", "wrong-origin-refused"]) {
+    for (const expectedStep of ["frame-loaded", "bound", "watched", "armed", "revealed", "replaced", "stale-aid-resolved", "sel-only-unattached", "flood-closed", "wrong-origin-refused"]) {
       if (!steps.includes(expectedStep)) fail("steps", `missing ${expectedStep} in ${JSON.stringify(steps)}`);
     }
 

@@ -33,6 +33,23 @@ describe("resolveBlockTarget", () => {
     }
   });
 
+  it("resolves a cross-edition aid by exact aid only, dropping finer position", () => {
+    const root = mountRoot(FIXTURE);
+    // DESIGN §45: the stale edition still resolves to its stable block; the
+    // selector points at another block on purpose, so only the `aid` wins.
+    const staleAid = encodeAnchor({
+      t: "element",
+      sel: "section:nth-of-type(2) > p:nth-of-type(1)",
+      aid: "cle-pages",
+      v: "edition-2026-11-01",
+    });
+    const result = resolveBlockTarget(root, staleAid);
+    expect(result.status).toBe("resolved");
+    if (result.status === "resolved") {
+      expect(result.element.getAttribute("data-anchor-id")).toBe("cle-pages");
+    }
+  });
+
   it("reports missing for unknown aids and defers legacy anchors", () => {
     const root = mountRoot(FIXTURE);
     const missing = resolveBlockTarget(
