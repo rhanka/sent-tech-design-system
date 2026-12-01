@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tag.svelte",
-      "version": "0.59.0"
+      "version": "0.60.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tag.vue",
-      "version": "0.52.0-next.0"
+      "version": "0.53.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Short-label tag/chip.",
     "fr": "Tag/chip à libellé court."
   },
-  "digest": "sha256:d8d157c9c9c0beab43ca43092fbb26b07355877e8c5a1d44ca083338ea1c39b7",
+  "digest": "sha256:23efb5658c0d5dd91f72827ffd25501bf2b65e4fc342399b27fef7e8a3d3fe1e",
   "displayName": "Tag",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DataTable.svelte",
-      "version": "0.59.0"
+      "version": "0.60.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DataTable.vue",
-      "version": "0.52.0-next.0"
+      "version": "0.53.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Advanced table: sorting, multi-row selection.",
     "fr": "Table avancée: tri, sélection multi-lignes."
   },
-  "digest": "sha256:c3018b74031a14d1c1eb12e2f05c5abd0b00ccc1fcdaf9520f312d4f6cecc202",
+  "digest": "sha256:4e604fc8a8b32b7fe68c6f13bb73523ecbc637056081d716b441343abd9707c9",
   "displayName": "DataTable",
   "format": "component-entry/v1",
   "frameworks": [
