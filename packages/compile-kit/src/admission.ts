@@ -314,6 +314,8 @@ function templateText(quasis: AstNode[]): string {
 }
 
 const TAG_PATTERN = /<\/?([A-Za-z][A-Za-z0-9-]*)((?:"[^"]*"|'[^']*'|[^>"'])*)\/?>/g;
+/** Spaced tag opens (`< svg>`, `< script>`, `</ div>`, `< /div>`): malformed, never a named element. */
+const SPACED_TAG_PATTERN = /<\s*\/\s+[A-Za-z]|<\s+[A-Za-z\/]/;
 const ATTR_SINK_PATTERN = /[<'"\s](dangerouslySetInnerHTML|innerHTML|outerHTML|insertAdjacentHTML)\s*=/;
 const ATTR_NAME_PATTERN = /([A-Za-z0-9:_-]+)\s*=/g;
 const V_HTML_PATTERN = /[<'"\s]v-html(?=[\s=/>])/;
@@ -656,8 +658,8 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   }
 
   // Lexical scope resolution (fail closed): module, function, arrow, block,
-  // catch, class and loop scopes; `var` hoists to the nearest function or
-  // module scope, `let`/`const`/class/params/catch stay local. A reference
+  // switch, catch, class and loop scopes; `var` hoists to the nearest
+  // function or module scope, `let`/`const`/class/params/catch stay local. A reference
   // admits only when it resolves to an enclosing binding or to the free
   // allowlist; declaring a name never admits it elsewhere.
   // declaredNodes marks Identifier nodes that bind (not references).
@@ -814,6 +816,17 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         const blockScope: Scope = { kind: "block", parent: top, bindings: new Set<string>() };
         scopeForNode.set(node, blockScope);
         const next = [...stack, blockScope];
+        for (const child of childNodes(node)) buildScopes(child, next);
+        return;
+      }
+      case "SwitchStatement": {
+        // One block scope for the whole switch: `let`/`const`/`class`/
+        // block-level `function` in any case clause bind here, never in the
+        // enclosing function or module scope. `var` still hoists via
+        // VariableDeclaration handling; the discriminant holds no bindings.
+        const switchScope: Scope = { kind: "switch", parent: top, bindings: new Set<string>() };
+        scopeForNode.set(node, switchScope);
+        const next = [...stack, switchScope];
         for (const child of childNodes(node)) buildScopes(child, next);
         return;
       }
@@ -1028,6 +1041,26 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       continue;
     }
     const text = templateText(template.quasis);
+    // Spaced opens are checked per quasi: a static `< svg>` lives in one
+    // quasi, while a dynamic tag `<${X} tone=...>` joins to `< tone=...>`
+    // only after placeholder erasure and must keep its import-not-allowed path.
+    let spacedFound: string | undefined;
+    for (const quasi of template.quasis) {
+      const part = quasiText(quasi);
+      const hit = SPACED_TAG_PATTERN.exec(part);
+      if (hit !== null) {
+        spacedFound = hit[0];
+        break;
+      }
+    }
+    if (spacedFound !== undefined) {
+      add(
+        "svg-hand-drawn-not-allowed",
+        `spaced tag ${spacedFound.slice(0, 32)} is not admitted; write tags without space after <`,
+        spacedFound.slice(0, 32),
+      );
+      continue;
+    }
     const styleMatch = STYLE_TAG_PATTERN.exec(text);
     if (styleMatch !== null) {
       add("style-not-allowed", "authored <style> blocks are not admitted", styleMatch[0]);

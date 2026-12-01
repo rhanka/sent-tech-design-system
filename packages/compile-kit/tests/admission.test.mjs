@@ -519,3 +519,60 @@ describe("reviewer probes (round 4 lexical scope and fail closed)", () => {
     assert.equal(okTag.status, "ok", "plain DS tag admits");
   });
 });
+
+describe("reviewer probes (round 5 switch scope, spec scopes and spaced tags)", () => {
+  const head = 'import { h } from "preact";\nimport htm from "htm";\nconst html = htm.bind(h);\n';
+
+  it("gives SwitchStatement its own block scope for lexical case declarations", async () => {
+    const cases = [
+      ["switch let crypto", `${head}export default function Island() { switch (1) { case 1: let crypto = 1; break; default: break; } return html\`<div>\${crypto.getRandomValues}</div>\`; }`],
+      ["switch let Blob", `${head}export default function Island() { switch (1) { case 1: let Blob = 1; break; default: break; } const b = new Blob([]); return html\`<div></div>\`; }`],
+      ["switch let URL", `${head}export default function Island() { switch (1) { case 1: let URL = 1; break; default: break; } const u = new URL("https://example.com"); return html\`<div></div>\`; }`],
+      ["switch let postMessage", `${head}export default function Island() { switch (1) { case 1: let postMessage = 1; break; default: break; } return html\`<div>\${postMessage}</div>\`; }`],
+      ["switch let atob", `${head}export default function Island() { switch (1) { case 1: let atob = 1; break; default: break; } return html\`<div>\${atob("eA==")}</div>\`; }`],
+      ["switch class Blob", `${head}export default function Island() { switch (1) { case 1: class Blob {} break; default: break; } const b = new Blob([]); return html\`<div></div>\`; }`],
+      ["switch function Blob", `${head}export default function Island() { switch (1) { case 1: function Blob() {} break; default: break; } const b = new Blob([]); return html\`<div></div>\`; }`],
+      ["module switch let crypto", `${head}switch (1) { case 1: let crypto = 1; break; default: break; }\nexport default function Island() { return html\`<div>\${crypto}</div>\`; }`],
+    ];
+    for (const [name, source] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, "eval-not-allowed", name);
+    }
+    const sameSwitch = await compile({ source: `${head}export default function Island() { switch (1) { case 1: let crypto = 1; return html\`<div>\${crypto}</div>\`; default: break; } return html\`<div></div>\`; }`, profileId: "preact-htm.v1" });
+    assert.equal(sameSwitch.status, "ok", "same-switch use admits");
+  });
+
+  it("keeps every other spec scope from admitting a global elsewhere", async () => {
+    const cases = [
+      ["for head let crypto", `${head}export default function Island() { for (let crypto = 0; crypto < 1; crypto += 1) {} return html\`<div>\${crypto}</div>\`; }`, "eval-not-allowed"],
+      ["for-in head const Blob", `${head}export default function Island() { const o = { a: 1 }; for (const Blob in o) {} const b = new Blob([]); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["for-of head const URL", `${head}export default function Island() { for (const URL of [1]) {} const u = new URL("https://example.com"); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["labeled block const atob", `${head}export default function Island() { myLabel: { const atob = 1; } return html\`<div>\${atob("eA==")}</div>\`; }`, "eval-not-allowed"],
+      ["class body method const crypto", `${head}export default function Island() { class Inner { run() { const crypto = 1; return crypto; } } return html\`<div>\${crypto}</div>\`; }`, "eval-not-allowed"],
+      ["static block const Blob", `${head}export default function Island() { class Inner { static { const Blob = 1; } } const b = new Blob([]); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["named function expression URL", `${head}export default function Island() { const f = (function URL() { return 1; }); const u = new URL("https://example.com"); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["named class expression Blob", `${head}export default function Island() { const C = (class Blob {}); const b = new Blob([]); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["catch param SharedWorker", `${head}export default function Island() { try {} catch (SharedWorker) {} const u = new SharedWorker("x"); return html\`<div></div>\`; }`, "eval-not-allowed"],
+      ["with statement", `${head}export default function Island(props) { with (props) { console.log("x"); } return html\`<div></div>\`; }`, "syntax-not-erasable"],
+    ];
+    for (const [name, source, code] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, code, name);
+    }
+  });
+
+  it("refuses spaced tag names as malformed", async () => {
+    const cases = [
+      ["spaced svg", `${head}export default function Island() { return html\`<div>< svg></svg></div>\`; }`],
+      ["spaced script", `${head}export default function Island() { return html\`<div>< script>alert(1)<\\/script></div>\`; }`],
+      ["spaced close", `${head}export default function Island() { return html\`<div></ div></div>\`; }`],
+    ];
+    for (const [name, source] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+      assert.equal(outcome.code, "svg-hand-drawn-not-allowed", name);
+    }
+  });
+});
