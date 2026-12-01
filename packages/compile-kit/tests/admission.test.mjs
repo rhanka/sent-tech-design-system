@@ -381,3 +381,82 @@ describe("allowlist admission (round 2)", () => {
     assert.equal((await compile({ source: okUndefined, profileId: "preact-htm.v1" })).status, "ok", "undefined comparison admits");
   });
 });
+
+describe("reviewer probes (round 3 fail closed)", () => {
+  const head = 'import { h } from "preact";\nimport htm from "htm";\nconst html = htm.bind(h);\n';
+  const withBadge = `${head}import { Badge } from "@sentropic/design-system-preact";\n`;
+
+  it("refuses shadowing of globals, html/h bindings and createElement at every declaration site", async () => {
+    const cases = [
+      ["arrow param Function", `${head}export default function Island() { const u = (Function) => Function; return html\`<div>\${u}</div>\`; }`],
+      ["arrow param globalThis", `${head}export default function Island() { const u = (globalThis) => globalThis; return html\`<div>\${u}</div>\`; }`],
+      ["arrow array param Function", `${head}export default function Island() { const u = ([Function]) => Function; return html\`<div>\${u}</div>\`; }`],
+      ["arrow object param eval", `${head}export default function Island() { const u = ({eval: e}) => e; return html\`<div>\${u}</div>\`; }`],
+      ["function param Function", `${head}export default function Island() { function u(Function) { return Function; } return html\`<div>\${u}</div>\`; }`],
+      ["function declaration Function", `${head}export default function Island() { function Function() {} return html\`<div></div>\`; }`],
+      ["var declarator Function", `${head}export default function Island() { const Function = 1; return html\`<div>\${Function}</div>\`; }`],
+      ["destructured globalThis eval", `${head}export default function Island() { const {eval: e} = globalThis; return html\`<div>\${e("1")}</div>\`; }`],
+      ["catch param Function", `${head}export default function Island() { try {} catch (Function) {} return html\`<div></div>\`; }`],
+      ["catch destructured Function", `${head}export default function Island() { try {} catch ({message: Function}) {} return html\`<div></div>\`; }`],
+      ["class declaration Function", `${head}export default function Island() { class Function {} return html\`<div></div>\`; }`],
+      ["shadow html binding", `${head}export default function Island() { const html = 1; return htm.bind(h)\`<div></div>\`; }`],
+      ["shadow h binding", `${head}export default function Island() { const h = 1; return html\`<div></div>\`; }`],
+      ["shadow createElement", `${head}export default function Island() { const createElement = 1; return html\`<div></div>\`; }`],
+      ["import shadows global", `import { signal as Function } from "@preact/signals";\n${head}export default function Island() { return html\`<div></div>\`; }`],
+    ];
+    for (const [name, source] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+    }
+  });
+
+  it("refuses computed keys and computed member access without string/number literals", async () => {
+    const cases = [
+      ["factory computed innerHTML", `${head}export default function Island() { const k = "innerHTML"; return h("div", { [k]: "x" }); }`],
+      ["factory computed dangerouslySetInnerHTML", `${head}export default function Island() { const k = "dangerouslySetInnerHTML"; return h("div", { [k]: "x" }); }`],
+      ["factory computed style", `${head}export default function Island() { const k = "style"; return h("div", { [k]: "x" }); }`],
+      ["factory computed constructor", `${head}export default function Island() { const k = "constructor"; return h("div", { [k]: "x" }); }`],
+      ["object computed innerHTML", `${head}export default function Island() { const k = "innerHTML"; const o = { [k]: "x" }; return html\`<div>\${o}</div>\`; }`],
+      ["destructured computed constructor chain", `${head}export default function Island() { const k = "constructor"; const {[k]: C} = {}; const {[k]: F} = C; return html\`<div>\${F}</div>\`; }`],
+      ["member computed identifier", `${head}export default function Island(props) { const k = "innerHTML"; const x = props.el[k]; return html\`<div>\${x}</div>\`; }`],
+      ["member computed concatenation", `${head}export default function Island(props) { const x = props.el["inner" + "HTML"]; return html\`<div>\${x}</div>\`; }`],
+      ["class computed sink", `${head}export default function Island() { const k = "innerHTML"; class A { [k] = 1; } return html\`<div>\${A}</div>\`; }`],
+    ];
+    for (const [name, source] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+    }
+  });
+
+  it("refuses htm interpolation in tag or attribute-name position", async () => {
+    const cases = [
+      ["bare spread", `${head}export default function Island(props) { return html\`<div \${props}>hi<//></div>\`; }`],
+      ["bare spread without dots after DS tag", `${withBadge}export default function Island(props) { return html\`<div><\${Badge} \${props}>x<//></div>\`; }`],
+      ["quoted attr name interpolation", `${head}export default function Island() { return html\`<div \${"innerHTML"}="x">hi<//></div>\`; }`],
+      ["dynamic tag with space", `${head}export default function Island(props) { return html\`<div>< \${props.tag}>hi<//></div>\`; }`],
+    ];
+    for (const [name, source] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+    }
+    const okAttrValue = await compile({ source: `${withBadge}export default function Island(props) { return html\`<div><\${Badge} tone="info">\${props.label}<//></div>\`; }`, profileId: "preact-htm.v1" });
+    assert.equal(okAttrValue.status, "ok", "quoted attr value and child content admit");
+    const okUnquotedAttrValue = await compile({ source: `${head}export default function Island(props) { return html\`<div><span title=\${props.title}>\${props.label}</span></div>\`; }`, profileId: "preact-htm.v1" });
+    assert.equal(okUnquotedAttrValue.status, "ok", "unquoted attr value admits");
+  });
+
+  it("refuses setAttribute, createElement and insertAdjacent* on any receiver", async () => {
+    const cases = [
+      ["setAttribute style", `${head}export default function Island(props) { props.el.setAttribute("style", "color:red"); return html\`<div></div>\`; }`],
+      ["setAttribute id", `${head}export default function Island(props) { props.el.setAttribute("id", "x"); return html\`<div></div>\`; }`],
+      ["createElement variable tag", `${head}export default function Island(props) { props.make.createElement(props.tag); return html\`<div></div>\`; }`],
+      ["createElement literal div", `${head}export default function Island(props) { props.make.createElement("div"); return html\`<div></div>\`; }`],
+      ["insertAdjacentText", `${head}export default function Island(props) { props.el.insertAdjacentText("beforeend", "x"); return html\`<div></div>\`; }`],
+      ["insertAdjacentElement", `${head}export default function Island(props) { props.el.insertAdjacentElement("beforeend", props.child); return html\`<div></div>\`; }`],
+    ];
+    for (const [name, source] of cases) {
+      const outcome = await compile({ source, profileId: "preact-htm.v1" });
+      assert.equal(outcome.status, "refused", name);
+    }
+  });
+});
