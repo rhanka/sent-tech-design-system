@@ -31,39 +31,44 @@ function retainedView(): ViewDocument {
     semanticDocumentId: document.documentId,
     revision: document.revision,
     entityOccurrences: {
-      "occurrence:schedule-group": {
-        id: "occurrence:schedule-group" as OccurrenceRef,
-        entity: "entity:schedule-group" as EntityRef,
+      "occurrence:scope": {
+        id: "occurrence:scope" as OccurrenceRef,
+        entity: "entity:scope" as EntityRef,
         geometry: { x: 80, y: 60, width: 560, height: 320 },
       },
-      "occurrence:planner": {
-        id: "occurrence:planner" as OccurrenceRef,
-        entity: "entity:planner" as EntityRef,
+      "occurrence:clerk": {
+        id: "occurrence:clerk" as OccurrenceRef,
+        entity: "entity:clerk" as EntityRef,
         geometry: { x: 120, y: 120, width: 200, height: 120 },
-        group: "group:schedule",
+        group: "group:scope",
       },
-      "occurrence:calendar-east": {
-        id: "occurrence:calendar-east" as OccurrenceRef,
-        entity: "entity:calendar" as EntityRef,
+      "occurrence:handling": {
+        id: "occurrence:handling" as OccurrenceRef,
+        entity: "entity:handling" as EntityRef,
+        geometry: { x: 400, y: 120, width: 200, height: 120 },
+      },
+      "occurrence:roster-east": {
+        id: "occurrence:roster-east" as OccurrenceRef,
+        entity: "entity:roster" as EntityRef,
         geometry: { x: 640, y: 160, width: 200, height: 120 },
       },
     },
     relationOccurrences: {
-      "occurrence:planner-calendar": {
-        id: "occurrence:planner-calendar" as OccurrenceRef,
-        relation: "relation:planner-calendar" as RelationRef,
+      "occurrence:usage": {
+        id: "occurrence:usage" as OccurrenceRef,
+        relation: "relation:usage" as RelationRef,
         endpoints: [
-          { role: "source", occurrence: "occurrence:planner" as OccurrenceRef },
-          { role: "target", occurrence: "occurrence:calendar-east" as OccurrenceRef },
+          { role: "source", occurrence: "occurrence:handling" as OccurrenceRef },
+          { role: "target", occurrence: "occurrence:roster-east" as OccurrenceRef },
         ],
       },
     },
     portOccurrences: {},
     groups: {
-      "group:schedule": {
-        id: "group:schedule",
-        label: "Scheduling",
-        occurrence: "occurrence:schedule-group" as OccurrenceRef,
+      "group:scope": {
+        id: "group:scope",
+        label: "Scope",
+        occurrence: "occurrence:scope" as OccurrenceRef,
       },
     },
     filters: [],
@@ -77,15 +82,15 @@ describe("diagram placement and view head (M1.2)", () => {
     const pinned = pinOccurrence(
       createPlacement({ documentId: document.documentId, viewId: view.viewId }),
       view,
-      "occurrence:calendar-east" as OccurrenceRef,
+      "occurrence:roster-east" as OccurrenceRef,
       640,
       160,
     );
-    expect(pinned.locks["occurrence:calendar-east"]).toMatchObject({ x: 640, y: 160 });
+    expect(pinned.locks["occurrence:roster-east"]).toMatchObject({ x: 640, y: 160 });
     expect(verifyPlacementLocks(pinned, view)).toEqual([]);
     const revived = parsePlacement(JSON.stringify(pinned));
-    expect(revived.locks["occurrence:calendar-east"]).toMatchObject({ x: 640, y: 160 });
-    expect(unpinOccurrence(pinned, "occurrence:calendar-east" as OccurrenceRef).locks).toEqual({});
+    expect(revived.locks["occurrence:roster-east"]).toMatchObject({ x: 640, y: 160 });
+    expect(unpinOccurrence(pinned, "occurrence:roster-east" as OccurrenceRef).locks).toEqual({});
   });
 
   it("rejects a lock in another view and on a missing occurrence", () => {
@@ -96,7 +101,7 @@ describe("diagram placement and view head (M1.2)", () => {
     ).toThrow(/unknown occurrence/);
     const foreign = { ...view, viewId: "view:other" as ViewRef };
     expect(() =>
-      pinOccurrence(placement, foreign, "occurrence:planner" as OccurrenceRef, 0, 0),
+      pinOccurrence(placement, foreign, "occurrence:clerk" as OccurrenceRef, 0, 0),
     ).toThrow(/another view/);
   });
 
@@ -106,7 +111,7 @@ describe("diagram placement and view head (M1.2)", () => {
     const placement = pinOccurrence(
       createPlacement({ documentId: document.documentId, viewId: view.viewId }),
       view,
-      "occurrence:calendar-east" as OccurrenceRef,
+      "occurrence:roster-east" as OccurrenceRef,
       640,
       160,
     );
@@ -116,11 +121,11 @@ describe("diagram placement and view head (M1.2)", () => {
       ...view,
       entityOccurrences: {
         ...view.entityOccurrences,
-        "occurrence:planner": {
-          id: "occurrence:planner" as OccurrenceRef,
-          entity: "entity:planner" as EntityRef,
+        "occurrence:clerk": {
+          id: "occurrence:clerk" as OccurrenceRef,
+          entity: "entity:clerk" as EntityRef,
           geometry: { x: 140, y: 130, width: 200, height: 120 },
-          group: "group:schedule",
+          group: "group:scope",
         },
       },
     };

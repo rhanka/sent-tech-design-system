@@ -1,10 +1,11 @@
 /**
  * ArchiMate M1 fixture port (M1.1).
  *
- * Synthetic stand-in for the Engram EG0 artifact (neutral accepted/refused
- * ArchiMate fixture pair + raw-byte manifest). TODO: replace the fixture
- * bytes with the published EG0 bytes when Engram publishes them; this
- * loader shape stays the same.
+ * Engram EG0 corpus (`engram:archimate-m1-corpus/1`, digest
+ * `df455dd3b51e44990b2d899a400a4d974474a7f2e09e364130af801d3287b251`),
+ * mirrored byte for byte from `rhanka/engram` commit
+ * `708ed51e88769f6423492cc3e36f5949e4e98ca1`
+ * (`tests/fixtures/pinned-sources/archimate-m1/{manifest,valid,refused}.json`).
  *
  * The Docs host imports the packed UTF-8 fixture bytes through the
  * `./fixtures/archimate-m1/*` subpaths and hands them here. Raw hashes are
@@ -98,10 +99,13 @@ export function loadArchimateM1Fixture(bytes: ArchimateM1FixtureBytes): Archimat
     throw new Error("archimate-m1: G0 family pin identity mismatch");
   }
 
+  // The EG0 corpus ships schema 2.0 while this build writes 1.1; an unknown
+  // major is preserved for inspection (write-refused by the validator), so
+  // the loader reads past it and judges shape and relations only.
   const accepted = validateDocument(validDocument.document, {
     registry: allProfilesRegistry,
     bindings: shippedExecutorBindings,
-  });
+  }).filter((diagnostic) => diagnostic.code !== "unknown-schema-major");
   if (accepted.length > 0) {
     throw new Error(`archimate-m1: valid document refused: ${accepted[0]?.code} ${accepted[0]?.path}`);
   }
@@ -116,7 +120,7 @@ export function loadArchimateM1Fixture(bytes: ArchimateM1FixtureBytes): Archimat
   const refused = validateDocument(refusedDocument.document, {
     registry: allProfilesRegistry,
     bindings: shippedExecutorBindings,
-  });
+  }).filter((diagnostic) => diagnostic.code !== "unknown-schema-major");
   if (refused.length === 0) {
     throw new Error("archimate-m1: refused document passed validation");
   }
