@@ -1,8 +1,8 @@
 {
   "componentId": "highlight",
   "contractSource": "derived",
-  "digest": "sha256:b45699b6d4b4f0a54fdccaa684ac6fa509cfc5080e1661a5e024f7b7082d4a58",
-  "entryDigest": "sha256:bdcc55111af77fbff4ca046242a13a3a7fbc7b79be237ca41967efeeb1b0fc1e",
+  "digest": "sha256:509e01175e4f6e8a0c04c083eebcf1042f5b3c0ea6a84b61c4b4456994a653b4",
+  "entryDigest": "sha256:959d2149e53e678646ed445a61974bf631dadd21cd6a53669d81ea7e37d4dd03",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -128,11 +128,11 @@
           "tone": {
             "description": "Tonalité de l'encart (couleur d'accent).",
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -149,7 +149,7 @@
         "declarationPath": "packages/components-svelte/dist/Highlight.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HighlightProps",
-        "version": "0.54.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -180,11 +180,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-vue/dist/Highlight.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HighlightProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "table",
   "contractSource": "derived",
-  "digest": "sha256:64c2b72a9efd0e5fec12193304a4bc906aee168ea207cde6578c3f822fea8893",
-  "entryDigest": "sha256:701ec28dc16050d8512075eeca484d3f7186c4651ea132d7d92f8bc719fc74d3",
+  "digest": "sha256:d7f0d144a4eb4372ebfb6947396e146707c2296059a3403a33508b9a049b5ee9",
+  "entryDigest": "sha256:81bfc45a6cbdbecbb6c08631969d9e15c5de6cd4204b1086ee0eeb8919b53c02",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-svelte/dist/Table.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TableProps",
-        "version": "0.54.0"
+        "version": "0.56.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -392,7 +392,7 @@
         "declarationPath": "packages/components-vue/dist/Table.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TableProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

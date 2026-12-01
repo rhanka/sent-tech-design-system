@@ -1,8 +1,8 @@
 {
   "componentId": "multi-select",
   "contractSource": "derived",
-  "digest": "sha256:0804566b4ae89f6d4b3bb3cf1d2cfde2d6542a6a396f29c0b462c307d0c3957e",
-  "entryDigest": "sha256:2bf7b722aefb6da1233406e39fb6f23dbce3d57ace1d4bcbd0af05e58e1539b6",
+  "digest": "sha256:d24b108d20b4ce1648e45ce418565d253d52465205d655e3ce68adcdb6b159d7",
+  "entryDigest": "sha256:a8ba33403a312ca2e493bf4c9b249aaa6c9cb764dfedb565353322b7c925b7fa",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -431,7 +431,7 @@
         "declarationPath": "packages/components-svelte/dist/MultiSelect.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MultiSelectProps",
-        "version": "0.54.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -658,7 +658,7 @@
         "declarationPath": "packages/components-vue/dist/MultiSelect.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MultiSelectProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -319,6 +319,32 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Svelte 0.56.0 & Vue 0.50.0-next.0 (portfolio pane: AgentRow and ScopePanel)
+
+Minor bumps of `@sentropic/design-system-svelte` (`0.55.0` → `0.56.0`, tag
+`svelte-v0.56.0`) and `@sentropic/design-system-vue` (`0.48.0-next.0` →
+`0.50.0-next.0` on the `next` dist-tag, tag `vue-v0.50.0-next.0`) adding the
+portfolio pane pair in parity: `AgentRow` (compact one-line agent row — status
+dot, declared role defaulting to `agent`, ellipsed name, folded-children
+counter, bubbled `Bloquante`/`Attendue` decision badge via
+`mostSevereDecision`, pin marker, chevron separate from the name button) and
+`ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
+portfolio/workspace/agent scope, CONTROLLED scope and tab props, empty
+distinct from `Indisponible`, direct answer or full dossier per decision),
+plus the contract amendment (Svelte/Vue parity): `AgentRow` third opt-in
+action `Ouvrir la conversation`, `ScopePanel` rows-per-tab input with
+`answer`/`open-dossier` intents and post-answer focus (same scope list, next
+pending decision or the `Décisions` heading), and `Drawer` `contained` mode
+bounding panel and backdrop inside a positioned parent (default unchanged,
+`REQ-R7-28`).
+Aligns the `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
+`package-lock.json`, `component-index`, docs pages, and `CHANGELOG.md`. Tag
+order after merge (each waiting for the previous `post-publish-check` to turn
+green):
+
+1. `svelte-v0.56.0` (`svelte-publish.yml`)
+2. `vue-v0.50.0-next.0` (`vue-publish.yml`)
+
 ### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
 
 Minor bumps for `process@1` stage lanes keeping the merged `origin/main`
@@ -394,6 +420,46 @@ peer pin (`@sentropic/design-system-elements@0.7.0`),
 `packages/elements/README.md`, `package-lock.json`, `component-index`, and
 third-party notices. Tag after merge: `elements-v0.7.0`
 (`elements-publish.yml`).
+
+### Engram pivot M1 part 1 (fixture, placement, skill, notation, first paint)
+
+Minor bumps shipping milestone 1 lots M1.1–M1.4b: `diagram-core` `0.12.0`
+(synthetic accepted/refused ArchiMate fixture pair + raw-byte manifest as the
+EG0 stand-in with packed fixture subpaths, `ds:diagram-placement/1` locks and
+view-head manifest), `diagram-canvas` `0.14.0` (pins
+`@sentropic/diagram-core@0.12.0`; ArchiMate notation slice, standard marks
+without the diamond in the static renderer with token-reused strokes and hues
+pinned in the specimen, `projectArchimateM1Scene`
+first-paint helper), `design-system-skills` `0.4.0` (dependency-free
+`./author-diagram` leaf + `design diagram` CLI; deviation: no diagram-core
+dependency, respecting the layering guard and `skills-publish.yml`), and
+`design-system-svelte` `0.55.0` (pins `@sentropic/diagram-canvas@0.14.0`;
+`DiagramCardHeader` ArchiMate branch; demo kept route-local in docs
+`components/diagram-scheduling`, no barrel change). Consumer pins
+(`elements`, `components-vue`, `diagram-codecs`, `artifact-shell`,
+`dataviz-svelte`, docs) and `package-lock.json` aligned. No tag in this lane.
+Tag order after merge (each waiting for the previous `post-publish-check` to
+turn green):
+
+1. `diagram-core-v0.12.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.14.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.12.0`)
+3. `skills-v0.4.0` (`skills-publish.yml`)
+4. `svelte-v0.55.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.14.0`)
+
+### EG0 fixture swap (Diagram Core 0.13.0)
+
+Minor bump of `@sentropic/diagram-core` (`0.12.0` → `0.13.0`) swapping the
+synthetic M1 stand-in under `fixtures/archimate-m1/` for the real Engram EG0
+corpus (`engram:archimate-m1-corpus/1`, digest
+`df455dd3b51e44990b2d899a400a4d974474a7f2e09e364130af801d3287b251`),
+mirrored byte for byte from `rhanka/engram` commit
+`708ed51e88769f6423492cc3e36f5949e4e98ca1`. The M1.1 loader reads past the
+corpus schema 2.0 major (preserved for inspection; this build writes 1.1).
+Align `@sentropic/diagram-canvas` and `apps/docs` pins on
+`@sentropic/diagram-core@0.13.0` and `package-lock.json`. Tag order after
+merge (each waiting for the previous `post-publish-check` to turn green):
+
+1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 

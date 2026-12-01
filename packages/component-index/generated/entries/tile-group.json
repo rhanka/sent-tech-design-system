@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TileGroup.svelte",
-      "version": "0.54.0"
+      "version": "0.56.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TileGroup.vue",
-      "version": "0.48.0-next.0"
+      "version": "0.50.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Selectable tile group (radio), with legend.",
     "fr": "Groupe de tuiles sélectionnables (radio), avec légende."
   },
-  "digest": "sha256:bc7e868da090640c01fdcea3eb2e881632e07b8dd8b3f2f80d7b3b74b0b28bf8",
+  "digest": "sha256:062e3dc27114e2a9b544bba3726ab5cc1e9102ce6e15df156c8b77eda6a62bb3",
   "displayName": "TileGroup",
   "format": "component-entry/v1",
   "frameworks": [

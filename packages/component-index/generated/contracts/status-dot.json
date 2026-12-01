@@ -1,8 +1,8 @@
 {
   "componentId": "status-dot",
   "contractSource": "derived",
-  "digest": "sha256:a67f002a328b1407a62798795395e563f038073e1b882ea68363b635eb9414cc",
-  "entryDigest": "sha256:185cb26d4870b89d07e33c88f3ac6133bb37eb5e4acee0c32ace3aa92650fe32",
+  "digest": "sha256:6447ab2e5aed5bc88ea56bff83c33a6e6d752d6f0742732dff39e5893f3e26f4",
+  "entryDigest": "sha256:c9b89cec464e39a065568751c6f55fb8f0f2b9221ca1169320299c731441be96",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -156,11 +156,11 @@
           "tone": {
             "description": "Ton sémantique, mappé sur --st-semantic-feedback-*. Ignoré si `color` est fourni.",
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -173,7 +173,7 @@
         "declarationPath": "packages/components-svelte/dist/StatusDot.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusDotProps",
-        "version": "0.54.0"
+        "version": "0.56.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -212,11 +212,11 @@
           "tone": {
             "description": "Ton sémantique, mappé sur --st-semantic-feedback-*. Ignoré si `color` est fourni.",
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -229,7 +229,7 @@
         "declarationPath": "packages/components-vue/dist/StatusDot.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusDotProps",
-        "version": "0.48.0-next.0"
+        "version": "0.50.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

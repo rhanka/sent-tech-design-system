@@ -82,7 +82,7 @@ import {
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
 import { LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
-import { getDiagramGlyph } from "./registry.js";
+import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry.js";
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
   buildSceneLinkLegend,
@@ -1655,4 +1655,69 @@ export function validateSceneDocument(
     registry: options.registry ?? shippedSceneRegistry,
     bindings: options.bindings ?? shippedSceneBindings,
   });
+}
+
+/**
+ * First paint input (M1.4b): the scheduling subset of an author result.
+ * Entity types come from the fixture document; unknown types are reported
+ * with their ref and emit no card (M1.4b: an unknown symbol reports its
+ * ref — never a silent substitution, never an empty card).
+ */
+export interface ArchimateM1SceneEntity {
+  readonly id: string;
+  readonly type: string;
+  readonly name: string;
+}
+
+export interface ArchimateM1SceneCard {
+  readonly entityId: string;
+  readonly title: string;
+  readonly icon: string;
+  readonly iconFace: string;
+  readonly layer: "application" | "none";
+  readonly group?: string;
+}
+
+export interface ArchimateM1Scene {
+  readonly cards: readonly ArchimateM1SceneCard[];
+  readonly groupLabel: string;
+  readonly associationLabel: string;
+  readonly diagnostics: readonly { readonly code: "unknown-symbol"; readonly ref: string }[];
+}
+
+/** Map the authored scheduling graph to first-paint scene cards. */
+export function projectArchimateM1Scene(input: {
+  readonly entities: readonly ArchimateM1SceneEntity[];
+  readonly grouping: { readonly group: string; readonly member: string };
+  readonly association: { readonly relation: string; readonly source: string; readonly target: string };
+}): ArchimateM1Scene {
+  const diagnostics: { readonly code: "unknown-symbol"; readonly ref: string }[] = [];
+  const cards = input.entities.flatMap((entity): readonly ArchimateM1SceneCard[] => {
+    if (entity.type === "grouping") return [];
+    if (entity.type !== "application-component") {
+      diagnostics.push({ code: "unknown-symbol", ref: entity.type });
+      return [];
+    }
+    const mark = archimateMarkFor(entity.type);
+    const face = getArchimateGlyph("archimate-application-component")?.face;
+    if (mark === undefined || face === undefined) {
+      diagnostics.push({ code: "unknown-symbol", ref: entity.type });
+      return [];
+    }
+    return [{
+      entityId: entity.id,
+      title: entity.name,
+      icon: "archimate-application-component",
+      iconFace: face,
+      layer: mark.layer,
+      ...(entity.id === input.grouping.member ? { group: input.grouping.group } : {}),
+    }];
+  });
+  const short = (id: string): string => id.replace(/^entity:/, "");
+  return {
+    cards,
+    groupLabel: short(input.grouping.group),
+    associationLabel: `${input.association.relation.replace(/^relation:/, "")}: ${short(input.association.source)} → ${short(input.association.target)}`,
+    diagnostics,
+  };
 }
