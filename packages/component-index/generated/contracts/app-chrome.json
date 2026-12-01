@@ -1,8 +1,8 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:172e91a77a98af4ccdab14f751fef2d35c3adf3e94c7b4c97f7b4387a0474567",
-  "entryDigest": "sha256:17b0872e55c5ebc10b48cebe5a026da5c5ce0a415b1cac40cd66d47040f039bd",
+  "digest": "sha256:25561d5b415597913b4c9f9741d9ca34cb1bb2971bf2f6bef0aa48c776cd0759",
+  "entryDigest": "sha256:f10abc1627ab4e860c06d0b689696017089daaff6ba9e8c17c1112f6612a777f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -717,7 +717,7 @@
         "declarationPath": "packages/components-svelte/dist/AppChrome.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AppChromeProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],

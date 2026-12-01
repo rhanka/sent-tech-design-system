@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MessageStatusBadge.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Message status badge mapped to pending/processing/completed/failed.",
     "fr": "Badge de statut de message basé sur les niveaux pending/processing/completed/failed."
   },
-  "digest": "sha256:180b2e1ff0a91a489242b217f3d18e2918e5e4b9691b22cb29cc7a637f027098",
+  "digest": "sha256:dc06d1144ab768fc8582ff80d7f4dd195f058ece2e070b523128cdc0d98a39f7",
   "displayName": "MessageStatusBadge",
   "format": "component-entry/v1",
   "frameworks": [

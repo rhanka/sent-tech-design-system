@@ -1,8 +1,8 @@
 {
   "componentId": "notification",
   "contractSource": "derived",
-  "digest": "sha256:c962d6ae01ddf5c82443fbff54741368bef5e87a9a051ab3e677a23fb3e3307f",
-  "entryDigest": "sha256:f190c61bfcd2f31c1d0126a6a5bd3c019907afca816d769175d82d3dd8ed73e5",
+  "digest": "sha256:8308189fa7396e8f26cdbe49a4ec113b490de1ea56425377326cad64c1906271",
+  "entryDigest": "sha256:32a222f5a0f1bfb8d29ce0aa20a78b75f837591df753372427f487f3316ade52",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -211,7 +211,7 @@
         "declarationPath": "packages/components-svelte/dist/Notification.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NotificationProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Stack.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical stack with uniform gap (Flex column shorthand).",
     "fr": "Empilement vertical avec gap homogène (raccourci Flex column)."
   },
-  "digest": "sha256:b1bc94a6c678ea495d855c0c644ba658747f9db8eb345f6bfe8a39884176f4f9",
+  "digest": "sha256:87957c7dae527d52be8a3d397ec7b7525d798fee12ce4167712931ccc6834469",
   "displayName": "Stack",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:1929b774edf85c8b1fc4951f249ce273463d158d036e534aa1dee7510b41cacf",
-  "entryDigest": "sha256:fb20cf62e43cb04cf6a5ea22ea76f20c652066b66f421c2f043fb3c82c88bb50",
+  "digest": "sha256:5007e458f7a7aa74045db50602d9e632d03633bf4ca5617a65e11783db0f5e04",
+  "entryDigest": "sha256:7261fbcc67bfce5c49feeb71ff06d8a09d7328a1b799f3ccbb2a2e5923c393b1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -327,7 +327,7 @@
         "declarationPath": "packages/components-svelte/dist/GaugeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GaugeChartProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CheckboxGroup.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Set of checkboxes with a legend and multiple values.",
     "fr": "Ensemble de cases à cocher avec légende, valeurs multiples."
   },
-  "digest": "sha256:4d45996d2016301d82cc04a8bad0cc5a9c4c0bfb88bef7865aa9e2d7a39478b1",
+  "digest": "sha256:ae3772f234564094c1f504063a3524bca63a63823fd7aeaf9e897254f33b23e9",
   "displayName": "CheckboxGroup",
   "format": "component-entry/v1",
   "frameworks": [

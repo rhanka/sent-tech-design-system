@@ -1,8 +1,8 @@
 {
   "componentId": "select",
   "contractSource": "derived",
-  "digest": "sha256:e2d93fcf3b5528413fb7ca6bd7c519c8496bf3e97a5e13a41d0b3381e7ddf348",
-  "entryDigest": "sha256:848ea6d873c1dd59438a6e1935d9e78dad9f77ac9b15d17ea3c2e49377ff9d5e",
+  "digest": "sha256:6d94ed783cdfc167da199bd59acf852fc5dce60bffeb296108b829696e3862be",
+  "entryDigest": "sha256:eaf9af131ff006894412d77cce1e21ec25d9219c2cc4d3063cdfb1716588d83e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -288,7 +288,7 @@
         "declarationPath": "packages/components-svelte/dist/Select.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

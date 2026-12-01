@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/RadioGroup.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Exclusive choice among options, with legend and a11y.",
     "fr": "Choix exclusif parmi plusieurs options, légende et a11y."
   },
-  "digest": "sha256:479c1026d99fb90df78871bc290a437b99c808bda892c40ba9b6d7aaea7dcb10",
+  "digest": "sha256:2fd582d30798b63c12424f68168881999c1f7a06cb5e8efab8efbb33b9d9182d",
   "displayName": "RadioGroup",
   "format": "component-entry/v1",
   "frameworks": [

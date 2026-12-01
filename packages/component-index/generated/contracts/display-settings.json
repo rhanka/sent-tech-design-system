@@ -1,8 +1,8 @@
 {
   "componentId": "display-settings",
   "contractSource": "derived",
-  "digest": "sha256:01875fea913f41d103b2995697f564443f3aa64eaa2b23e63a5c37a87c285743",
-  "entryDigest": "sha256:102ccd2cbf96960c22b2c2f211f4653f51a7b749259fa3d26479dfe26a38bc92",
+  "digest": "sha256:100b1f87e8f63331da2de960ee92be551009b12fab144eea427c9ff636712538",
+  "entryDigest": "sha256:fdadd2cdaeaac4891a92f644c445d9addd4578a696352d75a8bf751d00545987",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -299,7 +299,7 @@
         "declarationPath": "packages/components-svelte/dist/DisplaySettings.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DisplaySettingsProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],

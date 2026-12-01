@@ -1,8 +1,8 @@
 {
   "componentId": "status-history-chart",
   "contractSource": "derived",
-  "digest": "sha256:e0f58cbae272dcd6ecc2a588aa126a50ea9103a9ec3ce04c1bd8059231cbb27e",
-  "entryDigest": "sha256:f197842c7902aba408f474faf5194ba3c63005b9785512e0482487cd1a7421dc",
+  "digest": "sha256:cc5f648a9c430982e740944493bccce9e8cfef6659111e55259fe46e9ac44354",
+  "entryDigest": "sha256:2e1bb76e6d1133a18b9593469a570354e2603e6f2b5d612e70b04e9f41192789",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -335,7 +335,7 @@
         "declarationPath": "packages/components-svelte/dist/StatusHistoryChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusHistoryChartProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

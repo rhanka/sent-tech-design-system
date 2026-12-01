@@ -1,8 +1,8 @@
 {
   "componentId": "force-graph",
   "contractSource": "derived",
-  "digest": "sha256:a06f4699feaff0f6967f8bcf77419766d2f0728c829c11018f9adb379815a887",
-  "entryDigest": "sha256:166309d95495aaf364538c8fbb6bb1097bba59b0fdf6819b7266e4bc50929eea",
+  "digest": "sha256:0e7e4e6784ea03c6f2d36ff3cd2eb674f8b864b7fce5b13f381e0236c3333198",
+  "entryDigest": "sha256:b8c7f8aae4cf4c4860bd85c30a2eaa771b831eec813192cb8f0c071651a6618b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1000,7 +1000,7 @@
         "declarationPath": "packages/components-svelte/dist/ForceGraph.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ForceGraphProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],
