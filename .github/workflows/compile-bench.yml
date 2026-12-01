@@ -79,17 +79,17 @@ jobs:
           npm --prefix /tmp/bench-base ci --ignore-scripts
           npm --prefix /tmp/bench-base --workspace @sentropic/design-system-compile-kit run build
 
-      - name: Measure candidate production rows
+      - name: Measure candidate control and production rows
         shell: bash
         run: |
-          node tools/compile-bench/src/run.mjs --engine preact --mode production \
+          node tools/compile-bench/src/run.mjs --engine preact --mode both \
             --browser "${{ steps.setup-chrome.outputs.chrome-path }}" \
             --out "${{ runner.temp }}/bench-candidate"
 
-      - name: Measure base production rows with the same runner
+      - name: Measure base control and production rows with the same runner
         shell: bash
         run: |
-          node tools/compile-bench/src/run.mjs --engine preact --mode production \
+          node tools/compile-bench/src/run.mjs --engine preact --mode both \
             --kit-dir /tmp/bench-base/packages/compile-kit \
             --browser "${{ steps.setup-chrome.outputs.chrome-path }}" \
             --out "${{ runner.temp }}/bench-base"
