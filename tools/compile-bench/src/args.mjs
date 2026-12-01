@@ -38,7 +38,7 @@ export function parseArgs(argv) {
   const runsRaw = takeValue(argv, "runs");
   const runs = runsRaw === undefined ? 3 : Number.parseInt(runsRaw, 10);
   if (!Number.isInteger(runs) || runs < 1) fail("--runs must be a positive integer");
-  const known = ["--engine", "--mode", "--out", "--browser", "--assets", "--fixture-manifest", "--kit-dir", "--runs"];
+  const known = ["--engine", "--mode", "--out", "--browser", "--assets", "--fixture-manifest", "--kit-dir", "--base-kit-dir", "--runs"];
   const unknown = argv.find((arg) => {
     if (!arg.startsWith("--")) return false;
     const name = arg.slice(2).split("=", 1)[0];
@@ -47,6 +47,7 @@ export function parseArgs(argv) {
   if (unknown !== undefined) fail(`unknown flag "${unknown}"`);
   return {
     assets: takeValue(argv, "assets"),
+    baseKitDir: takeValue(argv, "base-kit-dir"),
     browser: takeValue(argv, "browser"),
     engines,
     fixtureManifest: takeValue(argv, "fixture-manifest"),

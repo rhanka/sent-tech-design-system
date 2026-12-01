@@ -79,27 +79,24 @@ jobs:
           npm --prefix /tmp/bench-base ci --ignore-scripts
           npm --prefix /tmp/bench-base --workspace @sentropic/design-system-compile-kit run build
 
-      - name: Measure candidate control and production rows
+      # One interleaved session: candidate and base runs alternate per size
+      # in the same browser, so temporal machine noise spreads evenly
+      # instead of biasing a whole sequential side. Sub-resolution hot rows
+      # (< 2 ms) compare by deterministic counters, not ratios.
+      - name: Measure interleaved candidate/base rows
         shell: bash
         run: |
           node tools/compile-bench/src/run.mjs --engine preact --mode both \
+            --base-kit-dir /tmp/bench-base/packages/compile-kit \
             --browser "${{ steps.setup-chrome.outputs.chrome-path }}" \
-            --out "${{ runner.temp }}/bench-candidate"
-
-      - name: Measure base control and production rows with the same runner
-        shell: bash
-        run: |
-          node tools/compile-bench/src/run.mjs --engine preact --mode both \
-            --kit-dir /tmp/bench-base/packages/compile-kit \
-            --browser "${{ steps.setup-chrome.outputs.chrome-path }}" \
-            --out "${{ runner.temp }}/bench-base"
+            --out "${{ runner.temp }}/bench-ratio"
 
       - name: Enforce same-job ratios and zero-compile counters
         shell: bash
         run: |
           node tools/compile-bench/src/check.mjs \
-            --report "${{ runner.temp }}/bench-candidate/compile-kit-l1c-report.json" \
-            --base "${{ runner.temp }}/bench-base/compile-kit-l1c-report.json" \
+            --report "${{ runner.temp }}/bench-ratio/compile-kit-l1c-report.json" \
+            --base "${{ runner.temp }}/bench-ratio/compile-kit-l1c-base.json" \
             --kit-digests packages/compile-kit/dist/kit-digests.json
 
   thresholds:
