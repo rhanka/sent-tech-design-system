@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Density2DChart.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Binned 2D density on numeric axes: (x,y) points aggregated into cells whose color encodes density.",
     "fr": "Densité 2D binned sur axes numériques : points (x,y) agrégés en cellules dont la couleur encode la densité."
   },
-  "digest": "sha256:0a12b927b91234eca785a01d5d2c1508d7b1ba78c4e432dd4ba3f26a242f3e77",
+  "digest": "sha256:bb37b5cd708d0b7fb762b9b8b793389967acaa6e33858e449d56f97d59b469b8",
   "displayName": "Density2DChart",
   "format": "component-entry/v1",
   "frameworks": [

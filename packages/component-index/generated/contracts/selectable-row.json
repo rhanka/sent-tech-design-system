@@ -1,8 +1,8 @@
 {
   "componentId": "selectable-row",
   "contractSource": "derived",
-  "digest": "sha256:8850ff9156c20b4d61fb109e4bc45637e0087bc59c85b8a95dcfd0843c05f197",
-  "entryDigest": "sha256:98118d18c01e08f73b6fa19f058494a3772eefbcfb5fdd7aa3f618b02e8fa1bf",
+  "digest": "sha256:80c83fd90b126c6a8e165e09e0b45334e86a9ee8deed411bdd75ff231cc58d1b",
+  "entryDigest": "sha256:4bc7d7abdd6ba70d8b104806ef346d89b23bac5147279bf2a323cb20f5528c0a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectableRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectableRowProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

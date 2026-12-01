@@ -1,8 +1,8 @@
 {
   "componentId": "dataviz-dashboard-grid",
   "contractSource": "derived",
-  "digest": "sha256:59f2eb71b223888fb0f76a320d67b33a775ce67551474a051c39d796baa93f7e",
-  "entryDigest": "sha256:6f98f4020eac5c47ffa592a4b1152da8daeac17914a199e8dfa523d0861f59b8",
+  "digest": "sha256:8c761f58a0001255a2fce542ebcb0ba6106e42a6e23854f5df9b539a89a319a5",
+  "entryDigest": "sha256:ec9fde503abd2a1102911a79904c94fc8524d876c11a86529989fc31277d6c09",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -315,7 +315,7 @@
         "declarationPath": "packages/components-svelte/dist/DashboardGrid.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DashboardGridProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

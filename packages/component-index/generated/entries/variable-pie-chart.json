@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/VariablePieChart.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Variable-radius pie: each slice's angle scales with value, its radius with a 2nd metric z mapped between a min and max radius.",
     "fr": "Camembert à rayon variable : l'angle de chaque part ∝ value, le rayon ∝ une 2e métrique z mappée entre rayon min et max."
   },
-  "digest": "sha256:519a188820249aea50a2677b81e9f585ff766914169c86b6ff609c970276f530",
+  "digest": "sha256:a404cacc35d69b25e932e54ddb98476b01a61d28d69be7e1a12a3e7d362b6390",
   "displayName": "VariablePieChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/HLCChart.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "HLC bars: a vertical low→high bar with a right close tick (an OHLC variant without an open tick).",
     "fr": "Bâtons HLC : barre verticale low→high, tick droite à la clôture (variante d'OHLC sans tick d'ouverture)."
   },
-  "digest": "sha256:4bf7cd99b76a0f4236db4b384fee4b346ae4e9e924bc0c54610f4cbcd7aec00b",
+  "digest": "sha256:0fa2e543b65c4178df8c79affac3acde1f310a38a843a7451339fb642a29ef33",
   "displayName": "HLCChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "waffle-chart",
   "contractSource": "derived",
-  "digest": "sha256:d2dbb4b9ae900021cbd7a9091de4240a47f75898763a0549e74971b9fa1db71f",
-  "entryDigest": "sha256:4a7c225ef192243afa4e421ae794b1a76ea9ccd39a57bedc9f475e1b534cd304",
+  "digest": "sha256:7de9b946d6d25983d330e695eeb468d46afdb3f2d74d10f066ae5b1eaf35947e",
+  "entryDigest": "sha256:4f37ef95f0650049656552b9d36487ece6c2bb3e5b691b1a101ac708872b6a0a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-svelte/dist/WaffleChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WaffleChartProps",
-        "version": "0.56.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

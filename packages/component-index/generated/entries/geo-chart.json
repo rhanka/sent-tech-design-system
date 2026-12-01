@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/GeoChart.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Generic layered 2D map (GeoJSON, choropleth, points, density, flows, hexbin, clusters), equirectangular or Mercator projection, accessible value list.",
     "fr": "Carte 2D générique à couches (GeoJSON, choroplèthe, points, densité, flux, hexbin, clusters), projection équirectangulaire ou Mercator, liste de valeurs accessible."
   },
-  "digest": "sha256:0f414a7e4ede7d8c587b0a44eae26a02b134b696285d585ae90b2cb7a8e83cc2",
+  "digest": "sha256:1b19dbfcfeb2f2bc7297d227abf0fdad06b19dc61f8cadc26e77d5a9896a66e9",
   "displayName": "GeoChart",
   "format": "component-entry/v1",
   "frameworks": [

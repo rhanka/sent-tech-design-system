@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/GaugeChart.svelte",
-      "version": "0.56.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Semi-circular gauge with color thresholds, centered value and unit.",
     "fr": "Jauge semi-circulaire avec seuils colorés, valeur et unité centrées."
   },
-  "digest": "sha256:98b6a18c9032694073b6c8052defd61c86fdf02b3e804c210ea0bc05c394cd1b",
+  "digest": "sha256:9f3250f31126fcbcfbd01bfd51295fa2f2bc7dd2c576525448ed5714c1ea38d4",
   "displayName": "GaugeChart",
   "format": "component-entry/v1",
   "frameworks": [
