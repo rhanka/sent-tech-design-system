@@ -45,6 +45,7 @@ function goodReport() {
 test("chromium resolution prefers --browser and never bakes in a path", async () => {
   const self = process.execPath;
   assert.equal(await resolveChromiumExecutable([`--browser=${self}`]), self);
+  assert.equal(await resolveChromiumExecutable(["--browser", self]), self);
   await assert.rejects(() => resolveChromiumExecutable(["--browser=/no/such/browser"]), /not found/);
   const sources = [readFileSync(join(srcDir, "chromium.mjs"), "utf8"), readFileSync(join(srcDir, "run.mjs"), "utf8")].join("\n");
   assert.ok(!sources.includes("/home/") && !sources.includes("/Users/"));

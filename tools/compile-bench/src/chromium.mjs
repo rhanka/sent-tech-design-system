@@ -9,6 +9,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { takeValue } from "./args.mjs";
 
 async function registryExecutable() {
   try {
@@ -54,7 +55,7 @@ function scanCache() {
 }
 
 export async function resolveChromiumExecutable(argv = process.argv) {
-  const flag = argv.find((arg) => arg.startsWith("--browser="))?.slice("--browser=".length);
+  const flag = takeValue(argv, "browser");
   if (flag !== undefined) {
     if (flag.length === 0 || !existsSync(flag)) throw new Error(`--browser executable not found: ${flag}`);
     return flag;
