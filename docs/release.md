@@ -465,7 +465,7 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 Minor bump of `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`)
 carrying the bridge PR 1 lot: the browser agent as a separately loadable
-asset (`./agent`, `dist/agent.js`, 22,158 bytes / 7,247 bytes gzip,
+asset (`./agent`, `dist/agent.js`, 22,630 bytes / 7,334 bytes gzip,
 self-contained, no network requests), the typed parent port controller, the
 shared DOM resolver and validators, and the message limits and rate budget
 from the design. The parent-side edition guard, the codec-aligned stable-id
