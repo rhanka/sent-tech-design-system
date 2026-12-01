@@ -206,6 +206,8 @@
     legend?: LinkLegendAnchor;
     /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
     legendLabels?: Readonly<Record<string, string>>;
+    /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
+    palette?: Readonly<Record<string, string>>;
     resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
     onFoldChange?: (
       collapsed: readonly SceneOccurrenceRef[],
@@ -253,6 +255,7 @@
     depthParityStart,
     legend,
     legendLabels,
+    palette,
     onFoldChange,
     onSelect,
     onLayout,
@@ -371,6 +374,7 @@
       ...(legend === undefined ? {} : { legend }),
       ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
       ...(legendLabels === undefined ? {} : { legendLabels }),
+      ...(palette === undefined ? {} : { palette }),
       metrics: effectiveMetrics,
       ...(rowPack === undefined ? {} : { rowPack }),
       ...(targetWidth === undefined ? {} : { targetWidth }),
@@ -435,6 +439,7 @@
       ...(legend === undefined ? {} : { legend }),
       ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
       ...(legendLabels === undefined ? {} : { legendLabels }),
+      ...(palette === undefined ? {} : { palette }),
       resolveGlyph,
           measureLines: lineMeasurer,
           flows: flowOptions,
@@ -1280,7 +1285,15 @@
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
-    return projected.kind === "card" ? { ...projected.props, autoSize: true, height: node.rect.height } : undefined;
+    return projected.kind === "card"
+      ? {
+          ...projected.props,
+          ...(node.tone === undefined ? {} : { tone: node.tone }),
+          ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
+          autoSize: true,
+          height: node.rect.height,
+        }
+      : undefined;
   };
 
   const zonePropsOf = (node: SceneNodeModel, rect: Rect) => {
@@ -1294,7 +1307,15 @@
       ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
-    return projected.kind === "zone" ? { ...projected.props, autoSize: true, height: rect.height } : undefined;
+    return projected.kind === "zone"
+      ? {
+          ...projected.props,
+          ...(node.tone === undefined ? {} : { tone: node.tone }),
+          ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
+          autoSize: true,
+          height: rect.height,
+        }
+      : undefined;
   };
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");

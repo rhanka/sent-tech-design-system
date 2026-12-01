@@ -226,6 +226,13 @@ export interface DiagramCardToggle {
   readonly onToggle?: () => void;
 }
 
+export interface DiagramCardTonePaint {
+  readonly accent: string;
+  readonly border: string;
+  readonly zoneSurface?: string;
+  readonly zoneBorder?: string;
+}
+
 export interface DiagramCardProps {
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
@@ -240,6 +247,7 @@ export interface DiagramCardProps {
   readonly icon?: string;
   readonly iconGlyph?: DiagramGlyphPaths;
   readonly tone?: string;
+  readonly tonePaint?: DiagramCardTonePaint;
   /**
    * Neutral status prop: `true` draws the border dashed (owner criterion:
    * a proposed state is always dashed), independently of `tone` — the tint
@@ -1322,6 +1330,7 @@ export interface DiagramZoneProps {
   readonly icon?: string;
   readonly iconGlyph?: DiagramGlyphPaths;
   readonly tone?: string;
+  readonly tonePaint?: DiagramCardTonePaint;
   /** Neutral status prop: dashed border in both states, independent of tint. */
   readonly proposed?: boolean;
   readonly collapsed: boolean;
@@ -1376,6 +1385,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     ...(props.icon === undefined ? {} : { icon: props.icon }),
     ...(props.iconGlyph === undefined ? {} : { iconGlyph: props.iconGlyph }),
     ...(props.tone === undefined ? {} : { tone: props.tone }),
+    ...(props.tonePaint === undefined ? {} : { tonePaint: props.tonePaint }),
     ...(props.proposed === undefined ? {} : { proposed: props.proposed }),
     ...(props.toggleLabel === undefined
       ? {}

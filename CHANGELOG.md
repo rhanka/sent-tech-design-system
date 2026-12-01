@@ -1,10 +1,25 @@
 # Changelog
 
+## Unreleased — Diagram `r7` Category Tones & Configurable Palette
+
+- `@sentropic/design-system-tokens` & `@sentropic/design-system-themes` (no version bump, `0.20.0`):
+  - Add `diagramTone` component tokens across `category1..category8`, `primary`, `info`, `success`, `warning`, and `error` (`accent`, `border`, `zoneSurface`, `zoneBorder`) in both light and dark modes (secondary text keeps the theme base contrast within `0.15`, never below `3`), and regenerate compiled theme CSS files.
+- `@sentropic/diagram-canvas` (`0.15.0` → `0.16.0`):
+  - Add `categoryTone` (`./categoryTone` subpath) mapping category tokens and `palette` overrides uniformly across legend swatches, card accents/borders, and zone surfaces/frames (expanded and folded) while preserving `REQ-R7-28` neutrality on `v1` and legacy tones.
+  - Add view-level `palette` support (`category` -> slot, token, or CSS color) in `SceneLayoutInput` / `resolveScene`.
+  - Emit `diagramTone` CSS defaults in the `r7` `svg:root` style branch of `renderSceneSvg`, coexisting with the fixed world-unit stroke rapport (no `vector-effect` on `r7` shafts, leaders, and swatches) and the narrow-restack paint (`data-pans`, west shift).
+- `@sentropic/diagram-codecs` (`0.4.0` → `0.5.0`):
+  - Align `@sentropic/diagram-canvas` dependency pin (`0.16.0`).
+- `@sentropic/design-system-elements` (`0.10.0` → `0.11.0`):
+  - Validate and forward view-level `palette` in `diagram-presentation@2` extension payloads for Focus diagrams and static `renderDossierDiagramSvg` exports.
+- `@sentropic/design-system-svelte` (`0.58.0` → `0.59.0`) & `@sentropic/design-system-vue` (`0.51.0-next.0` → `0.52.0-next.0`):
+  - Paint category `tonePaint` / direct category tones on `DiagramCard`, `DiagramZone` (expanded and folded), `DiagramFlowNode`, and `diagram-render` SVG helpers, and forward `palette` in `DiagramSceneFigure`.
+- Align workspace consumer pins (`theme-devmtl`, `dataviz-svelte`, `dataviz-vue`, `artifact-shell`, `apps/docs`), `package-lock.json`, component-index artifacts, provenance digests, third-party notices, and `docs/release.md`.
+
 ## Unreleased — Elements 0.12.0 (workflow family guard)
 
-- `@sentropic/design-system-elements` (`0.10.0` -> `0.12.0`, reserving
-  `0.11.0` for the category-tone lot, consuming
-  `@sentropic/diagram-canvas@0.15.0`):
+- `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`, after the
+  category-tone lot, consuming `@sentropic/diagram-canvas@0.16.0`):
   - Refuse a `process@1` (or untyped `flowchart` rendered as workflow)
     diagram whose nodes denote components, with a message naming the
     architecture profile to use (`generic@2` + `diagram-presentation@2`
