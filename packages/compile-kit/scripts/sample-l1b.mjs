@@ -20,9 +20,9 @@ const HOT_MS = 50;
 const COLD_MS = 300;
 const HEAP_BYTES = 33_554_432;
 
-console.log("phase 1/3: worker S/M/L medians (L1a procedure)");
-execFileSync("node", ["scripts/sample-worker.mjs"], { cwd: root, stdio: "inherit" });
-const workerReport = JSON.parse(readFileSync(join(reportsDir, "compile-kit-l1a-sample.json"), "utf8"));
+console.log("phase 1/3: worker S/M/L medians (L1c runner, worker mode)");
+execFileSync("node", ["../../tools/compile-bench/src/run.mjs", "--engine=preact", "--mode=worker", `--out=${reportsDir}`], { cwd: root, stdio: "inherit" });
+const workerReport = JSON.parse(readFileSync(join(reportsDir, "worker-rows.json"), "utf8"));
 
 console.log("phase 2/3: two-origin frame checks");
 const pack = loadPack();
