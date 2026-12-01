@@ -130,6 +130,7 @@ export type {
   CancelMessage,
   ChildPortKind,
   ChildPortMessage,
+  DisarmedMessage,
   GeometryEntry,
   GeometryMessage,
   GeometryState,
