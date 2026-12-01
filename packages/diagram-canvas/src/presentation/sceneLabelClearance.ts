@@ -3,10 +3,15 @@ import type { Rect, Vec2 } from '../transform.js';
 import { connectorCornerBounds } from './connectorPath.js';
 
 /** Keep measured label sizes and routes; move only labels whose paint would
- * cover a connector. The same deterministic placement is used by both hosts. */
+ * cover a connector. The same deterministic placement is used by both hosts.
+ * When `limit` is set (narrow phone column, defect A F1), candidates outside
+ * it are never taken: a clear candidate outside it steps toward the inside
+ * instead of placing, so the label stays in the column or keeps its
+ * on-segment placement (clear of node blockers by layout) when nothing
+ * inside clears. */
 export function clearSceneLabels<T extends { readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], routes: readonly (readonly Vec2[])[], shapes: readonly Rect[], clearance: number,
-  cornerRadius = 0, routeExtraMargins?: readonly number[],
+  cornerRadius = 0, routeExtraMargins?: readonly number[], limit?: Rect,
 ): T[] {
   const bounds = shapes.map(normaliseRect);
   for (let r = 0; r < routes.length; r++) {
@@ -34,12 +39,17 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
   // for candidate generation, including persisted negative extents.
   return labels.map(label => {
     const { box } = label;
+    const inside = (x: number, y: number): boolean =>
+      limit === undefined ||
+      (x >= limit.x && y >= limit.y &&
+        x + box.width <= limit.x + limit.width && y + box.height <= limit.y + limit.height);
     const padded = (x: number, y: number): Rect => ({ x: x - clearance, y: y - clearance, width: box.width + 2 * clearance, height: box.height + 2 * clearance });
     const candidates = [{ x: box.x, y: box.y, cost: 0 }];
     type Candidate = typeof candidates[number];
     const compare = (a: Candidate, b: Candidate): number => a.cost - b.cost || a.y - b.y || a.x - b.x;
     const visited = new Set<string>([`${box.x},${box.y}`]);
     const add = (x: number, y: number) => {
+      if (!inside(x, y)) return;
       const key = `${x},${y}`;
       if (visited.has(key)) return;
       visited.add(key);
@@ -78,7 +88,7 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
       const hitIndex = bounds.findIndex(obstacle => area.x < obstacle.x + obstacle.width && obstacle.x < right
         && area.y < obstacle.y + obstacle.height && obstacle.y < bottom);
       const hit = bounds[hitIndex];
-      if (hit === undefined) {
+      if (hit === undefined && inside(choice.x, choice.y)) {
         const placed = { ...box, x: choice.x, y: choice.y };
         bounds.push(normaliseRect(placed));
         if (choice.cost === 0) return label;
@@ -91,10 +101,21 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
         ];
         return { ...label, box: placed, ...(leader === undefined ? {} : { leader }) };
       }
-      add(hit.x - clearance - box.width, choice.y);
-      add(hit.x + hit.width + clearance, choice.y);
-      add(choice.x, hit.y - clearance - box.height);
-      add(choice.x, hit.y + hit.height + clearance);
+      if (hit !== undefined) {
+        add(hit.x - clearance - box.width, choice.y);
+        add(hit.x + hit.width + clearance, choice.y);
+        add(choice.x, hit.y - clearance - box.height);
+        add(choice.x, hit.y + hit.height + clearance);
+      } else {
+        // Clear of everything but outside the narrow column: step inside.
+        // `limit` is set whenever a choice can be outside it.
+        const column = limit!;
+        const x = box.width >= column.width ? column.x
+          : Math.min(Math.max(choice.x, column.x), column.x + column.width - box.width);
+        const y = box.height >= column.height ? column.y
+          : Math.min(Math.max(choice.y, column.y), column.y + column.height - box.height);
+        add(x, y);
+      }
     }
     return label;
   });

@@ -1,8 +1,8 @@
 {
   "componentId": "date-picker",
   "contractSource": "derived",
-  "digest": "sha256:f218f6b94bcb9938e5ee4161d4654b20d47ec1569d48152939de2d5c20a67d71",
-  "entryDigest": "sha256:6aa8b1a5cccff0b5b4955b2ad05a1eb3ec3069bde04c6696ddb99126ac06dd57",
+  "digest": "sha256:47b6c3f5c9e8af771367cdf3389cd4dc3693331ea9992a8cd3e639b67782095f",
+  "entryDigest": "sha256:aa2a78f6019bdbdadd0f8d4b3c0b90b495d39a80718e95648a9280c93ee842a3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -563,7 +563,7 @@
         "declarationPath": "packages/components-svelte/dist/DatePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DatePickerProps",
-        "version": "0.56.0"
+        "version": "0.57.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -847,7 +847,7 @@
         "declarationPath": "packages/components-vue/dist/DatePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DatePickerProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

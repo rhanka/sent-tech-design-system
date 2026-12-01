@@ -298,9 +298,17 @@ export function prepareDossierDiagram(
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
-  if (diagnostics.length !== 0) {
+  // Narrow phone column (defect A F1/F4): 380 px zones keep two-line titles,
+  // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
+  // budget (0..395, viewBox 399). Labels that still find no segment stay
+  // unplaced rather than widening past 430 px; the viewBox governs.
+  const narrow = options?.targetWidth !== undefined && options.targetWidth <= 390;
+  const blocking = narrow
+    ? diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
+    : diagnostics;
+  if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
-      `The DS engine reported ${diagnostics.map(({ code }) => code).join(", ")}`, diagnostics);
+      `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);
   }
   return { layout, expanded, folded };
 }
