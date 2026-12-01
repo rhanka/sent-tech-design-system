@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased — EG0 fixture swap (Diagram Core 0.13.0)
+
+- `@sentropic/diagram-core` (`0.12.0` → `0.13.0`):
+  - Replace the synthetic M1 stand-in under `fixtures/archimate-m1/` with the
+    real Engram EG0 corpus (`engram:archimate-m1-corpus/1`, digest
+    `df455dd3b51e44990b2d899a400a4d974474a7f2e09e364130af801d3287b251`),
+    mirrored byte for byte from `rhanka/engram` commit
+    `708ed51e88769f6423492cc3e36f5949e4e98ca1`
+    (`tests/fixtures/pinned-sources/archimate-m1/{manifest,valid,refused}.json`).
+  - The M1.1 loader reads past the corpus schema 2.0 major (preserved for
+    inspection; this build writes 1.1) and judges shape, pins, and relations;
+    tampered bytes still refuse at the raw-hash gate before parsing.
+  - Align `@sentropic/diagram-canvas` and `apps/docs` pins on
+    `@sentropic/diagram-core@0.13.0`, `package-lock.json`, and
+    `docs/release.md`. No tag (publish train runs after merge).
+- `@sentropic/design-system-skills` (no version bump): the `./author-diagram`
+  leaf reports `eg0: "engram-eg0"` against the real corpus.
+
 ## Unreleased — Svelte 0.56.0 & Vue 0.50.0-next.0 (portfolio pane)
 
 - `@sentropic/design-system-svelte` (`0.55.0` → `0.56.0`) and
