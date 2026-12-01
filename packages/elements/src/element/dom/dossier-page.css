@@ -1,12 +1,22 @@
 @import "./engines/dossier.css";
 
 [data-st-dossier-page] {
-  max-width: 72ch;
-  margin: auto;
+  width: 100%;
+  max-width: none;
+  box-sizing: border-box;
+  margin: 0;
   padding: var(--st-spacing-6);
   background-color: var(--st-semantic-surface-default, #ffffff);
   font-family: system-ui, sans-serif;
   line-height: 1.5;
+}
+
+/* Reading measure (~72ch) on prose blocks only: diagrams, tables, option
+   grids and the answer block use the full page width. */
+.st-dossier__prose,
+.st-dossier__questionContext,
+.st-dossier__optionBody {
+  max-width: 72ch;
 }
 
 .st-dossier :where(pre, code) {
@@ -24,6 +34,13 @@
   width: auto;
   max-width: 100%;
   height: auto;
+}
+
+/* Dense expanded scenes keep their native (floor-scale) width and scroll
+   horizontally instead of being CSS-shrunk a second time, which would break
+   the fixed stroke ratio. `Tout voir` stays the opt-in whole-scene fit. */
+.st-dossier__diagramViewport > svg[data-pans="true"] {
+  max-width: none;
 }
 
 .st-dossier__diagramViewport :is(.st-diagramCard-kicker, .st-diagramZone-kicker) {

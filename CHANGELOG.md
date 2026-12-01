@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased — narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
+
+- `@sentropic/diagram-canvas` (`0.14.0` → `0.15.0`):
+  - Narrow phone restack (F1/F2): composed staged grids with more than one
+    stage column re-solve single-column below the phone width (folded inputs
+    included); process@1 TB fan-outs wider than the target stack lanes/chains.
+  - Western detour bound (F3): below the phone width the painted scene shifts
+    so the viewBox western edge sits at `xmin >= -2`; wide keeps authored
+    coordinates.
+  - Fixed stroke rapport (defect B): r7 shafts, leaders and legend swatches are
+    world-unit geometry (no `vector-effect`), `3.5/2` resting and `5/2`
+    emphasis hold folded, expanded, narrow and wide; heads, clearances and
+    cutouts are sized at the paint zoom; a scene the readability floor cannot
+    fit keeps its native width with `data-pans` so the page scrolls it.
+  - v1 and flow paint pinned (`REQ-R7-28`).
+- `@sentropic/design-system-elements` (`0.9.0` → `0.10.0`):
+  - Dossier page takes the full available width; the `~72ch` reading measure
+    applies to prose blocks only, diagrams/tables/options/answer use full width.
+  - Dense expanded diagrams keep native width and scroll horizontally
+    (`svg[data-pans]`), `Tout voir` stays the opt-in fit.
+  - Pins `@sentropic/diagram-canvas@0.15.0`.
+- `@sentropic/design-system-svelte` (`0.56.0` → `0.57.0`) and
+  `@sentropic/design-system-vue` (`0.50.0-next.0` → `0.51.0-next.0`):
+  cascade only, pinning `@sentropic/diagram-canvas@0.15.0`
+  (Vue also peers `@sentropic/design-system-elements@0.10.0`).
+- Align `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`,
+  `apps/docs`, `package-lock.json`, component-index artifacts, and
+  `docs/release.md`. Tag order after merge (each waiting for the previous
+  `post-publish-check` to turn green): `diagram-canvas-v0.15.0`,
+  `elements-v0.10.0`, `svelte-v0.57.0`, `vue-v0.51.0-next.0`. No tag in this lane.
+
 ## Unreleased — review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 
 - `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`):

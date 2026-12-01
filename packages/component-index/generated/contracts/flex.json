@@ -1,8 +1,8 @@
 {
   "componentId": "flex",
   "contractSource": "derived",
-  "digest": "sha256:d8f25eebf9b744863ab0182c1f59efbe2d39a090fb82a4e17851be41cc81c149",
-  "entryDigest": "sha256:ba3bda8d1701d07ef655da9f8d9036581a2ee68b8202c4dedfd2edda3ec5f57a",
+  "digest": "sha256:8677d3d59d4c2428c14d1e4be9f8fb8847ceec5b82653e36b49c3d8f5bc6cd55",
+  "entryDigest": "sha256:fa7a89516edb75666205a44b5bd31e5411adb4d634484f782a137fe987b77ff3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-svelte/dist/Flex.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FlexProps",
-        "version": "0.56.0"
+        "version": "0.57.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -298,7 +298,7 @@
         "declarationPath": "packages/components-vue/dist/Flex.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FlexProps",
-        "version": "0.50.0-next.0"
+        "version": "0.51.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
