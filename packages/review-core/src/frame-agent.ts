@@ -123,7 +123,9 @@ export class FrameAgent {
   /**
    * Handles one window bootstrap message. The parent origin and bound
    * release are learned from the first valid `hello` whose source is the
-   * parent window on an HTTPS origin; nothing is configured inline.
+   * parent window on an HTTPS origin (trust-on-first-use, mandated by the
+   * no-inline-config brief); nothing is configured inline. Pages must treat
+   * sole control of the frame as the pin for this trust.
    */
   handleWindowEvent(event: AgentWindowEvent, parentWindow: unknown): AgentWindowOutcome {
     if (this.phase === "disposed") return { outcome: "ignored", reason: "disposed" };
@@ -177,9 +179,14 @@ export class FrameAgent {
   }
 
   /** Handles one inbound port payload; `ctx` supplies DOM for resolution. */
-  handlePortText(text: unknown, ctx: AgentDomContext): void {
+  handlePortText(text: unknown, ctx: AgentDomContext, transferredPortCount = 0): void {
     if (this.phase !== "bound" || this.port === null) return;
     this.stats.received += 1;
+    // DESIGN §49: the bound port never carries transferred ports.
+    if (transferredPortCount !== 0) {
+      this.discard();
+      return;
+    }
     const parsed = parseBoundedPortMessage(text);
     if (!parsed.ok) {
       this.discard();
@@ -266,13 +273,15 @@ export class FrameAgent {
       return;
     }
     // Atomic commit: the whole revision replaces the previous watch.
+    // Mandatory edition re-check: only current-edition block anchors commit,
+    // so a forged or stale-edition key never resolves positionally.
     this.committedRevision = revision;
     this.committed.clear();
     this.resolvedCache.clear();
     this.lastReported.clear();
     for (const entry of ordered) {
       const decoded = decodeAnchor(entry.sectionKey);
-      if (decoded !== null && decoded.t === "element") {
+      if (decoded !== null && decoded.t === "element" && decoded.v === this.release) {
         this.committed.set(entry.handle, entry.sectionKey);
       }
     }
@@ -361,12 +370,23 @@ export class FrameAgent {
   pollPickTimeout(): boolean {
     if (this.armed === null) return false;
     if (this.now() - this.armed.armedAt < this.pickTimeoutMs) return false;
+    const pickId = this.armed.pickId;
     this.armed = null;
+    // Child-side disarm: tell the parent the pick ended so it can re-arm.
+    if (this.phase === "bound" && this.port !== null) {
+      this.port.postMessage(JSON.stringify({ type: "disarmed", pickId, reason: "timeout" }));
+    }
     return true;
   }
 
   cancelPick(): void {
+    if (this.armed === null) return;
+    const pickId = this.armed.pickId;
     this.armed = null;
+    // Child-side disarm (Escape): tell the parent the pick ended.
+    if (this.phase === "bound" && this.port !== null) {
+      this.port.postMessage(JSON.stringify({ type: "disarmed", pickId, reason: "escape" }));
+    }
   }
 
   isArmed(): boolean {
@@ -404,14 +424,18 @@ export class FrameAgent {
       const serial = JSON.stringify(entry);
       if (this.lastReported.get(handle) !== serial) {
         entries.push(entry);
-        this.lastReported.set(handle, serial);
       }
     }
     this.geometryPending = false;
     if (entries.length === 0) return false;
+    // The token bucket admits the send first: dropped updates keep their old
+    // `lastReported` serial, so the next frame retries them.
     if (!this.outboundBucket.tryConsume(1)) {
       this.geometryPending = true;
       return false;
+    }
+    for (const entry of entries) {
+      this.lastReported.set(entry.handle, JSON.stringify(entry));
     }
     for (let i = 0; i < entries.length; i += MAX_GEOMETRY_ENTRIES_PER_MESSAGE) {
       const chunk = entries.slice(i, i + MAX_GEOMETRY_ENTRIES_PER_MESSAGE);

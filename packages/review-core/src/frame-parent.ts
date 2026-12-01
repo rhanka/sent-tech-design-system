@@ -22,6 +22,7 @@ import {
   MAX_WATCH_ENTRIES_PER_MESSAGE,
   createTokenBucket,
   type AckMessage,
+  type DisarmedMessage,
   type GeometryMessage,
   type PickedMessage,
   type WatchEntry,
@@ -31,6 +32,7 @@ import {
 import type { TokenBucket } from "./frame-protocol.js";
 import {
   intersectRectWithViewport,
+  isFiniteRectNumbers,
   isHttpsOrigin,
   isSafeSelector,
   isValidCounter,
@@ -79,7 +81,7 @@ export interface HostPort {
 }
 
 export interface InboundHostPort extends HostPort {
-  onmessage: ((event: { data: unknown }) => void) | null;
+  onmessage: ((event: { data: unknown; ports?: readonly unknown[] }) => void) | null;
 }
 
 export interface WatchAdmissionDrop {
@@ -191,6 +193,8 @@ export class ReviewFrameHost {
   private activeRevision = -1;
   private lastSeqByRevision = new Map<number, number>();
   private activeHandles = new Set<number>();
+  private pendingRevision = -1;
+  private pendingParts = new Map<number, WatchEntry[]>();
   private armed: { pickId: string; version: string; used: boolean } | null = null;
   private viewport = { width: 0, height: 0 };
   private readonly stats: FrameHostStats = {
@@ -299,7 +303,7 @@ export class ReviewFrameHost {
     if (transferredCount !== 1) throw new Error("ReviewFrameHost requires exactly one transferred port.");
     this.port = port;
     port.onmessage = (event) => {
-      this.handlePortText(event.data);
+      this.handlePortText(event.data, event.ports?.length ?? 0);
     };
   }
 
@@ -307,7 +311,13 @@ export class ReviewFrameHost {
     this.viewport = { width: viewport.width, height: viewport.height };
   }
 
-  /** Sends one `watch` chunk after enforcing per-message and batch budgets. */
+  /**
+   * Sends one `watch` chunk. Every key is decoded here and refused unless it
+   * is a block anchor whose edition matches the bound session release: the
+   * guard is mandatory, not opt-in. Each committed revision REPLACES the
+   * active handle set — handles absent from the new revision retire (stale
+   * handles are no longer revealable) and a new revision may reuse handles.
+   */
   sendWatch(message: {
     revision: number;
     part: number;
@@ -327,17 +337,70 @@ export class ReviewFrameHost {
       if (!isValidHandle(entry.handle) || typeof entry.sectionKey !== "string") {
         return { ok: false, reason: "bad-entry" };
       }
-      if (seen.has(entry.handle) || this.activeHandles.has(entry.handle)) {
+      if (seen.has(entry.handle)) {
         return { ok: false, reason: "duplicate-handle" };
       }
       seen.add(entry.handle);
+      // Mandatory edition guard: decode every key, refuse anything that is
+      // not a current-edition block anchor.
+      const payload = decodeAnchor(entry.sectionKey);
+      if (payload === null || payload.t !== "element") {
+        return { ok: false, reason: "bad-entry" };
+      }
+      if (payload.v !== this.release) {
+        return { ok: false, reason: "bad-edition" };
+      }
     }
-    if (this.activeHandles.size + message.entries.length > MAX_ACTIVE_WATCH_HANDLES) {
+    if (message.revision < this.activeRevision) {
+      return { ok: false, reason: "stale-revision" };
+    }
+    if (message.revision === this.activeRevision) {
+      return { ok: false, reason: "stale-revision" };
+    }
+    if (this.pendingRevision !== message.revision) {
+      this.pendingRevision = message.revision;
+      this.pendingParts.clear();
+    }
+    if (message.part !== this.pendingParts.size) {
+      this.pendingRevision = -1;
+      this.pendingParts.clear();
+      return { ok: false, reason: "bad-part" };
+    }
+    for (const chunk of this.pendingParts.values()) {
+      for (const existing of chunk) {
+        if (seen.has(existing.handle)) {
+          return { ok: false, reason: "duplicate-handle" };
+        }
+      }
+    }
+    let pendingTotal = message.entries.length;
+    for (const chunk of this.pendingParts.values()) pendingTotal += chunk.length;
+    if (pendingTotal > MAX_ACTIVE_WATCH_HANDLES) {
       return { ok: false, reason: "batch-over-budget" };
     }
-    for (const entry of message.entries) this.activeHandles.add(entry.handle);
-    if (message.final && message.revision > this.activeRevision) {
+    this.pendingParts.set(message.part, [...message.entries]);
+    if (message.final) {
+      const ordered: WatchEntry[] = [];
+      for (let i = 0; i < this.pendingParts.size; i++) {
+        const chunk = this.pendingParts.get(i);
+        if (chunk === undefined) {
+          this.pendingRevision = -1;
+          this.pendingParts.clear();
+          return { ok: false, reason: "bad-part" };
+        }
+        ordered.push(...chunk);
+      }
+      const committed = new Set<number>();
+      for (const entry of ordered) {
+        if (committed.has(entry.handle)) {
+          return { ok: false, reason: "duplicate-handle" };
+        }
+        committed.add(entry.handle);
+      }
+      this.activeHandles = committed;
       this.activeRevision = message.revision;
+      this.pendingRevision = -1;
+      this.pendingParts.clear();
     }
     this.port.postMessage(
       JSON.stringify({
@@ -380,9 +443,15 @@ export class ReviewFrameHost {
   }
 
   /** Validates one inbound port payload; closes a flooding or broken port. */
-  handlePortText(text: unknown): void {
+  handlePortText(text: unknown, transferredPortCount = 0): void {
     if (this.phase === "closed" || this.port === null) return;
     this.stats.received += 1;
+    // DESIGN §49: the bound port never carries transferred ports.
+    if (transferredPortCount !== 0) {
+      this.discard();
+      this.close("protocol-violation", "unexpected-port");
+      return;
+    }
     const parsed = parseBoundedPortMessage(text);
     if (!parsed.ok) {
       this.discard();
@@ -406,6 +475,10 @@ export class ReviewFrameHost {
     }
     if (message.type === "geometry") {
       this.acceptGeometry(message);
+      return;
+    }
+    if (message.type === "disarmed") {
+      this.acceptDisarmed(message);
       return;
     }
     this.acceptPick(message);
@@ -472,6 +545,16 @@ export class ReviewFrameHost {
     this.onGeometry?.({ type: "geometry", revision: message.revision, seq: message.seq, entries });
   }
 
+  private acceptDisarmed(message: DisarmedMessage): void {
+    // Child-side disarm (Escape/timeout): release the armed capture so the
+    // next `arm` is accepted. A stale pickId never clears a newer arm.
+    if (this.armed !== null && this.armed.pickId === message.pickId) {
+      this.armed = null;
+    } else {
+      this.discard();
+    }
+  }
+
   private acceptPick(message: PickedMessage): void {
     const armed = this.armed;
     if (armed === null || armed.used || message.pickId !== armed.pickId) {
@@ -479,7 +562,18 @@ export class ReviewFrameHost {
       this.discard();
       return;
     }
-    if (!Number.isFinite(message.rect.x) || !(message.rect.width > 0 && message.rect.height > 0)) {
+    if (
+      !isFiniteRectNumbers(message.rect) ||
+      !(message.rect.width > 0 && message.rect.height > 0)
+    ) {
+      this.stats.picksRejected += 1;
+      this.discard();
+      return;
+    }
+    // Bound the picked rect to the frame viewport like geometry: a forged
+    // pick cannot propose arbitrary shell coordinates.
+    const clipped = intersectRectWithViewport(message.rect, this.viewport);
+    if (clipped === null) {
       this.stats.picksRejected += 1;
       this.discard();
       return;
@@ -513,7 +607,7 @@ export class ReviewFrameHost {
     }
     armed.used = true;
     this.stats.picksAccepted += 1;
-    this.onPick?.(message);
+    this.onPick?.({ type: "picked", pickId: message.pickId, sectionKey: message.sectionKey, rect: clipped });
   }
 
   private discard(): void {
@@ -526,6 +620,8 @@ export class ReviewFrameHost {
     this.phase = "closed";
     this.pendingNonce = null;
     this.activeHandles.clear();
+    this.pendingRevision = -1;
+    this.pendingParts.clear();
     this.lastSeqByRevision.clear();
     this.armed = null;
     this.acked = false;

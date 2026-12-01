@@ -117,7 +117,7 @@ export interface RevealMessage {
 export type ParentPortMessage = WatchMessage | ArmMessage | CancelMessage | RevealMessage;
 
 /** Child-to-parent port verbs. */
-export type ChildPortKind = "geometry" | "picked" | "ack";
+export type ChildPortKind = "geometry" | "picked" | "disarmed" | "ack";
 
 export type GeometryState = "visible" | "hidden" | "missing";
 
@@ -155,7 +155,18 @@ export interface AckMessage {
   nonce: string;
 }
 
-export type ChildPortMessage = GeometryMessage | PickedMessage | AckMessage;
+/**
+ * Child-initiated pick disarm (Escape or pick-timeout). The parent clears its
+ * armed capture so the next `arm` is accepted; the `pickId` must match the
+ * currently armed capture to take effect.
+ */
+export interface DisarmedMessage {
+  type: "disarmed";
+  pickId: string;
+  reason: "escape" | "timeout";
+}
+
+export type ChildPortMessage = GeometryMessage | PickedMessage | DisarmedMessage | AckMessage;
 
 export interface TokenBucketOptions {
   perSecond: number;

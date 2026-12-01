@@ -252,6 +252,7 @@ const PORT_PARENT_KEYS: Record<string, readonly string[]> = {
 const PORT_CHILD_KEYS: Record<string, readonly string[]> = {
   geometry: ["type", "revision", "seq", "entries"],
   picked: ["type", "pickId", "sectionKey", "rect"],
+  disarmed: ["type", "pickId", "reason"],
   ack: ["type", "nonce"],
 };
 
@@ -330,6 +331,14 @@ export function validateChildPortMessage(data: unknown): Valid<ChildPortMessage>
         !isFiniteRectNumbers(message["rect"])
       ) {
         return { ok: false, reason: "picked-shape" };
+      }
+      return { ok: true, value: message as unknown as ChildPortMessage };
+    case "disarmed":
+      if (
+        !isValidPickId(message["pickId"]) ||
+        (message["reason"] !== "escape" && message["reason"] !== "timeout")
+      ) {
+        return { ok: false, reason: "disarmed-shape" };
       }
       return { ok: true, value: message as unknown as ChildPortMessage };
     case "ack":

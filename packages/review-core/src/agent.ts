@@ -83,7 +83,7 @@ export function startReviewAgent(options: { pickTimeoutMs?: number } = {}): Revi
       if (bound.ok) {
         port.onmessage = (portEvent: MessageEvent) => {
           if (disposed) return;
-          agent.handlePortText(portEvent.data, ctx());
+          agent.handlePortText(portEvent.data, ctx(), portEvent.ports?.length ?? 0);
         };
         markDirty();
       }
