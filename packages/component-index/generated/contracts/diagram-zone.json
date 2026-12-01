@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:7c07b8fad2fa903b2ff9f13fd70fe5f1e3b7cdca3d8087374333f72d46ca2fbd",
+  "digest": "sha256:5cbf254903ea8ed75b1900a20159dd5a56623b4d26353b6f36dd3ac2787b5fdd",
   "entryDigest": "sha256:41a476c2abf6dc138dff9ba6733651fb54eb3f15b8d9ab3398b960c1cc22d0d4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -108,6 +108,28 @@
       ],
       "props": {
         "$defs": {
+          "DiagramCardTonePaint": {
+            "additionalProperties": false,
+            "properties": {
+              "accent": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "zoneBorder": {
+                "type": "string"
+              },
+              "zoneSurface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accent",
+              "border"
+            ],
+            "type": "object"
+          },
           "DiagramGlyphPaths": {
             "additionalProperties": false,
             "properties": {
@@ -270,6 +292,9 @@
           },
           "tone": {
             "type": "string"
+          },
+          "tonePaint": {
+            "$ref": "#/$defs/DiagramCardTonePaint"
           },
           "width": {
             "type": "number"
@@ -421,6 +446,28 @@
       ],
       "props": {
         "$defs": {
+          "DiagramCardTonePaint": {
+            "additionalProperties": false,
+            "properties": {
+              "accent": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "zoneBorder": {
+                "type": "string"
+              },
+              "zoneSurface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accent",
+              "border"
+            ],
+            "type": "object"
+          },
           "DiagramGlyphPaths": {
             "additionalProperties": false,
             "properties": {
@@ -583,6 +630,9 @@
           },
           "tone": {
             "type": "string"
+          },
+          "tonePaint": {
+            "$ref": "#/$defs/DiagramCardTonePaint"
           },
           "width": {
             "type": "number"
