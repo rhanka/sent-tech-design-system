@@ -1,8 +1,8 @@
 {
   "componentId": "dataviz-dashboard-grid",
   "contractSource": "derived",
-  "digest": "sha256:a1207b84da5be959af0e2daa4de13a175e3b61633d7ecd3c491e1d60482bdf44",
-  "entryDigest": "sha256:a83ae4f9c8d63baddf970cc525d1dffb80aba6ac19e0c5230d0c2a12822272ed",
+  "digest": "sha256:0a7d1e87434c544f41745d7a63c9e2d97268e0722a003f544bc9e753902ece97",
+  "entryDigest": "sha256:5e2b36a850df2e7ae81b5ba6d3eb2df82d29bdafd4c3502bf01abfda6d91e0c0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -315,7 +315,7 @@
         "declarationPath": "packages/components-svelte/dist/DashboardGrid.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DashboardGridProps",
-        "version": "0.59.0"
+        "version": "0.60.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -434,7 +434,7 @@
         "declarationPath": "packages/components-vue/dist/DashboardGrid.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DashboardGridProps",
-        "version": "0.52.0-next.0"
+        "version": "0.53.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
