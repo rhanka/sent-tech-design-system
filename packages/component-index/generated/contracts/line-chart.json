@@ -1,8 +1,8 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:d6fb9735516340adbf2e5e079ddfcd5b1c609934a87cf92ffc90e111be97393c",
-  "entryDigest": "sha256:74e3ed0fe16080f58a749b64dafbf1321d77dd6a05e3720d68e9db49f3997433",
+  "digest": "sha256:ec1df076fcd939456ffd61bc7abdd9e3631689c7f21523756cd8c7c015048207",
+  "entryDigest": "sha256:46107dc35c5621eea26d3c0d1537da43c15cdfa8477d2cf032d32f6fc67044a9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -969,11 +969,11 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error",
-                  "neutral"
+                  "error"
                 ]
               }
             },
@@ -1012,11 +1012,11 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error",
-                  "neutral"
+                  "error"
                 ]
               },
               "value": {
@@ -1394,7 +1394,7 @@
         "declarationPath": "packages/components-svelte/dist/LineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LineChartProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1462,11 +1462,11 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error",
-                  "neutral"
+                  "error"
                 ]
               }
             },
@@ -1505,11 +1505,11 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error",
-                  "neutral"
+                  "error"
                 ]
               },
               "value": {
@@ -1870,7 +1870,7 @@
         "declarationPath": "packages/components-vue/dist/LineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LineChartProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

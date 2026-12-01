@@ -18,6 +18,86 @@ import type {
 import type { Rect } from "../transform.js";
 import type { ResolvedRowGaps } from "./hints.js";
 
+/**
+ * Narrow restack for phone widths (F1): when `targetWidth <= PHONE_MAX_WIDTH`
+ * and the root grid declares more than one stage column, re-solve the staged
+ * grid single-column, stacking bands/cells vertically. Wide grids keep their
+ * authored columns. The single column keeps the first declared stage id so
+ * cell references stay valid; each visible entity gets its own transverse
+ * band in `visibleOrder` to avoid two items sharing one slot.
+ */
+/**
+ * Order one stacked narrow column so linked zones stay adjacent (F1): a
+ * greedy minimum-span chain over the unordered cross-zone link weights.
+ * Starts at the least-connected end (ties keep authored order), then always
+ * extends the current end with the most-linked unplaced entity. Long
+ * cross-stack links must route around the zones between them, so each extra
+ * span widens the narrow viewBox; keeping linked neighbours adjacent keeps
+ * every route a short gutter hop. Deterministic for a given weight map.
+ */
+export function sortNarrowStackByAdjacency(
+  visibleOrder: readonly EntityRef[],
+  weightOf: (left: EntityRef, right: EntityRef) => number,
+): EntityRef[] {
+  const remaining = [...visibleOrder];
+  if (remaining.length <= 2) return remaining;
+  const authoredIndex = new Map<EntityRef, number>(visibleOrder.map((entity, index) => [entity, index]));
+  const totalOf = (entity: EntityRef): number => {
+    let total = 0;
+    for (const other of visibleOrder) {
+      if (other !== entity) total += weightOf(entity, other);
+    }
+    return total;
+  };
+  const byAuthored = (left: EntityRef, right: EntityRef): number =>
+    (authoredIndex.get(left) ?? 0) - (authoredIndex.get(right) ?? 0);
+  let current = [...remaining].sort((left, right) => totalOf(left) - totalOf(right) || byAuthored(left, right))[0]!;
+  const ordered: EntityRef[] = [current];
+  remaining.splice(remaining.indexOf(current), 1);
+  while (remaining.length > 0) {
+    remaining.sort(
+      (left, right) => weightOf(current, right) - weightOf(current, left) || byAuthored(left, right),
+    );
+    current = remaining.shift()!;
+    ordered.push(current);
+  }
+  return ordered;
+}
+
+export function narrowRestackGridForPhone(
+  grid: LayoutGrid,
+  visibleOrder: readonly EntityRef[],
+): LayoutGrid {
+  const stageCols: readonly string[] | undefined = Array.isArray(grid.stage_columns)
+    ? (grid.stage_columns as readonly string[])
+    : undefined;
+  if (stageCols === undefined || stageCols.length <= 1) return grid;
+  if (visibleOrder.length === 0) return grid;
+  const singleCol = stageCols[0]!;
+  const bands = visibleOrder.map((entity, index) => ({
+    id: `n${index}`,
+    items: [entity],
+  }));
+  const cells = {} as Record<EntityRef, LayoutCell>;
+  for (const entity of visibleOrder) {
+    cells[entity] = { column: singleCol };
+  }
+  // Peripheral columns keep their items but restart at the top: `from_band`
+  // refers to authored band ids that no longer exist after the restack.
+  const peripherals: readonly LayoutPeripheralColumn[] | undefined = grid.peripheral_columns?.map((col) => {
+    const { from_band: _dropped, ...rest } = col as LayoutPeripheralColumn & { readonly from_band?: string };
+    void _dropped;
+    return rest as LayoutPeripheralColumn;
+  });
+  const next: LayoutGrid = {
+    stage_columns: [singleCol],
+    transverse_bands: bands,
+    ...(peripherals === undefined ? {} : { peripheral_columns: peripherals }),
+    ...(grid.cells === undefined ? {} : { cells }),
+  };
+  return next;
+}
+
 export interface ComposedGutter {
   readonly id: string;
   /** True for a horizontal lane (its thickness is height, separating vertical tracks). */

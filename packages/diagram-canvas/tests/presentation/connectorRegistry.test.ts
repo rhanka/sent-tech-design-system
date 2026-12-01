@@ -174,9 +174,10 @@ describe("renderSceneSvg connector registries and fold preservation (DE-2 step 3
     expect(crossTag).not.toContain('marker-end');
     expect(svg).toContain('data-connector-part="head" data-head-for="occurrence:r.proposed-cross"');
 
-    // Standalone SVG scopes token defaults cleanly for both standalone <svg> and unthemed inline HTML hosts
+    // Standalone SVG scopes token defaults under svg:root for both standalone <svg> and unthemed inline HTML hosts
     // (preserving [data-st-theme]/[data-color-mode] inheritance) and aligns linkEmphasisStroke fallback (#001f33).
-    expect(svg).toContain(":where(svg:root,:root:not([data-st-theme],[data-color-mode]) svg:not([data-st-theme] *,[data-color-mode] *)){");
+    expect(svg).toContain("svg:root{");
+    expect(svg).not.toContain(":where(svg:root");
     expect(svg).not.toContain("}svg{");
     expect(svg).toContain("--st-component-diagramScene-linkEmphasisStroke:#001f33;");
   });

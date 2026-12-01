@@ -1,8 +1,8 @@
 {
   "componentId": "state-timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:7ff227c0dea74da7eaa68676c1af411d59cd656363b396ebd69c20fab6114b4c",
-  "entryDigest": "sha256:4388d39ae53e3e4cdc874419fc72b59989472321e314b7b0d513600ea4540196",
+  "digest": "sha256:129b971c0f9f5d5548d0980b9759cc9897b0bbc43e14e550de908d2bd34f2751",
+  "entryDigest": "sha256:a8f6fc24785f03ffb629b212a51710cd3c021e1561e17c677c4a700a4841082c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -262,6 +262,7 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -273,8 +274,7 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8",
-                  "neutral"
+                  "category8"
                 ]
               }
             },
@@ -338,7 +338,7 @@
         "declarationPath": "packages/components-svelte/dist/StateTimelineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StateTimelineChartProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -375,6 +375,7 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -386,8 +387,7 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8",
-                  "neutral"
+                  "category8"
                 ]
               }
             },
@@ -451,7 +451,7 @@
         "declarationPath": "packages/components-vue/dist/StateTimelineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StateTimelineChartProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

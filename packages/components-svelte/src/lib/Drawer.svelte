@@ -8,6 +8,14 @@
     title: string;
     description?: string;
     side?: "left" | "right" | "bottom";
+    /**
+     * Bound the drawer inside a positioned parent (for example a 520 px chat
+     * dock with `position: relative` and no transform nor contain). The
+     * backdrop switches from `position: fixed` to `position: absolute` so both
+     * layers stay within that parent. Default `false` keeps the
+     * viewport-fixed behaviour (REQ-R7-28).
+     */
+    contained?: boolean;
     closeLabel?: string;
     class?: string;
     children?: Snippet;
@@ -20,6 +28,7 @@
     title,
     description,
     side = "right",
+    contained = false,
     closeLabel = "Close",
     class: className,
     children,
@@ -129,7 +138,14 @@
 <svelte:window onkeydown={onWindowKeydown} />
 
 {#if open}
-  <div class="st-drawer__backdrop" onclick={onBackdropClick} role="presentation">
+  <div
+    class={[
+      "st-drawer__backdrop",
+      contained ? "st-drawer__backdrop--contained" : null
+    ].filter(Boolean).join(" ")}
+    onclick={onBackdropClick}
+    role="presentation"
+  >
     <aside
       {...rest}
       bind:this={drawerEl}
@@ -172,6 +188,13 @@
     inset: 0;
     position: fixed;
     z-index: var(--st-component-drawer-zIndex, 90);
+  }
+
+  /* Bounded mode (REQ-R7-28): the backdrop stays inside a positioned parent
+     instead of covering the viewport. The host gives that parent
+     `position: relative` (plus size and `overflow: hidden`). */
+  .st-drawer__backdrop--contained {
+    position: absolute;
   }
 
   .st-drawer {

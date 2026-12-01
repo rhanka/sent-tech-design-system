@@ -1,8 +1,8 @@
 {
   "componentId": "unordered-list",
   "contractSource": "derived",
-  "digest": "sha256:54c518c18845af61e073c5c82dc1d03f86f437504b6c9dcef340aa3d6eab352e",
-  "entryDigest": "sha256:d8316f4d824cc8afa3fc8a23d59aef4a8c4b2f14497dc669ee515d6d513c4264",
+  "digest": "sha256:75e132f13f316786a93ea6188a312bdb1e4eb547cd43c18d3ef998a34109540a",
+  "entryDigest": "sha256:22914aac0e2daab55d7b872a370ea52de2a4fa445fd7424f6af2f00e6be8f156",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/UnorderedList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "UnorderedListProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/UnorderedList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "UnorderedListProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

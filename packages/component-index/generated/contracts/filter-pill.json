@@ -1,8 +1,8 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:38c66c8efcf9391ca13bb7abd694ed77dab6ab257afd60076872e3202ab84c36",
-  "entryDigest": "sha256:335356fcd8924325a1d39096f392bdabee948e12c71c989f37d730dec59323db",
+  "digest": "sha256:ee705367196fdba8e26924827c1561ebc5e1dde3a8f81ebaa988bc4728b6d2a8",
+  "entryDigest": "sha256:8ab3c9a5c204d01745279c5c449c97f74a98fbaf3608a4af1999dfefa43c7696",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -191,11 +191,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           },
           "value": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/FilterPill.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FilterPillProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -277,11 +277,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           },
           "value": {
@@ -302,7 +302,7 @@
         "declarationPath": "packages/components-vue/dist/FilterPill.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FilterPillProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

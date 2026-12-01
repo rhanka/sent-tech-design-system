@@ -31,7 +31,9 @@ import {
 } from "./categoryTone.js";
 import {
   DIAGRAM_GLYPH_BASE,
+  getArchimateGlyph,
   getDiagramGlyph,
+  isArchimateGlyphName,
 } from "./registry.js";
 
 export type {
@@ -54,6 +56,33 @@ function escapeXml(value: string): string {
 
 const FONT_STACK = "var(--st-font-sans, system-ui, sans-serif)";
 
+/**
+ * ArchiMate standard mark at (x, y): only the standard silhouette in the
+ * upper-left icon slot, never the decorative duotone diamond (owner Q6).
+ * The stroke resolves the `--st-archimate-*` token with the base layer hue
+ * as fallback, so unthemed hosts still paint the base hue (owner Q7).
+ */
+export function archimateMarkGroupFor(
+  name: string,
+  x: number,
+  y: number,
+  size: number,
+): string {
+  const mark = getArchimateGlyph(name);
+  if (mark === undefined) return "";
+  const scale = size / 64;
+  const ink = name === "archimate-grouping"
+    ? "var(--st-component-diagramCard-text, var(--st-semantic-text-primary))"
+    : "var(--st-component-diagramIcon-faceStroke, var(--st-semantic-feedback-info))";
+  const dash = mark.dashed === true ? ` stroke-dasharray="5 3"` : "";
+  return `<g class="st-diagramCard-icon" data-diagram-icon="${escapeXml(name)}" data-archimate-mark="true" transform="translate(${x} ${y}) scale(${scale})" aria-hidden="true">` +
+    `<path d="${escapeXml(mark.face)}" fill="var(--st-semantic-surface-raised)" stroke="${ink}" stroke-width="2" stroke-linejoin="round"${dash}/>` +
+    (mark.line === undefined
+      ? ""
+      : `<path d="${escapeXml(mark.line)}" fill="none" stroke="${ink}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>`) +
+    `</g>`;
+}
+
 /** Icon pictogram group at (x, y) in the caller's coordinate space. */
 export function iconGroupFor(
   name: string,
@@ -62,6 +91,7 @@ export function iconGroupFor(
   y: number,
   size: number,
 ): string {
+  if (isArchimateGlyphName(name)) return archimateMarkGroupFor(name, x, y, size);
   if (glyph === undefined) return "";
   const scale = size / 64;
   const lineStroke = glyph.darkLine === true

@@ -1,8 +1,8 @@
 {
   "componentId": "inline-loading",
   "contractSource": "derived",
-  "digest": "sha256:e14e7b65406f02caa12b4c38ccd45f847b57bc00e3e45f9fe55b9b47d3c9f928",
-  "entryDigest": "sha256:43d43f208b8933b56a8655ac5b1dc3aeb5f8c8d8d48680fd4df7370d15294e14",
+  "digest": "sha256:3abda48fd6f57907ae7aa2ce753d284f8e718e39f52407cb78a8258a9efd37dd",
+  "entryDigest": "sha256:b171dd7ac712cd298e062f25fd2103acd361114709213445dcc3ec678ddf15f6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-svelte/dist/InlineLoading.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InlineLoadingProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -198,7 +198,7 @@
         "declarationPath": "packages/components-vue/dist/InlineLoading.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "InlineLoadingProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -32,7 +32,7 @@
   );
 </script>
 
-<div {...rest} class={classes} style:--st-avatar-group-max={max ?? ""}>
+<div {...rest} class={classes}>
   {@render children?.()}
   {#if overflow > 0}
     <span class="st-avatarGroup__overflow" aria-label={`+${overflow}`}>+{overflow}</span>

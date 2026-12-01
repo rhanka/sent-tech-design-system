@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a8b3dcf9c83a135cdc3a60cb08b8d96df8936fc587260a3ca3bc56de01842c14",
+      "digest": "sha256:db990e032ebc896a6d38d0f7ea4521458f382eb0fa2df1af13436cc1f51f2170",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tabs.svelte",
-      "version": "0.52.0"
+      "version": "0.59.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tabs.vue",
-      "version": "0.46.0-next.0"
+      "version": "0.52.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Tabs with tablist/tab/tabpanel.",
     "fr": "Onglets tablist/tab/tabpanel."
   },
-  "digest": "sha256:75ac27a9edade3cb57568434dc50b62407975399dadb169e7fca7f46c30fb0c0",
+  "digest": "sha256:b14a2ca518781e28f8ed4caa2450e12ed3d10f39b98ce1540f695e21b772ef1b",
   "displayName": "Tabs",
   "format": "component-entry/v1",
   "frameworks": [

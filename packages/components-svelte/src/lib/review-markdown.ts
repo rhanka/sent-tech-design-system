@@ -60,6 +60,26 @@ export function sanitizeActorColor(color: string | undefined | null): string {
   return FALLBACK_ACTOR_COLOR;
 }
 
+/**
+ * Map a sanitized actor color onto the finite vignette palette
+ * (`st-review-authorship__vignette--tone-0` … `--tone-7`).
+ *
+ * The virtual frame path runs under a strict parent CSP (`style-src 'self'`
+ * with no `unsafe-inline`), which forbids per-actor inline custom
+ * properties — including values set through CSSOM, which materialize as a
+ * `style` attribute. A fixed palette keeps every tone in external CSS, so
+ * no author-controlled value ever reaches the style layer.
+ */
+export function actorColorTone(color: string | undefined | null): number {
+  const safe = sanitizeActorColor(color);
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < safe.length; i++) {
+    hash ^= safe.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193);
+  }
+  return (hash >>> 0) % 8;
+}
+
 /** Check whether a URL is safe to expose as an anchor href (never javascript:/data:/vbscript:). */
 export function isSafeMarkdownHref(rawHref: string): { safe: boolean; external: boolean; href: string } {
   const trimmed = rawHref.trim();

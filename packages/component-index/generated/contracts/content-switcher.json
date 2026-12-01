@@ -1,8 +1,8 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:ae4e8f52978f0d75e4bafd429de2d1caee477c395c9a72a201242deeaab54650",
-  "entryDigest": "sha256:57170117f5602da71710facf98aa5eea2a369c410cb76fd6160e18089d2efecd",
+  "digest": "sha256:8d1fdaf600f23e9426bee45cce941b455dabc3cbb124a93dad69f5e9dbdbdecc",
+  "entryDigest": "sha256:1fe11da48cca49461f817899a226841b8dd4b9ec5fe2523d091787586fb2d805",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ContentSwitcher.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContentSwitcherProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-vue/dist/ContentSwitcher.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContentSwitcherProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

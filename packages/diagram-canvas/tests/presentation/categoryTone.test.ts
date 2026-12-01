@@ -189,7 +189,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
     }
   });
 
-  it("drops non-scaling-stroke from static r7 exports and uses inline-safe theme fallback selector", () => {
+  it("keeps world-unit r7 strokes and scopes tone defaults under the svg:root fallback", () => {
     const fixture = r7CategoryToneFixture();
     const { svg } = renderSceneSvg({
       document: fixture.document,
@@ -205,8 +205,8 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
     const connectorTags = svg.match(/<path[^>]*(?:data-scene-edge|data-scene-leader|data-legend-swatch)[^>]*>/g) ?? [];
     expect(connectorTags.length).toBeGreaterThan(0);
     expect(connectorTags.some((tag) => tag.includes('vector-effect="non-scaling-stroke"'))).toBe(false);
-    expect(svg).not.toContain("svg:root{");
-    expect(svg).toContain(":where(svg:root,:root:not([data-st-theme],[data-color-mode]) svg:not([data-st-theme] *,[data-color-mode] *)){");
+    expect(svg).toContain("svg:root{");
+    expect(svg).not.toContain(":where(svg:root");
     expect(svg).toContain("--st-component-diagramTone-primary-zoneSurface:");
     expect(svg).toContain("--st-component-diagramZone-surface1:");
   });
