@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Badge.svelte",
-      "version": "0.56.0"
+      "version": "0.57.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Badge.vue",
-      "version": "0.50.0-next.0"
+      "version": "0.51.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact label with tone (success/warning/...).",
     "fr": "Étiquette compacte avec tonalité (success/warning/...)."
   },
-  "digest": "sha256:c8189c2d1d280f2e4cfb48e60863ce669a76bc08e620115b89843ba907f4c2c8",
+  "digest": "sha256:896eb10c0be2965df7ccf8aad08b4db6062bcd03a30d86bbdfdd5ec52c0021fd",
   "displayName": "Badge",
   "format": "component-entry/v1",
   "frameworks": [
