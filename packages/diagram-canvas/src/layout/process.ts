@@ -394,6 +394,115 @@ interface PlacedGeometry {
 }
 
 /**
+ * F2 narrow stacking: when a TB layout is wider than the phone `targetWidth`,
+ * stack lanes/chains vertically in a single column so the narrow viewBox fits
+ * ~430 px with `xmin >= -2`. Steps are ordered by weakly connected chain
+ * (then rank), centred on the widest box; edges get a short orthogonal jog.
+ */
+function stackProcessNarrow(
+  steps: readonly Entity[],
+  lanes: readonly Entity[],
+  laneOfStep: ReadonlyMap<EntityRef, EntityRef>,
+  boxes: ReadonlyMap<EntityRef, MeasuredProcessStepBox>,
+  edges: readonly { readonly id: string; readonly from: EntityRef; readonly to: EntityRef }[],
+  rankOf: ReadonlyMap<string, number>,
+): PlacedGeometry {
+  const neighbours = new Map<EntityRef, Set<EntityRef>>();
+  for (const step of steps) neighbours.set(step.id, new Set());
+  for (const edge of edges) {
+    if (edge.from === edge.to) continue;
+    neighbours.get(edge.from)?.add(edge.to);
+    neighbours.get(edge.to)?.add(edge.from);
+  }
+  const seen = new Set<EntityRef>();
+  const components: EntityRef[][] = [];
+  const sortedSteps = [...steps].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  for (const step of sortedSteps) {
+    if (seen.has(step.id)) continue;
+    const queue: EntityRef[] = [step.id];
+    seen.add(step.id);
+    const members: EntityRef[] = [];
+    while (queue.length > 0) {
+      const current = queue.pop()!;
+      members.push(current);
+      for (const next of neighbours.get(current) ?? []) {
+        if (!seen.has(next)) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    members.sort((a, b) => (rankOf.get(a) ?? 0) - (rankOf.get(b) ?? 0) || (a < b ? -1 : a > b ? 1 : 0));
+    components.push(members);
+  }
+  components.sort((a, b) => (a[0]! < b[0]! ? -1 : a[0]! > b[0]! ? 1 : 0));
+  const order = components.flat();
+  let maxWidth = 1;
+  for (const id of order) {
+    const box = boxes.get(id);
+    if (box !== undefined) maxWidth = Math.max(maxWidth, box.width);
+  }
+  const stepRects = new Map<EntityRef, Rect>();
+  let cursorY = 0;
+  for (const id of order) {
+    const box = boxes.get(id) ?? { width: PROCESS_BOX_BOUNDS.minWidth, height: PROCESS_BOX_BOUNDS.minHeight };
+    const x = (maxWidth - box.width) / 2;
+    stepRects.set(id, { x, y: cursorY, width: box.width, height: box.height });
+    cursorY += box.height + PROCESS_LAYOUT_SPACING.rankGap;
+  }
+  const height = order.length === 0 ? 1 : cursorY - PROCESS_LAYOUT_SPACING.rankGap;
+  const laneRects = new Map<EntityRef, Rect>();
+  if (lanes.length > 0) {
+    for (const lane of lanes) {
+      let union: Rect | undefined;
+      for (const [stepId, rect] of stepRects) {
+        if (laneOfStep.get(stepId) !== lane.id) continue;
+        union =
+          union === undefined
+            ? { ...rect }
+            : {
+                x: Math.min(union.x, rect.x),
+                y: Math.min(union.y, rect.y),
+                width: Math.max(union.x + union.width, rect.x + rect.width) - Math.min(union.x, rect.x),
+                height: Math.max(union.y + union.height, rect.y + rect.height) - Math.min(union.y, rect.y),
+              };
+      }
+      if (union !== undefined) {
+        const pad = PROCESS_LAYOUT_SPACING.lanePadding;
+        laneRects.set(lane.id, {
+          x: Math.max(0, union.x - pad),
+          y: Math.max(0, union.y - pad),
+          width: union.width + 2 * pad,
+          height: union.height + 2 * pad,
+        });
+      }
+    }
+  }
+  const waypointsByRelation = new Map<string, readonly Vec2[]>();
+  for (const edge of edges) {
+    const r1 = stepRects.get(edge.from);
+    const r2 = stepRects.get(edge.to);
+    if (r1 === undefined || r2 === undefined) continue;
+    const start: Vec2 = { x: r1.x + r1.width / 2, y: r1.y + r1.height };
+    const end: Vec2 = { x: r2.x + r2.width / 2, y: r2.y };
+    if (Math.abs(start.x - end.x) <= 1e-6) {
+      waypointsByRelation.set(edge.id, [start, end]);
+    } else {
+      const midY = (start.y + end.y) / 2;
+      waypointsByRelation.set(edge.id, [start, { x: start.x, y: midY }, { x: end.x, y: midY }, end]);
+    }
+  }
+  return {
+    direction: "top-to-bottom",
+    stepRects,
+    laneRects,
+    waypointsByRelation,
+    width: Math.max(1, maxWidth),
+    height: Math.max(1, height),
+  };
+}
+
+/**
  * Stage lanes: one horizontal band per declared stage, steps ranked inside
  * their lane (local columns by global rank, compressed), lanes stacked along
  * the flow. Inter-lane edges drop vertically through the inter-lane gap with
@@ -1473,6 +1582,19 @@ export function layoutProcess(
           cycleBroken.selfLoops,
           options.measureLines,
         );
+  // F2: a TB layout wider than the phone target stacks lanes/chains instead
+  // of reporting a ~990 px viewBox at 390 px. Wide keeps the authored TB.
+  if (chosenDirection === "top-to-bottom" && options.targetWidth <= 390 && placed.width > options.targetWidth) {
+    const stacked = stackProcessNarrow(
+      steps,
+      lanes,
+      laneOfStep,
+      boxes,
+      [...cycleBroken.forwardEdges, ...cycleBroken.backEdges],
+      ranked.rankOf,
+    );
+    return finishProcessLayout(document, options, source, steps, lanes, edges, stacked, chosenDirection, resolvedNotation, isDataflow);
+  }
   return finishProcessLayout(document, options, source, steps, lanes, edges, placed, chosenDirection, resolvedNotation, isDataflow);
 }
 
