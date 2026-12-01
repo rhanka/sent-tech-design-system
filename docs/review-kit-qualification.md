@@ -74,3 +74,25 @@ The five behavioral assertions failed before the fixture corrections on the merg
 ## To execute in the integration lots
 
 FA-D3 owns the dossier kit build, mounting from `reviewRoot` on `st-dossier-ready`, root replacement, and the no-adapter path. H1 owns the Focus Web graph, and H5/FA-H5 own the persistent C2 path. The DS-7 adapter tests exercise an in-memory fixture. The accessibility and client-bundle checks use jsdom.
+
+## Bridge PR 1 (review-core 0.2.0, block-level fast path)
+
+PR 1 ships the cross-origin frame bridge for block-level anchors only. Fine
+`pos` selections, legacy quote location requests and the author-packaged
+agent stay deferred; the element codec is reused unchanged.
+
+| Command | Result |
+| --- | --- |
+| `npm --workspace @sentropic/design-system-review-core run build` | `tsc` plus the self-contained agent bundle: `dist/agent.js` 22,630 bytes (7,334 bytes gzip, sha256 in `dist/agent.meta.json`), no `https://`, `import(`, `fetch(` or `XMLHttpRequest` in the bundle. |
+| `npm --workspace @sentropic/design-system-review-core run check` | Passed with zero diagnostics (the C2 parity test needs the locked `@sentropic/comments@0.3.2` dev dependency, present after `npm ci`). |
+| `npm --workspace @sentropic/design-system-review-core test` | 127 passed (10 files): validators, limits, the DESIGN §45 edition guard (cross-edition `aid` resolves by exact `aid` to block level, `sel`-only stale stays unattached, mixed chunks commit the valid entries), duplicate/missing ids, the full handshake, atomic watch commits, one-shot armed picks, rate-budget flood close and child-side deferrals. |
+| `npm --workspace @sentropic/design-system-review-core run test:browser` | Real Chromium two-origin witness passes: `https://127.0.0.1:*` parent against a sandboxed (`allow-scripts allow-same-origin`) `https://localhost:*` frame loading the built `agent.js` — handshake with nonce, watch commit, visible geometry, armed click pick round-tripping `aid` `cle-pages`, reveal scroll, stale-`aid` watch resolving to the stable block (exact `aid`, pin within 2 CSS px, no positional fallback) plus `sel`-only stale shown as unattached, flood closing the port, wrong origin refused, pin within 2 CSS px of the independent child-frame measurement, zero console/page errors, and no requests from the child beyond its document and the agent bundle. |
+| `node scripts/smoke-pack.mjs --workspaces="@sentropic/design-system-review-core"` | Passed: the published tarball carries `dist/agent.js` (+ `agent.meta.json`, `dist/agent.d.ts`, `./agent` subpath) and the installed export graph verifies. |
+| `node --test scripts/verify-workflow-invariants.test.mjs` | 26 passed, including the new `verify.yml` witness step. |
+
+Residual deception risk, stated explicitly in the package README and the
+changelog: any script sharing the child realm sees the handshake, can race
+`ready`, steal the port and forge geometry or picks. The parent trusts
+anchors and rects for pin placement only, never content, and a human
+composer confirmation stays the only integrity barrier before a row is
+created — no auto-submit path may ever be added.

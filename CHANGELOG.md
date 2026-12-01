@@ -31,6 +31,45 @@
   `post-publish-check` to turn green): `diagram-canvas-v0.15.0`,
   `elements-v0.10.0`, `svelte-v0.57.0`, `vue-v0.51.0-next.0`. No tag in this lane.
 
+## Unreleased — review-core 0.2.0 (Pages pinned-comments bridge PR 1)
+
+- `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`):
+  - Add the cross-origin frame bridge (block-level anchors only): the
+    browser agent as a separately loadable asset (`./agent`,
+    `dist/agent.js`, 22,630 bytes / 7,334 bytes gzip, self-contained IIFE,
+    no network requests of its own), the typed parent port controller
+    (`ReviewFrameHost`), and the shared DOM resolver plus validators
+    (`resolveBlockTarget`, `captureBlockAnchor`, `measureBlockRect`).
+    The agent learns the expected parent origin and bound release from the
+    handshake (`hello`/`ready`/`bind`/`ack` on `stp.review/1`), never from
+    inline configuration. The element codec is reused unchanged.
+  - Port contract `watch`/`arm`/`cancel`/`reveal` and
+    `geometry`/`picked`, with the agreed budgets (32 KiB per message,
+    8 watch keys or 64 geometry entries per message, 128 active keys,
+    30 geometry messages/s with a burst of 4, one outstanding handshake per
+    frame with a 3 s timeout and one retry). No DOM or port setup happens
+    at library import, so SSR imports stay side-effect free; no
+    compile-kit dependency.
+  - Parent-side edition guard: anchors whose `v` differs from the session
+    release resolve to their stable block only through `aid`; `sel`-only
+    locators stay unattached and legacy text/region anchors stay list-only
+    (fine `pos` selections and legacy location requests are deferred).
+    Stable-id validation is codec-aligned (length-only, exact equality,
+    never selector interpolation).
+  - Residual risk, stated explicitly: any script in the child realm can
+    forge geometry and picks (it sees the handshake and can race the
+    port); the parent trusts anchors and rects for pin placement only,
+    never content, and a human composer confirmation stays the only
+    integrity barrier before a row is created — no auto-submit path may
+    ever be added.
+  - Tests: unit coverage for validators, limits, the version guard, and
+    duplicate/missing ids, plus a real-browser two-origin Playwright
+    witness (sandboxed cross-origin iframe, handshake, watch/arm/pick/
+    reveal, flood closes the port, wrong origin refused, pin within
+    2 CSS px of the independent measurement).
+- Tag `review-core-v0.2.0` on the merged default-branch commit (publish
+  before `svelte`, which pins the exact core version).
+
 ## Unreleased — EG0 fixture swap (Diagram Core 0.13.0)
 
 - `@sentropic/diagram-core` (`0.12.0` → `0.13.0`):
