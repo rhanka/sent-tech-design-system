@@ -2239,6 +2239,13 @@
     z-index: var(--st-component-drawer-zIndex, 90);
   }
 
+  /* Bounded mode (REQ-R7-28): the backdrop stays inside a positioned parent
+     instead of covering the viewport. The host gives that parent
+     `position: relative` (plus size and `overflow: hidden`). */
+  .st-drawer__backdrop--contained {
+    position: absolute;
+  }
+
   .st-drawer {
     background: var(--st-component-drawer-surface, var(--st-semantic-surface-raised));
     border-color: var(--st-component-drawer-border, var(--st-semantic-border-subtle));
@@ -19002,6 +19009,213 @@
     word-break: normal;
   }
 
+
+/* AgentRow — compact pane agent row (mirrors the Svelte host). */
+.st-agentRow {
+  align-items: center;
+  display: flex;
+  gap: var(--st-spacing-1, 0.25rem);
+  inline-size: 100%;
+  min-block-size: 2rem;
+  min-inline-size: 0;
+}
+
+.st-agentRow__toggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--st-radius-sm, 0.25rem);
+  color: var(--st-semantic-text-secondary);
+  cursor: var(--st-cursor-interactive, pointer);
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
+  padding: 0;
+}
+
+.st-agentRow__chevron {
+  border-inline-start: 2px solid currentColor;
+  border-block-start: 2px solid currentColor;
+  display: inline-block;
+  block-size: 0.45rem;
+  inline-size: 0.45rem;
+  transform: rotate(135deg);
+}
+
+.st-agentRow__toggle[aria-expanded="true"] .st-agentRow__chevron {
+  transform: rotate(225deg);
+}
+
+.st-agentRow__main {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--st-radius-sm, 0.25rem);
+  color: var(--st-semantic-text-primary);
+  cursor: var(--st-cursor-interactive, pointer);
+  display: flex;
+  flex: 1 1 auto;
+  font: inherit;
+  gap: var(--st-spacing-2, 0.5rem);
+  min-inline-size: 0;
+  min-block-size: 1.5rem;
+  padding: 0;
+  text-align: start;
+}
+
+.st-agentRow__role {
+  color: var(--st-semantic-text-secondary);
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.st-agentRow__name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-agentRow__pin {
+  align-items: center;
+  color: var(--st-semantic-text-secondary);
+  display: inline-flex;
+  flex: none;
+}
+
+.st-agentRow__conversation {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--st-radius-sm, 0.25rem);
+  color: var(--st-semantic-text-secondary);
+  cursor: var(--st-cursor-interactive, pointer);
+  display: inline-flex;
+  flex: none;
+  justify-content: center;
+  min-block-size: 1.5rem;
+  min-inline-size: 1.5rem;
+  padding: 0;
+}
+
+.st-agentRow__toggle:focus-visible,
+.st-agentRow__main:focus-visible,
+.st-agentRow__conversation:focus-visible {
+  outline: 2px solid var(--st-semantic-border-focus, currentColor);
+  outline-offset: 1px;
+}
+
+.st-agentRow__main[aria-current="true"] .st-agentRow__name {
+  font-weight: 650;
+}
+
+/* ScopePanel — bottom Décisions/Tracking panel (mirrors the Svelte host). */
+.st-scopePanel {
+  display: grid;
+  gap: var(--st-spacing-3, 0.75rem);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.st-scopePanel__scope {
+  align-items: baseline;
+  color: var(--st-semantic-text-primary);
+  display: flex;
+  gap: var(--st-spacing-2, 0.5rem);
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.st-scopePanel__kind {
+  color: var(--st-semantic-text-secondary);
+  flex: none;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.st-scopePanel__label {
+  flex: 1 1 auto;
+  font-weight: 650;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* List heading: screen-reader landmark and post-answer focus target when
+   the last decision settles. Visually hidden so the tab keeps the visible
+   label. */
+.st-scopePanel__listTitle {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.st-scopePanel__list {
+  display: grid;
+  gap: var(--st-spacing-2, 0.5rem);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.st-scopePanel__decision,
+.st-scopePanel__track {
+  align-items: center;
+  display: flex;
+  gap: var(--st-spacing-2, 0.5rem);
+  min-inline-size: 0;
+}
+
+.st-scopePanel__decisionTitle,
+.st-scopePanel__trackTitle {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.st-scopePanel__trackState {
+  color: var(--st-semantic-text-secondary);
+  flex: none;
+  font-size: 0.8125rem;
+}
+
+.st-scopePanel__answer,
+.st-scopePanel__dossier {
+  background: transparent;
+  border: 1px solid var(--st-semantic-border-subtle);
+  border-radius: var(--st-radius-sm, 0.25rem);
+  color: var(--st-semantic-text-primary);
+  cursor: var(--st-cursor-interactive, pointer);
+  flex: none;
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0.25rem 0.5rem;
+}
+
+.st-scopePanel__answer:focus-visible,
+.st-scopePanel__dossier:focus-visible {
+  outline: 2px solid var(--st-semantic-border-focus, currentColor);
+  outline-offset: 1px;
+}
+
+.st-scopePanel__unavailable {
+  color: var(--st-semantic-text-secondary);
+  font-style: italic;
+  margin: 0;
+}
 
 /* --- Checkbox vertical centring (2026-11-09) ------------------------------ */
 /* The box and the trailing slot centre on the FIRST label line, whatever the

@@ -15,7 +15,10 @@
 
   type TabsProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     items: TabItem[];
+    /** Initial tab when uncontrolled; the winning tab only when `controlled`. */
     activeValue?: string;
+    /** Opt-in controlled mode: `activeValue` wins and internal state stays untouched. */
+    controlled?: boolean;
     label?: string;
     class?: string;
     onchange?: (value: string) => void;
@@ -24,22 +27,28 @@
   let {
     items,
     activeValue,
+    controlled = false,
     label = "Tabs",
     class: className,
     onchange,
     ...rest
   }: TabsProps = $props();
 
+  // Uncontrolled by default (existing consumers pass `activeValue` as the
+  // initial tab and keep clicking): internal state wins once set. Only when
+  // the parent opts in with `controlled` does `activeValue` win (ScopePanel).
   let selected = $state<string | undefined>(undefined);
   let current = $derived(
-    selected ?? activeValue ?? items.find((item) => !item.disabled)?.value ?? items[0]?.value
+    controlled
+      ? (activeValue ?? selected ?? items.find((item) => !item.disabled)?.value ?? items[0]?.value)
+      : (selected ?? activeValue ?? items.find((item) => !item.disabled)?.value ?? items[0]?.value)
   );
   const classes = () => ["st-tabs", className].filter(Boolean).join(" ");
   const activeItem = () => items.find((item) => item.value === current) ?? items[0];
   const panelContent = $derived(activeItem()?.content);
 
   function select(value: string): void {
-    selected = value;
+    if (!controlled) selected = value;
     onchange?.(value);
   }
 </script>

@@ -564,6 +564,26 @@ export const COMPONENTS: ComponentEntry[] = [
       en: "Group header for a rail/drawer: small-caps label, count, section action, and a collapsible (disclosure) mode."
     }
   },
+  {
+    name: "AgentRow",
+    slug: "agent-row",
+    status: "documented",
+    category: "navigation",
+    description: {
+      fr: "Ligne agent compacte du volet : pastille d'état, rôle déclaré, nom ellipsé, compteur d'enfants, badge Bloquante/Attendue remonté, épingle et chevron séparé du bouton de nom.",
+      en: "Compact pane agent row: status dot, declared role, ellipsed name, child counter, bubbled Bloquante/Attendue badge, pin, and chevron separate from the name button."
+    }
+  },
+  {
+    name: "ScopePanel",
+    slug: "scope-panel",
+    status: "documented",
+    category: "navigation",
+    description: {
+      fr: "Panneau bas à onglets Décisions/Tracking filtré par périmètre (portefeuille, workspace ou agent), état CONTRÔLÉ, vide distinct d'Indisponible.",
+      en: "Bottom panel with Décisions/Tracking tabs filtered by scope (portfolio, workspace, or agent), CONTROLLED state, empty distinct from unavailable."
+    }
+  },
 
   // Overlays
   {
