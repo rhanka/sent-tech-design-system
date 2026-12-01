@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Bridge parent shell</title>
+<style>
+  html, body { margin: 0; padding: 0; }
+  iframe#visible { width: 800px; height: 600px; border: 0; }
+  iframe#attacker { width: 10px; height: 10px; border: 0; }
+</style>
+</head>
+<body>
+<script type="module">
+  import { ReviewFrameHost, admitWatchEntries, encodeAnchor } from "/review-core/index.js";
+
+  const params = new URLSearchParams(location.search);
+  const CHILD_ORIGIN = params.get("child") ?? "";
+  const ATTACKER_URL = params.get("attacker") ?? "";
+  const RELEASE = "edition-2026-12-01";
+  const results = { steps: [], geometry: null, picked: null, error: null };
+  window.__bridge = results;
+  const step = (name) => results.steps.push(name);
+
+  const waitFor = async (label, check, timeout = 15000) => {
+    const start = Date.now();
+    for (;;) {
+      if (check()) return;
+      if (Date.now() - start > timeout) throw new Error(`timeout waiting for ${label}`);
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
+  };
+
+  let host = null;
+  let iframe = null;
+
+  async function start() {
+    if (!CHILD_ORIGIN.startsWith("https://")) throw new Error("missing ?child= origin");
+    iframe = document.createElement("iframe");
+    iframe.id = "visible";
+    iframe.setAttribute("sandbox", "allow-scripts allow-same-origin");
+    document.body.appendChild(iframe);
+    const frameWindow = iframe.contentWindow;
+    host = new ReviewFrameHost({
+      targetOrigin: CHILD_ORIGIN,
+      release: RELEASE,
+      frameWindow,
+      onGeometry: (message) => {
+        const first = message.entries.find((entry) => entry.handle === 0);
+        if (first && first.state === "visible" && results.geometry === null) {
+          results.geometry = { ...first.rect };
+        }
+      },
+      onPick: (message) => {
+        if (results.picked === null) results.picked = { ...message };
+      },
+    });
+    window.__host = host;
+    window.addEventListener("message", (event) => {
+      const outcome = host.handleWindowEvent({
+        source: event.source,
+        origin: event.origin,
+        data: event.data,
+        portCount: event.ports.length,
+      });
+      if (outcome.outcome === "send-bind") {
+        // The host owns the port once attached: it wires `onmessage`
+        // itself and the entry only forwards `port1` arrivals to it.
+        const channel = new MessageChannel();
+        const adapter = {
+          postMessage: (data) => channel.port1.postMessage(data),
+          close: () => channel.port1.close(),
+          onmessage: null,
+        };
+        host.attachPort(adapter, 1);
+        channel.port1.onmessage = (portEvent) => adapter.onmessage?.({ data: portEvent.data });
+        frameWindow.postMessage(outcome.message, CHILD_ORIGIN, [channel.port2]);
+      }
+    });
+    const loaded = new Promise((resolve) => iframe.addEventListener("load", resolve, { once: true }));
+    iframe.src = `${CHILD_ORIGIN}/child.html`;
+    await loaded;
+    step("frame-loaded");
+    const hello = host.beginHandshake();
+    frameWindow.postMessage(hello, CHILD_ORIGIN);
+    await waitFor("bound", () => host.getPhase() === "bound");
+    // The shell observes the iframe box and projects child CSS pixels onto
+    // the overlay; without it every rect clips to an empty viewport.
+    host.setViewport({ width: 800, height: 600 });
+    step("bound");
+  }
+
+  async function watch() {
+    const sectionKey = encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: RELEASE });
+    const admission = admitWatchEntries([{ handle: 0, sectionKey }], RELEASE);
+    if (admission.accepted.length !== 1 || admission.dropped.length !== 0) {
+      throw new Error(`unexpected admission ${JSON.stringify(admission)}`);
+    }
+    const sent = host.sendWatch({ revision: 0, part: 0, final: true, entries: admission.accepted });
+    if (!sent.ok) throw new Error(`sendWatch refused: ${sent.reason}`);
+    await waitFor("geometry", () => results.geometry !== null);
+    step("watched");
+  }
+
+  async function arm() {
+    const armed = host.arm("pick-1", RELEASE);
+    if (!armed.ok) throw new Error(`arm refused: ${armed.reason}`);
+    step("armed");
+  }
+
+  async function reveal() {
+    const revealed = host.reveal(0);
+    if (!revealed.ok) throw new Error(`reveal refused: ${revealed.reason}`);
+    step("revealed");
+  }
+
+  async function flood() {
+    // A second session over a real MessageChannel: five fresh geometry
+    // messages with no clock advance must close the port (burst of 4).
+    const frameWindow = {};
+    const closed = [];
+    const session = new ReviewFrameHost({
+      targetOrigin: CHILD_ORIGIN,
+      release: RELEASE,
+      frameWindow,
+      onClose: (reason) => closed.push(reason),
+    });
+    const hello = session.beginHandshake();
+    session.handleWindowEvent({
+      source: frameWindow,
+      origin: CHILD_ORIGIN,
+      data: { protocol: "stp.review/1", kind: "ready", nonce: hello.nonce },
+      portCount: 0,
+    });
+    const channel = new MessageChannel();
+    const adapter = {
+      postMessage: (data) => channel.port1.postMessage(data),
+      close: () => channel.port1.close(),
+      onmessage: null,
+    };
+    session.attachPort(adapter, 1);
+    channel.port1.onmessage = (event) => adapter.onmessage?.({ data: event.data });
+    channel.port2.postMessage(JSON.stringify({ type: "ack", nonce: hello.nonce }));
+    await waitFor("flood-session bound", () => session.getPhase() === "bound");
+    session.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 7, sectionKey: encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: RELEASE }) }] });
+    for (let seq = 0; seq < 5; seq += 1) {
+      channel.port2.postMessage(
+        JSON.stringify({ type: "geometry", revision: 0, seq, entries: [{ handle: 7, state: "missing" }] }),
+      );
+    }
+    await waitFor("flood close", () => session.getPhase() === "closed");
+    if (!closed.includes("flood")) throw new Error(`expected flood close, saw ${JSON.stringify(closed)}`);
+    step("flood-closed");
+  }
+
+  async function wrongOrigin() {
+    if (!ATTACKER_URL.startsWith("https://")) throw new Error("missing ?attacker= url");
+    const before = host.getStats();
+    const spy = document.createElement("iframe");
+    spy.id = "attacker";
+    spy.setAttribute("sandbox", "allow-scripts");
+    document.body.appendChild(spy);
+    spy.src = ATTACKER_URL;
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    const after = host.getStats();
+    if (host.getPhase() !== "bound") throw new Error("live session disturbed by the attacker frame");
+    if (after.picksAccepted !== before.picksAccepted || after.geometryAccepted < before.geometryAccepted) {
+      throw new Error("attacker frame altered session counters");
+    }
+    step("wrong-origin-refused");
+  }
+
+  window.__api = { start, watch, arm, reveal, flood, wrongOrigin };
+  step("ready");
+</script>
+</body>
+</html>
