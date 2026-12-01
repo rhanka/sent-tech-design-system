@@ -172,6 +172,8 @@ export type ComponentName =
   | "NavActionStack"
   | "NavItem"
   | "NavSection"
+  | "AgentRow"
+  | "ScopePanel"
   | "Timeline"
   | "RibbonChart"
   | "AnomalySwimLaneChart"

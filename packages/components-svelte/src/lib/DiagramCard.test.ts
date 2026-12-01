@@ -503,3 +503,26 @@ describe("DiagramCard — v1 and fallback-v1 alignment regression (0.41.5 contra
     truncated.unmount();
   });
 });
+
+describe("DiagramCard — ArchiMate standard mark (M1.4a)", () => {
+  it("paints only the standard mark, without the diamond", async () => {
+    const { getArchimateGlyph } = await import("@sentropic/diagram-canvas/diagram-icons");
+    const glyph = getArchimateGlyph("archimate-application-component");
+    expect(glyph?.face).toBeTruthy();
+    const { container } = render(DiagramCard, {
+      props: {
+        entityId: "entity:planner",
+        kicker: "APPLICATION",
+        title: "Planner",
+        body: ["Scheduling component"],
+        icon: "archimate-application-component",
+        iconGlyph: { face: glyph!.face },
+      },
+    });
+    const icon = container.querySelector('svg[data-diagram-icon="archimate-application-component"]');
+    expect(icon).toBeTruthy();
+    const paths = [...(icon?.querySelectorAll("path") ?? [])].map((path) => path.getAttribute("d"));
+    expect(paths).toContain(glyph!.face);
+    expect(paths).not.toContain("M8 53L32 44L56 53L32 62Z");
+  });
+});

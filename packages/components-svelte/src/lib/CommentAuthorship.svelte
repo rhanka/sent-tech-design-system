@@ -21,7 +21,7 @@
   import AvatarGroup from "./AvatarGroup.svelte";
   import Badge from "./Badge.svelte";
   import { deriveInitials } from "./Header.svelte";
-  import { sanitizeActorColor } from "./review-markdown.js";
+  import { actorColorTone } from "./review-markdown.js";
 
   let {
     author,
@@ -33,8 +33,8 @@
   }: CommentAuthorshipProps = $props();
 
   const isNonHuman = $derived(author.kind !== "human");
-  const authorColor = $derived(sanitizeActorColor(author.color));
-  const sponsorColor = $derived(sponsor ? sanitizeActorColor(sponsor.color) : undefined);
+  const authorTone = $derived(actorColorTone(author.color));
+  const sponsorTone = $derived(sponsor ? actorColorTone(sponsor.color) : 0);
   const authorInitials = $derived(deriveInitials(author.displayLabel));
   const sponsorInitials = $derived(sponsor ? deriveInitials(sponsor.displayLabel) : "");
   const iconSize = $derived(
@@ -69,10 +69,9 @@
     aria-label={accessibleName}
   >
     <span
-      class="st-review-authorship__vignette st-review-authorship__vignette--{size}"
+      class="st-review-authorship__vignette st-review-authorship__vignette--{size} st-review-authorship__vignette--tone-{authorTone}"
       class:st-review-authorship__vignette--agent={isNonHuman}
       data-actor-kind={author.kind}
-      style:--st-review-actor-color={authorColor}
       aria-hidden="true"
     >
       {#if author.kind === "agent"}
@@ -86,9 +85,8 @@
 
     {#if sponsor}
       <span
-        class="st-review-authorship__vignette st-review-authorship__vignette--{size} st-review-authorship__vignette--sponsor"
+        class="st-review-authorship__vignette st-review-authorship__vignette--{size} st-review-authorship__vignette--tone-{sponsorTone} st-review-authorship__vignette--sponsor"
         data-actor-kind="sponsor"
-        style:--st-review-actor-color={sponsorColor}
         aria-hidden="true"
       >
         <span class="st-review-authorship__initials">{sponsorInitials}</span>
@@ -120,7 +118,7 @@
 
   .st-review-authorship__vignette {
     align-items: center;
-    background: var(--st-review-actor-color, var(--st-semantic-action-primary, #2563eb));
+    background: var(--st-semantic-action-primary, #2563eb);
     border-radius: 999px;
     color: var(--st-semantic-text-inverse, #ffffff);
     display: inline-flex;
@@ -158,6 +156,42 @@
 
   .st-review-authorship__vignette--agent {
     border-radius: var(--st-radius-sm, 0.375rem);
+  }
+
+  /* Finite actor-colour palette for the strict-CSP virtual frame path.
+     Per-actor inline custom properties are forbidden there (any CSSOM-set
+     value materializes as a `style` attribute under `style-src 'self'`),
+     so every tone lives in external CSS. */
+  .st-review-authorship__vignette--tone-0 {
+    background: #2563eb;
+  }
+
+  .st-review-authorship__vignette--tone-1 {
+    background: #7c3aed;
+  }
+
+  .st-review-authorship__vignette--tone-2 {
+    background: #15803d;
+  }
+
+  .st-review-authorship__vignette--tone-3 {
+    background: #b45309;
+  }
+
+  .st-review-authorship__vignette--tone-4 {
+    background: #be123c;
+  }
+
+  .st-review-authorship__vignette--tone-5 {
+    background: #0e7490;
+  }
+
+  .st-review-authorship__vignette--tone-6 {
+    background: #4d7c0f;
+  }
+
+  .st-review-authorship__vignette--tone-7 {
+    background: #a21caf;
   }
 
   .st-review-authorship__initials {

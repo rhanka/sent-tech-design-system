@@ -3,6 +3,7 @@
   import { tick, untrack } from "svelte";
   import { Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/svelte";
   import {
+    renderDataFlowTable,
     renderErdCardSvg, renderErdTable,
     renderProcessBoxSvg, renderProcessTable,
     clampZoom,
@@ -62,7 +63,7 @@
     parseEasing,
     parseScale,
     rectsOf,
-    resolveScene,
+    resolveSceneAtPaintZoom,
     resolveZoom,
     sameRects,
     scaleEdgeLabelMeasurer,
@@ -404,8 +405,8 @@
           : undefined
       : undefined,
   );
-  const isProcess = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "process@1");
-  const effectiveMaxDisplayScale = $derived(isProcess ? 1 : maxDisplayScale);
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
+  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
@@ -418,9 +419,13 @@
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
 
+  // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
+  // cutouts at the actual paint zoom (same helper as the static SVG target),
+  // so live and static paint the same world-unit geometry. v1 and flow
+  // scenes keep the reference sizing.
   const scene = $derived<SceneModel | undefined>(
     layoutResult.status === "laid-out"
-      ? resolveScene(layoutResult, {
+      ? resolveSceneAtPaintZoom(layoutResult, {
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
           presentation,
@@ -434,7 +439,7 @@
           measureLines: lineMeasurer,
           flows: flowOptions,
           metrics: effectiveMetrics,
-        }, fitToWindow ? sceneFitInput : undefined)
+        }, { ...sceneFitInput }, isFlowScene)
       : undefined,
   );
   const sceneRects = $derived<ReadonlyMap<string, Rect>>(scene === undefined ? new Map() : rectsOf(scene));
@@ -846,7 +851,7 @@
   const fitInput = $derived({
     ...(cameraBounds === undefined ? {} : { bounds: cameraBounds }),
     ...sceneFitInput,
-    ...(isProcess && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
+    ...(isFlowScene && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
       ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
       : {}),
   });
@@ -1294,6 +1299,7 @@
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
+  const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
 
@@ -1321,7 +1327,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isProcess ? "" : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1576,7 +1582,8 @@
                 data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
-                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${animating ? `;opacity:${eased}` : ""}`}
+                data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}
+                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
               >
                 {#if edgeLabel.bundle !== undefined}
                   <strong class="st-diagramSceneFigure-bundleHeader">{edgeLabel.bundle.header}</strong>
@@ -1649,6 +1656,29 @@
                 </ul>
               </aside>
             {/if}
+            {#if scene.processLegend !== undefined}
+              <aside
+                class="st-diagramSceneFigure-legend"
+                role="region"
+                aria-label={scene.processLegend.title}
+                data-scene-legend=""
+                data-legend-anchor={scene.processLegend.anchor}
+                data-process-legend=""
+                style={`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`}
+              >
+                <div class="st-diagramSceneFigure-legendTitle">{scene.processLegend.title}</div>
+                <ul class="st-diagramSceneFigure-legendList">
+                  {#each scene.processLegend.entries as entry (entry.category)}
+                    <li class="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
+                      <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${scene.processLegend.swatchWidth} ${scene.processLegend.swatchHeight}`} aria-hidden="true">
+                        <rect x="0" y="0" width={scene.processLegend.swatchWidth} height={scene.processLegend.swatchHeight} rx="4" fill={entry.fill} stroke={entry.stroke} stroke-width="1.5" />
+                      </svg>
+                      <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
+                    </li>
+                  {/each}
+                </ul>
+              </aside>
+            {/if}
           {/if}
         </div>
       </div>
@@ -1657,6 +1687,7 @@
   {#if scene}<div class="st-diagramSceneFigure-fallback">{#each sceneTextRows(scene, semanticDocument, strings) as row}<p>{row}</p>{/each}</div>{/if}
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
+  {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}
 </figure>
 
 <style>
@@ -1686,6 +1717,7 @@
   .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+  .st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramErd-toggle:focus-visible { outline: var(--st-component-diagramErd-strokeWidth) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramErd-strokeWidth)); }
   .st-diagramSceneFigure {
     /* Title and camera controls share the first row; the frame spans both. */
@@ -1844,6 +1876,10 @@
   }
   .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
     stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
+    stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+  }
+  .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
+    stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
     stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
   }
   .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {

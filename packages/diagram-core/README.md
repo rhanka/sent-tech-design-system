@@ -274,9 +274,24 @@ rules are frozen data: the role table (nature, `icon`, `kicker`, `variant`,
 `holds`), the variants of each nature, the property list of each encoding,
 slot ownership. Any change to either is `diagram-notation@2`.
 
-Not covered: `validateNotation`, `validateViewNotation` and `resolveNotation`.
-This version freezes the vocabulary a consumer pins and ships no executor for
-it; `Profile` has no `notation` member yet.
+Not covered: `Profile` itself still carries no `notation` member (`notationForProfile`
+binds shipped profiles).
+
+## Notation executor & `diagram-notation@2` (`DIAGRAM_NOTATION_V2_PIN`)
+
+`diagram-notation@2` extends `@1` additively for ArchiMate 3.2 (`archimate2Notation`)
+while keeping `DIAGRAM_NOTATION_PIN` (`b4bfa717...`) byte-identical:
+
+```
+id             diagram-notation
+version        2
+contentDigest  d8ea985f358cbbc74f8017af478a8c55310f3b9b3a737ecdcfde638b268b1483
+```
+
+`notation-resolve.ts` ships the runtime executor for both `diagram-notation@1` and
+`diagram-notation@2`: `validateNotation`, `validateViewNotation`, `resolveNotation`,
+`resolveNotationEntity`, `resolveNotationRelation`, `notationForProfile`, and
+`notationAllowsHolds`.
 
 ## What this package does not import
 
@@ -310,8 +325,8 @@ a test asserts by scanning every file. In particular:
   testing.
 - **Codecs, source text, AST/CST and conversion reports**: GD-M4. Nothing here
   parses, fetches or executes imported content, a URI or markup.
-- **Native BPMN / ArchiMate / UML profiles**: GD-M3. See the skeletons' `notes`.
-- **The notation executor**: `diagram-notation@1` is pinned as data only.
+- **Native BPMN / ArchiMate / UML profiles**: `archimate@2` and `process@1` are complete; `bpmn@1` and `uml@1` remain skeletons. See the skeletons' `notes`.
+- **Standalone notation member on `Profile`**: `Profile` declares no `notation` field; shipped notation blocks bind via `notationForProfile` (`process@1` on `@1`, `archimate@2` on `@2`).
 - **Layout modes `lane-stack`, `matrix-grid`, `tree` and the hints `direction`,
   `rotate_labels`**: refused by `ds-layout-hints@1` until the layout engine
   executes them.
@@ -348,7 +363,10 @@ src/validate.ts      every refusal, including the nine named rejected cases
 src/commands.ts      18 commands, transactions, effects, inverses
 src/migrate.ts       registered migrations and their reports
 src/layout-hints.ts  ds-layout-hints@1: schema, rules, validator, pin, lowering
-src/notation.ts      diagram-notation@1: schema, rules, pin (no executor)
+src/notation.ts      diagram-notation@1: schema, rules, pin
+src/notation-v2.ts   diagram-notation@2: schema, rules, pin
+src/notation-resolve.ts  validateNotation, validateViewNotation, resolveNotation
+src/profiles/archimate2-notation.ts  archimate@2 embedded diagram-notation@2 block
 fixtures/            valid documents, a divergent-revision state, a command
                      sequence, the nine rejected cases, a 1.0 stored document
 tests/               10 suites; `refs-nominal.test.ts` is a COMPILER test

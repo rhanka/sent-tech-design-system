@@ -1,4 +1,5 @@
 import {
+  DATAFLOW_PROFILE_ID,
   notationForProfile,
   PROCESS_PROFILE_ID,
   resolveNotationEntity,
@@ -19,7 +20,18 @@ export const PROCESS_BOX_GEOMETRY = {
   laneHeaderSize: PROCESS_LAYOUT_SPACING.laneHeaderSize,
 } as const;
 
-export type ProcessBoxVariant = "task" | "start" | "end" | "decision" | "subprocess" | "lane";
+export type ProcessBoxVariant =
+  | "task"
+  | "start"
+  | "end"
+  | "decision"
+  | "subprocess"
+  | "lane"
+  | "source"
+  | "transform"
+  | "store"
+  | "sink"
+  | "document";
 
 export interface ProcessBoxModel {
   readonly kind: "flow-node" | "lane";
@@ -29,10 +41,64 @@ export interface ProcessBoxModel {
   readonly subtitle?: string;
   readonly subtitleLines: readonly string[];
   readonly stepNumber?: string;
+  readonly category?: string;
+  readonly categoryFill?: string;
+  readonly categoryStroke?: string;
   readonly width: number;
   readonly height: number;
   readonly direction: "left-to-right" | "top-to-bottom";
   readonly bandIndex?: number;
+}
+
+const CATEGORY_FALLBACKS = ["#4e79a7", "#f28e2b", "#e15759", "#76b7b2", "#59a14f", "#edc948", "#b07aa1", "#ff9da7"] as const;
+
+/** Fill & stroke swatch for one `process@1` step category. */
+export interface ProcessCategorySwatch {
+  readonly fill: string;
+  readonly stroke: string;
+}
+
+/**
+ * Ordered fallback slot for one `process@1` category. Slots map 1:1 onto the
+ * `st-semantic-data-category*` tokens while the palette lasts; beyond the
+ * palette a deterministic golden-angle hue keeps every extra slot distinct.
+ */
+export function processCategorySlotSwatch(slot: number): ProcessCategorySwatch {
+  const index = Number.isFinite(slot) ? Math.max(0, Math.floor(slot)) : 0;
+  if (index < CATEGORY_FALLBACKS.length) {
+    const fallback = CATEGORY_FALLBACKS[index]!;
+    const stroke = `var(--st-semantic-data-category${index + 1}, ${fallback})`;
+    return { fill: stroke, stroke };
+  }
+  const hue = (index * 137.508) % 360;
+  const fallback = `hsl(${hue.toFixed(1)} 55% 55%)`;
+  const stroke = `var(--st-semantic-data-category${index + 1}, ${fallback})`;
+  return { fill: stroke, stroke };
+}
+
+/**
+ * Deterministic per-diagram category assignment. Categories are deduplicated
+ * in first-seen order and take the ordered fallback slots, so two roles of
+ * one diagram never share a colour while the palette lasts. Entries of the
+ * configurable category palette (`categoryTokens`) win when present.
+ */
+export function assignProcessCategorySwatches(
+  categories: readonly string[],
+  configured?: ReadonlyMap<string, ProcessCategorySwatch>,
+): ReadonlyMap<string, ProcessCategorySwatch> {
+  const assigned = new Map<string, ProcessCategorySwatch>();
+  let slot = 0;
+  for (const category of categories) {
+    if (assigned.has(category)) continue;
+    const override = configured?.get(category);
+    if (override !== undefined) {
+      assigned.set(category, override);
+      continue;
+    }
+    assigned.set(category, processCategorySlotSwatch(slot));
+    slot += 1;
+  }
+  return assigned;
 }
 
 const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
@@ -50,6 +116,11 @@ function textAttr(entityOrRel: { readonly attributes: Entity["attributes"] }, ke
   return attr !== undefined && attr.kind === "text" && attr.value !== "" ? attr.value : undefined;
 }
 
+function enumAttr(entityOrRel: { readonly attributes: Entity["attributes"] }, key: string): string | undefined {
+  const attr = entityOrRel.attributes[key];
+  return attr !== undefined && attr.kind === "enum" ? attr.value : undefined;
+}
+
 /**
  * Measure a process box or swimlane using the resolved `diagram-notation@1`
  * role and variant from `@sentropic/diagram-core`.
@@ -64,11 +135,15 @@ export function measureProcessBox(
     readonly direction?: "left-to-right" | "top-to-bottom";
     readonly bandIndex?: number;
     readonly measureLines?: LineMeasurer;
+    readonly categorySwatches?: ReadonlyMap<string, ProcessCategorySwatch>;
   } = {},
 ): ProcessBoxModel {
   const entity = document.entities[entityId];
   const title = (entity ? textAttr(entity, "name") : undefined) ?? entityId;
-  const subtitle = entity ? textAttr(entity, "subtitle") : undefined;
+  const subtitle = entity
+    ? (textAttr(entity, "subtitle") ??
+      (entity.profile === DATAFLOW_PROFILE_ID ? textAttr(entity, "format") : undefined))
+    : undefined;
   const direction = options.direction ?? "left-to-right";
 
   const notationBlock = entity ? notationForProfile(entity.profile) : notationForProfile(PROCESS_PROFILE_ID);
@@ -88,15 +163,27 @@ export function measureProcessBox(
     };
   }
 
+  const dataflowKind = entity?.profile === DATAFLOW_PROFILE_ID ? enumAttr(entity, "kind") : undefined;
   const variant: ProcessBoxVariant =
-    resolved?.variant === "start" ||
-    resolved?.variant === "end" ||
-    resolved?.variant === "decision" ||
-    resolved?.variant === "subprocess"
-      ? resolved.variant
-      : "task";
+    dataflowKind === "source" ||
+    dataflowKind === "transform" ||
+    dataflowKind === "store" ||
+    dataflowKind === "sink" ||
+    dataflowKind === "document"
+      ? dataflowKind
+      : entity?.profile === DATAFLOW_PROFILE_ID
+        ? "transform"
+        : resolved?.variant === "start" ||
+            resolved?.variant === "end" ||
+            resolved?.variant === "decision" ||
+            resolved?.variant === "subprocess"
+          ? resolved.variant
+          : "task";
 
   const stepNumber = options.stepNumber ?? (entity ? textAttr(entity, "stepNumber") : undefined);
+  const category = entity ? textAttr(entity, "category") : undefined;
+  const swatch =
+    category === undefined ? undefined : (options.categorySwatches?.get(category) ?? processCategorySlotSwatch(0));
   const measured = measureProcessStepBox(title, subtitle, stepNumber !== undefined, options.measureLines);
 
   return {
@@ -107,6 +194,8 @@ export function measureProcessBox(
     ...(subtitle === undefined ? {} : { subtitle }),
     subtitleLines: measured.subtitleLines,
     ...(stepNumber === undefined ? {} : { stepNumber }),
+    ...(category === undefined ? {} : { category }),
+    ...(swatch === undefined ? {} : { categoryFill: swatch.fill, categoryStroke: swatch.stroke }),
     width: options.width ?? measured.width,
     height: options.height ?? measured.height,
     direction,
@@ -142,9 +231,13 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
   }
 
   const fill = "var(--st-semantic-surface-raised, #ffffff)";
-  const stroke = "var(--st-semantic-border-strong, #64748b)";
+  const stroke = box.categoryStroke ?? "var(--st-semantic-border-strong, #64748b)";
   const ink = "var(--st-semantic-text-primary, #172033)";
   const muted = "var(--st-semantic-text-secondary, #475569)";
+  const badgeFill = box.categoryFill ?? "var(--st-semantic-surface-subtle, #f1f5f9)";
+  const badgeStroke = box.categoryStroke ?? "var(--st-semantic-border-subtle, #cbd5e1)";
+  const badgeInk = box.category === undefined ? muted : "#ffffff";
+  const categoryAttr = box.category === undefined ? "" : ` data-process-category="${escapeProcessXml(box.category)}"`;
 
   let shapeSvg = "";
   if (box.variant === "start" || box.variant === "end") {
@@ -159,6 +252,26 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     shapeSvg =
       `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
       `<rect x="5" y="5" width="${Math.max(1, w - 10)}" height="${Math.max(1, h - 10)}" rx="${Math.max(4, g.cornerRadius - 3)}" fill="none" stroke="${stroke}" stroke-width="1"/>`;
+  } else if (box.variant === "store") {
+    const rimRy = Math.min(7, Math.max(4, Math.round(h * 0.12)));
+    const rimCy = 1 + rimRy;
+    shapeSvg =
+      `<rect x="1" y="${rimCy}" width="${w - 2}" height="${Math.max(1, h - rimCy - 1)}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>` +
+      `<ellipse cx="${w / 2}" cy="${rimCy}" rx="${(w - 2) / 2}" ry="${rimRy}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
+  } else if (box.variant === "document") {
+    const fold = Math.min(14, Math.round(Math.min(w, h) * 0.25));
+    shapeSvg =
+      `<path d="M1 1H${w - 1 - fold}L${w - 1} ${1 + fold}V${h - 1}H1Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>` +
+      `<path d="M${w - 1 - fold} 1V${1 + fold}H${w - 1}" fill="var(--st-semantic-surface-subtle, #f1f5f9)" stroke="${stroke}" stroke-width="1" stroke-linejoin="round" data-dataflow-fold=""/>`;
+  } else if (box.variant === "source" || box.variant === "sink") {
+    const slant = Math.min(14, Math.round(w * 0.12));
+    const pts =
+      box.variant === "source"
+        ? `${1 + slant},1 ${w - 1},1 ${w - 1 - slant},${h - 1} 1,${h - 1}`
+        : `1,1 ${w - 1 - slant},1 ${w - 1},${h - 1} ${1 + slant},${h - 1}`;
+    shapeSvg = `<polygon points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="1.5" stroke-linejoin="round"/>`;
+  } else if (box.variant === "transform") {
+    shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
   } else {
     shapeSvg = `<rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="${g.cornerRadius}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>`;
   }
@@ -167,8 +280,8 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
   const badgeSvg =
     box.stepNumber === undefined
       ? ""
-      : `<rect x="8" y="6" width="${badgeWidth}" height="${g.badgeSize}" rx="${g.badgeSize / 2}" fill="var(--st-semantic-surface-subtle, #f1f5f9)" stroke="var(--st-semantic-border-subtle, #cbd5e1)" stroke-width="1"/>` +
-        `<text x="${8 + badgeWidth / 2}" y="${6 + g.badgeSize / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${muted}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
+      : `<rect x="8" y="6" width="${badgeWidth}" height="${g.badgeSize}" rx="${g.badgeSize / 2}" fill="${badgeFill}" stroke="${badgeStroke}" stroke-width="1"/>` +
+        `<text x="${8 + badgeWidth / 2}" y="${6 + g.badgeSize / 2 + 4}" text-anchor="middle" font-size="11" font-weight="700" fill="${badgeInk}" data-process-step-badge="">${escapeProcessXml(box.stepNumber)}</text>`;
 
   const titleLines = box.titleLines.length > 0 ? box.titleLines : [box.title];
   const subLines = box.subtitleLines;
@@ -193,7 +306,7 @@ export function renderProcessBoxSvg(box: ProcessBoxModel): string {
     textSvg += `<text x="${textX}" y="${baseline}" text-anchor="middle" font-size="${g.subtitleSize}" font-weight="400" fill="${muted}">${escapeProcessXml(line)}</text>`;
   });
 
-  return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${badgeSvg}${textSvg}</g>`;
+  return `<g class="st-diagramProcessBox" data-process-variant="${escapeProcessXml(box.variant)}"${categoryAttr}><title>${escapeProcessXml(box.title)}</title>${shapeSvg}${badgeSvg}${textSvg}</g>`;
 }
 
 /** Accessible HTML step table fallback shared by static SVG dossiers and framework hosts. */
@@ -264,6 +377,52 @@ export function renderProcessTable(document: SemanticDocument): string {
   return (
     `<details class="st-diagramProcessTable"><summary>Process steps and transitions</summary>` +
     `<table><caption>Process flow</caption><thead><tr><th scope="col">Step</th><th scope="col">Lane</th><th scope="col">Action</th><th scope="col">Next / Condition</th></tr></thead><tbody>${rows}</tbody></table>` +
+    `</details>`
+  );
+}
+
+/** Accessible lineage table fallback for `dataflow@1` documents. */
+export function renderDataFlowTable(document: SemanticDocument): string {
+  const e = escapeProcessXml;
+  const nameOf = (id: string): string => {
+    const entity = document.entities[id];
+    return (entity ? textAttr(entity, "name") : undefined) ?? id;
+  };
+
+  const stageByNode = new Map<string, string>();
+  for (const relation of Object.values(document.relations).sort((a, b) => byCodeUnit(a.id, b.id))) {
+    if (relation.type !== "inStage") continue;
+    const stageEnd = relation.endpoints.find((ep) => ep.role === "stage" || ep.role === "lane")?.target;
+    const nodeEnd = relation.endpoints.find((ep) => ep.role === "node" || ep.role === "step")?.target;
+    if (stageEnd !== undefined && nodeEnd !== undefined) {
+      stageByNode.set(nodeEnd, nameOf(stageEnd));
+    }
+  }
+
+  let rows = "";
+  for (const relation of Object.values(document.relations).sort((a, b) => byCodeUnit(a.id, b.id))) {
+    if (relation.type !== "flow") continue;
+    const sourceId = relation.endpoints.find((ep) => ep.role === "source")?.target;
+    const targetId = relation.endpoints.find((ep) => ep.role === "target")?.target;
+    if (sourceId === undefined || targetId === undefined) continue;
+    const label = textAttr(relation, "label");
+    const payload = textAttr(relation, "payload");
+    const frequency = textAttr(relation, "frequency");
+    const kind = enumAttr(relation, "kind");
+    const main = label ?? payload ?? "—";
+    const detail = label !== undefined && payload !== undefined && payload !== label ? ` — ${payload}` : "";
+    const freq = frequency !== undefined ? ` (${frequency})` : "";
+    const kindMark = kind !== undefined && kind !== "stream" ? ` [${kind}]` : "";
+    const flowText = `${main}${detail}${freq}${kindMark}`;
+    const stageName = stageByNode.get(sourceId) ?? "—";
+    rows +=
+      `<tr data-dataflow-table-node="${e(sourceId)}"><td>${e(stageName)}</td>` +
+      `<th scope="row">${e(nameOf(sourceId))}</th><td>${e(flowText)}</td><td>${e(nameOf(targetId))}</td></tr>`;
+  }
+
+  return (
+    `<details class="st-diagramDataFlowTable"><summary>Data flows and lineage</summary>` +
+    `<table><caption>Data flow</caption><thead><tr><th scope="col">Stage</th><th scope="col">Source</th><th scope="col">Flow / Payload</th><th scope="col">Target</th></tr></thead><tbody>${rows}</tbody></table>` +
     `</details>`
   );
 }
