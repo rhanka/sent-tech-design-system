@@ -213,15 +213,18 @@ interface MemberKey {
   dynamic: boolean;
 }
 
-/** Resolve a MemberExpression key: numeric indices are safe, other dynamic keys are not. */
+/** Resolve a MemberExpression key: FAIL CLOSED — only string/number literals
+ * admit as computed keys; any other computed key (identifiers, concatenations,
+ * templates) is refused as dynamic with no identifier resolution. */
 function memberKey(node: AstNode): MemberKey {
   const property = asNode(node["property"]);
   if (node["computed"] === true) {
     if (property !== undefined && property.type === "Literal" && typeof property["value"] === "number") {
       return { name: undefined, dynamic: false };
     }
-    const value = staticString(property);
-    if (value !== undefined) return { name: value, dynamic: false };
+    if (property !== undefined && property.type === "Literal" && typeof property["value"] === "string") {
+      return { name: property["value"] as string, dynamic: false };
+    }
     return { name: undefined, dynamic: true };
   }
   if (property !== undefined && property.type === "Identifier" && typeof property["name"] === "string") {
@@ -730,6 +733,17 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
   for (const name of allImportLocals) declaredNames.add(name);
 
   // Refuse shadowing of imports, of the htm/h/html bindings and of known globals.
+  // FAIL CLOSED: every declaration site is covered (var/let/const, function and
+  // class ids, params of every function kind including arrows, catch params,
+  // destructuring, rest and defaults); any declared name that matches an
+  // allowlisted global, a denied global, an import local, the html/h/htm
+  // bindings or the createElement factory name is refused.
+  const RESERVED_DECL_NAMES: ReadonlySet<string> = new Set([
+    "createElement",
+    "h",
+    "htm",
+    "html",
+  ]);
   const checkShadowDeclarations = (node: AstNode): void => {
     const checkName = (nameNode: AstNode | undefined, declaratorNode: AstNode): void => {
       if (nameNode === undefined || nameNode.type !== "Identifier" || typeof nameNode["name"] !== "string") return;
@@ -743,66 +757,68 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         add("import-not-allowed", `shadowing imported binding ${name} is not admitted`, needleOf(declaratorNode, name));
         return;
       }
+      if (RESERVED_DECL_NAMES.has(name)) {
+        add("import-not-allowed", `shadowing binding ${name} is not admitted`, needleOf(declaratorNode, name));
+        return;
+      }
       if (ALLOWED_GLOBALS.has(name) || DENIED_GLOBAL_NAMES.has(name)) {
         add("eval-not-allowed", `shadowing global ${name} is not admitted`, needleOf(declaratorNode, name));
+      }
+    };
+    const gatherPatternNames = (pattern: AstNode | undefined, out: AstNode[]): void => {
+      if (pattern === undefined) return;
+      if (pattern.type === "Identifier") {
+        out.push(pattern);
+        return;
+      }
+      if (pattern.type === "ObjectPattern") {
+        const props = pattern["properties"];
+        if (Array.isArray(props)) {
+          for (const prop of props) {
+            if (!isNode(prop)) continue;
+            if (prop.type === "Property") gatherPatternNames(asNode(prop["value"]), out);
+            else if (prop.type === "RestElement") gatherPatternNames(asNode(prop["argument"]), out);
+          }
+        }
+        return;
+      }
+      if (pattern.type === "ArrayPattern") {
+        const elements = pattern["elements"];
+        if (Array.isArray(elements)) {
+          for (const el of elements) {
+            if (isNode(el)) gatherPatternNames(el, out);
+          }
+        }
+        return;
+      }
+      if (pattern.type === "RestElement") {
+        gatherPatternNames(asNode(pattern["argument"]), out);
+        return;
+      }
+      if (pattern.type === "AssignmentPattern") {
+        gatherPatternNames(asNode(pattern["left"]), out);
       }
     };
     const walkShadows = (current: AstNode): void => {
       switch (current.type) {
         case "VariableDeclarator": {
-          const id = asNode(current["id"]);
-          if (id !== undefined && id.type === "Identifier") {
-            checkName(id, current);
-          } else if (id !== undefined && (id.type === "ObjectPattern" || id.type === "ArrayPattern")) {
-            const names: AstNode[] = [];
-            const gather = (pattern: AstNode | undefined): void => {
-              if (pattern === undefined) return;
-              if (pattern.type === "Identifier") {
-                names.push(pattern);
-                return;
-              }
-              if (pattern.type === "ObjectPattern") {
-                const props = pattern["properties"];
-                if (Array.isArray(props)) {
-                  for (const prop of props) {
-                    if (!isNode(prop)) continue;
-                    if (prop.type === "Property") gather(asNode(prop["value"]));
-                    else if (prop.type === "RestElement") gather(asNode(prop["argument"]));
-                  }
-                }
-                return;
-              }
-              if (pattern.type === "ArrayPattern") {
-                const elements = pattern["elements"];
-                if (Array.isArray(elements)) {
-                  for (const el of elements) {
-                    if (isNode(el)) gather(el);
-                  }
-                }
-                return;
-              }
-              if (pattern.type === "RestElement") {
-                gather(asNode(pattern["argument"]));
-                return;
-              }
-              if (pattern.type === "AssignmentPattern") {
-                gather(asNode(pattern["left"]));
-              }
-            };
-            gather(id);
-            for (const nameNode of names) checkName(nameNode, current);
-          }
+          const names: AstNode[] = [];
+          gatherPatternNames(asNode(current["id"]), names);
+          for (const nameNode of names) checkName(nameNode, current);
           break;
         }
         case "FunctionDeclaration":
-        case "FunctionExpression": {
+        case "FunctionExpression":
+        case "ArrowFunctionExpression": {
           const id = asNode(current["id"]);
           if (id !== undefined && id.type === "Identifier") checkName(id, current);
           const params = current["params"];
           if (Array.isArray(params)) {
             for (const param of params) {
               if (!isNode(param)) continue;
-              if (param.type === "Identifier") checkName(param, current);
+              const names: AstNode[] = [];
+              gatherPatternNames(param, names);
+              for (const nameNode of names) checkName(nameNode, current);
             }
           }
           break;
@@ -813,6 +829,12 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
           if (id !== undefined && id.type === "Identifier") checkName(id, current);
           break;
         }
+        case "CatchClause": {
+          const names: AstNode[] = [];
+          gatherPatternNames(asNode(current["param"]), names);
+          for (const nameNode of names) checkName(nameNode, current);
+          break;
+        }
         default:
           break;
       }
@@ -821,6 +843,18 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
     walkShadows(node);
   };
   checkShadowDeclarations(root);
+  // Imports other than the allowed bindings: any import local that shadows an
+  // allowlisted or denied global is refused (fail closed under renaming).
+  for (const entry of imports) {
+    const locals: string[] = [];
+    if (entry.defaultLocal !== undefined) locals.push(entry.defaultLocal);
+    for (const named of entry.named) locals.push(named.local);
+    for (const local of locals) {
+      if (ALLOWED_GLOBALS.has(local) || DENIED_GLOBAL_NAMES.has(local)) {
+        add("eval-not-allowed", `shadowing global ${local} is not admitted`, needleOf(entry.node, local));
+      }
+    }
+  }
   if (violations.length > 0) return finish();
 
   for (const template of templates) {
@@ -903,6 +937,7 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       }
     }
     if (tagRefused) continue;
+    let interpolationRefused = false;
     for (let index = 0; index < template.expressions.length; index += 1) {
       const previous = template.quasis[index];
       const ending = previous !== undefined ? quasiText(previous) : "";
@@ -915,25 +950,54 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
             `dynamic tag ${rootName ?? "?"} does not resolve to a permitted binding`,
             needleOf(expression, "<${"),
           );
+          interpolationRefused = true;
+          break;
         }
-      } else if (ending.endsWith("</")) {
-        add("import-not-allowed", "dynamic closing tag is not admitted", needleOf(expression, "</${"));
+        continue;
       }
-    }
-    let spreadHit = false;
-    for (let index = 0; index < template.expressions.length; index += 1) {
-      const previous = template.quasis[index];
-      if (previous === undefined) continue;
-      if (/\.\.\.\s*$/.test(quasiText(previous))) {
-        const before = templateText(template.quasis.slice(0, index + 1));
-        if (before.lastIndexOf("<") > before.lastIndexOf(">")) {
-          add("eval-not-allowed", "unrestricted prop spread is not admitted", "...${");
-          spreadHit = true;
+      if (ending.endsWith("</")) {
+        add("import-not-allowed", "dynamic closing tag is not admitted", needleOf(expression, "</${"));
+        interpolationRefused = true;
+        break;
+      }
+      // FAIL CLOSED: any interpolation inside a tag admits only as the
+      // quoted/unquoted VALUE of an allowed attribute name. Bare
+      // interpolations in tag or attribute-name position (including spreads
+      // with or without `...`) are refused with no identifier resolution.
+      const before = template.quasis.slice(0, index + 1).map(quasiText).join("");
+      if (before.lastIndexOf("<") > before.lastIndexOf(">")) {
+        const tagFragment = before.slice(before.lastIndexOf("<") + 1);
+        const direct = /([A-Za-z0-9:_-]+)\s*=\s*["']?$/.exec(tagFragment);
+        const inDouble = /([A-Za-z0-9:_-]+)\s*=\s*"[^"]*$/.exec(tagFragment);
+        const inSingle = /([A-Za-z0-9:_-]+)\s*=\s*'[^']*$/.exec(tagFragment);
+        const attrMatch = inDouble ?? inSingle ?? direct;
+        if (attrMatch === null) {
+          const isSpread = /\.\.\.\s*$/.test(ending);
+          add(
+            "eval-not-allowed",
+            isSpread
+              ? "unrestricted prop spread is not admitted"
+              : "interpolation in tag or attribute-name position is not admitted; interpolation admits only attribute values and child content",
+            needleOf(expression, isSpread ? "...${" : "${"),
+          );
+          interpolationRefused = true;
+          break;
+        }
+        const attrName = (attrMatch[1] ?? "").toLowerCase();
+        if (attrName === "style") {
+          add("style-not-allowed", "authored inline style attribute is not admitted; use a packed DS component", needleOf(expression, "style="));
+          interpolationRefused = true;
+          break;
+        }
+        const kind = classifyPropName(attrMatch[1] ?? "");
+        if (kind !== null) {
+          add(codeForPropKind(kind), `forbidden attribute ${attrMatch[1]} is not admitted`, needleOf(expression, attrMatch[1]));
+          interpolationRefused = true;
           break;
         }
       }
     }
-    if (spreadHit) continue;
+    if (interpolationRefused) continue;
     const everyQuasiBlank = template.quasis.every((quasi) => quasiText(quasi).trim().length === 0);
     if (everyQuasiBlank && template.expressions.length > 0) {
       add("eval-not-allowed", "computed markup sink is not admitted", "${");
@@ -974,11 +1038,12 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
     }
     if (key === undefined) return { name: undefined, dynamic: true };
     if (key.type === "Literal" && typeof key["value"] === "number") return { name: undefined, dynamic: false };
-    const value = staticString(key);
-    if (value !== undefined) return { name: value, dynamic: false };
-    if (key.type === "Identifier" && typeof key["name"] === "string") {
-      return { name: key["name"] as string, dynamic: false };
+    if (key.type === "Literal" && typeof key["value"] === "string") {
+      return { name: key["value"] as string, dynamic: false };
     }
+    // FAIL CLOSED: computed keys admit only string/number literals.
+    // Identifiers, binary concatenations and template literals are refused
+    // as dynamic with no resolution.
     return { name: undefined, dynamic: true };
   };
 
@@ -986,8 +1051,18 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
     if (node.type === "MemberExpression" || node.type === "OptionalMemberExpression") {
       const key = memberKey(node);
       // Numeric indices are safe; any other unresolvable computed key is refused.
+      // FAIL CLOSED with stable codes: a computed key that folds statically to
+      // a forbidden name keeps that family's code (eval stays eval).
       if (key.dynamic) {
-        add("svg-hand-drawn-not-allowed", "computed member with an unresolvable key is not admitted", needleOf(node));
+        const folded = staticString(asNode(node["property"]));
+        const foldedKind = classifyPropName(folded);
+        if (folded !== undefined && (folded.toLowerCase() === "eval" || folded.toLowerCase() === "function")) {
+          add("eval-not-allowed", `member ${folded} is not admitted; code constructors are refused`, needleOf(node, folded));
+        } else if (foldedKind !== null) {
+          add(codeForPropKind(foldedKind), `forbidden property ${folded ?? "?"} is not admitted`, needleOf(node, folded ?? undefined));
+        } else {
+          add("svg-hand-drawn-not-allowed", "computed member with an unresolvable key is not admitted", needleOf(node));
+        }
       } else {
         checkPropKey(key.name, node, false);
         // `*.eval` / `*.Function` chains enable code constructors through any base.
@@ -999,19 +1074,25 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
         }
       }
     }
-    if (node.type === "Property") {
-      const parentIsPattern = false;
-      void parentIsPattern;
+    if (node.type === "Property" || node.type === "PropertyDefinition" || node.type === "MethodDefinition") {
       const resolved = objectKeyName(node);
       checkPropKey(resolved.name, node, resolved.dynamic);
-    }
-    if (node.type === "PropertyDefinition") {
-      const resolved = objectKeyName(node);
-      checkPropKey(resolved.name, node, resolved.dynamic);
-    }
-    if (node.type === "MethodDefinition") {
-      const resolved = objectKeyName(node);
-      checkPropKey(resolved.name, node, resolved.dynamic);
+      // FAIL CLOSED: `eval` / `Function` as object, class or destructuring keys
+      // enable code constructors through any base, literal or computed.
+      if (!resolved.dynamic && resolved.name !== undefined) {
+        const lowered = resolved.name.toLowerCase();
+        if (lowered === "eval" || lowered === "function") {
+          add("eval-not-allowed", `property ${resolved.name} is not admitted; code constructors are refused`, needleOf(node, resolved.name));
+        }
+      } else if (resolved.dynamic) {
+        const rawKey = asNode((node as AstNode)["key"]);
+        const folded = rawKey !== undefined && (node as AstNode)["computed"] !== true && rawKey.type === "Identifier" && typeof rawKey["name"] === "string"
+          ? (rawKey["name"] as string)
+          : staticString(rawKey);
+        if (folded !== undefined && (folded.toLowerCase() === "eval" || folded.toLowerCase() === "function")) {
+          add("eval-not-allowed", `property ${folded} is not admitted; code constructors are refused`, needleOf(node, folded));
+        }
+      }
     }
     for (const child of childNodes(node)) walkForbiddenProps(child);
   };
@@ -1069,10 +1150,38 @@ export function admitPreactHtm(source: string): AdmissionOk | AdmissionRefused {
       );
       continue;
     }
-    // Raw-HTML sinks as direct method calls: el.insertAdjacentHTML(...), etc.
+    // Defence in depth on any receiver: setAttribute, createElement and
+    // insertAdjacent* as direct method calls are refused regardless of the
+    // base object or arguments (fail closed; the sandboxed frame stays the
+    // boundary). Raw-HTML sinks, styles and eval props are refused below.
     if (call.callee.type === "MemberExpression" || call.callee.type === "OptionalMemberExpression") {
       const key = memberKey(call.callee);
       if (!key.dynamic && key.name !== undefined) {
+        const lowered = key.name.toLowerCase();
+        if (lowered === "setattribute") {
+          add(
+            "eval-not-allowed",
+            "setAttribute is not admitted on any receiver",
+            needleOf(call.node, key.name),
+          );
+          continue;
+        }
+        if (lowered === "createelement") {
+          add(
+            "svg-hand-drawn-not-allowed",
+            "createElement is not admitted on any receiver; use a packed DS component",
+            needleOf(call.node, key.name),
+          );
+          continue;
+        }
+        if (lowered.startsWith("insertadjacent")) {
+          add(
+            "svg-hand-drawn-not-allowed",
+            `raw-HTML sink ${key.name} is not admitted; render through a packed DS component`,
+            needleOf(call.node, key.name),
+          );
+          continue;
+        }
         const kind = classifyPropName(key.name);
         if (kind === "sink") {
           add(

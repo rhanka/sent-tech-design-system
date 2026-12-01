@@ -1,7 +1,8 @@
 // Build-time kitDigest: H(F(kitFiles)) over the framed kit tree.
-// kitFiles holds kit.json plus the built worker/admission/emission/codec
-// modules as package-relative logical paths. dist/digests.js is excluded:
-// it embeds the digest and is generated after hashing.
+// kitFiles holds kit.json plus every closure byte: the built worker/admission/
+// emission/codec modules and the vendored parser bytes dist/acorn.mjs as
+// package-relative logical paths. dist/digests.js is excluded: it embeds the
+// digest and is generated after hashing.
 
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,7 +21,7 @@ const kitJsonBytes = canonicalJsonBytes(KIT_JSON);
 writeFileSync(join(dist, "kit.json"), kitJsonBytes);
 
 const entries = [["kit.json", kitJsonBytes]];
-for (const file of readdirSync(dist).filter((f) => f.endsWith(".js")).sort()) {
+for (const file of readdirSync(dist).filter((f) => f.endsWith(".js") || f.endsWith(".mjs")).sort()) {
   if (file === "digests.js") continue;
   entries.push([file, readFileSync(join(dist, file))]);
 }
