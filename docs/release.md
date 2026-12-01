@@ -461,6 +461,26 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
+### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
+
+Minor bump of `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`)
+carrying the bridge PR 1 lot: the browser agent as a separately loadable
+asset (`./agent`, `dist/agent.js`, 22,158 bytes / 7,247 bytes gzip,
+self-contained, no network requests), the typed parent port controller, the
+shared DOM resolver and validators, and the message limits and rate budget
+from the design. The parent-side edition guard, the codec-aligned stable-id
+validation, and the explicitly stated residual deception risk (any script in
+the child realm can forge geometry and picks; the parent trusts anchors and
+rects for pin placement only, never content; human composer confirmation
+stays the only integrity barrier) are part of this lot. Tag order after
+merge (waiting for the `post-publish-check` to turn green):
+
+1. `review-core-v0.2.0` (`review-core-publish.yml`)
+
+PR 2 (`svelte`, pinning exact core `0.2.0`) tags only once `0.2.0` is
+visible on npm. Do not move a published tag unless the npm publish failed
+before creating any package version.
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
