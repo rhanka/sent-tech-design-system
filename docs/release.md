@@ -446,6 +446,21 @@ turn green):
 3. `skills-v0.4.0` (`skills-publish.yml`)
 4. `svelte-v0.55.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.14.0`)
 
+### EG0 fixture swap (Diagram Core 0.13.0)
+
+Minor bump of `@sentropic/diagram-core` (`0.12.0` → `0.13.0`) swapping the
+synthetic M1 stand-in under `fixtures/archimate-m1/` for the real Engram EG0
+corpus (`engram:archimate-m1-corpus/1`, digest
+`df455dd3b51e44990b2d899a400a4d974474a7f2e09e364130af801d3287b251`),
+mirrored byte for byte from `rhanka/engram` commit
+`708ed51e88769f6423492cc3e36f5949e4e98ca1`. The M1.1 loader reads past the
+corpus schema 2.0 major (preserved for inspection; this build writes 1.1).
+Align `@sentropic/diagram-canvas` and `apps/docs` pins on
+`@sentropic/diagram-core@0.13.0` and `package-lock.json`. Tag order after
+merge (each waiting for the previous `post-publish-check` to turn green):
+
+1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
+
 ### Elements 0.6.0 (Archify lot 2, L2a–L2b)
 
 Minor bump of `@sentropic/design-system-elements` (`0.5.0` → `0.6.0`, tag
