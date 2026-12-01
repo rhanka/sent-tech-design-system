@@ -26,6 +26,12 @@ npm run bench:compile-kit -- --engine preact --out <results-dir>
   relative to the manifest) through the same worker plus mounted-frame path.
 - `--kit-dir <dir>` points at the built kit (default: the checkout's
   `packages/compile-kit`). `--runs <n>` sets the fresh-context count.
+- `--base-kit-dir <dir>` interleaves candidate/base worker runs per size in
+  one browser session and co-writes `compile-kit-l1c-base.json`: the
+  same-job ratio gate compares the co-written pair (`check.mjs --report …
+  --base …`). Below 2 ms per operation the ratio carries no signal and the
+  deterministic counters (zero compiler invocations, stable repeat digests,
+  changed key on edit) decide instead.
 
 Control mode verifies the immutable 30 November `RESULTS.json` by its
 SHA-256 (`1fcbb0…dc48ae`), hash-checks the four pinned ESM vendor bundles

@@ -26,22 +26,28 @@ function median(values) {
   return sorted.length % 2 === 0 ? (sorted[mid - 1] + sorted[mid]) / 2 : sorted[mid];
 }
 
-export async function measureSizes({ distDir, profileId, runs = 3, sizes }) {
+export async function measureSizes({ baseDistDir, distDir, profileId, runs = 3, sizes }) {
   const ledger = [];
-  const server = createServer(async (req, res) => {
-    const started = Date.now();
-    try {
-      const url = new URL(req.url ?? "/", "http://127.0.0.1");
-      const data = await readFile(join(distDir, url.pathname.replace(/^\//, "")));
-      ledger.push({ at: started, bytes: data.length, origin: "W", status: 200, url: url.pathname });
-      res.writeHead(200, { "Content-Type": MIME[url.pathname.slice(url.pathname.lastIndexOf("."))] ?? "application/octet-stream" }).end(data);
-    } catch {
-      ledger.push({ at: started, bytes: 0, origin: "W", status: 404, url: req.url ?? "?" });
-      res.writeHead(404).end("no");
-    }
-  });
-  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
-  const origin = `http://127.0.0.1:${server.address().port}`;
+  async function serve(root) {
+    const server = createServer(async (req, res) => {
+      const started = Date.now();
+      try {
+        const url = new URL(req.url ?? "/", "http://127.0.0.1");
+        const data = await readFile(join(root, url.pathname.replace(/^\//, "")));
+        ledger.push({ at: started, bytes: data.length, origin: "W", status: 200, url: url.pathname });
+        res.writeHead(200, { "Content-Type": MIME[url.pathname.slice(url.pathname.lastIndexOf("."))] ?? "application/octet-stream" }).end(data);
+      } catch {
+        ledger.push({ at: started, bytes: 0, origin: "W", status: 404, url: req.url ?? "?" });
+        res.writeHead(404).end("no");
+      }
+    });
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    return { close: () => server.close(), origin: `http://127.0.0.1:${server.address().port}` };
+  }
+  const sides = [{ distDir, key: "candidate" }];
+  if (baseDistDir !== undefined) sides.push({ distDir: baseDistDir, key: "base" });
+  const servers = new Map();
+  for (const side of sides) servers.set(side.key, await serve(side.distDir));
   const browser = await launchChromium();
   const browserVersion = browser.version();
   const cdp = await browser.newBrowserCDPSession();
@@ -83,7 +89,7 @@ export async function measureSizes({ distDir, profileId, runs = 3, sizes }) {
     }
   }
 
-  async function runOnce(fixtureSource) {
+  async function runOnce(fixtureSource, origin) {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(`${origin}/index.js`);
@@ -198,25 +204,18 @@ export async function measureSizes({ distDir, profileId, runs = 3, sizes }) {
     };
   }
 
-  const rows = [];
-  let compilerInvocations = 0;
-  let verbatimCompilations = 0;
-  for (const size of sizes) {
-    const attempts = [];
-    for (let run = 0; run < runs; run += 1) attempts.push(await runOnce(size.source));
+  function buildRows(attempts, size) {
     const coldMedian = median(attempts.map((attempt) => attempt.cold.ms));
     const hotMedian = median(attempts.map((attempt) => median(attempt.hotSamples)));
     const repeatMedian = median(attempts.map((attempt) => median(attempt.repeatSamples)));
     const heapMax = median(attempts.map((attempt) => Math.max(attempt.heapAfterMiss, attempt.heapAfterChurn, attempt.heapAfterHits)));
     const hotNetworkRequests = Math.max(...attempts.map((attempt) => attempt.hotNetworkRequests));
     const runInvocations = attempts.reduce((sum, attempt) => sum + attempt.nonVerbatim, 0);
-    compilerInvocations += runInvocations;
-    verbatimCompilations += attempts.reduce((sum, attempt) => sum + 41 - attempt.nonVerbatim, 0);
     const keyChanged = attempts.every((attempt) => attempt.firstHotKey !== attempt.cold.inputKey);
     const repeatStable = attempts.every((attempt) =>
       attempt.repeatDigests.every((digest) => digest === `${attempt.cold.inputKey}:${attempt.cold.outputDigest}`),
     );
-    rows.push({
+    return {
       coldMedian,
       coldOk: coldMedian < COLD_MS,
       coldSamples: attempts.map((attempt) => attempt.cold.ms),
@@ -229,6 +228,7 @@ export async function measureSizes({ distDir, profileId, runs = 3, sizes }) {
       hotNetworkRequests,
       hotOk: hotMedian < HOT_MS,
       inputKey: attempts[0].cold.inputKey,
+      invocations: runInvocations,
       keyChanged,
       label: size.label,
       outputDigest: attempts[0].cold.outputDigest,
@@ -238,10 +238,50 @@ export async function measureSizes({ distDir, profileId, runs = 3, sizes }) {
       repeatStable,
       size: size.name,
       targetIds: attempts.map((attempt) => attempt.targetId),
-    });
+      verbatim: attempts.reduce((sum, attempt) => sum + 41 - attempt.nonVerbatim, 0),
+    };
+  }
+
+  const rows = [];
+  const baseRows = [];
+  let compilerInvocations = 0;
+  let verbatimCompilations = 0;
+  let baseCompilerInvocations = 0;
+  let baseVerbatimCompilations = 0;
+  for (const size of sizes) {
+    // Interleaved candidate/base runs in one browser session: adjacent
+    // measurements share the runner, browser, fixture, pin and timing
+    // boundary, so temporal machine noise spreads evenly instead of
+    // biasing a whole sequential side.
+    const buckets = new Map(sides.map((side) => [side.key, []]));
+    for (let run = 0; run < runs; run += 1) {
+      for (const side of sides) {
+        buckets.get(side.key).push(await runOnce(size.source, servers.get(side.key).origin));
+      }
+    }
+    const candidate = buildRows(buckets.get("candidate"), size);
+    rows.push(candidate);
+    compilerInvocations += candidate.invocations;
+    verbatimCompilations += candidate.verbatim;
+    if (buckets.has("base")) {
+      const base = buildRows(buckets.get("base"), size);
+      baseRows.push(base);
+      baseCompilerInvocations += base.invocations;
+      baseVerbatimCompilations += base.verbatim;
+    }
   }
 
   await browser.close();
-  server.close();
-  return { browserVersion, compilerInvocations, ledger, rows, runner: `node ${process.version}`, verbatimCompilations };
+  for (const server of servers.values()) server.close();
+  return {
+    baseCompilerInvocations,
+    baseRows: baseRows.length > 0 ? baseRows : undefined,
+    baseVerbatimCompilations,
+    browserVersion,
+    compilerInvocations,
+    ledger,
+    rows,
+    runner: `node ${process.version}`,
+    verbatimCompilations,
+  };
 }

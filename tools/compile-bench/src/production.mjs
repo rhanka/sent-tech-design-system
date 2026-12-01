@@ -51,9 +51,10 @@ async function importKitScript(kitDir, name) {
   return import(pathToFileURL(join(kitDir, "scripts", name)).href);
 }
 
-export async function runProduction({ assetsDir, fixtureManifest, kitDir: kitOverride, outNote, runs }) {
+export async function runProduction({ assetsDir, baseKitDir, fixtureManifest, kitDir: kitOverride, outNote, runs }) {
   const kitDir = resolveKitDir(kitOverride);
   const digests = JSON.parse(readFileSync(join(kitDir, "dist", "kit-digests.json"), "utf8"));
+  const baseDistDir = baseKitDir === undefined ? undefined : join(resolve(baseKitDir), "dist");
   const { loadPack, createPreview } = await importKitScript(kitDir, "preview-servers.mjs");
   const pack = loadPack();
   if (pack.digest !== digests.runtimePackDigest) {
@@ -73,7 +74,7 @@ export async function runProduction({ assetsDir, fixtureManifest, kitDir: kitOve
   if (fixtureManifest !== undefined && sizes.some((size) => size.profileId !== profileId)) {
     throw new Error("tenant manifest mixes profileIds; one bench run covers one profile");
   }
-  const measured = await measureSizes({ distDir: join(kitDir, "dist"), profileId, runs, sizes });
+  const measured = await measureSizes({ baseDistDir, distDir: join(kitDir, "dist"), profileId, runs, sizes });
   const context = await browser.newContext();
   const page = await context.newPage();
   const { runFrameChecks } = await importKitScript(kitDir, "frame-check.mjs");
@@ -90,6 +91,17 @@ export async function runProduction({ assetsDir, fixtureManifest, kitDir: kitOve
   assertLedgerClean([...measured.ledger, ...extra.ledger], inventory, "worker-rows");
 
   return {
+    baseReport: measured.baseRows === undefined ? undefined : {
+      baseOf: fixtureManifest,
+      browserVersion: measured.browserVersion,
+      digests,
+      mode: "base",
+      profileId,
+      rows: measured.baseRows,
+      runner: measured.runner,
+      schema: "compile-bench-report/1",
+      workerMeta: { compilerInvocations: measured.baseCompilerInvocations, verbatimCompilations: measured.baseVerbatimCompilations },
+    },
     browserVersion,
     digests,
     distinctOrigins,

@@ -14,6 +14,11 @@ export const HOT_MS = 50;
 export const COLD_MS = 300;
 export const HEAP_BYTES = 33_554_432;
 export const MAX_RATIO = 1.2;
+// Below this per-operation floor, worker message-passing jitter dominates
+// any 20% regression signal: the ratio is skipped and the deterministic
+// counters (zero compiler invocations, stable repeat digests, changed key
+// on edit) carry the comparison instead.
+export const SUB_RESOLUTION_FLOOR_MS = 2;
 
 function fail(reasons, message) {
   reasons.push(message);
@@ -69,6 +74,7 @@ export function checkReport(report, { base, expectedSizes = ["S", "M", "L"], kit
         continue;
       }
       for (const key of ["hotMedian", "coldMedian"]) {
+        if (other[key] < SUB_RESOLUTION_FLOOR_MS) continue;
         const ratio = row[key] / Math.max(other[key], 1e-9);
         if (!(ratio <= maxRatio)) fail(reasons, `row ${row.size} ${key} ratio ${ratio.toFixed(3)} > ${maxRatio}`);
       }

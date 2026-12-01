@@ -1,9 +1,12 @@
 // bench:compile-kit entry point.
 // Usage: npm run bench:compile-kit -- --engine preact --out <results-dir>
 // [--mode control|production|both|worker] [--browser <path>] [--assets <dir>]
-// [--fixture-manifest <file>] [--kit-dir <dir>] [--runs <n>]
+// [--fixture-manifest <file>] [--kit-dir <dir>] [--base-kit-dir <dir>]
+// [--runs <n>]
 // All shipped engines run by default. --out is required and caller-supplied:
 // reports always land outside the checkout layout, never beside the code.
+// --base-kit-dir interleaves candidate/base worker runs per size in one
+// browser session and co-writes compile-kit-l1c-base.json for the ratio gate.
 
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -84,11 +87,19 @@ if (options.mode === "worker") {
 if (options.mode === "production" || options.mode === "both") {
   production = await runProduction({
     assetsDir: options.assets,
+    baseKitDir: options.baseKitDir,
     fixtureManifest: options.fixtureManifest,
     kitDir: options.kitDir,
     outNote: options.out,
     runs: options.runs,
   });
+  if (production.baseReport !== undefined) {
+    const basePath = join(options.out, "compile-kit-l1c-base.json");
+    const { baseReport, ...rest } = production;
+    production = rest;
+    writeFileSync(basePath, `${JSON.stringify(baseReport, null, 2)}\n`);
+    console.log(`base: ${baseReport.rows.length} interleaved rows -> ${basePath}`);
+  }
 }
 
 if (production !== null) {

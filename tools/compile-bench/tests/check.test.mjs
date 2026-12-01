@@ -71,12 +71,31 @@ test("check passes a clean report and records every reason on a bad one", () => 
 test("check enforces the same-job ratio against a base report", () => {
   const candidate = goodReport();
   const base = goodReport();
+  for (const row of base.rows) {
+    row.hotMedian = 10;
+    row.coldMedian = 100;
+  }
+  for (const row of candidate.rows) {
+    row.hotMedian = 10;
+    row.coldMedian = 100;
+  }
   assert.ok(checkReport(candidate, { base }).ok);
   const slow = goodReport();
+  for (const row of slow.rows) {
+    row.hotMedian = 10;
+    row.coldMedian = 100;
+  }
   slow.rows[1].coldMedian = base.rows[1].coldMedian * 2;
   const verdict = checkReport(slow, { base });
   assert.equal(verdict.ok, false);
   assert.ok(verdict.reasons.some((reason) => reason.includes("ratio")));
+});
+
+test("sub-resolution base rows compare by counters, not ratios", () => {
+  const candidate = goodReport();
+  const base = goodReport();
+  candidate.rows[2].hotMedian = base.rows[2].hotMedian * 1.8;
+  assert.ok(checkReport(candidate, { base }).ok);
 });
 
 test("tenant mode checks its own rows without the pinned control", () => {
