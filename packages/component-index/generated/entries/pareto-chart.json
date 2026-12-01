@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ParetoChart.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Descending bars with a cumulative percentage curve (Pareto principle).",
     "fr": "Barres triées décroissantes avec courbe cumulée en pourcentage (loi de Pareto)."
   },
-  "digest": "sha256:929e39ea7fe3e4017df1efe3d435877b7503d758aff38df8c1344ecd3e06b01b",
+  "digest": "sha256:bd5cf15c53709893032de05d736047b6f68f1ec887968c59d4b1b51c5ac2f4cb",
   "displayName": "ParetoChart",
   "format": "component-entry/v1",
   "frameworks": [

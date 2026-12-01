@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/HistogramChart.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Histogram for explicit or generated distribution bins.",
     "fr": "Histogramme pour afficher des classes explicites ou générées."
   },
-  "digest": "sha256:05306e51c93731f5e3341cc2f264458425c004f54e8f92208f1014db3fd0b47e",
+  "digest": "sha256:4d608fefbf3411386fbd498cd66cf44c7da940633a64340e7c186a8d26a7dd20",
   "displayName": "HistogramChart",
   "format": "component-entry/v1",
   "frameworks": [

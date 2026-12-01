@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FlamegraphChart.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Stacked icicle call stack: width ∝ value, recursive hierarchy laid out level by level.",
     "fr": "Pile d'appels « icicle » empilée : largeur ∝ valeur, hiérarchie récursive posée niveau par niveau."
   },
-  "digest": "sha256:7598fa411d0369c4b3fa0371b5232210e8f52a7afdfcd4b206d27e1d7416db07",
+  "digest": "sha256:c71bfb8442c7bbee24fe603072410b4f58b05de86208ee22fc03713f41d6db4d",
   "displayName": "FlamegraphChart",
   "format": "component-entry/v1",
   "frameworks": [

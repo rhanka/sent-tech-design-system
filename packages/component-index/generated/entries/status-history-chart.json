@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StatusHistoryChart.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Time × entity grid: each cell encodes a discrete status per time bucket.",
     "fr": "Grille temps × entité : chaque cellule encode un statut discret par bucket temporel."
   },
-  "digest": "sha256:f197842c7902aba408f474faf5194ba3c63005b9785512e0482487cd1a7421dc",
+  "digest": "sha256:2e1bb76e6d1133a18b9593469a570354e2603e6f2b5d612e70b04e9f41192789",
   "displayName": "StatusHistoryChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,5 +1,53 @@
 # Changelog
 
+## Unreleased — Svelte 0.58.0 (Pages pinned-comments bridge PR 2)
+
+- `@sentropic/design-system-svelte` (`0.56.0` → `0.58.0`, reserving `0.57.0`
+  for the narrow+stroke lot) with an exact
+  `@sentropic/design-system-review-core@0.2.0` dependency:
+  - Add the virtual frame source for `CommentLayer` (`anchorSource`, plus
+    the `frame` snippet and the `createReviewFrameSource` adapter):
+    mutually exclusive with the DOM root, block-level element anchors only
+    (legacy text/region anchors stay list-only via the shared admission
+    rules), and a read-only picking guard (`canComment`, default `true`).
+    The layer joins watched handles to its own threads, clusters by full
+    section key in stable parent order, and reuses `CommentPin`,
+    `layoutPins`, the panel, composer, authorship, and mode toggle. The
+    remote path has no synthetic `HTMLElement`, cross-frame `Range`, or
+    parent Highlight registration; `reveal` scrolls the child, focus
+    returns to the activating pin on panel close, and threads keep
+    open/resolved visual and accessible states.
+  - Strict-CSP overlay: pins are focusable `CommentPin` buttons inside SVG
+    `foreignObject` slots positioned with numeric `x`/`y`/`width`/`height`
+    attributes (clamped in frame); hover/flash are SVG rects; the cluster
+    popover, capture control, and composer live in shell flow. No `style`
+    attribute, runtime `<style>` tag, or CSSOM mutation anywhere in the
+    layer/composer/panel/authorship subtree on this path, so the layer
+    works under a parent CSP of `script-src 'self'; style-src 'self'` with
+    no `unsafe-inline` (CSP3 checks `style-src-attr`/`style-src-elem` CSS
+    text only, never SVG geometry attributes; presentation comes from
+    external classes allowed by `'self'`). Actor colours move from a
+    per-actor inline custom property to a finite 8-tone external palette
+    (visible behaviour change), and the dead avatar-group inline variable
+    is removed. The existing root/slot entry points and their tests are
+    unchanged.
+  - Tests: `comment-frame-source` unit coverage against the real
+    `ReviewFrameHost` (chunking, admission, over-budget, capture/cancel,
+    reveal, flush), jsdom coverage for coordinates, clustering,
+    read-only guard, capture-to-create, keyboard activation, and zero
+    `style` attributes, plus a two-origin Chromium witness under the
+    actual parent CSP (installed 0.58.0/0.2.0 archives in SSR and client
+    builds with one effective core, pins within 2 CSS px, two picks in
+    one section, keyboard activation, open/resolved, clipping, desktop
+    and compact layout, zero violations).
+- Align `artifact-shell`, `dataviz-svelte`, and `apps/docs` pins on
+  `@sentropic/design-system-svelte@0.58.0`, `package-lock.json`,
+  `docs/release.md`, and `component-index` artifacts.
+- Tags `review-core-v0.2.0` then `svelte-v0.58.0` on the merged
+  default-branch commit, after `svelte-v0.57.0` (narrow+stroke) is
+  published: the svelte publish refuses while the exact pinned core
+  `0.2.0` is absent from the registry.
+
 ## Unreleased — narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 
 - `@sentropic/diagram-canvas` (`0.14.0` → `0.15.0`):

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Slider.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Continuous value slider.",
     "fr": "Curseur de valeur continue."
   },
-  "digest": "sha256:4b3cf806b3e1804d6be32eb11a1a61f126b21cdf88b49a819c9a73ef0bb4d54c",
+  "digest": "sha256:1029c9d937601184ec1365441a4a23ee4a20a704a94cf2389fb376227b00ec89",
   "displayName": "Slider",
   "format": "component-entry/v1",
   "frameworks": [

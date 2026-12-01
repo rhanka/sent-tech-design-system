@@ -1,8 +1,8 @@
 {
   "componentId": "config-item-card",
   "contractSource": "derived",
-  "digest": "sha256:209b753a7e1e7c6ade67b60d59c100205b353140467deaf8466faae544e83373",
-  "entryDigest": "sha256:512917bde30830665d0f1cbe1e75116dd4b7afe9b8a6ad21de34b4a7423431d9",
+  "digest": "sha256:8f6d5444450633311a5dd6d423edda73237c22ccd58a40438503781106edc1c8",
+  "entryDigest": "sha256:2bceed1499efe79d773090f2a60a35b031c0fc1b422cc165145c89fa66426898",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -358,7 +358,7 @@
         "declarationPath": "packages/components-svelte/dist/ConfigItemCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ConfigItemCardProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

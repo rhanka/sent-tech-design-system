@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SkeletonText.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Placeholder text lines while loading.",
     "fr": "Placeholder lignes de texte en chargement."
   },
-  "digest": "sha256:b105ae98f851c093f219a0671fec7169f67fb748d34ec819f16f2aa95a5112c8",
+  "digest": "sha256:e903725d4594ab44b454482a117d51c754a4197ac894a60dccaa7a2aba5ac028",
   "displayName": "SkeletonText",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/VectorFieldChart.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vector field: grid of arrows whose length encodes magnitude and orientation encodes direction.",
     "fr": "Champ de vecteurs : grille de flèches dont la longueur encode la magnitude et l'orientation la direction."
   },
-  "digest": "sha256:18114f8e694ad9ba0f44d679c4eff230b5f87a11c4ea326b5bab95242c319455",
+  "digest": "sha256:efc4cffa9973325fac1f48c9005108ce63f01d624b8411f98043341a84f99cf0",
   "displayName": "VectorFieldChart",
   "format": "component-entry/v1",
   "frameworks": [

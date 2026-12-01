@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LollipopChart.svelte",
-      "version": "0.57.0"
+      "version": "0.58.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Lollipop chart: thin stems and dots to compare values across categories.",
     "fr": "Diagramme en sucette : tige fine et pastille pour comparer des valeurs par catégorie."
   },
-  "digest": "sha256:3a0e8fc895a7e90aee5025ef5a38c4f5738abe357d59bbe97ee1b4dfcdc90fc6",
+  "digest": "sha256:6e7cf3ae9aeea027e37055f0015fcc161166085dd67f39f8cb5663a85b7d5fcc",
   "displayName": "LollipopChart",
   "format": "component-entry/v1",
   "frameworks": [

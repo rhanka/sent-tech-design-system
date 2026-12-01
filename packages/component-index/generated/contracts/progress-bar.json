@@ -1,8 +1,8 @@
 {
   "componentId": "progress-bar",
   "contractSource": "derived",
-  "digest": "sha256:aade134bb3db6184784c7cedb704b4a8d8fdfbe0611d66b19e7f8501e4e6520a",
-  "entryDigest": "sha256:8336f481b486718e5704c5a8239c9b07d2228e9f891ae652b5c88c400d9846f6",
+  "digest": "sha256:f591431a0b6cd784dbb36280a792b1df5a765e12764dd564fd4b19f93016c5c9",
+  "entryDigest": "sha256:609496992a4cc5a765734a8f900b3c934b033176960ca17f342303cd685883a6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/ProgressBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ProgressBarProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

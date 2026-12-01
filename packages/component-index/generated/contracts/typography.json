@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:f65c3bc236f056dbccd7378abbc7abc7eb534af921417e63085fdf5f672f1d7b",
-  "entryDigest": "sha256:a993bef373f4cdc2b0207b67d673ba79e58f5bf5723fed941ec4c855db71ef28",
+  "digest": "sha256:3d4fc3dc0db99b07627f2df89f6e6b916b5d3817a19ae22c309579e318cdef0a",
+  "entryDigest": "sha256:16586018ac9800bd61d0a366fd5134a01847ec08d4723ca27e5cf19b014af5c0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -258,7 +258,7 @@
         "declarationPath": "packages/components-svelte/dist/Typography.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TypographyProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

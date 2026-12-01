@@ -1,8 +1,8 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:1d45e144794a2465e6a061723d6ff38d093e6d54e3ddc879daa62264abeebd83",
-  "entryDigest": "sha256:ea7ff638915834bedcbc8203afc27d2a66e52a9eaca012be28bc5d5a8f40644f",
+  "digest": "sha256:e0bf9f71c575579ca833806d1635c2f25b67f940238c7e6ba62579a6985cb6b6",
+  "entryDigest": "sha256:6236314db589135c4f40a75c7edc42c5598166d5a4a513756d5983d29da82ad6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -169,7 +169,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectionChip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectionChipProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

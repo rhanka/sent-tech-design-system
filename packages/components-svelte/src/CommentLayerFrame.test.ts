@@ -1,0 +1,407 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/svelte";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  createFixtureCommentsAdapter,
+  encodeAnchor,
+  type CollaborationActor,
+  type CommentTarget,
+  type ReviewComment,
+} from "@sentropic/design-system-review-core";
+import CommentLayer from "./lib/CommentLayer.svelte";
+import type {
+  CommentLayerFrameSource,
+  FrameSourceGeometry,
+  FrameSourcePick,
+} from "./lib/comment-frame-source.js";
+
+const TARGET: Pick<CommentTarget, "kind" | "id"> = { kind: "artifact", id: "art-frame-1" };
+
+const ALICE: CollaborationActor = {
+  actorId: "user-alice",
+  kind: "human",
+  displayLabel: "Alice Martin",
+  color: "#2563eb",
+};
+
+function createFixture() {
+  return createFixtureCommentsAdapter({
+    caller: { userId: ALICE.actorId, actorKind: "human" },
+    workspaceMembers: [ALICE.actorId],
+    authorshipResolver: {
+      resolveHumanActor: (id) => (id === ALICE.actorId ? ALICE : undefined),
+    },
+  });
+}
+
+interface Stub {
+  source: CommentLayerFrameSource;
+  emitted: Array<{ handle: number; sectionKey: string }>;
+  revealed: number[];
+  captures: number;
+  gates: Array<(pick: FrameSourcePick | null) => void>;
+  gateNextCapture: boolean;
+  emit: (geometry: FrameSourceGeometry[]) => void;
+  cannedPick: FrameSourcePick | null;
+}
+
+function createStubSource(): Stub {
+  const listeners = new Set<(geometry: FrameSourceGeometry[]) => void>();
+  let geometry: FrameSourceGeometry[] = [];
+  const stub: Stub = {
+    emitted: [],
+    revealed: [],
+    captures: 0,
+    gates: [],
+    gateNextCapture: false,
+    cannedPick: null,
+    emit(next) {
+      geometry = next;
+      for (const listener of [...listeners]) listener([...geometry]);
+    },
+    source: {
+      release: "v1",
+      setWatch: (entries) => {
+        stub.emitted = entries;
+        return { accepted: entries, dropped: [] };
+      },
+      subscribeGeometry: (listener) => {
+        listeners.add(listener);
+        listener([...geometry]);
+        return () => {
+          listeners.delete(listener);
+        };
+      },
+      capture: () => {
+        stub.captures += 1;
+        if (stub.gateNextCapture) {
+          stub.gateNextCapture = false;
+          return new Promise<FrameSourcePick | null>((resolve) => {
+            stub.gates.push(resolve);
+          });
+        }
+        return Promise.resolve(stub.cannedPick);
+      },
+      cancelCapture: () => {},
+      reveal: (handle) => {
+        stub.revealed.push(handle);
+      },
+      flush: () => {},
+      getPhase: () => "bound",
+      dispose: () => {},
+    },
+  };
+  return stub;
+}
+
+function sizeFrame(container: HTMLElement, width: number, height: number) {
+  const frame = container.querySelector(".st-review-layer__frame") as HTMLElement;
+  Object.defineProperty(frame, "clientWidth", { value: width, configurable: true });
+  Object.defineProperty(frame, "clientHeight", { value: height, configurable: true });
+  window.dispatchEvent(new Event("resize"));
+}
+
+afterEach(() => {
+  document.body.innerHTML = "";
+});
+
+describe("CommentLayer virtual frame source", () => {
+  it("renders block pins from child geometry with SVG attributes and zero inline styles", async () => {
+    const fixture = createFixture();
+    const skOpen = encodeAnchor({ t: "element", sel: "p:nth-of-type(1)", aid: "block-a", v: "v1" });
+    const skResolved = encodeAnchor({
+      t: "element",
+      sel: "p:nth-of-type(2)",
+      aid: "block-b",
+      v: "v1",
+    });
+    const created = await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: skOpen },
+      body: "Open thread on block A.",
+    });
+    const closed = await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: skResolved },
+      body: "Resolved thread on block B.",
+    });
+    await fixture.adapter.setState("ws", closed.threadId, "closed");
+    const comments = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+    const onSelect = vi.fn();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onSelect,
+      },
+    });
+
+    expect(stub.emitted).toHaveLength(2);
+    const handleFor = (sectionKey: string) =>
+      stub.emitted.find((entry) => entry.sectionKey === sectionKey)?.handle;
+    stub.emit([
+      {
+        handle: handleFor(skOpen)!,
+        state: "visible",
+        rect: { x: 205, y: 205, width: 100, height: 40 },
+      },
+      {
+        handle: handleFor(skResolved)!,
+        state: "visible",
+        rect: { x: 205, y: 300, width: 100, height: 40 },
+      },
+    ]);
+    sizeFrame(container, 800, 600);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(2);
+    });
+
+    // Pins sit at the target right edge, clamped in frame, via attributes only.
+    const slots = [...container.querySelectorAll(".st-review-layer__pin-slot")];
+    // block A: x = 205 + 100 - 16 = 289, y = 205 - 7 = 198
+    expect(slots[0]?.getAttribute("x")).toBe("289");
+    expect(slots[0]?.getAttribute("y")).toBe("198");
+    expect(slots[0]?.getAttribute("width")).toBe("32");
+    expect(slots[0]?.getAttribute("height")).toBe("28");
+    // block B: x = 289, y = 300 - 7 = 293
+    expect(slots[1]?.getAttribute("x")).toBe("289");
+    expect(slots[1]?.getAttribute("y")).toBe("293");
+
+    // Open vs resolved visual and accessible states.
+    const pins = container.querySelectorAll(".st-review-layer__pin-slot .st-review-pin");
+    expect(pins).toHaveLength(2);
+    expect(pins[0]?.getAttribute("data-resolved")).toBe("false");
+    expect(pins[1]?.getAttribute("data-resolved")).toBe("true");
+    expect(pins[1]?.getAttribute("aria-label")).toContain("resolved");
+
+    // Strict-CSP structural assertion: no style attribute anywhere in the layer.
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+    expect(
+      [...container.querySelectorAll(".st-review-authorship__vignette")].every(
+        (node) => !node.hasAttribute("style"),
+      ),
+    ).toBe(true);
+
+    // Keyboard activation selects the thread and reveals it in the child.
+    (pins[0] as HTMLElement).focus();
+    await fireEvent.keyDown(pins[0]!, { key: "Enter" });
+    await fireEvent.click(pins[0]!);
+    expect(onSelect).toHaveBeenCalledWith(created.threadId);
+    expect(stub.revealed).toEqual([handleFor(skOpen)]);
+  });
+
+  it("keeps text anchors and missing blocks list-only without pins", async () => {
+    const fixture = createFixture();
+    const skText = encodeAnchor({
+      t: "text",
+      q: { exact: "42M €", prefix: "target is ", suffix: " across" },
+      pos: { start: 10, end: 15 },
+      aid: "para-1",
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: skText },
+      body: "Legacy text thread stays list-only.",
+    });
+    const skMissing = encodeAnchor({
+      t: "element",
+      sel: "p:nth-of-type(4)",
+      aid: "gone",
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: skMissing },
+      body: "Missing block thread.",
+    });
+    const comments: ReviewComment[] = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onReply: vi.fn(),
+      },
+    });
+
+    // Only the element anchor is watched; the text anchor never crosses the port.
+    expect(stub.emitted.map((entry) => entry.sectionKey)).toEqual([skMissing]);
+    stub.emit([{ handle: stub.emitted[0]!.handle, state: "missing" }]);
+    sizeFrame(container, 800, 600);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(0);
+    });
+    // Both threads stay listed in the panel as unattached.
+    expect(container.querySelector(".st-review-panel")).toBeTruthy();
+    expect(container.textContent).toContain("Legacy text thread stays list-only.");
+    expect(container.textContent).toContain("Missing block thread.");
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
+
+  it("disables capture for read-only reviewers while pins still open", async () => {
+    const fixture = createFixture();
+    const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(1)", aid: "ro-block", v: "v1" });
+    const created = await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "Readable pin.",
+    });
+    const comments = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+    const onSelect = vi.fn();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        canComment: false,
+        onSelect,
+      },
+    });
+
+    stub.emit([
+      {
+        handle: stub.emitted[0]!.handle,
+        state: "visible",
+        rect: { x: 77, y: 77, width: 120, height: 40 },
+      },
+    ]);
+    sizeFrame(container, 800, 600);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll(".st-review-layer__pin-slot .st-review-pin")).toHaveLength(1);
+    });
+    expect(screen.queryByRole("button", { name: "Add comment" })).toBeNull();
+
+    const pin = container.querySelector(".st-review-layer__pin-slot .st-review-pin")!;
+    await fireEvent.click(pin);
+    expect(onSelect).toHaveBeenCalledWith(created.threadId);
+    expect(stub.captures).toBe(0);
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+  });
+
+  it("arms a capture, opens the composer on pick, and creates the thread", async () => {
+    const fixture = createFixture();
+    let comments: ReviewComment[] = [];
+    const onCreate = vi.fn(async (payload: { target: { sectionKey?: string }; body: string }) => {
+      await fixture.adapter.create({
+        tenant: "ws",
+        target: { ...TARGET, sectionKey: payload.target.sectionKey },
+        body: payload.body,
+      });
+      comments = await fixture.adapter.list("ws", TARGET);
+    });
+    const stub = createStubSource();
+
+    const { container, rerender } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onCreate,
+      },
+    });
+    sizeFrame(container, 800, 600);
+
+    const pickedKey = encodeAnchor({
+      t: "element",
+      sel: "p:nth-of-type(3)",
+      aid: "block-c",
+      v: "v1",
+    });
+    const picked = { sectionKey: pickedKey, rect: { x: 205, y: 410, width: 100, height: 40 } };
+    stub.gateNextCapture = true;
+
+    await fireEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    await waitFor(() => expect(screen.getByRole("status")).toBeTruthy());
+    expect(stub.captures).toBe(1);
+    stub.gates.shift()?.(picked);
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Add comment" })).toBeTruthy());
+
+    await fireEvent.input(screen.getByRole("textbox"), { target: { value: "Picked from frame." } });
+    await fireEvent.click(screen.getByRole("button", { name: "Comment" }));
+    await waitFor(() => expect(onCreate).toHaveBeenCalledTimes(1));
+    expect(onCreate.mock.calls[0]![0].target.sectionKey).toBe(pickedKey);
+    expect(container.querySelectorAll("[style]")).toHaveLength(0);
+
+    await rerender({ comments });
+    stub.emit([{ handle: 0, state: "visible", rect: { x: 205, y: 410, width: 100, height: 40 } }]);
+    await waitFor(() => {
+      expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(1);
+    });
+  });
+
+  it("clusters two threads on one section key and maps author colors to the finite palette", async () => {
+    const fixture = createFixture();
+    const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(1)", aid: "shared", v: "v1" });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "First thread on the shared block.",
+    });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "Second thread on the shared block.",
+    });
+    const comments = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onReply: vi.fn(),
+      },
+    });
+
+    stub.emit([
+      {
+        handle: stub.emitted[0]!.handle,
+        state: "visible",
+        rect: { x: 205, y: 205, width: 100, height: 40 },
+      },
+      {
+        handle: stub.emitted[1]!.handle,
+        state: "visible",
+        rect: { x: 205, y: 205, width: 100, height: 40 },
+      },
+    ]);
+    sizeFrame(container, 800, 600);
+
+    await waitFor(() => {
+      expect(container.querySelector('button[data-pin-variant="cluster"]')).toBeTruthy();
+    });
+    expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(1);
+
+    const vignette = container.querySelector(".st-review-authorship__vignette") as HTMLElement;
+    expect(vignette?.hasAttribute("style")).toBe(false);
+    expect([...vignette.classList].some((name) => name.startsWith("st-review-authorship__vignette--tone-"))).toBe(
+      true,
+    );
+  });
+});

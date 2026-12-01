@@ -1,8 +1,8 @@
 {
   "componentId": "loading-state",
   "contractSource": "derived",
-  "digest": "sha256:216c7da5062de47487dc450047c6f1c8bc733c7dcebc24223cc8bea20c2d3408",
-  "entryDigest": "sha256:39395c7345c2c87c3f848273cbe6306786d7aad2a803d8e47cd3a0758277f034",
+  "digest": "sha256:868c8daf6ef24aa8ad955f378b275f5e2b6543fc4d5c2ac85f0e470574af9afd",
+  "entryDigest": "sha256:01a350e295be880106dd7320682f63097d42caf03658c33d8cdcf1f12447d702",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -130,7 +130,7 @@
         "declarationPath": "packages/components-svelte/dist/LoadingState.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LoadingStateProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "complete",
       "unresolved": [],

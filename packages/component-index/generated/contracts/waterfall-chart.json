@@ -1,8 +1,8 @@
 {
   "componentId": "waterfall-chart",
   "contractSource": "derived",
-  "digest": "sha256:fa172b850f06d53b64ee367a020f14752791166cfbc0c6c995836b1bf4c582b9",
-  "entryDigest": "sha256:511d1a5e12fd5b7d863f935c50a24281e61fa1b2e6465721db7ea158d18cc541",
+  "digest": "sha256:fb7c30ee706eb2ea494478e1ce0ddcf2c0d59ab05ae72a7a798f636bbdd0a09e",
+  "entryDigest": "sha256:b8d429cc0828f2633f660f23eebc9ac34ad60ac55405ca6568a5c7dd692bd279",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -250,7 +250,7 @@
         "declarationPath": "packages/components-svelte/dist/WaterfallChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WaterfallChartProps",
-        "version": "0.57.0"
+        "version": "0.58.0"
       },
       "status": "partial",
       "unresolved": [],
