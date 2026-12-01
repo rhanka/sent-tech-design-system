@@ -2,1004 +2,1364 @@
   "lot": "L1a",
   "fixturePack": "compile-kit-l1a-worker-only (Badge S, KpiCard M, DataTable L htm via v1 request)",
   "scope": "worker-only rows (no frame, no pack, no controller); L1a ends at the usable worker reply",
-  "candidateSha": "a25a3747f2087707217f36be780b99912411f052",
+  "candidateSha": "227792ab692f63b253bac3ca5dd53d1353049abd",
   "browserVersion": "153.0.8010.12",
   "runner": "node v22.22.1",
-  "kitDigest": "7bf7ae2fd9a330a5ebc217adc71d6d9a2c264d8735f6b0b7e1f50a844908a1a8",
-  "allowListDigest": "c8a6d8d3f856b1b23742e1ed6f6602b1f27d6d226fc6c2bcda524921e980fbf2",
-  "runtimePackDigest": "ca3846344da301dd9ee234ceeda1fa0a36e779fbc44e4a78967430f62f9aa5ef",
+  "kitDigest": "9e6f090b2de0125dd1a177b2da27a49fe62346863161eef571d33f2710b4320c",
+  "allowListDigest": "5f701049be0a1dc22f03fdae8bb2b380cb9ae785b4fedd7cad21c8bbb5c5d61f",
+  "runtimePackDigest": "75f02189de3282d36104a52f4364140512b4e38b46b7e42c9df455a3d02e7448",
   "typeBundleDigest": "df3f619804a92fdb4057192dc43dd748ea778adc52bc498ce80524c014b81119",
   "compilerInvocations": 0,
   "verbatimCompilations": 369,
   "requestLedger": [
     {
       "url": "/index.js",
-      "at": 1796095077626,
-      "bytes": 593
+      "at": 1796099240542,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095077647,
-      "bytes": 593
+      "at": 1796099240554,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095077650,
-      "bytes": 74355
+      "at": 1796099240557,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099240558,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095077651,
+      "at": 1796099240558,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095077652,
-      "bytes": 3910
+      "at": 1796099240558,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099240558,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095077652,
+      "at": 1796099240559,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099240560,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099240560,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095077653,
-      "bytes": 912
+      "at": 1796099240560,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095077654,
-      "bytes": 892
+      "at": 1796099240560,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099240561,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095077655,
-      "bytes": 2680
+      "at": 1796099240562,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095077656,
-      "bytes": 2509
+      "at": 1796099240563,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099240563,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095077656,
+      "at": 1796099240564,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099240564,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095077657,
+      "at": 1796099240564,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095077667,
+      "at": 1796099240569,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095077672,
-      "bytes": 3910
+      "at": 1796099240573,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095077674,
-      "bytes": 74355
+      "at": 1796099240574,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095077674,
+      "at": 1796099240574,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095077674,
+      "at": 1796099240574,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095077674,
-      "bytes": 912
+      "at": 1796099240574,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099240574,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095077674,
-      "bytes": 2680
+      "at": 1796099240574,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095077674,
-      "bytes": 2509
+      "at": 1796099240576,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095077679,
-      "bytes": 892
+      "at": 1796099240577,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095077679,
+      "at": 1796099240577,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095077764,
-      "bytes": 593
+      "at": 1796099240630,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095077776,
-      "bytes": 593
-    },
-    {
-      "url": "/codec.js",
-      "at": 1796095077781,
-      "bytes": 7745
+      "at": 1796099240641,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095077780,
-      "bytes": 74355
+      "at": 1796099240643,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099240643,
+      "bytes": 1938
+    },
+    {
+      "url": "/codec.js",
+      "at": 1796099240643,
+      "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095077781,
-      "bytes": 3910
+      "at": 1796099240643,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099240643,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095077781,
+      "at": 1796099240644,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099240646,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099240646,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095077782,
-      "bytes": 912
+      "at": 1796099240646,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095077782,
-      "bytes": 892
+      "at": 1796099240646,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099240646,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095077785,
-      "bytes": 2680
+      "at": 1796099240647,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095077785,
-      "bytes": 2509
+      "at": 1796099240649,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099240649,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095077785,
+      "at": 1796099240649,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099240649,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095077787,
+      "at": 1796099240649,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095077795,
+      "at": 1796099240655,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095077801,
-      "bytes": 3910
+      "at": 1796099240658,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095077802,
-      "bytes": 74355
+      "at": 1796099240659,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095077803,
+      "at": 1796099240660,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095077803,
+      "at": 1796099240660,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095077803,
-      "bytes": 912
+      "at": 1796099240660,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099240660,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095077803,
-      "bytes": 2680
+      "at": 1796099240660,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095077803,
-      "bytes": 2509
+      "at": 1796099240662,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095077807,
-      "bytes": 892
+      "at": 1796099240663,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095077808,
+      "at": 1796099240663,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095077891,
-      "bytes": 593
+      "at": 1796099240709,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095077904,
-      "bytes": 593
+      "at": 1796099240718,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095077907,
-      "bytes": 74355
+      "at": 1796099240720,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099240721,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095077908,
+      "at": 1796099240721,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095077908,
-      "bytes": 3910
+      "at": 1796099240721,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099240721,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095077908,
+      "at": 1796099240721,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099240721,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099240723,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095077908,
-      "bytes": 912
+      "at": 1796099240723,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095077908,
-      "bytes": 892
+      "at": 1796099240723,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099240723,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095077908,
-      "bytes": 2680
+      "at": 1796099240723,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095077911,
-      "bytes": 2509
+      "at": 1796099240723,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099240725,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095077911,
+      "at": 1796099240725,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099240725,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095077911,
+      "at": 1796099240725,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095077920,
+      "at": 1796099240731,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095077925,
-      "bytes": 3910
+      "at": 1796099240735,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095077927,
-      "bytes": 74355
+      "at": 1796099240736,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095077928,
+      "at": 1796099240736,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095077928,
+      "at": 1796099240736,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095077928,
-      "bytes": 912
+      "at": 1796099240736,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099240736,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095077928,
-      "bytes": 2680
+      "at": 1796099240736,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095077928,
-      "bytes": 2509
+      "at": 1796099240737,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095077934,
-      "bytes": 892
+      "at": 1796099240740,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095077935,
+      "at": 1796099240739,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095078015,
-      "bytes": 593
+      "at": 1796099240786,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095078029,
-      "bytes": 593
-    },
-    {
-      "url": "/codec.js",
-      "at": 1796095078033,
-      "bytes": 7745
+      "at": 1796099240794,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095078032,
-      "bytes": 74355
+      "at": 1796099240796,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099240797,
+      "bytes": 1938
+    },
+    {
+      "url": "/codec.js",
+      "at": 1796099240797,
+      "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095078033,
-      "bytes": 3910
+      "at": 1796099240797,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099240797,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095078033,
+      "at": 1796099240797,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099240797,
+      "bytes": 3428
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095078033,
-      "bytes": 912
+      "at": 1796099240798,
+      "bytes": 3278
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099240798,
+      "bytes": 5116
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078033,
-      "bytes": 892
+      "at": 1796099240798,
+      "bytes": 1273
     },
     {
       "url": "/policy.js",
-      "at": 1796095078036,
-      "bytes": 2680
+      "at": 1796099240798,
+      "bytes": 2841
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099240798,
+      "bytes": 5920
     },
     {
       "url": "/registry.js",
-      "at": 1796095078036,
-      "bytes": 2509
+      "at": 1796099240799,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099240800,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095078036,
+      "at": 1796099240800,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099240800,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095078037,
+      "at": 1796099240800,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095078046,
+      "at": 1796099240805,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095078050,
-      "bytes": 3910
+      "at": 1796099240808,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095078052,
-      "bytes": 74355
+      "at": 1796099240809,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095078053,
+      "at": 1796099240809,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095078053,
+      "at": 1796099240809,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095078053,
-      "bytes": 912
+      "at": 1796099240809,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099240809,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095078053,
-      "bytes": 2680
+      "at": 1796099240809,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078053,
-      "bytes": 2509
+      "at": 1796099240811,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078057,
-      "bytes": 892
+      "at": 1796099240812,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095078057,
+      "at": 1796099240813,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095078135,
-      "bytes": 593
+      "at": 1796099240952,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095078150,
-      "bytes": 593
+      "at": 1796099240962,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095078154,
-      "bytes": 74355
+      "at": 1796099240964,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099240965,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095078155,
+      "at": 1796099240965,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095078155,
-      "bytes": 3910
+      "at": 1796099240965,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099240965,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095078155,
+      "at": 1796099240965,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099240966,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099240966,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095078155,
-      "bytes": 912
+      "at": 1796099240966,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078155,
-      "bytes": 892
+      "at": 1796099240967,
+      "bytes": 1273
     },
     {
       "url": "/policy.js",
-      "at": 1796095078156,
-      "bytes": 2680
+      "at": 1796099240967,
+      "bytes": 2841
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099240967,
+      "bytes": 5920
     },
     {
       "url": "/registry.js",
-      "at": 1796095078158,
-      "bytes": 2509
+      "at": 1796099240967,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099240969,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095078158,
+      "at": 1796099240969,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099240969,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095078158,
+      "at": 1796099240969,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095078165,
+      "at": 1796099240974,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095078170,
-      "bytes": 3910
+      "at": 1796099240977,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095078172,
-      "bytes": 74355
+      "at": 1796099240978,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095078172,
+      "at": 1796099240978,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095078172,
+      "at": 1796099240978,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095078172,
-      "bytes": 912
+      "at": 1796099240978,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099240978,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095078172,
-      "bytes": 2680
+      "at": 1796099240978,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078172,
-      "bytes": 2509
+      "at": 1796099240979,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078177,
-      "bytes": 892
+      "at": 1796099240981,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095078177,
+      "at": 1796099240981,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095078250,
-      "bytes": 593
+      "at": 1796099241032,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095078262,
-      "bytes": 593
+      "at": 1796099241041,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095078265,
-      "bytes": 74355
+      "at": 1796099241043,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099241043,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095078266,
+      "at": 1796099241044,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095078266,
-      "bytes": 3910
+      "at": 1796099241044,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099241044,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095078266,
+      "at": 1796099241044,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099241044,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099241046,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095078266,
-      "bytes": 912
+      "at": 1796099241046,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078266,
-      "bytes": 892
+      "at": 1796099241046,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099241046,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095078266,
-      "bytes": 2680
+      "at": 1796099241046,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078270,
-      "bytes": 2509
+      "at": 1796099241046,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099241048,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095078270,
+      "at": 1796099241048,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099241048,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095078270,
+      "at": 1796099241048,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095078277,
+      "at": 1796099241053,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095078282,
-      "bytes": 3910
+      "at": 1796099241056,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095078284,
-      "bytes": 74355
+      "at": 1796099241057,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095078285,
+      "at": 1796099241058,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095078285,
+      "at": 1796099241058,
       "bytes": 94
     },
     {
+      "url": "/kit-identity.js",
+      "at": 1796099241058,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099241058,
+      "bytes": 103
+    },
+    {
       "url": "/policy.js",
-      "at": 1796095078285,
-      "bytes": 2680
+      "at": 1796099241058,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078285,
-      "bytes": 2509
-    },
-    {
-      "url": "/kit-identity.js",
-      "at": 1796095078285,
-      "bytes": 912
+      "at": 1796099241058,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078288,
-      "bytes": 892
+      "at": 1796099241060,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095078289,
+      "at": 1796099241060,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095078362,
-      "bytes": 593
+      "at": 1796099241105,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095078375,
-      "bytes": 593
+      "at": 1796099241113,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095078379,
-      "bytes": 74355
+      "at": 1796099241115,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099241116,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095078380,
+      "at": 1796099241116,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095078380,
-      "bytes": 3910
+      "at": 1796099241116,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099241116,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095078380,
+      "at": 1796099241116,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099241116,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099241118,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095078380,
-      "bytes": 912
+      "at": 1796099241118,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078380,
-      "bytes": 892
+      "at": 1796099241118,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099241118,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095078383,
-      "bytes": 2680
+      "at": 1796099241118,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078383,
-      "bytes": 2509
+      "at": 1796099241118,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099241119,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095078383,
+      "at": 1796099241119,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099241120,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095078387,
+      "at": 1796099241120,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095078394,
+      "at": 1796099241125,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095078399,
-      "bytes": 3910
+      "at": 1796099241128,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095078401,
-      "bytes": 74355
+      "at": 1796099241129,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095078401,
+      "at": 1796099241129,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095078401,
+      "at": 1796099241129,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095078401,
-      "bytes": 912
+      "at": 1796099241129,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099241129,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095078401,
-      "bytes": 2680
+      "at": 1796099241129,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078401,
-      "bytes": 2509
+      "at": 1796099241137,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078406,
-      "bytes": 892
+      "at": 1796099241138,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095078406,
+      "at": 1796099241138,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095078494,
-      "bytes": 593
+      "at": 1796099241193,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095078508,
-      "bytes": 593
+      "at": 1796099241203,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095078511,
-      "bytes": 74355
+      "at": 1796099241205,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099241217,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095078512,
+      "at": 1796099241218,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095078512,
-      "bytes": 3910
+      "at": 1796099241218,
+      "bytes": 4192
+    },
+    {
+      "url": "/controller.js",
+      "at": 1796099241218,
+      "bytes": 3343
     },
     {
       "url": "/digests.js",
-      "at": 1796095078512,
+      "at": 1796099241218,
       "bytes": 94
     },
     {
+      "url": "/fixture.js",
+      "at": 1796099241218,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099241220,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095078512,
-      "bytes": 912
+      "at": 1796099241220,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078512,
-      "bytes": 892
+      "at": 1796099241220,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099241221,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095078515,
-      "bytes": 2680
+      "at": 1796099241221,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078515,
-      "bytes": 2509
+      "at": 1796099241221,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099241223,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095078515,
+      "at": 1796099241223,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099241223,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095078517,
+      "at": 1796099241223,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095078526,
+      "at": 1796099241228,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095078531,
-      "bytes": 3910
+      "at": 1796099241464,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095078533,
-      "bytes": 74355
+      "at": 1796099241465,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095078533,
+      "at": 1796099241466,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095078534,
+      "at": 1796099241466,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095078536,
-      "bytes": 912
+      "at": 1796099241466,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099241466,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095078537,
-      "bytes": 2680
+      "at": 1796099241466,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078537,
-      "bytes": 2509
+      "at": 1796099241466,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078537,
-      "bytes": 892
+      "at": 1796099241468,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095078537,
+      "at": 1796099241468,
       "bytes": 233301
     },
     {
       "url": "/index.js",
-      "at": 1796095078626,
-      "bytes": 593
+      "at": 1796099241521,
+      "bytes": 1387
     },
     {
       "url": "/index.js",
-      "at": 1796095078641,
-      "bytes": 593
+      "at": 1796099241529,
+      "bytes": 1387
     },
     {
       "url": "/admission.js",
-      "at": 1796095078645,
-      "bytes": 74355
+      "at": 1796099241531,
+      "bytes": 74965
+    },
+    {
+      "url": "/asset-route.js",
+      "at": 1796099241760,
+      "bytes": 1938
     },
     {
       "url": "/codec.js",
-      "at": 1796095078645,
+      "at": 1796099241760,
       "bytes": 7745
     },
     {
       "url": "/compile.js",
-      "at": 1796095078646,
-      "bytes": 3910
+      "at": 1796099241760,
+      "bytes": 4192
     },
     {
       "url": "/digests.js",
-      "at": 1796095078646,
+      "at": 1796099241760,
       "bytes": 94
     },
     {
+      "url": "/controller.js",
+      "at": 1796099241760,
+      "bytes": 3343
+    },
+    {
+      "url": "/fixture.js",
+      "at": 1796099241760,
+      "bytes": 3428
+    },
+    {
+      "url": "/frame.js",
+      "at": 1796099241765,
+      "bytes": 5116
+    },
+    {
       "url": "/kit-identity.js",
-      "at": 1796095078646,
-      "bytes": 912
+      "at": 1796099241765,
+      "bytes": 3278
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078646,
-      "bytes": 892
+      "at": 1796099241765,
+      "bytes": 1273
+    },
+    {
+      "url": "/pack.js",
+      "at": 1796099241765,
+      "bytes": 5920
     },
     {
       "url": "/policy.js",
-      "at": 1796095078649,
-      "bytes": 2680
+      "at": 1796099241765,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078650,
-      "bytes": 2509
+      "at": 1796099241765,
+      "bytes": 3052
+    },
+    {
+      "url": "/session.js",
+      "at": 1796099241767,
+      "bytes": 2043
     },
     {
       "url": "/worker.js",
-      "at": 1796095078650,
+      "at": 1796099241768,
       "bytes": 3126
     },
     {
+      "url": "/pack-digest.js",
+      "at": 1796099241768,
+      "bytes": 103
+    },
+    {
       "url": "/acorn.mjs",
-      "at": 1796095078650,
+      "at": 1796099241768,
       "bytes": 233301
     },
     {
       "url": "/worker.js",
-      "at": 1796095078658,
+      "at": 1796099241773,
       "bytes": 3126
     },
     {
       "url": "/compile.js",
-      "at": 1796095078663,
-      "bytes": 3910
+      "at": 1796099241777,
+      "bytes": 4192
     },
     {
       "url": "/admission.js",
-      "at": 1796095078666,
-      "bytes": 74355
+      "at": 1796099241778,
+      "bytes": 74965
     },
     {
       "url": "/codec.js",
-      "at": 1796095078666,
+      "at": 1796099241779,
       "bytes": 7745
     },
     {
       "url": "/digests.js",
-      "at": 1796095078666,
+      "at": 1796099241779,
       "bytes": 94
     },
     {
       "url": "/kit-identity.js",
-      "at": 1796095078666,
-      "bytes": 912
+      "at": 1796099241779,
+      "bytes": 3278
+    },
+    {
+      "url": "/pack-digest.js",
+      "at": 1796099241779,
+      "bytes": 103
     },
     {
       "url": "/policy.js",
-      "at": 1796095078666,
-      "bytes": 2680
+      "at": 1796099241779,
+      "bytes": 2841
     },
     {
       "url": "/registry.js",
-      "at": 1796095078666,
-      "bytes": 2509
+      "at": 1796099241780,
+      "bytes": 3052
     },
     {
       "url": "/manifest.js",
-      "at": 1796095078671,
-      "bytes": 892
+      "at": 1796099241781,
+      "bytes": 1273
     },
     {
       "url": "/acorn.mjs",
-      "at": 1796095078671,
+      "at": 1796099241782,
       "bytes": 233301
     }
   ],
@@ -1007,43 +1367,43 @@
     {
       "size": "S",
       "label": "Badge",
-      "coldMedian": 31,
-      "hotMedian": 0.7000000011175871,
-      "repeatMedian": 0.30000000074505806,
-      "heapMax": 1925072,
+      "coldMedian": 18,
+      "hotMedian": 0.30000000074505806,
+      "repeatMedian": 0.19999999925494194,
+      "heapMax": 2106356,
       "heapRuns": [
         {
-          "miss": 1258900,
-          "churn": 1420272,
-          "hits": 1934676
+          "miss": 1260928,
+          "churn": 1443156,
+          "hits": 1923196
         },
         {
-          "miss": 1258772,
-          "churn": 1425152,
-          "hits": 1917720
+          "miss": 1260928,
+          "churn": 1905756,
+          "hits": 2106356
         },
         {
-          "miss": 1258900,
-          "churn": 1441476,
-          "hits": 1925072
+          "miss": 1260928,
+          "churn": 2470604,
+          "hits": 1921636
         }
       ],
       "coldSamples": [
-        28.099999997764826,
-        31.5,
-        31
+        17.800000000745058,
+        19,
+        18
       ],
       "hotMedians": [
-        0.5,
-        0.75,
-        0.7000000011175871
+        0.30000000074505806,
+        0.30000000074505806,
+        0.30000000074505806
       ],
-      "heapMiB": 1.8358917236328125,
+      "heapMiB": 2.008777618408203,
       "hotOk": true,
       "coldOk": true,
       "heapOk": true,
-      "ratioHotCold": 0.022580645197341518,
-      "inputKey": "0132a7eba49a98f91bbcec28ffe262fb0854506947fbd1e74be1e87f9d4f44a5",
+      "ratioHotCold": 0.016666666708058782,
+      "inputKey": "8885986b1b321d7ee6e36776bd7b6a0b1d77cc6ec48783c50ace4c3303c431d8",
       "outputDigest": "2566d114a00d8b6131bd865a098dc50aa0bf3455db1034e1071bf37f48490505",
       "verbatimCompilations": 123,
       "hotNetworkRequests": 0,
@@ -1052,44 +1412,44 @@
     {
       "size": "M",
       "label": "KpiCard",
-      "coldMedian": 27.899999998509884,
-      "hotMedian": 0.6999999992549419,
-      "repeatMedian": 0.4000000022351742,
-      "heapMax": 1998268,
+      "coldMedian": 17,
+      "hotMedian": 0.30000000074505806,
+      "repeatMedian": 0.19999999925494194,
+      "heapMax": 1928132,
       "heapRuns": [
         {
-          "miss": 1333212,
-          "churn": 1976684,
-          "hits": 1929928
+          "miss": 1267860,
+          "churn": 1451984,
+          "hits": 1928132
         },
         {
-          "miss": 1332972,
-          "churn": 1998268,
-          "hits": 1953152
+          "miss": 1267860,
+          "churn": 1438104,
+          "hits": 1910868
         },
         {
-          "miss": 1331744,
-          "churn": 1998984,
-          "hits": 1953620
+          "miss": 1267860,
+          "churn": 2537936,
+          "hits": 2115628
         }
       ],
       "coldSamples": [
-        26.800000000745058,
-        28.700000002980232,
-        27.899999998509884
+        17,
+        17.600000001490116,
+        15.399999998509884
       ],
       "hotMedians": [
-        0.8000000007450581,
-        0.599999999627471,
-        0.6999999992549419
+        0.30000000074505806,
+        0.40000000037252903,
+        0.30000000074505806
       ],
-      "heapMiB": 1.9056968688964844,
+      "heapMiB": 1.8388099670410156,
       "hotOk": true,
       "coldOk": true,
       "heapOk": true,
-      "ratioHotCold": 0.02508960570940245,
-      "inputKey": "5d9ab6dc3babfe6e11416f1a033128ded1e93bf2130a9c203c6421993d76424f",
-      "outputDigest": "1d2c56d7e0046da019f3a24928717173d62e4059620a8c48119213839cda9ecf",
+      "ratioHotCold": 0.017647058867356357,
+      "inputKey": "750921bd38a88e1b0e1707e5f37a0425523b38131a78b8f973eb51fe4618b4c6",
+      "outputDigest": "d9776787fd28573dbb39f2d16df984dfa010c441fde7c64c60d01e807765f266",
       "verbatimCompilations": 123,
       "hotNetworkRequests": 0,
       "hotNetworkOk": true
@@ -1097,44 +1457,44 @@
     {
       "size": "L",
       "label": "DataTable",
-      "coldMedian": 29.899999998509884,
-      "hotMedian": 0.9500000011175871,
-      "repeatMedian": 0.5,
-      "heapMax": 1667604,
+      "coldMedian": 24.399999998509884,
+      "hotMedian": 0.5,
+      "repeatMedian": 0.25,
+      "heapMax": 2075364,
       "heapRuns": [
         {
-          "miss": 1432560,
-          "churn": 1549032,
-          "hits": 1667604
+          "miss": 1544024,
+          "churn": 1972728,
+          "hits": 2075364
         },
         {
-          "miss": 1433308,
-          "churn": 1610328,
-          "hits": 1729360
+          "miss": 1544528,
+          "churn": 2183240,
+          "hits": 2286208
         },
         {
-          "miss": 1432604,
-          "churn": 1549012,
-          "hits": 1667584
+          "miss": 1544024,
+          "churn": 1905916,
+          "hits": 1904424
         }
       ],
       "coldSamples": [
-        28.899999998509884,
-        30.5,
-        29.899999998509884
+        24.399999998509884,
+        249.5,
+        18.700000002980232
       ],
       "hotMedians": [
-        0.9500000011175871,
-        1,
-        0.7500000018626451
+        0.5,
+        0.5499999988824129,
+        0.5
       ],
-      "heapMiB": 1.5903511047363281,
+      "heapMiB": 1.9792213439941406,
       "hotOk": true,
       "coldOk": true,
       "heapOk": true,
-      "ratioHotCold": 0.03177257528979705,
-      "inputKey": "c3fd07dea73efcae7cc41f16dc788811ca3df59307f420684d71fc07440d2a23",
-      "outputDigest": "7ac1b06cddf8e72b4f16eefa57c1caa8763b3c749123b7b45470235edf43e8b6",
+      "ratioHotCold": 0.020491803279939966,
+      "inputKey": "89b2654be5bea3ad1f835bb1b0bfe73421fedf0b2f9c680de6095009a78f7d5f",
+      "outputDigest": "ab38d44ca23209c60e0eb76c9ef92a4349d504df2cc0072cc483ebb3681bc147",
       "verbatimCompilations": 123,
       "hotNetworkRequests": 0,
       "hotNetworkOk": true
