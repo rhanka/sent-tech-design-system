@@ -10,7 +10,7 @@ import {
   type FlowState, type FlowAction, type Visible,
 } from "@sentropic/diagram-canvas/flowModel";
 import {
-  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveScene,
+  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveSceneAtPaintZoom,
   parseScale, sceneConnectorMask, sceneNodesOnPlane,
   type DiagramSceneSize, type SceneModel, type SceneNodeModel, type SceneOrientations, type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -107,7 +107,8 @@ const layout = computed(() => {
   if (result.status === "laid-out") previousOrientation = result.orientations;
   return result;
 });
-const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveScene(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
+const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
+const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveSceneAtPaintZoom(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
   ...(props.view === undefined ? {} : { view: props.view }),
   ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
   strictIcons: props.strictIcons ?? true,
@@ -117,7 +118,7 @@ const scene = computed<SceneModel | undefined>(() => layout.value.status !== "la
   ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
   ...(props.palette === undefined ? {} : { palette: props.palette }),
   resolveGlyph: (props.resolveGlyph ?? getDiagramGlyph) as typeof getDiagramGlyph,
-}, props.fitToWindow ? sceneFitInput.value : undefined));
+}, { ...sceneFitInput.value }, isProcessDocument.value));
 // Paint order (diagram-canvas `scenePaintPlane`): expanded zone frames, the
 // connectors, then every box. A zone frame is opaque: painted after the
 // connectors it would hide every route that runs inside it.
@@ -385,7 +386,7 @@ const scenarioId = useId();
                 <ul class="st-diagramSceneFigure-legendList">
                   <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
                     <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
-                      <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" vector-effect="non-scaling-stroke" />
+                      <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" />
                       <path v-if="swatch.arrowPath !== undefined" :d="swatch.arrowPath" :fill="swatch.arrowFill" :stroke="swatch.arrowStroke" :stroke-width="swatch.arrowStrokeWidth" />
                     </svg>
                     <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
