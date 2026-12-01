@@ -1,8 +1,8 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:b7c6b450c052acd9049a66c6d3626d995a0247f22107a3f02f2a47722b637648",
-  "entryDigest": "sha256:529b28a262a54c36275511c7541b6f00653c82ea56d55cb7029f3beb7908dd2e",
+  "digest": "sha256:f301fc7b88a7be1c6867e9270110945edcb5598f541f8419d101a978adb72aed",
+  "entryDigest": "sha256:58e1f05244a97e84157b340eaae60f6f3843396ec5d05353d475eac56a408fd9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -245,7 +245,7 @@
         "declarationPath": "packages/components-svelte/dist/ChatMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChatMessageProps",
-        "version": "0.59.0"
+        "version": "0.60.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -363,7 +363,7 @@
         "declarationPath": "packages/components-vue/dist/ChatMessage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatMessageProps",
-        "version": "0.52.0-next.0"
+        "version": "0.53.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

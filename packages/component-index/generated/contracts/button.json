@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:51277ebf563ba1c4f91eb1c8c2d2559fdb8f507b98ccfef7adf1c1d6b960cea5",
-  "entryDigest": "sha256:bc7a55d94847aceb7dacdc97499c9111d54a9efc64aa298e07d3816f22eed821",
+  "digest": "sha256:deb0c36f564cc7ecf89a7a4f29d7accab6f7d2175ed0f97399f99601ac6f665c",
+  "entryDigest": "sha256:b24ff2645adee41c022e3c21f20a775f0a7e095f62569b709519271111667fe2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,7 +193,7 @@
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.59.0"
+        "version": "0.60.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -251,7 +251,7 @@
         "declarationPath": "packages/components-vue/dist/Button.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonProps",
-        "version": "0.52.0-next.0"
+        "version": "0.53.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
