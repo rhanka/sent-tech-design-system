@@ -94,15 +94,12 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
     expect(viewBox[0]).toBeGreaterThanOrEqual(-2);
   });
 
-  // TODO(defect A F1 expanded labels): narrow expanded viewBox is 785 px, not
-  // <= 430. Layout nodes/edges fit the stacked column (0..380 / -8..388) but
-  // `clearSceneLabels` (`packages/diagram-canvas/src/presentation/diagramSceneModel.ts:1118`,
-  // bounds union at `:1134-1136`) shifts 11 edge labels outside the column at
-  // paint zoom (cleared boxes -182..591) to clear the r7 world-unit strokes,
-  // so the viewBox stays 785 px wide. Fix: make the paint-zoom clearance
-  // narrow-aware (clamp to the stacked column or leave unplaced) instead of
-  // pushing labels out. Folded (400 px) already passes.
-  it.skip("renders the grants architecture narrow expanded viewBox within the phone width", () => {
+  // Defect A F1 expanded labels: the paint-zoom clearance used to shift 11
+  // edge labels outside the stacked column (cleared boxes -182..591), so the
+  // narrow expanded viewBox stayed 785 px wide. `resolveSceneAtZoom` now
+  // constrains the clearing search to the pre-label content bounds, so the
+  // labels land on a link segment inside the column; wide passes no limit.
+  it("renders the grants architecture narrow expanded viewBox within the phone width", () => {
     const viewBox = viewBoxOf(renderDossierDiagramSvg(sectionOf(grants, "architecture")).narrow.expandedSvg);
     expect(viewBox[2]).toBeLessThanOrEqual(430);
     expect(viewBox[0]).toBeGreaterThanOrEqual(-2);
