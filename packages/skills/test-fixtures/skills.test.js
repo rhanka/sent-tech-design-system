@@ -1093,12 +1093,12 @@ test("author-diagram answers the scheduling question through the fixture port", 
     readArchimateM1Port(),
   );
   assert.strictEqual(result.status, "accepted");
-  assert.strictEqual(result.documentId, "document:scheduling-archimate-m1");
-  assert.deepStrictEqual(result.draw.grouping, { group: "entity:schedule-group", member: "entity:planner" });
-  assert.strictEqual(result.draw.association.source, "entity:planner");
-  assert.strictEqual(result.draw.association.target, "entity:calendar");
+  assert.strictEqual(result.documentId, "document:archimate-m1-valid");
+  assert.deepStrictEqual(result.draw.grouping, { group: "entity:scope", member: "entity:clerk" });
+  assert.strictEqual(result.draw.association.source, "entity:handling");
+  assert.strictEqual(result.draw.association.target, "entity:roster");
   assert.strictEqual(result.placement.layoutMode, "auto");
-  assert.strictEqual(result.eg0, "synthetic-standin");
+  assert.strictEqual(result.eg0, "engram-eg0");
 });
 
 test("author-diagram refuses an unknown pinned occurrence", async () => {
@@ -1135,7 +1135,7 @@ test("design diagram answers through the leaf", async () => {
   assert.strictEqual(result.status, 0);
   const report = parseCommandReport(result, "design diagram");
   assert.strictEqual(report.status, "accepted");
-  assert.strictEqual(report.documentId, "document:scheduling-archimate-m1");
+  assert.strictEqual(report.documentId, "document:archimate-m1-valid");
 });
 
 test("design diagram refuses an altered valid.json through the fixture digest gate", async () => {

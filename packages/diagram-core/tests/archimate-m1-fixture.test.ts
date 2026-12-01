@@ -18,7 +18,7 @@ describe("archimate-m1 fixture (M1.1)", () => {
     expect(loaded.familyPin.id).toBe("archimate");
     expect(loaded.familyPin.version).toBe("2.0.0");
     expect(loaded.profileDigest).toBe(loaded.familyPin.contentDigest);
-    expect(Object.keys(loaded.validDocument.entities)).toHaveLength(3);
+    expect(Object.keys(loaded.validDocument.entities)).toHaveLength(4);
   });
 
   it("refuses tampered bytes before parsing", () => {
@@ -27,9 +27,9 @@ describe("archimate-m1 fixture (M1.1)", () => {
     ).toThrow(/digest mismatch/);
   });
 
-  it("refuses the unknown endpoint at its own gate", () => {
+  it("refuses the forbidden relation at its own gate", () => {
     const loaded = loadArchimateM1Fixture({ manifestBytes, validBytes, refusedBytes });
-    expect(loaded.refusedDocument.relations["relation:planner-calendar"]).toBeDefined();
+    expect(loaded.refusedDocument.relations["relation:case"]).toBeDefined();
   });
 
   it("refuses a manifest that names another profile", () => {

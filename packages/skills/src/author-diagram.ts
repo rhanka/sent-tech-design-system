@@ -70,7 +70,7 @@ export interface AuthorDiagramAccepted {
     readonly locks: Readonly<Record<string, { readonly x: number; readonly y: number }>>;
   };
   readonly colours: { readonly applicationLayer: { readonly light: string; readonly dark: string } };
-  readonly eg0: "synthetic-standin";
+  readonly eg0: "engram-eg0";
 }
 
 export interface AuthorDiagramRefused {
@@ -174,6 +174,6 @@ export function authorDiagram(input: AuthorDiagramInput, port: AuthorDiagramFixt
     },
     placement: { layoutMode: input.viewOptions?.layoutMode ?? "auto", locks },
     colours: { applicationLayer: { light: "#4d7dd1", dark: "#7ba3e0" } },
-    eg0: "synthetic-standin",
+    eg0: "engram-eg0",
   };
 }
