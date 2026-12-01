@@ -655,6 +655,19 @@ export type {
   CommentLayerProps,
   ReviewMode,
 } from "./CommentLayer.svelte";
+export { createReviewFrameSource } from "./comment-frame-source.js";
+export type {
+  CommentLayerFrameSource,
+  FrameSourceAdmission,
+  FrameSourceDrop,
+  FrameSourceDropReason,
+  FrameSourceGeometry,
+  FrameSourceGeometryListener,
+  FrameSourcePick,
+  FrameSourceRect,
+  FrameSourceVisibility,
+  FrameSourceWatchEntry,
+} from "./comment-frame-source.js";
 export { default as ReviewModeToggle } from "./ReviewModeToggle.svelte";
 export type { ReviewModeToggleProps } from "./ReviewModeToggle.svelte";
 export { default as OrphanList } from "./OrphanList.svelte";
@@ -662,6 +675,7 @@ export type { OrphanListProps } from "./OrphanList.svelte";
 export { default as ThreadPanel } from "./ThreadPanel.svelte";
 export type { ThreadPanelProps } from "./ThreadPanel.svelte";
 export {
+  actorColorTone,
   formatAnchorLabel,
   formatPinAriaLabel,
   formatReviewError,
