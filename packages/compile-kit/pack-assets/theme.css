@@ -1,0 +1,8 @@
+/* Private pack theme CSS (L1b preview). Light tokens plus a dark color-scheme
+   switch, mirroring apps/docs/src/lib/compile-modes.ts output shape. */
+:root { color-scheme: light; --st-accent: #1f5eff; --st-border: #c9c9c9; --st-surface: #ffffff; --st-ink: #161616; }
+:root:not([data-color-mode="light"]) { color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-mode="light"]) { color-scheme: dark; --st-accent: #89a9ff; --st-border: #4a4a4a; --st-surface: #161616; --st-ink: #f5f5f5; }
+}
+:root[data-color-mode="dark"] { color-scheme: dark; --st-accent: #89a9ff; --st-border: #4a4a4a; --st-surface: #161616; --st-ink: #f5f5f5; }

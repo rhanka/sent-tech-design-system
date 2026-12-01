@@ -1,0 +1,1 @@
+page width at 1920: 1920px ([data-st-dossier-page] takes full width, width:100%, max-width:none). Prose-only 72ch on .st-dossier__prose/.st-dossier__questionContext/.st-dossier__optionBody. Diagrams/tables/options/answer full width.

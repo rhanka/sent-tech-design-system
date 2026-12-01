@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.8.0
+## 0.11.0
 
-Focus `r7` category colouring support, consuming `@sentropic/diagram-canvas@0.12.0`
+Focus `r7` category colouring support, consuming `@sentropic/diagram-canvas@0.16.0`
 and updating the bundled browser runtime (`dist/browser/elements.js`).
 
 ### Added
@@ -14,8 +14,29 @@ and updating the bundled browser runtime (`dist/browser/elements.js`).
 
 ### Changed
 
-- Updated `@sentropic/diagram-canvas` dependency pin to `0.12.0`, CDN pin in
-  `README.md`, and `@sentropic/design-system-vue` optional peer pin to `0.8.0`.
+- Updated `@sentropic/diagram-canvas` dependency pin to `0.16.0` and CDN pin in
+  `README.md` to `0.11.0`.
+
+## 0.8.0
+
+`dataflow@1` qualitative pipeline / lineage diagrams in Focus dossiers
+(Archify lot 4, L4d), consuming `@sentropic/diagram-canvas@0.12.0` (built on
+`@sentropic/diagram-core@0.9.0`).
+
+### Added
+
+- Focus allowlist and `validateSceneDocument` bridge validation for inline
+  `dataflow@1` scenes (no ports, no extensions, no Mermaid parser), laid out
+  at `FOCUS_PROCESS_TARGET_WIDTH = 640` with the shared flow fast path.
+- `renderDataFlowTable` lineage fallback (`Stage | Source | Flow / Payload |
+  Target`) mounted under the SVG, with `.st-diagramDataFlowTable` styles
+  matching the process table.
+- Carry the `renderDossierDiagramSvg` export from `0.7.0` unchanged.
+
+### Changed
+
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.8.0`.
 
 ## 0.7.0
 

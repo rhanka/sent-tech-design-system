@@ -1323,6 +1323,23 @@ describe("Vue behavioral parity — batch 3", () => {
     it("has name Drawer", () => {
       expect(Drawer.name).toBe("Drawer");
     });
+
+    it("keeps the default backdrop uncontained (viewport-fixed)", () => {
+      const wrapper = mount(Drawer, { props: { open: true } });
+      expect(
+        wrapper.find(".st-drawer__backdrop--contained").exists(),
+      ).toBe(false);
+    });
+
+    it("constrains the backdrop inside a positioned parent when contained", async () => {
+      const wrapper = mount(Drawer, {
+        props: { open: true, contained: true },
+      });
+      const backdrop = wrapper.find(".st-drawer__backdrop");
+      expect(backdrop.classes()).toContain("st-drawer__backdrop--contained");
+      await backdrop.trigger("click");
+      expect(wrapper.emitted("close")).toBeTruthy();
+    });
   });
 
   // --- Dropdown ---

@@ -1,8 +1,8 @@
 {
   "componentId": "display-settings",
   "contractSource": "derived",
-  "digest": "sha256:976300e20f6669caf7d2c3f50525650bcb34432861bd64b5a9be3ff6052eb71a",
-  "entryDigest": "sha256:7cd54e934aa6e2137f8980759a7fe91879e4e966e02d2ee5d1cce7a8987d0062",
+  "digest": "sha256:a767c96d44f275ce13308ffefb597da53319bdd0b66a4269ff6d4f1699b0e45c",
+  "entryDigest": "sha256:89052463817a6fe03aaf59872eca53b025f476e381f5dea40d4d0000cdea0912",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -299,7 +299,7 @@
         "declarationPath": "packages/components-svelte/dist/DisplaySettings.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DisplaySettingsProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -401,7 +401,7 @@
         "declarationPath": "packages/components-vue/dist/DisplaySettings.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DisplaySettingsProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

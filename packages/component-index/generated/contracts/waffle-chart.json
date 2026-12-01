@@ -1,8 +1,8 @@
 {
   "componentId": "waffle-chart",
   "contractSource": "derived",
-  "digest": "sha256:bb46f7def6c26452dda6d8f1d9e79e63f0a4b86ed91f31a817d9ba6e8101f5a7",
-  "entryDigest": "sha256:8a676fc27b64058ef23d01d6d0e684899a00d390541fad21b35854bd10a43e61",
+  "digest": "sha256:2d1f7c9fb615ed2660954e3931dde2b7ad901a2651dd047d8ca9f2c35ef781da",
+  "entryDigest": "sha256:c17b0f267e860591ecff141c0ba9515971e4a674376225ea6bf4cbcdc21b96bc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -195,6 +195,7 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -206,8 +207,7 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8",
-                  "neutral"
+                  "category8"
                 ]
               },
               "value": {
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-svelte/dist/WaffleChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WaffleChartProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -281,6 +281,7 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
@@ -292,8 +293,7 @@
                   "category5",
                   "category6",
                   "category7",
-                  "category8",
-                  "neutral"
+                  "category8"
                 ]
               },
               "value": {
@@ -343,7 +343,7 @@
         "declarationPath": "packages/components-vue/dist/WaffleChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WaffleChartProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

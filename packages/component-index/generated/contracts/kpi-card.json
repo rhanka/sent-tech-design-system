@@ -1,8 +1,8 @@
 {
   "componentId": "kpi-card",
   "contractSource": "derived",
-  "digest": "sha256:7a4b34e35a6144783ac73a6312f27376c1542f1ee2fe778f61f85c9681779600",
-  "entryDigest": "sha256:5ee826a1a6f05a707787cf949d7a3c0a472c8f9394c68a804a28405e794a7ca7",
+  "digest": "sha256:47f8f5c3f5db9b6c3366f445c70be9b968f5d2e23149f5675ce1d0869cf35bbf",
+  "entryDigest": "sha256:71a30f972b7c0daeaaac5af42a6e0140d1bbd37920b9706b2f8900626b0268ab",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -304,9 +304,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
+                  "neutral",
                   "info",
                   "warning",
-                  "neutral",
                   "positive",
                   "negative"
                 ]
@@ -422,7 +422,7 @@
         "declarationPath": "packages/components-svelte/dist/KpiCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "KpiCardProps",
-        "version": "0.52.0"
+        "version": "0.59.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -448,9 +448,9 @@
               "intent": {
                 "description": "Intention sémantique → token feedback + fond teinté accessible.",
                 "enum": [
+                  "neutral",
                   "info",
                   "warning",
-                  "neutral",
                   "positive",
                   "negative"
                 ]
@@ -557,7 +557,7 @@
         "declarationPath": "packages/components-vue/dist/KpiCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "KpiCardProps",
-        "version": "0.46.0-next.0"
+        "version": "0.52.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

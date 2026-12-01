@@ -1,0 +1,1554 @@
+{
+  "ref": "decision:remote-r19-acces-par-situation",
+  "subject": "Accès à Pages et délégation à h2a · contrat PS-K8 / RM-0 (g)",
+  "title": "Objectif #23 · Ouvrir et publier les dossiers à distance · PS-K8 / RM-0 (g)",
+  "hash": "sha256:460e4e3ff8dc6c1078a51213b61c286ae31dfd7f2c6d02676293137f3b049131",
+  "cursor": "redaction:2026-11-28-r20",
+  "sections": [
+    {
+      "kind": "prose",
+      "id": "essentiel",
+      "targetRef": "essentiel",
+      "markdown": "Le service d’identité et l’API acceptent les mêmes clés. Fermer les deux protège les comptes pendant la correction. Les premières inscriptions attendent aussi.",
+      "questionId": "ajout-cle",
+      "citationRefs": [
+        "cite-demande"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "ajout-cle",
+      "targetRef": "ajout-cle",
+      "question": "D1 · Comment protéger l’ajout de clé en production ?",
+      "recommendedAnswer": "La fermeture protège les comptes pendant les travaux.",
+      "state": "open",
+      "context": "Le courriel seul permet l’ajout sur un compte équipé. Après vérification de la personne, la reconnexion avec cette clé donne une session par clé vérifiée. Cette preuve satisfait le niveau prévu pour Pages et la délégation. Les manifestes ouvrent les deux entrées. L’état déployé reste à confirmer.",
+      "recommendedOptionId": "ajout-les-deux",
+      "readingTimeMinutes": 0.84,
+      "citationRefs": [
+        "cite-fermeture",
+        "cite-enrolement"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "ajout-options",
+      "targetRef": "ajout-options",
+      "title": "Inscription des clés",
+      "options": [
+        {
+          "kind": "option",
+          "id": "ajout-ancienne",
+          "targetRef": "ajout-ancienne",
+          "label": "Corriger sans fermer",
+          "annotation": "none",
+          "consequence": "Exige une signature neuve d’une clé déjà inscrite pour tout ajout. Les premières clés restent disponibles. Le risque persiste pendant les travaux."
+        },
+        {
+          "kind": "option",
+          "id": "ajout-fermer",
+          "targetRef": "ajout-fermer",
+          "label": "Fermer les deux entrées",
+          "annotation": "none",
+          "consequence": "Ferme l’inscription sur le service d’identité et sur l’API. Les premières clés attendent. Rouvrir sans correctif rétablit le risque."
+        },
+        {
+          "kind": "option",
+          "id": "ajout-les-deux",
+          "targetRef": "ajout-les-deux",
+          "label": "Fermer les deux entrées, puis corriger",
+          "annotation": "none",
+          "consequence": "Suspends aussi les premières clés. Rouvre après avoir testé la signature d’une clé déjà inscrite et la récupération sur les deux services."
+        }
+      ],
+      "questionId": "ajout-cle"
+    },
+    {
+      "kind": "prose",
+      "id": "levier",
+      "targetRef": "levier",
+      "markdown": "La fermeture exige WEBAUTHN_REGISTRATION=disabled sur auth-idp et api en production.",
+      "questionId": "ajout-cle",
+      "citationRefs": [
+        "cite-fermeture"
+      ]
+    },
+    {
+      "kind": "prose",
+      "id": "recuperation",
+      "targetRef": "recuperation",
+      "markdown": "Avec le correctif, le courriel suffit pour la première clé. Inscris une seconde clé matérielle, teste-la et garde-la à part. Après perte totale, un autre administrateur désigné vérifie ton identité. Sans clé ni tiers habilité, le compte reste suspendu.",
+      "questionId": "ajout-cle",
+      "citationRefs": [
+        "cite-reprise"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "invite",
+      "targetRef": "invite",
+      "question": "D2 · Quelle preuve demander pour lire ou commenter sans clé ?",
+      "recommendedAnswer": "A permet de lire dès l’invitation et protège l’identité du commentateur.",
+      "state": "open",
+      "context": "La règle couvre les invités de document et les membres lecteurs ou commentateurs des espaces partagés ou miroirs. Le rôle du compte approuvé fixe ses droits. A et B lèvent le filtre global prévu pour Pages. Le jeton omet les clés inscrites. Distinguer les comptes et contrôler chaque acte sur le site reste à développer et à chiffrer.",
+      "recommendedOptionId": "invite-lecture",
+      "readingTimeMinutes": 0.95,
+      "citationRefs": [
+        "cite-preuve-site",
+        "cite-espaces"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "invite-options",
+      "targetRef": "invite-options",
+      "title": "Accès privé pendant la fermeture proposée en D1 C",
+      "options": [
+        {
+          "kind": "option",
+          "id": "invite-lecture",
+          "targetRef": "invite-lecture",
+          "label": "Lien pour lire, clé pour commenter",
+          "annotation": "none",
+          "consequence": "Qui contrôle la boîte peut lire. Pendant la fermeture, l’invité sans clé peut lire le partage privé. Il doit attendre pour commenter."
+        },
+        {
+          "kind": "option",
+          "id": "invite-lien",
+          "targetRef": "invite-lien",
+          "label": "Lien pour lire et commenter",
+          "annotation": "none",
+          "consequence": "Le commentateur peut lire et commenter pendant la fermeture. Qui contrôle sa boîte peut écrire en son nom."
+        },
+        {
+          "kind": "option",
+          "id": "invite-cle",
+          "targetRef": "invite-cle",
+          "label": "Clé dès la lecture",
+          "annotation": "none",
+          "consequence": "Le filtre existant du service d’identité écarte le courriel sans développement supplémentaire. Pendant la fermeture, même la lecture privée attend."
+        }
+      ],
+      "questionId": "invite"
+    },
+    {
+      "kind": "question",
+      "id": "h2a",
+      "targetRef": "h2a",
+      "question": "D3 · Où exiger la clé quand h2a agit sur Pages ?",
+      "recommendedAnswer": "A protège les documents privés et permet de publier pendant ton absence.",
+      "state": "open",
+      "context": "La délégation sert à la première étape et reste autorisée à la deuxième sauf retrait explicite. Pages reste à raccorder. A et B ajoutent un contrôle par acte à construire et à chiffrer.",
+      "recommendedOptionId": "h2a-prive",
+      "readingTimeMinutes": 0.94,
+      "citationRefs": [
+        "cite-reglage",
+        "cite-renouvellement",
+        "cite-etapes"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "h2a-options",
+      "targetRef": "h2a-options",
+      "title": "Délégation en production",
+      "options": [
+        {
+          "kind": "option",
+          "id": "h2a-prive",
+          "targetRef": "h2a-prive",
+          "label": "Sur Pages, lecture privée et écritures",
+          "annotation": "none",
+          "consequence": "La clé couvre la lecture privée, le commentaire, la publication et le retour de version. Elle protège aussi le partage, la visibilité et la suppression."
+        },
+        {
+          "kind": "option",
+          "id": "h2a-serveur",
+          "targetRef": "h2a-serveur",
+          "label": "Sur Pages, publication seule",
+          "annotation": "none",
+          "consequence": "Publier et rétablir exigent la clé. Le courriel permet les autres actes délégués."
+        },
+        {
+          "kind": "option",
+          "id": "h2a-global",
+          "targetRef": "h2a-global",
+          "label": "Au service d’identité, dès le consentement",
+          "annotation": "none",
+          "consequence": "Ce réglage existe sans développement. Tous les services de cette délégation perdent le renouvellement. Le navigateur revient après une heure."
+        },
+        {
+          "kind": "option",
+          "id": "h2a-rien",
+          "targetRef": "h2a-rien",
+          "label": "Garder le préréglage",
+          "annotation": "none",
+          "consequence": "Le courriel permet de publier jusqu’à quinze jours, de lire en privé et de commenter. Il expose aussi partage, visibilité et suppression selon les droits."
+        }
+      ],
+      "questionId": "h2a"
+    },
+    {
+      "kind": "prose",
+      "id": "portee",
+      "targetRef": "portee",
+      "markdown": "Par défaut, le jeton dure une heure. Le renouvellement conserve le niveau et l’heure de connexion, pendant quinze jours au plus après le consentement. Tout repli vers le contrôle global demande ton accord.",
+      "questionId": "h2a",
+      "citationRefs": [
+        "cite-renouvellement"
+      ]
+    },
+    {
+      "kind": "question",
+      "id": "preprod",
+      "targetRef": "preprod",
+      "question": "D4 · Qui peut ouvrir Pages par courriel avant la copie en préproduction ?",
+      "recommendedAnswer": "Aucun essai urgent sans clé ne justifie ici d’ouvrir les comptes par courriel.",
+      "state": "open",
+      "context": "Le service d’identité de préproduction ferme l’inscription. Il reconnaît les clés grâce aux données publiques copiées de production. La dernière copie reste à confirmer.",
+      "recommendedOptionId": "preprod-attendre",
+      "readingTimeMinutes": 0.68,
+      "citationRefs": [
+        "cite-copie"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "preprod-options",
+      "targetRef": "preprod-options",
+      "title": "Accès temporaire au site",
+      "options": [
+        {
+          "kind": "option",
+          "id": "preprod-attendre",
+          "targetRef": "preprod-attendre",
+          "label": "Attendre les clés manquantes",
+          "annotation": "none",
+          "consequence": "Seuls les essais du site qui exigent une clé manquante attendent."
+        },
+        {
+          "kind": "option",
+          "id": "preprod-moi",
+          "targetRef": "preprod-moi",
+          "label": "Ouvrir à mon seul compte",
+          "annotation": "none",
+          "consequence": "Ta boîte expose tes droits sur les documents. Approuver un poste, se réinscrire complètement ou confirmer un écart exige toujours un geste de clé."
+        },
+        {
+          "kind": "option",
+          "id": "preprod-lien",
+          "targetRef": "preprod-lien",
+          "label": "Ouvrir aussi aux testeurs nommés",
+          "annotation": "none",
+          "consequence": "Chaque boîte expose les droits du rôle attribué. Les mêmes approbations exigent une clé."
+        }
+      ],
+      "questionId": "preprod"
+    },
+    {
+      "kind": "question",
+      "id": "preprod-delegation",
+      "targetRef": "preprod-delegation",
+      "question": "D5 · En préproduction, autoriser h2a par courriel sur Pages avant la copie ?",
+      "recommendedAnswer": "A réserve la délégation à ta clé, quel que soit ton choix pour le site.",
+      "state": "open",
+      "context": "h2a cible déjà l’API d’outils de préproduction. Ce choix porte sur sa future délégation sur Pages.",
+      "recommendedOptionId": "delegation-attendre",
+      "readingTimeMinutes": 0.54,
+      "citationRefs": [
+        "cite-copie",
+        "cite-etapes"
+      ]
+    },
+    {
+      "kind": "optionSet",
+      "id": "preprod-delegation-options",
+      "targetRef": "preprod-delegation-options",
+      "title": "Délégation temporaire sur Pages",
+      "options": [
+        {
+          "kind": "option",
+          "id": "delegation-attendre",
+          "targetRef": "delegation-attendre",
+          "label": "Attendre ma clé sur Pages",
+          "annotation": "none",
+          "consequence": "L’essai délégué attend une clé utilisable et le raccordement de Pages."
+        },
+        {
+          "kind": "option",
+          "id": "delegation-moi",
+          "targetRef": "delegation-moi",
+          "label": "Autoriser mon seul compte par courriel",
+          "annotation": "none",
+          "consequence": "Après raccordement, ta boîte expose lecture privée, commentaires et publications. Elle expose aussi le partage, la visibilité et la suppression."
+        }
+      ],
+      "questionId": "preprod-delegation"
+    },
+    {
+      "kind": "diagram",
+      "id": "parcours",
+      "targetRef": "parcours",
+      "syntax": "mermaid",
+      "source": "flowchart TB\nfaille[\"Compte équipé · règle actuelle\"]\ngarde[\"Correctif · clé déjà inscrite\"]\najout[\"Inscrire la nouvelle clé\"]\nlien[\"Connexion par lien courriel\"]\nbas[\"Session sans preuve de clé\"]\ncle[\"Connexion par clé\"]\nfort[\"Session par clé vérifiée\"]\naccord[\"Consentir à la délégation h2a\"]\nsuite[\"Renouveler jusqu’à 15 jours\"]\nfaille -->|courriel seul| ajout\ngarde -->|signature neuve| ajout\najout -->|à l’inscription| bas\najout -->|reconnexion par clé| fort\nlien -->|ouvre| bas\ncle -->|personne vérifiée| fort\nbas -->|si permis| accord\nfort -->|si permis| accord\naccord -->|si renouvelable| suite",
+      "alt": "Après tout ajout, une reconnexion avec la nouvelle clé donne une session par clé vérifiée si l’appareil confirme l’identité de la personne.",
+      "scene": {
+        "documentId": "document:parcours",
+        "schemaVersion": {
+          "major": 1,
+          "minor": 1
+        },
+        "revision": 0,
+        "profileRefs": [
+          "process@1"
+        ],
+        "typeDefinitions": {},
+        "entities": {
+          "entity:faille": {
+            "id": "entity:faille",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Compte équipé · règle actuelle"
+              }
+            }
+          },
+          "entity:garde": {
+            "id": "entity:garde",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Correctif · clé déjà inscrite"
+              }
+            }
+          },
+          "entity:ajout": {
+            "id": "entity:ajout",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Inscrire la nouvelle clé"
+              }
+            }
+          },
+          "entity:lien": {
+            "id": "entity:lien",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Connexion par lien courriel"
+              }
+            }
+          },
+          "entity:bas": {
+            "id": "entity:bas",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Session sans preuve de clé"
+              }
+            }
+          },
+          "entity:cle": {
+            "id": "entity:cle",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Connexion par clé"
+              }
+            }
+          },
+          "entity:fort": {
+            "id": "entity:fort",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Session par clé vérifiée"
+              }
+            }
+          },
+          "entity:accord": {
+            "id": "entity:accord",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Consentir à la délégation h2a"
+              }
+            }
+          },
+          "entity:suite": {
+            "id": "entity:suite",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Renouveler jusqu’à 15 jours"
+              }
+            }
+          }
+        },
+        "relations": {
+          "relation:faille.ajout": {
+            "id": "relation:faille.ajout",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:faille"
+              },
+              {
+                "role": "target",
+                "target": "entity:ajout"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "courriel seul"
+              }
+            }
+          },
+          "relation:garde.ajout": {
+            "id": "relation:garde.ajout",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:garde"
+              },
+              {
+                "role": "target",
+                "target": "entity:ajout"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "signature neuve"
+              }
+            }
+          },
+          "relation:ajout.bas": {
+            "id": "relation:ajout.bas",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:ajout"
+              },
+              {
+                "role": "target",
+                "target": "entity:bas"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "à l’inscription"
+              }
+            }
+          },
+          "relation:ajout.fort": {
+            "id": "relation:ajout.fort",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:ajout"
+              },
+              {
+                "role": "target",
+                "target": "entity:fort"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "reconnexion par clé"
+              }
+            }
+          },
+          "relation:lien.bas": {
+            "id": "relation:lien.bas",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:lien"
+              },
+              {
+                "role": "target",
+                "target": "entity:bas"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "ouvre"
+              }
+            }
+          },
+          "relation:cle.fort": {
+            "id": "relation:cle.fort",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:cle"
+              },
+              {
+                "role": "target",
+                "target": "entity:fort"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "personne vérifiée"
+              }
+            }
+          },
+          "relation:bas.accord": {
+            "id": "relation:bas.accord",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:bas"
+              },
+              {
+                "role": "target",
+                "target": "entity:accord"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "si permis"
+              }
+            }
+          },
+          "relation:fort.accord": {
+            "id": "relation:fort.accord",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:fort"
+              },
+              {
+                "role": "target",
+                "target": "entity:accord"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "si permis"
+              }
+            }
+          },
+          "relation:accord.suite": {
+            "id": "relation:accord.suite",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:accord"
+              },
+              {
+                "role": "target",
+                "target": "entity:suite"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "si renouvelable"
+              }
+            }
+          }
+        },
+        "ports": {},
+        "resources": {},
+        "extensions": [
+          {
+            "namespace": "sentropic:process-flow",
+            "schemaVersion": "1",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:43f2755f3925c1fe",
+            "source": "{\"direction\":\"TB\"}"
+          }
+        ]
+      },
+      "citationRefs": [
+        "cite-reprise",
+        "cite-reglage",
+        "cite-renouvellement"
+      ]
+    },
+    {
+      "kind": "diagram",
+      "id": "controle-actes",
+      "targetRef": "controle-actes",
+      "syntax": "mermaid",
+      "source": "flowchart LR\na0[\"D3 A · Pages\"]\na1[\"Lecture privée et écritures\"]\na2[\"Publier jusqu’à 15 jours\"]\nb0[\"D3 B · Pages\"]\nb1[\"Publication seule\"]\nb2[\"Publier jusqu’à 15 jours\"]\nc0[\"D3 C · Service d’identité\"]\nc1[\"Global · clé au consentement\"]\nc2[\"Navigateur après 1 heure\"]\nd0[\"D3 D · Service d’identité\"]\nd1[\"Préréglage · lien ou clé\"]\nd2[\"Publier jusqu’à 15 jours\"]\na0 -->|clé requise| a1\na1 -->|autorisation par clé| a2\nb0 -->|clé requise| b1\nb1 -->|autorisation par clé| b2\nc0 -->|toute délégation| c1\nc1 -->|sans renouvellement| c2\nd0 -->|règle existante| d1\nd1 -->|courriel ou clé| d2",
+      "alt": "Chaque option relie son contrôle à sa durée de délégation et seule la règle globale ramène au navigateur après une heure.",
+      "scene": {
+        "documentId": "document:controle-actes",
+        "schemaVersion": {
+          "major": 1,
+          "minor": 1
+        },
+        "revision": 0,
+        "profileRefs": [
+          "process@1"
+        ],
+        "typeDefinitions": {},
+        "entities": {
+          "entity:a0": {
+            "id": "entity:a0",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "D3 A · Pages"
+              }
+            }
+          },
+          "entity:a1": {
+            "id": "entity:a1",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Lecture privée et écritures"
+              }
+            }
+          },
+          "entity:a2": {
+            "id": "entity:a2",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Publier jusqu’à 15 jours"
+              }
+            }
+          },
+          "entity:b0": {
+            "id": "entity:b0",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "D3 B · Pages"
+              }
+            }
+          },
+          "entity:b1": {
+            "id": "entity:b1",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Publication seule"
+              }
+            }
+          },
+          "entity:b2": {
+            "id": "entity:b2",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Publier jusqu’à 15 jours"
+              }
+            }
+          },
+          "entity:c0": {
+            "id": "entity:c0",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "D3 C · Service d’identité"
+              }
+            }
+          },
+          "entity:c1": {
+            "id": "entity:c1",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Global · clé au consentement"
+              }
+            }
+          },
+          "entity:c2": {
+            "id": "entity:c2",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Navigateur après 1 heure"
+              }
+            }
+          },
+          "entity:d0": {
+            "id": "entity:d0",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "D3 D · Service d’identité"
+              }
+            }
+          },
+          "entity:d1": {
+            "id": "entity:d1",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Préréglage · lien ou clé"
+              }
+            }
+          },
+          "entity:d2": {
+            "id": "entity:d2",
+            "profile": "process@1",
+            "type": "step",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Publier jusqu’à 15 jours"
+              }
+            }
+          }
+        },
+        "relations": {
+          "relation:a0.a1": {
+            "id": "relation:a0.a1",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:a0"
+              },
+              {
+                "role": "target",
+                "target": "entity:a1"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "clé requise"
+              }
+            }
+          },
+          "relation:a1.a2": {
+            "id": "relation:a1.a2",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:a1"
+              },
+              {
+                "role": "target",
+                "target": "entity:a2"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "autorisation par clé"
+              }
+            }
+          },
+          "relation:b0.b1": {
+            "id": "relation:b0.b1",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:b0"
+              },
+              {
+                "role": "target",
+                "target": "entity:b1"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "clé requise"
+              }
+            }
+          },
+          "relation:b1.b2": {
+            "id": "relation:b1.b2",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:b1"
+              },
+              {
+                "role": "target",
+                "target": "entity:b2"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "autorisation par clé"
+              }
+            }
+          },
+          "relation:c0.c1": {
+            "id": "relation:c0.c1",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:c0"
+              },
+              {
+                "role": "target",
+                "target": "entity:c1"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "toute délégation"
+              }
+            }
+          },
+          "relation:c1.c2": {
+            "id": "relation:c1.c2",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:c1"
+              },
+              {
+                "role": "target",
+                "target": "entity:c2"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "sans renouvellement"
+              }
+            }
+          },
+          "relation:d0.d1": {
+            "id": "relation:d0.d1",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:d0"
+              },
+              {
+                "role": "target",
+                "target": "entity:d1"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "règle existante"
+              }
+            }
+          },
+          "relation:d1.d2": {
+            "id": "relation:d1.d2",
+            "profile": "process@1",
+            "type": "transition",
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:d1"
+              },
+              {
+                "role": "target",
+                "target": "entity:d2"
+              }
+            ],
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "courriel ou clé"
+              }
+            }
+          }
+        },
+        "ports": {},
+        "resources": {},
+        "extensions": []
+      },
+      "citationRefs": [
+        "cite-reglage",
+        "cite-renouvellement",
+        "cite-point-acces"
+      ]
+    }
+  ],
+  "interactions": [],
+  "provenance": {
+    "source": "Objectif #23 du 28 novembre. Révision 20 après la relecture de Carbon. Sources techniques épinglées dans les fiches.",
+    "readAt": "2026-11-28T00:00:00Z"
+  },
+  "amendmentTrace": [],
+  "readability": {
+    "ownerRequestQuote": "« h2a qui publie en local ou dans pages avec un enrolement mutuel cluster mesh »",
+    "stakes": "Ta priorité reste « remote », le pilotage à distance. Tu veux retrouver tous tes dossiers de décision. Tes réponses débloquent la contre-signature du contrat commun. Publier sur Pages demande ensuite le raccordement des outils et l’enrôlement mutuel de h2a et de cluster-mesh. La vue locale peut avancer.",
+    "stakesLevel": "high",
+    "readingBudgetMinutes": 7,
+    "glossary": [
+      {
+        "term": "PS-K8",
+        "definition": "Étape où l’équipe Pages contre-signe le contrat commun de publication à distance."
+      },
+      {
+        "term": "RM-0",
+        "definition": "Étape où l’équipe de pilotage à distance adopte le contrat commun."
+      },
+      {
+        "term": "(g)",
+        "definition": "Point où l’équipe de pilotage à distance fixe la version exacte du contrat contre-signé."
+      },
+      {
+        "term": "WET-2",
+        "definition": "Famille de contrats qui permet à un poste approuvé de publier dans les espaces autorisés."
+      },
+      {
+        "term": "API",
+        "definition": "Service applicatif qui reçoit les demandes du site et peut inscrire des clés."
+      },
+      {
+        "term": "D1",
+        "definition": "Ajout de clé en production."
+      },
+      {
+        "term": "D2",
+        "definition": "Lecture et commentaire sans clé."
+      },
+      {
+        "term": "D3",
+        "definition": "Règle de délégation en production."
+      },
+      {
+        "term": "D4",
+        "definition": "Accès au site de préproduction."
+      },
+      {
+        "term": "D5",
+        "definition": "Délégation sur le site de préproduction."
+      }
+    ]
+  },
+  "schemaVersion": 2,
+  "sources": [
+    {
+      "id": "source-enrolement",
+      "title": "Ajouter une clé et retrouver son compte",
+      "origin": {
+        "uri": "https://github.com/rhanka/sentropic/blob/72d93b6f0abab365ac926bd0ee4f9294b3fa40ce/api/src/routes/namespaces/auth/cm-registration.ts#L14-L22"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "QWpvdXRlciB1bmUgY2zDqSBldCByZXRyb3V2ZXIgc29uIGNvbXB0ZQpzZW50cm9waWMgwrcgNzJkOTNiNmYwYWJhYjM2NWFjOTI2YmQwZWU0ZjkyOTRiM2ZhNDBjZQpMZSBzZXJ2aWNlIGFjY2VwdGUgdW5lIGludml0YXRpb24gdmFsaWRlIHBvdXIgbGUgY291cnJpZWwgdmlzw6kgb3UgdW5lIHByZXV2ZSBkZSB2w6lyaWZpY2F0aW9uIGRlIGNlIGNvdXJyaWVsLiBJbCByZXRyb3V2ZSBsZSBjb21wdGUgZXhpc3RhbnQgZXQgdsOpcmlmaWUgc29uIGlkZW50aXTDqS4KYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoL2NtLXJlZ2lzdHJhdGlvbi50czoxNC0yMgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgvY20tcmVnaXN0cmF0aW9uLnRzOjM1LTUyCgpMZSBzZXJ2aWNlIMOpbWV0IHVuZSBwcmV1dmUgcG91ciBsZSBjb3VycmllbCB2w6lyaWZpw6kuIExlcyBjbMOpcyBkw6lqw6AgaW5zY3JpdGVzIHNlcnZlbnQgw6Agw6ljYXJ0ZXIgdW5lIGNsw6kgZW4gZG91YmxlIGxvcnMgZGUgbOKAmWluc2NyaXB0aW9uLiBMZSBzZXJ2aWNlIG5lIGRlbWFuZGUgYXVjdW5lIHByZXV2ZSBkZSBsZXVyIHBvc3Nlc3Npb24uCnBhY2thZ2VzL2NsdXN0ZXItbWVzaC9zcmMvaWRlbnRpdHkvYXV0aC1lbWFpbC50czo0NS00OApwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL3dlYmF1dGhuLXJlZ2lzdHJhdGlvbi50czo5MC0xMDgKCkxhIGdhcmRlIGxpZSBsYSBwcmV1dmUgZGUgY291cnJpZWwgYXUgY29tcHRlLiBFbGxlIHbDqXJpZmllIGxhIG5vdXZlbGxlIGNsw6kgZXQgZW5yZWdpc3RyZSBzb24gaWRlbnRpZmlhbnQgZXQgc2EgY2zDqSBwdWJsaXF1ZS4gQXVjdW5lIGRlIGNlcyDDqXRhcGVzIG5lIGRlbWFuZGUgZGUgcHLDqXNlbnRlciB1bmUgY2zDqSBhbnTDqXJpZXVyZS4gU2kgbOKAmWluc2NyaXB0aW9uIGVzdCBvdXZlcnRlLCBjZXR0ZSByw6hnbGUgdmF1dCBhdXNzaSBwb3VyIHVuIGNvbXB0ZSBkw6lqw6Agw6lxdWlww6kuCnBhY2thZ2VzL2NsdXN0ZXItbWVzaC9zcmMvaWRlbnRpdHkvYXV0aC1lbWFpbC50czo2Ni04MQpwYWNrYWdlcy9jbHVzdGVyLW1lc2gvc3JjL2lkZW50aXR5L2F1dGgtd2ViYXV0aG4udHM6NDYtNTQKcGFja2FnZXMvY2x1c3Rlci1tZXNoL3NyYy9pZGVudGl0eS9hdXRoLXdlYmF1dGhuLnRzOjg0LTkwCnBhY2thZ2VzL2NsdXN0ZXItbWVzaC9zcmMvaWRlbnRpdHkvYXV0aC1jcmVkZW50aWFscy50czoyOS00MwoKTOKAmWluc2NyaXB0aW9uIGNyw6llIHVuZSBzZXNzaW9uIGRlIG5pdmVhdSBiYXMsIG3Dqm1lIHNpIGxlIGNvbXB0ZSBwb3Nzw6hkZSBk4oCZYXV0cmVzIGNsw6lzLiBVbmUgY29ubmV4aW9uIGF2ZWMgbGEgbm91dmVsbGUgY2zDqSBwZXV0IGVuc3VpdGUgYXR0ZWluZHJlIGxlIG5pdmVhdSByZXF1aXMgc2kgZWxsZSB2w6lyaWZpZSBsYSBwZXJzb25uZS4KYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoL2NtLXJlZ2lzdHJhdGlvbi50czo3My04NQphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgvY20tYXV0aGVudGljYXRpb24udHM6MTQtMjEKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9zZXNzaW9uLXJlc29sdmVyLnRzOjQ3LTUxCgpMZSBzZXJ2aWNlIGRlIGxpZW4gY291cnJpZWwgc2FpdCBzaSB1bmUgY2zDqSBhY3RpdmUgZmlndXJlIGF1IGNvbXB0ZS4gSWwgb3V2cmUgdW5lIHNlc3Npb24gZGUgbml2ZWF1IGJhcyBkYW5zIGxlcyBkZXV4IGNhcy4gTGUgdHJpIGVudHJlIGludml0w6lzIMOpcXVpcMOpcyBldCBub24gw6lxdWlww6lzIHJlc3RlIMOgIGNvbnN0cnVpcmUgcG91ciBsZSBzaXRlLgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgvY20tbWFnaWMtbGluay50czoxNC0yMQpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2F1dGhvcml6ZS1oYW5kbGVyLnRzOjQxMS00MTYKCkxlIHNlcnZpY2Ugc2FpdCBmZXJtZXIgbOKAmWluc2NyaXB0aW9uIGRlcyBjbMOpcy4gRGFucyBsZSBkw6lww7R0LCBsYSBwcm9kdWN0aW9uIHV0aWxpc2UgbGUgcsOpZ2xhZ2UgcGFyIGTDqWZhdXQsIHF1aSBs4oCZb3V2cmUuIFbDqXJpZmllciBsYSBwb3NzZXNzaW9uIGTigJl1bmUgYW5jaWVubmUgY2zDqSBhdmFudCB1biBham91dCBkZW1hbmRlcmFpdCBkdSBkw6l2ZWxvcHBlbWVudC4KYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoLnRzOjgzLTg1CmFwaS9zcmMvcm91dGVzL25hbWVzcGFjZXMvYXV0aC50czoxMDkKYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoLnRzOjEyMwpkZXBsb3kvY2kvcHJlcHJvZC1hNC9idW5kbGUuc2VsZnRlc3QubWpzOjgyLTg2Cg==",
+      "sha256": "f9f84554641bd00bbcbc560b519023ea812bdcb1e944fd8a665f9622763c37a6",
+      "size": 2284
+    },
+    {
+      "id": "source-plan-pages",
+      "title": "Qui peut lire, commenter, publier ou partager",
+      "origin": {
+        "uri": "https://github.com/rhanka/sentropic/blob/72d93b6f0abab365ac926bd0ee4f9294b3fa40ce/spec/SPEC_EVOL_PAGES_TRI_FRAMEWORK_DEMO.md#L18-L19"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "UXVpIHBldXQgbGlyZSwgY29tbWVudGVyLCBwdWJsaWVyIG91IHBhcnRhZ2VyCnNlbnRyb3BpYyDCtyA3MmQ5M2I2ZjBhYmFiMzY1YWM5MjZiZDBlZTRmOTI5NGIzZmE0MGNlCkxlIHBsYW4gZXhpZ2UgdW4gY29tcHRlIGTDqWrDoCBhcHByb3V2w6kgcG91ciB1biBwYXJ0YWdlIGluZGl2aWR1ZWwuIExlIHLDtGxlIHPigJlhcHBsaXF1ZSBhdSBkb2N1bWVudCBwYXJ0YWfDqS4gTGUgbGVjdGV1ciBsaXQsIGxlIGNvbW1lbnRhdGV1ciBwZXV0IGNvbW1lbnRlciBldCBs4oCZw6lkaXRldXIgcGV1dCBwdWJsaWVyIG91IHLDqXRhYmxpciB1bmUgdmVyc2lvbi4Kc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjE4LTE5CnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDo4MzItODM0CgpMZSBwcm9wcmnDqXRhaXJlIGR1IGRvY3VtZW50IGF0dHJpYnVlIHVuIHBhcnRhZ2UgaW5kaXZpZHVlbCwgY2hhbmdlIGxlIG1vZGUgZOKAmWFjY8OocyBldCBzdXBwcmltZSBsZSBkb2N1bWVudC4gVW4gYWRtaW5pc3RyYXRldXIgZOKAmWVzcGFjZSBwZXV0IGF1c3NpIHJldGlyZXIgdW4gcGFydGFnZSBleGlzdGFudC4gUHVibGllciB1bmUgdmVyc2lvbiBjb25zZXJ2ZSBzb24gYXVkaWVuY2UuCnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDoxOApzcGVjL1NQRUNfRVZPTF9QQUdFU19UUklfRlJBTUVXT1JLX0RFTU8ubWQ6ODMyCnBhY2thZ2VzL2FydGlmYWN0cy9zcmMvc2VydmVyL21hbmFnZW1lbnQudHM6OTgtMTA3CgpMZSBzZXJ2aWNlIGFjdHVlbCByw6lzZXJ2ZSBsYSBwdWJsaWNhdGlvbiBhdSBwcm9wcmnDqXRhaXJlLiBMZSBwbGFuIGR1IGZ1dHVyIHNpdGUgbOKAmcOpdGVuZCBhdXggw6lkaXRldXJzIGhhYmlsaXTDqXMgc3VyIGxlIGRvY3VtZW50IGNvbmNlcm7DqS4gQ2VzIGRldXggcsOoZ2xlcyBwb3J0ZW50IHN1ciBkZXMgw6l0YXRzIGRpZmbDqXJlbnRzLgpwYWNrYWdlcy9hcnRpZmFjdHMvc3JjL3NlcnZlci9wdWJsaWNhdGlvbi50czo0NDgtNDYzCnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDo4MjUKc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjgzMgoKTGUgc2VydmljZSBkZSBjb250ZW51IGFjdHVlbCBleGlnZSB1biBkcm9pdCBkZSBsZWN0dXJlIHZhbGlkZS4gTGUgcGxhbiBwcsOpdm9pdCBkw6hzIGxhIHByZW1pw6hyZSBsaXZyYWlzb24gdW5lIGFkcmVzc2Ugc2FucyBjb25uZXhpb24gcG91ciBsZXMgdmVyc2lvbnMgcmVuZHVlcyBwdWJsaXF1ZXMsIHkgY29tcHJpcyBlbiBwcsOpcHJvZHVjdGlvbi4KYXBwcy9hcnRpZmFjdC1jb250ZW50L3NyYy9ob3N0LnRzOjEzOC0xNDQKc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjgzNQoKTGUgcGxhbiBwcsOpdm9pdCB1bmUgc2Vzc2lvbiBwcml2w6llIGRlIGh1aXQgaGV1cmVzLiBVbmUgYXBwcm9iYXRpb24gZGUgcG9zdGUgZXhpZ2UgdW5lIHByZXV2ZSBuZXV2ZSwgbGnDqWUgw6AgbGEgZGVtYW5kZSBldCDDoCB1c2FnZSB1bmlxdWUuIFNhIGR1csOpZSBtYXhpbWFsZSB2YXV0IGNpbnEgbWludXRlcyBwYXIgZMOpZmF1dC4gTGEgcsOpaW5zY3JpcHRpb24gY29tcGzDqHRlIGV0IGxhIGNvbmZpcm1hdGlvbiBk4oCZdW4gw6ljYXJ0IGV4aWdlbnQgYXVzc2kgdW4gZ2VzdGUgZGUgY2zDqS4Kc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjg5CnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDo2NDIKc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjc1Mwo=",
+      "sha256": "187e5c13a376764a0a3ab54450129994b387567143b4151a98bef7e5268db405",
+      "size": 1847
+    },
+    {
+      "id": "source-reglage",
+      "title": "Délégation et liste de comptes",
+      "origin": {
+        "uri": "https://github.com/rhanka/sentropic/blob/72d93b6f0abab365ac926bd0ee4f9294b3fa40ce/api/src/scripts/oauth-register-client.ts#L114-L128"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "RMOpbMOpZ2F0aW9uIGV0IGxpc3RlIGRlIGNvbXB0ZXMKc2VudHJvcGljIMK3IDcyZDkzYjZmMGFiYWIzNjVhYzkyNmJkMGVlNGY5Mjk0YjNmYTQwY2UKTGUgcHLDqXLDqWdsYWdlIGRlIGgyYSBleGlnZSB1bmUgbGlzdGUgZGUgY29tcHRlcy4gTGUgdGVzdCBtb250cmUgdW5lIGNvbmZpZ3VyYXRpb24gYXZlYyBsZSBwcm9wcmnDqXRhaXJlIHNldWwsIHNhbnMgZXhpZ2VuY2UgZGUgY2zDqSBldCBhdmVjIHJlbm91dmVsbGVtZW50LiBJbCBuZSBkb25uZSBwYXMgbGEgbGlzdGUgZW4gc2VydmljZS4KYXBpL3NyYy9zY3JpcHRzL29hdXRoLXJlZ2lzdGVyLWNsaWVudC50czoxMTQtMTI4CmFwaS90ZXN0cy91bml0L29hdXRoLXJlZ2lzdGVyLWNsaWVudC50ZXN0LnRzOjIyNS0yMzgKYXBpL3NyYy9zZXJ2aWNlcy9tY3AvY2xpZW50LXBvbGljeS50czoxMS0xNgoKTGUgc2VydmljZSByZWZ1c2UgdW4gY29tcHRlIGV4dMOpcmlldXIgw6AgdW5lIGxpc3RlIHJlbnNlaWduw6llLiBVbmUgbGlzdGUgdmlkZSBuZSBjb25zdGl0dWUgcGFzIHVuIHJlZnVzIGfDqW7DqXJhbC4gRGFucyBsZSBkb3NzaWVyLCDCqyBhdHRlbmRyZSDCuyBzaWduaWZpZSBkaWZmw6lyZXIgbGVzIGVzc2FpcyBjb25jZXJuw6lzLgpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2F1dGhvcml6ZS1oYW5kbGVyLnRzOjkxLTkzCnBhY2thZ2VzL2F1dGgtaG9uby9zcmMvb2F1dGgvYXV0aG9yaXplLWhhbmRsZXIudHM6MjYwLTI2NQpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2F1dGhvcml6ZS1oYW5kbGVyLnRzOjQxOS00MjUKCkxlIHLDqWdsYWdlIHJlcXVpcmVkQWNyIGZpeGUgdW4gbml2ZWF1IHBvdXIgdW4gb3V0aWwgZW50aWVyLiBMZSBzZXJ2aWNlIGNvbnRyw7RsZSBsZSBuaXZlYXUgw6AgbGEgY29ubmV4aW9uIGV0IGF1IGNvbnNlbnRlbWVudC4gSWwgbmUgZGlzdGluZ3VlIHBhcyBs4oCZYWN0ZSBkZW1hbmTDqSBzdXIgbGUgZG9jdW1lbnQuCmFwaS9zcmMvZGIvc2NoZW1hLnRzOjE3OS0xODUKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9hdXRob3JpemUtaGFuZGxlci50czo4MS04MwpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2F1dGhvcml6ZS1oYW5kbGVyLnRzOjQxMS00MTYKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9jb25zZW50LWRlY2lzaW9uLWhhbmRsZXIudHM6MTE5LTEyNgoKVHJvaXMgdmFsZXVycyBvbnQgZGVzIGVmZmV0cyBkaXN0aW5jdHMuIExhIHZhbGV1ciB2aWRlIHBlcm1ldCBsZSBjb3VycmllbCBldCBwZXV0IHBlcm1ldHRyZSBsZSByZW5vdXZlbGxlbWVudC4gTGEgdmFsZXVyIGV4cGxpY2l0ZSBiZWFyZXIgYWNjZXB0ZSBhdXNzaSBsZSBjb3VycmllbCwgbWFpcyBjb3VwZSBsZSByZW5vdXZlbGxlbWVudC4gTGEgdmFsZXVyIHBhc3NrZXktZnJlc2ggZXhpZ2UgdW5lIHNlc3Npb24gcGFyIGNsw6kgZXQgY291cGUgYXVzc2kgbGUgcmVub3V2ZWxsZW1lbnQuCmFwaS9zcmMvc2NyaXB0cy9vYXV0aC1yZWdpc3Rlci1jbGllbnQudHM6MjUxLTI2MQpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2F1dGhvcml6ZS1oYW5kbGVyLnRzOjQxMS00MTYKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9vZmZsaW5lLXBvbGljeS50czo0LTcK",
+      "sha256": "6c69f440852f498c82cc0c265f2af3465064a1687816c9f1c8d7c88081aab5cb",
+      "size": 1623
+    },
+    {
+      "id": "source-renouvellement",
+      "title": "Publication pendant une absence",
+      "origin": {
+        "uri": "https://github.com/rhanka/sentropic/blob/72d93b6f0abab365ac926bd0ee4f9294b3fa40ce/api/src/config/env.ts#L163-L164"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "UHVibGljYXRpb24gcGVuZGFudCB1bmUgYWJzZW5jZQpzZW50cm9waWMgwrcgNzJkOTNiNmYwYWJhYjM2NWFjOTI2YmQwZWU0ZjkyOTRiM2ZhNDBjZQpMZXMgZHVyw6llcyBwYXIgZMOpZmF1dCBzb250IHVuZSBoZXVyZSBwb3VyIGxlIGpldG9uIGTigJlhY2PDqHMgZXQgcXVpbnplIGpvdXJzIHBvdXIgdW5lIGF1dG9yaXNhdGlvbiByZW5vdXZlbGFibGUuIExlIHNlcnZpY2UgZml4ZSB1bmUgw6ljaMOpYW5jZSDDoCBs4oCZb3JpZ2luZSBldCBjb25zZXJ2ZSBjZXR0ZSBib3JuZSDDoCBjaGFxdWUgcmVub3V2ZWxsZW1lbnQuCmFwaS9zcmMvY29uZmlnL2Vudi50czoxNjMtMTY0CnBhY2thZ2VzL2F1dGgtaG9uby9zcmMvb2F1dGgvaW5pdGlhbC1yZWZyZXNoLWhhbmRsZXIudHM6MzMtNDcKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9yZWZyZXNoLWhhbmRsZXIudHM6NDgtNTAKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9yZWZyZXNoLWhhbmRsZXIudHM6NjgtNzUKCkxlIHNlcnZpY2UgZ2FyZGUgbGUgbml2ZWF1IGV0IGzigJloZXVyZSBkZSBsYSBzZXNzaW9uIGTigJlvcmlnaW5lLiBJbCBsZXMgc2lnbmUgZGFucyBsZSBub3V2ZWF1IGpldG9uLiBMZSByZW5vdXZlbGxlbWVudCBuZSBwcm91dmUgYXVjdW4gbm91dmVhdSBnZXN0ZSBkZSBjbMOpLiBMZXMgcXVpbnplIGpvdXJzIGJvcm5lbnQgdW5lIGF1dG9yaXNhdGlvbiBkb25uw6llLgpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2F1dGhvcml6ZS1oYW5kbGVyLnRzOjEyNS0xMzAKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9pbml0aWFsLXJlZnJlc2gtaGFuZGxlci50czozNy00MwpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL3Rva2VuLWhhbmRsZXIudHM6NDY1LTQ3MQpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL3JlZnJlc2gtaGFuZGxlci50czo2OC04NAoKTGUgc2VydmljZSB2w6lyaWZpZSBsZXMgZHJvaXRzIGV0IGxlIGNvbnNlbnRlbWVudCBhdSByZW5vdXZlbGxlbWVudC4gU2kgbGUgcsOpZ2xhZ2UgZ2xvYmFsIGV4aWdlIGxhIGNsw6ksIGxlIHJlbm91dmVsbGVtZW50IGNlc3NlLiBVbiBqZXRvbiBk4oCZYWNjw6hzIGTDqWrDoCBkw6lsaXZyw6kgcGV1dCBlbmNvcmUgc2VydmlyIGp1c3F14oCZw6Agc29uIMOpY2jDqWFuY2Ugc2kgbGVzIGF1dHJlcyBjb250csO0bGVzIHBhc3NlbnQuCnBhY2thZ2VzL2F1dGgtaG9uby9zcmMvb2F1dGgvb2ZmbGluZS1wb2xpY3kudHM6MjgtNDUKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9yZWZyZXNoLWhhbmRsZXIudHM6NDMtNTAKcGFja2FnZXMvbWNwLWF1dGgvc3JjL2NvcmUudHM6MTUwLTE2NAo=",
+      "sha256": "d2f3adad230ebcd537cd78d58151a073766e422e76c1ff98b13526ea8d185755",
+      "size": 1331
+    },
+    {
+      "id": "source-point-acces",
+      "title": "Travail à prévoir sur le futur site",
+      "origin": {
+        "uri": "https://github.com/rhanka/sentropic/blob/72d93b6f0abab365ac926bd0ee4f9294b3fa40ce/packages/oauth-verify/src/index.ts#L39-L47"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "VHJhdmFpbCDDoCBwcsOpdm9pciBzdXIgbGUgZnV0dXIgc2l0ZQpzZW50cm9waWMgwrcgNzJkOTNiNmYwYWJhYjM2NWFjOTI2YmQwZWU0ZjkyOTRiM2ZhNDBjZQpMZSB2w6lyaWZpY2F0ZXVyIGNvbW11biByZcOnb2l0IGxlIGpldG9uIHNpZ27DqSBhdmVjIGxlIG5pdmVhdSBldCBs4oCZaGV1cmUgZGUgY29ubmV4aW9uLiBMZSBwb2ludCBk4oCZYWNjw6hzIHBhciBhcHBsaWNhdGlvbiBvbWV0IGNlcyBkZXV4IGNoYW1wcyBxdWFuZCBpbCB0cmFuc21ldCBs4oCZaWRlbnRpdMOpIGF1IHRyYWl0ZW1lbnQuCnBhY2thZ2VzL29hdXRoLXZlcmlmeS9zcmMvaW5kZXgudHM6MzktNDcKcGFja2FnZXMvbWNwLWF1dGgvc3JjL2NvcmUudHM6MTkxLTE5OQphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL21jcC1hcHBzLnRzOjYwLTY0CgpMZSBwb2ludCBk4oCZYWNjw6hzIHbDqXJpZmllIGzigJlhcHBhcnRlbmFuY2UgZXQgbGVzIHBlcm1pc3Npb25zLiBMZXMgYXBwZWxzIGF1eCBvdXRpbHMgZGUgbOKAmWFwcGxpY2F0aW9uIGFib3V0aXNzZW50IGVuY29yZSDDoCBsYSByw6lwb25zZSA1MDEuIFRyYW5zbWV0dHJlIGxlcyBjaGFtcHMsIHJlbGllciBsZXMgb3V0aWxzIGV0IGFwcGxpcXVlciBsZSBjb250csO0bGUgw6AgY2hhcXVlIGFjdGUgcmVzdGVudCDDoCBjb25zdHJ1aXJlIGV0IMOgIGNoaWZmcmVyLgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL21jcC1hcHBzLnRzOjc4LTEwMwphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL21jcC1hcHBzLnRzOjE1OS0xNzQKc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjYwMgoKTGUgcGxhbiBkw6ljcml0IGxlIGZ1dHVyIHNpdGUgZXQgc29uIG1vZHVsZSBkZSBzZXNzaW9uLiDDgCBjZXR0ZSByw6l2aXNpb24sIGzigJlhcmJyZSBkZXMgYXBwbGljYXRpb25zIG5lIGNvbnRpZW50IHBhcyBjZSBzaXRlLiBMYSByZWNoZXJjaGUgZGFucyBsZXMgcGFxdWV0cyBldCBsZSBjb2RlIGRlIGzigJlBUEkgbmUgdHJvdXZlIHBhcyBsZSBtb2R1bGUgc2l0ZS1sb2dpbi4gQXVjdW5lIGTDqWNsYXJhdGlvbiBkZSBjb25uZXhpb24gZMOpZGnDqWUgYXUgc2l0ZSBuZSBmaWd1cmUgZGFucyBsZXMgc291cmNlcyBkZSBs4oCZQVBJIG91IGR1IGTDqXBsb2llbWVudC4Kc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjc1MwphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL21jcC1hcHBzLnRzOjE3NAo=",
+      "sha256": "de7f6d27b9fc8594efcf567e93f9307a7a546d5c53e0b6a7b743886aba472ae2",
+      "size": 1229
+    },
+    {
+      "id": "source-demande",
+      "title": "Demande du propriétaire et contrat commun",
+      "origin": {
+        "uri": "urn:h2a:demande:23"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "Sm91cm5hbCBkdSAyOCBub3ZlbWJyZSAyMDI2IMK3IERFQ0lTSU9OUy1vd25lci5tZCwgbGlnbmVzIDIwMzIgZXQgMjAzMy4KT2JqZWN0aWYgIzIzLCBtb3RzIGR1IHByb3ByacOpdGFpcmUgw6AgMDk6MTIuCsKrIGplIHZldXggdm9pciB0b3VzIGxlcyBkZWNpc2lvbiBkb3NzaWVyIHB1dGFpbiBxdWFuZCBjYSBhcnJpdmUgZGFucyBsZXMgcGFnZXMgamUgdmV1eCBjbHVzdGVyIG1lc2ggYWxpZ27DqSBhdmVjIGgyYSBldCBoMmEgcXVpIHB1YmxpZSBlbiBsb2NhbCBvdSBkYW5zIHBhZ2VzIGF2ZWMgdW4gZW5yb2xlbWVudCBtdXR1ZWwgY2x1c3RlciBtZXNoIHN1ciBjZXR0ZSBmb25jdGlvbiBmYXV0IHF1ZSB0dSB2aXNlcyBjZSBwdXRhaW4gZCdvYmplY3RpZiAoYXZlYyBvYmplY3RpdmUgbG9vcCkgwrsKw4AgMDk6MTMsIHNlbnRyb3BpYyByZWxpZSBsZXMgcsOpcG9uc2VzIHN1ciBsZSBzaXRlIGV0IGxhIGTDqWzDqWdhdGlvbiBhdXggw6l0YXBlcyBQUy1LOCBldCBSTS0wIChnKS4KTGVzIMOpcXVpcGVzIGRvaXZlbnQgY29udHJlLXNpZ25lciBsZSBjb250cmF0IHBhcnRhZ8OpIGV0IGluc2NyaXJlIHNhIHZlcnNpb24gZGUgcsOpZsOpcmVuY2UgY8O0dMOpIHJlbW90ZS4KTGEgcHVibGljYXRpb24gc3VyIFBhZ2VzIGRlbWFuZGUgZW5zdWl0ZSBsZSByYWNjb3JkZW1lbnQgZGVzIG91dGlscyBldCBs4oCZZW5yw7RsZW1lbnQgbXV0dWVsLiBMYSB2dWUgbG9jYWxlIHBldXQgYXZhbmNlci4KUHJpb3JpdMOpIMKrIHJlbW90ZSDCuyBldCBkZW1hbmRlIGRlIGZvcm1lIGR1IDI4IG5vdmVtYnJlLCBTRU5UUk9QSUMtQ09ORklSTUFUSU9OLm1kLCBsaWduZXMgOCDDoCAxMC4KwqsgTWUgZmF1dCB1biBzY2hlbWEgZW4gYXJ0ZWZhY3QgZGVjaXNpb24gZG9zc2llciBmb2N1cyBwb3VyIGNlIGdlbnJlIGRlIGNob2FlIHB1dGFpbi4gRXN0IGNlIGxhIHByaW8uLi4uIGplIGNvbm5haXMgcGFzIGxhIGRlbWFuZGUgYXR0YWNow6llLiDCuwpSQVBQT1JULm1kIGRlIGxhIHIxNiwgbGlnbmUgNi4gTGVzIGRldXggcsOoZ2xlcyBk4oCZYWNjw6hzIG91dmVydGVzIGNvbmRpdGlvbm5lbnQgbGEgY29udHJlLXNpZ25hdHVyZS4=",
+      "size": 1082,
+      "sha256": "73c7f694937083ad281259bbb60b9b4d2b504d07d7203f174171bbd9b40131a3"
+    },
+    {
+      "id": "source-fermeture",
+      "title": "Production · les deux entrées à fermer",
+      "origin": {
+        "uri": "urn:remote:decision:r20:fermeture"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "UHJvZHVjdGlvbiDCtyBsZXMgZGV1eCBlbnRyw6llcyDDoCBmZXJtZXIKUsOpdmlzaW9uIGR1IGNvZGUgwrcgNzJkOTNiNmYwYWJhYjM2NWFjOTI2YmQwZWU0ZjkyOTRiM2ZhNDBjZQoKTGUgc2VydmljZSBk4oCZaWRlbnRpdMOpIGF1dGgtaWRwIGV0IGxlIHNlcnZpY2UgYXBwbGljYXRpZiBhcGkgZXhwb3NlbnQgY2hhY3VuIGzigJlpbnNjcmlwdGlvbiBwYXIgY2zDqS4gQ2hhY3VuIGxpdCBzYSBwcm9wcmUgdmFsZXVyIGRlIFdFQkFVVEhOX1JFR0lTVFJBVElPTi4gTGEgdmFsZXVyIHBhciBkw6lmYXV0IGVzdCBlbmFibGVkLgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgudHM6MTA2LTExOAphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgudHM6MTIwLTEzMgphcGkvc3JjL2FwcC50czoxMTIKYXBpL3NyYy9hcHAudHM6MjQ4LTI1MAphcGkvc3JjL2FwcC50czo0OTItNDk0CmFwcHMvYXV0aC1pZHAvaWRwLWFwcC50czoxNzctMTg5CgpFbiBwcm9kdWN0aW9uLCBhdXRoLnNlbnQtdGVjaC5jYSBtw6huZSBhdSBzZXJ2aWNlIGTigJlpZGVudGl0w6kuIExlIHNpdGUgc2VudHJvcGljLnNlbnQtdGVjaC5jYSB0cmFuc21ldCBzZXMgcmVxdcOqdGVzIGTigJlBUEkgYXUgc2VydmljZSBhcGkuIExlcyBkZXV4IHNlcnZpY2VzIGVtcGxvaWVudCBsZSBtw6ptZSBkb21haW5lIGRlIGNsw6lzLCBsZSBSUCBJRCBzZW50LXRlY2guY2EuIENoYXF1ZSBvcmlnaW5lIFdlYiByZXN0ZSBwcm9wcmUgw6Agc29uIHNlcnZpY2UuCmRlcGxveS9rOHMvb3ZlcmxheXMvcHJvZC9pbmdyZXNzLnlhbWw6MjctMzYKZGVwbG95L2s4cy9vdmVybGF5cy9wcm9kL2luZ3Jlc3MueWFtbDo2MS03MAp1aS9uZ2lueC9kZWZhdWx0LmNvbmY6NzAtNzEKZGVwbG95L2s4cy9iYXNlLzMwLWFwaS55YW1sOjI0LTI4CmRlcGxveS9rOHMvYmFzZS8zNS1hdXRoLWlkcC55YW1sOjQ2LTUyCgpMZXMgZMOpcGxvaWVtZW50cyBwYXJ0YWdlbnQgbGEgYmFzZSBQb3N0Z3JlU1FMLiBMZSBtb2R1bGUgY29tbXVuIG91dnJlIGxlIHNjaMOpbWEgY21faWRlbnRpdHkuIElsIHN0b2NrZSBsZSBkb21haW5lIGF2ZWMgbGEgY2zDqSBldCBsZSBjb250csO0bGUgbG9ycyBkZSBsYSBjb25uZXhpb24uCmRlcGxveS9rOHMvYmFzZS8zNS1hdXRoLWlkcC55YW1sOjktMTIKZGVwbG95L2s4cy9iYXNlLzM1LWF1dGgtaWRwLnlhbWw6MTA1LTEwOQpkZXBsb3kvazhzL2Jhc2UvMzAtYXBpLnlhbWw6MTIxLTEyNQphcGkvc3JjL3NlcnZpY2VzL2lkZW50aXR5L2NtLXRyYW5zYWN0aW9uLnRzOjU1LTY0CnBhY2thZ2VzL2NsdXN0ZXItbWVzaC9zcmMvaWRlbnRpdHkvYXV0aC1jcmVkZW50aWFscy50czoxOS0yOApwYWNrYWdlcy9jbHVzdGVyLW1lc2gvc3JjL2lkZW50aXR5L2F1dGgtY3JlZGVudGlhbHMudHM6MzctNDIKCkxlcyBtYW5pZmVzdGVzIGRlIHByb2R1Y3Rpb24gbGFpc3NlbnQgbGUgcsOpZ2xhZ2UgYWJzZW50IGRlcyBkZXV4IHNlcnZpY2VzLiBQb3VyIEQxIEIgb3UgQywgYXBwbGlxdWVyIFdFQkFVVEhOX1JFR0lTVFJBVElPTj1kaXNhYmxlZCDDoCBhdXRoLWlkcCBldCDDoCBhcGkuIExldXIgZ2FyZGUgcmVmdXNlIGFsb3JzIGxlcyBkZXV4IHBoYXNlcyBkZSBs4oCZaW5zY3JpcHRpb24gYXZhbnQgdG91dGUgw6ljcml0dXJlLiBMZXMgbWFuaWZlc3RlcyBzZXVscyBuZSBkb25uZW50IG5pIGzigJlpbWFnZSBuaSBsZXMgdmFsZXVycyByw6llbGxlbWVudCBlbiBzZXJ2aWNlLgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgudHM6MzUtNDAKYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoLnRzOjgzLTg2CmFwaS9zcmMvcm91dGVzL25hbWVzcGFjZXMvYXV0aC50czoxMDkKYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoLnRzOjEyMwpkZXBsb3kvazhzL292ZXJsYXlzL3Byb2QvcGF0Y2gtYXBpLWNvbmZpZy55YW1sOjgtMTQKZGVwbG95L2NpL3ByZXByb2QtYTQvYnVuZGxlLnNlbGZ0ZXN0Lm1qczo4Mi04NgoKVW4gYXV0cmUgbGV2aWVyIHNlcmFpdCB1bmUgZ2FyZGUgY29tbXVuZSBvYmxpZ2F0b2lyZSBwb3VyIGxlcyBkZXV4IHNlcnZpY2VzLiBQb3VyIGZlcm1lciwgZWxsZSBkZXZyYWl0IHJlZnVzZXIgdG91dGUgaW5zY3JpcHRpb24sIHkgY29tcHJpcyBsYSBwcmVtacOocmUgY2zDqS4gUG91ciByb3V2cmlyIGF2ZWMgRDEgQywgZWxsZSBkZXZyYWl0IGRpc3Rpbmd1ZXIgdW5lIHByZW1pw6hyZSBjbMOpIGTigJl1biBham91dCBldCB2w6lyaWZpZXIgdW5lIGNsw6kgZXhpc3RhbnRlIGF2YW50IMOpY3JpdHVyZS4gQ2V0dGUgZ2FyZGUgcmVzdGUgw6AgY29uc3RydWlyZS4gTGUgcsOpZ2xhZ2UgaW1tw6lkaWF0IGFnaXQgc2VydmljZSBwYXIgc2VydmljZS4KYXBpL3NyYy9yb3V0ZXMvbmFtZXNwYWNlcy9hdXRoLnRzOjYxLTY3CmFwaS9zcmMvcm91dGVzL25hbWVzcGFjZXMvYXV0aC50czo3Mi05NwpwYWNrYWdlcy9jbHVzdGVyLW1lc2gvc3JjL2lkZW50aXR5L2F1dGgtd2ViYXV0aG4udHM6ODQtOTAKcGFja2FnZXMvY2x1c3Rlci1tZXNoL3NyYy9pZGVudGl0eS9hdXRoLWNyZWRlbnRpYWxzLnRzOjI5LTQyCg==",
+      "size": 2542,
+      "sha256": "4650efc095c594166891363f789c804be3a93e1dfb40bb89075a04b16ec12669"
+    },
+    {
+      "id": "source-reprise",
+      "title": "Ajout de clé · niveau de session et récupération",
+      "origin": {
+        "uri": "urn:remote:decision:r20:reprise"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "QWpvdXQgZGUgY2zDqSDCtyBuaXZlYXUgZGUgc2Vzc2lvbiBldCByw6ljdXDDqXJhdGlvbgpSw6l2aXNpb24gZHUgY29kZSDCtyA3MmQ5M2I2ZjBhYmFiMzY1YWM5MjZiZDBlZTRmOTI5NGIzZmE0MGNlCgpBcHLDqHMgaW5zY3JpcHRpb24sIGxhIHNlc3Npb24gcG9ydGUgbWZhVmVyaWZpZWQ6IGZhbHNlLiDDgCBsYSByZWNvbm5leGlvbiBwYXIgY2zDqSwgbGEgdsOpcmlmaWNhdGlvbiBkZSBsYSBwZXJzb25uZSBkb25uZSBtZmFWZXJpZmllZDogdHJ1ZS4gTGUgc2VydmljZSB0cmFkdWl0IGNlIHLDqXN1bHRhdCBlbiB1cm46c2VudHJvcGljOmxvYTpwYXNza2V5LWZyZXNoLiBEMiBldCBEMyB2b2llbnQgYWxvcnMgbGUgbml2ZWF1IGV4aWfDqSBwb3VyIGxlcyBhY3RlcyBwZXJtaXMgYXUgY29tcHRlLgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgvY20tcmVnaXN0cmF0aW9uLnRzOjczLTgyCmFwaS9zcmMvcm91dGVzL25hbWVzcGFjZXMvYXV0aC9jbS1hdXRoZW50aWNhdGlvbi50czoxOS0yMApwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL3Nlc3Npb24tcmVzb2x2ZXIudHM6NDctNTEKCkxlIGNvZGUgYWNjZXB0ZSBsYSBwcmV1dmUgZGUgY291cnJpZWwgZHUgY29tcHRlIMOpcXVpcMOpLiBJbCB2w6lyaWZpZSBsYSBub3V2ZWxsZSBjbMOpIGV0IMOpY2FydGUgbGVzIGRvdWJsb25zLiBMYSByZWNvbW1hbmRhdGlvbiBjb25zaXN0ZSDDoCBleGlnZXIgdW5lIHNpZ25hdHVyZSBmcmHDrmNoZSBk4oCZdW5lIGNsw6kgZXhpc3RhbnRlIHBvdXIgdW4gYWpvdXQuIExlIGNvdXJyaWVsIHJlc3RlcmFpdCBhZG1pcyBwb3VyIGxhIHByZW1pw6hyZSBjbMOpLgphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgvY20tcmVnaXN0cmF0aW9uLnRzOjM1LTUyCnBhY2thZ2VzL2NsdXN0ZXItbWVzaC9zcmMvaWRlbnRpdHkvYXV0aC1lbWFpbC50czo0NS00OApwYWNrYWdlcy9jbHVzdGVyLW1lc2gvc3JjL2lkZW50aXR5L2F1dGgtd2ViYXV0aG4udHM6ODQtOTAKcGFja2FnZXMvYXV0aC1ob25vL3NyYy93ZWJhdXRobi1yZWdpc3RyYXRpb24udHM6OTAtMTExCgpMYSBub3RlIGR1IDI4IG5vdmVtYnJlIHByb3Bvc2UgdW5lIHLDqWN1cMOpcmF0aW9uIHPDqXBhcsOpZSwgYXZlYyBhcHByb2JhdGlvbiwgZMOpbGFpIGV0IG5vdGlmaWNhdGlvbi4gUG91ciBsZSBwcm9wcmnDqXRhaXJlLCBsYSByMjAgcHJvcG9zZSB1bmUgc2Vjb25kZSBjbMOpIG1hdMOpcmllbGxlLCBnYXJkw6llIMOgIHBhcnQsIGV0IHVuIGF1dHJlIGFkbWluaXN0cmF0ZXVyIGTDqXNpZ27DqSBhdmFudCBsYSBwZXJ0ZS4gU2FucyBjZXMgbW95ZW5zLCBsZSBjb21wdGUgcmVzdGUgc3VzcGVuZHUuIElsIHPigJlhZ2l0IGTigJl1biBwYXJjb3VycyDDoCBjb25zdHJ1aXJlIGV0IMOgIMOpcHJvdXZlci4KLi4vZG9zc2llci1yMTgvU0VOVFJPUElDLUNPTkZJUk1BVElPTi5tZDo1Cg==",
+      "size": 1441,
+      "sha256": "38a85ea0234395d97f75a82c9787fa80290ae94caf025bd43982ea155a0fb652"
+    },
+    {
+      "id": "source-preuve-site",
+      "title": "Lecture et commentaire · filtre existant et coût du changement",
+      "origin": {
+        "uri": "urn:remote:decision:r20:preuve-site"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "TGVjdHVyZSBldCBjb21tZW50YWlyZSDCtyBmaWx0cmUgZXhpc3RhbnQgZXQgY2/Du3QgZHUgY2hhbmdlbWVudApSw6l2aXNpb24gZHUgY29kZSDCtyA3MmQ5M2I2ZjBhYmFiMzY1YWM5MjZiZDBlZTRmOTI5NGIzZmE0MGNlCgpMZSBwbGFuIHByw6l2b2l0IHVuZSBzZXNzaW9uIHByaXbDqWUgZGUgaHVpdCBoZXVyZXMgZXQgdW4gZmlsdHJlIGdsb2JhbCBwb3VyIGxlIHNpdGUuIExlIHNlcnZpY2UgZOKAmWlkZW50aXTDqSBzYWl0IGTDqWrDoCBleGlnZXIgcmVxdWlyZWRBY3IgPSB1cm46c2VudHJvcGljOmxvYTpwYXNza2V5LWZyZXNoIMOgIGzigJlhdXRvcmlzYXRpb24gZXQgYXUgY29uc2VudGVtZW50LiBEMiBDIHLDqXV0aWxpc2UgY2UgY29udHLDtGxlLiBMZSByYWNjb3JkZW1lbnQgZHUgc2l0ZSByZXN0ZSBwcsOpdnUgcG91ciBsZXMgdHJvaXMgb3B0aW9ucy4Kc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjc1MwphcGkvc3JjL2RiL3NjaGVtYS50czoxNzktMTg1CnBhY2thZ2VzL2F1dGgtaG9uby9zcmMvb2F1dGgvYXV0aG9yaXplLWhhbmRsZXIudHM6ODEtODMKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9hdXRob3JpemUtaGFuZGxlci50czoyNjMtMjY1CnBhY2thZ2VzL2F1dGgtaG9uby9zcmMvb2F1dGgvY29uc2VudC1kZWNpc2lvbi1oYW5kbGVyLnRzOjExOS0xMjYKCkEgZXQgQiBkb2l2ZW50IGF1dG9yaXNlciB1bmUgc2Vzc2lvbiBwYXIgY291cnJpZWwgYXUgbml2ZWF1IGdsb2JhbC4gTGUgamV0b24gc2lnbsOpIGluZGlxdWUgY29tbWVudCBsYSBwZXJzb25uZSBz4oCZZXN0IGNvbm5lY3TDqWUuIElsIG5lIGRvbm5lIHBhcyBs4oCZaW52ZW50YWlyZSBkZXMgY2zDqXMgZHUgY29tcHRlLiBMZSBzZXJ2aWNlIGRlIGxpZW4gY29ubmHDrnQgY2V0IMOpdGF0LiBQYWdlcyBkb2l0IG9idGVuaXIgY2V0dGUgaW5mb3JtYXRpb24gZGUgZmHDp29uIGZpYWJsZSBldCBjb250csO0bGVyIGxhIHByZXV2ZSBwb3VyIGNoYXF1ZSBhY3RlLiBDZSBkw6l2ZWxvcHBlbWVudCByZXN0ZSDDoCBjaGlmZnJlci4KcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC93ZWxsa25vd24taGFuZGxlci50czo0NQpwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL3Rva2VuLWhhbmRsZXIudHM6NDY1LTQ3NQphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgvY20tbWFnaWMtbGluay50czoxNC0yMQphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL21jcC1hcHBzLnRzOjYwLTY0CmFwaS9zcmMvcm91dGVzL25hbWVzcGFjZXMvbWNwLWFwcHMudHM6MTU5LTE3NAoKUGVuZGFudCB1bmUgZmVybWV0dXJlIEQxIEIgb3UgQywgdW5lIHBlcnNvbm5lIHNhbnMgY2zDqSBuZSBwZXV0IHBhcyBlbiBpbnNjcmlyZSB1bmUgcHJlbWnDqHJlLiBBdmVjIEQyIEEsIGVsbGUgbGl0IGxlIHBhcnRhZ2UgcHJpdsOpIGV0IGF0dGVuZCBwb3VyIGNvbW1lbnRlci4gQXZlYyBEMiBCLCBzZXMgZHJvaXRzIGRlIGxlY3R1cmUgZXQgZGUgY29tbWVudGFpcmUgcmVzdGVudCBhY2Nlc3NpYmxlcyBwYXIgY291cnJpZWwuIEF2ZWMgRDIgQywgZWxsZSBhdHRlbmQgYXVzc2kgcG91ciBsaXJlIGVuIHByaXbDqS4gQ2VzIGVmZmV0cyBkw6ljb3VsZW50IGRlcyBvcHRpb25zIHByb3Bvc8OpZXMuCmFwaS9zcmMvcm91dGVzL25hbWVzcGFjZXMvYXV0aC50czozNS00MAphcGkvc3JjL3JvdXRlcy9uYW1lc3BhY2VzL2F1dGgudHM6ODMtODYKcGFja2FnZXMvYXV0aC1ob25vL3NyYy9vYXV0aC9hdXRob3JpemUtaGFuZGxlci50czo0MTEtNDE2CnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDo4MzItODM0Cg==",
+      "size": 1828,
+      "sha256": "7a03b6de7b919b77b3d0da2b8dc894236bfcac8bfc6b0b26b1b37bdb65969d5b"
+    },
+    {
+      "id": "source-espaces",
+      "title": "Invités de document et membres complets",
+      "origin": {
+        "uri": "urn:remote:decision:r20:espaces"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "SW52aXTDqXMgZGUgZG9jdW1lbnQgZXQgbWVtYnJlcyBjb21wbGV0cwpSw6l2aXNpb24gZHUgY29kZSDCtyA3MmQ5M2I2ZjBhYmFiMzY1YWM5MjZiZDBlZTRmOTI5NGIzZmE0MGNlCgpVbiBwYXJ0YWdlIGluZGl2aWR1ZWwgZXhpZ2UgdW4gY29tcHRlIGFwcHJvdXbDqS4gTOKAmWludml0w6kgcmVzdGUgbGltaXTDqSBhdSBkb2N1bWVudCBwYXJ0YWfDqS4gRGFucyB1biBlc3BhY2UgcGFydGFnw6kgb3UgbWlyb2lyLCB1biBtZW1icmUgY29tcGxldCBsaXQgbGVzIGRvY3VtZW50cyBlbiBtb2RlIGVzcGFjZSBkZSB0cmF2YWlsLiBVbiBkb2N1bWVudCByZXN0cmVpbnQgY29uc2VydmUgc2VzIGRyb2l0cyBwcm9wcmVzLiBMYSByMjAgcHJvcG9zZSBk4oCZw6l0ZW5kcmUgRDIgYXV4IG1lbWJyZXMgbGVjdGV1cnMgb3UgY29tbWVudGF0ZXVycyBzYW5zIGNsw6kuCnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDoxOC0xOQpzcGVjL1NQRUNfRVZPTF9QQUdFU19UUklfRlJBTUVXT1JLX0RFTU8ubWQ6ODMyLTgzNAoKTGUgcGxhbiBwZXJtZXQgw6AgbOKAmcOpZGl0ZXVyIGludml0w6kgZGUgcHVibGllciBldCBkZSByw6l0YWJsaXIgc29uIGRvY3VtZW50IHBhcnRhZ8OpLiBFbiBtb2RlIHdvcmtzcGFjZSwgbGVzIMOpZGl0ZXVycyBldCBhZG1pbmlzdHJhdGV1cnMgY29tcGxldHMgZOKAmXVuIGVzcGFjZSBwYXJ0YWfDqSBvdSBtaXJvaXIgcGV1dmVudCBwdWJsaWVyIGV0IHLDqXRhYmxpciB1bmUgdmVyc2lvbi4gUHVibGllciBjb25zZXJ2ZSBs4oCZYXVkaWVuY2UuIExlIHBhcnRhZ2UsIGxhIHZpc2liaWxpdMOpIGV0IGxhIHN1cHByZXNzaW9uIHJldmllbm5lbnQgYXUgcHJvcHJpw6l0YWlyZSBkdSBkb2N1bWVudC4gVW4gYWRtaW5pc3RyYXRldXIgZOKAmWVzcGFjZSBwZXV0IHLDqXZvcXVlciB1biBwYXJ0YWdlLgpzcGVjL1NQRUNfRVZPTF9QQUdFU19UUklfRlJBTUVXT1JLX0RFTU8ubWQ6MTgtMTkKc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjgzMi04MzQKcGFja2FnZXMvYXJ0aWZhY3RzL3NyYy9zZXJ2ZXIvbWFuYWdlbWVudC50czo5OC0xMDcK",
+      "size": 1080,
+      "sha256": "66e9b41140c573eae7f520c7d160586f8b1003cb939d8b6a6d79eca505baba9d"
+    },
+    {
+      "id": "source-etapes",
+      "title": "Deux modes de publication · délégation ou poste approuvé",
+      "origin": {
+        "uri": "urn:remote:decision:r20:etapes"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "RGV1eCBtb2RlcyBkZSBwdWJsaWNhdGlvbiDCtyBkw6lsw6lnYXRpb24gb3UgcG9zdGUgYXBwcm91dsOpClLDqXZpc2lvbiBkdSBjb2RlIMK3IDcyZDkzYjZmMGFiYWIzNjVhYzkyNmJkMGVlNGY5Mjk0YjNmYTQwY2UKCsOAIGzigJnDqXRhcGUgMSwgaDJhIHB1YmxpZSBhdmVjIHVuZSBkw6lsw6lnYXRpb24gT0F1dGgsIGFwcsOocyByYWNjb3JkZW1lbnQgZGVzIG91dGlscyBkZSBQYWdlcy4gTGEgbcOqbWUgdm9pZSByZXN0ZSBhdXRvcmlzw6llIMOgIGzigJnDqXRhcGUgMiBzYXVmIHJldHJhaXQgZXhwbGljaXRlLiBEMyBjb250aW51ZSBkb25jIGRlIHPigJl5IGFwcGxpcXVlci4gVW4gYXV0cmUgc2VydmljZSBkZSBwcsOpcHJvZHVjdGlvbiBlc3QgZMOpasOgIGFjY2Vzc2libGUgcGFyIGNldHRlIGTDqWzDqWdhdGlvbi4gRDUgdmlzZSBsYSBmdXR1cmUgZMOpbMOpZ2F0aW9uIHN1ciBQYWdlcy4Kc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjYwMgpzcGVjL1NQRUNfRVZPTF9QQUdFU19UUklfRlJBTUVXT1JLX0RFTU8ubWQ6NjQzCgrDgCBs4oCZw6l0YXBlIDIsIGxlIHBsYW4gV0VULTIuMiBwcsOpdm9pdCBhdXNzaSBsYSBwdWJsaWNhdGlvbiBhdXRvbm9tZSBwYXIgdW4gcG9zdGUgaW5zY3JpdC4gVW4gw6lkaXRldXIgb3UgYWRtaW5pc3RyYXRldXIgY29tcGxldCBhcHByb3V2ZSBjZSBwb3N0ZSBhdmVjIHVuIGdlc3RlIGRlIGNsw6kgbmV1ZiwgbGnDqSDDoCBsYSBkZW1hbmRlLCBkZSBtb2lucyBkZSBjaW5xIG1pbnV0ZXMgcGFyIGTDqWZhdXQuIExlIHBvc3RlIHBldXQgcHVibGllciBkYW5zIGxlcyBzZXVscyBlc3BhY2VzIGF1dG9yaXPDqXMsIHRhbnQgcXVlIHNvbiBkcm9pdCByZXN0ZSB2YWxpZGUuCnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDo2NDItNjQzCgpMZSBwb3N0ZSByZW5vdXZlbGxlIHNhIHByZXV2ZSBzYW5zIG5hdmlnYXRldXIuIExlIHBsYW4gZml4ZSB1biByZW5vdXZlbGxlbWVudCBxdW90aWRpZW4sIHVuZSBmZW7DqnRyZSBkZSBxdWF0b3J6ZSBqb3VycyBldCB1bmUgw6ljaMOpYW5jZSBhYnNvbHVlIGRlIHF1YXRyZS12aW5ndC1kaXggam91cnMuIElsIGZhdXQgc2UgcsOpaW5zY3JpcmUgYXZlYyB1bmUgY2zDqSDDoCBjZXR0ZSDDqWNow6lhbmNlLiBVbiDDqWNhcnQgcGV1dCBzdXNwZW5kcmUgbGEgcHVibGljYXRpb24uIExhIGxpbWl0ZSBkZSBxdWluemUgam91cnMgY29uY2VybmUgbGEgZMOpbMOpZ2F0aW9uIE9BdXRoLgpzcGVjL1NQRUNfRVZPTF9QQUdFU19UUklfRlJBTUVXT1JLX0RFTU8ubWQ6NjQyLTY0MwphcGkvc3JjL2NvbmZpZy9lbnYudHM6MTYzLTE2NApwYWNrYWdlcy9hdXRoLWhvbm8vc3JjL29hdXRoL2luaXRpYWwtcmVmcmVzaC1oYW5kbGVyLnRzOjMzLTQ3Cg==",
+      "size": 1399,
+      "sha256": "067f51bd13ebf573a4fe6f9ea13f55b2d17b2a01781a8233fbed9f7f5263bc15"
+    },
+    {
+      "id": "source-copie",
+      "title": "Préproduction · copie des clés et retrait des accès temporaires",
+      "origin": {
+        "uri": "urn:remote:decision:r20:copie"
+      },
+      "mediaType": "text/plain",
+      "encoding": "base64",
+      "data": "UHLDqXByb2R1Y3Rpb24gwrcgY29waWUgZGVzIGNsw6lzIGV0IHJldHJhaXQgZGVzIGFjY8OocyB0ZW1wb3JhaXJlcwpSw6l2aXNpb24gZHUgY29kZSDCtyA3MmQ5M2I2ZjBhYmFiMzY1YWM5MjZiZDBlZTRmOTI5NGIzZmE0MGNlCgpFbiBwcsOpcHJvZHVjdGlvbiwgbGUgc2VydmljZSBk4oCZaWRlbnRpdMOpIGludGVyZGl0IGzigJlpbnNjcmlwdGlvbiBkYW5zIGxlIGRvbWFpbmUgZGUgY2zDqXMgcGFydGFnw6kgYXZlYyBsYSBwcm9kdWN0aW9uLiBM4oCZQVBJIGRlIHByw6lwcm9kdWN0aW9uIGEgc29uIHByb3ByZSBSUCBJRCwgcHJlcHJvZC5zZW50cm9waWMuc2VudC10ZWNoLmNhLiBVbmUgY2zDqSBpbnNjcml0ZSBwb3VyIGNlIGRvbWFpbmUgbmUgcGVybWV0IHBhcyBsYSBjb25uZXhpb24gYXR0ZW5kdWUgc3VyIGxlIHNlcnZpY2UgZOKAmWlkZW50aXTDqS4KZGVwbG95L2s4cy9vdmVybGF5cy9wcmVwcm9kL3BhdGNoLWF1dGgtaWRwLWNvbmZpZy55YW1sOjQyLTQ3CmRlcGxveS9rOHMvb3ZlcmxheXMvcHJlcHJvZC9wYXRjaC1hcGktY29uZmlnLnlhbWw6MTQtMTcKcGFja2FnZXMvY2x1c3Rlci1tZXNoL3NyYy9pZGVudGl0eS9hdXRoLWNyZWRlbnRpYWxzLnRzOjE5LTI0CmRlcGxveS9jaS9wcmVwcm9kLWE0L2J1bmRsZS5zZWxmdGVzdC5tanM6ODItODYKCkxhIGNvcGllIHRyYW5zZsOocmUgbGVzIGlkZW50aWZpYW50cyBldCBsZXMgZG9ubsOpZXMgcHVibGlxdWVzIGRlIHbDqXJpZmljYXRpb24uIExlIGTDqXDDtHQgc3VzcGVuZCBsYSB0w6JjaGUgcGxhbmlmacOpZSBldCBwcsOpdm9pdCB1biBpbXBvcnQgc8OpcGFyw6kuIExhIGRhdGUgZHUgZGVybmllciBpbXBvcnQsIHNvbiByw6lzdWx0YXQgcG91ciBjaGFxdWUgY29tcHRlIGV0IGxhIHNlbnNpYmlsaXTDqSBkZXMgZG9jdW1lbnRzIGTigJllc3NhaSByZXN0ZW50IMOgIGNvbmZpcm1lci4KcGFja2FnZXMvY2x1c3Rlci1tZXNoL3NyYy9zdG9yYWdlL2lkZW50aXR5L3JlcGxpY2Etc3luYy50czoxOTItMTk2CmRlcGxveS9rOHMvb3ZlcmxheXMvcHJlcHJvZC9pZHAtaWRlbnRpdHktc3luYy9jcm9uam9iLnlhbWw6NS04CmRlcGxveS9jaS9pZHAtaWRlbnRpdHktc3luYy9SRUFETUUubWQ6MTgtMjcKZGVwbG95L2NpL2lkcC1pZGVudGl0eS1zeW5jL1JFQURNRS5tZDozMS0zMwoKTGVzIHLDqGdsZXMgZOKAmWF1dGhlbnRpZmljYXRpb24gZXQgbGVzIGxpc3RlcyBkZSBjb21wdGVzIHJlc3RlbnQgcHJvcHJlcyDDoCBjaGFxdWUgb3V0aWwgZXQgw6AgY2hhcXVlIGVudmlyb25uZW1lbnQuIEQ0IGV0IEQ1IHJldGlyZW50IGxldXIgZXhjZXB0aW9uIHPDqXBhcsOpbWVudCBhcHLDqHMgbGEgcHJlbWnDqHJlIGxpdnJhaXNvbiBldCB1biBlc3NhaSBkdSBwYXJjb3VycyBjb25jZXJuw6kuCmRlcGxveS9rOHMvb3ZlcmxheXMvcHJlcHJvZC9pZHAtaWRlbnRpdHktc3luYy9jbGllbnQtcG9zdGNvbmRpdGlvbi5zcWw6Mi04CnNwZWMvU1BFQ19FVk9MX1BBR0VTX1RSSV9GUkFNRVdPUktfREVNTy5tZDo2MDIKc3BlYy9TUEVDX0VWT0xfUEFHRVNfVFJJX0ZSQU1FV09SS19ERU1PLm1kOjc1MwpzcGVjL1NQRUNfRVZPTF9QQUdFU19UUklfRlJBTUVXT1JLX0RFTU8ubWQ6OTkwCg==",
+      "size": 1600,
+      "sha256": "33d582cff8492207dab63fd005133b5e231735a9cc887471d4f6272f7e5ad489"
+    }
+  ],
+  "citations": [
+    {
+      "id": "cite-enrolement",
+      "sourceId": "source-enrolement",
+      "label": "Ajouter une clé et retrouver son compte",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 31
+      }
+    },
+    {
+      "id": "cite-plan-pages",
+      "sourceId": "source-plan-pages",
+      "label": "Qui peut lire, commenter, publier ou partager",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 25
+      }
+    },
+    {
+      "id": "cite-reglage",
+      "sourceId": "source-reglage",
+      "label": "Délégation et liste de comptes",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 23
+      }
+    },
+    {
+      "id": "cite-renouvellement",
+      "sourceId": "source-renouvellement",
+      "label": "Publication pendant une absence",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 19
+      }
+    },
+    {
+      "id": "cite-point-acces",
+      "sourceId": "source-point-acces",
+      "label": "Travail à prévoir sur le futur site",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 16
+      }
+    },
+    {
+      "id": "cite-demande",
+      "sourceId": "source-demande",
+      "label": "Demande du propriétaire et contrat commun",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 9
+      }
+    },
+    {
+      "id": "cite-fermeture",
+      "sourceId": "source-fermeture",
+      "label": "Production · les deux entrées à fermer",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 39
+      }
+    },
+    {
+      "id": "cite-reprise",
+      "sourceId": "source-reprise",
+      "label": "Ajout de clé · niveau de session et récupération",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 16
+      }
+    },
+    {
+      "id": "cite-preuve-site",
+      "sourceId": "source-preuve-site",
+      "label": "Lecture et commentaire · filtre existant et coût du changement",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 22
+      }
+    },
+    {
+      "id": "cite-espaces",
+      "sourceId": "source-espaces",
+      "label": "Invités de document et membres complets",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 11
+      }
+    },
+    {
+      "id": "cite-etapes",
+      "sourceId": "source-etapes",
+      "label": "Deux modes de publication · délégation ou poste approuvé",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 14
+      }
+    },
+    {
+      "id": "cite-copie",
+      "sourceId": "source-copie",
+      "label": "Préproduction · copie des clés et retrait des accès temporaires",
+      "locator": {
+        "kind": "lines",
+        "start": 1,
+        "end": 20
+      }
+    }
+  ],
+  "evidenceGroups": [],
+  "annexes": [
+    {
+      "id": "annexe-situations",
+      "title": "Quelle preuve pour chaque personne et chaque acte ?",
+      "summary": "Droits du compte, preuve demandée et perte d’appareil.",
+      "backRefs": [
+        "invite",
+        "preprod",
+        "preprod-delegation",
+        "h2a"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Situation et acte",
+            "Preuve et droits"
+          ],
+          "rows": [
+            [
+              "Tout le monde · lire une version publique",
+              "Le plan ouvre la lecture publique sans compte dès la première livraison, en production et en préproduction. Le service de contenu actuel exige un droit de lecture."
+            ],
+            [
+              "Propriétaire · ouvrir son espace privé",
+              "Le plan prévoit une session de huit heures après connexion par clé. La garde d’ajout protège aussi ton compte."
+            ],
+            [
+              "Invité d’un document · lire ou commenter",
+              "Le lecteur lit uniquement le document partagé. Le commentateur peut aussi y commenter. Le compte doit avoir reçu son approbation. Le choix sur les invités fixe la preuve."
+            ],
+            [
+              "Membre complet · lire ou commenter dans un espace partagé ou miroir",
+              "Je propose la même preuve que pour un invité sans clé. Les droits du lecteur et du commentateur couvrent les documents ouverts à l’espace. Un document restreint exige un droit individuel."
+            ],
+            [
+              "Compte déjà équipé · revenir ou perdre son appareil",
+              "Pour revenir sur le site privé, utilise une clé. Si tu perds ton appareil, utilise une autre clé inscrite. Après perte totale, le propriétaire ou un administrateur vérifie l’identité du demandeur avant la récupération."
+            ],
+            [
+              "Propriétaire · perdre son seul appareil",
+              "Utilise la seconde clé matérielle que tu as testée et rangée à part. Après perte de toutes les clés, un autre administrateur désigné traite la demande avec délai et notification. Sans tiers habilité, l’accès reste suspendu."
+            ],
+            [
+              "Invité éditeur · publier ou rétablir une version",
+              "Le futur site lui permet de publier par clé sur le document partagé. La version garde son audience. Ce partage individuel ne permet pas de créer un autre document."
+            ],
+            [
+              "Éditeur ou administrateur complet · publier dans son espace",
+              "Le plan leur permet de publier ou de rétablir une version en mode espace de travail dans un espace partagé ou miroir. Ils utilisent une clé. Le service actuel réserve la publication au propriétaire."
+            ],
+            [
+              "Propriétaire du document · partager, changer la visibilité ou supprimer",
+              "Ces trois actes lui reviennent. Il utilise une clé sur le site. Un administrateur d’espace peut révoquer un partage existant."
+            ],
+            [
+              "Compte d’essai · ouvrir le site ou déléguer",
+              "Tu choisis les comptes du site. La dérogation de délégation par courriel sur Pages vise ton seul compte. La sensibilité des documents et la date de copie restent à confirmer."
+            ],
+            [
+              "Compte autorisé · déléguer à h2a à la première étape",
+              "La liste nominative, les droits et le consentement limitent la délégation. Le choix sur la délégation fixe la preuve. Le serveur refuse un compte absent de la liste renseignée. La liste en service reste à confirmer."
+            ],
+            [
+              "Personne habilitée · approuver un poste, une réinscription complète ou un écart",
+              "Chaque approbation exige un nouveau geste de clé, lié à la demande et à usage unique. La preuve doit dater de moins de cinq minutes par défaut."
+            ]
+          ]
+        },
+        {
+          "kind": "table",
+          "columns": [
+            "Publication autonome · étape 2 · WET-2.2",
+            "Approbation du poste et durée"
+          ],
+          "rows": [
+            [
+              "Poste approuvé · publier de façon autonome à la deuxième étape",
+              "Un éditeur ou administrateur complet approuve le poste par clé avec une preuve de moins de cinq minutes. Le poste publie dans les espaces autorisés. Il renouvelle sa preuve sans navigateur jusqu’à quatre-vingt-dix jours après l’enrôlement. Ensuite, il faut se réinscrire par clé."
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Les règles proposées portent sur les espaces de Pages. Le rôle et le partage déterminent toujours les actes permis."
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-plan-pages",
+            "cite-espaces",
+            "cite-etapes",
+            "cite-reprise"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annexe-absence",
+      "title": "Si h2a doit publier pendant ton absence",
+      "summary": "Durée de la délégation avec consentement.",
+      "backRefs": [
+        "h2a"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Choix de production",
+            "Publication prévue, navigateur fermé"
+          ],
+          "rows": [
+            [
+              "A · Lecture privée et écritures",
+              "Après consentement par clé, h2a peut publier pendant quinze jours au plus. Une autorisation par courriel ne permet ni lecture privée ni écriture sur Pages."
+            ],
+            [
+              "B · Publication seule",
+              "Même durée après consentement par clé. Avec le courriel, h2a peut encore lire, commenter et exercer les autres droits délégués qui restent ouverts."
+            ],
+            [
+              "C · Clé au consentement",
+              "La politique globale coupe le renouvellement pour tous les services concernés. Un jeton déjà émis peut servir jusqu’à son échéance. Il faut alors rouvrir le navigateur pour obtenir une nouvelle autorisation."
+            ],
+            [
+              "D · Lien ou clé",
+              "Après raccordement, l’une ou l’autre autorisation permet de publier pendant quinze jours au plus. Une boîte compromise expose les autres droits délégués."
+            ]
+          ]
+        },
+        {
+          "kind": "text",
+          "text": "Les durées sont des valeurs par défaut. Les droits et le consentement doivent rester valides. La fenêtre part de l’autorisation initiale. À la deuxième étape, le poste inscrit dispose de son propre calendrier."
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-reglage",
+            "cite-renouvellement",
+            "cite-etapes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annexe-sortie",
+      "title": "Quand fermer les accès d’essai",
+      "summary": "Un essai du site et un essai délégué.",
+      "backRefs": [
+        "preprod",
+        "preprod-delegation"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Moment ou outil",
+            "Règle proposée en préproduction"
+          ],
+          "rows": [
+            [
+              "Avant la copie",
+              "Le service d’identité de préproduction refuse les inscriptions. Un import séparé transfère les données publiques des clés. La tâche planifiée est suspendue dans le dépôt. La date du dernier import reste à confirmer."
+            ],
+            [
+              "Site · après la première livraison",
+              "Vérifie ta clé et celle de chaque testeur dont le rôle et l’acte en exigent une. Retire ensuite la dérogation du site. Pour un lecteur ou un commentateur sans clé, applique la règle choisie."
+            ],
+            [
+              "Délégation · après la première livraison",
+              "Vérifie séparément un acte délégué sur Pages avec ton compte. Teste ta clé si la règle retenue l’exige. Retire la dérogation et applique la règle de production avec la liste prévue. Un jeton émis peut encore servir jusqu’à son échéance."
+            ],
+            [
+              "Portée du résultat",
+              "Une connexion réussie vaut pour ce compte sur ce parcours. La publication déléguée et l’approbation d’un poste demandent chacune leur propre essai."
+            ]
+          ]
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-copie",
+            "cite-preuve-site",
+            "cite-reglage"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annexe-garde",
+      "title": "Protéger l’ajout d’une clé",
+      "summary": "Fermeture, conditions de réouverture et récupération.",
+      "backRefs": [
+        "ajout-cle"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Mesure",
+            "Effet sur le compte et sur le service"
+          ],
+          "rows": [
+            [
+              "Fermeture immédiate · options B et C",
+              "Appliquer WEBAUTHN_REGISTRATION=disabled à auth-idp et à api en production. Contrôler le refus de la préparation et de la validation sur chaque service, y compris pour une première clé. Les clés déjà inscrites continuent de servir à la connexion."
+            ],
+            [
+              "Garde commune proposée · options A et C",
+              "Les deux services appellent le même module d’inscription. Une garde commune peut refuser toute inscription avant écriture. Pour rouvrir, elle doit exiger une preuve neuve d’une clé déjà inscrite sur un compte équipé. Il faut développer, chiffrer et vérifier cette garde sur les deux entrées."
+            ],
+            [
+              "Première clé ou ajout",
+              "Avec le correctif proposé, le courriel suffit pour la première clé. Pour un ajout, la garde vérifie une signature neuve de la clé existante. Pendant une fermeture, la première clé et la clé de secours attendent si elles ne sont pas déjà inscrites."
+            ],
+            [
+              "Perte de toutes les clés",
+              "Le propriétaire ou un administrateur habilité vérifie l’identité par un canal indépendant. Le service impose un délai et avertit les autres facteurs. Pour ton propre compte, désigne un autre administrateur avant la perte. Garde aussi une deuxième clé matérielle à part."
+            ],
+            [
+              "Après la récupération",
+              "Vérifie la nouvelle clé et révoque la clé perdue. Examine aussi les délégations encore valides. Le renouvellement peut continuer malgré la perte de l’appareil."
+            ]
+          ]
+        },
+        {
+          "kind": "references",
+          "citationRefs": [
+            "cite-fermeture",
+            "cite-reprise"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "annexe-synthese",
+      "title": "Les cinq choix en moins de deux minutes",
+      "summary": "Comparaison des options.",
+      "backRefs": [
+        "ajout-cle",
+        "invite",
+        "h2a",
+        "preprod",
+        "preprod-delegation"
+      ],
+      "blocks": [
+        {
+          "kind": "table",
+          "columns": [
+            "Question",
+            "Options et conséquences"
+          ],
+          "rows": [
+            [
+              "Ajout de clé en production",
+              "A corrige en laissant les deux entrées ouvertes. B les ferme. C les ferme puis vérifie le correctif et la récupération avant de rouvrir."
+            ],
+            [
+              "Lecture et commentaire",
+              "A permet de lire par lien et exige une clé pour commenter. B permet les deux par lien. A et B demandent un contrôle à chiffrer. C réutilise le filtre par clé. Pendant la fermeture, le commentaire attend sous A et la lecture privée attend sous C."
+            ],
+            [
+              "Délégation à h2a",
+              "A protège lecture privée et écritures sur Pages. B protège seulement la publication et le retour de version. Les deux permettent de publier jusqu’à quinze jours après consentement par clé. C impose la clé globalement et ramène au navigateur après une heure. D admet le courriel pour tous les droits délégués."
+            ],
+            [
+              "Site de préproduction",
+              "A fait attendre les essais qui exigent une clé manquante. B ouvre le site à ta seule boîte. C l’ouvre aussi aux testeurs nommés, selon leurs droits."
+            ],
+            [
+              "Délégation en préproduction",
+              "A attend ta clé pour déléguer sur Pages. B accepte ta seule boîte et expose tes droits délégués. Ce choix reste indépendant du site."
+            ]
+          ]
+        }
+      ]
+    }
+  ]
+}

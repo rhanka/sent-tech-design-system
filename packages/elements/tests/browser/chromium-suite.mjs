@@ -322,9 +322,10 @@ sizingDoc.sections.push({
 const sizingPayload = diagramOptions(sizingDoc);
 // P2: one diagram strictly smaller than the column and one strictly larger,
 // so the "never enlarged" assertions can tell a stretched small scene from a
-// shrunk-to-fit large one. The column caps at 72ch (~579px) on desktop, so
-// the small scene must be narrower than even the 390px column and the large
-// scene wider than the capped column.
+// shrunk-to-fit large one. The dossier page takes the full available width
+// (prose-only 72ch measure): the small scene is narrower than even the 390px
+// column, and the large scene exceeds the phone column but fits the
+// full-width desktop column — the width-aware assertions below cover both.
 const smallSizingDoc = JSON.parse(focusB5);
 smallSizingDoc.sections.push({
   id: "sizing-small-diagram", kind: "diagram", targetRef: "focus-test", alt: "Small sizing scene",
@@ -3068,7 +3069,7 @@ for (const [url, fixture, offline] of [
         if (width >= 820) {
           const effectiveScale = (metrics.rendered / metrics.natural) * metrics.displayScale;
           assert(effectiveScale >= 0.9,
-            `diagram-${target.kind} ${width}px renders at scale >= 0.9 in 72ch column`, JSON.stringify({ effectiveScale, ...metrics }));
+            `diagram-${target.kind} ${width}px renders at scale >= 0.9 in the full-width column`, JSON.stringify({ effectiveScale, ...metrics }));
         }
       }
       if (target.small) {
@@ -3085,10 +3086,15 @@ for (const [url, fixture, offline] of [
         }
       }
       if (target.large) {
-        assert(metrics.natural > metrics.column + 20,
-          `diagram-${target.kind} ${width}px natural width exceeds the column`, JSON.stringify(metrics));
-        assert(metrics.rendered < metrics.natural,
-          `diagram-${target.kind} ${width}px shrinks to fit the column`, JSON.stringify(metrics));
+        // Full-width page: the large scene exceeds narrow columns (shrinks
+        // to fit) but fits the wide desktop column (keeps natural size).
+        if (metrics.natural > metrics.column + 20) {
+          assert(metrics.rendered < metrics.natural,
+            `diagram-${target.kind} ${width}px shrinks to fit the column`, JSON.stringify(metrics));
+        } else {
+          assert(Math.abs(metrics.rendered - metrics.natural) <= 2,
+            `diagram-${target.kind} ${width}px keeps its natural size in the full-width column`, JSON.stringify(metrics));
+        }
       }
       if (assert(observed.consoleErrors.length === 0 && (await observed.violations()).length === 0,
         `diagram-${target.kind} ${width}px page is clean`,

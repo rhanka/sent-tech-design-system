@@ -13,16 +13,19 @@ import { erdProfile } from "./erd.js";
 import { genericProfile } from "./generic.js";
 import { generic2Profile } from "./generic2.js";
 import { processProfile } from "./process.js";
+import { dataflowProfile } from "./dataflow.js";
 import { archimateSkeletonProfile, bpmnSkeletonProfile, umlSkeletonProfile } from "./skeletons.js";
 import { archimate2Profile } from "./archimate2.js";
 import { uml2Profile } from "./uml2.js";
 
+export * from "./dataflow.js";
 export * from "./erd.js";
 export * from "./generic.js";
 export * from "./generic2.js";
 export * from "./process.js";
 export * from "./skeletons.js";
 export * from "./archimate2.js";
+export * from "./archimate2-notation.js";
 export * from "./uml2.js";
 
 /** `generic@1` alone: the only complete profile of this lot. */
@@ -49,6 +52,7 @@ export const m3ProfileRegistry: ProfileRegistry = createProfileRegistry([
   uml2Profile,
   erdProfile,
   processProfile,
+  dataflowProfile,
 ]);
 
 /** All six @1/@2 ids for coexistence and reload witnesses (§3.13.2). */
@@ -60,6 +64,7 @@ export const allProfilesRegistry: ProfileRegistry = createProfileRegistry([
   uml2Profile,
   erdProfile,
   processProfile,
+  dataflowProfile,
 ]);
 
 /**
@@ -90,6 +95,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = lazyBindings([
   uml2Profile,
   erdProfile,
   processProfile,
+  dataflowProfile,
 ]);
 
 /**

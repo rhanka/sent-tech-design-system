@@ -1,3 +1,4 @@
+import { archimateColorsOf } from "./archimate-colors.js";
 import { DIAGRAM_SCENE_SPACING as spacing } from './diagramSpacing.js';
 import { diagramToneBorder, diagramToneZoneSurface, flowInk } from "./flow-colors.js";
 import { foundation } from "./foundation.js";
@@ -1392,6 +1393,9 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
   // Icon — stroke width / colour of the DS `Icon` (per theme; base unchanged).
   const iconResolved = iconOf(foundation);
 
+  // AN-L3 — ArchiMate 3.2 layer colours adapted marginally per theme polarity.
+  const archimateColors = archimateColorsOf(semantic);
+
   return {
     button: {
       radius: foundation.radius.md,
@@ -2058,7 +2062,36 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
         warning: toneSlot(semantic.feedback.warning),
         error: toneSlot(semantic.feedback.error),
       };
-    })()
+    })(),
+    // AN-L3 — ArchiMate 3.2 world-unit geometry and layer colour tokens.
+    diagramArchimate: {
+      nodeWidth: "260px",
+      nodeMinWidth: "220px",
+      nodeMinHeight: "96px",
+      collapsedMinHeight: "84px",
+      borderWidth: "2px",
+      activeBorderWidth: "2.5px",
+      iconSize: "24px",
+      iconInset: "10px",
+      titleFontSize: "22px",
+      titleFontWeight: "600",
+      titleLineHeight: "1.25",
+      subtitleFontSize: "16px",
+      subtitleFontWeight: "400",
+      subtitleLineHeight: "1.25",
+      cornerRadiusBehaviour: "14px",
+      cornerRadiusService: "18px",
+      chamferMotivation: "10px",
+      cubeDepth: "10px",
+      headerHeight: "44px",
+      groupingTabHeight: "34px",
+      containerPadding: "24px",
+      junctionDiameter: "20px",
+      groupingDashArray: "8 5",
+      gapDashArray: "6 4",
+      fontFamily: "var(--st-font-sans)",
+      ...archimateColors
+    }
   } as const;
 }
 
