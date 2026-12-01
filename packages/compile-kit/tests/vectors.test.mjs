@@ -31,9 +31,9 @@ describe("frozen byte vectors", () => {
       await inputKeyOf({ ...base, sourceDigest: "eede6dd1b6f8172640b8a7f67395d0c8e6396530b58ea084b226157aa7d5566c" }),
       "673e61d5b5fc5c1908340e3d070cb884805bd7efb36c0fbfeedb3a888274b722",
     );
-    // PLAN prints this third key with 63 chars (a nibble dropped after 29c);
-    // independent recomputation (node:crypto and SubtleCrypto agree) gives the
-    // 64-char value below, which the implementation asserts.
+    // PLAN prints this third key at full 64 chars; the implementation asserts
+    // that exact value (independent node:crypto and SubtleCrypto recomputation
+    // agree with PLAN).
     assert.equal(
       await inputKeyOf({ ...base, sourceDigest: "aed6404f0f21739aae66e784e8eae25f73c9b3cfe4d3344df2068a9b117a7e2f" }),
       "f4dae576af1f4fade5be57a50b8325c7f29c9de7c5f5172392124a724880d5f7",

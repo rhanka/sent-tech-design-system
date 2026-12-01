@@ -1,8 +1,9 @@
 // Host-neutral kit identity for preact-htm.v1 (L1b: private Preact pack).
 // kit.json carries kit version, profile spec, filename, effective compiler
 // options, adapter ABI and tool pins. The htm path performs zero
-// transformations, so the parser/compiler closure stays empty and tool pins
-// name the exact renderer versions shared by authored code and DS facades.
+// transformations, so the parser/compiler closure stays empty; the admission
+// parser closure holds acorn (from L1a) and the renderer pins name the exact
+// versions shared by authored code and the real DS modules.
 
 export const KIT_JSON = {
   adapterAbi: "htm-bind-h.1",
@@ -15,6 +16,7 @@ export const KIT_JSON = {
   target: "client",
   toolPins: {
     "@preact/signals": "2.11.4",
+    acorn: "8.18.0",
     htm: "3.1.1",
     preact: "10.29.8",
   },

@@ -1,5 +1,7 @@
 // Module worker for L1a: validates the v1 envelope, echoes the session-local
 // ID, runs the Preact htm compile path and replies with {v:1,id,result}.
+// The echoed ID is always the caller-supplied positive integer: messages
+// without one are dropped (null) instead of answered with an invented ID.
 // Cancel invalidates pending delivery of the same ID. Stale-reply dropping and
 // last-good-view retention belong to the host controller (L1b, out of scope).
 
@@ -20,19 +22,23 @@ function refusedReply(id: number, code: string, message: string): WorkerOutbound
   return { v: 1, id, result: refusedResult(code, message) };
 }
 
+function validId(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
 export async function handleMessage(message: unknown): Promise<WorkerOutbound | null> {
   if (typeof message !== "object" || message === null) {
-    return refusedReply(0, "invalid-request", "message must be an object");
+    return null;
   }
   const record = message as Record<string, unknown>;
   const { v, id, op } = record;
 
   if (v !== 1) {
-    const fallback = typeof id === "number" && Number.isInteger(id) && id > 0 ? id : 0;
-    return refusedReply(fallback, "invalid-request", "unknown message version");
+    if (!validId(id)) return null;
+    return refusedReply(id, "invalid-request", "unknown message version");
   }
-  if (typeof id !== "number" || !Number.isInteger(id) || id <= 0) {
-    return refusedReply(0, "invalid-request", "id must be a positive integer");
+  if (!validId(id)) {
+    return null;
   }
   if (op !== "compile" && op !== "cancel") {
     return refusedReply(id, "invalid-request", "unknown op");

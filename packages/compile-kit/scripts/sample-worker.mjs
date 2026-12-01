@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { resolveChromiumExecutable } from "./resolve-chromium.mjs";
 
 const root = new URL("..", import.meta.url).pathname.replace(/\/$/, "");
 const dist = join(root, "dist");
@@ -24,7 +25,7 @@ const SIZES = [
 ];
 
 const ledger = [];
-const MIME = { ".js": "text/javascript", ".json": "application/json" };
+const MIME = { ".js": "text/javascript", ".json": "application/json", ".mjs": "text/javascript" };
 
 const server = createServer(async (req, res) => {
   const started = Date.now();
@@ -42,8 +43,9 @@ await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
 const port = server.address().port;
 const origin = `http://127.0.0.1:${port}`;
 
-const SHELL_1243 = "/home/antoinefa/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell";
-const browser = await chromium.launch({ executablePath: SHELL_1243, args: ["--no-sandbox"] });
+const executablePath = resolveChromiumExecutable();
+if (executablePath !== undefined) console.log(`chromium: ${executablePath}`);
+const browser = await chromium.launch({ ...(executablePath === undefined ? {} : { executablePath }), args: ["--no-sandbox"] });
 const browserVersion = browser.version();
 const cdp = await browser.newBrowserCDPSession();
 await cdp.send("Target.setDiscoverTargets", { discover: true });
@@ -113,10 +115,11 @@ async function runOnce(fixtureSource) {
       });
       const t1 = performance.now();
       if (reply?.result?.status !== "ok") throw new Error(`cold not usable: ${reply?.result?.code}`);
+      const emitted = new TextDecoder().decode(reply.result.code);
       window.__worker = worker;
       window.__mod = mod;
       window.__base = source;
-      return { ms: t1 - t0, inputKey: reply.result.inputKey, outputDigest: reply.result.outputDigest };
+      return { ms: t1 - t0, inputKey: reply.result.inputKey, outputDigest: reply.result.outputDigest, verbatim: emitted === source };
     },
     { origin, source: fixtureSource },
   );
@@ -125,10 +128,12 @@ async function runOnce(fixtureSource) {
   const targetId = targets.length > 0 ? targets[targets.length - 1].targetId : undefined;
   const heapAfterMiss = targetId ? await workerHeap(targetId) : 0;
 
-  const hotSamples = await page.evaluate(async () => {
+  const ledgerBeforeHot = ledger.length;
+  const hot = await page.evaluate(async () => {
     const worker = window.__worker;
     const base = window.__base;
     const samples = [];
+    let nonVerbatim = 0;
     for (let n = 0; n < 20; n += 1) {
       const source = `${base}\n// sample edit ${n}\n`;
       const t0 = performance.now();
@@ -147,17 +152,20 @@ async function runOnce(fixtureSource) {
       });
       const t1 = performance.now();
       if (reply?.result?.status !== "ok") throw new Error(`hot edit ${n} not usable`);
+      if (new TextDecoder().decode(reply.result.code) !== source) nonVerbatim += 1;
       samples.push(t1 - t0);
     }
-    return samples;
+    return { samples, nonVerbatim };
   });
+  const hotNetworkRequests = ledger.length - ledgerBeforeHot;
 
   const heapAfterChurn = targetId ? await workerHeap(targetId) : 0;
 
-  const repeatSamples = await page.evaluate(async () => {
+  const repeat = await page.evaluate(async () => {
     const worker = window.__worker;
     const base = window.__base;
     const samples = [];
+    let nonVerbatim = 0;
     for (let n = 0; n < 20; n += 1) {
       const t0 = performance.now();
       const reply = await new Promise((resolve, reject) => {
@@ -175,19 +183,23 @@ async function runOnce(fixtureSource) {
       });
       const t1 = performance.now();
       if (reply?.result?.status !== "ok") throw new Error(`repeat ${n} not usable`);
+      if (new TextDecoder().decode(reply.result.code) !== base) nonVerbatim += 1;
       samples.push(t1 - t0);
     }
-    return samples;
+    return { samples, nonVerbatim };
   });
 
   const heapAfterHits = targetId ? await workerHeap(targetId) : 0;
   const hotRequests = ledger.length - requestsBefore;
   await page.evaluate(() => window.__worker?.terminate?.());
   await context.close();
-  return { coldMs: cold.ms, hotSamples, repeatSamples, heapAfterMiss, heapAfterChurn, heapAfterHits, hotRequests, inputKey: cold.inputKey, outputDigest: cold.outputDigest };
+  const nonVerbatim = (cold.verbatim ? 0 : 1) + hot.nonVerbatim + repeat.nonVerbatim;
+  return { coldMs: cold.ms, hotSamples: hot.samples, repeatSamples: repeat.samples, heapAfterMiss, heapAfterChurn, heapAfterHits, hotRequests, hotNetworkRequests, nonVerbatim, verbatimCompilations: 41 - nonVerbatim, inputKey: cold.inputKey, outputDigest: cold.outputDigest };
 }
 
 const rows = [];
+let compilerInvocations = 0;
+let verbatimCompilations = 0;
 for (const size of SIZES) {
   const runs = [];
   for (let run = 0; run < 3; run += 1) runs.push(await runOnce(baseSources[size.name]));
@@ -195,6 +207,9 @@ for (const size of SIZES) {
   const hotMedian = median(runs.map((r) => median(r.hotSamples)));
   const repeatMedian = median(runs.map((r) => median(r.repeatSamples)));
   const heapMax = median(runs.map((r) => Math.max(r.heapAfterMiss, r.heapAfterChurn, r.heapAfterHits)));
+  const hotNetworkRequests = Math.max(...runs.map((r) => r.hotNetworkRequests));
+  compilerInvocations += runs.reduce((sum, r) => sum + r.nonVerbatim, 0);
+  verbatimCompilations += runs.reduce((sum, r) => sum + r.verbatimCompilations, 0);
   rows.push({
     size: size.name,
     label: size.label,
@@ -212,6 +227,9 @@ for (const size of SIZES) {
     ratioHotCold: hotMedian / Math.max(coldMedian, 1e-9),
     inputKey: runs[0].inputKey,
     outputDigest: runs[0].outputDigest,
+    verbatimCompilations: runs.reduce((sum, r) => sum + r.verbatimCompilations, 0),
+    hotNetworkRequests,
+    hotNetworkOk: hotNetworkRequests === 0,
   });
 }
 
@@ -230,7 +248,8 @@ const report = {
   allowListDigest: digests.allowListDigest,
   runtimePackDigest: digests.runtimePackDigest,
   typeBundleDigest: digests.typeBundleDigest,
-  compilerInvocations: 0,
+  compilerInvocations,
+  verbatimCompilations,
   requestLedger: ledger,
   rows,
 };
@@ -240,9 +259,10 @@ writeFileSync(join(root, "reports", "compile-kit-l1a-sample.json"), `${JSON.stri
 console.log("| Taille | Froid méd. (ms) | Chaud méd. (ms) | Heap méd. (MiB) | Répétitions (ms) | Ratio chaud/froid | Verdict |");
 console.log("| --- | --- | --- | --- | --- | --- | --- |");
 for (const row of rows) {
-  const verdict = row.hotOk && row.coldOk && row.heapOk ? "PASS" : "FAIL";
+  const verdict = row.hotOk && row.coldOk && row.heapOk && row.hotNetworkOk ? "PASS" : "FAIL";
   console.log(`| ${row.size} ${row.label} | ${row.coldMedian.toFixed(1)} | ${row.hotMedian.toFixed(2)} | ${row.heapMiB.toFixed(2)} | ${row.repeatMedian.toFixed(2)} | ${row.ratioHotCold.toFixed(3)} | ${verdict} |`);
 }
-const allOk = rows.every((r) => r.hotOk && r.coldOk && r.heapOk);
+const allOk = rows.every((r) => r.hotOk && r.coldOk && r.heapOk && r.hotNetworkOk) && compilerInvocations === 0;
+console.log(`compiler invocations measured: ${compilerInvocations} over ${verbatimCompilations} verbatim compilations`);
 console.log(allOk ? "sampler PASS: worker-only rows within owner bounds" : "sampler FAIL: bound missed");
 if (!allOk) process.exit(1);
