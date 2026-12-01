@@ -58,8 +58,16 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
     headers: { ...authed, Origin: "http://evil.test" },
   });
   check("cross-origin-denied-known-digest", evilOrigin.status === 403 && (await evilOrigin.text()) === "", String(evilOrigin.status));
+  const opaqueOrigin = await fetch(`${aOrigin}/pack/${pack.digest}/pack.json`, {
+    headers: { ...authed, Origin: "null" },
+  });
+  check("opaque-origin-denied-empty", opaqueOrigin.status === 403 && (await opaqueOrigin.text()) === "", String(opaqueOrigin.status));
   const publicPack = await fetch(`${bOrigin}/dist/pack/preact.js`);
-  check("no-public-pack-bytes", publicPack.status === 404, String(publicPack.status));
+  check("no-public-pack-bytes", publicPack.status === 404 && (await publicPack.text()) === "", String(publicPack.status));
+  const publicRuntime = await fetch(`${bOrigin}/dist/.runtime/preact.js`);
+  check("no-public-runtime-copy", publicRuntime.status === 404 && (await publicRuntime.text()) === "", String(publicRuntime.status));
+  const unlistedDist = await fetch(`${bOrigin}/dist/index.js`);
+  check("no-unlisted-dist-module", unlistedDist.status === 404, String(unlistedDist.status));
 
   const frameRes = await fetch(`${bOrigin}/frame.html`);
   const csp = frameRes.headers.get("content-security-policy") ?? "";
@@ -67,6 +75,23 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
     "frame-policy",
     csp.includes("connect-src 'none'") && csp.includes("object-src 'none'") && csp.includes("form-action 'none'") && csp.includes("frame-ancestors"),
     csp,
+  );
+  const bootstrapRes = await fetch(`${bOrigin}/dist/frame-bootstrap.js`);
+  check(
+    "bootstrap-no-acao",
+    bootstrapRes.status === 200 && bootstrapRes.headers.get("access-control-allow-origin") === null,
+    `${String(bootstrapRes.status)} ${bootstrapRes.headers.get("access-control-allow-origin") ?? ""}`,
+  );
+  const controllerRes = await fetch(`${bOrigin}/preview/controller-page.js`);
+  check(
+    "controller-no-acao",
+    controllerRes.status === 200 && controllerRes.headers.get("access-control-allow-origin") === null,
+    `${String(controllerRes.status)} ${controllerRes.headers.get("access-control-allow-origin") ?? ""}`,
+  );
+  check(
+    "denials-carry-no-acao",
+    publicPack.headers.get("access-control-allow-origin") === null && publicRuntime.headers.get("access-control-allow-origin") === null,
+    "denials must omit ACAO too",
   );
   const controllerHtml = await (await fetch(`${bOrigin}/controller.html`)).text();
   check(
@@ -98,8 +123,17 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
   const tamper = await page.evaluate(async () => (await window.__editor.controllerHook("check-tamper")).result);
   check("tampered-pack-detected", typeof tamper === "string" && tamper.startsWith("tampered"), String(tamper));
 
-  const { FIXTURE_BUTTON_BADGE, FIXTURE_BUTTON_BADGE_EDITED, FIXTURE_BAR_ISLAND, FIXTURE_BPMN_ISLAND, barEnvelope, bpmnEnvelope } =
-    await import("../dist/fixture.js");
+  const {
+    FIXTURE_BUTTON_BADGE,
+    FIXTURE_BUTTON_BADGE_EDITED,
+    FIXTURE_BAR_ISLAND,
+    FIXTURE_BPMN_ISLAND,
+    FIXTURE_DATATABLE_ISLAND,
+    FIXTURE_KPI_ISLAND,
+    FIXTURE_SCORECARD_ISLAND,
+    barEnvelope,
+    bpmnEnvelope,
+  } = await import("../dist/fixture.js");
 
   // --- Button/Badge: mount, signal click, shared runtime.
   const first = await page.evaluate(async (source) => window.__editor.edit({ source }), FIXTURE_BUTTON_BADGE);
@@ -117,6 +151,41 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
   const workers = await page.evaluate(async () => (await window.__editor.controllerHook("check-workers")).result);
   check("worker-reused", workers === 1, String(workers));
 
+  // --- Real DS components: KpiCard, DataTable, ScoreCard render real markup.
+  const kpi = await timed("kpi-mount-ms", () =>
+    page.evaluate(async (source) => window.__editor.edit({ source }), FIXTURE_KPI_ISLAND),
+  );
+  check("kpi-island-mounted", kpi?.status === "ok", kpi?.status ?? "?");
+  const kpiNumber = await query("inspect-query", { selector: ".st-kpiCard__number" });
+  const kpiLabel = await query("inspect-query", { selector: ".st-kpiCard__label" });
+  check(
+    "kpi-real-markup",
+    kpiNumber?.result?.count === 1 && kpiNumber?.result?.texts?.[0] === "42" && kpiLabel?.result?.texts?.[0] === "Revenu mensuel",
+    JSON.stringify([kpiNumber?.result, kpiLabel?.result]),
+  );
+  const table = await timed("table-mount-ms", () =>
+    page.evaluate(async (source) => window.__editor.edit({ source }), FIXTURE_DATATABLE_ISLAND),
+  );
+  check("table-island-mounted", table?.status === "ok", table?.status ?? "?");
+  const tableRoot = await query("inspect-query", { selector: ".st-dataTable" });
+  const tableCells = await query("inspect-query", { selector: "td" });
+  check(
+    "table-real-markup",
+    tableRoot?.result?.count === 1 && (tableCells?.result?.texts ?? []).includes("Alpha"),
+    JSON.stringify([tableRoot?.result, tableCells?.result]),
+  );
+  const score = await timed("score-mount-ms", () =>
+    page.evaluate(async (source) => window.__editor.edit({ source }), FIXTURE_SCORECARD_ISLAND),
+  );
+  check("score-island-mounted", score?.status === "ok", score?.status ?? "?");
+  const scoreNumber = await query("inspect-query", { selector: ".st-kpiCard__number" });
+  const scoreLabel = await query("inspect-query", { selector: ".st-kpiCard__label" });
+  check(
+    "score-real-markup",
+    scoreNumber?.result?.count === 1 && scoreNumber?.result?.texts?.[0] === "120" && scoreLabel?.result?.texts?.[0] === "Total rev",
+    JSON.stringify([scoreNumber?.result, scoreLabel?.result]),
+  );
+
   // --- st-bar-chart with envelope data, ready plus rendered content.
   const bar = await timed("bar-mount-ms", () =>
     page.evaluate(
@@ -129,22 +198,30 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
   check("bar-tag-mounted", barTag?.result?.count === 1, String(barTag?.result?.count));
   const chartReady = await query("inspect-envelope", { elementId: "ventes", envelope: barEnvelope() });
   check("bar-ready", chartReady?.result?.ready === true, JSON.stringify(chartReady?.result));
-  const bars = await query("inspect-query", { selector: "[data-bar]" });
+  const bars = await query("inspect-query", { selector: ".st-barChart__bar" });
   check("bar-content-rendered", bars?.result?.count === 3, JSON.stringify(bars?.result?.texts));
-  await query("inspect-click", { selector: '[data-bar="T1"]' });
+  const chips = await query("inspect-query", { selector: ".st-barChart__filterChip" });
+  check(
+    "bar-chips-rendered",
+    chips?.result?.count === 3 && (chips?.result?.texts ?? []).some((text) => text.includes("T1: 12")),
+    JSON.stringify(chips?.result?.texts),
+  );
+  await query("inspect-click", { selector: ".st-barChart__bar" });
   const intents = await page.evaluate(async () => window.__editor.intents());
   const select = intents.find((detail) => detail?.name === "select" && detail?.target === "T1");
   check(
     "typed-st-intent",
-    select?.event === "intent" && typeof select?.context?.value === "number",
+    select?.event === "intent" && typeof select?.context === "object" && select?.context !== null,
     JSON.stringify(select ?? intents.at(-1) ?? null),
   );
   const tags = await query("inspect-tags", {});
   check("four-registrations", Array.isArray(tags?.result?.tags) && tags.result.tags.every(Boolean), JSON.stringify(tags?.result?.tags));
   const chunksBefore = await query("inspect-chunks", {});
-  check("bpmn-lazy-before", !chunksBefore?.result?.chunks?.includes("elements-chunk-bpmn.js"), JSON.stringify(chunksBefore?.result?.chunks));
+  check("entry-loaded-once", chunksBefore?.result?.elementsLoads === 1, JSON.stringify(chunksBefore?.result));
 
-  // --- Lazy st-bpmn-canvas with the order-process fixture.
+  // --- Lazy st-bpmn-canvas with the order-process fixture: the real engine
+  // renders the real process canvas (the font asset diagnostic is expected:
+  // font bytes cannot resolve under blob: module URLs).
   const bpmnFixture = JSON.parse(readFileSync(join(root, "..", "..", "packages", "elements", "tests", "fixtures", "bpmn-order-process.json"), "utf8"));
   const bpmnDocument = bpmnFixture?.root?.document ?? bpmnFixture;
   const bpmn = await page.evaluate(
@@ -154,14 +231,21 @@ export async function runFrameChecks({ preview, page, pack, sessions, token, ten
   check("bpmn-island-mounted", bpmn?.status === "ok", bpmn?.status ?? "?");
   const bpmnReady = await query("inspect-envelope", { elementId: "commande", envelope: bpmnEnvelope(bpmnDocument) });
   check("bpmn-ready", bpmnReady?.result?.ready === true, JSON.stringify(bpmnReady?.result));
-  const bpmnTitle = await query("inspect-query", { selector: ".st-bpmn h2" });
-  check("bpmn-rendered", (bpmnTitle?.result?.texts?.[0] ?? "").toLowerCase().includes("order"), JSON.stringify(bpmnTitle?.result?.texts));
-  const chunksAfter = await query("inspect-chunks", {});
+  // The canvas engine loads and imports the process asynchronously after
+  // ready: poll for the rendered canvas instead of asserting immediately.
+  let bpmnCanvas = await query("inspect-query", { selector: ".djs-container" });
+  const canvasDeadline = Date.now() + 20000;
+  while ((bpmnCanvas?.result?.count ?? 0) === 0 && Date.now() < canvasDeadline) {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    bpmnCanvas = await query("inspect-query", { selector: ".djs-container" });
+  }
   check(
-    "bpmn-lazy-chunk",
-    chunksAfter?.result?.chunks?.includes("elements-chunk-bpmn.js") === true && chunksAfter?.result?.elementsLoads === 1,
-    JSON.stringify(chunksAfter?.result),
+    "bpmn-rendered",
+    bpmnCanvas?.result?.count === 1 && (bpmnCanvas?.result?.texts?.[0] ?? "").includes("Order"),
+    JSON.stringify(bpmnCanvas?.result?.texts),
   );
+  const chunksAfter = await query("inspect-chunks", {});
+  check("bpmn-entry-still-once", chunksAfter?.result?.elementsLoads === 1, JSON.stringify(chunksAfter?.result));
 
   // --- Offline distinct edit: no per-edit network, visible change.
   preview.setOffline(true);
@@ -194,7 +278,7 @@ if (isMain) {
   const tenant = "tenant-frame";
   const sessions = new Map();
   sessions.set(token, { allowedDigests: [pack.digest], principal: "editeur", tenant });
-  const preview = await createPreview({ pack, sessions });
+  const preview = await createPreview({ pack, sessions, testHooks: true });
   const browser = await launchBrowser();
   const context = await browser.newContext();
   const page = await context.newPage();

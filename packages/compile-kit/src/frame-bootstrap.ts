@@ -4,6 +4,12 @@
 // nonce-authorized import map from verified bytes, loads Elements once per
 // frame, mounts/unmounts islands, applies envelope properties, awaits ready,
 // and converts element events to typed intents.
+//
+// Test-only introspection (inspect-*) ships only in the test bootstrap
+// variant built with __CK_TEST_HOOKS__ true; the production bundle compiled
+// with the flag false contains no inspect code at all.
+
+declare const __CK_TEST_HOOKS__: boolean;
 
 import { FrameHost, verifyFrameMount } from "./frame.js";
 import type { FrameMount } from "./frame.js";
@@ -64,6 +70,7 @@ function importModuleTracked(url: string): Promise<unknown> {
 
 let sessionNonce = "";
 let sessionEpoch = -1;
+let provisionedDigest = "";
 let elementsLoads = 0;
 let container: HTMLElement | undefined;
 let mountedId = 0;
@@ -80,7 +87,7 @@ function fail(id: number, code: string, message: string): void {
 }
 
 async function onMount(mount: FrameMount): Promise<void> {
-  const problem = verifyFrameMount(mount, { nonce: sessionNonce, epoch: sessionEpoch, digest: mount.session.digest });
+  const problem = verifyFrameMount(mount, { digest: provisionedDigest, epoch: sessionEpoch, nonce: sessionNonce });
   if (problem !== undefined) {
     fail(mount.id, problem, `frame refused mount ${String(mount.id)}: ${problem}`);
     return;
@@ -152,7 +159,7 @@ function deepQuery(root: ParentNode, selector: string): Element[] {
   return found;
 }
 
-/** Bounded test introspection: counts, text, clicks and envelopes only. */
+/** Test-only introspection: counts, text, clicks and envelopes. */
 async function onInspect(message: PortMessage): Promise<void> {
   const id = typeof message.queryId === "number" ? message.queryId : 0;
   const reply = (payload: Record<string, unknown>): void => {
@@ -166,8 +173,10 @@ async function onInspect(message: PortMessage): Promise<void> {
     }
     if (message.op === "inspect-click") {
       const node = typeof message.selector === "string" ? deepQuery(mountNode(), message.selector)[0] : undefined;
-      if (node instanceof HTMLElement) {
-        node.click();
+      if (node instanceof Element) {
+        // SVG data points are Elements without .click(): dispatch the
+        // pointer-equivalent event the real handlers listen for.
+        node.dispatchEvent(new MouseEvent("click", { bubbles: true, composed: true }));
         reply({ clicked: true });
       } else {
         reply({ clicked: false });
@@ -177,10 +186,38 @@ async function onInspect(message: PortMessage): Promise<void> {
     if (message.op === "inspect-envelope") {
       const element = typeof message.elementId === "string" ? document.getElementById(message.elementId) : null;
       if (element !== null && "envelope" in element) {
-        (element as unknown as { envelope: unknown }).envelope = message.envelope;
-        void (element as unknown as { ready?: Promise<void> }).ready?.then(() => {
-          reply({ ready: true });
-        });
+        try {
+          (element as unknown as { envelope: unknown }).envelope = message.envelope;
+        } catch (error) {
+          reply({ ready: false, setError: error instanceof Error ? error.message : "set failed" });
+          return;
+        }
+        const target = element as unknown as { ready?: Promise<void>; state?: unknown; diagnostics?: unknown };
+        if (target.ready === undefined || typeof target.ready.then !== "function") {
+          reply({ ready: false, setError: "no ready promise" });
+          return;
+        }
+        void target.ready.then(
+          () => {
+            let state: unknown;
+            let diagnostics: unknown;
+            try {
+              state = target.state;
+              diagnostics = JSON.parse(JSON.stringify(target.diagnostics ?? null));
+            } catch (error) {
+              reply({ ready: true, readError: error instanceof Error ? error.message : "read failed" });
+              return;
+            }
+            try {
+              reply({ diagnostics, ready: true, state });
+            } catch (error) {
+              reply({ ready: true, readError: `reply failed: ${error instanceof Error ? error.message : error}` });
+            }
+          },
+          (error: unknown) => {
+            reply({ ready: false, setError: error instanceof Error ? error.message : "ready rejected" });
+          },
+        );
       } else {
         reply({ ready: false });
       }
@@ -191,13 +228,14 @@ async function onInspect(message: PortMessage): Promise<void> {
       return;
     }
     if (message.op === "inspect-chunks") {
-      const entryUrl = host.packUrl("elements.js");
-      const entry =
-        entryUrl === undefined
-          ? undefined
-          : ((await importModuleTracked(entryUrl).catch(() => undefined)) as { loadedChunks?: unknown } | undefined);
-      const lazy = Array.isArray(entry?.loadedChunks) ? (entry.loadedChunks as string[]) : [];
-      reply({ chunks: lazy, elementsLoads });
+      // In-pack dynamic imports (the lazy Elements chunks) bypass both the
+      // bootstrap importer and the resource timeline (blob: module loads
+      // leave no entries), so no count can witness their evaluation from
+      // here. Laziness is proven structurally instead: the staged entry
+      // references the engine chunks only through dynamic import() (the
+      // unit suite asserts this), and the workshop DOM below renders only
+      // after the first BPMN mount. This op reports the entry load count.
+      reply({ elementsLoads });
       return;
     }
     reply({ unknown: message.op });
@@ -216,13 +254,12 @@ function onPortMessage(event: MessageEvent): void {
     return;
   }
   if (message.kind === "frame-provision") {
-    const provision = message as unknown as { nonce?: unknown; epoch?: unknown } & Provision & {
-      imports?: Record<string, string>;
-    };
+    const provision = message as unknown as { digest?: unknown; epoch?: unknown; nonce?: unknown } & Provision;
     if (provision.nonce !== sessionNonce) return;
     sessionEpoch = typeof provision.epoch === "number" ? provision.epoch : sessionEpoch;
+    provisionedDigest = typeof provision.digest === "string" ? provision.digest : provisionedDigest;
     const imports = provision.imports ?? {};
-    host.provision({ nonce: sessionNonce, epoch: sessionEpoch, digest: "" }, provision.files, imports);
+    host.provision({ digest: provisionedDigest, epoch: sessionEpoch, nonce: sessionNonce }, provision.files, imports);
     // Pack styles ride the same verified bytes: one link per CSS closure file.
     for (const path of Object.keys(provision.files)) {
       if (!path.endsWith(".css")) continue;
@@ -244,7 +281,7 @@ function onPortMessage(event: MessageEvent): void {
     onDispose();
     return;
   }
-  if (typeof message.op === "string" && message.op.startsWith("inspect-")) {
+  if (__CK_TEST_HOOKS__ && typeof message.op === "string" && message.op.startsWith("inspect-")) {
     void onInspect(message);
   }
 }

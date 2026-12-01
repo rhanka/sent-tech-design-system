@@ -1,9 +1,10 @@
 // Two-origin preview harness (L1b). Serves the trusted editor on origin A
 // (127.0.0.1) with its same-origin authenticated asset route, and the
 // trusted controller plus the static child document on origin B (localhost).
-// B never serves private pack bytes: /dist/pack/* and maps are denied, and
-// the publicly readable bootstrap carries no pack content. Used by the
-// frame acceptance check and the per-lot sampler.
+// B serves only its public closure under /dist/ (static document, bootstrap,
+// controller and the sibling modules they import; everything else 404s) with
+// no CORS allowance anywhere, and the publicly readable bootstrap carries no
+// pack content. Used by the frame acceptance check and the per-lot sampler.
 
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
@@ -30,6 +31,7 @@ const MIME = {
   ".html": "text/html",
   ".js": "text/javascript",
   ".json": "application/json",
+  ".mjs": "text/javascript",
   ".txt": "text/plain",
 };
 
@@ -45,7 +47,41 @@ export function privateHeaders() {
   };
 }
 
-export async function createPreview({ pack, sessions }) {
+/**
+ * Public module closure served from origin B: the static document, the
+ * bootstrap and the controller plus exactly the sibling modules they import
+ * (relative graph, computed from dist). Everything else under /dist/
+ * (pack copies, runtime copies, maps, unlisted modules) is denied. No
+ * Access-Control-Allow-Origin is ever emitted on B: every legitimate
+ * consumer loads same-origin.
+ */
+export function publicDistFiles(testHooks = false) {
+  const roots = new Set(["controller.js", "codec.js", "worker.js", "frame.js", "frame-bootstrap.js"]);
+  if (testHooks) roots.add("frame-bootstrap-test.js");
+  const known = new Set();
+  const queue = [...roots];
+  while (queue.length > 0) {
+    const file = queue.pop();
+    if (known.has(file) || file.includes("/") || file.includes("\\") || file.startsWith(".")) continue;
+    let source;
+    try {
+      source = readFileSync(join(dist, file), "utf8");
+    } catch {
+      continue;
+    }
+    known.add(file);
+    const code = source
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/(^|\n)\s*\/\/[^\n]*/g, "$1");
+    for (const match of code.matchAll(/(?:from\s*|import\s*\(?\s*)["'](\.[^"']+)["']/g)) {
+      const target = match[1].split("/").pop();
+      if (target !== undefined && !known.has(target)) queue.push(target);
+    }
+  }
+  return known;
+}
+
+export async function createPreview({ pack, sessions, testHooks = false }) {
   const { authorizePackRead } = await import("../dist/asset-route.js");
   const { framePolicyMeta } = await import("../dist/pack.js");
   const ledger = [];
@@ -61,6 +97,9 @@ export async function createPreview({ pack, sessions }) {
   const servers = {};
   let aOrigin = "";
   let bOrigin = "";
+  const publicDist = publicDistFiles(testHooks);
+  const prodBootstrap = readFileSync(join(dist, "frame-bootstrap.js"));
+  const testBootstrap = testHooks ? readFileSync(join(dist, "frame-bootstrap-test.js")) : undefined;
 
   function record(origin, url, status, bytes) {
     ledger.push({ at: Date.now(), bytes, origin, status, url });
@@ -75,7 +114,10 @@ export async function createPreview({ pack, sessions }) {
     const url = new URL(req.url ?? "/", "http://a");
     const path = url.pathname;
     if (path === "/editor.html") {
-      const body = editorTemplate.replaceAll("__B_ORIGIN__", bOrigin).replaceAll("__EXPECT_DIGEST__", pack.digest);
+      const body = editorTemplate
+        .replaceAll("__B_ORIGIN__", bOrigin)
+        .replaceAll("__EXPECT_DIGEST__", pack.digest)
+        .replaceAll("__A_ORIGIN__", aOrigin);
       record("A", path, 200, body.length);
       res.writeHead(200, { "Content-Type": "text/html" }).end(body);
       return;
@@ -125,10 +167,10 @@ export async function createPreview({ pack, sessions }) {
       return;
     }
     if (path === "/preview/controller-page.js") {
-      // Public bootstrap code (no pack bytes): the opaque child fetches its
-      // module bootstrap with CORS, so the allowance lives here only.
+      // Public controller code (no pack bytes), loaded same-origin: no CORS
+      // allowance anywhere on B.
       record("B", path, 200, controllerJs.length);
-      res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": "text/javascript" }).end(controllerJs);
+      res.writeHead(200, { "Content-Type": "text/javascript" }).end(controllerJs);
       return;
     }
     if (path === "/frame.html") {
@@ -155,16 +197,21 @@ export async function createPreview({ pack, sessions }) {
     }
     if (path.startsWith("/dist/")) {
       const file = path.slice("/dist/".length);
-      if (file.startsWith("pack/") || file.includes("..") || file.endsWith(".map")) {
+      if (!publicDist.has(file)) {
         deny(res, "B", path, 404);
         return;
       }
+      // The test harness serves its test-only bootstrap bytes at the same
+      // path the frame document loads; production never sees them.
+      if (file === "frame-bootstrap.js" && testBootstrap !== undefined) {
+        record("B", path, 200, testBootstrap.length);
+        res.writeHead(200, { "Content-Type": "text/javascript" }).end(testBootstrap);
+        return;
+      }
       try {
-        const body = readFileSync(join(dist, file));
+        const body = file === "frame-bootstrap.js" ? prodBootstrap : readFileSync(join(dist, file));
         record("B", path, 200, body.length);
-        // Public kit modules (no pack bytes): readable from the opaque
-        // child, which fetches modules with CORS.
-        res.writeHead(200, { "Access-Control-Allow-Origin": "*", "Content-Type": mimeOf(path) }).end(body);
+        res.writeHead(200, { "Content-Type": mimeOf(path) }).end(body);
       } catch {
         deny(res, "B", path, 404);
       }

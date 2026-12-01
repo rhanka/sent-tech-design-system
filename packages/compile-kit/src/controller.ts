@@ -35,6 +35,7 @@ const HEX64 = /^[0-9a-f]{64}$/;
 
 /** Validate one controller->frame mount before it reaches the child. */
 export function verifyMount(request: MountRequest, current: BoundSession): MountVerdict {
+  if (request.session.digest !== current.digest) return { ok: false, code: "digest-mismatch" };
   if (!isFreshSession(request.session, current)) return { ok: false, code: "stale-session" };
   if (isStaleMount(request.session.epoch, current.epoch)) return { ok: false, code: "stale-session" };
   if (!Number.isInteger(request.id) || request.id <= 0) return { ok: false, code: "invalid-request" };

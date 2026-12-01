@@ -30,7 +30,7 @@ const token = "sampler-token";
 const tenant = "tenant-sampler";
 const sessions = new Map();
 sessions.set(token, { allowedDigests: [pack.digest], principal: "editeur", tenant });
-const preview = await createPreview({ pack, sessions });
+const preview = await createPreview({ pack, sessions, testHooks: true });
 const browser = await launchBrowser();
 const context = await browser.newContext();
 const page = await context.newPage();

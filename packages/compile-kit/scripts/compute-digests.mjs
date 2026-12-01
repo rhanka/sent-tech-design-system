@@ -25,7 +25,9 @@ writeFileSync(join(dist, "kit.json"), kitJsonBytes);
 
 const entries = [["kit.json", kitJsonBytes]];
 for (const file of readdirSync(dist).filter((f) => f.endsWith(".js")).sort()) {
-  if (file === "digests.js" || file === "pack-digest.js") continue;
+  // Generated digest carriers plus the test-only bootstrap never enter the
+  // framed kit tree: the test bootstrap ships only inside the harness.
+  if (file === "digests.js" || file === "pack-digest.js" || file === "frame-bootstrap-test.js") continue;
   entries.push([file, readFileSync(join(dist, file))]);
 }
 

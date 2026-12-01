@@ -16,7 +16,7 @@ export interface BoundSession {
 }
 
 export function isFreshSession(candidate: BoundSession, current: BoundSession): boolean {
-  return candidate.nonce === current.nonce && candidate.epoch === current.epoch;
+  return candidate.nonce === current.nonce && candidate.epoch === current.epoch && candidate.digest === current.digest;
 }
 
 /** A mount request is stale when its session epoch predates the current one. */

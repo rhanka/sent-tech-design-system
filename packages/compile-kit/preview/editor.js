@@ -27,8 +27,12 @@ function frameWindow() {
 }
 
 let controllerReady = false;
+let readyOrigin = "";
 window.addEventListener("message", (event) => {
-  if (event.data?.kind === "controller-ready" && event.source === frameWindow()) controllerReady = true;
+  if (event.data?.kind === "controller-ready" && event.source === frameWindow()) {
+    readyOrigin = event.origin;
+    controllerReady = true;
+  }
 });
 
 async function fetchPack() {
@@ -76,6 +80,9 @@ window.__editor = {
         tick();
       });
     }
+    // The ready signal carries no bytes, so the origin check happens here:
+    // A proceeds only with the controller at the expected origin.
+    if (readyOrigin !== bOrigin) throw new Error(`controller origin mismatch: ${readyOrigin}`);
     nonce = randomNonce();
     const channel = new MessageChannel();
     portToB = channel.port1;
@@ -90,7 +97,7 @@ window.__editor = {
       }
     });
     portToB.start();
-    target.postMessage({ v: 1, epoch: 0, kind: "preview-bind", nonce }, bOrigin, [channel.port2]);
+    target.postMessage({ v: 1, kind: "preview-bind", nonce }, bOrigin, [channel.port2]);
     await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("bind timeout")), 10000);
       const listener = (event) => {
@@ -102,7 +109,7 @@ window.__editor = {
       };
       portToB.addEventListener("message", listener);
     });
-    portToB.postMessage({ v: 1, digest, epoch: 0, files, kind: "pack", nonce });
+    portToB.postMessage({ v: 1, digest, files, kind: "pack", nonce });
     const accepted = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("pack verdict timeout")), 10000);
       const listener = (event) => {
