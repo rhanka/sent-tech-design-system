@@ -225,6 +225,12 @@ async function main() {
     }, null, { timeout: 15000 });
     ok("reveal scrolls the watched block into view");
 
+    await page.evaluate(() => window.__api.replaceWatch());
+    ok("committed revision replaces the active handle set (reuse allowed)");
+
+    await page.evaluate(() => window.__api.staleEdition());
+    ok("stale-edition watch refused (bad-edition)");
+
     await page.evaluate(() => window.__api.flood());
     ok("flooding port closed");
 
@@ -232,7 +238,7 @@ async function main() {
     ok("wrong origin refused, live session undisturbed");
 
     const steps = await page.evaluate(() => window.__bridge.steps);
-    for (const expectedStep of ["frame-loaded", "bound", "watched", "armed", "revealed", "flood-closed", "wrong-origin-refused"]) {
+    for (const expectedStep of ["frame-loaded", "bound", "watched", "armed", "revealed", "replaced", "edition-refused", "flood-closed", "wrong-origin-refused"]) {
       if (!steps.includes(expectedStep)) fail("steps", `missing ${expectedStep} in ${JSON.stringify(steps)}`);
     }
 
