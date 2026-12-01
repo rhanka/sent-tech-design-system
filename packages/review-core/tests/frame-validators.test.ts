@@ -64,6 +64,14 @@ describe("bridge message limits (DESIGN §49)", () => {
     expect(validateChildPortMessage(picked).ok).toBe(false);
   });
 
+  it("validates the child-side disarm verb (Escape/timeout)", () => {
+    expect(validateChildPortMessage({ type: "disarmed", pickId: "p1", reason: "escape" }).ok).toBe(true);
+    expect(validateChildPortMessage({ type: "disarmed", pickId: "p1", reason: "timeout" }).ok).toBe(true);
+    expect(validateChildPortMessage({ type: "disarmed", pickId: "p1", reason: "other" }).ok).toBe(false);
+    expect(validateChildPortMessage({ type: "disarmed", pickId: "", reason: "escape" }).ok).toBe(false);
+    expect(validateChildPortMessage({ type: "disarmed", pickId: "p1", reason: "escape", extra: 1 }).ok).toBe(false);
+  });
+
   it("rejects unknown window fields and wrong protocols", () => {
     const nonce = "abcdefghijklmnopqrstuv";
     expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "hello", nonce, release: "r1", extra: 1 }).ok).toBe(false);

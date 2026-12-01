@@ -72,7 +72,7 @@
           onmessage: null,
         };
         host.attachPort(adapter, 1);
-        channel.port1.onmessage = (portEvent) => adapter.onmessage?.({ data: portEvent.data });
+        channel.port1.onmessage = (portEvent) => adapter.onmessage?.({ data: portEvent.data, ports: portEvent.ports });
         frameWindow.postMessage(outcome.message, CHILD_ORIGIN, [channel.port2]);
       }
     });
@@ -113,6 +113,32 @@
     step("revealed");
   }
 
+  async function replaceWatch() {
+    // Committed revision 1 replaces revision 0: handle 0 retires (no longer
+    // revealable) and the new revision may reuse handles.
+    const next = encodeAnchor({ t: "element", sel: ":scope", aid: "pages-etagee", v: RELEASE });
+    const sent = host.sendWatch({ revision: 1, part: 0, final: true, entries: [{ handle: 1, sectionKey: next }] });
+    if (!sent.ok) throw new Error(`replace sendWatch refused: ${sent.reason}`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (host.reveal(0).ok) throw new Error("stale handle 0 still revealable after replacement");
+    if (!host.reveal(1).ok) throw new Error("new handle 1 not revealable after replacement");
+    const reuse = encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: RELEASE });
+    const reused = host.sendWatch({ revision: 2, part: 0, final: true, entries: [{ handle: 0, sectionKey: reuse }] });
+    if (!reused.ok) throw new Error(`reuse sendWatch refused: ${reused.reason}`);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    if (!host.reveal(0).ok) throw new Error("reused handle 0 not revealable after revision 2");
+    if (host.reveal(1).ok) throw new Error("retired handle 1 still revealable after revision 2");
+    step("replaced");
+  }
+
+  async function staleEdition() {
+    const stale = encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: "edition-2026-11-01" });
+    const sent = host.sendWatch({ revision: 3, part: 0, final: true, entries: [{ handle: 9, sectionKey: stale }] });
+    if (sent.ok) throw new Error("stale-edition watch accepted, expected bad-edition");
+    if (sent.reason !== "bad-edition") throw new Error(`unexpected stale-edition reason: ${sent.reason}`);
+    step("edition-refused");
+  }
+
   async function flood() {
     // A second session over a real MessageChannel: five fresh geometry
     // messages with no clock advance must close the port (burst of 4).
@@ -138,7 +164,7 @@
       onmessage: null,
     };
     session.attachPort(adapter, 1);
-    channel.port1.onmessage = (event) => adapter.onmessage?.({ data: event.data });
+    channel.port1.onmessage = (event) => adapter.onmessage?.({ data: event.data, ports: event.ports });
     channel.port2.postMessage(JSON.stringify({ type: "ack", nonce: hello.nonce }));
     await waitFor("flood-session bound", () => session.getPhase() === "bound");
     session.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 7, sectionKey: encodeAnchor({ t: "element", sel: ":scope", aid: "cle-pages", v: RELEASE }) }] });
@@ -169,7 +195,7 @@
     step("wrong-origin-refused");
   }
 
-  window.__api = { start, watch, arm, reveal, flood, wrongOrigin };
+  window.__api = { start, watch, arm, reveal, replaceWatch, staleEdition, flood, wrongOrigin };
   step("ready");
 </script>
 </body>

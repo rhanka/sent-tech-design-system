@@ -179,11 +179,12 @@ function bindHost(now: () => number = Date.now): {
   host.attachPort(port, 1);
   host.handlePortText(JSON.stringify({ type: "ack", nonce: hello.nonce }));
   expect(host.getPhase()).toBe("bound");
+  host.setViewport({ width: 800, height: 600 });
   return { host, frameWindow, port, nonce: hello.nonce };
 }
 
 describe("ReviewFrameHost budgets and flood handling", () => {
-  it("enforces per-message, duplicate and batch budgets on watch", () => {
+  it("enforces per-message, duplicate and per-revision budgets on watch", () => {
     const { host } = bindHost();
     const nine = Array.from({ length: 9 }, (_, i) => ({ handle: i, sectionKey: elementKey() }));
     expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: nine }).ok).toBe(false);
@@ -191,12 +192,44 @@ describe("ReviewFrameHost budgets and flood handling", () => {
       host.sendWatch({ revision: 0, part: 0, final: true, entries: [0, 0].map((h) => ({ handle: h, sectionKey: elementKey() })) }).ok,
     ).toBe(false);
 
+    // Each committed revision replaces the active set: filling one revision
+    // to the 128 cap still leaves the next revision free to reuse handles.
     for (let batch = 0; batch < 16; batch += 1) {
-      const entries = Array.from({ length: 8 }, (_, i) => ({ handle: batch * 8 + i, sectionKey: elementKey() }));
+      const entries = Array.from({ length: 8 }, (_, i) => ({ handle: batch * 8 + i, sectionKey: elementKey(`#h-${batch * 8 + i}`, `h-${batch * 8 + i}`) }));
       expect(host.sendWatch({ revision: batch, part: 0, final: true, entries }).ok).toBe(true);
     }
-    expect(host.sendWatch({ revision: 16, part: 0, final: true, entries: [{ handle: 1000, sectionKey: elementKey() }] }).ok).toBe(false);
+    expect(host.sendWatch({ revision: 16, part: 0, final: true, entries: [{ handle: 1000, sectionKey: elementKey() }] }).ok).toBe(true);
     expect(host.reveal(9999)).toEqual({ ok: false, reason: "unknown-handle" });
+  });
+
+  it("replaces the active handle set on each committed revision", () => {
+    const { host } = bindHost();
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }, { handle: 1, sectionKey: elementKey("#other", "other") }] }).ok).toBe(true);
+    expect(host.reveal(0)).toEqual({ ok: true });
+    expect(host.reveal(1)).toEqual({ ok: true });
+    // New revision reuses handle 1, drops handle 0, adds handle 2.
+    expect(host.sendWatch({ revision: 1, part: 0, final: true, entries: [{ handle: 1, sectionKey: elementKey("#other", "other") }, { handle: 2, sectionKey: elementKey("#third", "third") }] }).ok).toBe(true);
+    expect(host.reveal(0)).toEqual({ ok: false, reason: "unknown-handle" });
+    expect(host.reveal(1)).toEqual({ ok: true });
+    expect(host.reveal(2)).toEqual({ ok: true });
+    // Replaying or rewinding a revision is refused.
+    expect(host.sendWatch({ revision: 1, part: 0, final: true, entries: [{ handle: 1, sectionKey: elementKey() }] })).toEqual({ ok: false, reason: "stale-revision" });
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }] })).toEqual({ ok: false, reason: "stale-revision" });
+  });
+
+  it("refuses cross-edition and non-block anchors in sendWatch", () => {
+    const { host } = bindHost();
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey("#cle-pages", "cle-pages", "edition-2026-11-01") }] })).toEqual({ ok: false, reason: "bad-edition" });
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: textKey() }] })).toEqual({ ok: false, reason: "bad-entry" });
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: "not-a-key" }] })).toEqual({ ok: false, reason: "bad-entry" });
+    expect(host.getPhase()).toBe("bound");
+  });
+
+  it("rejects unexpected transferred ports on the bound port", () => {
+    const { host } = bindHost();
+    expect(host.sendWatch({ revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }] }).ok).toBe(true);
+    host.handlePortText(JSON.stringify({ type: "geometry", revision: 0, seq: 0, entries: [{ handle: 0, state: "missing" }] }), 1);
+    expect(host.getPhase()).toBe("closed");
   });
 
   it("discards stale sequences without closing", () => {
@@ -290,6 +323,45 @@ describe("ReviewFrameHost picked consumption", () => {
     expect(host.getStats().picksRejected).toBe(4);
     expect(host.getPhase()).toBe("bound");
   });
+
+  it("bounds picked rects to the frame viewport like geometry", () => {
+    const picked: { rect: { x: number; y: number; width: number; height: number } }[] = [];
+    const frameWindow = {};
+    const host = new ReviewFrameHost({
+      targetOrigin: ORIGIN,
+      release: RELEASE,
+      frameWindow,
+      onPick: (message) => picked.push(message as { rect: { x: number; y: number; width: number; height: number } }),
+    });
+    const hello = host.beginHandshake();
+    host.handleWindowEvent({ source: frameWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "ready", nonce: hello.nonce }, portCount: 0 });
+    const port = fakePort();
+    host.attachPort(port, 1);
+    host.handlePortText(JSON.stringify({ type: "ack", nonce: hello.nonce }));
+    host.setViewport({ width: 800, height: 600 });
+    expect(host.arm("pick-vp", RELEASE)).toEqual({ ok: true });
+    // Fully outside the viewport is rejected.
+    host.handlePortText(JSON.stringify({ type: "picked", pickId: "pick-vp", sectionKey: elementKey(), rect: { x: 5000, y: 5000, width: 10, height: 10 } }));
+    expect(host.getStats().picksRejected).toBe(1);
+    expect(picked.length).toBe(0);
+    // Partial overlap is clipped to the viewport before delivery.
+    host.handlePortText(JSON.stringify({ type: "picked", pickId: "pick-vp", sectionKey: elementKey(), rect: { x: 790, y: 590, width: 20, height: 20 } }));
+    expect(host.getStats().picksAccepted).toBe(1);
+    expect(picked[0]?.rect).toEqual({ x: 790, y: 590, width: 10, height: 10 });
+  });
+
+  it("releases the arm on child-side disarm (Escape/timeout)", () => {
+    const { host } = bindHost();
+    expect(host.arm("pick-1", RELEASE)).toEqual({ ok: true });
+    expect(host.arm("pick-2", RELEASE)).toEqual({ ok: false, reason: "already-armed" });
+    host.handlePortText(JSON.stringify({ type: "disarmed", pickId: "pick-1", reason: "escape" }));
+    expect(host.arm("pick-2", RELEASE)).toEqual({ ok: true });
+    // A stale disarm never clears a newer arm.
+    host.handlePortText(JSON.stringify({ type: "disarmed", pickId: "pick-1", reason: "timeout" }));
+    expect(host.arm("pick-3", RELEASE)).toEqual({ ok: false, reason: "already-armed" });
+    host.handlePortText(JSON.stringify({ type: "disarmed", pickId: "pick-2", reason: "timeout" }));
+    expect(host.arm("pick-3", RELEASE)).toEqual({ ok: true });
+  });
 });
 
 describe("FrameAgent child side", () => {
@@ -349,7 +421,8 @@ describe("FrameAgent child side", () => {
     const parentWindow = {};
     agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "hello", nonce: "abcdefghijklmnopqrstuv", release: RELEASE }, portCount: 0 }, parentWindow);
     agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "bind", nonce: "abcdefghijklmnopqrstuv" }, portCount: 1 }, parentWindow);
-    agent.bindPort(agentPort(), 1);
+    const port = agentPort();
+    agent.bindPort(port, 1);
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
     agent.handlePortText(JSON.stringify({ type: "arm", pickId: "p1", version: RELEASE }), ctx);
     expect(agent.isArmed()).toBe(true);
@@ -358,6 +431,69 @@ describe("FrameAgent child side", () => {
     now += 6000;
     expect(agent.pollPickTimeout()).toBe(true);
     expect(agent.isArmed()).toBe(false);
+    // Child-side timeout is signalled so the parent can re-arm.
+    expect(port.posted.map((text) => JSON.parse(text)).filter((m) => m.type === "disarmed")).toEqual([{ type: "disarmed", pickId: "p1", reason: "timeout" }]);
+  });
+
+  it("signals child-side Escape disarm so the parent can re-arm", () => {
+    const { agent, port } = helloAgent();
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    agent.handlePortText(JSON.stringify({ type: "arm", pickId: "esc-1", version: RELEASE }), ctx);
+    expect(agent.isArmed()).toBe(true);
+    agent.cancelPick();
+    expect(agent.isArmed()).toBe(false);
+    expect(port.posted.map((text) => JSON.parse(text)).filter((m) => m.type === "disarmed")).toEqual([{ type: "disarmed", pickId: "esc-1", reason: "escape" }]);
+  });
+
+  it("refuses cross-edition watches on commit even when the parent bypasses sendWatch", () => {
+    const { agent, port } = helloAgent();
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    const stale = elementKey("#cle-pages", "cle-pages", "edition-2026-11-01");
+    agent.handlePortText(JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: stale }] }), ctx);
+    expect(agent.hasCommittedHandles()).toBe(false);
+    // Mixed revision commits only the current-edition entry.
+    agent.handlePortText(JSON.stringify({ type: "watch", revision: 1, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }, { handle: 1, sectionKey: stale }] }), ctx);
+    expect(agent.hasCommittedHandles()).toBe(true);
+    const geometries = port.posted.map((text) => JSON.parse(text)).filter((m) => m.type === "geometry" && m.revision === 1);
+    expect(geometries.length).toBeGreaterThan(0);
+    expect(geometries[geometries.length - 1].entries).toEqual([{ handle: 0, state: "missing" }]);
+  });
+
+  it("rejects unexpected transferred ports on the bound port", () => {
+    const { agent } = helloAgent();
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    agent.handlePortText(JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey: elementKey() }] }), ctx, 1);
+    expect(agent.getStats().discarded).toBe(1);
+    expect(agent.hasCommittedHandles()).toBe(false);
+  });
+
+  it("retries dropped geometry on the next frame after the bucket admits", () => {
+    let now = 0;
+    const agent = new FrameAgent({ now: () => now });
+    const parentWindow = {};
+    agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "hello", nonce: "abcdefghijklmnopqrstuv", release: RELEASE }, portCount: 0 }, parentWindow);
+    agent.handleWindowEvent({ source: parentWindow, origin: ORIGIN, data: { protocol: "stp.review/1", kind: "bind", nonce: "abcdefghijklmnopqrstuv" }, portCount: 1 }, parentWindow);
+    const port = agentPort();
+    agent.bindPort(port, 1);
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    // Exhaust the burst of 4 with four distinct revisions at a frozen clock.
+    for (let revision = 0; revision < 4; revision += 1) {
+      agent.handlePortText(JSON.stringify({ type: "watch", revision, part: 0, final: true, entries: [{ handle: revision, sectionKey: elementKey(`#h-${revision}`, `h-${revision}`) }] }), ctx);
+    }
+    const sentBefore = port.posted.filter((text) => JSON.parse(text).type === "geometry").length;
+    expect(sentBefore).toBe(4);
+    // Fifth revision at the same instant is rate-limited: nothing is sent and the update stays pending.
+    agent.handlePortText(JSON.stringify({ type: "watch", revision: 4, part: 0, final: true, entries: [{ handle: 40, sectionKey: elementKey("#h-40", "h-40") }] }), ctx);
+    const sentLimited = port.posted.filter((text) => JSON.parse(text).type === "geometry").length;
+    expect(sentLimited).toBe(4);
+    // After the budget refills the pending update is retried, not lost.
+    now += 1000;
+    agent.markGeometryDirty();
+    expect(agent.flushGeometry(ctx)).toBe(true);
+    const sentAfter = port.posted.filter((text) => JSON.parse(text).type === "geometry").length;
+    expect(sentAfter).toBe(5);
+    const last = JSON.parse(port.posted.filter((text) => JSON.parse(text).type === "geometry").at(-1) as string);
+    expect(last.entries).toEqual([{ handle: 40, state: "missing" }]);
   });
 
   it("keeps SSR-safe imports with no DOM or port setup", async () => {
