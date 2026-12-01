@@ -90,26 +90,6 @@ export default function Island() {
 }
 `;
 
-export const FIXTURE_SCORECARD_ISLAND = `import { h } from "preact";
-import htm from "htm";
-import { ScoreCard, createDashboardStore } from "@sentropic/dataviz-preact";
-
-const html = htm.bind(h);
-const store = createDashboardStore({
-  model: {
-    dimensions: [{ id: "month", label: "Month", type: "discrete" }],
-    measures: [{ id: "rev", label: "Revenue", aggregation: "sum" }],
-  },
-  data: [
-    { month: "Jan", rev: 70 },
-    { month: "Feb", rev: 50 },
-  ],
-});
-
-export default function Island() {
-  return html\`<div><span>Tableau</span><\${ScoreCard} store=\${store} measure="rev" label="Total rev" sparklineDimension="month"><//></div>\`;
-}
-`;
 
 export function bpmnEnvelope(document: unknown): Record<string, unknown> {
   // The envelope schema pins root.id to "root": the DOM mount id lives on
