@@ -547,6 +547,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
             { legendRef: "entity:legend", category: "routing", token: "st-feedback-warning" },
           ],
           palette: { compute: "category5" },
+          legend: "right",
           legends: { "occurrence:e.legend": { order: ["entity:key-a", "entity:key-b"] } },
           entities: {
             "occurrence:e.zone-a": { form: "container", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Zone A" } },
@@ -565,7 +566,8 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-category5-accent");
     expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-category5-zoneSurface");
     expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-warning-accent");
-    expect(prepared.expanded.svg).toContain("var(--st-semantic-data-category5");
+    const swatch = prepared.expanded.scene.legend?.swatches?.find(row => row.key === "entity:key-a");
+    expect(swatch?.fill).toContain("var(--st-semantic-data-category5");
 
     const invalidPaletteScene = {
       ...structuredClone(toneScene),
