@@ -423,14 +423,13 @@ describe("container complete cards — scene", () => {
     expect(svg).not.toContain("…");
   });
 
-  it("wraps a folded title inside the box reserved by a narrow grid", () => {
+  const narrowGridInput = (text: { readonly title: string; readonly subtitle?: string }) => {
     const input = sceneInput();
     const repo = entityRef("repo");
     const library = entityRef("library");
     const leaf = entityRef("leaf");
     const occurrence = occurrenceRef("e.repo");
-    const title = "W".repeat(80);
-    const { scene, svg } = renderSceneSvg({
+    return {
       ...input,
       document: {
         ...input.document,
@@ -438,9 +437,8 @@ describe("container complete cards — scene", () => {
       },
       presentation: {
         ...input.presentation,
-        entities: { ...input.presentation.entities, [occurrence]: { form: "container", text: { title } } },
+        entities: { ...input.presentation.entities, [occurrence]: { form: "container" as const, text } },
       },
-      collapsed: [occurrence],
       targetWidth: 340,
       hints: lowerLayoutHintsV2({
         vocabulary: "ds-layout-hints@2",
@@ -453,6 +451,15 @@ describe("container complete cards — scene", () => {
           },
         },
       }),
+    };
+  };
+
+  it("wraps a folded title inside the box reserved by a narrow grid", () => {
+    const occurrence = occurrenceRef("e.repo");
+    const title = "W".repeat(80);
+    const { scene, svg } = renderSceneSvg({
+      ...narrowGridInput({ title }),
+      collapsed: [occurrence],
     }, { title: "Narrow grid" });
     const node = scene.nodes.find((candidate) => candidate.occurrence === occurrence);
     if (node === undefined) throw new Error("Expected a folded grid container");
@@ -464,6 +471,22 @@ describe("container complete cards — scene", () => {
     const toggle = svg.match(/class="st-diagramCard-toggle"[^>]*transform="translate\(([\d.]+) [\d.]+\)"[^>]*>.*?<rect width="([\d.]+)"/);
     expect(toggle).not.toBeNull();
     expect(Number(toggle?.[1]) + Number(toggle?.[2])).toBeLessThan(node.rect.width);
+  });
+
+  it("places the child below the rendered separator of an unfolded header in a 340 px grid", () => {
+    const subtitle = "Description du groupe.";
+    const { scene, svg } = renderSceneSvg(narrowGridInput({ title: "W".repeat(80), subtitle }), { title: "Narrow grid" });
+    const container = scene.nodes.find((node) => node.occurrence === occurrenceRef("e.repo"));
+    const child = scene.nodes.find((node) => node.occurrence === occurrenceRef("e.block"));
+    const frame = svg.match(/<g data-scene-occurrence="occurrence:e\.repo"[^>]*>(<svg\b[\s\S]*?<\/svg>)/)?.[1];
+    const rule = frame?.match(/<line class="st-diagramZone-rule"[^>]* y1="([\d.]+)"[^>]* stroke-width="([\d.]+)"/);
+    if (container === undefined || child === undefined || rule == null) {
+      throw new Error("Expected the container, its child and its header separator");
+    }
+    expect(container.rect.width).toBe(330);
+    expect(frame).toContain(`>${subtitle}<`);
+    const separatorBottom = container.rect.y + Number(rule[1]) + Number(rule[2]) / 2;
+    expect(child.rect.y).toBeGreaterThanOrEqual(separatorBottom);
   });
 
   it("widens an unfolded container for a one-line description", () => {
