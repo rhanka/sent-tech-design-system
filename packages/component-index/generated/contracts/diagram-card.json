@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:6e5eb63fdf95ad019ae13dc0166bdbecffe7bd702833392878545109d55b8637",
-  "entryDigest": "sha256:77cad1a987a7c636347ffab42e5ea7c3abbb1e674796ab1e2a79cedfa1ac90c2",
+  "digest": "sha256:e7979307a3050d6a528e1f3b6676039c7625ea5c2268097987639a63c75be079",
+  "entryDigest": "sha256:8a2db9237849564ceaafb40c9352e3854306ab4b12fedcd1c1fbc3523559d657",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -262,6 +262,10 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "description": "Width already reserved by scene placement for a complete folded card.",
+            "type": "number"
           },
           "footer": {
             "type": "string"
@@ -567,6 +571,10 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "description": "Width already reserved by scene placement for a complete folded card.",
+            "type": "number"
           },
           "footer": {
             "type": "string"

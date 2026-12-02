@@ -7,7 +7,7 @@ import { nextTick } from 'vue';
 import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
 import VueScene from './DiagramSceneFigure.vue';
 import { hCondInput } from '../../diagram-canvas/tests/layout/dc2a/h-cond.js';
-import { layoutZone, projectZoneProps, defaultCardMeasure, sceneCardMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
+import { CARD_GEOMETRY, layoutZone, projectZoneProps, defaultCardMeasure, sceneCardMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 
 const fontMetrics = JSON.parse(readFileSync(new URL('../../diagram-canvas/tests/layout/dc2a/fixtures/h-cond/probe-font-metrics.json', import.meta.url).pathname.replace(/^\/@fs(?=\/)/, ''), 'utf8'));
 function probeInput(name: 'architecture' | 'ontology', folded: boolean) {
@@ -104,17 +104,22 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const input = probeInput(name, folded), view = await host.mount(input);
         const cards = [...view.element.querySelectorAll<HTMLElement>('.st-diagramCard')];
         expect(cards.length).toBeGreaterThan(0);
-        let truncated = 0;
+        let truncatedLeaves = 0;
         for (const card of cards) {
           const occurrence = card.closest<HTMLElement>('[data-scene-occurrence]')!.dataset.sceneOccurrence!;
-          const text = input.presentation.entities[occurrence]!.text;
+          const { form, text } = input.presentation.entities[occurrence]!;
           const expected = [text.kicker, text.title, text.body, text.detail, text.subtitle, text.footer].filter(Boolean).join('\n');
           // Compare the accessible name to the source slots, independently of
           // the tooltip/hidden description and of the ellipsised DOM lines.
           expect(card.getAttribute('aria-label'), occurrence).toBe(expected);
-          if (card.dataset.cardOverflow !== undefined) truncated++;
+          if (form === 'container') {
+            const title = [...card.querySelectorAll('.st-diagramCard-title')].map((line) => line.textContent).join('');
+            expect(title.replace(/\s+/g, ''), occurrence).toBe(text.title!.replace(/\s+/g, ''));
+          } else if (card.dataset.cardOverflow !== undefined) {
+            truncatedLeaves++;
+          }
         }
-        if (name === 'architecture' || !folded) expect(truncated).toBeGreaterThan(0);
+        if (!folded) expect(truncatedLeaves).toBeGreaterThan(0);
         view.dispose();
       });
       it(`should clear painted ${name}/${folded} zone rules at ${size.width} (second probe rules)`, async () => {
@@ -225,9 +230,18 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         if (!overflowY) { expect(margins.top).toBeGreaterThanOrEqual(.75); expect(margins.bottom).toBeGreaterThanOrEqual(.75); }
         const nodes = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')];
         const cards = [...view.element.querySelectorAll<HTMLElement>('.st-diagramCard')];
+        let fixedCards = 0;
         for (const card of cards) {
-          expect(parseFloat(card.style.height)).toBe(200);
-          expect(rect(card.closest<HTMLElement>('[data-scene-occurrence]')!).width).toBe(460);
+          const node = card.closest<HTMLElement>('[data-scene-occurrence]')!;
+          const box = rect(node);
+          if (node.dataset.sceneKind === 'card') {
+            expect(parseFloat(card.style.height)).toBe(CARD_GEOMETRY.height);
+            expect(box.width).toBe(CARD_GEOMETRY.width);
+            fixedCards++;
+          } else {
+            expect(parseFloat(card.style.height)).toBe(box.height);
+            expect(parseFloat(card.style.width || String(CARD_GEOMETRY.width))).toBe(box.width);
+          }
           const description = card.querySelector('[hidden]')!.textContent!;
           expect(card.getAttribute('title')).toBe(description);
           expect(card.getAttribute('aria-describedby')).toBe(card.querySelector('[hidden]')!.id);
@@ -250,12 +264,14 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         }
         const measure = sceneCardMeasure(defaultCardMeasure);
         for (const card of cards) {
+          const { width: cardWidth } = rect(card.closest<HTMLElement>('[data-scene-occurrence]')!);
+          const footerWidth = cardWidth - CARD_GEOMETRY.borderWidth - CARD_GEOMETRY.padding - CARD_GEOMETRY.headerInset;
           const headerWidth = parseFloat(card.querySelector<HTMLElement>('.st-diagramCardHeader-text')!.style.width);
           const bodyWidth = parseFloat(card.querySelector<HTMLElement>('.st-diagramCard-body')!.style.width);
           expect(Number.isFinite(headerWidth) && Number.isFinite(bodyWidth)).toBe(true);
           for (const [selector, role, width] of [
             ['.st-diagramCard-kicker', 'kicker', headerWidth], ['.st-diagramCard-title', 'title', headerWidth],
-            ['.st-diagramCard-line,.st-diagramCard-detail', 'body', bodyWidth], ['.st-diagramCard-footerLine', 'footer', 434],
+            ['.st-diagramCard-line,.st-diagramCard-detail', 'body', bodyWidth], ['.st-diagramCard-footerLine', 'footer', footerWidth],
           ] as const) for (const line of card.querySelectorAll<HTMLElement>(selector)) {
             if (measure(line.textContent!, role, Number.MAX_SAFE_INTEGER, 1).lineWidths![0]! > width + .1) textSpills++;
             expect(parseFloat(line.style.height)).toBe(parseFloat(line.style.lineHeight));
@@ -288,7 +304,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         }
         records.push({ host: host.name, view: name + '/' + (folded ? 'folded' : 'unfolded'), browserWidth: size.width === 340 ? 390 : 1440, viewportWidth: size.width,
           viewportHeight: height, zoom, bboxWidth: right - left, bboxHeight: bottom - top, margins, cards: cards.length,
-          fixedCards: cards.length, labels: labels.length, footerBands: bands.length, footerCollisions, labelCardCollisions,
+          fixedCards, labels: labels.length, footerBands: bands.length, footerCollisions, labelCardCollisions,
           labelLabelCollisions, textSpills, minGap, minVerticalScreenGap, minHorizontalScreenGap,
           pans: viewport.dataset.pans === 'true', fullAccessibleCards: cards.filter(card => card.getAttribute('aria-label') === card.getAttribute('title')).length,
           icons, nodes: nodes.length });
