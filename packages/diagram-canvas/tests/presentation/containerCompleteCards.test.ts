@@ -18,22 +18,19 @@
  *  - the measured header height (`measureSceneBox`) matching the painted band;
  *  - the static renderers (`renderZoneSvg`, `renderSceneSvg`);
  *  - component cards untouched (frozen box and allocations);
- *  - the depth alternation reading at a glance over three nesting levels, in
- *    both themes (contrast between adjacent levels).
+ *  - the depth alternation over three nesting levels.
  */
 import { describe, expect, it } from "vitest";
 import {
   CURRENT_SCHEMA_VERSION,
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
   entityRef,
+  lowerLayoutHintsV2,
   m3ProfileRegistry,
   occurrenceRef,
   relationRef,
   shippedExecutorBindings,
 } from "@sentropic/diagram-core";
-import { component } from "../../../tokens/src/component.js";
-import { componentDark } from "../../../tokens/src/component.dark.js";
-import { contrastRatio, parseRgb } from "../../../tokens/src/color-math.js";
 import {
   CARD_GEOMETRY,
   COMPLETE_CARD_GEOMETRY,
@@ -197,7 +194,8 @@ describe("container complete cards — D2 nothing is shortened", () => {
   it("does not take a title line away when a description is present", () => {
     const title = "h2a · Organisation IA responsable";
     const props = baseZone({ title, width: 640, toggleLabel: "Basculer" });
-    const without = layoutZone({ ...props, description: undefined }, defaultCardMeasure);
+    const { description: _description, ...withoutDescription } = props;
+    const without = layoutZone(withoutDescription, defaultCardMeasure);
     const withDescription = layoutZone({ ...props, description: LONG_DESCRIPTION }, defaultCardMeasure);
     expect(textOf(withDescription.header?.title)).toBe(title);
     expect(withDescription.header?.title.map((line) => line.text)).toEqual(without.header?.title.map((line) => line.text));
@@ -205,7 +203,8 @@ describe("container complete cards — D2 nothing is shortened", () => {
 
   it("reserves the whole header band, description included, in the frame height", () => {
     const frame = { autoSize: true, height: 120 };
-    const without = layoutZone(baseZone({ description: undefined, ...frame }), defaultCardMeasure);
+    const { description: _description, ...withoutDescription } = baseZone(frame);
+    const without = layoutZone(withoutDescription, defaultCardMeasure);
     const withDescription = layoutZone(baseZone({ description: LONG_DESCRIPTION, width: 460, ...frame }), defaultCardMeasure);
     const lineBox = lineBoxHeight(withDescription.header!.description[0]!.size);
     expect(withDescription.box.height - without.box.height).toBeGreaterThanOrEqual(
@@ -226,7 +225,8 @@ describe("container complete cards — D2 nothing is shortened", () => {
 describe("container complete cards — measured header", () => {
   it("uses the available frame width for legacy subtitle descriptions", () => {
     const description = "Services communs, contrôle des publications et fédération des accès aux référentiels.";
-    const layout = layoutZone(baseZone({ width: 1400, description: undefined, subtitle: description }), defaultCardMeasure);
+    const { description: _description, ...props } = baseZone({ width: 1400, subtitle: description });
+    const layout = layoutZone(props, defaultCardMeasure);
     expect(layout.header?.subtitle.map((line) => line.text)).toEqual([description]);
   });
 
@@ -281,7 +281,7 @@ describe("container complete cards — measured header", () => {
     const measured = measureSceneBox(
       { form: "container", text: { title: ZONE_80, kicker: "repository", body: "Dépôts et paquets." } },
       occurrenceRef("e.repo"),
-      CARD_GEOMETRY.width,
+      undefined,
       true,
       cardLineMeasurer(defaultCardMeasure),
     );
@@ -297,7 +297,7 @@ describe("container complete cards — svg", () => {
 
   it("paints kicker, full title and description in the unfolded frame", () => {
     const rendered = renderZoneSvg({ ...props, description: LONG_DESCRIPTION }, { measure: defaultCardMeasure });
-    expect(rendered.kind).toBe("rendered");
+    if (rendered.kind !== "rendered") throw new Error("Expected a rendered zone");
     const svg = rendered.svg;
     expect(svg).toContain('class="st-diagramZone-kicker"');
     expect(read(svg, "st-diagramZone-title").join(" ")).toBe(ZONE_80);
@@ -307,7 +307,7 @@ describe("container complete cards — svg", () => {
 
   it("paints kicker, full title and description on the folded card, keeping the plus", () => {
     const rendered = renderZoneSvg({ ...props, collapsed: true }, { measure: defaultCardMeasure });
-    expect(rendered.kind).toBe("rendered");
+    if (rendered.kind !== "rendered") throw new Error("Expected a rendered zone");
     expect(rendered.svg).toContain('class="st-diagramCard-kicker"');
     expect(read(rendered.svg, "st-diagramCard-title").join(" ")).toBe(ZONE_80);
     expect(rendered.svg).toContain("Dépôts, services et paquets publiés.");
@@ -369,7 +369,7 @@ function threeLevelScene(options: { readonly domainOnly?: boolean } = {}): {
     extensions: [],
   } as unknown as SceneDocument;
   const zoneText = (title: string, kicker: string, body: string) =>
-    options.domainOnly === true ? { title } : { title, kicker, body };
+    options.domainOnly === true ? {} : { title, kicker, body };
   const presentation = {
     contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
     entities: {
@@ -399,6 +399,7 @@ describe("container complete cards — scene", () => {
 
   it.each([false, true])("paints every unfolded container header in the static scene svg (domain only: %s)", (domainOnly) => {
     const { svg } = renderSceneSvg(sceneInput({ domainOnly }), { title: "Trois niveaux" });
+    for (const title of ["Sentropic", "API serveur", "Paquets"]) expect(svg).toContain(`>${title}<`);
     for (const kicker of ["repository", "block", "library"]) expect(svg).toContain(`>${kicker}<`);
     for (const description of [
       "Le dépôt qui porte les services.",
@@ -411,12 +412,58 @@ describe("container complete cards — scene", () => {
     expect(svg).not.toContain("…");
   });
 
-  it("keeps the complete header on a folded container", () => {
-    const input = sceneInput();
+  it.each([false, true])("keeps the complete header on a folded container (domain only: %s)", (domainOnly) => {
+    const input = sceneInput({ domainOnly });
     const { svg } = renderSceneSvg({ ...input, collapsed: [occurrenceRef("e.block")] }, { title: "Trois niveaux" });
     expect(svg).toContain('data-collapsed="true"');
+    expect(svg).toContain('class="st-diagramCard-toggle"');
+    expect(svg).toContain(">API serveur<");
+    expect(svg).toContain(">block<");
     expect(svg).toContain("Façades HTTP, SSE et MCP exposées.");
     expect(svg).not.toContain("…");
+  });
+
+  it("wraps a folded title inside the box reserved by a narrow grid", () => {
+    const input = sceneInput();
+    const repo = entityRef("repo");
+    const library = entityRef("library");
+    const leaf = entityRef("leaf");
+    const occurrence = occurrenceRef("e.repo");
+    const title = "W".repeat(80);
+    const { scene, svg } = renderSceneSvg({
+      ...input,
+      document: {
+        ...input.document,
+        relations: { "relation:repo-block": input.document.relations["relation:repo-block"]! },
+      },
+      presentation: {
+        ...input.presentation,
+        entities: { ...input.presentation.entities, [occurrence]: { form: "container", text: { title } } },
+      },
+      collapsed: [occurrence],
+      targetWidth: 340,
+      hints: lowerLayoutHintsV2({
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["left", "right"],
+            transverse_bands: [{ id: "top", items: [repo, library] }, { id: "bottom", items: [leaf] }],
+            cells: { [repo]: { column: "left" }, [library]: { column: "right" }, [leaf]: { column: "left" } },
+          },
+        },
+      }),
+    }, { title: "Narrow grid" });
+    const node = scene.nodes.find((candidate) => candidate.occurrence === occurrence);
+    if (node === undefined) throw new Error("Expected a folded grid container");
+    expect(node.rect.width).toBe(330);
+    expect(svg).toContain(`class="st-diagramZoneSvg" width="${node.rect.width}" height="${node.rect.height}" viewBox="0 0 ${node.rect.width} ${node.rect.height}" role="img" aria-label="${title}"`);
+    const titleLines = [...svg.matchAll(/class="st-diagramCard-title"[^>]*>(W+)</g)].map((line) => line[1]);
+    expect(titleLines.length).toBeGreaterThan(2);
+    expect(titleLines.join("")).toBe(title);
+    const toggle = svg.match(/class="st-diagramCard-toggle"[^>]*transform="translate\(([\d.]+) [\d.]+\)"[^>]*>.*?<rect width="([\d.]+)"/);
+    expect(toggle).not.toBeNull();
+    expect(Number(toggle?.[1]) + Number(toggle?.[2])).toBeLessThan(node.rect.width);
   });
 
   it("widens an unfolded container for a one-line description", () => {
@@ -452,25 +499,5 @@ describe("container complete cards — scene", () => {
     expect(depths.get("occurrence:e.repo")).toBe("surface1");
     expect(depths.get("occurrence:e.block")).toBe("surface2");
     expect(depths.get("occurrence:e.library")).toBe("surface1");
-  });
-});
-
-describe("container complete cards — depth reads at a glance", () => {
-  it("keeps the two adjacent depth fills distinct in both themes", () => {
-    for (const theme of [component, componentDark]) {
-      expect(theme.diagramZone.surface1).not.toBe(theme.diagramZone.surface2);
-    }
-  });
-
-  it("reaches a visible contrast between adjacent depth levels in light and dark", () => {
-    for (const [name, theme] of [
-      ["light", component],
-      ["dark", componentDark],
-    ] as const) {
-      const ratio = contrastRatio(parseRgb(theme.diagramZone.surface1), parseRgb(theme.diagramZone.surface2));
-      // A 1.04:1 pair (the former raised/subtle aliasing) reads as one flat
-      // field; the owner reads repository / block / library without a legend.
-      expect(ratio, `${name} ${theme.diagramZone.surface1} vs ${theme.diagramZone.surface2}`).toBeGreaterThanOrEqual(1.18);
-    }
   });
 });

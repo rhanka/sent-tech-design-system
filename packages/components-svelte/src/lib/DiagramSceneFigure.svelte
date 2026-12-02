@@ -1304,7 +1304,7 @@
       entityId: node.entity,
       collapsed: node.collapsed,
       ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
-      ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
+      width: rect.width,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
     return projected.kind === "zone"
