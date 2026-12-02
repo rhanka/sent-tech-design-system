@@ -1,4 +1,4 @@
-/** Resolve document relation refinements, diagram-presentation@2 and DE-2 connector words at the boundary of the frozen presentation adapter. */
+/** Resolve document relation refinements, diagram-presentation@2 and connector words at the boundary of the frozen presentation adapter. */
 import { isArrowheadKind, isLinkEmphasis } from "./connector-registry.js";
 import { diagnostic, type Diagnostic } from "./diagnostics.js";
 import {
@@ -42,6 +42,7 @@ function normalizeViewForPinnedAdapter(
     "waypoints",
     "strokeStyle",
     "arrowhead",
+    "startArrowhead",
     "emphasis",
   ]);
   const connectorDiagnostics: Diagnostic[] = [];
@@ -50,13 +51,17 @@ function normalizeViewForPinnedAdapter(
   for (const key of Object.keys(view.relationOccurrences).sort()) {
     const occurrence = view.relationOccurrences[key] as unknown as Record<string, unknown>;
     for (const field of Object.keys(occurrence).sort()) {
-      if (!ALLOWED_RELATION_OCCURRENCE_KEYS.has(field)) {
+      if (!ALLOWED_RELATION_OCCURRENCE_KEYS.has(field) || (isFrozenV1 && field === "startArrowhead")) {
         connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.${field}`));
       }
     }
     const arrowhead = occurrence["arrowhead"];
     if (arrowhead !== undefined && (isFrozenV1 || !isArrowheadKind(arrowhead))) {
       connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.arrowhead`));
+    }
+    const startArrowhead = occurrence["startArrowhead"];
+    if (!isFrozenV1 && startArrowhead !== undefined && !isArrowheadKind(startArrowhead)) {
+      connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.startArrowhead`));
     }
     const emphasis = occurrence["emphasis"];
     if (emphasis !== undefined && (isFrozenV1 || !isLinkEmphasis(emphasis))) {

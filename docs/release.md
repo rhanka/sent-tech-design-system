@@ -499,6 +499,15 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
+### ArchiMate connector registry (Diagram Core 0.14.0)
+
+Lot AN-L2 adds the closed ArchiMate marker vocabulary and optional source
+marker to `@sentropic/diagram-core`. The package exports the canonical
+`schemas/diagram-view-schema-5.json` and its SHA-256 digest alongside the
+earlier exact pins. Diagram Canvas and the docs workspace pin `0.14.0`.
+
+1. `diagram-core-v0.14.0` (`diagram-core-publish.yml`)
+
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 
 Minor bumps shipping the narrow phone restack (F1/F2), the western detour

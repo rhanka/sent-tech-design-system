@@ -1,6 +1,6 @@
 /**
- * Closed connector presentation registries (DE-2): dash patterns, arrowhead
- * kinds (ready for ArchiMate later), and link emphasis.
+ * Closed connector presentation registries: dash patterns, endpoint markers,
+ * and link emphasis.
  *
  * Connectors are selected strictly by closed vocabulary words from the view /
  * presentation layer — never by raw SVG geometry, dash-array strings, marker
@@ -23,17 +23,27 @@ export interface DashPatternDescriptor {
   readonly tokenName?: "linkDashDashed" | "linkDashDotted";
 }
 
-export const ARROWHEAD_KINDS = ["arrow", "none"] as const;
+export const ARROWHEAD_KINDS = Object.freeze([
+  "arrow",
+  "none",
+  "arrow-open",
+  "arrow-open-sm",
+  "arrow-half-open",
+  "triangle-hollow",
+  "diamond-filled",
+  "diamond-hollow",
+  "dot-filled",
+] as const);
 export type ArrowheadKind = (typeof ARROWHEAD_KINDS)[number];
-export type CanonicalArrowheadKind = "arrow" | "none";
+export type CanonicalArrowheadKind = ArrowheadKind;
 
 export interface ArrowheadDescriptor {
   readonly kind: ArrowheadKind;
-  /** Normalized visual head kind (`"arrow"` or `"none"` in `@4`; further heads reserved for N2). */
+  /** Normalized visual head kind. */
   readonly canonicalKind: CanonicalArrowheadKind;
-  readonly shape: "triangle" | "none";
-  readonly fill: "stroke" | "none";
-  readonly outlined: false;
+  readonly shape: "triangle" | "chevron" | "barb" | "diamond" | "circle" | "none";
+  readonly fill: "stroke" | "background" | "none";
+  readonly outlined: boolean;
 }
 
 export const LINK_EMPHASIS_KINDS = ["default", "emphasis"] as const;
@@ -53,6 +63,7 @@ export interface LinkEmphasisDescriptor {
  */
 export interface RelationPresentation {
   readonly strokeStyle?: StrokeStyle;
+  readonly startArrowhead?: ArrowheadKind;
   readonly arrowhead?: ArrowheadKind;
   readonly emphasis?: LinkEmphasis;
 }
@@ -96,6 +107,55 @@ export const ARROWHEAD_REGISTRY: Readonly<Record<ArrowheadKind, ArrowheadDescrip
     canonicalKind: "none",
     shape: "none",
     fill: "none",
+    outlined: false,
+  },
+  "arrow-open": {
+    kind: "arrow-open",
+    canonicalKind: "arrow-open",
+    shape: "chevron",
+    fill: "none",
+    outlined: true,
+  },
+  "arrow-open-sm": {
+    kind: "arrow-open-sm",
+    canonicalKind: "arrow-open-sm",
+    shape: "chevron",
+    fill: "none",
+    outlined: true,
+  },
+  "arrow-half-open": {
+    kind: "arrow-half-open",
+    canonicalKind: "arrow-half-open",
+    shape: "barb",
+    fill: "none",
+    outlined: true,
+  },
+  "triangle-hollow": {
+    kind: "triangle-hollow",
+    canonicalKind: "triangle-hollow",
+    shape: "triangle",
+    fill: "background",
+    outlined: true,
+  },
+  "diamond-filled": {
+    kind: "diamond-filled",
+    canonicalKind: "diamond-filled",
+    shape: "diamond",
+    fill: "stroke",
+    outlined: false,
+  },
+  "diamond-hollow": {
+    kind: "diamond-hollow",
+    canonicalKind: "diamond-hollow",
+    shape: "diamond",
+    fill: "background",
+    outlined: true,
+  },
+  "dot-filled": {
+    kind: "dot-filled",
+    canonicalKind: "dot-filled",
+    shape: "circle",
+    fill: "stroke",
     outlined: false,
   },
 });
