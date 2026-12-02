@@ -60,7 +60,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
     async ({ width, height, pans }) => {
       const frameWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
       vi.stubGlobal('innerHeight', height);
-      const view = await host.mount(probeInput('ontology', true));
+      const view = await host.mount({ ...probeInput('ontology', true), targetWidth: 1440 });
       const viewport = view.element.querySelector<HTMLElement>('.st-diagramSceneFigure-viewport')!;
       const world = viewport.querySelector<HTMLElement>('.st-diagramSceneFigure-world')!;
       const extent = viewport.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
@@ -114,7 +114,8 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           expect(card.getAttribute('aria-label'), occurrence).toBe(expected);
           if (card.dataset.cardOverflow !== undefined) truncated++;
         }
-        if (name === 'architecture' || !folded) expect(truncated).toBeGreaterThan(0);
+        if (size.width === 340) expect(truncated).toBe(0);
+        else if (name === 'architecture' || !folded) expect(truncated).toBeGreaterThan(0);
         view.dispose();
       });
       it(`should clear painted ${name}/${folded} zone rules at ${size.width} (second probe rules)`, async () => {
@@ -226,8 +227,15 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const nodes = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')];
         const cards = [...view.element.querySelectorAll<HTMLElement>('.st-diagramCard')];
         for (const card of cards) {
-          expect(parseFloat(card.style.height)).toBe(200);
-          expect(rect(card.closest<HTMLElement>('[data-scene-occurrence]')!).width).toBe(460);
+          const box = rect(card.closest<HTMLElement>('[data-scene-occurrence]')!);
+          expect(box.width).toBe(460);
+          expect(parseFloat(card.style.height)).toBeCloseTo(box.height);
+          if (size.width === 340) {
+            expect(box.height).toBeGreaterThanOrEqual(200);
+            expect(card.dataset.cardOverflow).toBeUndefined();
+          } else {
+            expect(box.height).toBe(200);
+          }
           const description = card.querySelector('[hidden]')!.textContent!;
           expect(card.getAttribute('title')).toBe(description);
           expect(card.getAttribute('aria-describedby')).toBe(card.querySelector('[hidden]')!.id);
