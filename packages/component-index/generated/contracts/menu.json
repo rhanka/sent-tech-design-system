@@ -1,8 +1,8 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:f66dba17c14c275010bddb89e3b512d4a900f306709efe630a298aec2ac98348",
-  "entryDigest": "sha256:e9071dce83cfb9c3117d608e269e8e2657d198ec713ee827a869e54a71472089",
+  "digest": "sha256:7500c4a76eb0b3633e092f991b0e7ed26299e7b1d82e257a8b4bc21653a6ada3",
+  "entryDigest": "sha256:f4c7235a6c107a5fba92729ebd937047e6c483843d99329d41d30e6aa29fc11b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -587,7 +587,7 @@
         "declarationPath": "packages/components-svelte/dist/Menu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MenuProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -860,7 +860,7 @@
         "declarationPath": "packages/components-vue/dist/Menu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

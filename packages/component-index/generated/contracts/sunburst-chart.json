@@ -1,8 +1,8 @@
 {
   "componentId": "sunburst-chart",
   "contractSource": "derived",
-  "digest": "sha256:cf8ab8556eb5f45582a19a333d88cc702defa86e7359278c42d5eb4ee8c9e9c9",
-  "entryDigest": "sha256:c7e8fb5fcf9f131caf2d63d3ada04fd5cce66546d576bb6a818f7659e7fca913",
+  "digest": "sha256:dc5869cb2ba17c747658f4d380db02d07c3bbc03183dcf5238f38fcf90d30609",
+  "entryDigest": "sha256:a76a237fd724550a0f3a0a70c296dc568e465da743078f7254e907235aa0f49f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -252,7 +252,7 @@
         "declarationPath": "packages/components-svelte/dist/SunburstChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SunburstChartProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -336,7 +336,7 @@
         "declarationPath": "packages/components-vue/dist/SunburstChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SunburstChartProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

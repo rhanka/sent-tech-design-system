@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased — review-core 0.2.1 (agent script-asset export)
+
+- `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):
+  - Expose the browser agent as a script asset, not an ESM import: `./agent` resolves through the `default` condition (no `import` condition) to the self-contained IIFE `dist/agent.js` (22,753 bytes / 7,344 bytes gzip, global `StReviewAgent`, no network requests of its own), with `./agent.js` as the same asset path; `types` still describes the `StReviewAgent` global shape. Importing the bundle yields no named exports, and a second start would duplicate the agent.
+  - Document the loading contract in the README: serve the file from the content origin and load it with `<script defer src>` carrying the response CSP nonce — never `import` it (the child CSP forbids an inline starter, so loading IS the start signal, exactly once per frame).
+  - Tests: new `agent-asset` suite asserts the exports map (no `import` condition on `./agent`, `./agent.js` asset path) and the once-only self-start (single window/document-guarded call in source, single guarded start plus zero ESM exports in the bundle).
+- Tag `review-core-v0.2.1` on the merged default-branch commit (publish before `svelte-v0.61.0`, which pins the exact core version).
+
+## Unreleased — Combobox selection callbacks (Svelte 0.61.0, Vue 0.54.0-next.0)
+
+- `@sentropic/design-system-svelte` (`0.60.0` → `0.61.0`, pins exact `@sentropic/design-system-review-core@0.2.1`):
+  - Fix `ComboboxProps`: also omit `onselect` from the inherited `HTMLInputAttributes`, so `onselect={(value: string) => …}` no longer collides with the native `EventHandler<Event>` select type under `svelte-check`.
+  - Fix `selectOption`: notify `onselect`/`onchange` with the full option (`(value, option)`) BEFORE writing the input value, so consumers whose options derive from the input (server search) still see the selection. The value argument stays first for compatibility.
+  - Tests: new `ComboboxServerSearch` suite (type-checked fixture: single-string `onselect` handler; behaviour: options recomputed from the input, callback receives the full option while the typed query is still current, input then shows the label) plus the `frame-layer` browser pin updates.
+- `@sentropic/design-system-vue` (`0.53.0-next.0` → `0.54.0-next.0`): mirror the ordering fix only (no typing defect there — Vue uses emits, not inherited input attributes): `select`/`change` now carry the full option as second emit argument, emitted before the input is overwritten. Behaviour tests cover mouse and keyboard selection.
+- Align workspace consumer pins (`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs`), `package-lock.json`, component-index artifacts, and `docs/release.md`. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `review-core-v0.2.1`, `svelte-v0.61.0`, `vue-v0.54.0-next.0`.
+
 ## Unreleased — Live-host `r7` stroke ratio (`rapport fixe + défilement`)
 
 - `@sentropic/design-system-svelte` (`0.59.0` → `0.60.0`) & `@sentropic/design-system-vue` (`0.52.0-next.0` → `0.53.0-next.0`):

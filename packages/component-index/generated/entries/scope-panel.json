@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ScopePanel.svelte",
-      "version": "0.60.0"
+      "version": "0.61.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScopePanel.vue",
-      "version": "0.53.0-next.0"
+      "version": "0.54.0-next.0"
     }
   ],
   "description": {
     "en": "Bottom panel with Décisions/Tracking tabs filtered by scope (portfolio, workspace, or agent), CONTROLLED state, empty distinct from unavailable.",
     "fr": "Panneau bas à onglets Décisions/Tracking filtré par périmètre (portefeuille, workspace ou agent), état CONTRÔLÉ, vide distinct d'Indisponible."
   },
-  "digest": "sha256:8b4e0db7e287025249a3a93e3ed7d69f0db3f636cb12372a63694fc7185b2988",
+  "digest": "sha256:b6a8190a5d1729b96e360acf0363e50642817e73e836de532b264fece587f4ad",
   "displayName": "ScopePanel",
   "format": "component-entry/v1",
   "frameworks": [

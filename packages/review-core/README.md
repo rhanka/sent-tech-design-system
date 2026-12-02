@@ -13,6 +13,24 @@ Framework-neutral TypeScript core for artifact review mode (lots DS-1 and DS-2).
 - **Residual deception risk (read before embedding):** any script sharing the child realm sees the handshake, can race `ready`, steal the port and forge geometry or picks. The parent trusts anchors and rects for pin placement only, never content, bounds picks to the frame viewport like geometry, and a human composer confirmation stays the only integrity barrier before a row is created — no auto-submit path may ever be added. Child-side disarm (`disarmed` on Escape/timeout) releases the parent arm, and unexpected transferred ports on the bound port close the session, both sides.
 - **Status:** public as `@sentropic/design-system-review-core`, published CI-only through `.github/workflows/review-core-publish.yml` on tags `review-core-v<version>` (publish before `svelte-v<version>`).
 
+## Browser agent asset
+
+`dist/agent.js` is a self-contained classic IIFE script (global
+`StReviewAgent`), not an ESM module: loading it IS the start signal (the
+child CSP forbids an inline starter, so the agent self-starts once on load).
+Never `import` it — an import yields no named exports and a second start
+would duplicate the agent. Serve the file from the content origin and load
+it with a deferred external script carrying the response CSP nonce:
+
+```html
+<script defer src="/assets/review-agent.js"></script>
+```
+
+The `./agent` subpath resolves to that file through the `default`
+condition (no `import` condition); `./agent.js` is the same asset path.
+`dist/agent.d.ts` only describes the `StReviewAgent` global shape for
+reference.
+
 ## Mounting the Svelte review layer
 
 Import `CommentLayer` and `ReviewModeToggle` from `@sentropic/design-system-svelte`. The same entry exports `ThreadPanel`, `OrphanList`, `CommentThread`, `CommentPin`, `CommentComposer`, `CommentAuthorship`, and their prop types. `CommentLayerProps` and `CommentLayerCreatePayload` describe the host binding.
