@@ -693,21 +693,21 @@ export function resolveSceneAtZoom(
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
+  const corner = resolveLegendCorner(input.legend);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
-  const isLegendOccurrence = (id: string): boolean => {
-    const form = resolved.presentation.entities[id]?.form;
-    return form === "legend" || form === "legend-key";
-  };
-  const items = frame.items.filter(item => {
-    if (item.kind !== "edge") return !isLegendOccurrence(item.occurrence);
-    return !bundledMembers.has(item.occurrence) && !view.relationOccurrences[item.occurrence]?.endpoints.some(
+  const isLegendForm = (form: EntityPresentation["form"] | undefined): boolean => form === "legend" || form === "legend-key";
+  const hasLegendNodes = Object.values(resolved.presentation.entities).some(entry => isLegendForm(entry.form));
+  const isLegendOccurrence = (id: string): boolean => isLegendForm(resolved.presentation.entities[id]?.form);
+  const items = bundledMembers.size === 0 && !hasLegendNodes ? frame.items : frame.items.filter(item => {
+    if (item.kind !== "edge") return !hasLegendNodes || !isLegendOccurrence(item.occurrence);
+    return !bundledMembers.has(item.occurrence) && (!hasLegendNodes || !view.relationOccurrences[item.occurrence]?.endpoints.some(
       end => isLegendOccurrence(view.portOccurrences[end.occurrence]?.ownerOccurrence ?? end.occurrence),
-    );
+    ));
   });
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
   const collapsed = new Set<string>(collapsedOccurrencesOf(view));
   const sceneOccurrences = sceneNodes(frame);
-  const rawNodes = sceneOccurrences.filter(node => !isLegendOccurrence(node.occurrence));
+  const rawNodes = hasLegendNodes ? sceneOccurrences.filter(node => !isLegendOccurrence(node.occurrence)) : sceneOccurrences;
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
@@ -755,7 +755,7 @@ export function resolveSceneAtZoom(
     return assignProcessCategorySwatches(order, configured);
   })();
   const legendParentByKeyEntity = new Map<string, string>();
-  {
+  if (hasLegendNodes || resolved.presentation.categoryTokens.length > 0) {
     for (const rel of Object.values(input.document.relations)) {
       const baseRelType = rel.type.includes(":") ? rel.type.split(":").pop() : rel.type;
       if (baseRelType !== "contains") continue;
@@ -1203,7 +1203,6 @@ export function resolveSceneAtZoom(
   for (const padded of clearedLabelBoxes) {
     bounds = bounds === undefined ? padded : rectUnion(bounds, padded);
   }
-  const corner = resolveLegendCorner(input.legend);
   const authoredLegends = corner === undefined ? [] : sceneOccurrences.filter(
     node => resolved.presentation.entities[node.occurrence]?.form === "legend",
   );
