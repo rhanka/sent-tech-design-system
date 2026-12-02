@@ -5,59 +5,68 @@ import { connectorCornerBounds, connectorPath, parseConnectorPath } from './conn
 
 interface LabelConnector {
   readonly occurrence: string;
+  readonly combCarrier?: string;
   readonly points: readonly Vec2[];
   readonly strokeWidth: number;
   readonly cornerRadius: number;
   readonly endTrim: number;
 }
 
-/** Place each pill on its own route, preferring segments clear of other connectors. */
-export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect }>(
+/** Prefer a centred pill where the route has room. Keep a clear adjacent
+ * position when a junction, another label, or a node occupies that space. */
+export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, limit?: Rect,
-): T[] {
-  const routes = connectors.map(({ occurrence, points, strokeWidth, cornerRadius, endTrim }) => {
+): (T & { readonly onRoute?: true })[] {
+  const routes = connectors.map(({ occurrence, combCarrier, points, strokeWidth, cornerRadius, endTrim }) => {
     // The sampled curve chords are diagonal. The packing search only uses the
     // straight runs between the actual painted elbows and the trimmed head.
     const painted = parseConnectorPath(connectorPath(points, cornerRadius, endTrim));
     const corners = connectorCornerBounds(points, cornerRadius);
-    const strokes = points.slice(1).map((point, index) => {
-      const a = points[index]!;
+    const strokes = painted.slice(1).map((point, index) => {
+      const a = painted[index]!;
       return { x: Math.min(a.x, point.x), y: Math.min(a.y, point.y),
         width: Math.abs(point.x - a.x), height: Math.abs(point.y - a.y) };
     });
-    const ink = [...strokes, ...corners].map(box => pad(box, strokeWidth / 2 + margin));
-    return { occurrence, points, painted, ink };
+    return { occurrence, combCarrier, painted, strokes, corners, halfStroke: strokeWidth / 2 };
   });
+  const ink = routes.flatMap(route => [...route.strokes, ...route.corners].map(box => pad(box, route.halfStroke)));
+  // The line box can be a little smaller than browser glyph bounds. Leave
+  // room for the text inside the rounded surface in both orientations.
+  const pills = labels.map(label => ({ ...label, box: pad(label.box, margin / 2) }));
+  const adjacent = clearSceneLabels(pills, [], [...shapes, ...ink], margin, 0, undefined, limit);
   const taken: Rect[] = [];
   // Give the widest pills first choice of straight runs; shorter labels have
   // more freedom to move around a junction.
-  const ordered = [...labels].sort((a, b) => b.box.width - a.box.width);
-  const placed = new Map<string, T>();
+  const ordered = [...adjacent].sort((a, b) => b.box.width - a.box.width);
+  const placed = new Map<string, T & { readonly onRoute?: true }>();
   for (const [index, label] of ordered.entries()) {
     const route = routes.find(edge => edge.occurrence === label.occurrence);
     if (route === undefined) continue;
     const unbounded = { id: label.occurrence, route: route.painted, size: label.box, centered: true };
     const entry = limit === undefined ? unbounded : { ...unbounded, limit };
-    const otherInk = routes.filter(edge => edge !== route).flatMap(edge => edge.ink);
-    // Prioritise the association with the owning line when clearance is tight.
-    // Try the layout bounds first, and let the caller include the pill in the
-    // final figure bounds if the existing viewport cannot contain it.
+    const otherInk = routes.filter(edge => edge !== route).flatMap(edge => {
+      // Coincident straight runs within a comb paint a single shared track.
+      const strokes = route.combCarrier !== undefined && edge.combCarrier === route.combCarrier
+        ? edge.strokes.filter(segment => !route.strokes.some(own =>
+          (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
+          && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height))
+        : edge.strokes;
+      return [...strokes, ...edge.corners].map(box => pad(box, edge.halfStroke));
+    });
+    // Keep every pending label's clear fallback available.
     const reserved = [...taken, ...ordered.slice(index + 1).map(other => other.box)];
     const blockers = [...shapes, ...otherInk];
+    const inkWithMargin = otherInk.map(box => pad(box, margin));
     const placement = placePackedLabel(entry, blockers, reserved, margin)
-      ?? placePackedLabel(entry, blockers, reserved, 0)
-      ?? placePackedLabel(entry, blockers, taken, 0)
-      ?? placePackedLabel(entry, shapes, reserved, 0)
-      ?? placePackedLabel(entry, shapes, taken, 0)
-      ?? placePackedLabel(unbounded, shapes, taken, 0)
-      ?? placePackedLabel(unbounded, [], [], 0)
-      ?? placePackedLabel({ ...unbounded, route: route.points }, [], [], 0);
-    if (placement === undefined) continue;
-    taken.push(placement.box);
-    placed.set(label.occurrence, { ...label, box: placement.box });
+      ?? placePackedLabel(entry, [...shapes, ...inkWithMargin], reserved, 0)
+      ?? placePackedLabel(unbounded, [...shapes, ...inkWithMargin], reserved, 0)
+      ?? placePackedLabel(entry, inkWithMargin, reserved, 0);
+    const positioned = placement === undefined ? label : { ...label, box: placement.box, onRoute: true as const };
+    taken.push(positioned.box);
+    placed.set(label.occurrence, positioned);
   }
-  return labels.map(label => placed.get(label.occurrence) ?? label);
+  return adjacent.map(label => placed.get(label.occurrence) ?? label);
 }
 
 /** Keep measured label sizes and routes; move only labels whose paint would

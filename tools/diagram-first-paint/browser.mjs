@@ -38,12 +38,24 @@ function measure() {
   const matrix = new DOMMatrixReadOnly(getComputedStyle(world).transform);
   const transform = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f];
   const scale = Math.hypot(matrix.a, matrix.b);
+  const layer = world.querySelector('.st-diagramSceneFigure-edges');
+  const above = element => layer !== null
+    && (layer.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   const labels = [...figure.querySelectorAll('[data-scene-label],.st-diagramSceneFigure-label')]
-    .map(element => ({
-      id: element.dataset.sceneLabel ?? element.textContent,
-      isEdgeLabel: element.hasAttribute('data-scene-label'),
-      ...box(element),
-    }));
+    .map(element => {
+      const style = getComputedStyle(element);
+      return {
+        id: element.dataset.sceneLabel ?? element.textContent,
+        isEdgeLabel: element.hasAttribute('data-scene-label'),
+        ...(element.hasAttribute('data-on-route') ? {
+          onRoute: true,
+          opaquePill: above(element) && /^rgb\([^/]+\)$/.test(style.backgroundColor)
+            && style.opacity === '1' && (parseFloat(style.borderTopLeftRadius) > 0
+              || element.querySelector('.st-diagramSceneFigure-bundleHeader') !== null),
+        } : {}),
+        ...box(element),
+      };
+    });
   // Include actual text ink, which can overflow its allocated label/card box.
   const walker = document.createTreeWalker(world, NodeFilter.SHOW_TEXT);
   const paintsText = text => {
@@ -63,9 +75,11 @@ function measure() {
     range.selectNodeContents(text);
     const carrier = text.parentElement.closest('[data-flow-badge]')?.dataset.flowBadge;
     const isEdgeLabel = text.parentElement.closest('[data-scene-label]') !== null;
+    const pill = text.parentElement.closest('[data-on-route]')?.dataset.sceneLabel;
     for (const r of range.getClientRects()) labels.push({ id: text.textContent,
       left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height,
       isEdgeLabel,
+      ...(pill === undefined ? {} : { pill }),
       ...(carrier === undefined ? {} : { carrier }) });
   }
   const parsePathPoints = d => {
@@ -117,6 +131,7 @@ function measure() {
     const pullbackWorld = rawPullback === undefined ? 0 : (Number(rawPullback) || 0);
     return {
       id: element.dataset.sceneEdge,
+      combCarrier: element.dataset.combCarrier,
       d,
       nonScaling,
       stroke,
@@ -144,9 +159,6 @@ function measure() {
   // inside the zone, which the connector check below reports. Keep a
   // conservative opaque interior (excluding rounded corners), so hidden route
   // portions cannot cause a clearance failure against the text painted over them.
-  const layer = world.querySelector('.st-diagramSceneFigure-edges');
-  const above = element => layer !== null
-    && (layer.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   // The connector layer is masked over the footer text of the expanded zones.
   const group = layer?.querySelector('[data-scene-connectors]');
   const groupMatrix = group?.getScreenCTM();
@@ -463,20 +475,46 @@ function check(state, scene) {
   // Label placement reserves the non-scaling stroke in world units at 0.45.
   // Below that scale the actual stroke uses more of the projected clearance.
   const strokeReserveScale = Math.min(1, state.scale / 0.45);
+  const pills = new Map(state.labels.filter(label => label.onRoute).map(label => [label.id, label]));
+  if (scene === 'r7-connectors') assert.ok(pills.size > 0, 'r7 links must paint centred pills');
+  const centres = new Map();
+  for (const [id, pill] of pills) {
+    const own = visiblePaths.find(path => path.id === id);
+    assert.ok(own && pill.opaquePill, `label ${id} must paint an opaque pill above its connector`);
+    const x = (pill.left + pill.right) / 2, y = (pill.top + pill.bottom) / 2;
+    assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
+      && segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
+    `label ${id} must be centred on a straight visible run of its connector`);
+    centres.set(id, own);
+  }
   for (const label of state.labels) {
     assert.ok(label.left >= state.frame.left - epsilon && label.top >= state.frame.top - epsilon
       && label.right <= state.frame.left + state.scroll[0] + epsilon
       && label.bottom <= state.frame.top + state.scroll[2] + epsilon,
     `label unreachable within scroll extent: ${label.id}`);
+    const pill = pills.get(label.pill ?? label.id);
+    const own = pill === undefined ? undefined : centres.get(pill.id);
     for (const path of visiblePaths) {
       // A numbered badge intentionally straddles its carrier. Keep its ink
       // in containment/parity checks and enforce clearance to every other
-      // connector; ordinary connector labels have no carrier exemption.
-      if (label.carrier === path.id) continue;
+      // connector. A verified pill similarly covers its owning connector.
+      if (label.carrier === path.id || own === path) continue;
       const strokeShortfall = path.nonScaling ? path.stroke * (1 - strokeReserveScale) : 0;
       const minimumGap = Math.max(0, state.clearance - strokeShortfall);
       for (const [a, b] of path.segments) {
         const distance = segmentDistance(label, a, b) - path.stroke;
+        if (distance + epsilon < minimumGap && own?.combCarrier !== undefined
+          && own.combCarrier === path.combCarrier) {
+          const reach = minimumGap + path.stroke;
+          const overlap = segmentInterval({ left: label.left - reach, top: label.top - reach,
+            right: label.right + reach, bottom: label.bottom + reach }, a, b);
+          // The comb can cover a coincident piece of its shared track. A
+          // distinct branch still has to clear the capsule and the text.
+          if (overlap && own.segments.some(([c, d]) => overlap.every(t => {
+            const x = a.x + t * (b.x - a.x), y = a.y + t * (b.y - a.y);
+            return segmentDistance({ left: x, right: x, top: y, bottom: y }, c, d) <= epsilon;
+          }))) continue;
+        }
         assert.ok(distance + epsilon >= minimumGap,
           `label ${label.id} clearance ${distance} < ${minimumGap} at connector ${path.id}`);
       }
