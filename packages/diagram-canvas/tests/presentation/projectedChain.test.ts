@@ -30,7 +30,7 @@ import {
  * `layoutScene` seam and `renderSceneSvg`, and that the serialised SVG carries
  * compact `352x154` boxes, `icon: "none"`, alternating depth surfaces, DE-2
  * connector `<path d>` / dash / arrowhead / emphasis paint, and the automatic
- * right-anchored `[data-scene-legend]`.
+ * top-right `[data-scene-legend]`.
  *
  * Full three-target DOM parity mounting the real Svelte `DiagramSceneFigure`,
  * Vue `DiagramSceneFigure` (classic and Vapor), and `renderSceneSvg` side by
@@ -43,6 +43,8 @@ function inputOf(): SceneLayoutInput {
   const f = projectedChainFixture();
   return {
     document: f.document,
+    legend: "top-right",
+    legendMode: "expanded",
     presentation: f.presentation,
     registry: f.registry,
     bindings: f.bindings,
@@ -180,7 +182,7 @@ describe("projected model chain E1 engine & SVG contract", () => {
     expect(svg, "dotted edge").toContain('stroke-dasharray="2 5"');
     expect(svg, "emphasis head").toContain('data-connector-part="head"');
     expect(svg, "emphasis attribute").toContain('data-edge-emphasis="emphasis"');
-    expect(svg, "right legend").toContain('data-scene-legend="" data-legend-anchor="right"');
+    expect(svg, "right legend").toContain('data-scene-legend="" data-legend-mode="expanded" data-legend-anchor="top-right"');
     for (const key of ["solid:arrow:default", "dashed:arrow:emphasis", "dotted:none:default"]) {
       expect(svg, `legend entry ${key}`).toContain(`data-legend-style="${key}"`);
     }
@@ -222,7 +224,7 @@ describe("projected model chain E1 engine & SVG contract", () => {
     });
 
     expect(scene.linkLegend).toBeDefined();
-    expect(scene.linkLegend!.anchor).toBe("right");
+    expect(scene.linkLegend!.anchor).toBe("top-right");
     expect(scene.linkLegend!.entries.map((e) => e.key)).toEqual([
       "solid:arrow:default",
       "dashed:arrow:emphasis",

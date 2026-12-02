@@ -26,6 +26,8 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
   it("paints card accents, border tints, and zone surfaces/frames from category tokens matching legend swatches", () => {
     const fixture = r7CategoryToneFixture();
     const { scene, svg } = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document: fixture.document,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
@@ -70,9 +72,9 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
     expect(zoneStockage).toContain("var(--st-component-diagramTone-success-zoneBorder");
 
     // Legend swatches must reference matching semantic/tone colours
-    const keyOutil = extractByOccurrence(svg, "occurrence:e.key-outil");
+    const keyOutil = /data-legend-key="entity:key-outil"><rect[^>]+/.exec(svg)?.[0];
     expect(keyOutil).toContain("#2563eb");
-    const keyStockage = extractByOccurrence(svg, "occurrence:e.key-stockage");
+    const keyStockage = /data-legend-key="entity:key-stockage"><rect[^>]+/.exec(svg)?.[0];
     expect(keyStockage).toContain("var(--st-semantic-feedback-success");
   });
 
@@ -104,6 +106,8 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
     });
 
     const { scene, svg } = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document: fixture.document,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
@@ -114,7 +118,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
       collapsed: [],
     });
 
-    const swatchOutil = scene.nodes.find((n) => n.entity === "entity:key-outil")?.swatch;
+    const swatchOutil = scene.legend?.swatches?.find(row => row.key === "entity:key-outil");
     expect(swatchOutil?.fill).toContain("--st-semantic-data-category5");
 
     const cardCollecte = extractByOccurrence(svg, "occurrence:e.collecte");
@@ -129,7 +133,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
 
     const zoneStockage = extractByOccurrence(svg, "occurrence:e.zone-stockage");
     expect(zoneStockage).toContain("#0f766e");
-    const swatchStockage = scene.nodes.find((n) => n.entity === "entity:key-stockage")?.swatch;
+    const swatchStockage = scene.legend?.swatches?.find(row => row.key === "entity:key-stockage");
     expect(swatchStockage?.fill).toBe("#0f766e");
   });
 
@@ -199,7 +203,7 @@ describe("r7 category tones, configurable palette, and static SVG export", () =>
       hints: fixture.hints,
       measureLines,
       collapsed: [],
-      targetWidth: 390,
+      targetWidth: 800,
     });
 
     const connectorTags = svg.match(/<path[^>]*(?:data-scene-edge|data-scene-leader|data-legend-swatch)[^>]*>/g) ?? [];

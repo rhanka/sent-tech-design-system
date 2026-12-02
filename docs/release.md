@@ -24,6 +24,18 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+## Diagram corner legend release
+
+| Order | Tag | Workspace version |
+| --- | --- | --- |
+| 1 | `diagram-canvas-v0.19.0` | `@sentropic/diagram-canvas@0.19.0` |
+| 2 | `svelte-v0.64.0` | `@sentropic/design-system-svelte@0.64.0` |
+| 3 | `vue-v0.57.0-next.0` | `@sentropic/design-system-vue@0.57.0-next.0` |
+
+These slots follow the versions reserved in PRs #383 and #384. Both hosts pin
+canvas 0.19.0. Wait for each post-publish check before tagging the next release
+from the merged default branch. The Vue tag uses the `next` dist-tag.
+
 ## One-Time Npm Setup
 
 Configure npm Trusted Publishing for each package:

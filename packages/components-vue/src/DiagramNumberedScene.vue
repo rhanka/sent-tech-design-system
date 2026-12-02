@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import DiagramCornerLegend from "./DiagramCornerLegend.vue";
 defineOptions({ name: "DiagramSceneFigure" });
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useId, watch } from "vue";
 import { getDiagramGlyph } from './diagram-icons/registry.js';
@@ -10,7 +11,7 @@ import {
   type FlowState, type FlowAction, type Visible,
 } from "@sentropic/diagram-canvas/flowModel";
 import {
-  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveSceneAtPaintZoom,
+  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, layoutScene, resolveSceneAtPaintZoom,
   parseScale, sceneConnectorMask, sceneNodesOnPlane,
   type DiagramSceneSize, type SceneModel, type SceneNodeModel, type SceneOrientations, type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -96,6 +97,7 @@ const layout = computed(() => {
     ...(props.view === undefined ? {} : { view: props.view }), ...(props.bindings === undefined ? {} : { bindings: props.bindings }),
     ...(props.hints === undefined ? {} : { hints: props.hints }),
     ...(props.legend === undefined ? {} : { legend: props.legend }),
+  ...(props.legendMode === undefined ? {} : { legendMode: props.legendMode }),
     ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
     ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
     ...(props.palette === undefined ? {} : { palette: props.palette }),
@@ -114,6 +116,7 @@ const scene = computed<SceneModel | undefined>(() => layout.value.status !== "la
   strictIcons: props.strictIcons ?? true,
   ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),
   ...(props.legend === undefined ? {} : { legend: props.legend }),
+  ...(props.legendMode === undefined ? {} : { legendMode: props.legendMode }),
   ...(strings.value.legend === undefined ? {} : { legendTitle: strings.value.legend }),
   ...(props.legendLabels === undefined ? {} : { legendLabels: props.legendLabels }),
   ...(props.palette === undefined ? {} : { palette: props.palette }),
@@ -130,10 +133,6 @@ const paintLayers = computed(() => [
 // The connector layer is masked over the footer text a frame paints itself.
 const connectorMask = computed(() => scene.value === undefined ? undefined : sceneConnectorMask(scene.value));
 const extraMarkers = computed(() => scene.value === undefined ? [] : extraConnectorMarkers(scene.value.edges, markerIds));
-const legendEntries = computed(() => scene.value?.linkLegend?.entries.map((entry) => ({
-  entry,
-  swatch: linkLegendSwatchGeometry(entry, effectiveMetrics.value),
-})) ?? []);
 onMounted(() => {
   watch(layout, (result) => props.onLayout?.(result), { immediate: true });
   let publishedSize: DiagramSceneSize | undefined;
@@ -360,8 +359,8 @@ const scenarioId = useId();
                 </g>
               </svg>
               <template v-else>
-              <div v-for="node in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-authored-legend="scene.r7Connectors && node.presentation?.form === 'legend' ? '' : undefined" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
-                <SceneNode :node="node" :measure="measure" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :link-widths="effectiveMetrics" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
+              <div v-for="node in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :data-flow-state="stateOf(node.occurrence)" :style="boxStyle(node.rect)">
+                <SceneNode :node="node" :measure="measure" :container-padding="effectiveMetrics.containerPadding" :hide-toggle="scene.r7Connectors && node.presentation?.form === 'legend'" :expand="strings.expand" :collapse="strings.collapse" :resolve-glyph="props.resolveGlyph ?? getDiagramGlyph" :select="() => selectNode(node)" :toggle="() => toggle(node)" />
               </div>
               </template>
               </template>
@@ -381,28 +380,8 @@ const scenarioId = useId();
                 </template>
                 <template v-else><span v-for="(line, index) in label.lines" :key="index">{{ line }}</span></template>
               </div>
-              <aside v-if="scene.linkLegend !== undefined" class="st-diagramSceneFigure-legend" role="region" :aria-label="scene.linkLegend.title" data-scene-legend="" :data-legend-anchor="scene.linkLegend.anchor" :style="linkLegendBoxStyle(scene.linkLegend)">
-                <div class="st-diagramSceneFigure-legendTitle">{{ scene.linkLegend.title }}</div>
-                <ul class="st-diagramSceneFigure-legendList">
-                  <li v-for="{ entry, swatch } in legendEntries" :key="entry.key" class="st-diagramSceneFigure-legendItem" :data-legend-style="entry.key" :data-edge-stroke="entry.strokeStyle" :data-edge-arrowhead="entry.arrowhead" :data-edge-emphasis="entry.emphasis">
-                    <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="swatch.viewBox" aria-hidden="true">
-                      <path :data-legend-swatch="entry.key" :d="swatch.linePath" fill="none" :stroke="swatch.stroke" :stroke-width="swatch.strokeWidth" :stroke-dasharray="swatch.dashArray" :style="connectorDashPaint(entry.strokeStyle)" />
-                      <path v-if="swatch.arrowPath !== undefined" :d="swatch.arrowPath" :fill="swatch.arrowFill" :stroke="swatch.arrowStroke" :stroke-width="swatch.arrowStrokeWidth" />
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{{ entry.label }}</span>
-                  </li>
-                  <li v-for="mark in scene.linkLegend.entityMarks ?? []" :key="mark.kind" class="st-diagramSceneFigure-legendItem" :data-legend-mark="mark.kind">
-                    <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="`0 0 ${scene.linkLegend.swatchWidth} ${scene.linkLegend.swatchHeight}`" aria-hidden="true">
-                      <rect v-if="mark.kind === 'proposed'" x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3" />
-                      <template v-else>
-                        <rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" />
-                        <text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">+</text>
-                      </template>
-                    </svg>
-                    <span class="st-diagramSceneFigure-legendLabel">{{ mark.label }}</span>
-                  </li>
-                </ul>
-              </aside>
+              <DiagramCornerLegend v-if="scene.legend !== undefined" :panel="scene.legend" :metrics="effectiveMetrics"
+                :document="props.document" :view="props.view" />
             </template>
           </div>
         </div>

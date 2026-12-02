@@ -23,6 +23,7 @@ import {
 function inputOf(collapsed: readonly SceneOccurrenceRef[]): SceneLayoutInput {
   const f = projectedChainFixture();
   return {
+    legend: "top-right" as const,
     document: f.document,
     presentation: f.presentation,
     registry: f.registry,

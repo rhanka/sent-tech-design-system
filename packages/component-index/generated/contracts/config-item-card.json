@@ -1,8 +1,8 @@
 {
   "componentId": "config-item-card",
   "contractSource": "derived",
-  "digest": "sha256:53340464a053acba891c904c004eb69f6b09e7953eaab887fcca280c46f9f344",
-  "entryDigest": "sha256:3204a0c29fa5332cd2523618fbc80db6c2aee92e6e0b98dba20c32909b084973",
+  "digest": "sha256:e26a5325cbbaf4a003618f7ad302f9915bb599445fd7b8cb08ca35f202a63c5d",
+  "entryDigest": "sha256:b7b749fba1d1d444c67dd819d7730faace2f2979416822635603adf82654b7f8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -358,7 +358,7 @@
         "declarationPath": "packages/components-svelte/dist/ConfigItemCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ConfigItemCardProps",
-        "version": "0.61.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -499,7 +499,7 @@
         "declarationPath": "packages/components-vue/dist/ConfigItemCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ConfigItemCardProps",
-        "version": "0.54.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

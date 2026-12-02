@@ -6,7 +6,6 @@ import { describe, expect, it } from "vitest";
 const here = dirname(fileURLToPath(import.meta.url));
 const base = readFileSync(resolve(here, "DiagramSceneFigureBase.vue"), "utf8");
 const numbered = readFileSync(resolve(here, "DiagramNumberedScene.vue"), "utf8");
-const flowNode = readFileSync(resolve(here, "DiagramFlowNode.vue"), "utf8");
 const svelte = readFileSync(resolve(here, "../../components-svelte/src/lib/DiagramSceneFigure.svelte"), "utf8");
 
 function styleOf(source: string): string {
@@ -40,11 +39,10 @@ describe("live host r7 rapport fixe (Vue)", () => {
   });
 
   it("has no non-scaling-stroke on r7 legend swatches", () => {
-    for (const source of [base, numbered, flowNode]) {
-      const swatches = [...source.matchAll(/<path[^>]*data-legend-swatch[^>]*>/g)].map((m) => m[0]);
-      expect(swatches.length).toBeGreaterThan(0);
-      for (const tag of swatches) expect(tag).not.toContain("non-scaling-stroke");
-    }
+    const source = readFileSync(resolve(here, "DiagramCornerLegend.vue"), "utf8");
+    const swatches = [...source.matchAll(/<path[^>]*data-legend-swatch[^>]*>/g)].map(match => match[0]);
+    expect(swatches.length).toBeGreaterThan(0);
+    for (const tag of swatches) expect(tag).not.toContain("non-scaling-stroke");
   });
 
   it("resolves r7 heads at the paint zoom in both hosts", () => {

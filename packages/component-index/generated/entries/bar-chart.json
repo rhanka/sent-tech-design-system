@@ -15,7 +15,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BarChart.svelte",
-      "version": "0.61.0"
+      "version": "0.64.0"
     },
     {
       "channel": "source",
@@ -31,7 +31,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BarChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.57.0-next.0"
     },
     {
       "channel": "source",
@@ -54,7 +54,7 @@
     "en": "Bar chart (vertical or horizontal) with categorical tones.",
     "fr": "Graphique en barres (vertical ou horizontal) avec tons catégoriels."
   },
-  "digest": "sha256:2f6af0b93ed7fc4ee3dbe8c33040465dd27a3015e2ff5dfee68d6cca0fc1833b",
+  "digest": "sha256:3e01664eab1dad8d57cb0a2dd08506af7398e50429267ec4611fd8b7b4d6ae83",
   "displayName": "BarChart",
   "format": "component-entry/v1",
   "frameworks": [

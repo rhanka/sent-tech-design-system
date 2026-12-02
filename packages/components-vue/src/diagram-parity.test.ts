@@ -870,7 +870,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         'relation:link.a.ext': { strokeStyle: 'dashed', arrowhead: 'arrow', emphasis: 'emphasis' },
       },
     } as unknown as ScenePresentation;
-    const props = { ...host, ...base, presentation };
+    const props = { ...host, ...base, presentation, legend: "top-right", legendMode: "expanded" } as const;
     const vue = mount(SceneFigure, { props, attachTo: document.body });
     const svelte = render(SvelteScene, { props });
     await nextTick(); await tick(); await nextTick();
@@ -894,7 +894,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       expect(ae.getAttribute('data-edge-emphasis')).toBe('emphasis');
       const legend = root.querySelector('[data-scene-legend]');
       expect(legend).not.toBeNull();
-      expect(legend!.getAttribute('data-legend-anchor')).toBe('right');
+      expect(legend!.getAttribute('data-legend-anchor')).toBe('top-right');
       expect([...root.querySelectorAll('[data-legend-style]')].map((el) => el.getAttribute('data-legend-style'))).toEqual([
         'solid:none:emphasis',
         'dashed:arrow:emphasis',
@@ -1277,7 +1277,7 @@ describe('scene host DOM and camera/fold behavior', () => {
     }
   });
 
-  it('matches Svelte and Vue rects within 1/64 px on H2 composed Examples A and B (folded & unfolded), free-cell legend, aria-expanded and focus (H2.8)', async () => {
+  it('matches Svelte and Vue rects within 1/64 px on H2 composed Examples A and B (folded & unfolded), corner legend, aria-expanded and focus (H2.8)', async () => {
     const TOL = 1 / 64;
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     vi.stubGlobal('innerHeight', 900);
@@ -1295,7 +1295,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       }
       return map;
     };
-    const assertParity = (vueRoot: Element, svelteRoot: Element, label: string, expectFreeCell: boolean) => {
+    const assertParity = (vueRoot: Element, svelteRoot: Element, label: string, expectLegend: boolean) => {
       const vRects = collectRects(vueRoot);
       const sRects = collectRects(svelteRoot);
       expect([...vRects.keys()].sort(), `${label}:keys`).toEqual([...sRects.keys()].sort());
@@ -1308,11 +1308,11 @@ describe('scene host DOM and camera/fold behavior', () => {
       }
       const vLeg = vueRoot.querySelector<HTMLElement>('[data-scene-legend]');
       const sLeg = svelteRoot.querySelector<HTMLElement>('[data-scene-legend]');
-      if (expectFreeCell) {
+      if (expectLegend) {
         expect(vLeg, `${label}:vue-legend`).not.toBeNull();
         expect(sLeg, `${label}:svelte-legend`).not.toBeNull();
-        expect(vLeg!.dataset['legendAnchor']).toBe('free-cell');
-        expect(sLeg!.dataset['legendAnchor']).toBe('free-cell');
+        expect(vLeg!.dataset['legendAnchor']).toBe('top-right');
+        expect(sLeg!.dataset['legendAnchor']).toBe('top-right');
         const vl = readBox(vLeg!);
         const sl = readBox(sLeg!);
         expect(Math.abs(vl.x - sl.x), `${label}:legend:x`).toBeLessThanOrEqual(TOL);
@@ -1329,7 +1329,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       }
     };
     try {
-      for (const [label, builder, toggleOcc, expectFreeCell] of [
+      for (const [label, builder, toggleOcc, expectLegend] of [
         ['Example A', buildExampleA, 'occurrence:e.tools', true],
         ['Example B', buildExampleB, 'occurrence:e.layer-b', false],
       ] as const) {
@@ -1342,13 +1342,15 @@ describe('scene host DOM and camera/fold behavior', () => {
           hints: refScene.hints as unknown as DiagramSceneFigureProps['hints'],
           measureLines: refScene.measureLines,
           title: label,
+          legend: expectLegend ? "top-right" as const : "none" as const,
+          legendMode: "expanded" as const,
         };
         const vue = mount(SceneFigure, { props: sharedProps, attachTo: document.body });
         const svelte = render(SvelteScene, sharedProps);
         await nextTick(); await tick(); await nextTick();
 
-        // Unfolded parity (including free-cell legend on Example A)
-        assertParity(vue.element, svelte.container, `${label}:unfolded`, expectFreeCell);
+        // Unfolded parity (including corner legend on Example A)
+        assertParity(vue.element, svelte.container, `${label}:unfolded`, expectLegend);
 
         // Toggle fold via button click in both hosts; verify aria-expanded & focus kept
         const vBtn = vue.element.querySelector<HTMLButtonElement>(`[data-scene-occurrence="${toggleOcc}"] button[aria-expanded]`)!;
@@ -1370,7 +1372,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(document.activeElement).toBe(sBtnAfter);
 
         // Folded parity
-        assertParity(vue.element, svelte.container, `${label}:folded`, expectFreeCell);
+        assertParity(vue.element, svelte.container, `${label}:folded`, expectLegend);
 
         vue.unmount();
         svelte.unmount();

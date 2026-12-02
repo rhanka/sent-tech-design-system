@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:8f6f3b7ed99cae622c721ccad30fe33e93933ae8a8e0ba640d244e9d0a4433c6",
-  "entryDigest": "sha256:9055b332e3fdbd5985178fdbb1220af014ca7a5b5819faefca78def9950f223d",
+  "digest": "sha256:2fb82c853808dd0240a9d2458a6615af231e6a6a6c9e0d033a658148d89d3517",
+  "entryDigest": "sha256:2c990d23850d6917c340d8e478bb29e03cb74bed1aef8cee15eaa395de7a68b2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -385,13 +385,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "legend": {
+                    "$ref": "#/$defs/SceneLinkLegend",
+                    "description": "The single legend slot measured in layout for composed scenes: link-style\nrows and/or process role rows, in its corner of the figure."
+                  },
                   "legendResolved": {
                     "description": "True when layout resolved the legend (including suppression) for a composed scene.",
                     "type": "boolean"
                   },
                   "linkLegend": {
                     "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "Link-style legend measured in layout for composed scenes (H2.2/H2.8)."
+                    "description": "Deprecated alias of {@link legend } (same object) while hosts migrate."
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
@@ -2247,6 +2251,45 @@
             ],
             "type": "object"
           },
+          "LegendSwatch": {
+            "additionalProperties": false,
+            "properties": {
+              "fill": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "role",
+                  "category"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "rowHeight": {
+                "type": "number"
+              },
+              "rowY": {
+                "type": "number"
+              },
+              "stroke": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "fill",
+              "key",
+              "kind",
+              "label",
+              "rowHeight",
+              "rowY",
+              "stroke"
+            ],
+            "type": "object"
+          },
           "LineLayout": {
             "additionalProperties": false,
             "properties": {
@@ -3274,6 +3317,10 @@
                   "right",
                   "bottom",
                   "free-cell",
+                  "bottom-left",
+                  "bottom-right",
+                  "top-left",
+                  "top-right",
                   "pocket"
                 ]
               },
@@ -3300,6 +3347,17 @@
               "headerHeight": {
                 "type": "number"
               },
+              "iconSize": {
+                "description": "Side of the folded icon square when `mode === \"icon\"`.",
+                "type": "number"
+              },
+              "mode": {
+                "description": "Folded icon (`\"icon\"`, default) or opened panel (`\"expanded\"`).",
+                "enum": [
+                  "expanded",
+                  "icon"
+                ]
+              },
               "padding": {
                 "type": "number"
               },
@@ -3322,6 +3380,12 @@
               "swatchWidth": {
                 "type": "number"
               },
+              "swatches": {
+                "items": {
+                  "$ref": "#/$defs/LegendSwatch"
+                },
+                "type": "array"
+              },
               "title": {
                 "type": "string"
               }
@@ -3332,6 +3396,8 @@
               "fontSize",
               "headerGap",
               "headerHeight",
+              "iconSize",
+              "mode",
               "padding",
               "rect",
               "rowGap",
@@ -4741,13 +4807,17 @@
             "$ref": "#/$defs/SceneLayoutCache"
           },
           "legend": {
-            "description": "Automatic link-style legend anchor (`\"right\"` default; `\"none\"` suppresses).",
+            "description": "Opt in to the single legend at this corner. Hidden by default.",
             "enum": [
               "auto",
               "none",
               "right",
               "bottom",
-              "free-cell"
+              "free-cell",
+              "bottom-left",
+              "bottom-right",
+              "top-left",
+              "top-right"
             ]
           },
           "legendLabels": {
@@ -4757,6 +4827,13 @@
             "description": "Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`.",
             "properties": {},
             "type": "object"
+          },
+          "legendMode": {
+            "description": "Initially folded icon (default) or always expanded.",
+            "enum": [
+              "expanded",
+              "icon"
+            ]
           },
           "measureLines": {
             "additionalProperties": false,
@@ -5219,11 +5296,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b4b63f68f0b78aaa32343f8fa5ddafea45ab9a8564121e8260267b62a62b34dd",
+        "declarationDigest": "sha256:79bb725660f1c0c02a123d803f029f46d8096573e0bbc50658c351d10f233687",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.61.0"
+        "version": "0.64.0"
       },
       "status": "partial",
       "unresolved": [
@@ -5765,13 +5842,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "legend": {
+                    "$ref": "#/$defs/SceneLinkLegend",
+                    "description": "The single legend slot measured in layout for composed scenes: link-style\nrows and/or process role rows, in its corner of the figure."
+                  },
                   "legendResolved": {
                     "description": "True when layout resolved the legend (including suppression) for a composed scene.",
                     "type": "boolean"
                   },
                   "linkLegend": {
                     "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "Link-style legend measured in layout for composed scenes (H2.2/H2.8)."
+                    "description": "Deprecated alias of {@link legend } (same object) while hosts migrate."
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
@@ -6103,13 +6184,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "legend": {
+                    "$ref": "#/$defs/SceneLinkLegend",
+                    "description": "The single legend slot measured in layout for composed scenes: link-style\nrows and/or process role rows, in its corner of the figure."
+                  },
                   "legendResolved": {
                     "description": "True when layout resolved the legend (including suppression) for a composed scene.",
                     "type": "boolean"
                   },
                   "linkLegend": {
                     "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "Link-style legend measured in layout for composed scenes (H2.2/H2.8)."
+                    "description": "Deprecated alias of {@link legend } (same object) while hosts migrate."
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
@@ -8021,6 +8106,45 @@
             ],
             "type": "object"
           },
+          "LegendSwatch": {
+            "additionalProperties": false,
+            "properties": {
+              "fill": {
+                "type": "string"
+              },
+              "key": {
+                "type": "string"
+              },
+              "kind": {
+                "enum": [
+                  "role",
+                  "category"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "rowHeight": {
+                "type": "number"
+              },
+              "rowY": {
+                "type": "number"
+              },
+              "stroke": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "fill",
+              "key",
+              "kind",
+              "label",
+              "rowHeight",
+              "rowY",
+              "stroke"
+            ],
+            "type": "object"
+          },
           "LineLayout": {
             "additionalProperties": false,
             "properties": {
@@ -9061,6 +9185,10 @@
                   "right",
                   "bottom",
                   "free-cell",
+                  "bottom-left",
+                  "bottom-right",
+                  "top-left",
+                  "top-right",
                   "pocket"
                 ]
               },
@@ -9087,6 +9215,17 @@
               "headerHeight": {
                 "type": "number"
               },
+              "iconSize": {
+                "description": "Side of the folded icon square when `mode === \"icon\"`.",
+                "type": "number"
+              },
+              "mode": {
+                "description": "Folded icon (`\"icon\"`, default) or opened panel (`\"expanded\"`).",
+                "enum": [
+                  "expanded",
+                  "icon"
+                ]
+              },
               "padding": {
                 "type": "number"
               },
@@ -9109,6 +9248,12 @@
               "swatchWidth": {
                 "type": "number"
               },
+              "swatches": {
+                "items": {
+                  "$ref": "#/$defs/LegendSwatch"
+                },
+                "type": "array"
+              },
               "title": {
                 "type": "string"
               }
@@ -9119,6 +9264,8 @@
               "fontSize",
               "headerGap",
               "headerHeight",
+              "iconSize",
+              "mode",
               "padding",
               "rect",
               "rowGap",
@@ -10528,13 +10675,17 @@
             "$ref": "#/$defs/SceneLayoutCache"
           },
           "legend": {
-            "description": "Automatic link-style legend anchor (`\"right\"` default; `\"none\"` suppresses; single-style scenes never emit one).",
+            "description": "Opt in to the single legend at this corner. Hidden by default.",
             "enum": [
               "auto",
               "none",
               "right",
               "bottom",
-              "free-cell"
+              "free-cell",
+              "bottom-left",
+              "bottom-right",
+              "top-left",
+              "top-right"
             ]
           },
           "legendLabels": {
@@ -10544,6 +10695,13 @@
             "description": "Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`.",
             "properties": {},
             "type": "object"
+          },
+          "legendMode": {
+            "description": "Initially folded icon (default) or always expanded.",
+            "enum": [
+              "expanded",
+              "icon"
+            ]
           },
           "measureLines": {
             "additionalProperties": false,
@@ -11052,7 +11210,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.54.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "partial",
       "unresolved": [

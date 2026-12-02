@@ -121,6 +121,8 @@ describe("process stage lanes Svelte host", () => {
   it("renders stage lanes, centred cards, thin pill arrows and role legend for 6 and 14 steps", async () => {
     for (const doc of [six(), fourteen()]) {
       const mounted = render(DiagramSceneFigure, {
+        legend: "top-right",
+        legendMode: "expanded",
         document: doc,
         presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
         registry: m3ProfileRegistry as DiagramSceneFigureProps["registry"],
@@ -134,10 +136,13 @@ describe("process stage lanes Svelte host", () => {
       expect(root.querySelectorAll(".st-diagramProcessBox")!.length).toBeGreaterThanOrEqual(6);
       expect(root.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')!.length).toBeGreaterThan(0);
       expect(root.querySelectorAll("[data-process-pill]")!.length).toBeGreaterThan(0);
-      expect(root.querySelector('[data-process-legend][data-scene-legend=""]')).not.toBeNull();
+      expect(root.querySelectorAll("[data-scene-legend]")).toHaveLength(1);
+      expect(root.querySelector("[data-process-legend]")).not.toBeNull();
       expect(root.querySelectorAll("[data-process-role]")!.length).toBeGreaterThanOrEqual(5);
       expect(root.querySelector(".st-diagramCard-icon")).toBeNull();
       const svg = renderSceneSvg({
+        legend: "top-right",
+        legendMode: "expanded",
         document: doc,
         registry: m3ProfileRegistry,
         bindings: shippedExecutorBindings,

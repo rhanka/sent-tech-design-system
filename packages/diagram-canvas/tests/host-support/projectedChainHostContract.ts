@@ -115,6 +115,10 @@ export function projectedChainProps(): DiagramSceneFigureProps {
     measureLines: f.measureLines,
     hints: f.hints,
     targetWidth: PROJECTED_CHAIN_TARGET_WIDTH,
+    // The legend is optional and off by default (owner rule); this contract
+    // opts in explicitly to exercise the single corner slot.
+    legend: "bottom-right",
+    legendMode: "expanded",
   };
 }
 
@@ -132,6 +136,10 @@ export function projectedChainLayoutInput(
     collapsed,
     hints: f.hints,
     targetWidth: PROJECTED_CHAIN_TARGET_WIDTH,
+    // The legend is optional and off by default (owner rule); the shared host
+    // contract opts in explicitly to exercise the single corner slot.
+    legend: "bottom-right",
+    legendMode: "expanded",
   };
 }
 
@@ -501,7 +509,7 @@ export async function runProjectedChainFoldContract(
   const unfolded = extractHostSnapshot(view.container);
   expectSnapshotMatchesEngine(unfolded, svgUnfolded.scene, `${hostName} unfolded`);
   expect(unfolded, `${hostName} unfolded == renderSceneSvg`).toEqual(svgUnfolded.snapshot);
-  expect(unfolded.legend?.anchor).toBe("right");
+  expect(unfolded.legend?.anchor).toBe("bottom-right");
   expect(unfolded.legend?.entries.map((e) => e.key)).toEqual([
     "solid:arrow:default",
     "dashed:arrow:emphasis",

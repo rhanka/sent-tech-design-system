@@ -99,7 +99,7 @@ for (const host of ["base", "numbered-flow"] as const) {
           [crossEdge]: { strokeStyle: "dashed" as const, arrowhead: "arrow" as const, emphasis: "emphasis" as const },
         },
       };
-      const view = render(hostProps({ ...propsOf(fixture), presentation } as DiagramSceneFigureProps));
+      const view = render(hostProps({ ...propsOf(fixture), legend: "top-right", legendMode: "expanded", presentation } as DiagramSceneFigureProps));
       await tick();
 
       const markers = [...view.container.querySelectorAll("defs marker")];
@@ -127,7 +127,7 @@ for (const host of ["base", "numbered-flow"] as const) {
 
       const legendEl = () => view.container.querySelector<HTMLElement>("[data-scene-legend]");
       expect(legendEl()).not.toBeNull();
-      expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("right");
+      expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("top-right");
       expect([...view.container.querySelectorAll("[data-legend-style]")].map((el) => el.getAttribute("data-legend-style"))).toEqual([
         "solid:arrow:default",
         "solid:none:emphasis",
@@ -208,6 +208,8 @@ for (const host of ["base", "numbered-flow"] as const) {
       for (const edgeLabelSize of [12, 18]) {
         const view = render(hostProps({
           ...propsOf(fixture),
+          legend: "top-right",
+          legendMode: "expanded",
           presentation,
           metrics: { edgeLabelSize },
         } as DiagramSceneFigureProps));
@@ -360,6 +362,8 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     const flow = relationRef("step");
     const flowOccurrence = occurrenceRef("step");
     const view = render({
+      legend: "top-right",
+      legendMode: "expanded",
       ...propsOf(fixture),
       document: {
         ...fixture.document,
@@ -440,92 +444,68 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     }
   });
 
-  it("DE3-L1a: renders exactly one legend on r7-authored-legend (unfolded and folded) and omits data-authored-legend on v1", async () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const props = {
-      document: r7.document,
+  it("should offer one corner legend and open or close it by click and keyboard focus", async () => {
+    const fixture = r7AuthoredLegendFixture(false);
+    const props: DiagramSceneFigureProps = {
+      document: fixture.document,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
-      presentation: r7.presentation,
+      presentation: fixture.presentation,
       measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps;
-    const view = render(props);
+    };
+    const off = render(props);
     await tick();
-    expect(view.container.querySelectorAll("[data-authored-legend]")).toHaveLength(1);
-    expect(view.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
+    expect(off.container.querySelector("[data-scene-legend]")).toBeNull();
+    expect(off.container.querySelector('[data-scene-occurrence="occurrence:e.legend"]')).toBeNull();
 
-    const coreToggle = view.container.querySelector<HTMLButtonElement>('[data-scene-occurrence="occurrence:e.zone-core"] button[aria-expanded="true"]')!;
-    await fireEvent.click(coreToggle);
+    const { container } = render({ ...props, legend: "bottom-left" });
     await tick();
-    expect(view.container.querySelectorAll("[data-authored-legend]")).toHaveLength(1);
-    expect(view.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
+    const button = container.querySelector<HTMLButtonElement>("button[data-legend-icon]")!;
+    const legends = () => container.querySelectorAll("[data-scene-legend]");
+    const panel = () => container.querySelector<HTMLElement>('[data-scene-legend] [role="region"]');
+    expect(legends()).toHaveLength(1);
+    expect(legends()[0]?.getAttribute("data-legend-anchor")).toBe("bottom-left");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(panel()).toBeNull();
+    await fireEvent.click(button);
+    await tick();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(panel()?.querySelectorAll("[data-legend-key]")).toHaveLength(2);
+    expect(panel()?.textContent).toContain("Core Services");
+    expect(panel()?.querySelectorAll("[data-legend-style]").length).toBeGreaterThanOrEqual(2);
+    const contentBottom = Math.max(...Array.from(container.querySelectorAll<HTMLElement>("[data-scene-occurrence]"))
+      .map(node => parseFloat(node.style.top) + parseFloat(node.style.height)));
+    expect(parseFloat(panel()!.style.top)).toBeGreaterThan(contentBottom);
+    expect(legends()).toHaveLength(1);
+    await fireEvent.click(button);
+    await tick();
+    expect(panel()).toBeNull();
 
-    const v1View = render({
-      ...props,
-      presentation: {
-        ...r7.presentation,
-        contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
-        entities: Object.fromEntries(
-          Object.entries(r7.presentation.entities).map(([id, entry]) => {
-            const { anatomy: _ignored, ...rest } = entry as { anatomy?: unknown; form: string; text: unknown };
-            return [id, rest];
-          }),
-        ),
-        relations: {},
-      },
-    } as DiagramSceneFigureProps);
+    button.focus();
     await tick();
-    expect(v1View.container.querySelectorAll("[data-authored-legend]")).toHaveLength(0);
-    expect(v1View.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.keyDown(button, { key: "Escape" });
+    await tick();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(button);
+    button.blur();
+    button.focus();
+    await tick();
+    expect(panel()).not.toBeNull();
+    button.blur();
+    await tick();
+    expect(panel()).toBeNull();
   });
 
-  it("D2D M1 feedback & DE3-L1b: paints r7 legend swatches, combined link rows, omits fold toggle on legend, and renders conditional marks", async () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const view = render({
-      document: r7.document,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: r7.presentation,
-      measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps);
-    await tick();
-    const authored = view.container.querySelector<HTMLElement>("[data-authored-legend]")!;
-    expect(authored).not.toBeNull();
-    expect(view.container.querySelectorAll('[data-scene-kind="legend-key"] [data-legend-key-swatch]')).toHaveLength(2);
-    expect(view.container.querySelector('[data-scene-kind="legend-key"] .st-diagramSceneFigure-legendKey')?.textContent).toBe("Core Services");
-    expect(authored.querySelectorAll("[data-legend-style]").length).toBeGreaterThanOrEqual(2);
-    expect(authored.querySelector("button[aria-expanded]")).toBeNull();
-    expect(view.container.querySelectorAll('[data-scene-occurrence="occurrence:e.zone-core"] button[aria-expanded]')).toHaveLength(1);
-
-    const v1View = render({
-      document: r7.document,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: {
-        ...r7.presentation,
-        contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
-        entities: Object.fromEntries(
-          Object.entries(r7.presentation.entities).map(([id, entry]) => {
-            const { anatomy: _ignored, ...rest } = entry as { anatomy?: unknown; form: string; text: unknown };
-            return [id, rest];
-          }),
-        ),
-        relations: {},
-      },
-      measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps);
-    await tick();
-    expect(v1View.container.querySelectorAll("[data-legend-key-swatch]")).toHaveLength(0);
-
+  it("should show conditional marks in the chosen legend", async () => {
     const r7Folded = r7ConnectorsFixture(true);
     const markView = render({
       document: r7Folded.document,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       collapsed: r7Folded.defaultFolds,
+      legend: "top-right",
+      legendMode: "expanded",
       measureLines: flowMeasure,
       presentation: {
         ...r7Folded.presentation,
@@ -538,29 +518,6 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     await tick();
     expect(markView.container.querySelector('[data-scene-legend] [data-legend-mark="proposed"]')).not.toBeNull();
     expect(markView.container.querySelector('[data-scene-legend] [data-legend-mark="folded-zone"]')).not.toBeNull();
-  });
-
-  it("PR #356 P1 #2: places .st-diagramSceneFigure-authoredCombined divider at topOffset - rowGap so first row aligns with topOffset", async () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const view = render({
-      document: r7.document,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: r7.presentation,
-      measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps);
-    await tick();
-    const combined = view.container.querySelector<HTMLElement>("[data-authored-legend] .st-diagramSceneFigure-authoredCombined")!;
-    expect(combined).not.toBeNull();
-    const rowGap = parseFloat(combined.style.getPropertyValue("--st-diagram-legend-row-gap"));
-    const topPx = parseFloat(combined.style.top);
-    const keyNodes = [...view.container.querySelectorAll<HTMLElement>('[data-scene-kind="legend-key"]')];
-    const authoredNode = view.container.querySelector<HTMLElement>("[data-authored-legend]")!;
-    const maxKeyRelBottom = Math.max(...keyNodes.map((el) => parseFloat(el.style.top) + parseFloat(el.style.height))) - parseFloat(authoredNode.style.top);
-    const headerGap = parseFloat(combined.style.getPropertyValue("--st-diagram-legend-header-gap"));
-    expect(topPx).toBe(maxKeyRelBottom + headerGap);
-    expect(rowGap).toBe(6);
   });
 
   it("paints r7 category tones on cards and zones (expanded + folded) and respects view-level palette in Vue host", async () => {
@@ -586,8 +543,7 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     expect(zonePilotage.getAttribute("style")).toContain("--st-component-diagramTone-primary-zoneSurface");
     expect(zonePilotage.getAttribute("style")).toContain("--st-component-diagramTone-primary-zoneBorder");
 
-    const legendZone = view.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.legende"] .st-diagramZone--expanded')!;
-    expect(legendZone.getAttribute("style") ?? "").not.toContain("diagramTone");
+    expect(view.container.querySelector("[data-scene-legend]")).toBeNull();
 
     const overridden = render({
       document: fixture.document,
@@ -595,14 +551,16 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
       bindings: shippedExecutorBindings,
       presentation: fixture.presentation,
       hints: fixture.hints,
+      legend: "top-right",
+      legendMode: "expanded",
       palette: { "outil-metier": "category5", "stockage-trace": "#0f766e" },
       measureLines: flowMeasure,
       collapsed: ["occurrence:e.zone-pilotage"] as never,
     } as DiagramSceneFigureProps);
     await tick();
 
-    const swatchOutil = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.key-outil"] [data-legend-key-swatch]')!;
-    expect(swatchOutil.getAttribute("style")).toContain("--st-semantic-data-category5");
+    const swatchOutil = overridden.container.querySelector<HTMLElement>('[data-legend-key="entity:key-outil"] rect')!;
+    expect(swatchOutil.getAttribute("fill")).toContain("--st-semantic-data-category5");
     const foldedZoneCard = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-pilotage"] .st-diagramCard')!;
     expect(foldedZoneCard.getAttribute("style")).toContain("--st-component-diagramTone-category5-accent");
     const zoneStockage = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-stockage"] .st-diagramZone--expanded')!;

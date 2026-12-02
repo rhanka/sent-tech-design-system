@@ -220,16 +220,11 @@ function measure() {
         styles: [...el.querySelectorAll('[data-legend-style]')].map(row => row.dataset.legendStyle),
       };
     })(),
-    authoredLegends: [...figure.querySelectorAll('[data-authored-legend]')].map(el => ({
-      id: el.dataset.sceneOccurrence ?? 'authored-legend',
-      ...box(el),
-      styles: [...el.querySelectorAll('[data-legend-style]')].map(box),
-      hasToggle: el.querySelector('button[aria-expanded]') !== null,
-    })),
-    legendKeySwatches: [...figure.querySelectorAll('[data-legend-key-swatch]')].map(box),
+    legendCount: figure.querySelectorAll('[data-scene-legend]').length,
+    legendKeySwatches: [...figure.querySelectorAll('[data-legend-key] rect')].map(box),
     tonePaint: {
-      swatches: [...figure.querySelectorAll('[data-legend-key-swatch]')].map(el => ({
-        backgroundColor: getComputedStyle(el).backgroundColor,
+      swatches: [...figure.querySelectorAll('[data-legend-key] rect')].map(el => ({
+        backgroundColor: getComputedStyle(el).fill,
       })),
       cards: [...figure.querySelectorAll('.st-diagramCard[data-tone]')].map(el => {
         const s = getComputedStyle(el);
@@ -386,21 +381,16 @@ function check(state, scene) {
   // joins: a label never floats between two cards without its line.
   assert.deepEqual(connectorFindings({ paths: state.paths, labels: state.connectorLabels, nodes: state.nodes,
     occluders: state.occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
-  assert.deepEqual(combinedLegendFindings({ legend: state.legend, authoredLegends: state.authoredLegends,
-    nodes: state.nodes, labels: state.labels, paths: state.paths }), [], 'combined legend count <= 1 and zero overlap');
-  for (const authored of state.authoredLegends) {
-    assert.equal(authored.hasToggle, false, `authored legend ${authored.id} must omit fold toggle`);
-    assert.ok(authored.styles.length >= 2, `authored legend ${authored.id} must render combined link-style rows`);
-    for (const row of authored.styles) {
-      assert.ok(row.left >= authored.left - epsilon && row.right <= authored.right + epsilon
-        && row.top >= authored.top - epsilon && row.bottom <= authored.bottom + epsilon,
-      `authored legend ${authored.id} row overflows frame`);
-    }
+  assert.ok(state.legendCount <= 1, 'single legend slot');
+  if (state.legend !== null) {
+    assert.deepEqual(combinedLegendFindings({ legend: null, authoredLegends: [state.legend],
+      nodes: state.nodes, labels: state.labels, paths: state.paths }), [], 'legend clears boxes, labels and routes');
   }
-  if (state.authoredLegends.length > 0) {
-    assert.ok(state.legendKeySwatches.length >= 2, 'authored legend must paint legend-key swatches');
+  if (scene.startsWith('r7-authored-legend') || scene.startsWith('r7-category-tone')) {
+    assert.equal(state.legend?.anchor, expectedLegendAnchor(scene));
+    assert.ok(state.legendKeySwatches.length >= 2, 'authored legend paints category keys');
     for (const swatch of state.legendKeySwatches) {
-      assert.ok(swatch.width > 0 && swatch.height > 0, 'legend-key swatch must have non-zero painted dimensions');
+      assert.ok(swatch.width > 0 && swatch.height > 0, 'category swatch has non-zero dimensions');
     }
   }
   if (scene.startsWith('r7-')) {
@@ -412,8 +402,10 @@ function check(state, scene) {
       assert.ok(size + epsilon >= 8, `r7 edge label renders at ${size} CSS px (< 8)`);
     }
     const expectedStyles = expectedLegendStyles(scene);
-    assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedLegendAnchor(scene) ?? 'right',
-      ...(expectedStyles === null ? {} : { expectedStyles }) }), [], 'r7 link legend order and anchor');
+    if (expectedStyles !== null) {
+      assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes,
+        expectedAnchor: expectedLegendAnchor(scene) ?? 'top-right', expectedStyles }), [], 'r7 link legend order and anchor');
+    }
     if (scene === 'r7-category-tone' || scene.startsWith('r7-category-tone--folded')) {
       assert.deepEqual(categoryToneFindings(state.tonePaint), [], 'r7 category tones match legend swatches');
     }
@@ -427,7 +419,7 @@ function check(state, scene) {
       assert.deepEqual(roundedElbowFindings({ paths: state.paths, maxRadius: 16 }), [], 'h2 rounded elbow radius cap');
       assert.deepEqual(linkStrokeWidthFindings({ paths: state.paths, emphasisWidth: 5 }), [], 'h2 link stroke widths');
       assert.deepEqual(headOverlapFindings({ heads: state.heads }), [], 'h2 arrowhead non-overlap');
-      assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedAnchor ?? 'right', expectedStyles }),
+      assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedAnchor ?? 'top-right', expectedStyles }),
         [], 'h2 link legend order and anchor');
     }
     if (scene === 'h2-stacked-zones' || scene.startsWith('h2-stacked-zones--folded')) {

@@ -1,14 +1,4 @@
-/**
- * Automatic link-style legend for `SceneModel` (DE-2, OWNER-ADDENDA ask 4).
- *
- * Inspects the visible connector styles actually drawn in the current fold
- * state, orders them in a fixed canonical order, and places a self-contained
- * legend strip anchored on an edge (right by default) outside the flow of
- * functional zones. Suppressed automatically when fewer than two distinct
- * connector styles are visible, or when `anchor === "none"`.
- *
- * Pure geometry and presentation data: zero DOM, zero framework dependencies.
- */
+/** Shared measurement and paint geometry for the diagram corner legend. */
 import type {
   CanonicalArrowheadKind,
   LinkEmphasis,
@@ -29,11 +19,107 @@ export type LegendLocale = "en" | "fr";
 /** Entity mark kinds rendered inside the legend only when >= 2 link styles exist (DE3-L1b). */
 export type LegendEntityMarkKind = "proposed" | "folded-zone";
 
+/** Corner of the figure a legend may occupy (owner rule: never between two significant components). */
+export type LegendCorner = "bottom-left" | "bottom-right" | "top-left" | "top-right";
+
 /** Where the automatic link-style legend strip sits relative to the functional drawing. */
 export type LinkLegendAnchor = "right" | "bottom" | "free-cell" | "auto" | "none";
 
+/**
+ * View-level legend option: absent or `"none"` (default) draws no legend; a
+ * {@link LegendCorner} opts in to the single corner slot. The historical edge
+ * anchors stay accepted as deprecated aliases of the top-right corner.
+ */
+export type DiagramLegendOption = LinkLegendAnchor | LegendCorner;
+
+/** Folded (`"icon"`) or expanded (`"expanded"`) presentation of the single corner legend slot. */
+export type LegendMode = "icon" | "expanded";
+
 /** Resolved anchor emitted on `SceneLinkLegend`, including H2 `"free-cell"` and DE3-L1b `"pocket"`. */
-export type SceneLinkLegendAnchor = Exclude<LinkLegendAnchor, "none" | "auto"> | "pocket";
+export type SceneLinkLegendAnchor = Exclude<LinkLegendAnchor, "none" | "auto"> | "pocket" | LegendCorner;
+
+/** Every corner in the owner's priority order (top-right, bottom-right, bottom-left, then top-left). */
+export const LEGEND_CORNER_ORDER: readonly LegendCorner[] = Object.freeze([
+  "top-right",
+  "bottom-right",
+  "bottom-left",
+  "top-left",
+]);
+
+/** Default corner, per the owner rule. */
+export const DEFAULT_LEGEND_CORNER: LegendCorner = "top-right";
+
+/** Default presentation of the single corner slot: folded icon (`"icon"`). */
+export const DEFAULT_LEGEND_MODE: LegendMode = "icon";
+
+/** Edge of the figure a corner legend is anchored on. */
+export type LegendCornerEdge = "top" | "bottom";
+
+/** Top/left of a box of `width` x `height` whose corner sits `gap` outside `bounds`. */
+export interface LegendCornerPlacement {
+  readonly x: number;
+  readonly y: number;
+}
+
+/** Edge a corner is anchored on (`top-right` and `top-left` sit above the drawing). */
+export function legendCornerEdge(corner: LegendCorner): LegendCornerEdge {
+  return corner === "top-right" || corner === "top-left" ? "top" : "bottom";
+}
+
+/** True for a resolved corner option. */
+export function isLegendCorner(value: unknown): value is LegendCorner {
+  return typeof value === "string" && (LEGEND_CORNER_ORDER as readonly string[]).includes(value);
+}
+
+/**
+ * Resolve the view-level legend option to a corner, or `undefined` when the
+ * legend is off. An absent or `"none"` option is off (owner rule: the legend is
+ * optional and never requested implicitly); `"auto"` keeps an existing caller's
+ * intent of "pick a good corner", which is the default corner.
+ */
+export function resolveLegendCorner(option: DiagramLegendOption | undefined): LegendCorner | undefined {
+  if (option === undefined || option === "none") return undefined;
+  if (isLegendCorner(option)) return option;
+  return DEFAULT_LEGEND_CORNER;
+}
+
+/**
+ * True when a corner legend box sits in a gutter between two significant
+ * components instead of hugging the figure edge: the drawing must then be
+ * re-anchored on the corner edge and only ever grow outward.
+ */
+export function cornerLegendNeedsReanchor(
+  rect: Rect,
+  corner: LegendCorner,
+  contentBounds: Rect,
+  gap = LINK_LEGEND_GAP,
+): boolean {
+  if (legendCornerEdge(corner) === "top") return rect.y + rect.height + gap > contentBounds.y + 0.5;
+  return rect.y < contentBounds.y + contentBounds.height - 0.5 - gap;
+}
+
+/**
+ * Pure corner placement of a `width` x `height` box in one corner of the
+ * figure, `gap` world units outside `contentBounds` (never inside the drawing,
+ * so the box never lands between two components). Every candidate is derived
+ * from the drawing's own edge, so narrowing or widening the drawing keeps the
+ * box on the requested corner.
+ */
+export function placeLegendInCorner(
+  size: { readonly width: number; readonly height: number },
+  contentBounds: Rect,
+  corner: LegendCorner = DEFAULT_LEGEND_CORNER,
+  gap = LINK_LEGEND_GAP,
+): LegendCornerPlacement {
+  const right = corner === "top-right" || corner === "bottom-right";
+  return {
+    x: right ? contentBounds.x + contentBounds.width - size.width : contentBounds.x,
+    y:
+      legendCornerEdge(corner) === "top"
+        ? contentBounds.y - gap - size.height
+        : contentBounds.y + contentBounds.height + gap,
+  };
+}
 
 /** Canonical sort orders over the three closed connector registry axes. */
 export const LINK_LEGEND_STROKE_ORDER: readonly StrokeStyle[] = Object.freeze([
@@ -82,6 +168,10 @@ export const LINK_LEGEND_MIN_WIDTH = 160;
 export const LINK_LEGEND_CORNER_RADIUS = 8;
 export const LINK_LEGEND_POCKET_CLEARANCE = 24;
 export const LINK_LEGEND_FONT_SIZE = DEFAULT_EDGE_LABEL_SIZE;
+/** Side of the folded legend icon (world units, scaled with `fontSize`). */
+export const LEGEND_ICON_SIZE = 40;
+/** Distance between the icon's own glyph lines and its box edge. */
+export const LEGEND_ICON_GLYPH_INSET = 9;
 
 export interface LinkLegendEdgeInput {
   readonly markers?: string;
@@ -108,6 +198,17 @@ export interface LinkLegendEntry extends LinkLegendStyleKey {
   /** Top offset of this row inside the legend box (world units). */
   readonly rowY: number;
   /** Height of this row inside the legend box (world units). */
+  readonly rowHeight: number;
+}
+
+export interface LegendSwatchInput extends AuthoredLegendKeySwatch {
+  readonly kind: "category" | "role";
+  readonly key: string;
+  readonly label: string;
+}
+
+export interface LegendSwatch extends LegendSwatchInput {
+  readonly rowY: number;
   readonly rowHeight: number;
 }
 
@@ -144,6 +245,7 @@ export interface SceneLinkLegend {
   readonly rect: Rect;
   /** Visible styles in fixed canonical order (always length >= 2). */
   readonly entries: readonly LinkLegendEntry[];
+  readonly swatches?: readonly LegendSwatch[];
   /** Conditional entity marks (proposed status, folded `[+]` zone); omitted when none apply. */
   readonly entityMarks?: readonly LegendEntityMark[];
   readonly padding: number;
@@ -155,6 +257,10 @@ export interface SceneLinkLegend {
   readonly swatchHeight: number;
   readonly swatchGap: number;
   readonly fontSize: number;
+  /** Folded icon (`"icon"`, default) or opened panel (`"expanded"`). */
+  readonly mode: LegendMode;
+  /** Side of the folded icon square when `mode === "icon"`. */
+  readonly iconSize: number;
 }
 
 export interface LinkLegendSwatchGeometry {
@@ -303,6 +409,8 @@ export function collectLinkLegendStyles(
 }
 
 export interface MeasureSceneLinkLegendInput {
+  readonly swatches?: readonly LegendSwatchInput[];
+  readonly authored?: boolean;
   readonly edges: readonly LinkLegendEdgeInput[];
   readonly measureLines: LineMeasurer;
   /** Legend heading text (defaults to `"Legend"` or localized equivalent). */
@@ -322,6 +430,7 @@ export interface MeasuredSceneLinkLegend {
   readonly width: number;
   readonly height: number;
   readonly entries: readonly LinkLegendEntry[];
+  readonly swatches?: readonly LegendSwatch[];
   readonly entityMarks?: readonly LegendEntityMark[];
   readonly padding: number;
   readonly headerHeight: number;
@@ -336,8 +445,13 @@ export interface MeasuredSceneLinkLegend {
 
 export interface BuildSceneLinkLegendInput extends MeasureSceneLinkLegendInput {
   readonly contentBounds: Rect | undefined;
-  /** Anchor edge strip or `"auto"` pocket probe (`"auto"` by default). `"none"` suppresses the legend. */
-  readonly anchor?: LinkLegendAnchor;
+  /**
+   * Corner of the figure, or `"none"`/absent to draw no legend at all (the
+   * legend is optional and off unless asked). The historical `"right"`/`"bottom"`/
+   * `"auto"` edge anchors stay accepted as deprecated aliases of
+   * {@link DEFAULT_LEGEND_CORNER}: an anchored legend always sits in a corner now.
+   */
+  readonly anchor?: DiagramLegendOption;
   /** Visible node rectangles for `"auto"` corner-pocket collision checks. */
   readonly nodes?: readonly Rect[];
   /** Visible edge label rectangles for `"auto"` corner-pocket collision checks. */
@@ -380,8 +494,9 @@ export function measureLegendProbe(
  * when fewer than two distinct connector styles are visible.
  */
 export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): MeasuredSceneLinkLegend | undefined {
-  const collected = collectLinkLegendStyles(input.edges);
-  if (collected.length < 2) return undefined;
+  const styles = collectLinkLegendStyles(input.edges);
+  const collected = styles.length >= 2 ? styles : [];
+  if (collected.length === 0 && !input.authored && !input.swatches?.length) return undefined;
 
   const locale = inferLegendLocale(input.title, input.locale);
   const title = input.title ?? defaultLegendTitle(locale);
@@ -415,7 +530,7 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
     };
   });
 
-  const entityMarks: LegendEntityMark[] = (input.entityMarks ?? []).map((mark, idx) => {
+  const entityMarks: LegendEntityMark[] = (collected.length === 0 ? [] : input.entityMarks ?? []).map((mark, idx) => {
     const label = mark.label ?? defaultLegendMarkLabel(mark.kind, locale);
     const scaledWidth = measureWidth(label);
     if (scaledWidth > maxLabelWidth) maxLabelWidth = scaledWidth;
@@ -432,7 +547,15 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
     };
   });
 
-  const totalRows = entries.length + entityMarks.length;
+  const swatches = (input.swatches ?? []).map((swatch, index): LegendSwatch => {
+    maxLabelWidth = Math.max(maxLabelWidth, measureWidth(swatch.label));
+    return {
+      ...swatch,
+      rowY: LINK_LEGEND_PADDING + headerHeight + headerGap + (entries.length + entityMarks.length + index) * (rowHeight + rowGap),
+      rowHeight,
+    };
+  });
+  const totalRows = entries.length + entityMarks.length + swatches.length;
   const contentWidth = Math.max(
     scaledTitleWidth,
     LINK_LEGEND_SWATCH_WIDTH + LINK_LEGEND_SWATCH_GAP + maxLabelWidth,
@@ -451,6 +574,7 @@ export function measureSceneLinkLegend(input: MeasureSceneLinkLegendInput): Meas
     height,
     entries,
     ...(entityMarks.length === 0 ? {} : { entityMarks }),
+    ...(swatches.length === 0 ? {} : { swatches }),
     padding: LINK_LEGEND_PADDING,
     headerHeight,
     headerGap,
@@ -554,35 +678,36 @@ export function findLegendPocket(
   return undefined;
 }
 
-/** Place a measured link-style legend at its anchored edge or inside an explicit cell / pocket rect. */
+/** Place a measured link-style legend in its corner of the drawing, or inside an explicit cell / pocket rect. */
 export function placeSceneLinkLegend(
   measured: MeasuredSceneLinkLegend,
-  anchor: SceneLinkLegendAnchor,
+  anchor: DiagramLegendOption | SceneLinkLegendAnchor,
   contentBounds: Rect,
   explicitRect?: Rect,
 ): SceneLinkLegend {
-  const rect: Rect =
-    (anchor === "free-cell" || anchor === "pocket") && explicitRect !== undefined
-      ? { x: explicitRect.x, y: explicitRect.y, width: measured.width, height: measured.height }
-      : anchor === "bottom"
-        ? {
-            x: contentBounds.x,
-            y: contentBounds.y + contentBounds.height + LINK_LEGEND_GAP,
-            width: measured.width,
-            height: measured.height,
-          }
-        : {
-            x: contentBounds.x + contentBounds.width + LINK_LEGEND_GAP,
-            y: contentBounds.y,
-            width: measured.width,
-            height: measured.height,
-          };
+  const interior = (anchor === "free-cell" || anchor === "pocket") && explicitRect !== undefined;
+  const corner: LegendCorner | undefined = interior
+    ? undefined
+    : resolveLegendCorner(isLegendCorner(anchor) ? anchor : anchor === "none" ? "none" : "auto");
+  const cornerPlacement =
+    corner === undefined ? undefined : placeLegendInCorner(measured, contentBounds, corner);
+  const rect: Rect = interior
+    ? { x: explicitRect!.x, y: explicitRect!.y, width: measured.width, height: measured.height }
+    : cornerPlacement !== undefined
+      ? { x: cornerPlacement.x, y: cornerPlacement.y, width: measured.width, height: measured.height }
+      : {
+          x: contentBounds.x + contentBounds.width + LINK_LEGEND_GAP,
+          y: contentBounds.y,
+          width: measured.width,
+          height: measured.height,
+        };
 
   return {
-    anchor: (anchor === "free-cell" || anchor === "pocket") && explicitRect === undefined ? "right" : anchor,
+    anchor: interior ? (anchor as SceneLinkLegendAnchor) : (corner ?? DEFAULT_LEGEND_CORNER),
     title: measured.title,
     rect,
     entries: measured.entries,
+    ...(measured.swatches === undefined ? {} : { swatches: measured.swatches }),
     ...(measured.entityMarks === undefined ? {} : { entityMarks: measured.entityMarks }),
     padding: measured.padding,
     headerHeight: measured.headerHeight,
@@ -593,6 +718,8 @@ export function placeSceneLinkLegend(
     swatchHeight: measured.swatchHeight,
     swatchGap: measured.swatchGap,
     fontSize: measured.fontSize,
+    mode: DEFAULT_LEGEND_MODE,
+    iconSize: legendIconSize(measured.fontSize),
   };
 }
 
@@ -603,25 +730,90 @@ export function placeSceneLinkLegend(
  * two distinct styles are drawn.
  */
 export function buildSceneLinkLegend(input: BuildSceneLinkLegendInput): SceneLinkLegend | undefined {
-  const anchor = input.anchor ?? "auto";
-  if (anchor === "none" || input.contentBounds === undefined) return undefined;
+  const corner = resolveLegendCorner(input.anchor);
+  if (corner === undefined || input.contentBounds === undefined) return undefined;
   const measured = measureSceneLinkLegend(input);
   if (measured === undefined) return undefined;
-  if (anchor === "auto") {
-    const pocket = findLegendPocket(
-      measured,
-      input.contentBounds,
-      [...(input.nodes ?? []), ...(input.labelBoxes ?? [])],
-      input.edges.map((edge) => edge.points ?? []).filter((pts) => pts.length >= 2),
-      input.pocketClearance,
-    );
-    if (pocket !== undefined) {
-      return placeSceneLinkLegend(measured, "pocket", input.contentBounds, pocket);
-    }
-    return placeSceneLinkLegend(measured, "right", input.contentBounds);
-  }
-  return placeSceneLinkLegend(measured, anchor, input.contentBounds);
+  return placeSceneLinkLegend(measured, corner, input.contentBounds);
 }
+
+/** Every corner box a legend of this size may occupy around `contentBounds`, in owner priority order. */
+export function legendCornerCandidates(
+  size: { readonly width: number; readonly height: number },
+  contentBounds: Rect,
+  gap = LINK_LEGEND_GAP,
+): readonly (Rect & { readonly corner: LegendCorner })[] {
+  return LEGEND_CORNER_ORDER.map((corner) => {
+    const placed = placeLegendInCorner(size, contentBounds, corner, gap);
+    return { corner, x: placed.x, y: placed.y, width: size.width, height: size.height };
+  });
+}
+
+/** Side of the folded icon square at a legend font size (`40` at `18` px). */
+export function legendIconSize(fontSize = LINK_LEGEND_FONT_SIZE): number {
+  const scale = fontSize > 0 && Number.isFinite(fontSize) ? fontSize / LINK_LEGEND_FONT_SIZE : 1;
+  return Math.max(LEGEND_ICON_SIZE, Math.ceil(LEGEND_ICON_SIZE * scale));
+}
+
+/** Glyph geometry of the folded legend icon, in its own `0 0 size size` square. */
+export interface LegendIconGeometry {
+  readonly size: number;
+  readonly inset: number;
+  /** Three sample lines (solid, dashed, dotted) drawn inside the icon. */
+  readonly lines: readonly { readonly d: string; readonly dashArray?: string }[];
+}
+
+/** Folded legend icon: three link samples (solid, dashed, dotted) in a small square. */
+export function legendIconGeometry(fontSize = LINK_LEGEND_FONT_SIZE): LegendIconGeometry {
+  const size = legendIconSize(fontSize);
+  const inset = Math.max(4, Math.round(LEGEND_ICON_GLYPH_INSET * (size / LEGEND_ICON_SIZE)));
+  const step = (size - 2 * inset) / 3;
+  const lines = [0, 1, 2].map((index) => {
+    const y = Math.round((inset + step * index + step / 2) * 100) / 100;
+    const dashArray = index === 1 ? "5 3" : index === 2 ? "2 3" : undefined;
+    return { d: `M${inset} ${y}H${size - inset}`, ...(dashArray === undefined ? {} : { dashArray }) };
+  });
+  return { size, inset, lines };
+}
+
+/**
+ * The folded icon's world rectangle in the resolved `corner`: the icon is the
+ * folded state of the panel, so it keeps the panel's outer corner (x and y) and
+ * only shrinks it. The panel's top/left is already reserved while folded, so
+ * opening the icon never moves the drawing — it only fills the reserved box.
+ */
+export function legendIconRect(
+  legend: SceneLinkLegend,
+  corner: LegendCorner = isLegendCorner(legend.anchor) ? legend.anchor : DEFAULT_LEGEND_CORNER,
+): Rect {
+  const right = corner === "top-right" || corner === "bottom-right";
+  const top = legendCornerEdge(corner) === "top";
+  const placed = {
+    x: right ? legend.rect.x + legend.rect.width - legend.iconSize : legend.rect.x,
+    y: top ? legend.rect.y - legend.iconSize - 4 : legend.rect.y + legend.rect.height + 4,
+  };
+  return { x: placed.x, y: placed.y, width: legend.iconSize, height: legend.iconSize };
+}
+
+/** Apply a presentation mode to a placed legend. */
+export function withLegendMode(legend: SceneLinkLegend, mode: LegendMode): SceneLinkLegend {
+  return legend.mode === mode ? legend : { ...legend, mode };
+}
+
+/**
+ * The panel a legend needs when it is open: an icon-mode legend keeps the panel
+ * geometry and only paints its icon until it opens, so both states share the
+ * same rows and the same corner.
+ */
+export function legendOpenRect(legend: SceneLinkLegend): Rect {
+  return legend.rect;
+}
+
+/** Rectangle a legend paints in now: the folded icon, or its opened panel. */
+export function legendCurrentRect(legend: SceneLinkLegend, corner?: LegendCorner): Rect {
+  return legend.mode === "icon" ? legendIconRect(legend, corner) : legend.rect;
+}
+
 
 /**
  * Shared inline CSS positioning and geometry custom properties for HTML legend
@@ -640,7 +832,28 @@ export function linkLegendBoxStyle(legend: SceneLinkLegend, opacity?: number): s
     `--st-diagram-legend-swatch-height:${legend.swatchHeight}px;` +
     `--st-diagram-legend-swatch-gap:${legend.swatchGap}px;` +
     `--st-diagram-legend-radius:${LINK_LEGEND_CORNER_RADIUS}px;` +
-    `--st-diagram-legend-font-size:${legend.fontSize}px` +
+    `--st-diagram-legend-font-size:${legend.fontSize}px;` +
+    `--st-diagram-legend-icon-size:${legend.iconSize}px` +
+    (opacity === undefined ? "" : `;opacity:${opacity}`)
+  );
+}
+
+/**
+ * Inline CSS of the folded icon button a host paints while the legend is
+ * collapsed: the icon square in the panel's outer corner (the panel box itself
+ * stays reserved), so opening the panel never moves the drawing.
+ */
+export function legendIconStyle(
+  legend: SceneLinkLegend,
+  corner?: LegendCorner,
+  opacity?: number,
+): string {
+  const rect = legendIconRect(legend, corner);
+  return (
+    `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px;` +
+    `--st-diagram-legend-radius:${LINK_LEGEND_CORNER_RADIUS}px;` +
+    `--st-diagram-legend-font-size:${legend.fontSize}px;` +
+    `--st-diagram-legend-icon-size:${legend.iconSize}px` +
     (opacity === undefined ? "" : `;opacity:${opacity}`)
   );
 }

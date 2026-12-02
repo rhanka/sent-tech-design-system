@@ -93,7 +93,7 @@ function buildLegendDocument(): SemanticDocument {
 }
 
 describe("RED item 1 — occurrence-keyed presentation", () => {
-  it("keeps authored legend text and yields a 64-high key", () => {
+  it("persists authored legend text without adding card slots", () => {
     const document = buildLegendDocument();
     const presentation = {
       contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
@@ -111,12 +111,8 @@ describe("RED item 1 — occurrence-keyed presentation", () => {
       categoryTokens: [],
     };
     const measured = layMeasured2(document, presentation, wordWrapMeasurer({ charWidth: 8 }));
-    const key = geometryOf(measured.view, "k1");
-    expect(key.height).toBe(64);
-    const label = measured.slots.find(
-      (slot) => slot.occurrence === occurrenceOfEntity("k1") && slot.role === "legend-label",
-    )!;
-    expect(label.layout.lines.join(" ")).toBe("First tone authored");
+    expect(measured.view.presentation.diagram?.entities[occurrenceOfEntity("k1")]?.text.title).toBe("First tone authored");
+    expect(measured.slots.some(slot => slot.role === "legend-label")).toBe(false);
   });
 });
 

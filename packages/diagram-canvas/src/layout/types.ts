@@ -270,11 +270,16 @@ export interface LayoutOptions {
    */
   readonly conventions?: import("./conventions.js").DiagramConventionLintOptions;
   /**
-   * Automatic link-style legend inputs forwarded under `hints.composition`
-   * (H2.2). Ignored when `hints.composition` is absent so `@1` views stay
-   * byte-identical.
+   * Corner of the figure where the single legend may sit, or `"none"`/absent to
+   * draw no legend at all (owner rule: the legend is optional and off unless
+   * asked). The historical `"right"` / `"bottom"` / `"auto"` / `"free-cell"` edge
+   * anchors stay accepted as deprecated aliases of the top-right corner: a
+   * legend never parks inside the drawing, between two significant components.
+   * Ignored when `hints.composition` is absent so `@1` views stay byte-identical.
    */
-  readonly legend?: import("../presentation/linkLegend.js").LinkLegendAnchor;
+  readonly legend?: import("../presentation/linkLegend.js").DiagramLegendOption;
+  /** Folded icon (`"icon"`, default) or opened panel (`"expanded"`). */
+  readonly legendMode?: import("../presentation/linkLegend.js").LegendMode;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
 }
@@ -379,7 +384,12 @@ export type LayoutResult =
       readonly labelBoxes?: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>>;
       /** Lifted parallel relations share a route; semantic occurrences remain intact. */
       readonly edgeBundles?: Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[]; chip?: ReturnType<typeof import("./bundleLabel.js").measureBundleLabel> }>>;
-      /** Link-style legend measured in layout for composed scenes (H2.2/H2.8). */
+      /**
+       * The single legend slot measured in layout for composed scenes: link-style
+       * rows and/or process role rows, in its corner of the figure.
+       */
+      readonly legend?: import("../presentation/linkLegend.js").SceneLinkLegend;
+      /** Deprecated alias of {@link legend} (same object) while hosts migrate. */
       readonly linkLegend?: import("../presentation/linkLegend.js").SceneLinkLegend;
       /** True when layout resolved the legend (including suppression) for a composed scene. */
       readonly legendResolved?: boolean;
