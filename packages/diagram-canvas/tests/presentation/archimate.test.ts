@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import * as diagramCore from "@sentropic/diagram-core";
 import {
   ARCHIMATE2_PROFILE_ID,
   ARCHIMATE_CATALOGUE,
@@ -12,7 +13,7 @@ import {
   type Entity,
   type Relation,
 } from "@sentropic/diagram-core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   measureArchimateBox,
   renderArchimateNodeSvg,
@@ -41,7 +42,20 @@ const themes = {
   light: css.slice(0, css.indexOf("@media (prefers-color-scheme: dark)")),
   dark: css.slice(css.indexOf(':root[data-color-mode="dark"]')),
 };
-const colorVariable = /var\((--st-component-diagramArchimate-[a-zA-Z]+), (#[\da-f]{6})\)/g;
+const colorVariable = /^var\(--st-component-diagramArchimate-([a-zA-Z]+), (#[\da-f]{6})\)$/;
+// AN-L3's unthemed light palette.
+const colorFallbacks: Readonly<Record<string, string>> = {
+  businessFill: "#fef3b5", businessBorder: "#a1840e", businessText: "#1e1a05", businessIcon: "#6b5500",
+  applicationFill: "#cfe9fc", applicationBorder: "#2b7cb3", applicationText: "#0b2239", applicationIcon: "#165a8a",
+  technologyFill: "#c9f2c9", technologyBorder: "#3d8b40", technologyText: "#0d2912", technologyIcon: "#236126",
+  physicalFill: "#d6ebd4", physicalBorder: "#4a7c59", physicalText: "#102818", physicalIcon: "#2f5d3e",
+  motivationFill: "#e5d8fc", motivationBorder: "#7050b8", motivationText: "#201242", motivationIcon: "#523694",
+  strategyFill: "#f5dec4", strategyBorder: "#ac6e2a", strategyText: "#2b1905", strategyIcon: "#825017",
+  implementationFill: "#fde0e0", implementationBorder: "#b85258", implementationText: "#331013", implementationIcon: "#8a3339",
+  groupingFill: "#f8fafc", groupingBorder: "#64748b", groupingText: "#1e293b", groupingIcon: "#475569",
+  locationFill: "#f5e6d8", locationBorder: "#a6632a", locationText: "#291708", locationIcon: "#7c471b",
+  groupingTabFill: "#e2e8f0", junctionFill: "#ffffff", junctionBorder: "#0f172a",
+};
 
 describe("ArchiMate element SVG", () => {
   it("covers the complete catalogue and the closed silhouette vocabulary", () => {
@@ -54,7 +68,7 @@ describe("ArchiMate element SVG", () => {
         expect(svg).toContain('data-archimate-icon=');
         expect(svg).toContain('viewBox="0 0 16 16"');
       }
-      expect([...svg.matchAll(colorVariable)].length).toBeGreaterThan(0);
+      expect(svg).toMatch(/(?:fill|stroke)="var\(--st-component-diagramArchimate-[a-zA-Z]+, #[\da-f]{6}\)"/);
       return box.shape;
     });
     expect(new Set(shapes)).toEqual(new Set(DIAGRAM_NOTATION_V2_SHAPES));
@@ -66,7 +80,7 @@ describe("ArchiMate element SVG", () => {
   });
 
   describe.each(Object.entries(themes))("%s theme", (_theme, themeCss) => {
-    const colors = new Map([...themeCss.matchAll(/(--st-component-diagramArchimate-[a-zA-Z]+): (#[\da-f]{6});/g)]
+    const colors = new Map([...themeCss.matchAll(/--st-component-diagramArchimate-([a-zA-Z]+): (#[\da-f]{6});/g)]
       .map(([, key, value]) => [key, value]));
     it.each(specimens.map(entity => [entity.id, entity] as const))("renders %s expanded and collapsed", (id, entity) => {
       const group = entity.type === "grouping";
@@ -77,10 +91,15 @@ describe("ArchiMate element SVG", () => {
       const width = boxes[0]!.width + 12;
       const height = boxes[0]!.height + boxes[1]!.height + 24;
       const fragments = boxes.map((box, index) => {
-        const svg = renderArchimateNodeSvg(box).replace(colorVariable, (_match, key) => {
-          const value = colors.get(key);
+        const svg = renderArchimateNodeSvg(box).replace(/\b(fill|stroke)="([^"]+)"/g, (attribute, name, paint) => {
+          if (paint === "none") return attribute;
+          const raw = colorVariable.exec(paint);
+          expect(raw, attribute).not.toBeNull();
+          const [, key, fallback] = raw!;
+          expect(fallback, key).toBe(colorFallbacks[key!]);
+          const value = colors.get(key!);
           expect(value, key).toBeDefined();
-          return value!;
+          return `${name}="${value}"`;
         });
         const y = index === 0 ? 6 : boxes[0]!.height + 18;
         return `<g transform="translate(6 ${y})">${svg.replaceAll("><", ">\n<")}</g>`;
@@ -117,6 +136,45 @@ describe("ArchiMate element SVG", () => {
 });
 
 describe("ArchiMate accessible table", () => {
+  it("shares one type resolver across measurement, rows and endpoints for 25 refined entities", () => {
+    const type = "partner-actor";
+    const actors = Array.from({ length: 25 }, (_, index): Entity => ({
+      id: entityRef(`actor-${index}`), profile, type, attributes: { name: text(`Actor ${index}`) },
+    }));
+    const first = actors[0]!;
+    const last = actors[24]!;
+    const association: Relation = {
+      id: relationRef("partners"), profile, type: "association", attributes: {},
+      endpoints: [{ role: "source", target: first.id }, { role: "target", target: last.id }],
+    };
+    const document = {
+      ...empty,
+      typeDefinitions: { [type]: { id: type, profile, baseType: "business-actor", attributes: [] } },
+      entities: Object.fromEntries(actors.map(actor => [actor.id, actor])),
+      relations: { [association.id]: association },
+    };
+    // Each fresh resolver hashes the ArchiMate profile. Count creations to avoid a timing threshold.
+    const createResolver = vi.spyOn(diagramCore, "createTypeResolver");
+    try {
+      expect(measureArchimateBox(document, first.id)).toMatchObject({ layer: "business", title: "Actor 0" });
+      const html = renderArchimateTable(document);
+      expect(html.split(`<td>${type}</td><td>business</td>`)).toHaveLength(26);
+      expect(html).toContain('<th scope="row">association</th><td>Actor 0</td><td>Actor 24</td>');
+      expect(measureArchimateBox(document, last.id)).toMatchObject({ layer: "business", title: "Actor 24" });
+      expect(createResolver).toHaveBeenCalledTimes(1);
+
+      const revision = {
+        ...document,
+        revision: document.revision + 1,
+        typeDefinitions: { [type]: { ...document.typeDefinitions[type], baseType: "application-component" } },
+      };
+      expect(measureArchimateBox(revision, first.id)).toMatchObject({ layer: "application" });
+      expect(createResolver).toHaveBeenCalledTimes(2);
+    } finally {
+      createResolver.mockRestore();
+    }
+  });
+
   it("escapes names and labels and preserves containment and relation endpoints", () => {
     const child = entityRef("business-actor");
     const parent = entityRef("grouping");

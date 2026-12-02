@@ -40,6 +40,7 @@ const colors = {
 
 const token = (key: string, fallback: string) => `var(--st-component-diagramArchimate-${key}, ${fallback})`;
 const notation = notationForProfile(ARCHIMATE2_PROFILE_ID);
+const typeResolvers = new WeakMap<SemanticDocument, ReturnType<typeof createTypeResolver>>();
 const defaultMeasure = cardLineMeasurer();
 const textAttribute = (item: Pick<Entity, "attributes"> | undefined, key: string) => {
   const attribute = item?.attributes[key];
@@ -50,7 +51,12 @@ function notationForEntity(document: SemanticDocument, entity: Entity) {
   if (entity.profile !== ARCHIMATE2_PROFILE_ID) return undefined;
   const direct = resolveNotationEntity(notation, entity);
   if (direct !== undefined) return direct;
-  const refinement = createTypeResolver(document).resolve(archimate2Profile, entity.type);
+  let resolver = typeResolvers.get(document);
+  if (resolver === undefined) {
+    resolver = createTypeResolver(document);
+    typeResolvers.set(document, resolver);
+  }
+  const refinement = resolver.resolve(archimate2Profile, entity.type);
   return refinement.ok ? resolveNotationEntity(notation, entity, refinement.resolved.familyType) : undefined;
 }
 
