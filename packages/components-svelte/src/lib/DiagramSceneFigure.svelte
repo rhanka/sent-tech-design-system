@@ -1254,12 +1254,13 @@
   const rectOf = (node: SceneNodeModel): Rect => displayed.get(node.occurrence) ?? node.rect;
   const entering = (node: SceneNodeModel): boolean => origin !== undefined && !origin.has(node.occurrence);
 
-  let pendingFoldFocus: SceneOccurrenceRef | undefined;
+  let pendingFoldFocus = $state<SceneOccurrenceRef>();
   $effect(() => {
     if (layoutPass.pending || pendingFoldFocus === undefined) return;
     const occurrence = pendingFoldFocus;
     pendingFoldFocus = undefined;
-    void tick().then(() => {
+    // The effect runs after the settled layout has replaced the toggle in the DOM.
+    untrack(() => {
       for (const candidate of viewportEl?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? []) {
         if (candidate.dataset["sceneOccurrence"] !== occurrence) continue;
         candidate.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
@@ -1709,9 +1710,6 @@
 </figure>
 
 <style>
-  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
-    cursor: progress;
-  }
   .st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
@@ -1846,6 +1844,9 @@
   .st-diagramSceneFigure-viewport:focus-visible {
     box-shadow: inset 0 0 0 var(--st-component-diagramCard-borderWidth) var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
     outline: none;
+  }
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
   }
   .st-diagramSceneFigure-extent {
     min-height: 100%;
