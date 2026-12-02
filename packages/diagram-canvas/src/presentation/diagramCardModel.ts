@@ -2066,6 +2066,7 @@ export function projectZoneProps(
   const title = presentation.text.title ?? "";
   if (title === "") return { kind: "label" };
   const icon = presentation.icon ?? "cluster";
+  const description = zoneDescriptionOf(presentation.text);
   return {
     kind: "zone",
     props: {
@@ -2078,10 +2079,7 @@ export function projectZoneProps(
       ...(presentation.text.subtitle === undefined || presentation.text.subtitle === ""
         ? {}
         : { subtitle: presentation.text.subtitle }),
-      ...(() => {
-        const description = zoneDescriptionOf(presentation.text);
-        return description === undefined ? {} : { description };
-      })(),
+      ...(description === undefined ? {} : { description }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
         : { footer: presentation.text.footer }),

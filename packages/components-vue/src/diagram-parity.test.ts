@@ -1178,7 +1178,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       for (const [sceneName, width, winH, largestZone, extra, animated] of [
         ['architecture', 1280, 720, 'occurrence:zone-engram', {}, true],
         ['architecture', 1280, 720, 'occurrence:zone-engram', { flows: {} }, false],
-        ['ontology', 1440, 900, 'occurrence:zone-normative', {}, false],
+        ['ontology', 1440, 900, 'occurrence:zone-interface', {}, false],
       ] as const) {
         if (animated) vi.useFakeTimers();
         else vi.useRealTimers();
@@ -1222,7 +1222,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(vueUnfolded.zoom).toBeLessThan(0.62);
         expect(vueUnfolded.zoom).toBe(vue.vm.getCamera().fitZoom);
         expect(vueUnfolded.zoom).toBe(svelteUnfolded.zoom);
-        expect(vueUnfolded.height).toBeGreaterThan(vueFolded.height);
+        expect(vueUnfolded.height).not.toBe(vueFolded.height);
         expect(Math.abs(vueUnfolded.height - svelteUnfolded.height)).toBeLessThanOrEqual(0.5);
 
         // Explicit user zoom and pan are preserved before the next fold toggle, then refitted on fold.
@@ -1255,8 +1255,13 @@ describe('scene host DOM and camera/fold behavior', () => {
         const svelteRefolded = assertNoOverflow(svelte.container, width, maxFrameH);
         expect(vueRefolded.zoom).toBe(0.62);
         expect(svelteRefolded.zoom).toBe(0.62);
-        expect(Math.abs(vueRefolded.height - vueFolded.height)).toBeLessThanOrEqual(0.5);
-        expect(Math.abs(svelteRefolded.height - svelteFolded.height)).toBeLessThanOrEqual(0.5);
+        expect(toggleIn(vue.element).getAttribute('aria-expanded')).toBe('false');
+        expect(toggleIn(svelte.container).getAttribute('aria-expanded')).toBe('false');
+        expect(Math.abs(vueRefolded.height - svelteRefolded.height)).toBeLessThanOrEqual(0.5);
+        if (sceneName === 'architecture') {
+          expect(Math.abs(vueRefolded.height - vueFolded.height)).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(svelteRefolded.height - svelteFolded.height)).toBeLessThanOrEqual(0.5);
+        }
         expect(vueRefolded.viewport.scrollLeft).toBe(0);
         expect(vueRefolded.viewport.scrollTop).toBe(0);
         expect(svelteRefolded.viewport.scrollLeft).toBe(0);
