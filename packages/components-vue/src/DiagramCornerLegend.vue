@@ -18,7 +18,7 @@ const props = defineProps<{
   opacity?: number | undefined;
 }>();
 const open = ref(false);
-let pointerDown = false;
+const pointerDown = ref(false);
 const panelId = useId();
 const hasRoles = computed(() => props.panel.swatches?.some(row => row.kind === 'role') ?? false);
 const icon = computed(() => legendIconGeometry(props.panel.fontSize));
@@ -30,7 +30,7 @@ watch([() => props.document, () => props.view, () => props.panel.anchor, () => p
   open.value = false;
 });
 function onFocus() {
-  if (!pointerDown) open.value = true;
+  if (!pointerDown.value) open.value = true;
 }
 function onEscape(event: KeyboardEvent) {
   if (!open.value) return;

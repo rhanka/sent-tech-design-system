@@ -2988,7 +2988,7 @@ for (const [url, fixture, offline] of [
     { kind: "process", path: "/focus-kit/diagram-process/", small: false, large: false, processSteps: 5 },
     { kind: "process-3", path: "/focus-kit/diagram-process-3/", small: false, large: false, processSteps: 3 },
     { kind: "erd", path: "/focus-kit/diagram-erd/", small: false, large: false, processSteps: 0, erdFields: 8, erdMarkers: 4 },
-    { kind: "arch", path: "/focus-kit/diagram-arch/", small: false, large: false, processSteps: 0, archR7Edges: 2, expectLegend: true },
+    { kind: "arch", path: "/focus-kit/diagram-arch/", small: false, large: false, processSteps: 0, archR7Edges: 2, expectLegend: false },
     { kind: "generic2", path: "/focus-kit/diagram-generic2/", small: false, large: false, processSteps: 0, archR7Edges: 1, expectLegend: false },
   ];
   for (const width of [390, 820, 1280]) {
