@@ -117,7 +117,7 @@ import {
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, ZONE_GEOMETRY, zoneDepthSurface, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -1234,6 +1234,33 @@ function layoutMeasuredPass(
     }
     return widest;
   };
+  // Owner 02/12 (DS-DEFECTS D2): an unfolded container widens for its
+  // description the way it widens for its title — one line across the frame
+  // between the header-rule insets — up to the complete-box ceiling; a longer
+  // description wraps (every line reserved) instead of stretching the scene.
+  const headerFloorOf = (id: EntityRef): number => {
+    const occurrence = representativeOf(id);
+    const geometry = anatomyZoneGeometry(occurrenceAnatomy(occurrence));
+    const hasIcon = presentation.entities[occurrence]?.icon !== "none";
+    const reserve = geometry.headerTextInset - (hasIcon ? 0 : geometry.iconSize + geometry.iconTextGap);
+    const header = unwrappedHeaderWidth(id) + reserve;
+    const slots = slotTexts(document, presentation, occurrence, id);
+    const description = kinds.get(id) === "legend-expanded" ? undefined : zoneDescriptionOf(slots);
+    if (description === undefined) return Math.max(geometry.collapsedWidth, header);
+    const oneLine = measure({ text: description, role: "subtitle", availableWidth: UNWRAPPED_PROBE_WIDTH, allocatedLines: 1, folded: false }).width;
+    const { maxWidth, maxTitleWidth, widthStep, titleLines } = COMPLETE_CARD_GEOMETRY;
+    let floor = Math.max(geometry.collapsedWidth,
+      Math.min(maxWidth, Math.max(header, oneLine + geometry.ruleInsetStart + geometry.ruleInsetEnd)));
+    const title = slots.title;
+    if (title !== undefined && title.length <= 80) {
+      const ceiling = Math.min(header, maxTitleWidth);
+      while (floor < ceiling && measure({ text: title, role: "title", availableWidth: floor - reserve,
+        allocatedLines: titleLines, folded: false }).overflow) {
+        floor = Math.min(ceiling, floor + widthStep);
+      }
+    }
+    return floor;
+  };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
     return kind === "container-expanded" || kind === "legend-expanded";
@@ -1895,8 +1922,10 @@ function layoutMeasuredPass(
         allocatedLines: narrowAllocated,
       };
       const entry = presentation.entities[representativeOf(id)];
-      const header = entry === undefined || narrowRestackActive ? measureHeader(input, measure)
-        : sceneBoxAt(representativeOf(id), inner + 2 * CONTENT_INSET, input.folded).header;
+      const useSceneBox = entry !== undefined && (!narrowRestackActive ||
+        (kind === "container-expanded" && zoneDescriptionOf(entry.text) !== undefined));
+      const header = useSceneBox ? sceneBoxAt(representativeOf(id), inner + 2 * CONTENT_INSET, input.folded).header
+        : measureHeader(input, measure);
       headers.set(id, header);
       headerInputs.set(id, input);
       headerWidths.set(id, inner);
@@ -2064,12 +2093,6 @@ function layoutMeasuredPass(
       return parent !== undefined ? cardWidthOf(representativeOf(parent)) : cardWidthOf(representativeOf(id));
     };
     const entityIsContainer = (entity: EntityRef): boolean => kinds.get(entity) !== "leaf";
-    const headerFloorOf = (entity: EntityRef): number => {
-      const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
-      const icon = presentation.entities[representativeOf(entity)]?.icon !== "none";
-      const reserve = zg.headerTextInset - (icon ? 0 : zg.iconSize + zg.iconTextGap);
-      return Math.max(zg.collapsedWidth, unwrappedHeaderWidth(entity) + reserve);
-    };
     const isExpandedInheritingGrid = (entity: EntityRef): boolean =>
       isStretchedBox(entity) && composition?.grids[entity]?.stage_columns === "inherit";
     const solveStagedGridWithInherit = (
@@ -2325,10 +2348,7 @@ function layoutMeasuredPass(
         memoStoreQueue.set(id, key);
       }
       const zoneGeo = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id)));
-      const hasIcon = presentation.entities[representativeOf(id)]?.icon !== "none";
-      const headerReserve = zoneGeo.headerTextInset - (hasIcon ? 0 : zoneGeo.iconSize + zoneGeo.iconTextGap);
-      const headerDriven = unwrappedHeaderWidth(id) + headerReserve;
-      const floor = Math.max(zoneGeo.collapsedWidth, headerDriven);
+      const floor = headerFloorOf(id);
       const ordered = orderedChildrenOf(id);
       const headerHeight = headerHeightOf(id, floor);
       if (kind === "legend-expanded") {

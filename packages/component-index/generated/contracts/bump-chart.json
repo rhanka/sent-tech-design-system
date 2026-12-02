@@ -1,8 +1,8 @@
 {
   "componentId": "bump-chart",
   "contractSource": "derived",
-  "digest": "sha256:606af04ca6c657107baa385bd3a8dde1d56e52f0bb3f49487799e90a448b3ed6",
-  "entryDigest": "sha256:06d008815fda05f80e2a3cb6a33ff063a9c4f2e66fd133f4e5042fc585c3891f",
+  "digest": "sha256:0f0fc177525da07fd2c9872c10ed9f3fe45d912d568e6ff7676c7ab7e6f014a4",
+  "entryDigest": "sha256:2a45a1bae78506531383ad2e6436e16417a52ed6d2edfe0019826839535ea488",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-svelte/dist/BumpChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BumpChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -365,7 +365,7 @@
         "declarationPath": "packages/components-vue/dist/BumpChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BumpChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.56.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

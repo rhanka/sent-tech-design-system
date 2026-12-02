@@ -56,6 +56,26 @@ export function dom(node: Element): unknown {
 }
 
 describe('Svelte/Vue corpus DOM and ARIA parity', () => {
+  it.each([false, true])('paints the complete container header in both hosts (folded: %s)', async (collapsed) => {
+    const props = {
+      entityId: 'complete-zone', collapsed, width: 980, toggleLabel: 'Basculer',
+      kicker: 'Dépôt',
+      title: 'Passerelles et services de gouvernance pour les opérations interorganisationnelles',
+      description: 'Les services partagent leurs accès et leurs règles de publication.',
+    };
+    const vue = mount(DiagramZone, { props });
+    const svelte = render(SvelteZone, props);
+    await nextTick();
+    await tick();
+    expect(dom(vue.element)).toEqual(dom(svelte.container.firstElementChild!));
+    const texts = (slot: string) => vue.findAll(slot).map((line) => line.text()).join(' ');
+    expect(texts('.st-diagramCard-kicker')).toBe(props.kicker);
+    expect(texts('.st-diagramCard-title')).toBe(props.title);
+    expect(texts(collapsed ? '.st-diagramCard-body' : '.st-diagramZone-description')).toBe(props.description);
+    expect(vue.get('button[aria-label="Basculer"]').attributes('aria-expanded')).toBe(String(!collapsed));
+    vue.unmount();
+  });
+
   it('should emit each collapsed-zone diagnostic once', async () => {
     for (const props of [
       { entityId: 'unknown-zone', title: 'Unknown', collapsed: true, icon: 'unmapped' },
@@ -65,7 +85,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       const diagnostics = vi.fn();
       const svelte = render(SvelteZone, { ...props, onDiagnostic: diagnostics }); await tick();
       const expected = renderZoneSvg(props).diagnostics;
-      expect(vue.emitted('diagnostic')?.flat()).toEqual(expected);
+      expect(vue.emitted('diagnostic')?.flat() ?? []).toEqual(expected);
       expect(diagnostics.mock.calls.map(call => call[0])).toEqual(expected);
       vue.unmount(); svelte.unmount();
     }
@@ -331,7 +351,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       expect(s2Hover.length, theme).toBe(3);
       for (let mode = 0; mode < 3; mode += 1) {
         expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface1`).not.toBe(s1[mode]);
-        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover collision on surface2`).toBe(s2[mode]);
+        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface2`).not.toBe(s2[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface1`).not.toBe(s1[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface2`).not.toBe(s2[mode]);
       }
