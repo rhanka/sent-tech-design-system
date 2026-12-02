@@ -157,14 +157,14 @@ test('should include 3 r7 reference scenes and 3 H2 composed scenes with expecte
   assert.deepEqual(expectedLegendStyles('r7-nested-styles--folded'), []);
   assert.deepEqual(expectedLegendStyles('h2-example-a'), ['solid:arrow:default', 'solid:arrow:emphasis', 'dashed:arrow:default']);
   assert.deepEqual(expectedLegendStyles('h2-example-b'), ['solid:arrow:default', 'dashed:arrow:default']);
-  assert.deepEqual(expectedLegendStyles('h2-aspect-16-9'), ['solid:arrow:default', 'dashed:arrow:default']);
-  assert.equal(expectedLegendAnchor('h2-example-a'), 'free-cell');
-  assert.equal(expectedLegendAnchor('h2-example-b'), 'right');
-  assert.equal(expectedLegendAnchor('h2-aspect-16-9'), 'pocket');
-  assert.equal(expectedLegendAnchor('r7-connectors'), 'right');
-  assert.equal(expectedLegendAnchor('r7-connectors-folded'), 'pocket');
-  assert.equal(expectedLegendAnchor('r7-nested-styles'), 'pocket');
-  assert.equal(expectedLegendAnchor('h2-stacked-zones'), 'free-cell');
+  assert.deepEqual(expectedLegendStyles('h2-aspect-16-9'), []);
+  assert.equal(expectedLegendAnchor('h2-example-a'), 'top-right');
+  assert.equal(expectedLegendAnchor('h2-example-b'), 'top-right');
+  assert.equal(expectedLegendAnchor('h2-aspect-16-9'), null);
+  assert.equal(expectedLegendAnchor('r7-connectors'), 'top-right');
+  assert.equal(expectedLegendAnchor('r7-connectors-folded'), 'top-right');
+  assert.equal(expectedLegendAnchor('r7-nested-styles'), 'top-right');
+  assert.equal(expectedLegendAnchor('h2-stacked-zones'), 'top-right');
 });
 
 test('should verify rounded elbow radius cap (<= 16, <= half shorter leg) and trimmed final leg pullback', () => {
@@ -244,10 +244,10 @@ test('should enforce combined legend count <= 1 and zero overlap for authored le
   assert.ok(cases.includes('r7-authored-legend'));
   assert.deepEqual(foldTargets('r7-authored-legend'), ['occurrence:e.zone-core']);
   assert.ok(!foldTargets('r7-authored-legend').includes('occurrence:e.legend'));
-  assert.deepEqual(expectedLegendStyles('r7-authored-legend'), []);
-  assert.deepEqual(expectedLegendStyles('r7-authored-legend--folded'), []);
-  assert.equal(expectedLegendAnchor('r7-authored-legend'), null);
-  assert.equal(expectedLegendAnchor('r7-authored-legend--folded'), null);
+  assert.equal(expectedLegendStyles('r7-authored-legend'), null);
+  assert.equal(expectedLegendStyles('r7-authored-legend--folded'), null);
+  assert.equal(expectedLegendAnchor('r7-authored-legend'), 'top-right');
+  assert.equal(expectedLegendAnchor('r7-authored-legend--folded'), 'top-right');
   assert.deepEqual(expectedVisibleCounts('r7-authored-legend--folded'), { minNodes: 3, expectEdges: true, expectLabels: true });
 
   const authored = { id: 'occurrence:e.legend', left: 10, top: 10, right: 200, bottom: 160 };
@@ -274,7 +274,7 @@ test('should verify widened container horizontal centring and flag left-packed c
   assert.deepEqual(foldTargets('h2-stacked-zones'), ['occurrence:e.zone-one', 'occurrence:e.zone-nested', 'occurrence:e.sub-narrow']);
   assert.deepEqual(expectedLegendStyles('h2-stacked-zones'), ['solid:arrow:default', 'dashed:arrow:default']);
   assert.deepEqual(expectedLegendStyles('h2-stacked-zones--folded:occurrence:e.zone-one'), ['solid:arrow:default', 'dashed:arrow:default']);
-  assert.equal(expectedLegendAnchor('h2-stacked-zones'), 'free-cell');
+  assert.equal(expectedLegendAnchor('h2-stacked-zones'), 'top-right');
 
   assert.deepEqual(centredContainerContentFindings({
     zones: [
