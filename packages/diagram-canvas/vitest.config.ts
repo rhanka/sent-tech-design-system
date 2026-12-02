@@ -1,6 +1,9 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
 const cachePerformance = "tests/layout/cache-performance.test.ts";
+// Wall-time budgets: measured in a serialised fork so that the parallel layout
+// sweeps of the `unit` group cannot inflate them (see the DC-2b note below).
+const measuredPerformance = "tests/layout/{cache-performance,fold-click-perf}.test.ts";
 
 export default defineConfig({
   root: new URL(".", import.meta.url).pathname,
@@ -23,7 +26,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "cache-performance",
-          include: [cachePerformance],
+          include: [measuredPerformance],
           pool: "forks",
           maxWorkers: 1,
           fileParallelism: false,
@@ -35,7 +38,7 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["tests/**/*.test.ts"],
-          exclude: [...configDefaults.exclude, cachePerformance],
+          exclude: [...configDefaults.exclude, cachePerformance, "tests/layout/fold-click-perf.test.ts"],
           sequence: { groupOrder: 2 },
         },
       },
