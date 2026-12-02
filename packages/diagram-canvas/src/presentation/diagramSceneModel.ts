@@ -622,19 +622,11 @@ export interface SceneModel {
    * behind the footer text, never through it.
    */
   readonly connectorCutouts: readonly Rect[];
-  /**
-   * The ONE legend of the figure: the visible link styles of this fold state
-   * and/or the `process@1` role swatches, in its corner (`undefined` when the
-   * option is off, which is the default, or when there is nothing to explain).
-   * An authored `form: legend` box owns the same slot, so it always wins.
-   */
+  /** Optional corner panel with authored category keys, connector styles, and process roles. */
   readonly legend?: SceneLinkLegend;
-  /** Deprecated alias of {@link legend}: the same object, never a second legend. */
+  /** @deprecated Use `legend`. This alias is present when the panel contains connector styles. */
   readonly linkLegend?: SceneLinkLegend;
-  /**
-   * Deprecated alias of {@link legend} for `process@1` scenes. Process figures
-   * paint the single slot, never a second legend beside it.
-   */
+  /** @deprecated Use `legend.swatches`. This projects the role rows from the same panel. */
   readonly processLegend?: ProcessRoleLegend;
   /**
    * Fit bbox (BF-7): `rectUnion(scene.bounds, placed label boxes, linkLegend.rect)`.

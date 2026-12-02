@@ -16,6 +16,8 @@ import {
   LINK_LEGEND_GAP,
   linkLegendBoxStyle,
   layoutMeasured,
+  measureSceneLinkLegend,
+  placeSceneLinkLegend,
   placeLegendInCorner,
   rectsIntersect,
   resolveLegendCorner,
@@ -157,7 +159,14 @@ describe("single corner legend slot (owner rule: one legend, in a corner, option
     }
     // A box sitting between two components (inside `content`) is flagged for
     // re-anchoring on its corner edge.
-    expect(cornerLegendNeedsReanchor({ x: 400, y: 200, width: 160, height: 120 }, "top-right", content)).toBe(true);
+    const gutter = { x: 400, y: 200, width: 160, height: 120 };
+    expect(cornerLegendNeedsReanchor(gutter, "top-right", content)).toBe(true);
+    const panel = measureSceneLinkLegend({ edges: [{}, { strokeStyle: "dashed" }], measureLines: buildExampleA().measureLines })!;
+    for (const anchor of ["free-cell", "pocket"] as const) {
+      const placed = placeSceneLinkLegend(panel, anchor, content, gutter);
+      expect(placed.anchor).toBe("top-right");
+      expect(rectsIntersect(placed.rect, content)).toBe(false);
+    }
   });
 
   it("measures the folded icon in the same corner and only grows outward when it opens", () => {
