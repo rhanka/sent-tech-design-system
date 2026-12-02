@@ -525,6 +525,40 @@ Minor bumps extending the owner `r7` rule (« rapport fixe + défilement ») to 
 1. `svelte-v0.60.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.16.0`)
 2. `vue-v0.53.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.16.0` and `@sentropic/design-system-elements@0.12.0`)
 
+### Review-core 0.2.1 (agent script-asset export)
+
+Patch bump of `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):
+the `./agent` subpath is a script asset, not an ESM import — it resolves
+through the `default` condition (no `import` condition) to the self-contained
+IIFE `dist/agent.js` (global `StReviewAgent`, no network requests of its
+own), with `./agent.js` as the same asset path; `types` still describes the
+global shape. The README documents the loading contract: serve the file from
+the content origin with `<script defer src>` (response CSP nonce), never
+`import` it — loading IS the single start signal. Tag order after merge
+(waiting for the `post-publish-check` to turn green):
+
+1. `review-core-v0.2.1` (`review-core-publish.yml`)
+
+### Combobox selection callbacks (Svelte 0.61.0, Vue 0.54.0-next.0)
+
+Minor bumps fixing the two tracked consumer defects: Svelte
+`ComboboxProps` omits `onselect` from the inherited input attributes (the
+single-string `onselect` handler type-checks again) and `selectOption`
+notifies `onselect`/`onchange` with the full option before overwriting the
+input (server-search consumers keep the selection); Vue mirrors the ordering
+fix only (`select`/`change` carry the option as second emit argument — no
+typing defect there, Vue uses emits). `svelte` `0.60.0` → `0.61.0` (pins
+exact `@sentropic/design-system-review-core@0.2.1`), `vue` `0.53.0-next.0` →
+`0.54.0-next.0`. Align `artifact-shell`, `dataviz-svelte`, `dataviz-vue`,
+`apps/docs`, `package-lock.json`, and component-index artifacts. Tag order
+after merge (each waiting for the previous `post-publish-check` to turn
+green):
+
+1. `review-core-v0.2.1` (`review-core-publish.yml`)
+2. `svelte-v0.61.0` (`svelte-publish.yml`, refuses while the exact pinned
+   core `0.2.1` is absent from the registry)
+3. `vue-v0.54.0-next.0` (`vue-publish.yml`)
+
 ### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 
 Minor bump of `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`)
