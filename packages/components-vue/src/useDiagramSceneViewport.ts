@@ -27,7 +27,9 @@ export function useDiagramSceneViewport(
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
-    const layoutWidth = computed(() => props.targetWidth ?? (frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
+    // Responsive card packing leaves authored compositions on their nominal layout.
+    const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
+        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();

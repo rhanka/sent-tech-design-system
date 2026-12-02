@@ -8,10 +8,11 @@ import { connectorCornerBounds } from './connectorPath.js';
  * it are never taken: a clear candidate outside it steps toward the inside
  * instead of placing, so the label stays in the column or keeps its
  * on-segment placement (clear of node blockers by layout) when nothing
- * inside clears. */
+ * inside clears. Portrait scenes keep the width limit and may grow vertically
+ * to clear their labels. */
 export function clearSceneLabels<T extends { readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], routes: readonly (readonly Vec2[])[], shapes: readonly Rect[], clearance: number,
-  cornerRadius = 0, routeExtraMargins?: readonly number[], limit?: Rect, reserveFallbacks = false,
+  cornerRadius = 0, routeExtraMargins?: readonly number[], limit?: Rect, allowVerticalOverflow = false,
 ): T[] {
   const bounds = shapes.map(normaliseRect);
   for (let r = 0; r < routes.length; r++) {
@@ -40,17 +41,20 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
   return labels.map((label, index) => {
     // A bounded search can keep a later label at its original placement.
     // Reserve that space before moving earlier labels.
-    const fallbacks = reserveFallbacks ? labels.slice(index + 1).map(({ box }) => normaliseRect(box)) : [];
+    const fallbacks = allowVerticalOverflow ? labels.slice(index + 1).map(({ box }) => normaliseRect(box)) : [];
     const { box } = label;
+    const rightmost = limit === undefined ? Infinity : limit.x + Math.max(0, limit.width - box.width);
     const inside = (x: number, y: number): boolean =>
-      limit === undefined ||
-      (x >= limit.x && y >= limit.y &&
-        x + box.width <= limit.x + limit.width && y + box.height <= limit.y + limit.height);
+      limit === undefined || (x >= limit.x && (allowVerticalOverflow
+        ? x <= rightmost
+        : x + box.width <= limit.x + limit.width && y >= limit.y && y + box.height <= limit.y + limit.height));
     const padded = (x: number, y: number): Rect => ({ x: x - clearance, y: y - clearance, width: box.width + 2 * clearance, height: box.height + 2 * clearance });
-    const candidates = [{ x: box.x, y: box.y, cost: 0 }];
+    const startX = allowVerticalOverflow && limit !== undefined
+      ? Math.min(Math.max(box.x, limit.x), rightmost) : box.x;
+    const candidates = [{ x: startX, y: box.y, cost: Math.abs(startX - box.x) }];
     type Candidate = typeof candidates[number];
     const compare = (a: Candidate, b: Candidate): number => a.cost - b.cost || a.y - b.y || a.x - b.x;
-    const visited = new Set<string>([`${box.x},${box.y}`]);
+    const visited = new Set<string>([`${startX},${box.y}`]);
     const add = (x: number, y: number) => {
       if (!inside(x, y)) return;
       const key = `${x},${y}`;
@@ -105,10 +109,13 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
         return { ...label, box: placed, ...(leader === undefined ? {} : { leader }) };
       }
       if (hit !== undefined) {
-        add(hit.x - clearance - box.width, choice.y);
-        add(hit.x + hit.width + clearance, choice.y);
-        add(choice.x, hit.y - clearance - box.height);
-        add(choice.x, hit.y + hit.height + clearance);
+        // Step just past the contact boundary in portrait mode so rounding the
+        // padded box cannot send the search back to the same obstacle.
+        const slack = allowVerticalOverflow ? 1e-7 : 0;
+        add(hit.x - clearance - box.width - slack, choice.y);
+        add(hit.x + hit.width + clearance + slack, choice.y);
+        add(choice.x, hit.y - clearance - box.height - slack);
+        add(choice.x, hit.y + hit.height + clearance + slack);
       } else {
         // Clear of everything but outside the narrow column: step inside.
         // `limit` is set whenever a choice can be outside it.
@@ -120,7 +127,7 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
         add(x, y);
       }
     }
-    if (reserveFallbacks) bounds.push(normaliseRect(box));
+    if (allowVerticalOverflow) bounds.push(normaliseRect(box));
     return label;
   });
 }

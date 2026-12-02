@@ -30,7 +30,9 @@ export function expectedLegendStyles(name) {
 }
 
 /** Expected legend anchor for scenes asserting a link-style legend in first-paint. */
-export function expectedLegendAnchor(name) {
+export function expectedLegendAnchor(name, viewportWidth) {
+  // The portrait packing leaves no interior pocket in this reference scene.
+  if (name === 'r7-nested-styles' && viewportWidth === 390) return 'right';
   if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded') || name === 'r7-category-tone' || name.startsWith('r7-category-tone--folded')) return null;
   if (name === 'h2-example-b--folded:occurrence:e.layer-b') return null;
   if (name === 'r7-nested-styles--folded:occurrence:e.zone-platform') return null;
