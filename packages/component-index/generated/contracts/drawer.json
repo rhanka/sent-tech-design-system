@@ -1,8 +1,8 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:d8a8c04e53d1743aa3fe0e9868eb2ee987d9b2e94cb34dd969166c7877f4b89f",
-  "entryDigest": "sha256:b151bb98895ef7f7825163d70e612ddf5a25d54c9e17782e36cca108af10ea1a",
+  "digest": "sha256:d1311ad0f2d49ea4312736c093b6e4ab41bc2d6a6f2a7e29e15d345f79d84cd3",
+  "entryDigest": "sha256:df8bc8e3d030e09f739e08e8b59b4e3f719e7b7552768b957553701623296a0c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -206,7 +206,7 @@
         "declarationPath": "packages/components-svelte/dist/Drawer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DrawerProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -272,7 +272,7 @@
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

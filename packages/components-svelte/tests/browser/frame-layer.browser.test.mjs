@@ -1,8 +1,8 @@
 /**
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
- * The parent page runs the installed `@sentropic/design-system-svelte@0.58.0`
- * archive (with its exact `@sentropic/design-system-review-core@0.2.0` pin)
+ * The parent page runs the installed `@sentropic/design-system-svelte@0.61.0`
+ * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from
  * child viewport geometry through SVG geometry attributes and external
@@ -209,24 +209,24 @@ async function main() {
   });
   ok("installed workspace archives in an isolated host");
 
-  // 2. One effective review-core version: exact pin 0.2.0, no nested copy.
+  // 2. One effective review-core version: exact pin 0.2.1, no nested copy.
   const installed = readJson(path.join(host, "package-lock.json")).packages;
   const installedCore = installed[`node_modules/${core}`];
   const installedSvelte = installed[`node_modules/${components}`];
-  if (installedCore?.version !== "0.2.0") fail("core-version", `expected 0.2.0, got ${installedCore?.version}`);
-  else ok("one effective review-core version (0.2.0)");
-  if (installedSvelte?.version !== "0.59.0") fail("svelte-version", `expected 0.59.0, got ${installedSvelte?.version}`);
-  else ok("installed svelte archive is 0.59.0");
+  if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);
+  else ok("one effective review-core version (0.2.1)");
+  if (installedSvelte?.version !== "0.61.0") fail("svelte-version", `expected 0.61.0, got ${installedSvelte?.version}`);
+  else ok("installed svelte archive is 0.61.0");
   if (installed[`node_modules/${components}/node_modules/${core}`] !== undefined) {
     fail("core-version", "nested review-core copy under the svelte package");
   } else {
     ok("no nested review-core copy under the svelte package");
   }
   const svelteManifest = readJson(path.join(host, "node_modules", components, "package.json"));
-  if (svelteManifest.dependencies?.[core] !== "0.2.0") {
-    fail("core-version", `svelte pin is ${svelteManifest.dependencies?.[core]}, want exact 0.2.0`);
+  if (svelteManifest.dependencies?.[core] !== "0.2.1") {
+    fail("core-version", `svelte pin is ${svelteManifest.dependencies?.[core]}, want exact 0.2.1`);
   } else {
-    ok("svelte pins exact review-core 0.2.0");
+    ok("svelte pins exact review-core 0.2.1");
   }
 
   // 3. Installed archives in SSR and client builds with a single core graph.

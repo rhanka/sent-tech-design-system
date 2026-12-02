@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:bfba646d1eedb5ebbf5131b910cb0650940dd0907cf464af304167ee9ef84bfd",
-  "entryDigest": "sha256:5314f6c1b18b67dbf3ed9e3a5e9e4f58670a1694e292e510d14cabbf922f2019",
+  "digest": "sha256:62b96e47a3d44160c7c1a43cbf7ad6bc47b7a016742fbe8f8ad063d11cd13581",
+  "entryDigest": "sha256:e8213b32f0dd7b44be1f20d7aaf67cc9cd0e7d19e357373c46b9dc6cc6941c02",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -4044,7 +4044,7 @@
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -4181,7 +4181,7 @@
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
