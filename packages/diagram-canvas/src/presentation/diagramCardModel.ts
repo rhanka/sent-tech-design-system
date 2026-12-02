@@ -311,6 +311,8 @@ export interface DiagramCardProps {
    * the frozen box and the frozen slot allocations.
    */
   readonly complete?: "description" | "subtitle";
+  /** Width already reserved by scene placement for a complete folded card. */
+  readonly foldedWidth?: number;
 }
 
 export type CardResolveResult =
@@ -1041,9 +1043,9 @@ function cardBodyText(
 
 /**
  * Owner 02/12 — the box of a complete card (folded container). Width: the
- * anatomy width, widened in `COMPLETE_CARD_GEOMETRY.widthStep` steps until
- * kicker, title and description fit their target line counts, capped at
- * `maxWidth`. Height: the anatomy height, grown to the header block, the
+ * allocated width when supplied. For natural sizing, the anatomy width
+ * grows until the slots fit their target line counts or reach their width
+ * limit. Height: the anatomy height, grown to the header block, the
  * wrapped description and the footer, so no slot is ever shortened.
  */
 function completeCardBox(
@@ -1069,10 +1071,10 @@ function completeCardBox(
       body: props.body.reduce((sum, line) => sum + linesOf(line, "body", bodyWidth), 0),
     };
   };
-  let width = base.width;
+  let width = props.foldedWidth ?? base.width;
   let counts = countAt(width);
   const widthLimit = () => counts.title > c.titleLines && props.title.length <= 80 ? c.maxTitleWidth : c.maxWidth;
-  while (width < widthLimit() &&
+  while (props.foldedWidth === undefined && width < widthLimit() &&
     (counts.kicker > c.kickerLines || counts.title > c.titleLines || counts.body > targetBodyLines)) {
     width = Math.min(widthLimit(), width + c.widthStep);
     counts = countAt(width);
@@ -1307,7 +1309,7 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
     // back per box to the v1 complete box — never to a shortened slot.
-    const fits = primary.box.width === CARD_GEOMETRY_V2.width && primary.box.height === CARD_GEOMETRY_V2.height
+    const fits = primary.box.width <= CARD_GEOMETRY_V2.width && primary.box.height === CARD_GEOMETRY_V2.height
       && !primary.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow");
     if (fits) return primary;
     const fallback = layoutCardAt(props, measure, "v1", "left");
@@ -1520,14 +1522,14 @@ export interface DiagramZoneProps {
    */
   readonly depthParityStart?: 0 | 1;
   /**
-   * Occurrence box supplied by the host layout (§6.1: the component paints
-   * around the box it is given). Collapsed, the box is the frozen
-   * 460 × 200 card; expanded, `width`/`height` size the frame.
+   * Occurrence box supplied by the host layout. The expanded frame uses
+   * `width`/`height`. A folded scene card uses `foldedWidth` when allocated.
    */
   readonly x?: number;
   readonly y?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly foldedWidth?: number;
 }
 
 /**
@@ -1568,6 +1570,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     // Owner 02/12: the folded container is a complete box like a component
     // card — kicker, full title (wrapped, never shortened) and description.
     complete: props.description === undefined ? "subtitle" : "description",
+    ...(props.foldedWidth === undefined ? {} : { foldedWidth: props.foldedWidth }),
     bodyMode: "subtitle",
   };
 }
@@ -2112,7 +2115,7 @@ export function projectZoneProps(
       })(),
       ...(opts.x === undefined ? {} : { x: opts.x }),
       ...(opts.y === undefined ? {} : { y: opts.y }),
-      ...(opts.width === undefined ? {} : { width: opts.width }),
+      ...(opts.width === undefined ? {} : opts.collapsed ? { foldedWidth: opts.width } : { width: opts.width }),
       ...(opts.height === undefined ? {} : { height: opts.height }),
     },
   };

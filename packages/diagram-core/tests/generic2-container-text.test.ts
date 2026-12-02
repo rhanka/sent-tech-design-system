@@ -30,14 +30,13 @@ describe("generic@2 container complete cards", () => {
       "description",
       "category",
     ]);
-    for (const name of ["kicker", "description"]) {
+    for (const [name, maxLength] of [["kicker", 60], ["description", 300]] as const) {
       const schema = attributes.find((candidate) => candidate.name === name);
-      expect(schema?.kind, name).toBe("text");
+      if (schema?.kind !== "text") throw new Error(`Expected a text schema for ${name}`);
       // Optional: every container authored before this lot keeps validating.
-      expect(schema?.required, name).toBeUndefined();
+      expect(schema.required, name).toBeUndefined();
+      expect(schema.maxLength, name).toBe(maxLength);
     }
-    expect(attributes.find((schema) => schema.name === "kicker")?.maxLength).toBe(60);
-    expect(attributes.find((schema) => schema.name === "description")?.maxLength).toBe(300);
   });
 
   it("leaves the generic@1 profile untouched", () => {

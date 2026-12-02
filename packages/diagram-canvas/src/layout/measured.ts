@@ -874,7 +874,7 @@ function layoutMeasuredPass(
   }
   const measure = options.measureLines;
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
-  const sceneBoxAt = (id: OccurrenceRef, width: number, collapsed: boolean) => {
+  const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
     const key = `${id}|${width}|${collapsed}`;
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
@@ -1292,9 +1292,7 @@ function layoutMeasuredPass(
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
-  // Narrow phone column: 380 px zones keep the two-line titles inside their
-  // frozen allocation; the 15 px gutter plus sharing keeps folded span-2/3
-  // inside 430 px (0..395, viewBox 399).
+  // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   const topRootOf = (id: EntityRef): EntityRef => {
@@ -1922,9 +1920,10 @@ function layoutMeasuredPass(
         allocatedLines: narrowAllocated,
       };
       const entry = presentation.entities[representativeOf(id)];
-      const useSceneBox = entry !== undefined && (!narrowRestackActive ||
+      const useSceneBox = entry !== undefined && (!narrowRestackActive || input.folded ||
         (kind === "container-expanded" && zoneDescriptionOf(entry.text) !== undefined));
-      const header = useSceneBox ? sceneBoxAt(representativeOf(id), inner + 2 * CONTENT_INSET, input.folded).header
+      const width = input.folded ? packedSizes.get(id)?.width : inner + 2 * CONTENT_INSET;
+      const header = useSceneBox ? sceneBoxAt(representativeOf(id), width, input.folded).header
         : measureHeader(input, measure);
       headers.set(id, header);
       headerInputs.set(id, input);
@@ -2316,19 +2315,20 @@ function layoutMeasuredPass(
     const sizeBox = (id: EntityRef): { width: number; height: number } => {
       const kind = kinds.get(id)!;
       if (kind === "leaf" || kind === "container-collapsed" || kind === "legend-collapsed") {
-        const entry = presentation.entities[representativeOf(id)];
-        const measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
-          : sceneBoxAt(representativeOf(id), cardWidthOf(representativeOf(id)), kind !== "leaf");
-        if (narrowRestackActive) {
-          const cap = kind === "leaf" ? narrowLeafMax : narrowZoneMax;
-          const cappedWidth = Math.min(measured.width, cap);
-          outerWidths.set(id, cappedWidth);
-          const size = { width: cappedWidth, height: measured.height };
-          packedSizes.set(id, size);
-          return size;
+        const occurrence = representativeOf(id);
+        const entry = presentation.entities[occurrence];
+        const folded = kind !== "leaf";
+        const anatomyWidth = cardWidthOf(occurrence);
+        const narrowCap = folded ? narrowZoneMax : narrowLeafMax;
+        const cap = narrowRestackActive ? narrowCap : Infinity;
+        const foldedWidth = cap <= anatomyWidth ? cap : undefined;
+        let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
+          : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded);
+        if (folded && measured.width > cap && (entry?.form === "container" || entry?.form === "legend")) {
+          measured = sceneBoxAt(occurrence, cap, true);
         }
-        outerWidths.set(id, measured.width);
-        const size = { width: measured.width, height: measured.height };
+        const size = { width: Math.min(measured.width, cap), height: measured.height };
+        outerWidths.set(id, size.width);
         packedSizes.set(id, size);
         return size;
       }

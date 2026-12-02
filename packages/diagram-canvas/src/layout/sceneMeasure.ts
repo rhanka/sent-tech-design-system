@@ -13,7 +13,7 @@ const WHOLE = Number.MAX_SAFE_INTEGER;
 
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
-  width: number, collapsed: boolean, measure: LineMeasurer, containerPadding?: number,
+  width: number | undefined, collapsed: boolean, measure: LineMeasurer, containerPadding?: number,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
@@ -37,7 +37,7 @@ export function measureSceneBox(
   // Reserving an icon even when a host cannot resolve it is conservative.
   const resolveGlyph = () => ({ face: "" });
   const projected = zone
-    ? projectZoneProps(presentation, { entityId: occurrence, collapsed, width, ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
+    ? projectZoneProps(presentation, { entityId: occurrence, collapsed, ...(width === undefined ? {} : { width }), ...(containerPadding === undefined ? {} : { containerPadding }), toggleLabel: "toggle", resolveGlyph })
     : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const layout = projected.kind === "zone"
@@ -81,8 +81,9 @@ export function measureSceneBox(
   const footerReserve = header === undefined || header.footer.length === 0 ? 0
     : header.footer.length * lineBoxHeight(zoneGeo.footer.size)
       + zoneGeo.ruleHeight + 2 * zoneGeo.ruleMargin + zoneGeo.footerBottomInset;
+  const innerWidth = layout.box.width - 2 * (containerPadding ?? zoneGeo.contentInsetInline);
   return { width: layout.box.width, height: layout.box.height, header: measuredHeader,
-    bodyWidth: card?.bodyWidth ?? width - 2 * (containerPadding ?? zoneGeo.contentInsetInline),
-    footerWidth: card === undefined ? width - 2 * (containerPadding ?? zoneGeo.contentInsetInline) : card.box.width - effectiveCardGeometry.borderWidth - effectiveCardGeometry.padding - effectiveCardGeometry.headerInset,
+    bodyWidth: card?.bodyWidth ?? innerWidth,
+    footerWidth: card === undefined ? innerWidth : card.box.width - effectiveCardGeometry.borderWidth - effectiveCardGeometry.padding - effectiveCardGeometry.headerInset,
     footerReserve, diagnostics: layout.diagnostics };
 }

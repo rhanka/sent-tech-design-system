@@ -349,9 +349,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
   /**
    * Owner 02/12 — complete wrapper boxes: a `generic@2` container carries its
    * kicker and description as domain data (optional `kicker` / `description`
-   * attributes). A container entry that leaves `text.kicker` / `text.body`
-   * unset paints them, exactly like the semantic name stands in for a missing
-   * title; authored presentation text always wins.
+   * attributes). Missing presentation slots inherit the semantic name,
+   * kicker and description. Authored presentation text takes precedence.
    */
   const withDomainText = (id: string, entry: EntityPresentation): EntityPresentation => {
     if (entry.form !== "container") return entry;
@@ -362,11 +361,17 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
       const value = entity.attributes?.[name];
       return value?.kind === "text" && typeof value.value === "string" && value.value.trim() !== "" ? value.value : undefined;
     };
+    const title = entry.text.title === undefined ? textOf("name") : undefined;
     const kicker = entry.text.kicker === undefined ? textOf("kicker") : undefined;
     const body = entry.text.body === undefined && entry.text.detail === undefined && entry.text.subtitle === undefined
       ? textOf("description") : undefined;
-    if (kicker === undefined && body === undefined) return entry;
-    return { ...entry, text: { ...entry.text, ...(kicker === undefined ? {} : { kicker }), ...(body === undefined ? {} : { body }) } };
+    if (title === undefined && kicker === undefined && body === undefined) return entry;
+    return { ...entry, text: {
+      ...entry.text,
+      ...(title === undefined ? {} : { title }),
+      ...(kicker === undefined ? {} : { kicker }),
+      ...(body === undefined ? {} : { body }),
+    } };
   };
   const stamped = Object.fromEntries(Object.entries(entities).map(([id, raw]) => {
     const entry = withDomainText(id, raw);
