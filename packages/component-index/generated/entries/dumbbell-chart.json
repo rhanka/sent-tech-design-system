@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DumbbellChart.svelte",
-      "version": "0.61.0"
+      "version": "0.62.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DumbbellChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.55.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Per category, a line connecting a low to a high value with a coloured dot at each end (e.g. before/after, min/max).",
     "fr": "Pour chaque catégorie, une ligne reliant une valeur basse à une valeur haute, avec un cercle teinté à chaque extrémité (ex. avant/après, min/max)."
   },
-  "digest": "sha256:d4034fc538ec1073055b801d1916ca586da81422338c66c63dc80636401177a9",
+  "digest": "sha256:84930072da0579b9b2fa71907a1f2bd5e26e090d4fd160df450b271196e18d6d",
   "displayName": "DumbbellChart",
   "format": "component-entry/v1",
   "frameworks": [

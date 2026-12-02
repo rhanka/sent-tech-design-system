@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StatusDot.svelte",
-      "version": "0.61.0"
+      "version": "0.62.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StatusDot.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.55.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Status dot colored by tone (or arbitrary color), optional “live” halo and optional label.",
     "fr": "Pastille de statut colorée par tonalité (ou couleur arbitraire), halo « live » optionnel et libellé optionnel."
   },
-  "digest": "sha256:bbe5647cf6b3f2e07c8cee1020df0a912fd514b5f8e840fd67508379bef7db54",
+  "digest": "sha256:14d38d0d9ef4ec9570397df1d1e62baa3b5b3611d180143d2ae898d5ac4bc2bd",
   "displayName": "StatusDot",
   "format": "component-entry/v1",
   "frameworks": [

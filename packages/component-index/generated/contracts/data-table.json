@@ -1,8 +1,8 @@
 {
   "componentId": "data-table",
   "contractSource": "derived",
-  "digest": "sha256:e93d6d2c08f1b132304b89546946e155d645595b0ea10aea07e7bbe44c614351",
-  "entryDigest": "sha256:d0844d8c4a9e14d9537fc020cf5db49b28fdc35555a0fc67149ef43cf449d217",
+  "digest": "sha256:b9aaa66607d9e4cf198e9490f512fc4000cc627a15785a30afc2511c8bec6ae5",
+  "entryDigest": "sha256:a8afe47946911b0da77aab495aabaedcf57c31c94342526a42e399da14f517b4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -859,7 +859,7 @@
         "declarationPath": "packages/components-svelte/dist/DataTable.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DataTableProps",
-        "version": "0.61.0"
+        "version": "0.62.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1237,7 +1237,7 @@
         "declarationPath": "packages/components-vue/dist/DataTable.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataTableProps",
-        "version": "0.54.0-next.0"
+        "version": "0.55.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
