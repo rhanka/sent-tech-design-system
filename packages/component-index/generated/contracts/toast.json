@@ -1,8 +1,8 @@
 {
   "componentId": "toast",
   "contractSource": "derived",
-  "digest": "sha256:0d19088e7c8e533dda9be0f8141c7031db5394c587588b1d879b5a5e8d20b98f",
-  "entryDigest": "sha256:0cacc1dc9a8e32c9755cf0c6c11bb06e3f1a6c6fd385a4f6602c629fbfe07cfb",
+  "digest": "sha256:7f6b544ccb1d04304f66434d7da16457824c26b333436f37579f68e42c9c2607",
+  "entryDigest": "sha256:5b5177766b210794e6995b91a71121dc141b8ad1f5cebfc38cfecdee25ca7684",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -252,7 +252,7 @@
         "declarationPath": "packages/components-svelte/dist/Toast.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToastProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -469,7 +469,7 @@
         "declarationPath": "packages/components-vue/dist/Toast.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToastProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

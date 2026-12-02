@@ -1,8 +1,8 @@
 {
   "componentId": "dataviz-score-card",
   "contractSource": "derived",
-  "digest": "sha256:88045ca6cbc7f371f08f7522ac7f74ea0b49fec207b2a150addc6917e43d5808",
-  "entryDigest": "sha256:0f61c4bf7fa2d7336934d05f698727c6f86191e1b2924a0fde166c56d7706813",
+  "digest": "sha256:f7513c17eb49a7914120d8ccfc05591ab911d4374dd7df109bb5f324fd299fb3",
+  "entryDigest": "sha256:9397f9e6882c0a0dc5237bf6faa3a9a7b882ac94b8e8f5612a01f435e882f603",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/ScoreCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScoreCardProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -267,7 +267,7 @@
         "declarationPath": "packages/components-vue/dist/ScoreCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScoreCardProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

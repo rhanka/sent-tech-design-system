@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SankeyChart.svelte",
-      "version": "0.65.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SankeyChart.vue",
-      "version": "0.58.0-next.0"
+      "version": "0.59.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Weighted flow diagram between categorical nodes.",
     "fr": "Diagramme de flux pondérés entre nœuds catégoriels."
   },
-  "digest": "sha256:17d10ea5947da8b5b88beebe2568d9ffdc9a712d2a2db4ffefc941a94ec3f3fd",
+  "digest": "sha256:fc117e1fe7e5b9f03175b5574e0c34b16a3447e922046462afc88e1a2c33d699",
   "displayName": "SankeyChart",
   "format": "component-entry/v1",
   "frameworks": [

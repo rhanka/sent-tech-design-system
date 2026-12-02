@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — Decision timelines (Svelte 0.65.0, Vue 0.58.0-next.0)
+## Unreleased — Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
 
 - Add `StatusMatrixTimeline` and `SwimlaneTimeline` to the Svelte and Vue packages. Both take the same ordered moments, lanes and entries and link to the corresponding moment details.
 - The matrix uses native table headers for lanes, months and moments, with five distinct status marks. The swimlane aligns cards to a shared axis on wide screens and stacks lanes with two cards per row in narrow containers.
