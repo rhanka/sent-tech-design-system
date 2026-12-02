@@ -885,6 +885,10 @@ function layoutMeasuredPass(
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding);
       sceneBoxCache.set(key, box);
+      if (width === undefined && collapsed) {
+        // Placement can reuse the measurement at the width chosen by the card.
+        sceneBoxCache.set(`${id}|${box.width}|true`, box);
+      }
     }
     return box;
   };

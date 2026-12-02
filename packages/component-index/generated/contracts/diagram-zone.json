@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:54ed2a81ac92ed9aaf848bc155cc36bed69269e48fa35f9111fe35b65001a414",
-  "entryDigest": "sha256:f31cd1c6311dd1ea03ffa1b0a48b0c402d9bc2ef71b9ccf36e08895f799f6192",
+  "digest": "sha256:fdf3346abaeccd878d3ab9d7d35ff75729cd3904ecbd8796ed881a8f86b4a5ce",
+  "entryDigest": "sha256:caf10cf868f596dc3ccd05fcc99324e65f9a67c85edfe8d5d174439fb1d118eb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -261,6 +261,9 @@
           "entityId": {
             "type": "string"
           },
+          "foldedWidth": {
+            "type": "number"
+          },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
             "type": "string"
@@ -304,7 +307,7 @@
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
@@ -603,6 +606,9 @@
           "entityId": {
             "type": "string"
           },
+          "foldedWidth": {
+            "type": "number"
+          },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
             "type": "string"
@@ -646,7 +652,7 @@
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
