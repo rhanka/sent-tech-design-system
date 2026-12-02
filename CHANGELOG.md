@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Two-card portrait diagrams
+
+- `@sentropic/diagram-canvas@0.20.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
+- `@sentropic/design-system-svelte@0.65.0` and `@sentropic/design-system-vue@0.58.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):

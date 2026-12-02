@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:8f6f3b7ed99cae622c721ccad30fe33e93933ae8a8e0ba640d244e9d0a4433c6",
-  "entryDigest": "sha256:9055b332e3fdbd5985178fdbb1220af014ca7a5b5819faefca78def9950f223d",
+  "digest": "sha256:f889cc86487a4575c10d61eec34f1665a72c6b2adffc11938e5c6d7466a6f2fe",
+  "entryDigest": "sha256:9f4a5b6224ff09a980dbb3a04a29637fa3628da1ddf9e8baf28e6e9fb8962558",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1896,6 +1896,10 @@
               },
               "height": {
                 "type": "number"
+              },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
               },
               "pans": {
                 "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
@@ -5223,7 +5227,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.61.0"
+        "version": "0.65.0"
       },
       "status": "partial",
       "unresolved": [
@@ -7670,6 +7674,10 @@
               },
               "height": {
                 "type": "number"
+              },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
               },
               "pans": {
                 "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
@@ -11052,7 +11060,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.54.0-next.0"
+        "version": "0.58.0-next.0"
       },
       "status": "partial",
       "unresolved": [

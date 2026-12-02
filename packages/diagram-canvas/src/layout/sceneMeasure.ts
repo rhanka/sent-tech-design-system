@@ -10,21 +10,21 @@ import { DEFAULT_ALLOCATED_LINES, type HeaderMeasurement, type LineMeasurer, typ
 
 export function measureSceneBox(
   presentation: (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined, occurrence: OccurrenceRef,
-  width: number, collapsed: boolean, measure: LineMeasurer, containerPadding?: number,
+  width: number, collapsed: boolean, measure: LineMeasurer, containerPadding?: number, completeText = false,
 ) {
   const zone = presentation?.form === "container" || presentation?.form === "legend";
   const measured = new Map<string, LineLayout>();
-  const at = (text: string, role: Parameters<LineMeasurer>[0]["role"], availableWidth: number) => {
-    const key = JSON.stringify([text, role, availableWidth]);
+  const at = (text: string, role: Parameters<LineMeasurer>[0]["role"], availableWidth: number, allocatedLines = DEFAULT_ALLOCATED_LINES[role]) => {
+    const key = JSON.stringify([text, role, availableWidth, allocatedLines]);
     let layout = measured.get(key);
     if (layout === undefined) {
-      layout = measure({ text, role, availableWidth, allocatedLines: DEFAULT_ALLOCATED_LINES[role], folded: collapsed });
+      layout = measure({ text, role, availableWidth, allocatedLines, folded: collapsed });
       measured.set(key, layout);
     }
     return layout;
   };
   const adapter: CardLineMeasure = (text, role, availableWidth, allocatedLines) => {
-    const layout = at(text, zone && !collapsed && role === "body" ? "subtitle" : role, availableWidth);
+    const layout = at(text, zone && !collapsed && role === "body" ? "subtitle" : role, availableWidth, completeText ? allocatedLines : undefined);
     return { lines: layout.lines, tooWide: layout.width > availableWidth,
       lineWidths: layout.lines.map(() => layout.width) };
   };
@@ -35,8 +35,8 @@ export function measureSceneBox(
     : projectCardProps(presentation, { entityId: occurrence, resolveGlyph });
   const props = projected.kind === "label" ? { entityId: occurrence, title: presentation?.text.title ?? "", body: [] } : projected.props;
   const layout = projected.kind === "zone"
-    ? layoutZone({ ...projected.props, autoSize: true }, adapter)
-    : layoutCard({ ...props, autoSize: true } as Parameters<typeof layoutCard>[0], adapter);
+    ? layoutZone({ ...projected.props, autoSize: true, completeText }, adapter)
+    : layoutCard({ ...props, autoSize: true, completeText } as Parameters<typeof layoutCard>[0], adapter);
   const card = "collapsed" in layout ? layout.card : layout;
   const effectiveCardGeometry = anatomyCardGeometry(card?.anatomyFallback ?? presentation?.anatomy);
   const zoneGeo = anatomyZoneGeometry(presentation?.anatomy);

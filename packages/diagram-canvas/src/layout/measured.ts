@@ -5,6 +5,7 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutProcess } from "./process.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { DEFAULT_MIN_READABLE_SCALE, FIT_PAINT_INSET } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -155,7 +156,7 @@ import {
 } from "./measure.js";
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
-import { chooseOrientation, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
+import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
 import { labelDetour, routeEdges, routesConflict } from "./route.js";
 import {
   checkRouteSpacing,
@@ -173,6 +174,7 @@ import {
   DEFAULT_LAYOUT_METRICS,
   MIN_ZOOM,
   PHONE_MAX_WIDTH,
+  isNarrowLayoutWidth,
   refusedLayout,
   resolveRowPack,
   ROOT_LEVEL_KEY,
@@ -873,6 +875,8 @@ function layoutMeasuredPass(
     ]);
   }
   const measure = options.measureLines;
+  // Staged composition retains its authored grid and existing phone restack.
+  const narrowCards = isNarrowLayoutWidth(options.targetWidth) && options.hints?.composition === undefined;
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number, collapsed: boolean) => {
     const key = `${id}|${width}|${collapsed}`;
@@ -883,7 +887,7 @@ function layoutMeasuredPass(
       const kind = kinds.get(projected.entityOccurrences[id]?.entity!);
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
-        id, width, collapsed, measure, metrics.containerPadding);
+        id, width, collapsed, measure, metrics.containerPadding, narrowCards);
       sceneBoxCache.set(key, box);
     }
     return box;
@@ -1260,7 +1264,7 @@ function layoutMeasuredPass(
   // is no multi-zone stack to win back, and forcing vertical docks obstructs
   // their short links (defect B r7 scene).
   const narrowRestackActive =
-    options.targetWidth <= PHONE_MAX_WIDTH &&
+    isNarrowLayoutWidth(options.targetWidth) &&
     composition?.grids.root !== undefined &&
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
@@ -1940,7 +1944,18 @@ function layoutMeasuredPass(
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
-      if (plannedLevel !== undefined) {
+      if (narrowCards && run.mode !== "columns") {
+        orientation = "rows";
+        const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / DEFAULT_MIN_READABLE_SCALE - chromeWidth;
+        shelves = narrowCardRows(boxes, width, (index) => {
+          const item = run.items[index]!;
+          const leftZone = itemHasZone(item);
+          const rightZone = itemHasZone(run.items[index + 1]!);
+          if (zoneRule && leftZone && rightZone) return zoneGutter;
+          return ("run" in item ? item.gapAfter : undefined)
+            ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : rowGaps.cardX) : baseX);
+        });
+      } else if (plannedLevel !== undefined) {
         // H2 F-1 / F-2: seat visible children on the nominal plan's frozen shelves
         // (membership by child EntityRef, never re-wrapped, never flipped).
         const indexByEntity = new Map<EntityRef, number>();
@@ -2436,7 +2451,7 @@ function layoutMeasuredPass(
       }
       const levelHeight = level.height + uExtra;
       let outer = Math.max(floor, level.width + (ordered.length > 0 ? 2 * contentInset : 0));
-      let narrowHeaderHeightLevel = headerHeight;
+      let narrowHeaderHeightLevel = narrowCards ? headerHeightOf(id, outer) : headerHeight;
       if (narrowRestackActive) {
         outer = Math.min(outer, narrowZoneMax);
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
@@ -4708,7 +4723,10 @@ function layoutMeasuredPass(
       ...(freeCellLegendRect === undefined ? [] : [[("__free_cell_legend__" as unknown as RelationRef), freeCellLegendRect] as const]),
     ]));
     const width = bounds.width;
-    const zoom = bounds.empty ? 1 : Math.min(1, Math.max(MIN_ZOOM, options.targetWidth / width));
+    const zoom = bounds.empty ? 1 : Math.min(1, Math.max(
+      narrowCards ? DEFAULT_MIN_READABLE_SCALE : MIN_ZOOM,
+      (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width,
+    ));
     const camera = bounds.empty ? { x: 0, y: 0 } : { x: bounds.xmin, y: bounds.ymin };
     const view: ViewDocument = {
       ...placedView,
@@ -4861,6 +4879,7 @@ function layoutMeasuredPass(
         zoom,
         pans: width * zoom > options.targetWidth,
         phone: options.targetWidth <= PHONE_MAX_WIDTH,
+        ...(narrowCards ? { narrowCards: true as const } : {}),
       },
       warnings,
       measurements,

@@ -1450,6 +1450,7 @@ export function sceneTextRows(
 export interface SceneCameraInput {
   readonly bounds?: Rect;
   readonly viewWidth: number;
+  readonly portrait?: boolean;
   readonly windowHeight: number;
   readonly viewHeight?: number;
   readonly scrollbarHeight?: number;
@@ -1514,6 +1515,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     ...(input.bounds === undefined ? {} : { bounds: input.bounds }),
     viewWidth: input.viewWidth,
     windowHeight: input.windowHeight,
+    ...(input.portrait ? { portrait: true } : {}),
     ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
     ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),

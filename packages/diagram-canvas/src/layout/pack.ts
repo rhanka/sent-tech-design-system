@@ -250,6 +250,25 @@ export function seatShelves(
   return { positions, width: rows ? main : cross, height: rows ? cross : main };
 }
 
+/** Pair adjacent siblings when both fit at the readable scale. */
+export function narrowCardRows(
+  boxes: readonly PackBox[],
+  width: number,
+  gapOf: (index: number) => number,
+): readonly (readonly number[])[] {
+  const rows: number[][] = [];
+  for (let index = 0; index < boxes.length; index += 1) {
+    const next = boxes[index + 1];
+    if (next !== undefined && boxes[index]!.width + gapOf(index) + next.width <= width) {
+      rows.push([index, index + 1]);
+      index += 1;
+    } else {
+      rows.push([index]);
+    }
+  }
+  return rows;
+}
+
 export interface OrientationChoice {
   readonly orientation: PackOrientation;
   readonly result: PackResult;
