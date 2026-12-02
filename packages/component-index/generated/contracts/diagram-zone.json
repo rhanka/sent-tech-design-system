@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:b92b5f4c938a12c6d77c0bfde9d181b59c0ed9b7058182044101e8a44702dab7",
-  "entryDigest": "sha256:777acc1069c09dbf3cf29bd2038ebc313d7a837deadf45d3d207178393ef4765",
+  "digest": "sha256:54ed2a81ac92ed9aaf848bc155cc36bed69269e48fa35f9111fe35b65001a414",
+  "entryDigest": "sha256:f31cd1c6311dd1ea03ffa1b0a48b0c402d9bc2ef71b9ccf36e08895f799f6192",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -254,6 +254,10 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
           },
@@ -325,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -592,6 +596,10 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
           },
@@ -663,7 +671,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.54.0-next.0"
+        "version": "0.56.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

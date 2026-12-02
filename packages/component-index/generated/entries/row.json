@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Row.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Row.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.56.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Row of a 12-column grid with configurable gutter.",
     "fr": "Ligne d'une grille 12 colonnes, gouttière paramétrable."
   },
-  "digest": "sha256:183d6eb1d612e7fda9df015d48f64c90a4299c4aec132513d137b026698c29ee",
+  "digest": "sha256:d89fa0b5677e12f17edf623c845c37228a2ddd819a26ee3119992242066ae276",
   "displayName": "Row",
   "format": "component-entry/v1",
   "frameworks": [

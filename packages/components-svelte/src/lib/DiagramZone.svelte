@@ -57,6 +57,7 @@
     kicker,
     title,
     subtitle,
+    description,
     footer,
     icon,
     iconGlyph,
@@ -87,6 +88,7 @@
     ...(kicker === undefined ? {} : { kicker }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
+    ...(description === undefined ? {} : { description }),
     ...(footer === undefined ? {} : { footer }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
@@ -154,10 +156,6 @@
 
 
   const header = $derived(layout.header);
-  // Expanded subtitle measure: the layout's own `subtitleWidth`
-  // (min(width, 460) − 26) — the single geometry source shared with
-  // `renderZoneSvg`, no local arithmetic here.
-  const subtitleWidth = $derived(header?.subtitleWidth ?? 0);
 
   // Review pass 4 (blocking): the expanded frame positions its header,
   // rules, content and footer from the shared layout (`layout.header` /
@@ -253,12 +251,12 @@
       data-tone={tone}
       data-proposed={proposed === true ? "true" : undefined}
       role="group"
-      title={zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed })}
+      title={zoneFullText(zoneProps)}
       aria-label={title}
       aria-describedby={descriptionId}
       onclick={() => onSelect?.({ entityId })}
     >
-      <span id={descriptionId} hidden>{zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed })}</span>
+      <span id={descriptionId} hidden>{zoneFullText(zoneProps)}</span>
       {#if header !== undefined}
         <!-- Every part below is absolutely positioned from the shared
              layout's inline offsets (review pass 4): the CSS border is
@@ -268,13 +266,15 @@
             kicker={header.kicker}
             title={header.title}
             subtitle={header.subtitle}
+            description={header.description}
             iconName={layout.icon.name}
             iconGlyph={layout.icon.glyph}
             iconSize={header.iconBox?.size}
             headerInset={zoneGeometry.headerInset}
             headerTextWidth={header.headerTextWidth}
             headerBlockHeight={header.headerBlockHeight}
-            subtitleWidth={subtitleWidth}
+            subtitleWidth={header.subtitleWidth}
+            descriptionWidth={header.descriptionWidth}
             toggle={toggleLabel === undefined
               ? undefined
               : {

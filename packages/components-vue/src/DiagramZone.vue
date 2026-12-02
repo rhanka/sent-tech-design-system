@@ -41,7 +41,7 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, entityId, containerPadding, kicker, title, subtitle, footer, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, entityId, containerPadding, kicker, title, subtitle, description, footer, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -78,6 +78,7 @@ const zoneProps = computed(() => ({
     ...(kicker === undefined ? {} : { kicker }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
+    ...(description === undefined ? {} : { description }),
     ...(footer === undefined ? {} : { footer }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
@@ -114,10 +115,6 @@ const unknownIcon = computed(() => layout.value.diagnostics.some((diagnostic) =>
 // (`firstOverflowDiagnostic`), so both renderers refuse together.
 
 const header = computed(() => layout.value.header);
-// Expanded subtitle measure: the layout's own `subtitleWidth`
-// (min(width, 460) − 26) — the single geometry source shared with
-// `renderZoneSvg`, no local arithmetic here.
-const subtitleWidth = computed(() => header.value?.subtitleWidth ?? 0);
 // Review pass 4 (blocking): the expanded frame positions its header,
 // rules, content and footer from the shared layout (`layout.header` /
 // `layout.box`) — never from an independent CSS stack of border +
@@ -175,12 +172,12 @@ defineSlots<{ "default"?: () => unknown }>();
     <DiagramCard v-bind="cardProps" :measure="measure" @select="onSelect"></DiagramCard>
   </template><template v-else>
 
-    <div :class="`st-diagramZone st-diagramZone--expanded${effectiveAlign === 'center' ? ' st-diagramZone--center' : ''}${proposed === true ? ' st-diagramZone--proposed' : ''}${anatomy === 'v2' ? ' st-diagramZone--v2' : ''}`" :style="`width:${layout.box.width}px;height:${layout.box.height}px${surfaceStyle}`" :data-tone="tone" :data-proposed="proposed === true ? 'true' : undefined" role="group" :title="zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed })" :aria-label="title" :aria-describedby="descriptionId" @click="() => onSelect?.({ entityId })">
-      <span :id="descriptionId" hidden>{{ zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed }) }}</span>
+    <div :class="`st-diagramZone st-diagramZone--expanded${effectiveAlign === 'center' ? ' st-diagramZone--center' : ''}${proposed === true ? ' st-diagramZone--proposed' : ''}${anatomy === 'v2' ? ' st-diagramZone--v2' : ''}`" :style="`width:${layout.box.width}px;height:${layout.box.height}px${surfaceStyle}`" :data-tone="tone" :data-proposed="proposed === true ? 'true' : undefined" role="group" :title="zoneFullText(zoneProps)" :aria-label="title" :aria-describedby="descriptionId" @click="() => onSelect?.({ entityId })">
+      <span :id="descriptionId" hidden>{{ zoneFullText(zoneProps) }}</span>
     <template v-if="header !== undefined">
 
         <div class="st-diagramZone-header" :style="headerStyle">
-          <DiagramZoneHeader :kicker="header.kicker" :title="header.title" :subtitle="header.subtitle" :iconName="layout.icon.name" :iconGlyph="layout.icon.glyph" :iconSize="header.iconBox?.size" :headerInset="zoneGeometry.headerInset" :headerTextWidth="header.headerTextWidth" :headerBlockHeight="header.headerBlockHeight" :subtitleWidth="subtitleWidth" :toggle="toggleLabel === undefined
+          <DiagramZoneHeader :kicker="header.kicker" :title="header.title" :subtitle="header.subtitle" :description="header.description" :iconName="layout.icon.name" :iconGlyph="layout.icon.glyph" :iconSize="header.iconBox?.size" :headerInset="zoneGeometry.headerInset" :headerTextWidth="header.headerTextWidth" :headerBlockHeight="header.headerBlockHeight" :subtitleWidth="header.subtitleWidth" :descriptionWidth="header.descriptionWidth" :toggle="toggleLabel === undefined
               ? undefined
               : {
                   collapsed: false,

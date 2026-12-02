@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Complete container cards and depth contrast
+
+- `@sentropic/diagram-core` `0.14.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and need no migration.
+- `@sentropic/diagram-canvas` `0.18.0`, Svelte `0.63.0` and Vue `0.56.0-next.0` keep the kicker, full title and description visible in both container states. The width adjusts to fit a two-line title and a single-line description where space permits. Longer copy wraps, and layout reserves its full height. `text.body` and `text.detail` feed the description, and existing `text.subtitle` descriptions use the available frame width.
+- Tokens and themes `0.21.0` increase adjacent container fill contrast to at least `1.18:1` in both Sent Tech modes using the existing depth surfaces. Elements `0.13.0` and diagram-codecs `0.6.0` adopt the new canvas pin. [Light and dark previews](docs/container-complete-cards/)
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):
