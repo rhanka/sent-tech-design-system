@@ -1176,6 +1176,7 @@ export function resolveSceneAtZoom(
   ];
   // Prefer on-route positions inside the stacked phone column.
   const clearLimit = result.fit.phone ? bounds : undefined;
+  const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
   const clearedLabels = r7Connectors && !isFlowDoc
     ? placeSceneLinkLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
@@ -1184,7 +1185,7 @@ export function resolveSceneAtZoom(
       strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
       cornerRadius: edge.r7 ? cornerRadius : 0,
       endTrim: edge.head?.pullbackWorld ?? 0,
-    })), [...allBlockers, ...connectorCutouts], margin, clearLimit)
+    })), [...allBlockers, ...connectorCutouts], margin, pillPadding, clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points), allBlockers, paintClearance,
       r7Connectors ? cornerRadius : 0, undefined, clearLimit);
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({

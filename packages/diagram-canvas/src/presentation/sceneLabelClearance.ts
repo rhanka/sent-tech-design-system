@@ -16,7 +16,7 @@ interface LabelConnector {
  * position when a junction, another label, or a node occupies that space. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
-  margin: number, limit?: Rect,
+  margin: number, pillPadding: number, limit?: Rect,
 ): (T & { readonly onRoute?: true })[] {
   const routes = connectors.map(({ occurrence, combCarrier, points, strokeWidth, cornerRadius, endTrim }) => {
     // The sampled curve chords are diagonal. The packing search only uses the
@@ -33,7 +33,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   const ink = routes.flatMap(route => [...route.strokes, ...route.corners].map(box => pad(box, route.halfStroke)));
   // The line box can be a little smaller than browser glyph bounds. Leave
   // room for the text inside the rounded surface in both orientations.
-  const pills = labels.map(label => ({ ...label, box: pad(label.box, margin / 2) }));
+  const pills = labels.map(label => ({ ...label, box: pad(label.box, pillPadding) }));
   const adjacent = clearSceneLabels(pills, [], [...shapes, ...ink], margin, 0, undefined, limit);
   const taken: Rect[] = [];
   // Give the widest pills first choice of straight runs; shorter labels have
