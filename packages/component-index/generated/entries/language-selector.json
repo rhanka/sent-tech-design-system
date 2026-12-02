@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/LanguageSelector.svelte",
-      "version": "0.61.0"
+      "version": "0.65.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LanguageSelector.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.58.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact language switcher (i18n): current locale + menu.",
     "fr": "Sélecteur de langue compact (i18n) : langue courante + menu."
   },
-  "digest": "sha256:7c0499e61fea6da064325221527802d77384d60df91c4e13efd0a883e52d754b",
+  "digest": "sha256:95027482104517781b401f92477e3d3f4c9dbaf61a99bb8530b13b7e2af1842d",
   "displayName": "LanguageSelector",
   "format": "component-entry/v1",
   "frameworks": [

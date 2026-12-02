@@ -1,0 +1,45 @@
+{
+  "category": "data",
+  "componentId": "status-matrix-timeline",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:662478fd265757de4d064f8eb88f0793cc00a8fa488a167cfca1e189c86f58a8",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/StatusMatrixTimeline.svelte",
+      "version": "0.65.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:422aec8aba8a4fcc16703eb4e84819a4c0b6c1892a3788f81d29651a9af24e0d",
+      "framework": "vue",
+      "package": "@sentropic/design-system-vue",
+      "path": "packages/components-vue/src/StatusMatrixTimeline.vue",
+      "version": "0.58.0-next.0"
+    }
+  ],
+  "description": {
+    "en": "Status matrix by component, with numbered moments grouped by month and links to decisions.",
+    "fr": "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions."
+  },
+  "digest": "sha256:38d4d60a20462a8365ede9043655d364307880da9864d08641ccb91a7a179721",
+  "displayName": "StatusMatrixTimeline",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte",
+    "vue"
+  ],
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "match"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

@@ -1,8 +1,8 @@
 {
   "componentId": "radio",
   "contractSource": "derived",
-  "digest": "sha256:67bdb80ec846913b3a12225615e3f80cf8c3a7cf68a574d45484f01822c66a0c",
-  "entryDigest": "sha256:380d46ed132a5e9deee6b4a17b2e98c235b7f236987b79e765775ab2cdc57b37",
+  "digest": "sha256:4baeb710632143b0f591d411ca66040ede8c13ea7bec5c4c3368fe8838f13cad",
+  "entryDigest": "sha256:019d248553c4163407b82ead75948849b9fdc158718312aa6241ef1bfc364feb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -195,7 +195,7 @@
         "declarationPath": "packages/components-svelte/dist/Radio.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RadioProps",
-        "version": "0.61.0"
+        "version": "0.65.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -275,7 +275,7 @@
         "declarationPath": "packages/components-vue/dist/Radio.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadioProps",
-        "version": "0.54.0-next.0"
+        "version": "0.58.0-next.0"
       },
       "status": "partial",
       "unresolved": [
