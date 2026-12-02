@@ -11,7 +11,7 @@ import { connectorCornerBounds } from './connectorPath.js';
  * inside clears. */
 export function clearSceneLabels<T extends { readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], routes: readonly (readonly Vec2[])[], shapes: readonly Rect[], clearance: number,
-  cornerRadius = 0, routeExtraMargins?: readonly number[], limit?: Rect,
+  cornerRadius = 0, routeExtraMargins?: readonly number[], limit?: Rect, reserveFallbacks = false,
 ): T[] {
   const bounds = shapes.map(normaliseRect);
   for (let r = 0; r < routes.length; r++) {
@@ -37,7 +37,10 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
   // Normalise each obstacle once, rather than allocating two rectangles for
   // every candidate/obstacle pair during the search. Use these same bounds
   // for candidate generation, including persisted negative extents.
-  return labels.map(label => {
+  return labels.map((label, index) => {
+    // A bounded search can keep a later label at its original placement.
+    // Reserve that space before moving earlier labels.
+    const fallbacks = reserveFallbacks ? labels.slice(index + 1).map(({ box }) => normaliseRect(box)) : [];
     const { box } = label;
     const inside = (x: number, y: number): boolean =>
       limit === undefined ||
@@ -85,9 +88,9 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
       }
       const area = normaliseRect(padded(choice.x, choice.y));
       const right = area.x + area.width, bottom = area.y + area.height;
-      const hitIndex = bounds.findIndex(obstacle => area.x < obstacle.x + obstacle.width && obstacle.x < right
-        && area.y < obstacle.y + obstacle.height && obstacle.y < bottom);
-      const hit = bounds[hitIndex];
+      const intersects = (obstacle: Rect): boolean => area.x < obstacle.x + obstacle.width && obstacle.x < right
+        && area.y < obstacle.y + obstacle.height && obstacle.y < bottom;
+      const hit = bounds.find(intersects) ?? fallbacks.find(intersects);
       if (hit === undefined && inside(choice.x, choice.y)) {
         const placed = { ...box, x: choice.x, y: choice.y };
         bounds.push(normaliseRect(placed));
@@ -117,6 +120,7 @@ export function clearSceneLabels<T extends { readonly box: Rect; readonly leader
         add(x, y);
       }
     }
+    if (reserveFallbacks) bounds.push(normaliseRect(box));
     return label;
   });
 }
