@@ -1,6 +1,64 @@
 import { normaliseRect } from '../geometry.js';
+import { pad, placePackedLabel } from '../layout/labels.js';
 import type { Rect, Vec2 } from '../transform.js';
-import { connectorCornerBounds } from './connectorPath.js';
+import { connectorCornerBounds, connectorPath, parseConnectorPath } from './connectorPath.js';
+
+interface LabelConnector {
+  readonly occurrence: string;
+  readonly points: readonly Vec2[];
+  readonly strokeWidth: number;
+  readonly cornerRadius: number;
+  readonly endTrim: number;
+}
+
+/** Place each pill on its own route, preferring segments clear of other connectors. */
+export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect }>(
+  labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
+  margin: number, limit?: Rect,
+): T[] {
+  const routes = connectors.map(({ occurrence, points, strokeWidth, cornerRadius, endTrim }) => {
+    // The sampled curve chords are diagonal. The packing search only uses the
+    // straight runs between the actual painted elbows and the trimmed head.
+    const painted = parseConnectorPath(connectorPath(points, cornerRadius, endTrim));
+    const corners = connectorCornerBounds(points, cornerRadius);
+    const strokes = points.slice(1).map((point, index) => {
+      const a = points[index]!;
+      return { x: Math.min(a.x, point.x), y: Math.min(a.y, point.y),
+        width: Math.abs(point.x - a.x), height: Math.abs(point.y - a.y) };
+    });
+    const ink = [...strokes, ...corners].map(box => pad(box, strokeWidth / 2 + margin));
+    return { occurrence, points, painted, ink };
+  });
+  const taken: Rect[] = [];
+  // Give the widest pills first choice of straight runs; shorter labels have
+  // more freedom to move around a junction.
+  const ordered = [...labels].sort((a, b) => b.box.width - a.box.width);
+  const placed = new Map<string, T>();
+  for (const [index, label] of ordered.entries()) {
+    const route = routes.find(edge => edge.occurrence === label.occurrence);
+    if (route === undefined) continue;
+    const unbounded = { id: label.occurrence, route: route.painted, size: label.box, centered: true };
+    const entry = limit === undefined ? unbounded : { ...unbounded, limit };
+    const otherInk = routes.filter(edge => edge !== route).flatMap(edge => edge.ink);
+    // Prioritise the association with the owning line when clearance is tight.
+    // Try the layout bounds first, and let the caller include the pill in the
+    // final figure bounds if the existing viewport cannot contain it.
+    const reserved = [...taken, ...ordered.slice(index + 1).map(other => other.box)];
+    const blockers = [...shapes, ...otherInk];
+    const placement = placePackedLabel(entry, blockers, reserved, margin)
+      ?? placePackedLabel(entry, blockers, reserved, 0)
+      ?? placePackedLabel(entry, blockers, taken, 0)
+      ?? placePackedLabel(entry, shapes, reserved, 0)
+      ?? placePackedLabel(entry, shapes, taken, 0)
+      ?? placePackedLabel(unbounded, shapes, taken, 0)
+      ?? placePackedLabel(unbounded, [], [], 0)
+      ?? placePackedLabel({ ...unbounded, route: route.points }, [], [], 0);
+    if (placement === undefined) continue;
+    taken.push(placement.box);
+    placed.set(label.occurrence, { ...label, box: placement.box });
+  }
+  return labels.map(label => placed.get(label.occurrence) ?? label);
+}
 
 /** Keep measured label sizes and routes; move only labels whose paint would
  * cover a connector. The same deterministic placement is used by both hosts.

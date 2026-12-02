@@ -4,7 +4,7 @@ import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutProcess } from "./process.js";
-import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -129,7 +129,7 @@ import {
   type LinkLegendEdgeInput,
   type SceneLinkLegend,
 } from "../presentation/linkLegend.js";
-import { LABEL_CLEARANCE_REFERENCE_SCALE, placePackedLabel } from "./labels.js";
+import { LABEL_CLEARANCE_REFERENCE_SCALE, pad, placePackedLabel } from "./labels.js";
 import {
   CONTENT_INSET,
   DEFAULT_ALLOCATED_LINES,
@@ -3828,6 +3828,66 @@ function layoutMeasuredPass(
         .filter((route): route is readonly Vec2[] => route !== undefined),
       ...(combPlan?.reservedPolylines ?? []),
     ];
+    // The router spaces ink at the route pitch. Parallel U routes can need
+    // more room for their centred labels, especially for wrapped text. Move
+    // the middle runs outward as a group, keeping the existing dock order.
+    const widenedTracks = new Set<RelationRef>();
+    if (r7Routing && !narrowRestackActive) {
+      const banks = new Map<string, { request: typeof requests[number]; lane: number; half: number }[]>();
+      for (const request of requests) {
+        const route = retryRoutes.get(request.id);
+        const size = labelSizes.get(request.id);
+        if (size === undefined || route?.length !== 4 || request.within !== undefined
+          || retryObstructed.has(request.id) || flowPlan.ranks.has(request.id)) continue;
+        const { x, y } = request.startExit;
+        if (x !== request.endExit.x || y !== request.endExit.y) continue;
+        const bankKey = `${request.pairKey}|${x}|${y}`;
+        const bank = banks.get(bankKey) ?? [];
+        const lane = route[1]!.x * x + route[1]!.y * y;
+        bank.push({ request, lane, half: (x === 0 ? size.height : size.width) / 2 });
+        banks.set(bankKey, bank);
+      }
+      for (const bank of banks.values()) {
+        if (bank.length < 2) continue;
+        const ids = new Set(bank.map(({ request }) => request.id));
+        const fixed = requests.filter(other => !retryObstructed.has(other.id) && !ids.has(other.id));
+        const pairKey = bank[0]!.request.pairKey;
+        const samePair = fixed.filter(other => other.pairKey === pairKey).map(other => retryRoutes.get(other.id)!);
+        const fixedRoutes = [...fixed.map(other => retryRoutes.get(other.id)!), ...(combPlan?.reservedPolylines ?? [])];
+        const staged = new Map<RelationRef, readonly Vec2[]>();
+        let minLane = -Infinity;
+        let previousLane = -Infinity;
+        let widened = false;
+        bank.sort((a, b) => a.lane - b.lane || byString(a.request.id, b.request.id));
+        for (const { request, lane, half } of bank) {
+          const { x, y } = request.startExit;
+          const dock = Math.max(request.start.x * x + request.start.y * y, request.end.x * x + request.end.y * y);
+          const next = Math.max(lane, dock + half + metrics.labelMargin, minLane + half, previousLane + routeSpacing);
+          minLane = next + half + 2 * metrics.labelMargin;
+          previousLane = next;
+          if (next === lane) {
+            staged.set(request.id, retryRoutes.get(request.id)!);
+            continue;
+          }
+          const candidate = labelDetour({ request, shapes: shapesOf(request.id), passableZones: passableZonesOf(request.id),
+            earlier: [...staged.values(), ...samePair],
+            allFixed: [...staged.values(), ...fixedRoutes],
+            xs: x === 0 ? [] : [next * x], ys: y === 0 ? [] : [next * y],
+            step: borderClearance, borderClearance, routeSpacing,
+            accepts: points => points.length === 4,
+          });
+          if (candidate === undefined) break;
+          widened = true;
+          staged.set(request.id, candidate);
+        }
+        if (widened && staged.size === bank.length) {
+          for (const [id, route] of staged) {
+            retryRoutes.set(id, route);
+            widenedTracks.add(id);
+          }
+        }
+      }
+    }
     // Parallel unlabelled bridges use a centred comb. Docks and the middle
     // legs share the same pitch. Preserve every constraint of the router.
     const parallel = new Map<string, typeof requests>();
@@ -3967,6 +4027,7 @@ function layoutMeasuredPass(
           id,
           route: retryRoutes.get(id)!,
           size: { width: layout.width, height: layout.height },
+          centered: widenedTracks.has(id),
           ...(within === undefined ? {} : { within }),
           ...(labelLimit === undefined ? {} : { limit: labelLimit }),
         };
@@ -4033,6 +4094,7 @@ function layoutMeasuredPass(
             id: carrierId,
             route: retryRoutes.get(carrierId)!,
             size,
+            centered: false,
             ...(within === undefined ? {} : { within }),
             ...(labelLimit === undefined ? {} : { limit: labelLimit }),
           });
@@ -4353,6 +4415,40 @@ function layoutMeasuredPass(
       if (choice === undefined) {
         unplaced.push({ ...entry, route: retryRoutes.get(entry.id)! });
         continue;
+      }
+      const route = retryRoutes.get(entry.id)!;
+      if (r7Routing && composition !== undefined && !narrowRestackActive && entry.within !== undefined && route.length >= 4
+        && route[choice.segment]?.x === route[choice.segment + 1]?.x && entry.size.width > 2 * routeSpacing) {
+        // Give a pill on a crowded vertical track another run inside its
+        // container, using the same dock and spacing checks as other detours.
+        const otherRoutes = otherRoutesOf(entry.id);
+        const halfStroke = Math.max(metrics.linkStrokeWidth ?? 0, metrics.linkRelatedStrokeWidth ?? 0,
+          metrics.linkEmphasisStrokeWidth ?? DEFAULT_LINK_EMPHASIS_STROKE_WIDTH) / 2;
+        const ink = otherRoutes.flatMap(points => points.slice(1).map((b, index) => {
+          const a = points[index]!;
+          return pad({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+            width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }, halfStroke);
+        }));
+        const centered = { ...entry, centered: true };
+        const obstacles = [...fixedShapes, ...[...footerBands.values()].map(band => pad(band, borderClearance)), ...ink];
+        const place = (points: readonly Vec2[]) => placePackedLabel({ ...centered, route: points }, obstacles, taken, metrics.labelMargin);
+        if (place(route) === undefined) {
+          const request = requests.find(candidate => candidate.id === entry.id)!;
+          const horizontal = route.slice(1).filter((point, i) => point.y === route[i]!.y);
+          const pitch = entry.size.height + 2 * metrics.labelMargin + routeSpacing;
+          const detour = labelDetour({ request, shapes: shapesOf(entry.id), passableZones: passableZonesOf(entry.id),
+            earlier: requests.filter(other => other.id !== request.id && other.pairKey === request.pairKey && !retryObstructed.has(other.id))
+              .map(other => retryRoutes.get(other.id)!),
+            allFixed: otherRoutes, step: detourStep, routeSpacing, borderClearance: detourClearance,
+            xs: [...new Set(route.map(point => point.x))],
+            ys: [...new Set(horizontal.flatMap(({ y }) => [y - 2 * pitch, y - pitch, y, y + pitch, y + 2 * pitch]))],
+            accepts: points => place(points) !== undefined,
+          });
+          if (detour !== undefined) {
+            retryRoutes.set(entry.id, detour);
+            choice = place(detour)!;
+          }
+        }
       }
       labelBoxes.set(entry.id, choice.box);
       taken.push(choice.box);

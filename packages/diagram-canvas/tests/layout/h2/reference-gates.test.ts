@@ -340,13 +340,20 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
         expect(ratio, `${item.name}:ratio=${ratio.toFixed(4)}`).toBeLessThanOrEqual(ASPECT_16_9_TARGET * 1.05);
       }
 
-      // Verify edge label & expanded-zone header clearance >= 4 world units (labelPadding token at scale 1, matching browser.mjs)
+      // Pills cover their own link (including the shared trunk of a comb).
+      // Other connectors and expanded-zone headers keep the 4-unit clearance.
       const visiblePaths = paths.map((p) => ({
         ...p,
         segments: p.points.slice(1).flatMap((pt, i) => exposedSegments(p.points[i]!, pt, occluders, p.stroke)),
       }));
       const clearanceDefects: string[] = [];
       for (const lbl of resolved.labels) {
+        const own = visiblePaths.find((path) => path.id === lbl.occurrence)!;
+        const cx = lbl.box.x + lbl.box.width / 2;
+        const cy = lbl.box.y + lbl.box.height / 2;
+        expect(own.segments.some(([a, b]) => segmentDistance({ left: cx, right: cx, top: cy, bottom: cy }, a, b) <= TOL),
+          `${item.name}:${lbl.occurrence} centred on the connector`).toBe(true);
+        const comb = laid.combGroups?.find((group) => group.carrier === lbl.occurrence);
         const box = {
           left: lbl.box.x,
           top: lbl.box.y,
@@ -354,6 +361,7 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
           bottom: lbl.box.y + lbl.box.height,
         };
         for (const p of visiblePaths) {
+          if (p.id === lbl.occurrence || comb?.members.some((id) => id === p.id)) continue;
           for (const [a, b] of p.segments) {
             const dist = segmentDistance(box, a, b) - p.stroke;
             if (dist + TOL < 4) {

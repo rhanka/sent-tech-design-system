@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — On-link labels (Diagram Canvas 0.17.0)
+
+- `@sentropic/diagram-canvas` (`0.16.0` → `0.17.0`) centres `r7` link labels on the longest clear segment of their own connector. Labels can slide along a track or use a separate leg. Parallel U routes gain space for multiline labels where the surrounding geometry permits it (`REQ-R7-33`).
+- The live Svelte and Vue figures use the new canvas pin and paint the same on-link pills as `renderSceneSvg`. [Governance comparison](docs/link-labels-on-line/)
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):

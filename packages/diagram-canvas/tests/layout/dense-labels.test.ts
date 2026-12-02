@@ -7,12 +7,14 @@ import { rectsIntersect } from "../../src/index.js";
 import { routesConflict } from "../../src/layout/route.js";
 import { layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
-it("should comb a saturated labelled channel without losing labels or covering cards", () => {
+it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without losing labels or covering cards (%s)", anatomy => {
+  const linkCount = anatomy === "v2" ? 6 : 14;
   const entities: Record<string, Entity> = Object.fromEntries(["a", "b"].map(id => [entityRef(id), {
     id: entityRef(id), profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: id } },
   }]));
-  const relations: Record<string, Relation> = Object.fromEntries(Array.from({ length: 14 }, (_, index) => {
+  const relations: Record<string, Relation> = Object.fromEntries(Array.from({ length: linkCount }, (_, index) => {
     const id = relationRef(`r${index}`);
     return [id, { id, profile: "generic@2", type: "link", endpoints: [
       { role: "source", target: entityRef("a") }, { role: "target", target: entityRef("b") },
@@ -23,19 +25,50 @@ it("should comb a saturated labelled channel without losing labels or covering c
     entities, relations, ports: {}, resources: {}, extensions: [] };
   const input = { document, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, collapsed: [],
     presentation: { contractPin: DIAGRAM_PRESENTATION_CONTRACT_PIN, categoryTokens: [], legends: {}, entities: {
-      [occurrenceRef("e.a")]: { form: "card" as const, text: { title: "a" } },
-      [occurrenceRef("e.b")]: { form: "card" as const, text: { title: "b" } },
+      [occurrenceRef("e.a")]: { anatomy, form: "card" as const, text: { title: "a" } },
+      [occurrenceRef("e.b")]: { anatomy, form: "card" as const, text: { title: "b" } },
     } }, measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)) };
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
   const scene = resolveScene(result, input);
-  expect(scene.labels).toHaveLength(14);
   expect(result.warnings.filter(warning => warning.code === "label-unplaced" || warning.code === "route-obstructed")).toEqual([]);
+  expect(scene.labels).toHaveLength(linkCount);
   for (const [index, edge] of scene.edges.entries()) {
     for (const other of scene.edges.slice(index + 1)) expect(routesConflict(edge.points, other.points)).toBe(false);
   }
   for (const [index, label] of scene.labels.entries()) {
     for (const node of scene.nodes) expect(rectsIntersect(label.box, node.rect)).toBe(false);
     for (const other of scene.labels.slice(index + 1)) expect(rectsIntersect(label.box, other.box)).toBe(false);
+  }
+  if (anatomy === "v1") return;
+  const { scene: staticScene, svg } = renderSceneSvg({ ...input, targetWidth: 1280 });
+  expect(svg.match(/<g data-scene-label="[^"]+"[^>]*><rect[^>]* rx="/g)).toHaveLength(linkCount);
+  for (const rendered of [scene, staticScene]) {
+    expect(rendered.r7Connectors).toBe(true);
+    expect(rendered.labels).toHaveLength(linkCount);
+    const bounds = rendered.bounds!;
+    for (const { occurrence, box } of rendered.labels) {
+      const { points } = rendered.edges.find(edge => edge.occurrence === occurrence)!;
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const epsilon = 1e-6;
+      expect(points.slice(1).some((b, index) => {
+        const a = points[index]!;
+        return (a.x === b.x && Math.abs(x - a.x) < epsilon && y >= Math.min(a.y, b.y) && y <= Math.max(a.y, b.y))
+          || (a.y === b.y && Math.abs(y - a.y) < epsilon && x >= Math.min(a.x, b.x) && x <= Math.max(a.x, b.x));
+      }), `${occurrence} is centred on its own route`).toBe(true);
+      expect(box.x).toBeGreaterThanOrEqual(bounds.x);
+      expect(box.y).toBeGreaterThanOrEqual(bounds.y);
+      expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + epsilon);
+      expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height + epsilon);
+      for (const other of rendered.edges.filter(edge => edge.occurrence !== occurrence)) {
+        const overlaps = other.points.slice(1).some((b, index) => {
+          const a = other.points[index]!;
+          return rectsIntersect(box, { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+            width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) });
+        });
+        expect(overlaps, `${occurrence} clears ${other.occurrence}`).toBe(false);
+      }
+    }
   }
 });
