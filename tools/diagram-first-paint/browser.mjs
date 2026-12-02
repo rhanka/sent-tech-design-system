@@ -176,7 +176,8 @@ function measure() {
   const occluders = [...surfaces, ...cutouts];
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
-  return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'), scale, transform, world: box(world), frame: frameBox, scrollbars,
+  return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
+    portrait: figure.dataset.layoutTarget === 'narrow', scale, transform, world: box(world), frame: frameBox, scrollbars,
     viewport: { ...frameBox, right: frameBox.right - scrollbars[0], bottom: frameBox.bottom - scrollbars[1],
       width: frameBox.width - scrollbars[0], height: frameBox.height - scrollbars[1] },
     // The rendered extent includes all scene bounds and the two 1 px paint
@@ -346,8 +347,8 @@ function check(state, scene) {
   }
   const worldWidth = (state.content.width - 2) / state.scale;
   const worldHeight = (state.content.height - 2) / state.scale;
-  const unclampedFit = Math.min((state.viewport.width - 2) / worldWidth,
-    (state.viewport.height - 2) / worldHeight);
+  const widthFit = (state.viewport.width - 2) / worldWidth;
+  const unclampedFit = Math.min(widthFit, (state.viewport.height - 2) / worldHeight);
   assert.ok(Number.isFinite(unclampedFit) && unclampedFit > 0, 'finite geometric fit');
   const overflow = [state.content.width > state.viewport.width + 0.5,
     state.content.height > state.viewport.height + 0.5];
@@ -365,7 +366,10 @@ function check(state, scene) {
   }
   assert.ok(state.outerScroll[0] <= state.outerScroll[1] && state.outerScroll[2] <= state.outerScroll[3],
     `outer frame overflows: ${state.outerScroll}`);
-  if (state.fitToWindow || unclampedFit >= 0.30) {
+  if (state.portrait && !state.fitToWindow) {
+    if (widthFit >= 0.30) assert.equal(overflow[0], false, 'portrait framing fits the width at readable scale');
+    if (overflow[0]) assert.equal(state.scale, 0.30, 'wide portrait content stops at the readability floor');
+  } else if (state.fitToWindow || unclampedFit >= 0.30) {
     assert.deepEqual(overflow, [false, false], `feasible fit ${unclampedFit} must not scroll`);
   } else {
     assert.equal(state.scale, 0.30, 'infeasible fit must stop at the readability floor');

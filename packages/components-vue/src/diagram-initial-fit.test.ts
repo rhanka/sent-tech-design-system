@@ -258,7 +258,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       const layoutCache = createLayoutCache();
       const onLayout = vi.fn();
       const input = cases.find(scene => scene.name === name)!.input();
-      const view = await host.mount({ ...input, layoutCache, onLayout });
+      const view = await host.mount({ ...input, targetWidth: 1440, layoutCache, onLayout });
       try {
         await view.flush();
         expect.soft(onLayout).toHaveBeenCalledTimes(1);
@@ -281,6 +281,28 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       }
     });
   }
+  it('should lay out two siblings side by side when the frame shrinks to 390 px', async () => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+    vi.stubGlobal('innerHeight', 844);
+    const view = await host.mount(smallInput());
+    try {
+      width.mockReturnValue(390);
+      window.dispatchEvent(new Event('resize'));
+      await view.flush();
+
+      const rows = new Map<number, number>();
+      for (const box of view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')) {
+        const { y } = rect(box);
+        rows.set(y, (rows.get(y) ?? 0) + 1);
+      }
+      expect([...rows.values()].sort()).toEqual([1, 2]);
+      const fitted = geometry(view.element);
+      expect(fitted.zoom).toBeGreaterThanOrEqual(.30);
+      expect(fitted.viewport.style.overflowX).toBe('hidden');
+    } finally {
+      view.dispose();
+    }
+  });
   it('should use numbered-flow icon bindings and the supplied glyph resolver', async () => {
     const glyph = { face: 'M1 1H63V63H1Z' };
     const resolveGlyph = vi.fn(() => glyph);
@@ -328,7 +350,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
     it(`should initially fit ${scene.name} at ${width}, with axis-only scrolling below the floor and an idempotent Ajuster`, async () => {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
       vi.stubGlobal('innerHeight', 900);
-      const view = await host.mount({ ...scene.input(), labels: { fit: 'Ajuster' } });
+      const view = await host.mount({ ...scene.input(), targetWidth: 1440, labels: { fit: 'Ajuster' } });
       const initial = geometry(view.element);
       const rawFit = Math.min(.62, (width - 2) / (initial.right - initial.left),
         (Math.min(width * 9 / 16, 900 * .85) - 2) / (initial.bottom - initial.top));
