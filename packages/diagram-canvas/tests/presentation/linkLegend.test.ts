@@ -454,7 +454,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       entities: { ...fixture.presentation.entities, "occurrence:e.guide": { ...original, text: { title: "Another heading" } } },
     };
     const input = {
-      document, presentation, measureLines,
+      document, presentation, measureLines, collapsed: [],
       registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
     };
     const off = renderSceneSvg(input);
@@ -513,11 +513,10 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     }
 
     // Composed scene with a corner legend under fitToWindow overview zoom.
-    for (const legendMode of ["top-right", "bottom-right"] as const) {
+    for (const corner of ["top-right", "bottom-right"] as const) {
       const hints = lowerLayoutHintsV2({
         vocabulary: "ds-layout-hints@2",
         mode: "stage-columns",
-        legend: legendMode,
         grids: {
           root: {
             stage_columns: ["s1", "s2"],
@@ -532,7 +531,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
           },
         },
       });
-      const composedInput = { ...uncomposedInput, hints };
+      const composedInput = { ...uncomposedInput, hints, legend: corner };
       const laid = layoutScene(composedInput);
       expect(laid.status).toBe("laid-out");
       if (laid.status !== "laid-out") continue;
@@ -543,8 +542,9 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       });
       expect(overview.overviewEdgeLabelSize).toBeDefined();
       expect(overview.linkLegend).toBeDefined();
+      expect(overview.linkLegend?.anchor).toBe(corner);
       for (const label of overview.labels) {
-        expect(rectsIntersect(label.box, overview.linkLegend!.rect), `${legendMode}:${label.occurrence}`).toBe(false);
+        expect(rectsIntersect(label.box, overview.linkLegend!.rect), `${corner}:${label.occurrence}`).toBe(false);
       }
       expect(overview.linkLegend).toBeDefined();
       expect(overview.linkLegend!.rect.width).toBeGreaterThan(0);
@@ -766,7 +766,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       },
     } as unknown as SemanticDocument;
     const input = { document, presentation: r7.presentation, registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings, measureLines, legend: "top-right" as const, legendMode: "expanded" as const };
+      bindings: shippedExecutorBindings, measureLines, collapsed: [], legend: "top-right" as const, legendMode: "expanded" as const };
     const laid = layoutScene({ ...input, document: r7.document });
     expect(laid.status).toBe("laid-out");
     if (laid.status !== "laid-out") return;

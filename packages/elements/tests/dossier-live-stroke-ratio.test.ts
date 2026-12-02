@@ -134,7 +134,13 @@ describe("live-host stroke ratio parity (static dossier kit)", () => {
       expect((5 * zoom) / (2 * zoom)).toBeCloseTo(2.5, 10);
       // Readable floor at the final size, otherwise the scroll frame (native scale + pan).
       const pans = svg.includes('data-pans="true"');
-      expect(18 * zoom >= 8 || pans).toBe(true);
+      const labels = [...svg.matchAll(/<g data-scene-label="([^"]+)"[^>]*>/g)];
+      expect(labels.length).toBeGreaterThan(0);
+      for (const [tag, label] of labels) {
+        const fontSize = Number(tag.match(/ font-size="([^"]+)"/)?.[1]);
+        expect(fontSize, label).toBeGreaterThan(0);
+        expect(fontSize * zoom >= 8 || pans, label).toBe(true);
+      }
       if (zoom < 0.3) expect(pans).toBe(true);
     }
   });
