@@ -359,8 +359,8 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     const entity = document.entities[entityId];
     if (entity?.profile !== "generic@2") return entry;
     const textOf = (name: string): string | undefined => {
-      const value = entity.attributes[name];
-      return value?.kind === "text" && value.value.trim() !== "" ? value.value : undefined;
+      const value = entity.attributes?.[name];
+      return value?.kind === "text" && typeof value.value === "string" && value.value.trim() !== "" ? value.value : undefined;
     };
     const kicker = entry.text.kicker === undefined ? textOf("kicker") : undefined;
     const body = entry.text.body === undefined && entry.text.detail === undefined && entry.text.subtitle === undefined
