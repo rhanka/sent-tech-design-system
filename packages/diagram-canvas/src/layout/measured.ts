@@ -1908,10 +1908,7 @@ function layoutMeasuredPass(
       const known = headers.get(id);
       if (known !== undefined && headerWidths.get(id) === inner) return known;
       const kind = kinds.get(id)!;
-      // Narrow restack: zone titles may wrap to three lines in the phone
-      // column (e.g. "Service des droits" at 320 px needs three 32 px lines,
-      // not the frozen two). Without this the narrow pass reports
-      // zone-overflow and refuses the dossier. Wide keeps the frozen two.
+      // Keep the narrow three-line allowance for headers using the fallback measurement.
       const narrowAllocated = narrowRestackActive ? { ...DEFAULT_ALLOCATED_LINES, title: 3 } : { ...DEFAULT_ALLOCATED_LINES };
       const input: EntityMeasurementInput = {
         entity: id,
@@ -1924,8 +1921,8 @@ function layoutMeasuredPass(
         allocatedLines: narrowAllocated,
       };
       const entry = presentation.entities[representativeOf(id)];
-      const useSceneBox = entry !== undefined && (!narrowRestackActive || input.folded ||
-        (kind === "container-expanded" && zoneDescriptionOf(entry.text) !== undefined));
+      // Expanded containers reserve the full rendered header even in a narrow grid.
+      const useSceneBox = entry !== undefined && (!narrowRestackActive || input.folded || kind === "container-expanded");
       const width = input.folded ? packedSizes.get(id)?.width : inner + 2 * CONTENT_INSET;
       const header = useSceneBox ? sceneBoxAt(representativeOf(id), width, input.folded).header
         : measureHeader(input, measure);
