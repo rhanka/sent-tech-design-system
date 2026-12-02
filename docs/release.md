@@ -564,11 +564,12 @@ green):
 Minor bumps for fold/unfold and preset-click latency on live diagrams.
 `diagram-canvas` `0.16.0` → `0.17.0`: the outer gutter loop of
 `layoutMeasured` runs at most 4 south-U-only passes once gutter widening has
-converged (layout results of every existing suite unchanged). `svelte`
+converged. Label detours prune impossible candidates in the original order.
+Conflict repair reuses route searches with identical inputs. `svelte`
 `0.61.0` → `0.62.0` and `vue` `0.54.0-next.0` → `0.55.0-next.0` (pins
-`@sentropic/diagram-canvas@0.17.0`): `DiagramSceneFigure` memoises the layout
-result per fold state, so a click back to a fold state already computed skips
-`layoutScene`; the memo clears on any scene, token, width or measurer change.
+`@sentropic/diagram-canvas@0.17.0`): `DiagramSceneFigure` runs fold layouts
+on a browser worker. It shares a bounded cache between clicks and idle
+precomputation of one-click states and optional `foldPresets`.
 Align `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`,
 `diagram-codecs` and `elements` (pin only, no version bump),
 `package-lock.json`, and component-index artifacts. Tag order after merge

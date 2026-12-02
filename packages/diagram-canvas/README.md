@@ -503,3 +503,27 @@ projected model  →  layoutMeasured (auto-pack @1)  →  resolveScene  →  Sce
     by `packages/components-svelte/src/lib/DiagramSceneFigure.projectedChain.test.ts`,
     `packages/components-vue/src/diagram-projected-chain.test.ts`, and
     `packages/components-vue/src/vapor-runtime.test.ts`.
+
+### Fold performance
+
+The synthetic fixture in `tests/fixtures/synthetic-foldable-scene.json`
+has 23 containers, 47 cards and 43 links. The equality test compares every
+label-detour invocation against the original enumeration across 45 fold sets.
+The serial Node guard in `tests/layout/fold-click-perf.test.ts` allows 4,000 ms
+for each of those states, without a layout or nominal-plan cache. This leaves
+headroom for a full cold composition pass while detecting the wide-grid
+regression.
+
+Run the Chromium guard after building `@sentropic/diagram-canvas`.
+
+```sh
+CHROME_BIN=/path/to/chromium node packages/diagram-canvas/tests/browser/fold-click.browser.test.mjs
+```
+
+The browser test opens a previously unvisited zone during idle precomputation,
+returns to the folded view, selects a prewarmed preset and opens all zones from
+a cold preset. It measures both the
+first frame after the click and the frame displaying the new geometry. Both
+hosts must respond in 100 ms, display cold geometry in under 1,000 ms and show
+the prewarmed geometry within 100 ms. Svelte and Vue callers can pass
+`foldPresets` as an ordered list of additional fold sets to precompute.

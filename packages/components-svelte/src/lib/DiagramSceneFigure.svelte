@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
   import { Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/svelte";
@@ -80,7 +81,7 @@
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
-    type SceneOrientations,
+    type SceneLayoutInput,
     type ScenePresentation,
     type SceneView,
   } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -218,6 +219,8 @@
     onLayout?: (result: LayoutResult) => void;
     onCameraChange?: (camera: DiagramSceneCamera) => void;
     layoutCache?: SceneLayoutCache;
+    /** Additional collapsed sets to precompute when idle, in priority order. */
+    foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }
@@ -261,6 +264,7 @@
     onLayout,
     onCameraChange,
     layoutCache,
+    foldPresets = [],
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
     flows,
@@ -298,154 +302,80 @@
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
 
-  // O-4: the orientation record last emitted, fed back to the next layout
-  // call. Deliberately not reactive state: it is an input of the next pass,
-  // never a reason to run one. A different document starts with no record.
-  // On r7 scenes only, returning to a previously visited fold state within the
-  // same non-fold input revision reuses the orientation seed recorded on its
-  // first visit so unfolding restores initial geometry; any revision, hint,
-  // metric, or measurer change resets that map, and legacy scenes keep main O-4.
-  let previousOrientation: SceneOrientations | undefined;
-  let orientationDocument: string | undefined;
-  let orientationInputTuple: readonly unknown[] | undefined;
-  const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
+  const layoutKeys = $derived([
+    semanticDocument,
+    semanticDocument.revision,
+    view,
+    presentation,
+    JSON.stringify(hints ?? null),
+    JSON.stringify(effectiveMetrics),
+    JSON.stringify(rowPack ?? null),
+    targetWidth,
+    lineMeasurer,
+    lineMeasurer.version,
+    JSON.stringify(flowOptions),
+    JSON.stringify(flowTokens),
+    iconBindings,
+    strictIcons,
+    depthParityStart,
+    registry,
+    resolveGlyph,
+    bindings,
+    legend,
+    strings.legend,
+    legendLabels,
+    palette,
+  ]);
 
-  // Fold-click memo: a preset click that returns to an already computed fold
-  // state reuses its layout result instead of re-running layoutScene. Keyed
-  // by the fold set on top of every other layoutScene input (scene document
-  // and revision, tokens/metrics, width, measurer, hints, presentation,
-  // registry, icons, legend...); any change to those inputs clears the map.
-  // The engine cache and the orientation seed are not keys: the cache never
-  // changes a result; on r7 scenes the seed of a fold state is already fixed by
-  // its first visit, and on other scenes a revisit now keeps its first-visit
-  // geometry instead of re-seeding from the fold state just left.
-  const LAYOUT_RESULT_MEMO_LIMIT = 12;
-  let layoutMemoInputs: readonly unknown[] | undefined;
-  const layoutResultByFold = new Map<string, LayoutResult>();
+  const layoutInput = $derived<SceneLayoutInput>({
+    cache: layoutCache ?? ownedCache,
+    document: semanticDocument,
+    ...(view === undefined ? {} : { view }),
+    registry,
+    flows: flowOptions,
+    flowTokens,
+    ...(bindings === undefined ? {} : { bindings }),
+    presentation,
+    ...(iconBindings === undefined ? {} : { iconBindings }),
+    strictIcons,
+    ...(depthParityStart === undefined ? {} : { depthParityStart }),
+    resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
+    measureLines: lineMeasurer,
+    collapsed: collapsedNow,
+    ...(hints === undefined ? {} : { hints }),
+    ...(legend === undefined ? {} : { legend }),
+    ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    ...(legendLabels === undefined ? {} : { legendLabels }),
+    ...(palette === undefined ? {} : { palette }),
+    metrics: effectiveMetrics,
+    ...(rowPack === undefined ? {} : { rowPack }),
+    ...(targetWidth === undefined ? {} : { targetWidth }),
+  });
 
-  const layoutResult = $derived.by<LayoutResult>(() => {
-    if (orientationDocument !== semanticDocument.documentId) {
-      orientationDocument = semanticDocument.documentId;
-      previousOrientation = undefined;
-      orientationInputTuple = undefined;
-      orientationSeedByFold.clear();
-    }
-    let orientationSeed: SceneOrientations | undefined = previousOrientation;
-    if (r7Mode) {
-      const nextInputs: readonly unknown[] = [
-        semanticDocument,
-        semanticDocument.revision,
-        view,
-        presentation,
-        JSON.stringify(hints ?? null),
-        JSON.stringify(effectiveMetrics),
-        JSON.stringify(rowPack ?? null),
-        targetWidth,
-        lineMeasurer,
-        lineMeasurer.version,
-        JSON.stringify(flowOptions),
-        JSON.stringify(flowTokens),
-        iconBindings,
-        strictIcons,
-        depthParityStart,
-      ];
-      const sameNonFoldInputs =
-        orientationInputTuple !== undefined &&
-        orientationInputTuple.length === nextInputs.length &&
-        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-      if (!sameNonFoldInputs) {
-        orientationInputTuple = nextInputs;
-        orientationSeedByFold.clear();
-      }
-      const foldKey = [...collapsedNow].sort().join("\0");
-      orientationSeed = orientationSeedByFold.has(foldKey)
-        ? orientationSeedByFold.get(foldKey)
-        : previousOrientation;
-      if (!orientationSeedByFold.has(foldKey)) {
-        orientationSeedByFold.set(foldKey, orientationSeed);
-      }
-    } else if (orientationSeedByFold.size > 0 || orientationInputTuple !== undefined) {
-      orientationInputTuple = undefined;
-      orientationSeedByFold.clear();
-    }
-    const memoInputs: readonly unknown[] = [
-      semanticDocument,
-      semanticDocument.revision,
-      view,
-      presentation,
-      JSON.stringify(hints ?? null),
-      JSON.stringify(effectiveMetrics),
-      JSON.stringify(rowPack ?? null),
-      targetWidth,
-      lineMeasurer,
-      lineMeasurer.version,
-      JSON.stringify(flowOptions),
-      JSON.stringify(flowTokens),
-      iconBindings,
-      strictIcons,
-      depthParityStart,
-      registry,
-      resolveGlyph,
-      bindings,
-      legend,
-      strings.legend,
-      legendLabels,
-      palette,
-    ];
-    const sameMemoInputs =
-      layoutMemoInputs !== undefined &&
-      layoutMemoInputs.length === memoInputs.length &&
-      memoInputs.every((value, index) => Object.is(value, layoutMemoInputs![index]));
-    if (!sameMemoInputs) {
-      layoutMemoInputs = memoInputs;
-      layoutResultByFold.clear();
-    }
-    const memoFoldKey = [...collapsedNow].sort().join("\0");
-    const memoHit = layoutResultByFold.get(memoFoldKey);
-    if (memoHit !== undefined) {
-      // A hit still has to leave the same state a fresh run would: the next
-      // fold state seeds its orientation from this result, so skipping the
-      // feedback here would lay that state out from stale geometry.
-      if (memoHit.status === "laid-out" && memoHit.orientations !== undefined) {
-        previousOrientation = memoHit.orientations;
-      }
-      return memoHit;
-    }
-    const result = layoutScene({
-      cache: layoutCache ?? ownedCache,
-      document: semanticDocument,
-      ...(view === undefined ? {} : { view }),
-      registry,
-      flows: flowOptions,
-      flowTokens,
-      ...(bindings === undefined ? {} : { bindings }),
-      presentation,
-      ...(iconBindings === undefined ? {} : { iconBindings }),
-      strictIcons,
-      ...(depthParityStart === undefined ? {} : { depthParityStart }),
-      resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
-      measureLines: lineMeasurer,
-      collapsed: collapsedNow,
-      ...(hints === undefined ? {} : { hints }),
-      ...(legend === undefined ? {} : { legend }),
-      ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
-      ...(legendLabels === undefined ? {} : { legendLabels }),
-      ...(palette === undefined ? {} : { palette }),
-      metrics: effectiveMetrics,
-      ...(rowPack === undefined ? {} : { rowPack }),
-      ...(targetWidth === undefined ? {} : { targetWidth }),
-      ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-    });
-    if (result.status === "laid-out" && result.orientations !== undefined) {
-      previousOrientation = result.orientations;
-    }
-    if (result.status === "laid-out") {
-      if (layoutResultByFold.size >= LAYOUT_RESULT_MEMO_LIMIT) {
-        layoutResultByFold.delete(layoutResultByFold.keys().next().value!);
-      }
-      layoutResultByFold.set(memoFoldKey, result);
-    }
-    return result;
+  let layoutRevision = $state(0);
+  const liveLayout = createLiveFoldLayout(
+    layoutScene,
+    () => new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" }) as unknown as ReturnType<Parameters<typeof createLiveFoldLayout>[1]>,
+    (run) => {
+      const idle = window.requestIdleCallback?.(run, { timeout: 500 });
+      if (idle !== undefined) return () => window.cancelIdleCallback(idle);
+      const timer = setTimeout(run, 40);
+      return () => clearTimeout(timer);
+    },
+    () => { layoutRevision += 1; },
+    data => $state.snapshot(data) as typeof data,
+  );
+  $effect(() => {
+    if (typeof Worker !== "undefined") untrack(() => liveLayout.start());
+    return () => liveLayout.dispose();
+  });
+  const layoutPass = $derived.by(() => {
+    void layoutRevision;
+    return liveLayout.read(layoutInput, layoutKeys, r7Mode);
+  });
+  const layoutResult = $derived(layoutPass.result);
+  $effect(() => {
+    if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, r7Mode);
   });
 
   let viewWidth = $state<number>();
@@ -1324,22 +1254,28 @@
   const rectOf = (node: SceneNodeModel): Rect => displayed.get(node.occurrence) ?? node.rect;
   const entering = (node: SceneNodeModel): boolean => origin !== undefined && !origin.has(node.occurrence);
 
-  function toggleFold(node: SceneNodeModel): void {
-    const next = node.collapsed
-      ? collapsedNow.filter((id) => id !== node.occurrence)
-      : [...collapsedNow, node.occurrence];
-    if (collapsed === undefined) foldState = next;
-    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !node.collapsed });
-    // The toggle button is re-created by the fold: give the focus back to it.
-    const element = viewportEl;
-    if (element === undefined) return;
+  let pendingFoldFocus: SceneOccurrenceRef | undefined;
+  $effect(() => {
+    if (layoutPass.pending || pendingFoldFocus === undefined) return;
+    const occurrence = pendingFoldFocus;
+    pendingFoldFocus = undefined;
     void tick().then(() => {
-      for (const candidate of element.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
-        if (candidate.dataset["sceneOccurrence"] !== node.occurrence) continue;
+      for (const candidate of viewportEl?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? []) {
+        if (candidate.dataset["sceneOccurrence"] !== occurrence) continue;
         candidate.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
         return;
       }
     });
+  });
+
+  function toggleFold(node: SceneNodeModel): void {
+    const wasCollapsed = collapsedNow.includes(node.occurrence);
+    const next = wasCollapsed
+      ? collapsedNow.filter((id) => id !== node.occurrence)
+      : [...collapsedNow, node.occurrence];
+    pendingFoldFocus = node.occurrence;
+    if (collapsed === undefined) foldState = next;
+    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
@@ -1427,6 +1363,7 @@
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
   data-fullscreen={fullscreenMode}
+  data-scene-layout-pending={layoutPass.pending ? "" : undefined}
   data-scene-refused={layoutResult.status === "refused" ? layoutResult.refusals[0]?.code : undefined}
   onkeydown={onFigureKeydown}
 >
@@ -1488,7 +1425,7 @@
       tabindex="0"
       aria-label={strings.viewport}
       aria-keyshortcuts={flowSteps.length > 0 ? "+ - 0 [ ] Escape" : "+ - 0"}
-      aria-busy={animating}
+      aria-busy={animating || layoutPass.pending}
       data-pans={placement.overflowX || placement.overflowY ? "true" : "false"}
       style={viewportStyle}
       onkeydown={onKeydown}
@@ -1772,6 +1709,9 @@
 </figure>
 
 <style>
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
+  }
   .st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }

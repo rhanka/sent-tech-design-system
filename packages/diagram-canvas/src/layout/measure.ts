@@ -62,7 +62,11 @@ export interface LineLayout {
   readonly overflow: boolean;
 }
 
-export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & { readonly version?: string };
+export type LineMeasurer = ((request: MeasureRequest) => LineLayout) & {
+  readonly version?: string;
+  /** @internal Worker measurement batches stop before publishing speculative geometry. */
+  readonly checkpoint?: () => void;
+};
 
 /**
  * Scale an injected `LineMeasurer` for the `edge-label` role when a caller

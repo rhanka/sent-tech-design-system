@@ -4,6 +4,19 @@ const cachePerformance = "tests/layout/cache-performance.test.ts";
 // Wall-time budgets: measured in a serialised fork so that the parallel layout
 // sweeps of the `unit` group cannot inflate them (see the DC-2b note below).
 const measuredPerformance = "tests/layout/{cache-performance,fold-click-perf}.test.ts";
+const labelDetourEquality = "tests/layout/label-detour-equivalence.test.ts";
+// The old wide-grid enumeration is intentionally slow. The same differential
+// test runs complementary batches in isolated forks after the timed guards.
+const equalityBatches = Array.from({ length: 5 }, (_, index) => ({
+  extends: true as const,
+  test: {
+    name: `label-detour-equality-${index + 1}`,
+    include: [labelDetourEquality],
+    pool: "forks" as const,
+    env: { SENTROPIC_FOLD_EQUALITY_BATCH: String(index) },
+    sequence: { groupOrder: 2 },
+  },
+}));
 
 export default defineConfig({
   root: new URL(".", import.meta.url).pathname,
@@ -38,10 +51,11 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["tests/**/*.test.ts"],
-          exclude: [...configDefaults.exclude, cachePerformance, "tests/layout/fold-click-perf.test.ts"],
+          exclude: [...configDefaults.exclude, cachePerformance, "tests/layout/fold-click-perf.test.ts", labelDetourEquality],
           sequence: { groupOrder: 2 },
         },
       },
+      ...equalityBatches,
     ],
   },
 });

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useLiveDiagramLayout } from "./useLiveDiagramLayout.js";
 defineOptions({ name: "DiagramSceneFigure" });
 import { computed, nextTick, onBeforeUnmount, onMounted, shallowRef, useId, watch } from "vue";
 import { getDiagramGlyph } from './diagram-icons/registry.js';
@@ -10,9 +11,9 @@ import {
   type FlowState, type FlowAction, type Visible,
 } from "@sentropic/diagram-canvas/flowModel";
 import {
-  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveSceneAtPaintZoom,
+  collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, extraConnectorMarkers, sceneContentSize, linkLegendBoxStyle, linkLegendSwatchGeometry, resolveSceneAtPaintZoom,
   parseScale, sceneConnectorMask, sceneNodesOnPlane,
-  type DiagramSceneSize, type SceneModel, type SceneNodeModel, type SceneOrientations, type SceneOccurrenceRef,
+  type DiagramSceneSize, type SceneModel, type SceneNodeModel, type SceneLayoutInput, type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/diagramSceneModel";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 import SceneNode from "./DiagramFlowNode.vue";
@@ -42,19 +43,7 @@ defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, 
 const foldState = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? foldState.value);
 watch(() => [...collapsedNow.value].sort().join('\0'), resetToFit, { flush: 'pre' });
-let previousOrientation: SceneOrientations | undefined, orientationDocument: string | undefined;
-let orientationInputTuple: readonly unknown[] | undefined;
-const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
-const layout = computed(() => {
-  if (orientationDocument !== props.document.documentId) {
-    orientationDocument = props.document.documentId;
-    previousOrientation = undefined;
-    orientationInputTuple = undefined;
-    orientationSeedByFold.clear();
-  }
-  let orientationSeed: SceneOrientations | undefined = previousOrientation;
-  if (r7Mode.value) {
-    const nextInputs: readonly unknown[] = [
+const layoutKeys = computed(() => [
       props.document,
       props.document.revision,
       props.view,
@@ -70,23 +59,16 @@ const layout = computed(() => {
       props.iconBindings,
       props.strictIcons ?? true,
       props.depthParityStart,
-    ];
-    const sameNonFoldInputs =
-      orientationInputTuple !== undefined &&
-      orientationInputTuple.length === nextInputs.length &&
-      nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-    if (!sameNonFoldInputs) {
-      orientationInputTuple = nextInputs;
-      orientationSeedByFold.clear();
-    }
-    const foldKey = [...collapsedNow.value].sort().join("\0");
-    orientationSeed = orientationSeedByFold.has(foldKey) ? orientationSeedByFold.get(foldKey) : previousOrientation;
-    if (!orientationSeedByFold.has(foldKey)) orientationSeedByFold.set(foldKey, orientationSeed);
-  } else if (orientationSeedByFold.size > 0 || orientationInputTuple !== undefined) {
-    orientationInputTuple = undefined;
-    orientationSeedByFold.clear();
-  }
-  const result = layoutScene({
+      props.registry,
+      props.bindings,
+      props.resolveGlyph,
+      props.legend,
+      strings.value.legend,
+      props.legendLabels,
+      props.palette,
+]);
+
+const layoutInput = computed<SceneLayoutInput>(() => ({
     cache: props.layoutCache ?? ownedCache, document: props.document, registry: props.registry, presentation: props.presentation,
     ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
     strictIcons: props.strictIcons ?? true,
@@ -102,11 +84,10 @@ const layout = computed(() => {
     metrics: effectiveMetrics.value,
     ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
     ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
-    ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-  });
-  if (result.status === "laid-out") previousOrientation = result.orientations;
-  return result;
-});
+}));
+
+const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, r7Mode, () => props.foldPresets ?? []);
+const layout = computed(() => layoutPass.value.result);
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
 const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveSceneAtPaintZoom(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
   ...(props.view === undefined ? {} : { view: props.view }),
@@ -206,9 +187,10 @@ function click(event: MouseEvent): void {
   else if (!element.closest("button")) dispatch({ type: "escape" });
 }
 function toggle(node: SceneNodeModel): void {
-  const next = node.collapsed ? collapsedNow.value.filter((id) => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
+  const wasCollapsed = collapsedNow.value.includes(node.occurrence);
+  const next = wasCollapsed ? collapsedNow.value.filter((id) => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
   if (props.collapsed === undefined) foldState.value = next;
-  props.onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !node.collapsed });
+  props.onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
   void nextTick(() => [...(viewport.value?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? [])].find((el) => el.dataset["sceneOccurrence"] === node.occurrence)?.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true }));
 }
 function captureClick(event: MouseEvent): void {
@@ -329,7 +311,7 @@ const scenarioId = useId();
     </div>
     <div ref="frame" class="st-diagramSceneFigure-frame">
       <p v-if="layout.status === 'refused'" class="st-diagramSceneFigure-refused" role="alert">Diagram unavailable ({{ layout.refusals[0]?.code ?? 'refused' }})</p>
-      <div ref="viewport" class="st-diagramSceneFigure-viewport" role="group" tabindex="0" :aria-label="strings.viewport" :aria-keyshortcuts="steps.length > 0 ? '+ - 0 [ ] Escape' : '+ - 0'" aria-busy="false" :data-pans="placement.overflowX || placement.overflowY ? 'true' : 'false'"
+      <div ref="viewport" class="st-diagramSceneFigure-viewport" role="group" tabindex="0" :aria-label="strings.viewport" :aria-keyshortcuts="steps.length > 0 ? '+ - 0 [ ] Escape' : '+ - 0'" :aria-busy="layoutPass.pending" :data-pans="placement.overflowX || placement.overflowY ? 'true' : 'false'"
         :style="viewportStyle + (steps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, tokens)}px` : '')"
         @keydown="keydown" @pointerdown="pointerDown" @pointermove="pointerMove" @pointerup="pointerEnd" @pointercancel="pointerEnd"
         @pointerover="dispatch({ type: 'hover', target: targetAt($event.target) })" @pointerout="dispatch({ type: 'hover', target: targetAt($event.relatedTarget) })"
