@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — ArchiMate connector registry (Diagram Core 0.14.0)
+
+- Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
+- Export `diagram-view-schema@5` and its SHA-256 digest. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Align the exact Diagram Canvas and docs workspace pins on `@sentropic/diagram-core@0.14.0`.
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):

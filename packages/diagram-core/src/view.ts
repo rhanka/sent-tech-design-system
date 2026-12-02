@@ -89,10 +89,12 @@ export interface RelationOccurrence {
    */
   readonly strokeStyle?: StrokeStyle;
   /**
-   * Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).
+   * Target arrowhead registry word.
    * Absent means default arrow and is preserved byte-for-byte.
    */
   readonly arrowhead?: ArrowheadKind;
+  /** Source arrowhead registry word. Absent uses the default of no source marker. */
+  readonly startArrowhead?: ArrowheadKind;
   /**
    * Link emphasis word (`default | emphasis`, DE-2): distinct colour + width,
    * never a dash style. Absent is preserved byte-for-byte.

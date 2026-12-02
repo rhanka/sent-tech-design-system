@@ -30,15 +30,15 @@
       "fixture": "packages/diagram-core/tests/fixtures/diagram-view-schema-2-50c97fc8.json"
     },
     "record": "packages/diagram-core/src/view-schema-pin.ts",
-    "recordSha256": "0ba1b57153f172194c0ee1edca4b2ba4ebf2932cba6156739558c97cde317e00",
+    "recordSha256": "beed38dc8a0e897b1444a49ea1e8eca4b6c3bbcfd096d39f57ccbb1b7055661c",
     "lifecycle": "@1 exact-pin-only, no latest, no fallback, no reverse migration"
   },
   "dsRevision": {
-    "note": "Current implementation file hashes after DE-2 view-schema@4 connector registries; @1/@2/@3 canonical schemas and presentation pin remain unchanged.",
+    "note": "Current implementation file hashes after AN-L2 view-schema@5 endpoint markers. The @1 through @4 canonical schemas and presentation pins remain unchanged.",
     "files": {
-      "packages/diagram-core/src/view.ts": "46f9d2bddda041f5c2d48da513923ec84194efc87cc383033a4a3cb28dc4ca56",
-      "packages/diagram-core/src/fold.ts": "203cc35623075be69bf18d5bce4a000b2f6602f8989440943b0fe618aacdb867",
-      "packages/diagram-core/src/validate.ts": "25d68c0d5c1a2c8767f37fc4c39182a5bfce6e63831507f2482177b4a38e98b3"
+      "packages/diagram-core/src/view.ts": "6e5a06476d9e79fb3392b643bb77fa63fd4ff9651e4123f9ece520ea2d23d713",
+      "packages/diagram-core/src/fold.ts": "87d19279422625dbc645ac25b910d7df8a8693b5a88ba82519e1b22572679ba5",
+      "packages/diagram-core/src/validate.ts": "f02947217ff66711e1a6cd5803b852567e495b62ef6541dffacb4d12bffac3a9"
     }
   },
   "presentation": {

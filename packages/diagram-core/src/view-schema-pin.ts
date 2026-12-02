@@ -1,14 +1,14 @@
 /**
- * diagram-view-schema@1/@2/@3 private frozen record.
+ * Private frozen records for diagram-view-schema@1 through @5.
  *
  * Schemas are vendored as data: the exact JSON values of the Engram
  * canonical files, each with its Pin
- * `{ id: "diagram-view-schema", version: "1" | "2" | "3", contentDigest }`,
+ * `{ id: "diagram-view-schema", version, contentDigest }`,
  * deeply frozen. The digests are measured through the DS canonical bytes
  * (`sha256Hex(canonicalBytes(schema))`), the same procedure as Engram
  * `govern` (engram@46f93dbe `src/ontology-guardian/diagram-schemas.ts`).
  *
- * Resolution is by exact pin only: @3, @2 and @1 all resolve
+ * Resolution is by exact pin only
  * (no "latest", no fallback, no reverse migration). Refusals are typed
  * values, never throws. Transitional and partial references are refused.
  *
@@ -16,6 +16,7 @@
  * exported from the package entry (`src/index.ts`).
  */
 
+import { ARROWHEAD_KINDS } from "./connector-registry.js";
 import { canonicalBytes, sha256Hex } from "./sha256.js";
 
 /** G0 pin: equality means equality of id, version and contentDigest. */
@@ -25,7 +26,7 @@ export interface ViewSchemaPin {
   readonly contentDigest: string;
 }
 
-export type ViewSchemaVersion = "1" | "2" | "3" | "4";
+export type ViewSchemaVersion = "1" | "2" | "3" | "4" | "5";
 
 export const DIAGRAM_VIEW_SCHEMA_ID = "diagram-view-schema" as const;
 
@@ -169,6 +170,24 @@ export const DIAGRAM_VIEW_SCHEMA_V4_PIN: ViewSchemaPin = deepFreezeValue({
   id: DIAGRAM_VIEW_SCHEMA_ID, version: "4", contentDigest: DIAGRAM_VIEW_SCHEMA_V4_DIGEST,
 });
 
+/** Additive successor (AN-L2) supporting the closed markers at both ends. */
+const PRIVATE_V5_SCHEMA = (() => {
+  const schema = deepCloneValue(PRIVATE_V4_SCHEMA);
+  schema["$id"] = "engram:diagram-view-schema/5";
+  const rootProps = schema["properties"] as Record<string, Record<string, unknown>>;
+  const relOcc = rootProps["relationOccurrences"]!["additionalProperties"] as Record<string, unknown>;
+  const relOccProps = relOcc["properties"] as Record<string, unknown>;
+  relOccProps["arrowhead"] = { enum: [...ARROWHEAD_KINDS] };
+  relOccProps["startArrowhead"] = { enum: [...ARROWHEAD_KINDS] };
+  return schema;
+})();
+deepFreezeValue(PRIVATE_V5_SCHEMA);
+export const DIAGRAM_VIEW_SCHEMA_V5 = frozenCopy(PRIVATE_V5_SCHEMA);
+export const DIAGRAM_VIEW_SCHEMA_V5_DIGEST = sha256Hex(canonicalBytes(PRIVATE_V5_SCHEMA));
+export const DIAGRAM_VIEW_SCHEMA_V5_PIN: ViewSchemaPin = deepFreezeValue({
+  id: DIAGRAM_VIEW_SCHEMA_ID, version: "5", contentDigest: DIAGRAM_VIEW_SCHEMA_V5_DIGEST,
+});
+
 const ALLOWED_PIN_KEYS = new Set(["id", "version", "contentDigest"]);
 
 /**
@@ -222,7 +241,7 @@ export function resolveViewSchema(pin: unknown): ViewSchemaResolution {
     }
     if (!DIGEST_PATTERN.test(contentDigest)) return { ok: false, refusal: { code: "pin-malformed" } };
     if (id !== DIAGRAM_VIEW_SCHEMA_ID) return { ok: false, refusal: { code: "unknown-schema-id" } };
-    if (version !== "1" && version !== "2" && version !== "3" && version !== "4") return { ok: false, refusal: { code: "unknown-schema-version" } };
+    if (version !== "1" && version !== "2" && version !== "3" && version !== "4" && version !== "5") return { ok: false, refusal: { code: "unknown-schema-version" } };
     const expected =
       version === "1"
         ? DIAGRAM_VIEW_SCHEMA_V1_DIGEST
@@ -230,7 +249,9 @@ export function resolveViewSchema(pin: unknown): ViewSchemaResolution {
           ? DIAGRAM_VIEW_SCHEMA_V2_DIGEST
           : version === "3"
             ? DIAGRAM_VIEW_SCHEMA_V3_DIGEST
-            : DIAGRAM_VIEW_SCHEMA_V4_DIGEST;
+            : version === "4"
+              ? DIAGRAM_VIEW_SCHEMA_V4_DIGEST
+              : DIAGRAM_VIEW_SCHEMA_V5_DIGEST;
     if (contentDigest !== expected) return { ok: false, refusal: { code: "schema-digest-mismatch" } };
     if (version === "1") {
       if (DIAGRAM_VIEW_SCHEMA_V1 === undefined) return { ok: false, refusal: { code: "schema-bytes-unavailable" } };
@@ -238,6 +259,7 @@ export function resolveViewSchema(pin: unknown): ViewSchemaResolution {
     }
     if (version === "3") return { ok: true, version: "3", pin: frozenCopy(DIAGRAM_VIEW_SCHEMA_V3_PIN), schema: DIAGRAM_VIEW_SCHEMA_V3 };
     if (version === "4") return { ok: true, version: "4", pin: frozenCopy(DIAGRAM_VIEW_SCHEMA_V4_PIN), schema: DIAGRAM_VIEW_SCHEMA_V4 };
+    if (version === "5") return { ok: true, version: "5", pin: frozenCopy(DIAGRAM_VIEW_SCHEMA_V5_PIN), schema: DIAGRAM_VIEW_SCHEMA_V5 };
     if (DIAGRAM_VIEW_SCHEMA_V2 === undefined) return { ok: false, refusal: { code: "schema-bytes-unavailable" } };
     return { ok: true, version: "2", pin: frozenCopy(DIAGRAM_VIEW_SCHEMA_V2_PIN), schema: DIAGRAM_VIEW_SCHEMA_V2 };
   } catch {

@@ -247,6 +247,7 @@ export function projectRelationOccurrences(
           : { waypoints: occurrence.waypoints.map((point) => ({ ...point })) }),
         ...(occurrence.strokeStyle === undefined ? {} : { strokeStyle: occurrence.strokeStyle }),
         ...(occurrence.arrowhead === undefined ? {} : { arrowhead: occurrence.arrowhead }),
+        ...(occurrence.startArrowhead === undefined ? {} : { startArrowhead: occurrence.startArrowhead }),
         ...(occurrence.emphasis === undefined ? {} : { emphasis: occurrence.emphasis }),
       };
       continue;
@@ -282,6 +283,7 @@ export function projectRelationOccurrences(
         : { waypoints: occurrence.waypoints.map((point) => ({ ...point })) }),
       ...(occurrence.strokeStyle === undefined ? {} : { strokeStyle: occurrence.strokeStyle }),
       ...(occurrence.arrowhead === undefined ? {} : { arrowhead: occurrence.arrowhead }),
+      ...(occurrence.startArrowhead === undefined ? {} : { startArrowhead: occurrence.startArrowhead }),
       ...(occurrence.emphasis === undefined ? {} : { emphasis: occurrence.emphasis }),
     };
   }

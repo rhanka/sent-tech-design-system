@@ -2362,6 +2362,7 @@ export function validateView(
         "waypoints",
         "strokeStyle",
         "arrowhead",
+        "startArrowhead",
         "emphasis",
       ]);
       const raw = occurrence as unknown as Record<string, unknown>;
@@ -2391,17 +2392,20 @@ export function validateView(
           }),
         );
       }
-      if (raw["arrowhead"] !== undefined && !isArrowheadKind(raw["arrowhead"])) {
-        diagnostics.push(
-          diagnostic({
-            code: "occurrence-endpoint-mismatch",
-            severity: "error",
-            path: `${path}.arrowhead`,
-            message: `arrowhead ${String(raw["arrowhead"])} must be a closed arrowhead word`,
-            refs: [occurrence.id],
-            details: { check: "presentation-shape-invalid" },
-          }),
-        );
+      for (const field of ["arrowhead", "startArrowhead"] as const) {
+        const marker = raw[field];
+        if (marker !== undefined && !isArrowheadKind(marker)) {
+          diagnostics.push(
+            diagnostic({
+              code: "occurrence-endpoint-mismatch",
+              severity: "error",
+              path: `${path}.${field}`,
+              message: `${field} ${String(marker)} must be a closed arrowhead word`,
+              refs: [occurrence.id],
+              details: { check: "presentation-shape-invalid" },
+            }),
+          );
+        }
       }
       if (raw["emphasis"] !== undefined && !isLinkEmphasis(raw["emphasis"])) {
         diagnostics.push(
