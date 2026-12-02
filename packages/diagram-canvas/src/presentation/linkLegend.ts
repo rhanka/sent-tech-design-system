@@ -678,34 +678,19 @@ export function findLegendPocket(
   return undefined;
 }
 
-/** Place a measured link-style legend in its corner of the drawing, or inside an explicit cell / pocket rect. */
+/** Place the measured panel at a corner. The legacy cell rectangle is ignored. */
 export function placeSceneLinkLegend(
   measured: MeasuredSceneLinkLegend,
   anchor: DiagramLegendOption | SceneLinkLegendAnchor,
   contentBounds: Rect,
-  explicitRect?: Rect,
+  _legacyCell?: Rect,
 ): SceneLinkLegend {
-  const interior = (anchor === "free-cell" || anchor === "pocket") && explicitRect !== undefined;
-  const corner: LegendCorner | undefined = interior
-    ? undefined
-    : resolveLegendCorner(isLegendCorner(anchor) ? anchor : anchor === "none" ? "none" : "auto");
-  const cornerPlacement =
-    corner === undefined ? undefined : placeLegendInCorner(measured, contentBounds, corner);
-  const rect: Rect = interior
-    ? { x: explicitRect!.x, y: explicitRect!.y, width: measured.width, height: measured.height }
-    : cornerPlacement !== undefined
-      ? { x: cornerPlacement.x, y: cornerPlacement.y, width: measured.width, height: measured.height }
-      : {
-          x: contentBounds.x + contentBounds.width + LINK_LEGEND_GAP,
-          y: contentBounds.y,
-          width: measured.width,
-          height: measured.height,
-        };
-
+  const corner = isLegendCorner(anchor) ? anchor : DEFAULT_LEGEND_CORNER;
+  const position = placeLegendInCorner(measured, contentBounds, corner);
   return {
-    anchor: interior ? (anchor as SceneLinkLegendAnchor) : (corner ?? DEFAULT_LEGEND_CORNER),
+    anchor: corner,
     title: measured.title,
-    rect,
+    rect: { ...position, width: measured.width, height: measured.height },
     entries: measured.entries,
     ...(measured.swatches === undefined ? {} : { swatches: measured.swatches }),
     ...(measured.entityMarks === undefined ? {} : { entityMarks: measured.entityMarks }),
@@ -776,12 +761,7 @@ export function legendIconGeometry(fontSize = LINK_LEGEND_FONT_SIZE): LegendIcon
   return { size, inset, lines };
 }
 
-/**
- * The folded icon's world rectangle in the resolved `corner`: the icon is the
- * folded state of the panel, so it keeps the panel's outer corner (x and y) and
- * only shrinks it. The panel's top/left is already reserved while folded, so
- * opening the icon never moves the drawing — it only fills the reserved box.
- */
+/** Place the button immediately beyond the panel, aligned with its outer corner. */
 export function legendIconRect(
   legend: SceneLinkLegend,
   corner: LegendCorner = isLegendCorner(legend.anchor) ? legend.anchor : DEFAULT_LEGEND_CORNER,
@@ -799,21 +779,6 @@ export function legendIconRect(
 export function withLegendMode(legend: SceneLinkLegend, mode: LegendMode): SceneLinkLegend {
   return legend.mode === mode ? legend : { ...legend, mode };
 }
-
-/**
- * The panel a legend needs when it is open: an icon-mode legend keeps the panel
- * geometry and only paints its icon until it opens, so both states share the
- * same rows and the same corner.
- */
-export function legendOpenRect(legend: SceneLinkLegend): Rect {
-  return legend.rect;
-}
-
-/** Rectangle a legend paints in now: the folded icon, or its opened panel. */
-export function legendCurrentRect(legend: SceneLinkLegend, corner?: LegendCorner): Rect {
-  return legend.mode === "icon" ? legendIconRect(legend, corner) : legend.rect;
-}
-
 
 /**
  * Shared inline CSS positioning and geometry custom properties for HTML legend

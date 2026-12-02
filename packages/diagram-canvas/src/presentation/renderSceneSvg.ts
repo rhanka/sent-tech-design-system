@@ -29,7 +29,7 @@ import {
   type SceneLayoutInput,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
-import { isLegendCorner, legendIconGeometry, legendIconRect } from './linkLegend.js';
+import { legendIconGeometry, legendIconRect } from './linkLegend.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
@@ -202,7 +202,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const l=scene.legend;
     if(l===undefined)return '';
     const icon=legendIconGeometry(l.fontSize);
-    const iconRect=legendIconRect(l,isLegendCorner(l.anchor)?l.anchor:undefined);
+    const iconRect=legendIconRect(l);
     if(l.mode==='icon'){
       const lines=icon.lines.map((line,index)=>`<path d="${line.d}" fill="none" stroke="var(--st-semantic-text-primary, #172033)" stroke-width="${index===0?2:1.6}"${line.dashArray===undefined?'':` stroke-dasharray="${line.dashArray}"`} stroke-linecap="round"/>`).join('');
       return `<g data-scene-legend="" data-legend-mode="icon" data-legend-anchor="${escape(l.anchor)}" transform="translate(${iconRect.x} ${iconRect.y})"><rect data-legend-icon="" width="${iconRect.width}" height="${iconRect.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-semantic-surface-raised, #ffffff)" stroke="var(--st-semantic-border-subtle, #cbd5e1)" stroke-width="1.5"/>${lines}<title>${escape(l.title)}</title></g>`;
