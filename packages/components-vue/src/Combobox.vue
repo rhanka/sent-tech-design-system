@@ -55,8 +55,8 @@ const props = withDefaults(defineProps<ComboboxProps>(), {
   class: undefined,
 });
 const emit = defineEmits<{
-  change: [value: string];
-  select: [value: string];
+  change: [value: string, option?: ComboboxOption];
+  select: [value: string, option: ComboboxOption];
   'update:open': [value: boolean];
   'update:modelValue': [value: string];
 }>();
@@ -98,13 +98,15 @@ const filtered = computed(() => {
 
 function selectOption(option: ComboboxOption) {
   if (option.disabled) return;
+  // Notify before writing the input: consumers whose options derive from
+  // the input (server search) still see the selected option in the list.
+  emit('select', option.value, option);
+  emit('change', option.value, option);
+  emit('update:modelValue', option.value);
   inputValue.value = optionText(option);
   localValue.value = option.value;
   setOpen(false);
   activeIndex.value = -1;
-  emit('select', option.value);
-  emit('change', option.value);
-  emit('update:modelValue', option.value);
 }
 
 const selected = computed(() => props.options.find((opt) => opt.value === props.value));

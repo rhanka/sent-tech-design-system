@@ -1,8 +1,8 @@
 {
   "componentId": "trace-waterfall-chart",
   "contractSource": "derived",
-  "digest": "sha256:9ed17f6d6523852234463bbdcf958cbf31d4e00ede13c2a541dbf5ea1c13125f",
-  "entryDigest": "sha256:7f10e48eaedfb93a0110ff0d63e2c8570f5e18745cf4a2b5c36cd6b8d7b03790",
+  "digest": "sha256:50d91b05eade97fbe44dff5485e76aecabe06f93ffb353d3ddd9f317b801c6e4",
+  "entryDigest": "sha256:21c5f6cef9e05db1bfb6a533f591ca2159f54727feb54117c33725fae187c61e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -275,7 +275,7 @@
         "declarationPath": "packages/components-svelte/dist/TraceWaterfallChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -367,7 +367,7 @@
         "declarationPath": "packages/components-vue/dist/TraceWaterfallChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

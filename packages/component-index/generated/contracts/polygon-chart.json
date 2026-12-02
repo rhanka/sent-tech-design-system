@@ -1,8 +1,8 @@
 {
   "componentId": "polygon-chart",
   "contractSource": "derived",
-  "digest": "sha256:d7683cd106dc5cd9ab88d239ac04d5bb755248bd99373f28f92829c3383ac0be",
-  "entryDigest": "sha256:b8a4d10c169a127e82d19a5c046e0ca238a100b7b7abe00b02f434f5bf55ab50",
+  "digest": "sha256:5757b00d5860515f9796f8cffb6d4beeff6d1243d94e9050c24ad6381a6db8ef",
+  "entryDigest": "sha256:a370298288bd34e8e6e3bbd4cd85621b92052be941134b51f4c7a03fbd32d145",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/PolygonChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PolygonChartProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/PolygonChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PolygonChartProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

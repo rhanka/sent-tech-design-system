@@ -1,8 +1,8 @@
 {
   "componentId": "dropdown",
   "contractSource": "derived",
-  "digest": "sha256:40dec4bd9631231088f4a81d27fb090c993c1e958e728fa6bff6726290614c5a",
-  "entryDigest": "sha256:8b58d263418f20fdc37860b2d7640e268908f5b87ce2da323a77eda88c9cef27",
+  "digest": "sha256:97ac7f4d9174e0ee522f56744ae2d6f41cee821d2643efa958780b309f1ef28e",
+  "entryDigest": "sha256:3ef3708b59cd1f3d377c3e7e55e5c679e1795afdba238742606ee266f2900934",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/Dropdown.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DropdownProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -411,7 +411,7 @@
         "declarationPath": "packages/components-vue/dist/Dropdown.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DropdownProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

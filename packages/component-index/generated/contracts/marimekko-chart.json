@@ -1,8 +1,8 @@
 {
   "componentId": "marimekko-chart",
   "contractSource": "derived",
-  "digest": "sha256:2aef5bb24a4178ac88e55c8327a0a3bcd852c00cdab5db974ca367618bb8cc7a",
-  "entryDigest": "sha256:b99d74acf68229c4b8d1f20878f0d1c7c60c71868cf8f88fb811aebf28f9000f",
+  "digest": "sha256:d419a347dbbd6c42f9c46d25785ba964b748dcd3b818ef74d4273db24d8f89e0",
+  "entryDigest": "sha256:bc6615063466f6049536174de007885cade53d0da5a95d7ac7e221285683c556",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -304,7 +304,7 @@
         "declarationPath": "packages/components-svelte/dist/MarimekkoChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MarimekkoChartProps",
-        "version": "0.60.0"
+        "version": "0.61.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -406,7 +406,7 @@
         "declarationPath": "packages/components-vue/dist/MarimekkoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MarimekkoChartProps",
-        "version": "0.53.0-next.0"
+        "version": "0.54.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
