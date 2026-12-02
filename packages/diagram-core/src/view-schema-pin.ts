@@ -16,7 +16,6 @@
  * exported from the package entry (`src/index.ts`).
  */
 
-import { ARROWHEAD_KINDS } from "./connector-registry.js";
 import { canonicalBytes, sha256Hex } from "./sha256.js";
 
 /** G0 pin: equality means equality of id, version and contentDigest. */
@@ -170,15 +169,45 @@ export const DIAGRAM_VIEW_SCHEMA_V4_PIN: ViewSchemaPin = deepFreezeValue({
   id: DIAGRAM_VIEW_SCHEMA_ID, version: "4", contentDigest: DIAGRAM_VIEW_SCHEMA_V4_DIGEST,
 });
 
-/** Additive successor (AN-L2) supporting the closed markers at both ends. */
+/** Additive successor shared by AN-L2 and DE3-L3a for connector presentation. */
 const PRIVATE_V5_SCHEMA = (() => {
   const schema = deepCloneValue(PRIVATE_V4_SCHEMA);
   schema["$id"] = "engram:diagram-view-schema/5";
   const rootProps = schema["properties"] as Record<string, Record<string, unknown>>;
+  const presentationProps = rootProps["presentation"]!["properties"] as Record<string, unknown>;
   const relOcc = rootProps["relationOccurrences"]!["additionalProperties"] as Record<string, unknown>;
   const relOccProps = relOcc["properties"] as Record<string, unknown>;
-  relOccProps["arrowhead"] = { enum: [...ARROWHEAD_KINDS] };
-  relOccProps["startArrowhead"] = { enum: [...ARROWHEAD_KINDS] };
+
+  // Keep the @5 vocabulary independent of future runtime registry changes.
+  const archimateMarkers = [
+    "arrow", "none", "arrow-open", "arrow-open-sm", "arrow-half-open",
+    "triangle-hollow", "diamond-filled", "diamond-hollow", "dot-filled",
+  ];
+  const linkStyle = {
+    strokeWeight: { enum: ["subtle", "default", "strong", "heavy"] },
+    strokeStyle: { enum: ["solid", "dashed", "dotted", "heavy-dashed", "double-rail"] },
+    arrowhead: { enum: [...archimateMarkers, "open", "hollow", "diamond"] },
+  };
+  const linkDefaults = { type: "object", additionalProperties: false, properties: linkStyle };
+  presentationProps["links"] = {
+    type: "object",
+    additionalProperties: false,
+    properties: { default: linkDefaults, emphasis: linkDefaults },
+  };
+  presentationProps["relations"] = {
+    type: "object",
+    additionalProperties: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        ...linkStyle,
+        emphasis: relOccProps["emphasis"],
+        label: { type: "string" },
+        display: { const: "edge" },
+      },
+    },
+  };
+  Object.assign(relOccProps, linkStyle, { startArrowhead: { enum: archimateMarkers } });
   return schema;
 })();
 deepFreezeValue(PRIVATE_V5_SCHEMA);

@@ -50,7 +50,7 @@ import { baseDocument, ent, rel, scopedOptions } from "./m3-helpers.js";
 
 const options = () => scopedOptions([generic2Profile]);
 
-describe("diagram-view-schema@5 dual-end markers and exact pin", () => {
+describe("diagram-view-schema@5 connector presentation and exact pin", () => {
   it("should expose the canonical schema bytes and resolve only the exact pin", () => {
     const json = readFileSync(new URL("../schemas/diagram-view-schema-5.json", import.meta.url), "utf8");
     const digest = readFileSync(new URL("../schemas/diagram-view-schema-5.sha256", import.meta.url), "utf8").trim();
@@ -100,6 +100,66 @@ describe("diagram-view-schema@5 dual-end markers and exact pin", () => {
       for (const kind of [null, "cardinality", "M0 0L10 5L0 10Z"]) {
         expect(v5(candidate({ [field]: kind }))).toBe(false);
       }
+    }
+  });
+
+  it.each([
+    ["view link defaults", {
+      links: {
+        default: { strokeWeight: "default", strokeStyle: "solid", arrowhead: "arrow" },
+        emphasis: { strokeWeight: "strong", strokeStyle: "double-rail", arrowhead: "hollow" },
+      },
+    }],
+    ["relation presentation overrides", {
+      relations: {
+        "relation:r1": { label: "Serves", display: "edge" },
+        "occurrence:o2": { strokeWeight: "subtle", strokeStyle: "heavy-dashed", arrowhead: "open", emphasis: "default" },
+      },
+    }],
+  ])("should accept %s in @5", (_description, presentation) => {
+    const ajv = new Ajv2020({ strict: true });
+    const v4 = ajv.compile(DIAGRAM_VIEW_SCHEMA_V4);
+    const v5 = ajv.compile(DIAGRAM_VIEW_SCHEMA_V5);
+    const base = conformanceView(conformanceDocument());
+    const candidate = { ...base, presentation: { ...base.presentation, ...presentation } };
+    expect(v5(candidate), ajv.errorsText(v5.errors)).toBe(true);
+    expect(v4(candidate)).toBe(false);
+  });
+
+  it("should accept closed style overrides on a relation occurrence in @5", () => {
+    const ajv = new Ajv2020({ strict: true });
+    const v5 = ajv.compile(DIAGRAM_VIEW_SCHEMA_V5);
+    const base = conformanceView(conformanceDocument());
+    const candidate = {
+      ...base,
+      relationOccurrences: {
+        ...base.relationOccurrences,
+        "occurrence:o1": {
+          ...base.relationOccurrences["occurrence:o1"],
+          startArrowhead: "diamond-filled",
+          arrowhead: "diamond",
+          strokeWeight: "heavy",
+          strokeStyle: "heavy-dashed",
+        },
+      },
+    };
+    expect(v5(candidate), ajv.errorsText(v5.errors)).toBe(true);
+  });
+
+  it("should refuse raw connector styles and non-text labels in @5", () => {
+    const ajv = new Ajv2020({ strict: true });
+    const v5 = ajv.compile(DIAGRAM_VIEW_SCHEMA_V5);
+    const base = conformanceView(conformanceDocument());
+    const invalidPresentations = [
+      { links: { default: { strokeWeight: "3.5px" } } },
+      { links: { emphasis: { strokeStyle: "14 8" } } },
+      { links: { default: { strokeColor: "#172033" } } },
+      { links: { hover: { strokeWeight: "heavy" } } },
+      { relations: { "relation:r1": { label: 42 } } },
+      { relations: { "relation:r1": { strokeWeight: 5 } } },
+    ];
+    for (const presentation of invalidPresentations) {
+      expect(v5({ ...base, presentation: { ...base.presentation, ...presentation } }), JSON.stringify(presentation)).toBe(false);
     }
   });
 });

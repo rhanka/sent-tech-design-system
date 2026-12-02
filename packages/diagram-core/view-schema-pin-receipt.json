@@ -30,11 +30,11 @@
       "fixture": "packages/diagram-core/tests/fixtures/diagram-view-schema-2-50c97fc8.json"
     },
     "record": "packages/diagram-core/src/view-schema-pin.ts",
-    "recordSha256": "beed38dc8a0e897b1444a49ea1e8eca4b6c3bbcfd096d39f57ccbb1b7055661c",
+    "recordSha256": "a1b0766c814da434558da6782e9854960f82780886f1a0bbc7b16303851b8d16",
     "lifecycle": "@1 exact-pin-only, no latest, no fallback, no reverse migration"
   },
   "dsRevision": {
-    "note": "Current implementation file hashes after AN-L2 view-schema@5 endpoint markers. The @1 through @4 canonical schemas and presentation pins remain unchanged.",
+    "note": "Current implementation file hashes after the @5 connector presentation update. The @1 through @4 canonical schemas and presentation pins remain unchanged.",
     "files": {
       "packages/diagram-core/src/view.ts": "6e5a06476d9e79fb3392b643bb77fa63fd4ff9651e4123f9ece520ea2d23d713",
       "packages/diagram-core/src/fold.ts": "87d19279422625dbc645ac25b910d7df8a8693b5a88ba82519e1b22572679ba5",
