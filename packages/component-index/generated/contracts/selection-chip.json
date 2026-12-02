@@ -1,8 +1,8 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:c599d0e0bf6d669ae9af67352c65351ddec36bcb9d0cd244f26d2a6143d26201",
-  "entryDigest": "sha256:9d8fc18e75a78107c076d446ad837354765e695a33488c8c333ab2f23e7ece6b",
+  "digest": "sha256:c7c22e7f41c7e3e05166563f1a2e0065a7df4be49aa75ca0063ecfa83b64ce1d",
+  "entryDigest": "sha256:c98bfedfe62b1a187a9ce168fe1c1962740bda2494d6a3dcbee903387882ce85",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -169,7 +169,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectionChip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectionChipProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -233,7 +233,7 @@
         "declarationPath": "packages/components-vue/dist/SelectionChip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectionChipProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "solid-gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:f22ead326af11c993e51e8a58a2050d839449d42bcaf9e65535bfbba8c2181c1",
-  "entryDigest": "sha256:97d60014407cdeea2b0646c834da52c7b88b0a1eb9487b97a1e23b486b4ad611",
+  "digest": "sha256:5ce552241d0cecc42408c4ce5079e6bc16bfe5e45ed9534dd63e26d8de31f1d3",
+  "entryDigest": "sha256:3d1e1f7cd5153c1d8dc0d06ec4eed674076ef19f360c93375a03dc0126593204",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -327,7 +327,7 @@
         "declarationPath": "packages/components-svelte/dist/SolidGaugeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -431,7 +431,7 @@
         "declarationPath": "packages/components-vue/dist/SolidGaugeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

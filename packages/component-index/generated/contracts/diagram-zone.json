@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:9b8281131d0a2110c23701ec1283709de82ba8eeb8aa685c66b27ca268333df4",
-  "entryDigest": "sha256:f3860440d304d728310d507526a2f87e0849d473a5c91e3907f4167c07ec0272",
+  "digest": "sha256:886871b033f644f1e835057421cac4f6acdc8b57a99e01c7b37cf7fc7d018304",
+  "entryDigest": "sha256:e4731d08499ce70f69615894700fffa24ca617553164f719bbbe63c5f8a9dbfb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -325,7 +325,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -663,7 +663,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

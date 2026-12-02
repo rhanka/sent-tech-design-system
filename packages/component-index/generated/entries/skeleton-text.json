@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SkeletonText.svelte",
-      "version": "0.65.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SkeletonText.vue",
-      "version": "0.58.0-next.0"
+      "version": "0.59.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Placeholder text lines while loading.",
     "fr": "Placeholder lignes de texte en chargement."
   },
-  "digest": "sha256:77ece927a6f5ca2cb4520c17dd65d7e322def18b87e0ff7dcda618216990bb0d",
+  "digest": "sha256:04247f8c7ccd6b1bb6cd20dbb13291694102362e1fa4b0fe60e90cc5884c0ebb",
   "displayName": "SkeletonText",
   "format": "component-entry/v1",
   "frameworks": [

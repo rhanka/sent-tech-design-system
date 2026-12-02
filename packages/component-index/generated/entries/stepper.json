@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Stepper.svelte",
-      "version": "0.65.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Stepper.vue",
-      "version": "0.58.0-next.0"
+      "version": "0.59.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step indicator for a flow, horizontal or vertical.",
     "fr": "Indicateur d'étapes d'un parcours, horizontal ou vertical."
   },
-  "digest": "sha256:45b269fb90f9d33a2aa20cc1f2e9979b12e52fbc7a7a9f38e5eb2236cd3138f4",
+  "digest": "sha256:e5a5d23d6bae2db585abda316d856a506128c608bdbadf63d86f0bc926b6bfd0",
   "displayName": "Stepper",
   "format": "component-entry/v1",
   "frameworks": [

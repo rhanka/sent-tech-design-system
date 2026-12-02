@@ -1,8 +1,8 @@
 {
   "componentId": "violin-chart",
   "contractSource": "derived",
-  "digest": "sha256:ffab844df814b11c6663da95580deaa3a66fa676848a1427087de6ea650a541b",
-  "entryDigest": "sha256:e2e0eab2511d869064556d3d3521a7632be1df30ee2b062eb4f914e15ad7d85a",
+  "digest": "sha256:00d12a48edaf62782d77552b419bf8df281ea1d1a190b66ff0ab36a4510e7d3b",
+  "entryDigest": "sha256:0a76a23a9dc04274097e1d8a1e62f63c39f03b955937b1fd6d8780b34a1982ed",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -262,7 +262,7 @@
         "declarationPath": "packages/components-svelte/dist/ViolinChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ViolinChartProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -350,7 +350,7 @@
         "declarationPath": "packages/components-vue/dist/ViolinChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ViolinChartProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

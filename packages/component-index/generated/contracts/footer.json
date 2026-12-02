@@ -1,8 +1,8 @@
 {
   "componentId": "footer",
   "contractSource": "derived",
-  "digest": "sha256:855fb382c6a0c098e5f31c3a8f0ea41c12f57918f8e0093f04bec8c41fc3e73f",
-  "entryDigest": "sha256:106b28ba1dd4a593a46e28ab42c9fdb5232e80262a614a368e473a1a8c16008b",
+  "digest": "sha256:60978fe43ae1bdeddd060a2d2286ab9e14fd2790fd4789d457678d2961c8714d",
+  "entryDigest": "sha256:2d3cc0442ee77b4774e9e152064dd7cbf65d8cde14aabf1262c316fc111b04fa",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -329,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/Footer.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FooterProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -486,7 +486,7 @@
         "declarationPath": "packages/components-vue/dist/Footer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FooterProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

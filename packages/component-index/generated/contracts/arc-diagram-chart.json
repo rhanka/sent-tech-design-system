@@ -1,8 +1,8 @@
 {
   "componentId": "arc-diagram-chart",
   "contractSource": "derived",
-  "digest": "sha256:d065dd4cb886a9b427c4043f17472c1f4753d02f6fea12255b31dcb687211a67",
-  "entryDigest": "sha256:980030913654d0cf4f0c2fad6a3f3f02ff098467b2b5499810fa4b9759ccb04f",
+  "digest": "sha256:5f7e60032e9f5e2ab9683bba4cd506222caf6151642d990b20150ac67e270956",
+  "entryDigest": "sha256:4c1f6cc3fefc9bdd26f86a3726958bff85f0c493d587353a8b3c2669e0083c79",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ArcDiagramChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ArcDiagramChartProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -341,7 +341,7 @@
         "declarationPath": "packages/components-vue/dist/ArcDiagramChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ArcDiagramChartProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

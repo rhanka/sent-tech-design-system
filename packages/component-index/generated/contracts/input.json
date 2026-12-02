@@ -1,8 +1,8 @@
 {
   "componentId": "input",
   "contractSource": "derived",
-  "digest": "sha256:1218f31306e23a9ccf9bc2922801daa16146280924c33763b5e62b90bfe629d6",
-  "entryDigest": "sha256:4bfb9abd066cb852b5136dbbc91c702152aceffa7bb627fd4af5046773667108",
+  "digest": "sha256:051eb105341d8d3a9b1d104107f6a3ad429a68062768ca55569cd7a8d613864b",
+  "entryDigest": "sha256:ea471508fc648ae0f6da9c6965250e5fff9b41b48a8072b9c252e4a518d23cf5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -243,7 +243,7 @@
         "declarationPath": "packages/components-svelte/dist/Input.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InputProps",
-        "version": "0.65.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -363,7 +363,7 @@
         "declarationPath": "packages/components-vue/dist/Input.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "InputProps",
-        "version": "0.58.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [
