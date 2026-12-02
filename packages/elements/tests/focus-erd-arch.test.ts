@@ -387,7 +387,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       const figure = host.querySelector('[data-anchor-id="arch-a2"]')!;
       const svg = () => figure.querySelector(".st-dossier__diagramViewport > svg")!;
       expect(svg().querySelectorAll('[data-connector-mode="r7"]')).toHaveLength(2);
-      expect(svg().querySelector('[data-scene-legend=""]')).not.toBeNull();
+      expect(svg().querySelector('[data-scene-legend=""]')).toBeNull();
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
       expect(foldButton.textContent).toBe("Fold containers");
