@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import {
@@ -191,13 +192,13 @@ describe("Focus erd@1 lowering, validation bridge, and table fallback (L2a)", ()
     try {
       mounted.render(doc, { views, manifest });
       const figure = host.querySelector('[data-anchor-id="erd-multi"]')!;
-      const svg = figure.querySelector(".st-dossier__diagramViewport > svg")!;
+      const svg = figure.querySelector(".st-diagramSceneFigure-world")!;
       expect(svg.querySelectorAll("[data-erd-field]")).toHaveLength(8);
       expect(svg.querySelectorAll("[data-erd-marker]")).toHaveLength(4);
-      expect(figure.querySelector("button[aria-expanded]")).toBeNull();
+      expect(figure.querySelectorAll(".st-diagramErd-toggle[aria-expanded]")).toHaveLength(3);
       const details = figure.querySelector("details.st-diagramErdTable");
       expect(details).not.toBeNull();
-      expect(details?.querySelector("summary")?.hasAttribute("data-review-passthrough")).toBe(true);
+      expect(details?.querySelector("summary")?.closest("[data-review-passthrough]")).not.toBeNull();
       expect(details?.querySelectorAll("[data-erd-table-field]")).toHaveLength(8);
       expect(details?.querySelectorAll("[data-erd-table-relation]")).toHaveLength(2);
     } finally {
@@ -280,7 +281,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     expect(prep.expanded.svg).toContain("Links");
   });
 
-  it("renders archimate@2 with grouping fold/expand, opt-in diagram-presentation@2, and ds-layout-hints@2 via mountDossier", () => {
+  it("renders archimate@2 with grouping fold/expand, opt-in diagram-presentation@2, and ds-layout-hints@2 via mountDossier", async () => {
     const presPayload = {
       anatomy: "v2",
       align: "center",
@@ -385,14 +386,15 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     try {
       mounted.render(doc, { views, manifest });
       const figure = host.querySelector('[data-anchor-id="arch-a2"]')!;
-      const svg = () => figure.querySelector(".st-dossier__diagramViewport > svg")!;
-      expect(svg().querySelectorAll('[data-connector-mode="r7"]')).toHaveLength(2);
+      const svg = () => figure.querySelector(".st-diagramSceneFigure-world")!;
+      expect(svg().querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(2);
       expect(svg().querySelector('[data-scene-legend=""]')).not.toBeNull();
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
-      expect(foldButton.textContent).toBe("Fold containers");
+      expect(foldButton.getAttribute("aria-label")).toContain("Replier");
       foldButton.click();
-      expect(foldButton.getAttribute("aria-expanded")).toBe("false");
+      await tick();
+      expect(figure.querySelector('button[aria-expanded="false"]')).not.toBeNull();
       expect(svg().textContent).not.toContain("Gateway");
     } finally {
       mounted.destroy();

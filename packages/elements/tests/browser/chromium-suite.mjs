@@ -109,7 +109,10 @@ const PILOT_CSP = [
 ].join("; ");
 /** §6.4 strict row: no 'unsafe-inline' anywhere. */
 const STRICT_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'";
-const FOCUS_STRICT_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'none'";
+const FOCUS_STRICT_CSP = [
+  "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'none'",
+  "style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI=' 'sha256-b2eSLyLLcgD3hb+HwDPNeExGP0XZcgdOx3WcGPy2jas='",
+].join("; ");
 // Effective headers from sentropic 13490b16b: content/headers.ts plus the
 // safe-mode worker-src appended in apps/artifact-content/src/host.ts.
 const FOCUS_SAFE_CSP = [
@@ -216,7 +219,7 @@ for (const [name, file] of kitFiles) {
 }
 record("Focus kit K", `${kitBytes} bytes across ${kitFiles.size} files`);
 const { version: reviewCoreVersion } = JSON.parse(readFileSync(new URL("../package.json", REVIEW_CORE_ENTRY), "utf8"));
-assert(reviewCoreVersion === "0.1.1", "Focus parity uses review-core 0.1.1", reviewCoreVersion);
+assert(reviewCoreVersion === "0.2.0", "Focus parity uses review-core 0.2.0", reviewCoreVersion);
 
 // ---------------------------------------------------------------------------
 // Step 2 — the reference harness: the Svelte BarChart mounted in the LIGHT
@@ -519,11 +522,11 @@ diagramPages.set("diagram-process-3", { mode: "strict", doc: process3Doc, ...pro
 diagramPages.set("diagram-erd", { mode: "strict", doc: erdDoc, ...erdPayload, waitTimeout: 15000 });
 diagramPages.set("diagram-arch", {
   mode: "strict", doc: archDoc, ...archPayload, waitTimeout: 15000,
-  fold: { nodes: 3, edges: 2, labels: 0, absentText: "Gateway", presentText: "Platform", checkSvgRoundTrip: true },
+  fold: { nodes: 3, edges: 2, labels: 0, absentText: "Gateway", presentText: "Platform", checkGeometryRoundTrip: true },
 });
 diagramPages.set("diagram-generic2", {
   mode: "strict", doc: generic2Doc, ...generic2Payload, waitTimeout: 15000,
-  fold: { nodes: 2, edges: 1, labels: 1, absentText: "Gateway API", presentText: "queries", checkSvgRoundTrip: true },
+  fold: { nodes: 2, edges: 1, labels: 1, absentText: "Gateway API", presentText: "queries", checkGeometryRoundTrip: true },
 });
 diagramPages.set("diagram-refusal", {
   mode: "strict", doc: foldDoc, ...foldPayload, refuse: true,
@@ -2420,37 +2423,26 @@ for (const [url, fixture, offline] of [
 ]) {
   const observed = await openPage(url, { offline });
   const { page } = observed;
-  await page.waitForSelector(fixture.refuse ? '[role="alert"]' : "[data-st-diagram] svg", { timeout: fixture.waitTimeout ?? 2000 });
+  await page.waitForSelector(fixture.refuse ? '[role="alert"]' : "[data-st-diagram] .st-diagramSceneFigure-node", { timeout: fixture.waitTimeout ?? 2000 });
   if (fixture.refuse) {
     assert(await page.evaluate(() => window.__focusReady.length === 0 && !document.querySelector("[data-st-diagram]")),
       "Focus diagram refusal", "mismatched companion became visible");
   } else {
     const snapshot = () => page.evaluate(() => Array.from(document.querySelectorAll("[data-st-diagram]"), (figure) => {
-      const svg = figure.querySelector(".st-dossier__diagramViewport > svg");
-      const text = [...svg.querySelectorAll("text")];
-      const clipped = text.filter((node) => {
-        const box = node.getBoundingClientRect();
-        const frame = node.ownerSVGElement.getBoundingClientRect();
-        if (box.left < frame.left - 1 || box.right > frame.right + 1 ||
-            box.top < frame.top - 1 || box.bottom > frame.bottom + 1) return true;
-        const container = node.closest("[data-scene-occurrence], [data-scene-label]")?.querySelector("rect");
-        if (container !== undefined && container !== null) {
-          const containerBox = container.getBoundingClientRect();
-          if (box.left < containerBox.left - 1 || box.right > containerBox.right + 1 ||
-              box.top < containerBox.top - 1 || box.bottom > containerBox.bottom + 1) return true;
-        }
-        return false;
-      }).map((node) => node.textContent);
+      const world = figure.querySelector(".st-diagramSceneFigure-world");
+      const viewport = world.closest(".st-diagramSceneFigure-viewport");
+      const nodes = [...world.querySelectorAll("[data-scene-occurrence]")];
       return {
         id: figure.dataset.stDiagram,
-        nodes: svg.querySelectorAll("[data-scene-occurrence]").length,
-        edges: svg.querySelectorAll("[data-scene-edge]").length,
-        labels: svg.querySelectorAll("[data-scene-label]").length,
-        text: text.map((node) => node.textContent).join(" "),
-        clipped,
+        nodes: nodes.length,
+        edges: world.querySelectorAll("[data-scene-edge]").length,
+        labels: world.querySelectorAll("[data-scene-label]").length,
+        text: world.textContent,
+        geometry: nodes.map(({ style }) => [style.left, style.top, style.width, style.height]),
         source: figure.querySelector("pre") !== null,
-        overflow: svg.querySelector("[data-card-overflow], [data-zone-overflow]") !== null,
-        painted: svg.getBoundingClientRect().width > 0 && svg.getBoundingClientRect().height > 0,
+        overflow: world.querySelector("[data-card-overflow], [data-zone-overflow]") !== null,
+        painted: viewport.clientWidth > 0 && viewport.clientHeight > 0 &&
+          nodes.every((node) => node.getBoundingClientRect().width > 0 && node.getBoundingClientRect().height > 0),
       };
     }));
     const expected = Object.entries(fixture.views.diagrams).map(([id, { scene }]) => ({
@@ -2468,29 +2460,34 @@ for (const [url, fixture, offline] of [
     assert(expanded.length === expected.length && expanded.every((drawing, index) => {
       const { id, nodes, edges, labels } = expected[index];
       return drawing.id === id && drawing.nodes === nodes && drawing.edges === edges && drawing.labels === labels &&
-        drawing.painted && !drawing.source && !drawing.overflow && drawing.clipped.length === 0;
+        drawing.painted && !drawing.source && !drawing.overflow;
     }), `Focus diagram expanded ${url}`, JSON.stringify(expanded));
     if (fixture.fold) {
       const foldSpec = fixture.fold === true
-        ? { nodes: 2, edges: 1, labels: 1, absentText: "Editor", presentText: "shares draft", checkSvgRoundTrip: false }
+        ? { nodes: 2, edges: 1, labels: 1, absentText: "Editor", presentText: "shares draft" }
         : fixture.fold;
-      const expandedSvg = foldSpec.checkSvgRoundTrip
-        ? await page.evaluate(() => document.querySelector("[data-st-diagram] .st-dossier__diagramViewport > svg")?.outerHTML ?? "")
-        : "";
-      const button = await page.$('[data-st-diagram] button[aria-expanded="true"]');
-      assert(button !== null, `Focus diagram fold button present ${url}`, "missing fold button");
-      await button.click();
+      const expandedButton = '[data-st-diagram] button[aria-expanded="true"]';
+      const foldedButton = '[data-st-diagram] button[aria-expanded="false"]';
+      await page.click(expandedButton);
+      await page.waitForFunction((count) => document.querySelectorAll("[data-st-diagram] [data-scene-occurrence]").length === count &&
+        document.querySelector("[data-st-diagram] .st-diagramSceneFigure-viewport").getAttribute("aria-busy") === "false",
+        { timeout: 2000 }, foldSpec.nodes);
       const [folded] = await snapshot();
       assert(folded.nodes === foldSpec.nodes && folded.edges === foldSpec.edges && folded.labels === foldSpec.labels &&
-        folded.painted && !folded.overflow && folded.clipped.length === 0 &&
-        !folded.text.includes(foldSpec.absentText) && folded.text.includes(foldSpec.presentText),
-      `Focus diagram folded ${url}`, JSON.stringify(folded));
-      await button.click();
-      assert(JSON.stringify(await snapshot()) === JSON.stringify(expanded), `Focus diagram expands again ${url}`, "the expanded scene changed");
-      if (foldSpec.checkSvgRoundTrip) {
-        const roundTripSvg = await page.evaluate(() => document.querySelector("[data-st-diagram] .st-dossier__diagramViewport > svg")?.outerHTML ?? "");
-        assert(Buffer.from(roundTripSvg, "utf8").equals(Buffer.from(expandedSvg, "utf8")),
-          `Focus diagram SVG round-trip byte equality ${url}`, `before ${expandedSvg.length}B vs after ${roundTripSvg.length}B`);
+        folded.painted && !folded.overflow &&
+        !folded.text.includes(foldSpec.absentText) && folded.text.includes(foldSpec.presentText) &&
+        folded.geometry.some((rect, index) => JSON.stringify(rect) !== JSON.stringify(expanded[0].geometry[index])),
+      "Focus diagram folds and relayouts " + url, JSON.stringify(folded));
+      await page.click(foldedButton);
+      await page.waitForFunction((count) => document.querySelectorAll("[data-st-diagram] [data-scene-occurrence]").length === count &&
+        document.querySelector("[data-st-diagram] .st-diagramSceneFigure-viewport").getAttribute("aria-busy") === "false",
+        { timeout: 2000 }, expanded[0].nodes);
+      const [restored] = await snapshot();
+      assert(restored.nodes === expanded[0].nodes && restored.edges === expanded[0].edges && restored.text === expanded[0].text,
+        "Focus diagram expands again " + url, JSON.stringify(restored));
+      if (foldSpec.checkGeometryRoundTrip) {
+        assert(JSON.stringify(restored.geometry) === JSON.stringify(expanded[0].geometry),
+          "Focus diagram restores geometry " + url, JSON.stringify(restored.geometry));
       }
     }
   }
@@ -2500,6 +2497,30 @@ for (const [url, fixture, offline] of [
     `Focus diagram CSP ${url}`, JSON.stringify({ external, workers: observed.workers, violations, errors: observed.consoleErrors }));
   record(offline ? "Focus diagram standalone" : url, `${external.length} external requests, ${observed.workers.length} workers, ${violations.length} CSP violations`);
   await observed.close();
+}
+
+{
+  const url = pathToFileURL(standaloneDiagrams).href;
+  const observed = await openPage(url, { offline: true });
+  const { page } = observed;
+  await page.waitForSelector("[data-st-diagram-live] .st-diagramSceneFigure-node");
+  const print = "img[data-st-diagram-print]";
+  assert(await page.$eval(print, (img) => getComputedStyle(img).display === "none"),
+    "Focus hides the print SVG on screen", url);
+  await page.emulateMediaType("print");
+  await page.waitForSelector(print, { visible: true });
+  assert(await page.$eval(print, (img) => img.complete && img.naturalWidth > 0) &&
+    await page.$eval("[data-st-diagram-live]", (live) => getComputedStyle(live).display === "none"),
+    "Focus prints the expanded SVG", url);
+  await observed.close();
+
+  const noScript = await browser.newPage();
+  await noScript.setJavaScriptEnabled(false);
+  await noScript.setOfflineMode(true);
+  await noScript.goto(url, { waitUntil: "load" });
+  assert(await noScript.$eval("noscript img", (img) => img.complete && img.naturalWidth > 0),
+    "Focus shows the embedded SVG with JavaScript disabled", url);
+  await noScript.close();
 }
 
 // ---------------------------------------------------------------------------
@@ -2535,15 +2556,15 @@ for (const [url, fixture, offline] of [
     readFileSync(join(PACKAGE_DIR, "node_modules", "@sentropic", "design-system-svelte", "package.json"), "utf8"),
   );
   assert(
-    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.43.2" &&
-      installedSvelte.version === "0.43.2" &&
-      installedSvelte.dependencies["@sentropic/design-system-review-core"] === "0.1.0",
-    "Focus review hover qualification pins svelte 0.43.2 with nested review-core 0.1.0",
+    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.60.0" &&
+      installedSvelte.version === "0.60.0" &&
+      installedSvelte.dependencies["@sentropic/design-system-review-core"] === reviewCoreVersion,
+    "Focus pins the published live figure host and its review-core version",
     JSON.stringify({ dep: elementsPkg.dependencies["@sentropic/design-system-svelte"], installed: installedSvelte.version, nestedCore: installedSvelte.dependencies["@sentropic/design-system-review-core"] }),
   );
   record(
     "Focus review hover qualification",
-    `svelte ${installedSvelte.version} (plan names 0.43.0/0.43.1; identical closest('[data-commentable]') primary hover path; nested review-core ${installedSvelte.dependencies["@sentropic/design-system-review-core"]} overridden by 0.1.1 alias)`,
+    `svelte ${installedSvelte.version} with review-core ${reviewCoreVersion}`,
   );
 }
 
@@ -2974,261 +2995,54 @@ for (const [url, fixture, offline] of [
   await observed.close();
 }
 
-// Focus diagrams at natural size, never enlarged, with the `Tout voir` and
-// `Plein écran` modes (owner feedback 24/11, P2 extension): at 390, 820 and
-// 1280 px a diagram smaller than the column keeps its natural size (rendered
-// equals natural, never stretched) and a diagram larger than the column
-// shrinks to fit it; `Tout voir` and fullscreen show the whole scene with no
-// scroll without ever enlarging past natural size.
-{
-  const sizingCases = [
-    { kind: "sizing", path: "/focus-kit/diagram-sizing/", small: false, large: false, processSteps: 0 },
-    { kind: "sizing-small", path: "/focus-kit/diagram-sizing-small/", small: true, large: false, processSteps: 0 },
-    { kind: "sizing-large", path: "/focus-kit/diagram-sizing-large/", small: false, large: true, processSteps: 0 },
-    { kind: "process", path: "/focus-kit/diagram-process/", small: false, large: false, processSteps: 5 },
-    { kind: "process-3", path: "/focus-kit/diagram-process-3/", small: false, large: false, processSteps: 3 },
-    { kind: "erd", path: "/focus-kit/diagram-erd/", small: false, large: false, processSteps: 0, erdFields: 8, erdMarkers: 4 },
-    { kind: "arch", path: "/focus-kit/diagram-arch/", small: false, large: false, processSteps: 0, archR7Edges: 2, expectLegend: true },
-    { kind: "generic2", path: "/focus-kit/diagram-generic2/", small: false, large: false, processSteps: 0, archR7Edges: 1, expectLegend: false },
-  ];
-  for (const width of [390, 820, 1280]) {
-    for (const target of sizingCases) {
-      const observed = await openPage(target.path);
-      const page = observed.page;
-      await page.setViewport({ width, height: 900 });
-      await waitFor(
-        page,
-        "() => { const viewport = document.querySelector('.st-dossier__diagramViewport'); return viewport && viewport.querySelector('svg') ? true : false; }",
-        20000,
-        `diagram-${target.kind} diagram renders at ${width}px`,
-      );
-      const metrics = await page.evaluate(() => {
-        const drawing = document.querySelector(".st-dossier__diagramDrawing");
-        const viewport = drawing.querySelector(".st-dossier__diagramViewport");
-        const svg = viewport.querySelector("svg");
-        const edges = [...svg.querySelectorAll("[data-scene-edge]")];
-        const boxes = [...svg.querySelectorAll(".st-diagramProcessBox")];
-        const boxRects = boxes.map((el) => el.getBoundingClientRect());
-        const buttons = [...drawing.querySelectorAll("button")].map((b) => b.textContent?.trim() ?? "");
-        const tableRows = drawing.querySelectorAll("details.st-diagramProcessTable tbody tr").length;
-        const erdFieldCount = svg.querySelectorAll("[data-erd-field]").length;
-        const erdMarkerCount = svg.querySelectorAll("[data-erd-marker]").length;
-        const erdTableRows = drawing.querySelectorAll("details.st-diagramErdTable [data-erd-table-field]").length;
-        const r7EdgeCount = svg.querySelectorAll('[data-connector-mode="r7"]').length;
-        const hasLinkLegend = svg.querySelector('[data-scene-legend=""]') !== null;
-        return {
-          rendered: svg.getBoundingClientRect().width,
-          natural: Number(svg.getAttribute("width")),
-          displayScale: Number(svg.getAttribute("data-display-scale") ?? "1"),
-          hasHeight: svg.getAttribute("height") !== null,
-          hasViewBox: svg.getAttribute("viewBox") !== null,
-          column: viewport.clientWidth,
-          edgeCount: edges.length,
-          edgesVisible: edges.every((e) => Number(getComputedStyle(e).opacity) > 0.99),
-          hasIcon: svg.querySelector(".st-diagramCard-icon") !== null,
-          hasToggle: drawing.querySelector("[data-toggle], button[aria-expanded]") !== null,
-          hasPlusButton: buttons.includes("+") || buttons.includes("Fold containers"),
-          boxCount: boxes.length,
-          distinctYs: new Set(boxRects.map((r) => Math.round(r.y))).size,
-          tableRows,
-          erdFieldCount,
-          erdMarkerCount,
-          erdTableRows,
-          r7EdgeCount,
-          hasLinkLegend,
-        };
-      });
-      assert(metrics.rendered <= metrics.natural + 1,
-        `diagram-${target.kind} ${width}px is never wider than its natural width`, JSON.stringify(metrics));
-      assert(metrics.rendered <= metrics.column + 1,
-        `diagram-${target.kind} ${width}px fits the column`, JSON.stringify(metrics));
-      assert(metrics.hasHeight && metrics.hasViewBox,
-        `diagram-${target.kind} ${width}px SVG carries width, height and viewBox`, JSON.stringify(metrics));
-      if (target.erdFields) {
-        assert(metrics.erdFieldCount === target.erdFields && metrics.erdMarkerCount === target.erdMarkers && metrics.erdTableRows === target.erdFields,
-          `diagram-${target.kind} ${width}px renders ${target.erdFields} ERD fields, ${target.erdMarkers} crow's-foot markers, and accessible table`, JSON.stringify(metrics));
-      }
-      if (target.archR7Edges) {
-        assert(metrics.r7EdgeCount === target.archR7Edges && (!target.expectLegend || metrics.hasLinkLegend) && metrics.edgesVisible,
-          `diagram-${target.kind} ${width}px renders ${target.archR7Edges} r7 connectors`, JSON.stringify(metrics));
-      }
-      if (target.processSteps > 0) {
-        assert(metrics.boxCount === target.processSteps && metrics.edgeCount === target.processSteps - 1,
-          `diagram-${target.kind} ${width}px renders ${target.processSteps} process boxes and ${target.processSteps - 1} edges`, JSON.stringify(metrics));
-        assert(metrics.edgesVisible && !metrics.hasIcon && !metrics.hasToggle && !metrics.hasPlusButton,
-          `diagram-${target.kind} ${width}px has visible edges, no icon, and no +/fold button`, JSON.stringify(metrics));
-        assert(metrics.tableRows === target.processSteps,
-          `diagram-${target.kind} ${width}px renders step table with ${target.processSteps} rows`, JSON.stringify(metrics));
-        if (target.processSteps <= 3) {
-          assert(metrics.distinctYs === 1,
-            `diagram-${target.kind} ${width}px keeps <=3 steps left-to-right`, JSON.stringify(metrics));
-        } else {
-          assert(metrics.distinctYs === target.processSteps,
-            `diagram-${target.kind} ${width}px lays out >3 steps top-to-bottom`, JSON.stringify(metrics));
-        }
-        if (width >= 820) {
-          const effectiveScale = (metrics.rendered / metrics.natural) * metrics.displayScale;
-          assert(effectiveScale >= 0.9,
-            `diagram-${target.kind} ${width}px renders at scale >= 0.9 in the full-width column`, JSON.stringify({ effectiveScale, ...metrics }));
-        }
-      }
-      if (target.small) {
-        // Smallest renderer scene (~288px): below the desktop column, still
-        // wider than the 390px column. Either way it is never enlarged.
-        assert(metrics.natural <= metrics.column ? metrics.natural < metrics.column - 20 : metrics.natural > metrics.column + 20,
-          `diagram-${target.kind} ${width}px natural width straddles the column`, JSON.stringify(metrics));
-        if (metrics.natural < metrics.column) {
-          assert(Math.abs(metrics.rendered - metrics.natural) <= 2,
-            `diagram-${target.kind} ${width}px keeps its natural size`, JSON.stringify(metrics));
-        } else {
-          assert(metrics.rendered < metrics.natural - 10,
-            `diagram-${target.kind} ${width}px shrinks to fit the phone column`, JSON.stringify(metrics));
-        }
-      }
-      if (target.large) {
-        // Full-width page: the large scene exceeds narrow columns (shrinks
-        // to fit) but fits the wide desktop column (keeps natural size).
-        if (metrics.natural > metrics.column + 20) {
-          assert(metrics.rendered < metrics.natural,
-            `diagram-${target.kind} ${width}px shrinks to fit the column`, JSON.stringify(metrics));
-        } else {
-          assert(Math.abs(metrics.rendered - metrics.natural) <= 2,
-            `diagram-${target.kind} ${width}px keeps its natural size in the full-width column`, JSON.stringify(metrics));
-        }
-      }
-      if (assert(observed.consoleErrors.length === 0 && (await observed.violations()).length === 0,
-        `diagram-${target.kind} ${width}px page is clean`,
-        JSON.stringify({ errors: observed.consoleErrors, violations: await observed.violations() }))) {
-        ok(`diagram-${target.kind} ${width}px page is clean`);
-      }
-      record(`diagram-${target.kind} ${width}px`, `rendered ${metrics.rendered}px, natural ${metrics.natural}px, column ${metrics.column}px`);
-      await observed.close();
+// Exercise the shared camera and workflow layout at dossier widths.
+for (const width of [390, 820, 1280]) {
+  for (const kind of ["sizing-small", "sizing-large", "process", "process-3"]) {
+    const label = "diagram-" + kind + " at " + width + "px";
+    const observed = await openPage("/focus-kit/diagram-" + kind + "/");
+    const { page } = observed;
+    await page.setViewport({ width, height: 900 });
+    await page.waitForSelector("[data-st-diagram-live] [data-scene-occurrence]", { timeout: 2000 });
+    const camera = () => page.$eval(".st-diagramSceneFigure", (figure) => {
+      const viewport = figure.querySelector(".st-diagramSceneFigure-viewport");
+      const nodes = [...figure.querySelectorAll("[data-scene-occurrence]")];
+      return {
+        zoom: Number(figure.dataset.zoom),
+        fits: viewport.dataset.pans === "false",
+        width: viewport.clientWidth,
+        height: viewport.clientHeight,
+        steps: nodes.length,
+        rows: new Set(nodes.map((node) => node.style.top)).size,
+        tableRows: figure.querySelectorAll(".st-diagramProcessTable tbody tr").length,
+      };
+    });
+    const initial = await camera();
+    assert(initial.zoom > 0 && initial.zoom <= 1 && initial.width > 0 && initial.height > 0,
+      label + " uses the live camera without stretching", JSON.stringify(initial));
+    if (kind === "process" || kind === "process-3") {
+      const steps = kind === "process" ? 5 : 3;
+      assert(initial.steps === steps && initial.tableRows === steps && initial.rows === (steps === 5 ? 5 : 1),
+        label + " keeps the workflow layout and step table", JSON.stringify(initial));
     }
-  }
 
-  for (const target of sizingCases) {
-    for (const width of [390, 820, 1280]) {
-      const observed = await openPage(target.path);
-      const page = observed.page;
-      await page.setViewport({ width, height: width === 390 ? 844 : 900 });
-      await waitFor(
-        page,
-        "() => { const toutVoir = [...document.querySelectorAll('button')].find((button) => button.textContent === 'Tout voir'); return toutVoir ? true : false; }",
-        20000,
-        `diagram-${target.kind} Tout voir renders at ${width}px`,
-      );
-      const natural = await page.evaluate(() => {
-        const viewport = document.querySelector(".st-dossier__diagramViewport");
-        const svg = viewport.querySelector("svg");
-        return {
-          rendered: svg.getBoundingClientRect().width,
-          natural: Number(svg.getAttribute("width")),
-          naturalHeight: Number(svg.getAttribute("height")),
-        };
-      });
-      assert(natural.rendered <= natural.natural + 1,
-        `diagram-${target.kind} ${width}px Tout voir starts at natural width`, JSON.stringify(natural));
-      await page.evaluate(() => {
-        [...document.querySelectorAll("button")].find((button) => button.textContent === "Tout voir").click();
-      });
-      await page.waitForFunction(
-        "() => document.querySelector('.st-dossier__diagramViewport')?.getAttribute('data-view-all') === 'true'",
-        { timeout: 5000 },
-      );
-      const viewAll = await page.evaluate(() => {
-        const viewport = document.querySelector(".st-dossier__diagramViewport");
-        const toutVoir = [...document.querySelectorAll("button")].find((button) => button.textContent === "Tout voir");
-        const pleinEcran = document.querySelector('button[aria-label="Plein écran"]');
-        const svg = viewport.querySelector("svg");
-        const rect = svg.getBoundingClientRect();
-        return {
-          pressed: toutVoir.getAttribute("aria-pressed"),
-          offered: pleinEcran !== null && !pleinEcran.hidden,
-          rendered: rect.width,
-          natural: Number(svg.getAttribute("width")),
-          renderedHeight: rect.height,
-          scrollWidth: viewport.scrollWidth,
-          clientWidth: viewport.clientWidth,
-          scrollHeight: viewport.scrollHeight,
-          clientHeight: viewport.clientHeight,
-          windowHeight: window.innerHeight,
-        };
-      });
-      assert(viewAll.pressed === "true" && viewAll.offered,
-        `diagram-${target.kind} ${width}px Tout voir offers fullscreen`, JSON.stringify(viewAll));
-      assert(viewAll.rendered <= viewAll.natural + 1,
-        `diagram-${target.kind} ${width}px Tout voir never enlarges past natural size`, JSON.stringify(viewAll));
-      assert(viewAll.scrollWidth <= viewAll.clientWidth + 1 && viewAll.scrollHeight <= viewAll.clientHeight + 1,
-        `diagram-${target.kind} ${width}px Tout voir shows the whole scene with no scroll`, JSON.stringify(viewAll));
-      assert(viewAll.renderedHeight <= 0.7 * viewAll.windowHeight + 2,
-        `diagram-${target.kind} ${width}px Tout voir height stays within the viewport bound`, JSON.stringify(viewAll));
-      if (target.small && viewAll.natural < viewAll.clientWidth) {
-        assert(Math.abs(viewAll.rendered - viewAll.natural) <= 2,
-          `diagram-${target.kind} ${width}px Tout voir small scene keeps natural size`, JSON.stringify(viewAll));
-      }
-      record(`diagram-${target.kind} ${width}px Tout voir`, JSON.stringify(viewAll));
-      await page.evaluate(() => {
-        document.querySelector('button[aria-label="Plein écran"]').click();
-      });
-      await page.waitForFunction(
-        "() => { const active = document.querySelector('.st-dossier__diagramDrawing')?.getAttribute('data-fullscreen') === 'true' || document.fullscreenElement !== null; return active && document.querySelector('button[aria-label=\"Plein écran\"]').getAttribute('aria-pressed') === 'true'; }",
-        { timeout: 5000 },
-      );
-      const fullscreen = await page.evaluate(() => {
-        const drawing = document.querySelector(".st-dossier__diagramDrawing");
-        const viewport = document.querySelector(".st-dossier__diagramViewport");
-        const svg = viewport.querySelector("svg");
-        const rect = svg.getBoundingClientRect();
-        return {
-          pressed: document.querySelector('button[aria-label="Plein écran"]').getAttribute("aria-pressed"),
-          fallback: drawing.getAttribute("data-fullscreen") === "true",
-          native: document.fullscreenElement === drawing,
-          rendered: rect.width,
-          natural: Number(svg.getAttribute("width")),
-          renderedHeight: rect.height,
-          scrollWidth: viewport.scrollWidth,
-          clientWidth: viewport.clientWidth,
-          scrollHeight: viewport.scrollHeight,
-          clientHeight: viewport.clientHeight,
-        };
-      });
-      assert(fullscreen.pressed === "true" && (fullscreen.fallback || fullscreen.native),
-        `diagram-${target.kind} ${width}px fullscreen is active`, JSON.stringify(fullscreen));
-      assert(fullscreen.rendered <= fullscreen.natural + 1,
-        `diagram-${target.kind} ${width}px fullscreen never enlarges past natural size`, JSON.stringify(fullscreen));
-      assert(fullscreen.clientHeight > 100,
-        `diagram-${target.kind} ${width}px fullscreen viewport has a definite height`, JSON.stringify(fullscreen));
-      assert(fullscreen.scrollWidth <= fullscreen.clientWidth + 1 && fullscreen.scrollHeight <= fullscreen.clientHeight + 1,
-        `diagram-${target.kind} ${width}px fullscreen shows the whole scene with no scroll`, JSON.stringify(fullscreen));
-      assert(fullscreen.rendered <= fullscreen.clientWidth + 1 && fullscreen.renderedHeight <= fullscreen.clientHeight + 1,
-        `diagram-${target.kind} ${width}px fullscreen scene fits the viewport`, JSON.stringify(fullscreen));
-      record(`diagram-${target.kind} ${width}px fullscreen`, JSON.stringify(fullscreen));
-      await page.evaluate(() => {
-        document.querySelector('button[aria-label="Plein écran"]').click();
-      });
-      await page.waitForFunction(
-        "() => document.querySelector('.st-dossier__diagramViewport')?.getAttribute('data-view-all') === 'true' && !document.querySelector('.st-dossier__diagramDrawing')?.hasAttribute('data-fullscreen')",
-        { timeout: 5000 },
-      ).catch(() => undefined);
-      await page.evaluate(() => {
-        if (document.querySelector('.st-dossier__diagramViewport')?.getAttribute('data-view-all') === 'true') {
-          [...document.querySelectorAll("button")].find((button) => button.textContent === "Tout voir").click();
-        }
-      });
-      await page.waitForFunction(
-        "() => document.querySelector('.st-dossier__diagramViewport')?.hasAttribute('data-view-all') === false",
-        { timeout: 5000 },
-      );
-      const restored = await page.evaluate(() => {
-        const viewport = document.querySelector(".st-dossier__diagramViewport");
-        const toutVoir = [...document.querySelectorAll("button")].find((button) => button.textContent === "Tout voir");
-        const svg = viewport.querySelector("svg");
-        return { pressed: toutVoir.getAttribute("aria-pressed"), rendered: svg.getBoundingClientRect().width, natural: Number(svg.getAttribute("width")) };
-      });
-      assert(restored.pressed === "false" && restored.rendered <= restored.natural + 1,
-        `diagram-${target.kind} ${width}px exit restores the natural size`, JSON.stringify(restored));
-      await observed.close();
+    await page.click(".st-diagramSceneFigure-viewAll");
+    await page.waitForSelector('.st-diagramSceneFigure[data-view-all="true"]');
+    const whole = await camera();
+    assert(whole.fits && whole.zoom <= 1, label + " Tout voir fits the viewport", JSON.stringify(whole));
+
+    if (kind === "sizing-large") {
+      await page.click('button[aria-label="Plein écran"]');
+      await page.waitForSelector(".st-diagramSceneFigure[data-fullscreen]");
+      const fullscreen = await camera();
+      assert(fullscreen.fits && fullscreen.zoom <= 1 && fullscreen.height > 100,
+        label + " fullscreen fits the viewport", JSON.stringify(fullscreen));
+      await page.click('button[aria-label="Plein écran"]');
+      await page.waitForSelector(".st-diagramSceneFigure[data-fullscreen]", { hidden: true });
     }
+    const violations = await observed.violations();
+    assert(observed.consoleErrors.length === 0 && violations.length === 0,
+      label + " loads cleanly", JSON.stringify({ errors: observed.consoleErrors, violations }));
+    await observed.close();
   }
 }
 

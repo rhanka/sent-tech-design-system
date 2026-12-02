@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-elements",
-  "version": "0.12.0",
+  "version": "0.14.0",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -71,14 +71,15 @@
     "build:browser": "node scripts/build-browser.mjs",
     "check": "tsc -p tsconfig.check.json && tsc -p tsconfig.dom.json",
     "test": "vitest run",
+    "test:browser": "node tests/browser/chromium-suite.mjs",
     "catalog:generate": "node dist/generator/main.js",
     "catalog:check": "node dist/generator/main.js --check"
   },
   "dependencies": {
     "@sentropic/bpmn-canvas": "0.3.0",
     "@sentropic/dataviz-core": "0.5.1",
-    "@sentropic/design-system-review-core": "0.1.1",
-    "@sentropic/design-system-svelte": "0.43.2",
+    "@sentropic/design-system-review-core": "0.2.0",
+    "@sentropic/design-system-svelte": "0.60.0",
     "@sentropic/diagram-canvas": "0.16.0",
     "@sentropic/focus": "0.6.0",
     "ajv": "8.20.0",
