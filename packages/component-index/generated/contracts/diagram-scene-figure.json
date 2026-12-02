@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:ebd3875255e0c85a1d8a30b729173b431bbb0daeae5b74581229482fe765f185",
-  "entryDigest": "sha256:d6ddbfd155b17cea8da2d4083c724fb607c254db025e11728fb356761bf57518",
+  "digest": "sha256:fe7024240a81ba8a154c50d220b4f40d98f151fcc1733860ca8f47058fcc11a6",
+  "entryDigest": "sha256:78203385197707b0c5fe2185b446773787c3c5e0f0a580113697e51022059135",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -115,6 +115,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -4704,6 +4710,16 @@
             },
             "type": "object"
           },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
             "description": "Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints."
@@ -5097,6 +5113,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -5219,7 +5241,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b4b63f68f0b78aaa32343f8fa5ddafea45ab9a8564121e8260267b62a62b34dd",
+        "declarationDigest": "sha256:004d35bcc66e4d65b22cc74e91bc32e604fc5f929bafd8b84980f54059900e18",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -5450,6 +5472,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -10491,6 +10519,16 @@
             },
             "type": "object"
           },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
             "description": "Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints."
@@ -10921,6 +10959,12 @@
         },
         {
           "name": "defaultFolds[]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
+          "name": "foldPresets[][]",
           "reason": "primitive intersection constraints (including brands) are not represented in JSON",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "OccurrenceRef"
