@@ -60,6 +60,18 @@ let previousOrientation: SceneOrientations | undefined;
 let orientationDocument: string | undefined;
 let orientationInputTuple: readonly unknown[] | undefined;
 const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
+// Fold-click memo: a preset click that returns to an already computed fold
+// state reuses its layout result instead of re-running layoutScene. Keyed
+// by the fold set on top of every other layoutScene input (scene document
+// and revision, tokens/metrics, width, measurer, hints, presentation,
+// registry, icons, legend...); any change to those inputs clears the map.
+// The engine cache and the orientation seed are not keys: the cache never
+// changes a result; on r7 scenes the seed of a fold state is already fixed by
+// its first visit, and on other scenes a revisit now keeps its first-visit
+// geometry instead of re-seeding from the fold state just left.
+const LAYOUT_RESULT_MEMO_LIMIT = 12;
+let layoutMemoInputs: readonly unknown[] | undefined;
+const layoutResultByFold = new Map<string, LayoutResult>();
 const layoutResult = computed(() => {
     if (orientationDocument !== props.document.documentId) {
         orientationDocument = props.document.documentId;
@@ -103,6 +115,45 @@ const layoutResult = computed(() => {
         orientationInputTuple = undefined;
         orientationSeedByFold.clear();
     }
+    const memoInputs: readonly unknown[] = [
+        props.document,
+        props.document.revision,
+        props.view,
+        props.presentation,
+        JSON.stringify(props.hints ?? null),
+        JSON.stringify(effectiveMetrics.value),
+        JSON.stringify(props.rowPack ?? null),
+        props.targetWidth,
+        measureLines.value,
+        measureLines.value.version,
+        props.iconBindings,
+        props.strictIcons ?? true,
+        props.depthParityStart,
+        props.registry,
+        props.resolveGlyph,
+        props.bindings,
+        props.legend,
+        strings.value.legend,
+        props.legendLabels,
+        props.palette,
+    ];
+    const sameMemoInputs =
+        layoutMemoInputs !== undefined &&
+        layoutMemoInputs.length === memoInputs.length &&
+        memoInputs.every((value, index) => Object.is(value, layoutMemoInputs![index]));
+    if (!sameMemoInputs) {
+        layoutMemoInputs = memoInputs;
+        layoutResultByFold.clear();
+    }
+    const memoFoldKey = [...collapsedNow.value].sort().join('\0');
+    const memoHit = layoutResultByFold.get(memoFoldKey);
+    if (memoHit !== undefined) {
+        // A hit leaves the same state a fresh run would: the next fold state
+        // seeds its orientation from this result.
+        if (memoHit.status === 'laid-out' && memoHit.orientations !== undefined)
+            previousOrientation = memoHit.orientations;
+        return memoHit;
+    }
     const result = layoutScene({
         cache: props.layoutCache ?? ownedCache,
         document: props.document, registry: props.registry, presentation: props.presentation,
@@ -125,6 +176,13 @@ const layoutResult = computed(() => {
     });
     if (result.status === 'laid-out' && result.orientations !== undefined)
         previousOrientation = result.orientations;
+    if (result.status === 'laid-out') {
+        if (layoutResultByFold.size >= LAYOUT_RESULT_MEMO_LIMIT) {
+            const oldest = layoutResultByFold.keys().next().value;
+            if (oldest !== undefined) layoutResultByFold.delete(oldest);
+        }
+        layoutResultByFold.set(memoFoldKey, result);
+    }
     return result;
 });
 // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
