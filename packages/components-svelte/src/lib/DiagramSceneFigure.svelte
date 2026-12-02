@@ -294,7 +294,9 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  const layoutWidth = $derived(targetWidth ?? (frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
+  // Responsive card packing leaves authored compositions on their nominal layout.
+  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
+    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });

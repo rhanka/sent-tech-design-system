@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:f889cc86487a4575c10d61eec34f1665a72c6b2adffc11938e5c6d7466a6f2fe",
-  "entryDigest": "sha256:9f4a5b6224ff09a980dbb3a04a29637fa3628da1ddf9e8baf28e6e9fb8962558",
+  "digest": "sha256:7e872ddc199d028e63c864f722ea5bb367ae6ca124c101a119f8ba0b29bbaedd",
+  "entryDigest": "sha256:13027733982f10b842da07132939a1b893ce015508dad295e16f8b38f8684a36",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1902,7 +1902,7 @@
                 "description": "Portrait card layout uses fully wrapped, content-sized cards."
               },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -1914,7 +1914,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -7680,7 +7680,7 @@
                 "description": "Portrait card layout uses fully wrapped, content-sized cards."
               },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -7692,7 +7692,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },

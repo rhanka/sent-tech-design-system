@@ -318,7 +318,7 @@ function parityGeometry(state) {
         y: (point.y - state.world.top) / state.scale })) })) };
 }
 
-function check(state, scene) {
+function check(state, scene, viewportWidth) {
   assert.equal(state.refused, null, 'scene must render');
   const counts = expectedVisibleCounts(scene);
   assert.ok(state.nodes.length >= counts.minNodes, `must render at least ${counts.minNodes} nodes`);
@@ -416,7 +416,7 @@ function check(state, scene) {
       assert.ok(size + epsilon >= 8, `r7 edge label renders at ${size} CSS px (< 8)`);
     }
     const expectedStyles = expectedLegendStyles(scene);
-    assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedLegendAnchor(scene) ?? 'right',
+    assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes, expectedAnchor: expectedLegendAnchor(scene, viewportWidth) ?? 'right',
       ...(expectedStyles === null ? {} : { expectedStyles }) }), [], 'r7 link legend order and anchor');
     if (scene === 'r7-category-tone' || scene.startsWith('r7-category-tone--folded')) {
       assert.deepEqual(categoryToneFindings(state.tonePaint), [], 'r7 category tones match legend swatches');
@@ -426,7 +426,7 @@ function check(state, scene) {
     assert.deepEqual(verticalEconomyFindings({ nodes: state.nodes, scale: state.scale, maxVerticalGap: 144 }),
       [], 'h2 vertical economy: no empty vertical band gap > 144 px');
     const expectedStyles = expectedLegendStyles(scene);
-    const expectedAnchor = expectedLegendAnchor(scene);
+    const expectedAnchor = expectedLegendAnchor(scene, viewportWidth);
     if (expectedStyles !== null) {
       assert.deepEqual(roundedElbowFindings({ paths: state.paths, maxRadius: 16 }), [], 'h2 rounded elbow radius cap');
       assert.deepEqual(linkStrokeWidthFindings({ paths: state.paths, emphasisWidth: 5 }), [], 'h2 link stroke widths');
@@ -522,8 +522,8 @@ try {
           await settle(page);
           after = await page.evaluate(measure);
           assert.deepEqual(errors, [], 'no browser runtime errors');
-          check(initial, scene);
-          check(after, scene);
+          check(initial, scene, viewport.width);
+          check(after, scene, viewport.width);
           assert.deepEqual(after.camera, initial.camera, 'initial camera must equal state after Ajuster');
           for (let i = 0; i < initial.transform.length; i++) {
             assert.ok(Math.abs(after.transform[i] - initial.transform[i]) <= 1e-3,
@@ -547,14 +547,14 @@ try {
             await settle(page);
             const folded = await page.evaluate(measure);
             const foldStateName = targets.length > 1 ? `${scene}--folded:${targetId}` : `${scene}--folded`;
-            check(folded, foldStateName);
+            check(folded, foldStateName, viewport.width);
             const expand = await page.$(`[data-scene-occurrence="${targetId}"] button[aria-expanded="false"]`);
             assert.ok(expand, `${name} folded zone toggle for ${targetId} must remain interactive`);
             await expand.click();
             await settle(page);
             const unfolded = await page.evaluate(measure);
             // REQ-R7-18 / REQ-R7-30: verify automatic refit on unfold BEFORE any Ajuster click.
-            check(unfolded, scene);
+            check(unfolded, scene, viewport.width);
             equalGeometry(parityGeometry(unfolded), current, `${name} automatic unfold refit (${targetId})`);
             const refit = await page.$('button::-p-text(Ajuster)');
             assert.ok(refit, 'Ajuster button must exist after unfold');
@@ -577,7 +577,7 @@ try {
                 styleOf('[data-edge-stroke="dashed"] [data-legend-swatch]').strokeDasharray,
               ];
             }), ['24px', '11px, 7px', '11px, 7px'], 'resolved label size and shared dash theme override');
-            check(await page.evaluate(measure), scene);
+            check(await page.evaluate(measure), scene, viewport.width);
           }
           completed++;
           console.log(`PASS ${name}`);
