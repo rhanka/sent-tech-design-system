@@ -10,6 +10,8 @@
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
+    NARROW_FIT_ASPECT,
+    isNarrowLayoutWidth,
     isR7ConnectorPresentation,
     zoomReadout,
     type LayoutHints,
@@ -292,6 +294,7 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
+  const layoutWidth = $derived(targetWidth ?? (frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
@@ -307,11 +310,14 @@
   // metric, or measurer change resets that map, and legacy scenes keep main O-4.
   let previousOrientation: SceneOrientations | undefined;
   let orientationDocument: string | undefined;
+  let orientationNarrow = false;
   let orientationInputTuple: readonly unknown[] | undefined;
   const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
 
   const layoutResult = $derived.by<LayoutResult>(() => {
-    if (orientationDocument !== semanticDocument.documentId) {
+    const narrow = isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
+    if (orientationDocument !== semanticDocument.documentId || orientationNarrow !== narrow) {
+      orientationNarrow = narrow;
       orientationDocument = semanticDocument.documentId;
       previousOrientation = undefined;
       orientationInputTuple = undefined;
@@ -327,7 +333,7 @@
         JSON.stringify(hints ?? null),
         JSON.stringify(effectiveMetrics),
         JSON.stringify(rowPack ?? null),
-        targetWidth,
+        layoutWidth,
         lineMeasurer,
         lineMeasurer.version,
         JSON.stringify(flowOptions),
@@ -377,7 +383,7 @@
       ...(palette === undefined ? {} : { palette }),
       metrics: effectiveMetrics,
       ...(rowPack === undefined ? {} : { rowPack }),
-      ...(targetWidth === undefined ? {} : { targetWidth }),
+      ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
       ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
     });
     if (result.status === "laid-out" && result.orientations !== undefined) {
@@ -385,6 +391,8 @@
     }
     return result;
   });
+
+  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
@@ -416,6 +424,7 @@
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
+    ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
@@ -1291,6 +1300,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
           height: node.rect.height,
         }
       : undefined;
@@ -1313,6 +1323,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1348,7 +1359,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${portrait ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1361,6 +1372,7 @@
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
   aria-label={label ?? title}
   data-zoom={zoom}
+  data-layout-target={portrait ? "narrow" : undefined}
   data-zoom-readout={readout}
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
@@ -1747,6 +1759,13 @@
     margin: 0;
     min-width: 0;
   }
+  .st-diagramSceneFigure[data-layout-target="narrow"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
   }
@@ -1801,6 +1820,12 @@
   .st-diagramSceneFigure--fullscreen:has(.st-diagramSceneFigure-flowNavigator),
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .st-diagramSceneFigure--fullscreenFallback {
     position: fixed;

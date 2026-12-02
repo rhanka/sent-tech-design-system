@@ -6,7 +6,7 @@ defineOptions({ name: 'DiagramSceneFigureBase' });
 import { useDiagramSceneViewport } from './useDiagramSceneViewport.js';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } from 'vue';
-import { createLayoutCache, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
+import { isNarrowLayoutWidth, createLayoutCache, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
@@ -45,23 +45,29 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
         props, () => scene.value, camera => emit('cameraChange', camera), undefined,
         { animating: () => animating.value, settle: () => settle() },
-        () => ownedCache.clear());
+        () => ownedCache.clear(), () => {
+            const result = layoutResult.value;
+            return result.status === "laid-out" && result.fit.narrowCards === true;
+        });
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
 watch(() => [...collapsedNow.value].sort().join('\0'), resetToFit, { flush: 'pre' });
 let previousOrientation: SceneOrientations | undefined;
 let orientationDocument: string | undefined;
+let orientationNarrow = false;
 let orientationInputTuple: readonly unknown[] | undefined;
 const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
 const layoutResult = computed(() => {
-    if (orientationDocument !== props.document.documentId) {
+    const narrow = isNarrowLayoutWidth(layoutWidth.value ?? 0);
+    if (orientationDocument !== props.document.documentId || orientationNarrow !== narrow) {
+        orientationNarrow = narrow;
         orientationDocument = props.document.documentId;
         previousOrientation = undefined;
         orientationInputTuple = undefined;
@@ -77,7 +83,7 @@ const layoutResult = computed(() => {
             JSON.stringify(props.hints ?? null),
             JSON.stringify(effectiveMetrics.value),
             JSON.stringify(props.rowPack ?? null),
-            props.targetWidth,
+            layoutWidth.value,
             measureLines.value,
             measureLines.value.version,
             props.iconBindings,
@@ -120,7 +126,7 @@ const layoutResult = computed(() => {
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
-        ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
+        ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
         ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
     });
     if (result.status === 'laid-out' && result.orientations !== undefined)
@@ -285,7 +291,7 @@ watch(collapsedNow, () => { void nextTick(restoreToggleFocus); }, { flush: 'post
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: node.rect.height } : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
@@ -296,7 +302,7 @@ function zonePropsOf(node: SceneNodeModel) {
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
         ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: rect.height } : undefined;
+    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: rect.height } : undefined;
 }
 const projectedNodes = computed(() => scene.value?.nodes.map(node => ({ node,
     cardProps: node.kind === 'card' ? cardPropsOf(node) : undefined,
@@ -326,6 +332,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
 <template>
   <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen }]"
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
+    :data-layout-target="portrait ? 'narrow' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
     :data-scene-refused="layoutResult.status === 'refused' ? layoutResult.refusals[0]?.code : undefined"
@@ -489,6 +496,13 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     margin: 0;
     min-width: 0;
   }
+  .st-diagramSceneFigure[data-layout-target="narrow"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
   }
@@ -543,6 +557,12 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   .st-diagramSceneFigure--fullscreen:has(.st-diagramSceneFigure-flowNavigator),
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .st-diagramSceneFigure--fullscreenFallback {
     position: fixed;

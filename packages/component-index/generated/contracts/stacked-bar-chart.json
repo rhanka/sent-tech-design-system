@@ -1,8 +1,8 @@
 {
   "componentId": "stacked-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:138d5106e0c699852272541025af3717fdf4de34881f929c818701a359362721",
-  "entryDigest": "sha256:b0aedc3b27cc527515612fcdbe7401c312286970c589f0993b325be6bb595f90",
+  "digest": "sha256:d82525e02882d3fd902cd452c226a7a13699712487dd9cb91586e4cc5dd9a645",
+  "entryDigest": "sha256:4c17a120d71f1f96645c0e1f6a7b5aad0840158b2b12f105fffa0bdbf38db7b8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -442,7 +442,7 @@
         "declarationPath": "packages/components-svelte/dist/StackedBarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StackedBarChartProps",
-        "version": "0.61.0"
+        "version": "0.65.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -595,7 +595,7 @@
         "declarationPath": "packages/components-vue/dist/StackedBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StackedBarChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.58.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

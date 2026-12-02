@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:b92b5f4c938a12c6d77c0bfde9d181b59c0ed9b7058182044101e8a44702dab7",
-  "entryDigest": "sha256:777acc1069c09dbf3cf29bd2038ebc313d7a837deadf45d3d207178393ef4765",
+  "digest": "sha256:c74a0e1b5751109d5617c40b53695c8caa55d7259e394e064bad2c5b480163b5",
+  "entryDigest": "sha256:f82162321c5de3305365851e43d43389f3de75dda8f09339040abab675ba89d2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -240,6 +240,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -325,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.61.0"
+        "version": "0.65.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -578,6 +582,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -663,7 +671,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.54.0-next.0"
+        "version": "0.58.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
