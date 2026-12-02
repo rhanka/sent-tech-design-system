@@ -214,7 +214,7 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
     expect((res.composition?.postRouteCorrectionRounds ?? 0) <= 1).toBe(true);
   });
 
-  it("counts the layout-measured legend in 16:9 bounds: longer host title/label changes plan key and nominal bounds", () => {
+  it("measures a longer legend and retains the plan geometry when it fits across the drawing", () => {
     const hintsV2: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
@@ -271,8 +271,9 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
         { id: "r2", source: "z2a", target: "z3a", strokeStyle: "dashed" },
       ],
     });
-    const shortOpts = baseOptionsOf(scene, { legendTitle: "Key" });
+    const shortOpts = baseOptionsOf(scene, { legend: "top-right", legendTitle: "Key" });
     const longOpts = baseOptionsOf(scene, {
+      legend: "top-right",
       legendTitle: "Extended Architectural Connector Legend Reference",
       legendLabels: {
         "solid:arrow:default": "Synchronous Primary Service Invocation Channel",
@@ -285,17 +286,10 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
     const shortRes = mustLayOut(layoutMeasured(scene.document, shortOpts), "short");
     const longRes = mustLayOut(layoutMeasured(scene.document, longOpts), "long");
     expect(longRes.linkLegend!.rect.width).toBeGreaterThan(shortRes.linkLegend!.rect.width);
-    expect(longRes.composition?.planDigest).not.toBe(shortRes.composition?.planDigest);
-    // shortRes reaches 16:9 ± 2% via sigmaCols (zero sigmaBands); longRes is already wider than 16:9 due to the
-    // oversized legend and keeps sigmaBands === {} (Rule V-1: zero empty vertical air, emits aspect-unreached).
-    const shortPainted = paintedRatioOf(shortRes);
-    const longPainted = paintedRatioOf(longRes);
-    expect(longPainted.width).toBeGreaterThan(shortPainted.width);
+    expect(longRes.composition?.planDigest).toBe(shortRes.composition?.planDigest);
+    expect(longRes.linkLegend!.rect.y + longRes.linkLegend!.rect.height).toBeLessThan(0);
     expect(shortRes.composition?.sigmaBands).toEqual({});
     expect(longRes.composition?.sigmaBands).toEqual({});
-    expect(Math.abs(shortPainted.ratio / ASPECT_16_9_TARGET - 1)).toBeLessThanOrEqual(ASPECT_16_9_TOLERANCE);
-    expect(longPainted.ratio).toBeGreaterThan(ASPECT_16_9_TARGET * (1 + ASPECT_16_9_TOLERANCE));
-    expect(longRes.warnings.some((w) => w.code === "aspect-unreached")).toBe(true);
     expect((longRes.composition?.postRouteCorrectionRounds ?? 0) <= 1).toBe(true);
   });
 

@@ -1,8 +1,8 @@
 {
   "componentId": "wind-barb-chart",
   "contractSource": "derived",
-  "digest": "sha256:18284e0adf89871d4d61f1ce5abf3c0b907a5143a0958ab50d593e4f96ab33cb",
-  "entryDigest": "sha256:8cd6cade751c205e53e6d074107838b51ea1db20c0c49fd2d26f7fe91139a615",
+  "digest": "sha256:def7ee735cd312529cc2d741fd893b79979309f985df934afa09043ac3e43851",
+  "entryDigest": "sha256:d7337de745ed681622f0366e6fb8ce100dbe2a9df3f9264db2a8b63a0eec1e6f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -224,7 +224,7 @@
         "declarationPath": "packages/components-svelte/dist/WindBarbChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WindBarbChartProps",
-        "version": "0.61.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -300,7 +300,7 @@
         "declarationPath": "packages/components-vue/dist/WindBarbChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WindBarbChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

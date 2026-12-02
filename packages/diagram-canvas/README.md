@@ -11,6 +11,30 @@ primitives of §7; the layout engine (SPEC_EVOL_DS_JSON_RENDER_STANDARD §10.5,
 L8) was added after it. What it deliberately leaves out is listed
 under *What is not covered yet*, with the lot that owns each item.
 
+## Corner legend
+
+Leave `legend` unset (or set it to `"none"`) to draw without a legend. For
+`layoutScene`, `renderSceneSvg`, or the Svelte and Vue `DiagramSceneFigure`
+hosts, use the following options to draw a panel:
+
+```ts
+const options = { legend: "top-right", legendMode: "expanded" } as const;
+```
+
+The supported corners are `top-right`, `bottom-right`, `bottom-left`, and
+`top-left`. The legacy values `right`, `bottom`, `auto`, and `free-cell`
+select the top-right corner. The panel sits beyond the drawing's top or
+bottom edge, alongside the chosen left or right edge.
+
+Authored category keys, distinct connector styles, and process roles share
+one panel. Category tones apply even when the legend is hidden. The default
+presentation for an enabled legend is `legendMode: "icon"`. In the live hosts,
+click or keyboard focus opens the panel, and clicking again, pressing Escape,
+or moving focus away closes it. The figure reserves the panel's space so
+opening the legend leaves the camera and drawing in place. Static SVG exports
+paint the chosen state. Set `legendMode: "expanded"` to include the full key in
+a static export.
+
 ## Publication
 
 The manifest is publishable since DC-2a (SPEC_EVOL_DC2A Appendix D, BF-5): no
@@ -220,7 +244,7 @@ as `target-width-invalid`, with no view and no scale.
 | L-R8 edges across containers | every node and container is an obstacle, grown by `clearance`, except the strict ancestors of either end; segments run on grown boundaries at most; the only exception is `route-obstructed` | idem |
 | L-R9 parallel edges | a relation is parallel when another shares its unordered entity pair (direction ignored; two self-loops on one entity are parallel); never a shared slot at either end, including on a shared port; same slot order at both ends; a grid unit used by an edge of the same unordered pair is forbidden to the next | idem, `tests/layout/sol.test.ts`, `tests/layout/sol-pass2.test.ts` |
 | L-R10 edge labels | centred, unrotated, on the longest holdable segment (decreasing length, ascending index; ascending relation id across labels); otherwise at most 12 placement attempts, one composite request per label per attempt (rank plus every sibling amount, by maximum, effective next attempt; the 12th attempt's requests are recorded, never applied); canonical gap (nearest, deepest, lowest rank, earliest level); every blocker evaluated, both transformations independently; a cross-flow too-short segment is closed for requests; (c) only for a lane-owned blocker; the cap rejects one transformation only; progress-guard withdrawal is budget, never proof; `label-unplaced` only when every segment is proof-closed under (a)–(d), otherwise `label-budget-exhausted`, never merged | idem, `tests/layout/sol.test.ts`, `tests/layout/sol-pass2.test.ts` |
-| L-R11 legend | none: the view holds no legend occurrence, group or field, and the options have no switch | `tests/layout/rules.test.ts` |
+| L-R11 legend | hidden by default. An explicit scene corner enables a legend | `tests/layout/rules.test.ts` |
 
 Determinism: the same document laid out twice, and with its entity, relation
 and `contains` records shuffled, gives byte-identical `serialiseView` output

@@ -149,7 +149,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(undirected.strokeWidth).toBe(5);
   });
 
-  it("anchors on the right edge strip outside functional zones, joins bounds/fit, and recomputes across fold/unfold", () => {
+  it("anchors in the requested corner outside functional zones, joins bounds/fit, and recomputes across fold/unfold", () => {
     const { document, presentation } = multiStyleFixture();
     const baseInput = {
       document,
@@ -164,13 +164,13 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(unfoldedResult.status).toBe("laid-out");
     if (unfoldedResult.status !== "laid-out") return;
 
-    const withLegend = resolveScene(unfoldedResult, { ...baseInput, legend: "right" });
+    const withLegend = resolveScene(unfoldedResult, { ...baseInput, legend: "top-right" });
     const suppressed = resolveScene(unfoldedResult, { ...baseInput, legend: "none" });
 
     expect(suppressed.linkLegend).toBeUndefined();
     expect(withLegend.linkLegend).toBeDefined();
     const legend = withLegend.linkLegend!;
-    expect(legend.anchor).toBe("right");
+    expect(legend.anchor).toBe("top-right");
     expect(legend.entries.map((e) => e.key)).toEqual([
       "solid:arrow:default",
       "solid:none:emphasis",
@@ -178,10 +178,10 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       "dotted:arrow:default",
     ]);
 
-    // Anchored on the right edge strip strictly outside every functional zone, card, edge and label.
+    // Anchored in the top-right corner strictly outside every functional zone, card, edge and label.
     const functionalRight = suppressed.bounds!.x + suppressed.bounds!.width;
-    expect(legend.rect.x).toBeGreaterThanOrEqual(functionalRight + LINK_LEGEND_GAP - 0.1);
-    expect(legend.rect.y).toBeCloseTo(suppressed.bounds!.y, 1);
+    expect(legend.rect.x + legend.rect.width).toBeCloseTo(functionalRight, 1);
+    expect(legend.rect.y + legend.rect.height).toBeLessThanOrEqual(suppressed.bounds!.y + 0.1);
     for (const node of withLegend.nodes) {
       expect(rectsIntersect(node.rect, legend.rect)).toBe(false);
     }
@@ -191,7 +191,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
 
     // Legend is part of scene.bounds and camera fit.
     expect(withLegend.bounds!.x + withLegend.bounds!.width).toBeGreaterThanOrEqual(legend.rect.x + legend.rect.width - 1 / 64);
-    expect(withLegend.bounds!.width).toBeGreaterThan(suppressed.bounds!.width);
+    expect(withLegend.bounds!.height).toBeGreaterThan(suppressed.bounds!.height);
     const fitWithLegend = sceneFit({ bounds: withLegend.bounds!, viewWidth: 1440, windowHeight: 900 });
     const fitWithout = sceneFit({ bounds: suppressed.bounds!, viewWidth: 1440, windowHeight: 900 });
     expect(fitWithLegend.zoomFit).toBeLessThanOrEqual(fitWithout.zoomFit);
@@ -206,7 +206,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(foldedScene.linkLegend).toBeUndefined();
 
     // Unfold again from retained view: all 4 styles and right-anchored legend return deterministically.
-    const refoldedInput = { ...baseInput, view: foldedResult.view, collapsed: [] as never[], legend: "right" as const };
+    const refoldedInput = { ...baseInput, view: foldedResult.view, collapsed: [] as never[], legend: "top-right" as const };
     const refoldedResult = layoutScene(refoldedInput);
     expect(refoldedResult.status).toBe("laid-out");
     if (refoldedResult.status !== "laid-out") return;
@@ -215,7 +215,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(refoldedScene.linkLegend?.rect).toEqual(legend.rect);
   });
 
-  it("renders the legend group in renderSceneSvg and supports custom labels and bottom anchor", () => {
+  it("renders the legend group in renderSceneSvg and supports custom labels and each corner anchor", () => {
     const { document, presentation } = multiStyleFixture();
     const customKey = linkStyleKey({ strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" });
     const { svg, scene } = renderSceneSvg({
@@ -225,31 +225,50 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       bindings: shippedExecutorBindings,
       measureLines,
       collapsed: [],
-      legend: "right",
+      legend: "top-right",
+      legendMode: "expanded",
       legendTitle: "Connectors",
       legendLabels: { [customKey]: "Planned link" },
     });
 
     expect(scene.linkLegend?.title).toBe("Connectors");
     expect(svg).toContain('data-scene-legend=""');
-    expect(svg).toContain('data-legend-anchor="right"');
+    expect(svg).toContain('data-legend-anchor="top-right"');
+    expect(svg).toContain('data-legend-mode="expanded"');
     expect(svg).toContain(">Connectors</text>");
     expect(svg).toContain(">Planned link</text>");
     expect(svg).toContain('data-legend-style="dotted:arrow:default"');
     expect(svg).toContain('stroke-dasharray="2 5"');
 
-    // Bottom anchor places legend below functional bounds.
-    const bottom = renderSceneSvg({
+    // Expanded mode paints the full panel in place of the folded icon.
+    const expanded = renderSceneSvg({
       document,
       presentation,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
       collapsed: [],
-      legend: "bottom",
+      legend: "top-right",
+      legendMode: "expanded",
     });
-    expect(bottom.scene.linkLegend?.anchor).toBe("bottom");
-    expect(bottom.svg).toContain('data-legend-anchor="bottom"');
+    expect(expanded.scene.linkLegend?.mode).toBe("expanded");
+    expect(expanded.svg).toContain('data-legend-mode="expanded"');
+    expect(expanded.svg).not.toContain("data-legend-icon");
+
+    // Every requested corner places the legend outside the content on that side.
+    for (const corner of ["bottom-left", "bottom-right", "top-left", "top-right"] as const) {
+      const placed = renderSceneSvg({
+        document,
+        presentation,
+        registry: m3ProfileRegistry,
+        bindings: shippedExecutorBindings,
+        measureLines,
+        collapsed: [],
+        legend: corner,
+      });
+      expect(placed.scene.linkLegend?.anchor).toBe(corner);
+      expect(placed.svg).toContain(`data-legend-anchor="${corner}"`);
+    }
 
     // Single-style scene omits the legend entirely in SVG output.
     const single = renderSceneSvg({
@@ -261,6 +280,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       collapsed: [],
     });
     expect(single.scene.linkLegend).toBeUndefined();
+    expect(single.scene.legend).toBeUndefined();
     expect(single.svg).not.toContain("data-scene-legend");
   });
 
@@ -323,6 +343,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right" as const,
       collapsed: [occurrenceRef("e.zone")],
     };
     const foldedResult = layoutScene(foldedInput);
@@ -351,6 +372,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right" as const,
       collapsed: [] as never[],
     };
     const defaultLayout = layoutScene(baseInput);
@@ -359,7 +381,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     const defaultScene = resolveScene(defaultLayout, baseInput);
 
     for (const fontSize of [12, 18, 27]) {
-      const input = fontSize === 18 ? baseInput : { ...baseInput, metrics: { edgeLabelSize: fontSize } };
+      const input = fontSize === 18 ? { ...baseInput, legendMode: "expanded" as const } : { ...baseInput, legendMode: "expanded" as const, metrics: { edgeLabelSize: fontSize } };
       const laid = layoutScene(input);
       expect(laid.status).toBe("laid-out");
       if (laid.status !== "laid-out") return;
@@ -420,99 +442,37 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(legend!.rect.x + legend!.rect.width).toBeCloseTo(rendered.scene.bounds!.x + rendered.scene.bounds!.width, 6);
   });
 
-  it("DE3-L1a: enforces single legend authority (authored form:legend suppresses automatic linkLegend, data-authored-legend is r7-only)", () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const r7Base = {
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [] as ReturnType<typeof occurrenceRef>[],
+  it("keeps authored keys and link styles in one optional corner even when several legends are authored", () => {
+    const fixture = r7AuthoredLegendFixture(false);
+    const original = fixture.presentation.entities["occurrence:e.legend"]!;
+    const extra = entityRef("guide");
+    const document = { ...fixture.document, entities: { ...fixture.document.entities,
+      [extra]: { ...fixture.document.entities[entityRef("legend")]!, id: extra },
+    } };
+    const presentation = {
+      ...fixture.presentation,
+      entities: { ...fixture.presentation.entities, "occurrence:e.guide": { ...original, text: { title: "Another heading" } } },
     };
-    const unfolded = renderSceneSvg(r7Base);
-    expect(unfolded.scene.r7Connectors).toBe(true);
-    const authoredUnfolded = unfolded.scene.nodes.filter((n) => n.presentation?.form === "legend");
-    expect(authoredUnfolded).toHaveLength(1);
-    expect(unfolded.scene.linkLegend).toBeUndefined();
-    expect(authoredUnfolded.length + (unfolded.scene.linkLegend ? 1 : 0)).toBeLessThanOrEqual(1);
-    expect(unfolded.svg).toContain('data-authored-legend=""');
-    expect(unfolded.svg).not.toContain("data-scene-legend");
-
-    const folded = renderSceneSvg({ ...r7Base, collapsed: [occurrenceRef("e.zone-core")] });
-    const authoredFolded = folded.scene.nodes.filter((n) => n.presentation?.form === "legend");
-    expect(authoredFolded).toHaveLength(1);
-    expect(folded.scene.linkLegend).toBeUndefined();
-    expect(authoredFolded.length + (folded.scene.linkLegend ? 1 : 0)).toBeLessThanOrEqual(1);
-    expect(folded.svg).toContain('data-authored-legend=""');
-    expect(folded.svg).not.toContain("data-scene-legend");
-
-    // Composed scene with authored legend (expanded and collapsed) suppresses automatic linkLegend in measured.ts too.
-    const composedHints = lowerLayoutHintsV2({
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      legend: "free-cell",
-      grids: {
-        root: {
-          stage_columns: ["s1", "s2", "s3"],
-          transverse_bands: [
-            { id: "main", items: [entityRef("zone-core"), entityRef("gamma"), entityRef("delta")] },
-            { id: "foot", items: [entityRef("legend")] },
-          ],
-          cells: {
-            [entityRef("zone-core")]: { column: "s1" },
-            [entityRef("gamma")]: { column: "s2" },
-            [entityRef("delta")]: { column: "s3" },
-            [entityRef("legend")]: { column: "s1" },
-          },
-        },
-      },
-    });
-    for (const collapsed of [[], [occurrenceRef("e.legend")]] as const) {
-      const laid = layoutMeasured(r7.document, {
-        registry: m3ProfileRegistry,
-        bindings: shippedExecutorBindings,
-        presentation: r7.presentation,
-        measureLines,
-        measureText: (text) => ({ width: text.length * 8, height: 20 }),
-        hints: composedHints,
-        targetWidth: 1440,
-        collapsed: [...collapsed],
-      });
-      expect(laid.status).toBe("laid-out");
-      if (laid.status !== "laid-out") continue;
-      expect(laid.legendResolved).toBe(true);
-      expect(laid.linkLegend).toBeUndefined();
-      const resolved = resolveScene(laid, {
-        document: r7.document,
-        presentation: r7.presentation,
-        measureLines,
-      });
-      const authored = resolved.nodes.filter((n) => n.presentation?.form === "legend");
-      expect(authored).toHaveLength(1);
-      expect(resolved.linkLegend).toBeUndefined();
-      expect(authored.length + (resolved.linkLegend ? 1 : 0)).toBeLessThanOrEqual(1);
+    const input = {
+      document, presentation, measureLines,
+      registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
+    };
+    const off = renderSceneSvg(input);
+    expect(off.scene.legend).toBeUndefined();
+    expect(off.scene.nodes.some(node => node.presentation?.form === "legend" || node.kind === "legend-key")).toBe(false);
+    expect(off.svg).not.toContain("data-scene-legend");
+    for (const collapsed of [[], [occurrenceRef("e.legend")], [occurrenceRef("e.zone-core")]]) {
+      const on = renderSceneSvg({ ...input, collapsed, legend: "bottom-left", legendMode: "expanded" });
+      expect(on.scene.nodes.map(node => node.occurrence)).not.toContain(occurrenceRef("e.legend"));
+      expect(on.scene.legend?.swatches?.map(row => row.label)).toContain("Core Services");
+      expect(on.scene.legend?.anchor).toBe("bottom-left");
+      expect(on.svg.match(/data-scene-legend=/g)).toHaveLength(1);
+      expect(on.svg).toContain("data-legend-key=");
+      if (collapsed.length === 0) expect(on.scene.legend?.entries.length).toBeGreaterThanOrEqual(2);
+      for (const node of on.scene.nodes) {
+        expect(on.scene.legend!.rect.y).toBeGreaterThan(node.rect.y + node.rect.height);
+      }
     }
-
-    // Frozen v1 authored legend omits data-authored-legend and keeps combined count <= 1.
-    const v1Presentation = {
-      ...r7.presentation,
-      contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
-      entities: Object.fromEntries(
-        Object.entries(r7.presentation.entities).map(([id, entry]) => {
-          const { anatomy: _ignored, ...rest } = entry as { anatomy?: unknown; form: string; text: unknown };
-          return [id, rest];
-        }),
-      ),
-      relations: {},
-    } as unknown as ScenePresentation;
-    const v1 = renderSceneSvg({ ...r7Base, presentation: v1Presentation });
-    expect(v1.scene.r7Connectors).toBe(false);
-    const authoredV1 = v1.scene.nodes.filter((n) => n.presentation?.form === "legend");
-    expect(authoredV1).toHaveLength(1);
-    expect(v1.scene.linkLegend).toBeUndefined();
-    expect(authoredV1.length + (v1.scene.linkLegend ? 1 : 0)).toBeLessThanOrEqual(1);
-    expect(v1.svg).not.toContain("data-authored-legend");
   });
 
   it("DE3-L1a (PR #327 P2 #1): keeps enlarged overview labels clear of linkLegend and re-anchors non-free-cell legends under fitToWindow", () => {
@@ -535,6 +495,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right" as const,
       collapsed: [] as ReturnType<typeof occurrenceRef>[],
     };
     const uncomposedLayout = layoutScene(uncomposedInput);
@@ -551,8 +512,8 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       expect(rectsIntersect(label.box, uncomposedOverview.linkLegend!.rect)).toBe(false);
     }
 
-    // Composed scene with right legend and free-cell legend under fitToWindow overview zoom.
-    for (const legendMode of ["right", "free-cell"] as const) {
+    // Composed scene with a corner legend under fitToWindow overview zoom.
+    for (const legendMode of ["top-right", "bottom-right"] as const) {
       const hints = lowerLayoutHintsV2({
         vocabulary: "ds-layout-hints@2",
         mode: "stage-columns",
@@ -585,10 +546,8 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       for (const label of overview.labels) {
         expect(rectsIntersect(label.box, overview.linkLegend!.rect), `${legendMode}:${label.occurrence}`).toBe(false);
       }
-      if (legendMode === "right") {
-        const maxLabelRight = Math.max(...overview.labels.map((l) => l.box.x + l.box.width));
-        expect(overview.linkLegend!.rect.x).toBeGreaterThanOrEqual(maxLabelRight + LINK_LEGEND_GAP - 1);
-      }
+      expect(overview.linkLegend).toBeDefined();
+      expect(overview.linkLegend!.rect.width).toBeGreaterThan(0);
     }
   });
 
@@ -617,6 +576,8 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right",
+      legendMode: "expanded",
       collapsed: [],
     });
     const legend = rendered.scene.linkLegend!;
@@ -640,6 +601,7 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right",
       legendTitle: "Légende",
       collapsed: [],
     });
@@ -691,6 +653,8 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right",
+      legendMode: "expanded",
       collapsed: [occurrenceRef("e.zone")],
     });
     expect(multi.scene.linkLegend).toBeDefined();
@@ -718,76 +682,18 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
+      legend: "top-right",
       collapsed: [occurrenceRef("e.zone")],
     });
     expect(single.scene.linkLegend).toBeUndefined();
     expect(single.svg).not.toContain("data-scene-legend");
   });
 
-  it("DE3-L1b: auto anchor selects a >= 24 px clear interior pocket on uncomposed r7 scenes and falls back to right otherwise", () => {
-    const doc = {
-      documentId: "document:r7-pocket-probe",
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      revision: 1,
-      profileRefs: ["generic@2"],
-      typeDefinitions: {},
-      entities: {
-        "entity:top-a": { id: "entity:top-a", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Top A" } } },
-        "entity:bot-a": { id: "entity:bot-a", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Bot A" } } },
-        "entity:bot-b": { id: "entity:bot-b", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Bot B" } } },
-      },
-      relations: {
-        "relation:r1": { id: "relation:r1", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:top-a" }, { role: "target", target: "entity:bot-a" }], attributes: {} },
-        "relation:r2": { id: "relation:r2", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:bot-a" }, { role: "target", target: "entity:bot-b" }], attributes: {} },
-      },
-      ports: {},
-      resources: {},
-      extensions: [],
-    } as unknown as SemanticDocument;
-    const pres = {
-      contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
-      entities: {
-        "occurrence:e.top-a": { form: "card", anatomy: "v2", text: { title: "Top Left" } },
-        "occurrence:e.bot-a": { form: "card", anatomy: "v2", text: { title: "Bottom Left" } },
-        "occurrence:e.bot-b": { form: "card", anatomy: "v2", text: { title: "Bottom Right" } },
-      },
-      relations: {
-        "relation:r1": { strokeStyle: "solid", arrowhead: "arrow" },
-        "relation:r2": { strokeStyle: "dashed", arrowhead: "arrow" },
-      },
-      legends: {},
-      categoryTokens: [],
-    } as unknown as ScenePresentation;
-
-    const autoLegend = buildSceneLinkLegend({
-      edges: [
-        { points: [{ x: 100, y: 120 }, { x: 100, y: 300 }], strokeStyle: "solid", arrowhead: "arrow", emphasis: "default" },
-        { points: [{ x: 200, y: 350 }, { x: 700, y: 350 }], strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" },
-      ],
-      nodes: [
-        { x: 0, y: 0, width: 220, height: 120 },
-        { x: 0, y: 300, width: 220, height: 120 },
-        { x: 700, y: 300, width: 220, height: 120 },
-      ],
-      labelBoxes: [],
-      contentBounds: { x: 0, y: 0, width: 920, height: 420 },
-      measureLines,
-      anchor: "auto",
-    });
-    expect(autoLegend).toBeDefined();
-    expect(autoLegend!.anchor).toBe("pocket");
-    expect(autoLegend!.rect.x).toBeGreaterThanOrEqual(0);
-    expect(autoLegend!.rect.x + autoLegend!.rect.width).toBeLessThanOrEqual(920);
-    expect(autoLegend!.rect.y).toBeGreaterThanOrEqual(0);
-    expect(autoLegend!.rect.y + autoLegend!.rect.height).toBeLessThanOrEqual(420);
-    // >= 24 px clear of top-left node (right=220) and bottom-right node (top=300)
-    expect(autoLegend!.rect.x).toBeGreaterThanOrEqual(220 + 24 - 0.1);
-    expect(autoLegend!.rect.y + autoLegend!.rect.height).toBeLessThanOrEqual(300 - 24 + 0.1);
-
-    // When contentBounds is tight around a single filled strip, auto falls back to right.
+  it("DE3-L1b: deprecated 'auto' anchor joins the corner slot instead of parking inside the drawing", () => {
+    const { document, presentation } = multiStyleFixture();
     const laid = layoutScene({
-      document: doc,
-      presentation: pres,
+      document,
+      presentation,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
@@ -795,281 +701,61 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
       collapsed: [],
     });
     expect(laid.status).toBe("laid-out");
-    if (laid.status === "laid-out") {
-      const resolved = resolveScene(laid, { document: doc, presentation: pres, measureLines, legend: "auto" });
-      expect(resolved.linkLegend).toBeDefined();
-      expect(["pocket", "right"]).toContain(resolved.linkLegend!.anchor);
+    if (laid.status !== "laid-out") return;
+    const resolved = resolveScene(laid, { document, presentation, measureLines, legend: "auto" });
+    expect(resolved.linkLegend).toBeDefined();
+    expect(resolved.linkLegend!.anchor).toBe("top-right");
+    // Never between two significant components: the slot sits outside the content on the right.
+    const contentRight = resolved.nodes.reduce((max, node) => Math.max(max, node.rect.x + node.rect.width), 0);
+    expect(resolved.linkLegend!.rect.x + resolved.linkLegend!.rect.width).toBeGreaterThanOrEqual(contentRight);
+    for (const node of resolved.nodes) {
+      expect(rectsIntersect(node.rect, resolved.linkLegend!.rect)).toBe(false);
     }
   });
 
-  it("D2D M1 feedback: paints r7 legend-key swatches, combines link styles into authored legend, and omits fold button", () => {
-    expect(resolveLegendKeySwatch("accent.primary", "brand").fill).toContain("var(--");
-    expect(resolveLegendKeySwatch("st-semantic-data-category3", "ext").fill).toContain("var(--st-semantic-data-category3");
-
-    const r7 = r7AuthoredLegendFixture(false);
-    const rendered = renderSceneSvg({
-      document: r7.document,
-      presentation: r7.presentation,
+  it("PR #356 P1 #1: keeps the omitted legend off and the corner legend clear of overview labels under fitToWindow", () => {
+    const { document, presentation } = multiStyleFixture();
+    const input = {
+      document,
+      presentation,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       measureLines,
-      collapsed: [],
-    });
+      collapsed: [] as ReturnType<typeof occurrenceRef>[],
+    };
+    const laid = layoutScene(input);
+    expect(laid.status).toBe("laid-out");
+    if (laid.status !== "laid-out") return;
 
-    const authoredZone = rendered.scene.nodes.find((n) => n.presentation?.form === "legend");
-    expect(authoredZone).toBeDefined();
-    expect(authoredZone!.combinedLegend).toBeDefined();
-    expect(authoredZone!.combinedLegend!.entries.length).toBeGreaterThanOrEqual(2);
+    // Omitted option: no legend at all, so nothing can sit between two components.
+    const off = resolveScene(laid, input);
+    expect(off.linkLegend).toBeUndefined();
+    expect(off.legend).toBeUndefined();
 
-    const keyNodes = rendered.scene.nodes.filter((n) => n.kind === "legend-key");
-    expect(keyNodes.length).toBeGreaterThanOrEqual(2);
-    for (const keyNode of keyNodes) {
-      expect(keyNode.swatch).toBeDefined();
+    // Opted in: the corner legend stays outside the content and clear of enlarged overview labels.
+    const optedIn = { ...input, legend: "top-right" as const };
+    const optedLaid = layoutScene(optedIn);
+    expect(optedLaid.status).toBe("laid-out");
+    if (optedLaid.status !== "laid-out") return;
+    const overview = resolveScene(optedLaid, optedIn, { viewWidth: 390, windowHeight: 300, fitToWindow: true });
+    expect(overview.overviewEdgeLabelSize).toBeDefined();
+    expect(overview.linkLegend?.anchor).toBe("top-right");
+    for (const label of overview.labels) {
+      expect(rectsIntersect(label.box, overview.linkLegend!.rect), String(label.occurrence)).toBe(false);
     }
-
-    // SVG paints swatches, combined link-style entries inside the single authored legend, and NO fold toggle inside legend.
-    expect(rendered.svg).toContain('data-legend-key-swatch=""');
-    expect(rendered.svg).toContain('data-legend-style=');
-    expect(rendered.svg).not.toContain('data-scene-legend');
-    const legendMatch = /<g data-authored-legend=""[\s\S]*?(?=<\/svg>)/.exec(rendered.svg)?.[0] ?? "";
-    expect(legendMatch).not.toContain("Collapse");
-    expect(legendMatch).not.toContain("Expand");
-
-    // Empty presentation.text on an r7 legend-key falls back to semantic entity name.
-    const fallbackPres = {
-      ...r7.presentation,
-      entities: {
-        ...r7.presentation.entities,
-        "occurrence:e.key-core": {
-          ...(r7.presentation.entities["occurrence:e.key-core"] as unknown as Record<string, unknown>),
-          text: {},
-        },
-      },
-    } as unknown as ScenePresentation;
-    const fallbackRendered = renderSceneSvg({
-      document: r7.document,
-      presentation: fallbackPres,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-    });
-    const fallbackKey = fallbackRendered.scene.nodes.find((n) => n.occurrence === occurrenceRef("e.key-core"));
-    expect(fallbackKey?.text).toBe("Core Services");
-
-    // Frozen v1 authored legend never paints swatches or combined link styles.
-    const v1Presentation = {
-      ...r7.presentation,
-      contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
-      entities: Object.fromEntries(
-        Object.entries(r7.presentation.entities).map(([id, entry]) => {
-          const { anatomy: _ignored, ...rest } = entry as { anatomy?: unknown; form: string; text: unknown };
-          return [id, rest];
-        }),
-      ),
-      relations: {},
-    } as unknown as ScenePresentation;
-    const v1 = renderSceneSvg({
-      document: r7.document,
-      presentation: v1Presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-    });
-    expect(v1.svg).not.toContain("data-legend-key-swatch");
-    expect(v1.svg).not.toContain("data-legend-style");
-  });
-
-  it("PR #356 P1 #1: defaults omitted legend to 'auto' on r7 scenes and keeps pocket anchor clear of overview labels under fitToWindow", () => {
-    // 1. Uncomposed r7 scene with open >= 24 px corner pocket defaults to pocket when legend is omitted.
-    const pocketDoc = {
-      documentId: "document:r7-default-auto-pocket",
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      revision: 1,
-      profileRefs: ["generic@2"],
-      typeDefinitions: {},
-      entities: {
-        "entity:top-a": { id: "entity:top-a", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Top Left" } } },
-        "entity:bot-a": { id: "entity:bot-a", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Bottom Left" } } },
-        "entity:bot-b": { id: "entity:bot-b", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Bottom Right" } } },
-        "entity:bot-c": { id: "entity:bot-c", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Bottom Far Right" } } },
-      },
-      relations: {
-        "relation:r1": { id: "relation:r1", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:top-a" }, { role: "target", target: "entity:bot-a" }], attributes: { label: { kind: "text", value: "feeds" } } },
-        "relation:r2": { id: "relation:r2", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:bot-a" }, { role: "target", target: "entity:bot-b" }], attributes: { label: { kind: "text", value: "streams" } } },
-        "relation:r3": { id: "relation:r3", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:bot-b" }, { role: "target", target: "entity:bot-c" }], attributes: { label: { kind: "text", value: "persists" } } },
-      },
-      ports: {},
-      resources: {},
-      extensions: [],
-    } as unknown as SemanticDocument;
-    const pocketPres = {
-      contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
-      entities: {
-        "occurrence:e.top-a": { form: "card", anatomy: "v2", text: { title: "Top Left" } },
-        "occurrence:e.bot-a": { form: "card", anatomy: "v2", text: { title: "Bottom Left" } },
-        "occurrence:e.bot-b": { form: "card", anatomy: "v2", text: { title: "Bottom Right" } },
-        "occurrence:e.bot-c": { form: "card", anatomy: "v2", text: { title: "Bottom Far Right" } },
-      },
-      relations: {
-        "relation:r1": { strokeStyle: "solid", arrowhead: "arrow" },
-        "relation:r2": { strokeStyle: "dashed", arrowhead: "arrow" },
-      },
-      legends: {},
-      categoryTokens: [],
-    } as unknown as ScenePresentation;
-
-    // Composed scene where every root cell is occupied in band 1/2 (or band 1 has 1 item spanning or no empty cell? Use 2 bands where band 1 top-right is open pocket via peripheral or stage layout).
-    const composedPocketHints = lowerLayoutHintsV2({
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      grids: {
-        root: {
-          stage_columns: ["s1", "s2", "s3"],
-          transverse_bands: [
-            { id: "b1", items: [entityRef("top-a")] },
-            { id: "b2", items: [entityRef("bot-a"), entityRef("bot-b"), entityRef("bot-c")] },
-          ],
-          cells: {
-            [entityRef("top-a")]: { column: "s1", to_column: "s3", align: "start" },
-            [entityRef("bot-a")]: { column: "s1" },
-            [entityRef("bot-b")]: { column: "s2" },
-            [entityRef("bot-c")]: { column: "s3" },
-          },
-        },
-      },
-    });
-    const composedLaid = layoutScene({
-      document: pocketDoc,
-      presentation: pocketPres,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      hints: composedPocketHints,
-      collapsed: [],
-    });
-    expect(composedLaid.status).toBe("laid-out");
-    if (composedLaid.status !== "laid-out") return;
-    expect(composedLaid.linkLegend).toBeDefined();
-    expect(composedLaid.linkLegend!.anchor).toBe("pocket");
-
-    // Under fitToWindow overview zoom, pocket legend stays "pocket" and enlarged labels stay clear of it.
-    const longLabelDoc = {
-      ...pocketDoc,
-      relations: {
-        ...pocketDoc.relations,
-        "relation:r1": {
-          ...pocketDoc.relations["relation:r1"]!,
-          attributes: { label: { kind: "text", value: "very long connector label near top-right pocket" } },
-        },
-      },
-    } as unknown as SemanticDocument;
-    const overviewLaid = layoutScene({
-      document: longLabelDoc,
-      presentation: pocketPres,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      hints: composedPocketHints,
-      collapsed: [],
-    });
-    expect(overviewLaid.status).toBe("laid-out");
-    if (overviewLaid.status !== "laid-out") return;
-    expect(overviewLaid.linkLegend?.anchor).toBe("pocket");
-    const overviewScene = resolveScene(
-      overviewLaid,
-      { document: longLabelDoc, presentation: pocketPres, measureLines },
-      { viewWidth: 390, windowHeight: 300, fitToWindow: true },
-    );
-    expect(overviewScene.overviewEdgeLabelSize).toBeDefined();
-    expect(overviewScene.linkLegend?.anchor).toBe("pocket");
-    for (const label of overviewScene.labels) {
-      expect(rectsIntersect(label.box, overviewScene.linkLegend!.rect), String(label.occurrence)).toBe(false);
+    for (const node of overview.nodes) {
+      expect(rectsIntersect(node.rect, overview.linkLegend!.rect), String(node.occurrence)).toBe(false);
     }
-
-    // Uncomposed r7 scene with open corner pocket defaults to pocket when legend is omitted.
-    const uncomposedPocketDoc = {
-      documentId: "document:r7-uncomposed-default-pocket",
-      schemaVersion: CURRENT_SCHEMA_VERSION,
-      revision: 1,
-      profileRefs: ["generic@2"],
-      typeDefinitions: {},
-      entities: {
-        "entity:a": { id: "entity:a", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Alpha" } } },
-        "entity:b": { id: "entity:b", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Beta" } } },
-        "entity:c": { id: "entity:c", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Gamma" } } },
-        "entity:d": { id: "entity:d", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Delta" } } },
-        "entity:e": { id: "entity:e", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Epsilon" } } },
-      },
-      relations: {
-        "relation:r1": { id: "relation:r1", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:a" }, { role: "target", target: "entity:b" }], attributes: {} },
-        "relation:r2": { id: "relation:r2", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:b" }, { role: "target", target: "entity:c" }], attributes: {} },
-        "relation:r3": { id: "relation:r3", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:c" }, { role: "target", target: "entity:d" }], attributes: {} },
-        "relation:r4": { id: "relation:r4", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:d" }, { role: "target", target: "entity:e" }], attributes: {} },
-      },
-      ports: {},
-      resources: {},
-      extensions: [],
-    } as unknown as SemanticDocument;
-    const uncomposedPocketPres = {
-      contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
-      entities: {
-        "occurrence:e.a": { form: "card", anatomy: "v2", text: { title: "Alpha" } },
-        "occurrence:e.b": { form: "card", anatomy: "v2", text: { title: "Beta" } },
-        "occurrence:e.c": { form: "card", anatomy: "v2", text: { title: "Gamma" } },
-        "occurrence:e.d": { form: "card", anatomy: "v2", text: { title: "Delta" } },
-        "occurrence:e.e": { form: "card", anatomy: "v2", text: { title: "Epsilon" } },
-      },
-      relations: {
-        "relation:r1": { strokeStyle: "solid", arrowhead: "arrow" },
-        "relation:r2": { strokeStyle: "dashed", arrowhead: "arrow" },
-      },
-      legends: {},
-      categoryTokens: [],
-    } as unknown as ScenePresentation;
-    const uncomposedRendered = renderSceneSvg({
-      document: uncomposedPocketDoc,
-      presentation: uncomposedPocketPres,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-    });
-    expect(uncomposedRendered.scene.linkLegend?.anchor).toBe("pocket");
   });
 
-  it("PR #356 P1 #2: aligns SVG authored combinedLegend rows at cl.topOffset with cl.rowGap below divider", () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const rendered = renderSceneSvg({
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-    });
-    const authoredZone = rendered.scene.nodes.find((n) => n.presentation?.form === "legend")!;
-    const cl = authoredZone.combinedLegend!;
-    expect(cl.entries[0]!.rowY).toBe(0);
-    const legendStart = rendered.svg.indexOf('data-scene-occurrence="occurrence:e.legend"');
-    const authoredGroup = legendStart >= 0 ? rendered.svg.slice(legendStart) : "";
-    const dividerTranslate = `translate(0 ${cl.topOffset - cl.rowGap})`;
-    expect(authoredGroup).toContain(dividerTranslate);
-    // Rows must be shifted down by cl.rowGap below the divider (never sharing y=0 with the divider path).
-    expect(authoredGroup).toContain(`<g transform="translate(0 ${cl.rowGap})"><g data-legend-style=`);
-  });
-
-  it("PR #356 P2 #1 & #2: keeps category-less legend-key neutral, maps real theme tokens, and sizes/caches uncomposed r7 authored legend titles/labels", () => {
-    // P2 #1a: compiled theme CSS variable names for KNOWN_SWATCH_TOKENS
+  it("keeps category-less keys neutral and measures custom legend labels", () => {
     expect(resolveLegendKeySwatch("accent.secondary").fill).toContain("--st-semantic-data-category2");
     expect(resolveLegendKeySwatch("st-feedback-warning").fill).toContain("--st-semantic-feedback-warning");
     expect(resolveLegendKeySwatch("st-feedback-positive").fill).toContain("--st-semantic-feedback-success");
     expect(resolveLegendKeySwatch("st-feedback-negative").fill).toContain("--st-semantic-feedback-error");
 
-    // P2 #1b: neutral key without attributes.category must not adopt first categoryTokens entry
     const r7 = r7AuthoredLegendFixture(false);
-    const neutralDoc = {
+    const document = {
       ...r7.document,
       entities: {
         ...r7.document.entities,
@@ -1079,78 +765,16 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
         },
       },
     } as unknown as SemanticDocument;
-    const baseLaid = layoutScene({
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-    });
-    expect(baseLaid.status).toBe("laid-out");
-    if (baseLaid.status === "laid-out") {
-      const neutralScene = resolveScene(baseLaid, {
-        document: neutralDoc,
-        presentation: r7.presentation,
-        measureLines,
-      });
-      const neutralNode = neutralScene.nodes.find((n) => n.occurrence === occurrenceRef("e.key-core"));
-      expect(neutralNode?.swatch?.fill).not.toContain("--st-semantic-action-primary");
-    }
-
-    // P2 #2: uncomposed r7 authored legend widens with custom French legendLabels and misses cache when labels/title change
-    const wideLabels = { "solid:arrow:default": "Flux synchrone principal très détaillé et étendu" };
-    const cache = createLayoutCache();
-    const defaultLaid = layoutScene({
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-      cache,
-    });
-    const repeatLaid = layoutScene({
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-      cache,
-    });
-    const wideLaid = layoutScene({
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-      legendTitle: "Légende complète",
-      legendLabels: wideLabels,
-      cache,
-    });
-    const titleChangedLaid = layoutScene({
-      document: r7.document,
-      presentation: r7.presentation,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      measureLines,
-      collapsed: [],
-      legendTitle: "Titre alternatif très long pour légende",
-      legendLabels: wideLabels,
-      cache,
-    });
-    expect(cache.stats().hits).toBe(1);
-    expect(cache.stats().misses).toBe(3);
-    expect(repeatLaid.status).toBe("laid-out");
-    expect(titleChangedLaid.status).toBe("laid-out");
-    expect(defaultLaid.status).toBe("laid-out");
-    expect(wideLaid.status).toBe("laid-out");
-    if (defaultLaid.status === "laid-out" && wideLaid.status === "laid-out") {
-      const defRect = defaultLaid.view.entityOccurrences[occurrenceRef("e.legend")]!.geometry!;
-      const wideRect = wideLaid.view.entityOccurrences[occurrenceRef("e.legend")]!.geometry!;
-      expect(wideRect.width).toBeGreaterThan(defRect.width);
-    }
+    const input = { document, presentation: r7.presentation, registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings, measureLines, legend: "top-right" as const, legendMode: "expanded" as const };
+    const laid = layoutScene({ ...input, document: r7.document });
+    expect(laid.status).toBe("laid-out");
+    if (laid.status !== "laid-out") return;
+    const base = resolveScene(laid, input).legend!;
+    const long = resolveScene(laid, { ...input, legendLabels: {
+      "solid:arrow:default": "A long label for the main synchronous service connector",
+    } }).legend!;
+    expect(base.swatches?.find(row => row.key === "entity:key-core")?.fill).toBe(resolveLegendKeySwatch(undefined).fill);
+    expect(long.rect.width).toBeGreaterThan(base.rect.width);
   });
 });

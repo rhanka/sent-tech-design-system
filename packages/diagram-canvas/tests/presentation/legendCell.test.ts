@@ -7,9 +7,18 @@ import {
 import { describe, expect, it } from "vitest";
 
 import {
+  cornerLegendNeedsReanchor,
   createLayoutCache,
-  findFirstEmptyRootCell,
+  legendCornerCandidates,
+  legendIconGeometry,
+  legendIconRect,
+  legendIconSize,
+  LINK_LEGEND_GAP,
+  linkLegendBoxStyle,
   layoutMeasured,
+  placeLegendInCorner,
+  rectsIntersect,
+  resolveLegendCorner,
   type LayoutOptions,
   type LayoutResult,
   type Rect,
@@ -42,141 +51,145 @@ function rectsOverlap(a: Rect, b: Rect): boolean {
   return a.x < b.x + b.width - 1e-4 && b.x < a.x + a.width - 1e-4 && a.y < b.y + b.height - 1e-4 && b.y < a.y + a.height - 1e-4;
 }
 
-describe("H2.8 legend: 'free-cell' placement, track growth, fallback, and fold/unfold identity", () => {
-  it("seats Example A's legend in the first empty root cell (top, tools) in reading order with zero collisions (T-31)", () => {
+/** Content bounds of a laid-out result, before any legend is added. */
+function contentBoundsOf(res: Extract<LayoutResult, { status: "laid-out" }>): Rect {
+  const rects = Object.values(res.view.entityOccurrences).map((occ) => occ.geometry);
+  for (const box of Object.values(res.labelBoxes ?? {})) rects.push(box);
+  const x = Math.min(...rects.map((r) => r.x));
+  const y = Math.min(...rects.map((r) => r.y));
+  const right = Math.max(...rects.map((r) => r.x + r.width));
+  const bottom = Math.max(...rects.map((r) => r.y + r.height));
+  return { x, y, width: right - x, height: bottom - y };
+}
+
+/**
+ * Owner rule (18/11 + 02/12): ONE legend per diagram, in a CORNER of the figure
+ * (top-right, bottom-right, bottom-left, optionally top-left), never between two
+ * significant components (never inside the drawing nor in a gutter), and
+ * OPTIONAL — off unless the view asks for it.
+ */
+describe("single corner legend slot (owner rule: one legend, in a corner, optional)", () => {
+  it("draws no legend at all by default, and none for legend: 'none'", () => {
     const exA = buildExampleA();
-    const res = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA)), "exA");
-    expect(res.linkLegend).toBeDefined();
-    expect(res.linkLegend!.anchor).toBe("free-cell");
+    const off = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA)), "default-off");
+    expect(off.linkLegend).toBeUndefined();
+    expect(off.legend).toBeUndefined();
+    expect(off.legendResolved).toBe(true);
 
-    const rootGrid = res.composition!.grids["root"]!;
-    const toolsCol = rootGrid.columns.find((c) => c.id === "tools")!;
-    const topBand = rootGrid.bands.find((b) => b.id === "top")!;
-    const legendRect = res.linkLegend!.rect;
+    const explicitNone = mustLayOut(
+      layoutMeasured(exA.document, baseOptionsOf(exA, { legend: "none" })),
+      "legend-none",
+    );
+    expect(explicitNone.linkLegend).toBeUndefined();
 
-    // Legend sits strictly inside the (top, tools) cell rect
-    expect(legendRect.x).toBeGreaterThanOrEqual(toolsCol.start - TOL);
-    expect(legendRect.x + legendRect.width).toBeLessThanOrEqual(toolsCol.start + toolsCol.size + TOL);
-    expect(legendRect.y).toBeGreaterThanOrEqual(topBand.start - TOL);
-    expect(legendRect.y + legendRect.height).toBeLessThanOrEqual(topBand.start + topBand.size + TOL);
-
-    // Zero route spacing conflicts and zero overlap with any entity or placed label
-    expect(res.routeSpacing?.conflictCount ?? 0).toBe(0);
-    for (const occ of Object.values(res.view.entityOccurrences)) {
-      expect(rectsOverlap(legendRect, occ.geometry), String(occ.id)).toBe(false);
-    }
-    for (const [id, box] of Object.entries(res.labelBoxes ?? {})) {
-      expect(rectsOverlap(legendRect, box), id).toBe(false);
-    }
-
-    // resolveScene reuses the exact layout-measured free-cell legend rect
-    const resolved = resolveScene(res, {
+    // resolveScene keeps the single slot off as well: no automatic legend when
+    // the view does not ask for one.
+    const resolved = resolveScene(off, {
       document: exA.document,
       presentation: exA.presentation,
       measureLines: exA.measureLines,
-      legend: "free-cell" as unknown as "right",
     });
-    expect(resolved.linkLegend?.rect).toEqual(legendRect);
-    expect(resolved.linkLegend?.anchor).toBe("free-cell");
+    expect(resolved.legend).toBeUndefined();
+    expect(resolved.linkLegend).toBeUndefined();
+    expect(resolved.processLegend).toBeUndefined();
   });
 
-  it("grows the free cell's column width and band height from the layout-measured legend", () => {
+  it("places the one legend outside the figure in the requested corner, never between two components", () => {
+    const exA = buildExampleA();
+    const withoutLegend = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA)), "baseline");
+    const content = contentBoundsOf(withoutLegend);
+
+    for (const corner of ["top-right", "bottom-right", "bottom-left", "top-left"] as const) {
+      const res = withoutLegend;
+      const legend = resolveScene(res, { document: exA.document, presentation: exA.presentation,
+        measureLines: exA.measureLines, legend: corner }).legend!;
+      expect(legend, corner).toBeDefined();
+      expect(legend.anchor, corner).toBe(corner);
+
+      // Align horizontally with the drawing and stay beyond its top or bottom.
+      if (corner.endsWith("right")) {
+        expect(legend.rect.x + legend.rect.width, corner).toBeGreaterThanOrEqual(content.x + content.width - TOL);
+      } else {
+        expect(legend.rect.x, corner).toBeLessThanOrEqual(content.x + TOL);
+      }
+      if (corner.startsWith("top")) {
+        expect(legend.rect.y + legend.rect.height, corner).toBeLessThanOrEqual(content.y - LINK_LEGEND_GAP + TOL);
+      } else {
+        expect(legend.rect.y, corner).toBeGreaterThanOrEqual(content.y + content.height + LINK_LEGEND_GAP - TOL);
+      }
+
+      // Never over a card or a zone, and never over a placed edge label.
+      for (const occ of Object.values(res.view.entityOccurrences)) {
+        expect(rectsOverlap(legend.rect, occ.geometry), `${corner}:${String(occ.id)}`).toBe(false);
+      }
+      for (const [id, box] of Object.entries(res.labelBoxes ?? {})) {
+        expect(rectsOverlap(legend.rect, box), `${corner}:${id}`).toBe(false);
+      }
+    }
+
+    // The default corner is top-right and the absolute coordinates respect it.
+    const defaultCorner = placeLegendInCorner({ width: 160, height: 120 }, content);
+    expect(defaultCorner).toEqual({
+      x: content.x + content.width - 160,
+      y: content.y - LINK_LEGEND_GAP - 120,
+    });
+  });
+
+  it("resolves the option to a corner (absent and 'none' are off, old edge anchors map to the top-right corner)", () => {
+    expect(resolveLegendCorner(undefined)).toBeUndefined();
+    expect(resolveLegendCorner("none")).toBeUndefined();
+    expect(resolveLegendCorner("top-right")).toBe("top-right");
+    expect(resolveLegendCorner("bottom-left")).toBe("bottom-left");
+    // Deprecated edge-strip anchors never come back as interior placements.
+    expect(resolveLegendCorner("right")).toBe("top-right");
+    expect(resolveLegendCorner("auto")).toBe("top-right");
+    expect(resolveLegendCorner("free-cell")).toBe("top-right");
+    expect(resolveLegendCorner("bottom")).toBe("top-right");
+  });
+
+  it("keeps every corner candidate outside the drawing and re-anchors a box that lands in an interior gutter", () => {
+    const content = { x: 100, y: 50, width: 800, height: 400 };
+    const candidates = legendCornerCandidates({ width: 160, height: 120 }, content);
+    expect(candidates.map((c) => c.corner)).toEqual(["top-right", "bottom-right", "bottom-left", "top-left"]);
+    for (const candidate of candidates) {
+      expect(rectsIntersect(candidate, content), candidate.corner).toBe(false);
+      expect(cornerLegendNeedsReanchor(candidate, candidate.corner, content), candidate.corner).toBe(false);
+    }
+    // A box sitting between two components (inside `content`) is flagged for
+    // re-anchoring on its corner edge.
+    expect(cornerLegendNeedsReanchor({ x: 400, y: 200, width: 160, height: 120 }, "top-right", content)).toBe(true);
+  });
+
+  it("measures the folded icon in the same corner and only grows outward when it opens", () => {
+    const exA = buildExampleA();
+    const res = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA, { legend: "bottom-right" })), "icon");
+    const legend = res.linkLegend!;
+    const content = contentBoundsOf(mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA)), "baseline"));
+
+    expect(legend.mode).toBe("icon");
+    expect(legend.iconSize).toBe(legendIconSize(legend.fontSize));
+    const icon = legendIconRect(legend, "bottom-right");
+    expect(icon.width).toBe(legend.iconSize);
+    expect(icon.height).toBe(legend.iconSize);
+    // Icon and panel share the corner: the icon's right edge is the panel's.
+    expect(icon.x + icon.width).toBeCloseTo(legend.rect.x + legend.rect.width, 6);
+    expect(icon.y).toBeGreaterThan(legend.rect.y + legend.rect.height);
+    expect(rectsIntersect(icon, content)).toBe(false);
+
+    const geometry = legendIconGeometry(legend.fontSize);
+    expect(geometry.lines).toHaveLength(3);
+    expect(geometry.lines[0]!.dashArray).toBeUndefined();
+    expect(geometry.lines[1]!.dashArray).toBeDefined();
+    expect(geometry.lines[2]!.dashArray).toBeDefined();
+
+    // The host style helpers agree with the two rects.
+    expect(linkLegendBoxStyle(legend)).toContain(`left:${legend.rect.x}px;top:${legend.rect.y}px`);
+  });
+
+  it("removes the legend when folding drops visible styles below two and restores identical bytes on unfold", () => {
     const hintsV2: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
-      legend: "free-cell",
-      grids: {
-        root: {
-          stage_columns: ["s1", "s2"],
-          transverse_bands: [
-            { id: "r1", items: [entityRef("a")] },
-            { id: "r2", items: [entityRef("b"), entityRef("c")] },
-          ],
-          cells: {
-            [entityRef("a")]: { column: "s1" },
-            [entityRef("b")]: { column: "s1" },
-            [entityRef("c")]: { column: "s2" },
-          },
-        },
-      },
-    };
-    const scene = buildGenericScene({
-      id: "free-cell-grow",
-      carries: ["H2.8"],
-      hintsV2,
-      entities: [
-        { id: "a", title: "A" },
-        { id: "b", title: "B" },
-        { id: "c", title: "C" },
-      ],
-      relations: [
-        { id: "e1", source: "a", target: "b", strokeStyle: "solid" },
-        { id: "e2", source: "b", target: "c", strokeStyle: "dashed" },
-      ],
-    });
-    // First empty cell in reading order is (r1, s2)
-    expect(
-      findFirstEmptyRootCell(scene.hints.composition!.grids.root, [entityRef("a"), entityRef("b"), entityRef("c")]),
-    ).toEqual({ bandId: "r1", colId: "s2" });
-
-    const shortRes = mustLayOut(layoutMeasured(scene.document, baseOptionsOf(scene, { legendTitle: "Key" })), "short");
-    const longRes = mustLayOut(
-      layoutMeasured(
-        scene.document,
-        baseOptionsOf(scene, {
-          legendTitle: "Extraordinarily Wide Custom Connector Legend Heading Exceeding Standard Card Width",
-        }),
-      ),
-      "long",
-    );
-    const shortS2 = shortRes.composition!.grids["root"]!.columns.find((c) => c.id === "s2")!;
-    const longS2 = longRes.composition!.grids["root"]!.columns.find((c) => c.id === "s2")!;
-    expect(longRes.linkLegend!.rect.width).toBeGreaterThan(shortS2.size);
-    expect(longS2.size).toBeGreaterThanOrEqual(longRes.linkLegend!.rect.width - TOL);
-    expect(longS2.size).toBeGreaterThan(shortS2.size);
-  });
-
-  it("falls back to anchor 'right' when no empty root cell exists", () => {
-    const hintsV2: DsLayoutHintsV2 = {
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      legend: "free-cell",
-      grids: {
-        root: {
-          stage_columns: ["s1", "s2"],
-          transverse_bands: [{ id: "r1", items: [entityRef("a"), entityRef("b")] }],
-          cells: {
-            [entityRef("a")]: { column: "s1" },
-            [entityRef("b")]: { column: "s2" },
-          },
-        },
-      },
-    };
-    const scene = buildGenericScene({
-      id: "free-cell-full-grid",
-      carries: ["H2.8"],
-      hintsV2,
-      entities: [
-        { id: "a", title: "A" },
-        { id: "b", title: "B" },
-      ],
-      relations: [
-        { id: "e1", source: "a", target: "b", strokeStyle: "solid" },
-        { id: "e2", source: "b", target: "a", strokeStyle: "dashed" },
-      ],
-    });
-    const res = mustLayOut(layoutMeasured(scene.document, baseOptionsOf(scene)), "full");
-    expect(res.linkLegend).toBeDefined();
-    expect(res.linkLegend!.anchor).toBe("right");
-    const bGeom = res.view.entityOccurrences[occurrenceRef("e.b")]!.geometry;
-    expect(res.linkLegend!.rect.x).toBeGreaterThanOrEqual(bGeom.x + bGeom.width + 48 - TOL);
-  });
-
-  it("removes the free-cell legend when folding drops visible styles below two and restores identical bytes on unfold", () => {
-    const hintsV2: DsLayoutHintsV2 = {
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      legend: "free-cell",
       grids: {
         root: {
           stage_columns: ["s1", "s2"],
@@ -193,7 +206,7 @@ describe("H2.8 legend: 'free-cell' placement, track growth, fallback, and fold/u
       },
     };
     const scene = buildGenericScene({
-      id: "free-cell-fold-hide",
+      id: "corner-fold-hide",
       carries: ["H2.8"],
       hintsV2,
       entities: [
@@ -210,85 +223,26 @@ describe("H2.8 legend: 'free-cell' placement, track growth, fallback, and fold/u
       ],
     });
     const cache = createLayoutCache();
-    const u1 = mustLayOut(cache.layout(scene.document, baseOptionsOf(scene, { collapsed: [] })), "u1");
+    const options = { legend: "top-right" as const };
+    const u1 = mustLayOut(cache.layout(scene.document, baseOptionsOf(scene, { ...options, collapsed: [] })), "u1");
     expect(u1.linkLegend).toBeDefined();
-    expect(u1.linkLegend!.anchor).toBe("free-cell");
+    expect(u1.linkLegend!.anchor).toBe("top-right");
 
     const folded = mustLayOut(
-      cache.layout(scene.document, baseOptionsOf(scene, { collapsed: [occurrenceRef("e.z")] })),
+      cache.layout(scene.document, baseOptionsOf(scene, { ...options, collapsed: [occurrenceRef("e.z")] })),
       "folded",
     );
     expect(folded.linkLegend).toBeUndefined();
 
-    const u2 = mustLayOut(cache.layout(scene.document, baseOptionsOf(scene, { collapsed: [] })), "u2");
+    const u2 = mustLayOut(cache.layout(scene.document, baseOptionsOf(scene, { ...options, collapsed: [] })), "u2");
     expect(u2.linkLegend).toEqual(u1.linkLegend);
     expect(canonicalise(u2.view, "view")).toBe(canonicalise(u1.view, "view"));
   });
 
-  it("DE3-L1b: auto legend uses free-cell when it fits natural track dimensions and falls back without track growth when too small", () => {
-    const hintsFits: DsLayoutHintsV2 = {
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      grids: {
-        root: {
-          stage_columns: ["s1", "s2"],
-          transverse_bands: [
-            { id: "r1", items: [entityRef("a")] },
-            { id: "r2", items: [entityRef("b"), entityRef("c")] },
-          ],
-          cells: {
-            [entityRef("a")]: { column: "s1" },
-            [entityRef("b")]: { column: "s1" },
-            [entityRef("c")]: { column: "s2" },
-          },
-        },
-      },
-    };
-    const sceneFits = buildGenericScene({
-      id: "auto-free-cell-fits",
-      carries: ["DE3-L1b"],
-      hintsV2: hintsFits,
-      entities: [
-        { id: "a", title: "Alpha Service Node" },
-        { id: "b", title: "Beta Service Node" },
-        { id: "c", title: "Gamma Service Node With Wide Card Footprint" },
-      ],
-      relations: [
-        { id: "e1", source: "a", target: "b", strokeStyle: "solid" },
-        { id: "e2", source: "b", target: "c", strokeStyle: "dashed" },
-      ],
-    });
-    const resFits = mustLayOut(layoutMeasured(sceneFits.document, baseOptionsOf(sceneFits, { legend: "auto", legendTitle: "Key" })), "auto-fits");
-    expect(resFits.linkLegend).toBeDefined();
-    expect(resFits.linkLegend!.anchor).toBe("free-cell");
-
-    // Extremely wide legend title that would inflate s2 column must NOT force track growth under legend:"auto".
-    const resBaselineNone = mustLayOut(
-      layoutMeasured(sceneFits.document, baseOptionsOf(sceneFits, { legend: "none" })),
-      "baseline-none",
-    );
-    const resTooWide = mustLayOut(
-      layoutMeasured(
-        sceneFits.document,
-        baseOptionsOf(sceneFits, {
-          legend: "auto",
-          legendTitle: "Extraordinarily Wide Custom Connector Legend Heading Exceeding Natural Column Footprint",
-        }),
-      ),
-      "auto-too-wide",
-    );
-    expect(resTooWide.linkLegend).toBeDefined();
-    expect(resTooWide.linkLegend!.anchor).not.toBe("free-cell");
-    const baseS2 = resBaselineNone.composition!.grids["root"]!.columns.find((c) => c.id === "s2")!;
-    const wideS2 = resTooWide.composition!.grids["root"]!.columns.find((c) => c.id === "s2")!;
-    expect(wideS2.size).toBe(baseS2.size);
-  });
-
-  it("V-S3 (REQ-R7-34 / DE3-L6a2): spans a tall (>=5-row) free-cell legend across adjacent empty vertical cells in the same column before inflating a band", () => {
+  it("never reserves a root cell or inflates a track for the legend", () => {
     const hintsV2: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
-      legend: "free-cell",
       grids: {
         root: {
           stage_columns: ["s1", "s2"],
@@ -306,10 +260,9 @@ describe("H2.8 legend: 'free-cell' placement, track growth, fallback, and fold/u
         },
       },
     };
-    // 5 distinct link styles produce a tall legend (> 154 px card height, <= 154 + 72 + 154 = 380 px two-band span)
     const scene = buildGenericScene({
-      id: "free-cell-multi-band-span",
-      carries: ["V-S3", "REQ-R7-34"],
+      id: "corner-never-inflates",
+      carries: ["H2.8"],
       hintsV2,
       entities: [
         { id: "a", title: "Alpha" },
@@ -325,143 +278,23 @@ describe("H2.8 legend: 'free-cell' placement, track growth, fallback, and fold/u
         { id: "e5", source: "b", target: "d", strokeStyle: "solid", arrowhead: "none", emphasis: "default" },
       ],
     });
-    const baseNone = mustLayOut(
-      layoutMeasured(scene.document, baseOptionsOf(scene, { legend: "none" })),
-      "baseline-none",
-    );
-    const res = mustLayOut(
+    const baseNone = mustLayOut(layoutMeasured(scene.document, baseOptionsOf(scene, { legend: "none" })), "baseline-none");
+    const withLegend = mustLayOut(
       layoutMeasured(
         scene.document,
         baseOptionsOf(scene, {
-          legend: "free-cell",
+          legend: "top-right",
           legendTitle: "Connector Legend Heading With Extra Wrapped Lines For Height",
         }),
       ),
-      "tall-free-cell",
+      "corner-tall",
     );
-    expect(res.linkLegend).toBeDefined();
-    expect(res.linkLegend!.anchor).toBe("free-cell");
-    expect(res.linkLegend!.rect.height).toBeGreaterThan(154);
-
-    const baseR1 = baseNone.composition!.grids["root"]!.bands.find((b) => b.id === "r1")!;
-    const baseR2 = baseNone.composition!.grids["root"]!.bands.find((b) => b.id === "r2")!;
-    expect(baseR1.size).toBe(154);
-    expect(baseR2.size).toBe(154);
-    const rootGrid = res.composition!.grids["root"]!;
-    const r1 = rootGrid.bands.find((b) => b.id === "r1")!;
-    const r2 = rootGrid.bands.find((b) => b.id === "r2")!;
-    const s2 = rootGrid.columns.find((c) => c.id === "s2")!;
-    // Spans (r1..r2, s2) so r1 and r2 keep their exact 154 px band height with zero inflation.
-    expect(r1.size).toBe(154);
-    expect(r2.size).toBe(154);
-    const lr = res.linkLegend!.rect;
-    expect(lr.x).toBeGreaterThanOrEqual(s2.start - TOL);
-    expect(lr.x + lr.width).toBeLessThanOrEqual(s2.start + s2.size + TOL);
-    expect(lr.y).toBeGreaterThanOrEqual(r1.start - TOL);
-    expect(lr.y + lr.height).toBeLessThanOrEqual(r2.start + r2.size + TOL);
-    for (const occ of Object.values(res.view.entityOccurrences)) {
-      expect(rectsOverlap(lr, occ.geometry), String(occ.id)).toBe(false);
-    }
-    for (const [id, box] of Object.entries(res.labelBoxes ?? {})) {
-      expect(rectsOverlap(lr, box), id).toBe(false);
-    }
-  });
-
-  it("V-S3: spans tall free-cell legend across empty bands on unstaged grids and under legend: 'auto'", () => {
-    const unstagedHints: DsLayoutHintsV2 = {
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      legend: "free-cell",
-      grids: {
-        root: {
-          transverse_bands: [
-            { id: "r1", items: [entityRef("a")] },
-            { id: "r2", items: [entityRef("b")] },
-            { id: "r3", items: [entityRef("c")] },
-          ],
-          peripheral_columns: [
-            { id: "side", side: "end", items: [entityRef("p")], from_band: "r3" },
-          ],
-        },
-      },
-    };
-    const unstagedScene = buildGenericScene({
-      id: "unstaged-free-cell-span",
-      carries: ["V-S3", "REQ-R7-34"],
-      hintsV2: unstagedHints,
-      entities: [
-        { id: "a", title: "Alpha" },
-        { id: "b", title: "Beta" },
-        { id: "c", title: "Gamma" },
-        { id: "p", title: "Side Card" },
-      ],
-      relations: [
-        { id: "e1", source: "a", target: "b", strokeStyle: "solid", arrowhead: "arrow", emphasis: "default" },
-        { id: "e2", source: "b", target: "c", strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
-        { id: "e3", source: "c", target: "p", strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" },
-        { id: "e4", source: "a", target: "p", strokeStyle: "dotted", arrowhead: "arrow", emphasis: "default" },
-        { id: "e5", source: "b", target: "p", strokeStyle: "solid", arrowhead: "none", emphasis: "default" },
-      ],
-    });
-    const unstagedRes = mustLayOut(
-      layoutMeasured(unstagedScene.document, baseOptionsOf(unstagedScene, { legendTitle: "Key" })),
-      "unstaged-span",
-    );
-    expect(unstagedRes.linkLegend!.anchor).toBe("free-cell");
-    const uGrid = unstagedRes.composition!.grids["root"]!;
-    expect(uGrid.bands.find((b) => b.id === "r1")!.size).toBe(154);
-    expect(uGrid.bands.find((b) => b.id === "r2")!.size).toBe(154);
-
-    const autoHints: DsLayoutHintsV2 = {
-      vocabulary: "ds-layout-hints@2",
-      mode: "stage-columns",
-      grids: {
-        root: {
-          stage_columns: ["s1", "s2"],
-          transverse_bands: [
-            { id: "r1", items: [entityRef("a")] },
-            { id: "r2", items: [entityRef("b")] },
-            { id: "r3", items: [entityRef("c"), entityRef("d")] },
-          ],
-          cells: {
-            [entityRef("a")]: { column: "s1" },
-            [entityRef("b")]: { column: "s1" },
-            [entityRef("c")]: { column: "s1" },
-            [entityRef("d")]: { column: "s2" },
-          },
-        },
-      },
-    };
-    const autoScene = buildGenericScene({
-      id: "auto-free-cell-span",
-      carries: ["V-S3", "DE3-L1b", "REQ-R7-34"],
-      hintsV2: autoHints,
-      entities: [
-        { id: "a", title: "Alpha" },
-        { id: "b", title: "Beta" },
-        { id: "c", title: "Gamma" },
-        { id: "d", title: "Delta Service Node With Wide Natural Column Footprint" },
-      ],
-      relations: [
-        { id: "e1", source: "a", target: "b", strokeStyle: "solid", arrowhead: "arrow", emphasis: "default" },
-        { id: "e2", source: "b", target: "c", strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
-        { id: "e3", source: "c", target: "d", strokeStyle: "dashed", arrowhead: "arrow", emphasis: "default" },
-        { id: "e4", source: "a", target: "d", strokeStyle: "dotted", arrowhead: "arrow", emphasis: "default" },
-        { id: "e5", source: "b", target: "d", strokeStyle: "solid", arrowhead: "none", emphasis: "default" },
-      ],
-    });
-    const autoRes = mustLayOut(
-      layoutMeasured(autoScene.document, baseOptionsOf(autoScene, { legend: "auto", legendTitle: "Key" })),
-      "auto-span",
-    );
-    expect(autoRes.linkLegend!.anchor).toBe("free-cell");
-    expect(autoRes.linkLegend!.rect.height).toBeGreaterThan(154);
-    const aGrid = autoRes.composition!.grids["root"]!;
-    const ar1 = aGrid.bands.find((b) => b.id === "r1")!;
-    const ar2 = aGrid.bands.find((b) => b.id === "r2")!;
-    expect(ar1.size).toBe(154);
-    expect(ar2.size).toBe(154);
-    expect(autoRes.linkLegend!.rect.y).toBeGreaterThanOrEqual(ar1.start - TOL);
-    expect(autoRes.linkLegend!.rect.y + autoRes.linkLegend!.rect.height).toBeLessThanOrEqual(ar2.start + ar2.size + TOL);
+    expect(withLegend.linkLegend).toBeDefined();
+    expect(withLegend.linkLegend!.rect.height).toBeGreaterThan(154);
+    // The corner legend adds nothing to the composed tracks: same bands, same columns.
+    expect(withLegend.composition!.grids["root"]!.bands).toEqual(baseNone.composition!.grids["root"]!.bands);
+    expect(withLegend.composition!.grids["root"]!.columns).toEqual(baseNone.composition!.grids["root"]!.columns);
+    // No wrapped route crosses it either.
+    expect(withLegend.routeSpacing?.conflictCount ?? 0).toBe(0);
   });
 });

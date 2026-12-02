@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Optional diagram corner legend
+
+- `@sentropic/diagram-canvas` 0.19.0 consolidates authored keys, connector styles, and process roles in a single measured corner legend. The scene starts without a legend. Static SVG supports the icon and expanded panel.
+- `@sentropic/design-system-svelte` 0.64.0 and `@sentropic/design-system-vue` 0.57.0-next.0 expose the corner and presentation mode. The icon opens by click or keyboard focus and closes by click, Escape, or blur.
+- Workspace pins and release order follow canvas, Svelte, then Vue.
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):

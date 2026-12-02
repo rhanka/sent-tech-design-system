@@ -26,7 +26,7 @@ function dom(node: Element): unknown {
 describe('ERD Vue/Svelte DOM and ARIA parity', () => {
   it('should keep ERD and base scene token styles identical across both hosts', () => {
     // Vue delegates ordinary scenes to the base host; flow-only rules are separate.
-    const styles = (path: string) => readFileSync(path, 'utf8').split('<style>')[1]!.split('</style>')[0]!;
+    const styles = (path: string) => readFileSync(path, 'utf8').split(/<style(?: scoped)?>/)[1]!.split('</style>')[0]!;
     // Svelte `<style>` scopes selectors by default and wraps child-component selectors in `:global(...)`;
     // Vue `<style>` here is unscoped, so strip only Svelte's `:global(...)` wrapper while preserving every selector token.
     const unwrapSvelteGlobal = (css: string) => {
@@ -51,7 +51,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
       .map(rule => rule.replace(/\s+/g, ' ').trim()).filter(Boolean).sort();
     const svelte = unwrapSvelteGlobal(styles('../components-svelte/src/lib/DiagramSceneFigure.svelte'));
     const fallback = svelte.match(/\.st-diagramSceneFigure-fallback\s*\{[^}]*\}/)?.[0] ?? '';
-    const shared = styles('src/DiagramErdNode.vue') + styles('src/DiagramProcessNode.vue') + styles('src/DiagramSceneFallback.vue');
+    const shared = styles('src/DiagramErdNode.vue') + styles('src/DiagramProcessNode.vue') + styles('src/DiagramSceneFallback.vue') + styles('src/DiagramCornerLegend.vue');
     expect(rules(fallback + svelte.slice(svelte.indexOf('  .st-diagramErd-toggle')))).toEqual(
       rules(shared + styles('src/DiagramSceneFigureBase.vue')));
   });

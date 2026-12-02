@@ -210,7 +210,7 @@ it('should preserve numbered flow navigation through the published Vapor scene e
   expect(scene.root.querySelector('figure')?.getAttribute('data-fullscreen')).toBeNull();
 });
 
-it('should render DE-2 connectors, right-anchored link legend, and live fold/unfold updates in native Vapor', async () => {
+it('should render DE-2 connectors, top-right link legend, and live fold/unfold updates in native Vapor', async () => {
   vi.stubGlobal('matchMedia', () => ({ matches: true }));
   const document = {
     documentId: 'document:vapor-de2-connectors',
@@ -257,6 +257,8 @@ it('should render DE-2 connectors, right-anchored link legend, and live fold/unf
     registry: m3ProfileRegistry,
     bindings: shippedExecutorBindings,
     measureLines: flowMeasure,
+    legend: "top-right",
+    legendMode: "expanded",
   });
   await nextTick();
   expect(scene.root.querySelectorAll('polyline[data-scene-edge]')).toHaveLength(0);
@@ -267,7 +269,7 @@ it('should render DE-2 connectors, right-anchored link legend, and live fold/unf
   expect(scene.root.querySelector('[data-scene-edge="occurrence:r.r-dotted"]')?.getAttribute('stroke-dasharray')).toBe('2 5');
 
   const legendStyles = () => [...scene.root.querySelectorAll('[data-scene-legend] [data-legend-style]')].map(el => el.getAttribute('data-legend-style'));
-  expect(scene.root.querySelector('[data-scene-legend]')?.getAttribute('data-legend-anchor')).toBe('right');
+  expect(scene.root.querySelector('[data-scene-legend]')?.getAttribute('data-legend-anchor')).toBe('top-right');
   expect(legendStyles()).toEqual(['solid:none:emphasis', 'dashed:arrow:default', 'dotted:arrow:default']);
 
   // Fold the zone: internal emphasis edge hides, dashed + dotted lifted edges stay separate and legend updates.

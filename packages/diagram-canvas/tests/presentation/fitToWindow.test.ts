@@ -119,6 +119,8 @@ describe("fit-to-window host framing (DE-2 ask 9)", () => {
   it("fits r7-connectors at 390 × 844 with token-width strokes and readable edge labels (REQ-R7-11 / REQ-R7-18)", () => {
     const { document, presentation } = r7ConnectorsFixture();
     const { svg, scene } = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document, presentation, registry: m3ProfileRegistry, bindings: shippedExecutorBindings,
       measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)), collapsed: [], targetWidth: 390,
     }, { fitToWindow: true, windowHeight: 844 });

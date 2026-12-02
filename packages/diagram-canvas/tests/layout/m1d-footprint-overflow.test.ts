@@ -129,7 +129,7 @@ function buildLegendDocument(): SemanticDocument {
 }
 
 describe("legend keys", () => {
-  it("sizes keys from the legend inner width at fixed height 64", () => {
+  it("retains authored keys without measuring them as cards", () => {
     const legendPresentation = makePresentation({
       forms: { LG: "legend", k1: "legend-key", k2: "legend-key" },
       texts: {
@@ -141,12 +141,8 @@ describe("legend keys", () => {
     });
     const measurer = wordWrapMeasurer({ charWidth: 8 });
     const measured = layMeasured2(buildLegendDocument(), legendPresentation, measurer);
-    const legend = geometryOf(measured.view, "LG");
-    const key = geometryOf(measured.view, "k1");
-    expect(key.height).toBe(64);
-    expect(key.width).toBe(legend.width - 32);
-    const labelCall = measurer.calls.find((call) => call.role === "legend-label" && call.text === "First tone")!;
-    expect(labelCall.availableWidth).toBe(legend.width - 32 - 32);
+    expect(measured.view.presentation.diagram?.entities["occurrence:e.k1"]?.text.title).toBe("First tone");
+    expect(measurer.calls.some(call => call.role === "legend-label")).toBe(false);
   });
 });
 

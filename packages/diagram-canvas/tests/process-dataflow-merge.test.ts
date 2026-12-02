@@ -26,6 +26,8 @@ const presentation = {
 
 function render(document: SemanticDocument, targetWidth = 1280) {
   return renderSceneSvg({
+    legend: "top-right",
+    legendMode: "expanded",
     document,
     registry: m3ProfileRegistry,
     bindings: shippedExecutorBindings,
