@@ -1,0 +1,26 @@
+dossier: "decision:diagrammes-r7-plan-converge-r4"
+reponses:
+  - question: 1  # Carte incomplète
+    choix: "A — Refuser à la construction"
+    recommande: true
+    commentaire: ""
+  - question: 2  # Moteur de l'édition
+    choix: "pas de choix"
+    recommande: false
+    commentaire: "A+C on a deja un moteur webgl pour les graphs: je te propose de doubler les dev en prévoyant un double rendu, avec rattrappage progressif du webgl sur le r7 (switch de moteur possible) comme on l'a fait tout un moment avant la bascule webgl du moteur de graph d'engram (qui est miantenant dans dataviz, je suppose qu'il devrait rester le meme juste avec des rendus spécifiques + l'édition"
+  - question: 3  # Verrou des décisions
+    choix: "A — Trois verrous en intégration continue"
+    recommande: true
+    commentaire: ""
+  - question: 4  # Scènes de référence
+    choix: "A — Les deux, chacune dans son rôle"
+    recommande: true
+    commentaire: ""
+  - question: 5  # Ordre des familles
+    choix: "C — Deux lots ArchiMate tout de suite, en parallèle de la restauration"
+    recommande: false
+    commentaire: ""
+  - question: 6  # Travail non commité
+    choix: "B — Supprimer sans archiver"
+    recommande: false
+    commentaire: "avant B tu regarde ce qui est intéressant et aligné avec le plan tu gardes ca dans une archive, mais tu ne fais pas une archive intégrale"
