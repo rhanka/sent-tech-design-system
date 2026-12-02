@@ -559,6 +559,7 @@ export interface SceneEdgeModel {
   readonly flow?: FlowStep;
   readonly bundle?: FlowBundle;
   readonly occurrence: SceneOccurrenceRef;
+  readonly combCarrier?: string;
   readonly points: readonly Vec2[];
   readonly markers?: string;
   /** True when this edge uses the r7 rounded-elbow / dedicated link-token connector path (REQ-R7-11..17). */
@@ -581,6 +582,7 @@ export interface SceneLabelModel {
   readonly bundle?: { readonly header: string; readonly groups: readonly BundleLabelGroup[] };
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
+  readonly onRoute?: true;
 }
 
 export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
@@ -967,7 +969,9 @@ export function resolveSceneAtZoom(
   const labelLines = new Map<string, readonly string[]>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
+  const combCarriers = new Map<string, string>();
   for (const comb of result.combGroups ?? []) {
+    for (const member of comb.members) combCarriers.set(member, comb.carrier);
     if (comb.label !== undefined) combCarrierLabels.set(String(comb.carrier), comb.label);
     if (comb.kind === "fan-in") {
       for (const member of comb.members) {
@@ -1001,10 +1005,12 @@ export function resolveSceneAtZoom(
     const rawEmphasis = occurrence.emphasis ?? relStyle?.emphasis;
     const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
+    const combCarrier = combCarriers.get(id);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
       occurrence: occurrence.id,
+      ...(combCarrier === undefined ? {} : { combCarrier }),
       points,
       directed: flow !== undefined,
       arrows: result.arrowBoxes?.[occurrence.id] ?? [],
@@ -1173,6 +1179,7 @@ export function resolveSceneAtZoom(
   const clearedLabels = r7Connectors && !isFlowDoc
     ? placeSceneLinkLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
+      ...(edge.combCarrier === undefined ? {} : { combCarrier: edge.combCarrier }),
       points: edge.points,
       strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
       cornerRadius: edge.r7 ? cornerRadius : 0,
