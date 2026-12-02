@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AgentRow.svelte",
-      "version": "0.61.0"
+      "version": "0.62.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AgentRow.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.55.0-next.0"
     }
   ],
   "description": {
     "en": "Compact pane agent row: status dot, declared role, ellipsed name, child counter, bubbled Bloquante/Attendue badge, pin, and chevron separate from the name button.",
     "fr": "Ligne agent compacte du volet : pastille d'état, rôle déclaré, nom ellipsé, compteur d'enfants, badge Bloquante/Attendue remonté, épingle et chevron séparé du bouton de nom."
   },
-  "digest": "sha256:8c68f8d8ba94d5f4d42b40c16b24e31337edb2cc42760071afcefaafde6a47c9",
+  "digest": "sha256:0677454611b266c3e1a494be7c2b38661cef0b698c7426a410241503fc7c5d02",
   "displayName": "AgentRow",
   "format": "component-entry/v1",
   "frameworks": [

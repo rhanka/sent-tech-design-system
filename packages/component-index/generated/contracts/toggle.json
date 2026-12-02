@@ -1,8 +1,8 @@
 {
   "componentId": "toggle",
   "contractSource": "derived",
-  "digest": "sha256:90930c992c59541e9c48e254ddb56457e561b655d38d6af979838c6d58a0a770",
-  "entryDigest": "sha256:f55164449b472de4fa883c23bb58c5c40e8b7beaba083047f32ab3a76dca2474",
+  "digest": "sha256:8a59a4224d44e3bcaebdb49164b72af080fc38aa2bd9f11512e24e64885ebc80",
+  "entryDigest": "sha256:d11e4781a8bebcfb79c978b019d23eea9a50aa43d35bf8f0fc1d4a7d78dd16c4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -205,7 +205,7 @@
         "declarationPath": "packages/components-svelte/dist/Toggle.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToggleProps",
-        "version": "0.61.0"
+        "version": "0.62.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/Toggle.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToggleProps",
-        "version": "0.54.0-next.0"
+        "version": "0.55.0-next.0"
       },
       "status": "partial",
       "unresolved": [
