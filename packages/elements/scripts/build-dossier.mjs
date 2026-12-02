@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { copyFileSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +30,7 @@ const dossierConfig = {
     // CommentLayer imports this name too. Keep both importers on the
     // exact published dependency resolved from elements, including in SSR.
     alias: [{ find: /^@sentropic\/design-system-review-core$/, replacement: fileURLToPath(reviewCoreEntry) }],
-    dedupe: [reviewCore],
+    dedupe: [reviewCore, "svelte", "@sentropic/diagram-canvas"],
   },
   ssr: { noExternal: [reviewCore] },
 };
@@ -60,7 +61,7 @@ function buildDossier(input, outDir, entryFileNames) {
         input: join(domDir, input),
         preserveEntrySignatures: "strict",
         treeshake: true,
-        output: { format: "es", entryFileNames, assetFileNames: "renderer/dossier[extname]" },
+        output: { format: "es", codeSplitting: false, entryFileNames, assetFileNames: "renderer/dossier[extname]" },
       },
     },
   });
@@ -75,6 +76,7 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
 }
 const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Drawer|EmptyState)\.svelte$/;
 const inReviewClosure = (id) => reviewClosure.test(id) || id.includes("@lucide/svelte") || id.includes("dossier-review.svelte");
+const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
 function verifyEmittedGraph(chunk, emittedPath, label) {
   const renderedModules = Object.entries(chunk.modules).filter(([, module]) => module.renderedLength > 0);
@@ -85,12 +87,14 @@ function verifyEmittedGraph(chunk, emittedPath, label) {
   if (!svelteComponents.some(([id]) => id.includes("dossier-review.svelte"))) {
     throw new Error(`${label} is missing the review layer (dossier-review.svelte)`);
   }
-  const outsideReview = svelteComponents.filter(([id]) => !inReviewClosure(id));
-  if (outsideReview.length > 0) {
-    throw new Error(`${label} includes Svelte components outside the review layer: ${outsideReview.map(([id]) => id).join(", ")}`);
+  if (!svelteComponents.some(([id]) => /[\\/]DiagramSceneFigure\.svelte$/.test(id))) {
+    throw new Error(`${label} is missing DiagramSceneFigure`);
   }
-  // Every rendered review-core module must come strictly from the pinned 0.1.1
-  // entry directory — never from Svelte's nested 0.1.0 copy or any other path.
+  const outsideDossier = svelteComponents.filter(([id]) => !inReviewClosure(id) && !diagramClosure.test(id));
+  if (outsideDossier.length > 0) {
+    throw new Error(`${label} includes unrelated Svelte components: ${outsideDossier.map(([id]) => id).join(", ")}`);
+  }
+  // Every rendered review-core module must come from the pinned entry directory.
   const normalizedIds = renderedModules.map(([id]) => normalizePath(id));
   if (!normalizedIds.some((id) => id.startsWith(`${reviewCoreDir}/`) && id.includes("anchor-dom"))) {
     throw new Error(`${label} is missing pinned ${reviewCore}@${installedReviewCore.version} anchor-dom modules`);
@@ -158,6 +162,12 @@ const manifest = {
 const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
-console.log(`Focus kit K: ${kitBytes} bytes (${files.map(({ path, size }) => `${path}: ${size}`).join(", ")})`);
+const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
+const rawBudget = 1280 * 1024;
+const gzipBudget = 320 * 1024;
+if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
+  throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
+}
+console.log(`Focus kit K: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 console.log(`Focus kit digest: sha256:${createHash("sha256").update(manifestBytes).digest("hex")}`);
 console.log(`Focus kit graph: ${renderedModules.length} rendered modules, ${svelteComponents.length} Svelte components`);

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.14.0
+
+- Mount the published Svelte `DiagramSceneFigure` in every Focus dossier
+  diagram section. Container clicks update the layout in place with the
+  figure's own zoom, framing and fullscreen controls.
+- Bundle the figure and its styles with the offline Focus kit. Use expanded
+  SVG for printing and for standalone pages opened with JavaScript disabled.
+  Keep the DOM-free expanded and folded SVG export.
+- Pin Svelte `0.60.0` and its matching review-core `0.2.0`. Align the Vue
+  optional peer and Elements CDN examples with `0.14.0`.
+- Enforce a Focus kit budget of 1,280 KiB raw and 320 KiB gzip across its
+  HTML shell, JavaScript and stylesheet.
+
 ## 0.12.0
 
 Workflow family guard in Focus dossiers: a `process@1` (or untyped
