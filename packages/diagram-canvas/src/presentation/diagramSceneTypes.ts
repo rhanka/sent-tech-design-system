@@ -102,6 +102,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     onLayout?: (result: LayoutResult) => void;
     onCameraChange?: (camera: DiagramSceneCamera) => void;
     layoutCache?: SceneLayoutCache;
+    /** Additional collapsed sets to precompute when idle, in priority order. */
+    foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }

@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { layoutScene } from "../../src/presentation/diagramSceneModel.js";
 import { pinnedMeasurer } from "./dc2a/scenes.js";
 import { buildFoldClickScene, COMPONENTS, FOLDED } from "./fold-click-scene.js";
+import { layoutSynthetic, syntheticFoldStates } from "./synthetic-fold-scene.js";
 
 /**
  * Cold preset-click budget on the synthetic congested scene (10 containers,
@@ -43,6 +44,21 @@ const base = (): Omit<Parameters<typeof layoutScene>[0], "collapsed"> => {
 const medianOf = (times: readonly number[]): number => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)]!;
 
 describe("fold-click performance (synthetic scene)", () => {
+  it("keeps every state of the 23-container scene within the cold layout budget", () => {
+    // Each state runs once without a layout cache in the serial performance
+    // fork. Keep CI headroom while catching the wide-grid multi-second regression.
+    const budgetMs = 4000;
+    const timings = syntheticFoldStates().map(({ label, collapsed }) => {
+      const start = performance.now();
+      const result = layoutSynthetic(collapsed);
+      expect(result.status, label).toBe("laid-out");
+      return { label, elapsed: performance.now() - start };
+    });
+    const slowest = [...timings].sort((a, b) => b.elapsed - a.elapsed)[0]!;
+    console.info(`45 cold fold layouts: max ${slowest.elapsed.toFixed(0)} ms (${slowest.label}), median ${medianOf(timings.map(({ elapsed }) => elapsed)).toFixed(0)} ms`);
+    expect(slowest.elapsed, slowest.label).toBeLessThan(budgetMs);
+  }, 180_000);
+
   it("runs the folded state and the preset click inside the documented budgets", () => {
     const input = base();
     // Warm-up: the first pass through this scene pays JIT and module-level
