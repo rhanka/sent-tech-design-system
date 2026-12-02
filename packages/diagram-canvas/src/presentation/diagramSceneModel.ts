@@ -1184,13 +1184,13 @@ export function resolveSceneAtZoom(
       edges.map(edge => edge.r7
         ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
         : 0),
-      clearLimit)
+      clearLimit, result.fit.narrowCards)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance,
       0,
       undefined,
-      clearLimit);
+      clearLimit, result.fit.narrowCards);
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
