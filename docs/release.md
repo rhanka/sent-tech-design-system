@@ -559,6 +559,18 @@ green):
    core `0.2.1` is absent from the registry)
 3. `vue-v0.54.0-next.0` (`vue-publish.yml`)
 
+### Decision timelines (Svelte 0.65.0, Vue 0.58.0-next.0)
+
+Release `StatusMatrixTimeline` and `SwimlaneTimeline` in the Svelte and Vue
+packages. The versions follow the reserved slots in PRs #383, #384 and
+#386. Exact DS dependency pins are aligned in `artifact-shell`,
+`dataviz-svelte`, `dataviz-vue` and `apps/docs`. The private docs and
+component index are versioned at `0.11.0` and `0.3.0`.
+
+After merge and once the exact dependencies are available on npm, use
+`svelte-v0.65.0` and `vue-v0.58.0-next.0` for the component releases.
+Vue uses the `next` dist-tag.
+
 ### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 
 Minor bump of `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`)

@@ -521,7 +521,10 @@ describe('official classic and Vapor SFC compilers', () => {
     if (mode === 'Vapor') expect(output.content).toContain('defineVaporComponent');
     expect(source).not.toMatch(/\bh\s*\(/);
     const styles = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(bareCss(styles)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|(?<![-\w])(?:[1-9]\d*|0?\.\d+)(?:px|rem|em|ch)\b/);
+    // Size queries cannot reference CSS custom properties. Declarations within
+    // their blocks still have to use DS tokens.
+    const declarations = styles.replace(/@container\s+\((?:max-|min-)?width:\s*\d+(?:\.\d+)?(?:px|rem|em|ch)\)\s*(?=\{)/g, "");
+    expect(bareCss(declarations)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|(?<![-\w])(?:[1-9]\d*|0?\.\d+)(?:px|rem|em|ch)\b/);
   });
 });
 

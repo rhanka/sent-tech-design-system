@@ -1,8 +1,8 @@
 {
   "componentId": "dumbbell-chart",
   "contractSource": "derived",
-  "digest": "sha256:8489edff81fb2e08d35b61a9dc59a0739a83fde85302e09edd160c584141be47",
-  "entryDigest": "sha256:d4034fc538ec1073055b801d1916ca586da81422338c66c63dc80636401177a9",
+  "digest": "sha256:7d0ff444c0f657d95c3e02ee9e00ea32aa62eb7c6b3d8010b2b79920409c19cb",
+  "entryDigest": "sha256:446baf4f99e7237160ee39033a02afc836998ec60919c271fefc6eb60d1da823",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -301,7 +301,7 @@
         "declarationPath": "packages/components-svelte/dist/DumbbellChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DumbbellChartProps",
-        "version": "0.61.0"
+        "version": "0.65.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -402,7 +402,7 @@
         "declarationPath": "packages/components-vue/dist/DumbbellChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DumbbellChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.58.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

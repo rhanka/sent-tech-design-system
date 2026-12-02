@@ -1,8 +1,8 @@
 {
   "componentId": "chord-diagram",
   "contractSource": "derived",
-  "digest": "sha256:ed4bec038f993995ea712642d2e546017b0add3fc09696167b35688f09c380d8",
-  "entryDigest": "sha256:84b491a3e89d871dad2d220a890a861fae6bd798251472aaefea77cc8e390dd1",
+  "digest": "sha256:a713b3848b49ffb0ca14ee8ff615348ec845712ece3de8c01e1813e0cefb6ebc",
+  "entryDigest": "sha256:380495cf916732816a07ca1b9cd38211e6ce5cc8339aaf1abc114df2dd5857f4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ChordDiagram.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ChordDiagramProps",
-        "version": "0.61.0"
+        "version": "0.65.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -341,7 +341,7 @@
         "declarationPath": "packages/components-vue/dist/ChordDiagram.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChordDiagramProps",
-        "version": "0.54.0-next.0"
+        "version": "0.58.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
