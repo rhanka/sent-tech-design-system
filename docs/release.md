@@ -344,9 +344,9 @@ The offline Focus kit and `dossier-mount` export embed the published
 `DiagramSceneFigure` from `@sentropic/design-system-svelte@0.60.0` with
 `@sentropic/design-system-review-core@0.2.0` and
 `@sentropic/diagram-canvas@0.16.0`. The release aligns the Vue optional
-Elements peer and the CDN examples. The Elements package build enforces
-1,280 KiB raw and 320 KiB gzip for the combined HTML shell, JS and CSS,
-excluding individual dossier content and SVG fallbacks.
+Elements peer, the CDN examples and the generated component index. The
+package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
+and CSS, excluding individual dossier content and SVG fallbacks.
 
 After merge, `elements-v0.14.0` uses `elements-publish.yml`. Its pinned
 dependencies are already published.
