@@ -192,15 +192,15 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("uses the next minors after PRs 384 and 392 and aligns the fold release metadata", () => {
+  it("uses the next minors after PRs 384, 392 and 389 and aligns the fold release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Fold click perf[^\n]*/m)?.[0];
     const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Fold click perf[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
       ["packages/diagram-canvas", "0.25.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.64.0", "svelte"],
-      ["packages/components-vue", "0.57.0-next.0", "vue"],
+      ["packages/components-svelte", "0.67.0", "svelte"],
+      ["packages/components-vue", "0.60.0-next.0", "vue"],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag] of releases) {

@@ -1,8 +1,8 @@
 {
   "componentId": "form",
   "contractSource": "derived",
-  "digest": "sha256:e7786e55a162ed827240a9b7e3c97b7c63fa38304c230951fc8f828f2976561e",
-  "entryDigest": "sha256:9f6a90ae7eae13ec53cddf48b6aa83fa4958e17e16823b49b584e8427c8a9be0",
+  "digest": "sha256:4bc69bd41526e918e5b744bb9f008d8fcb598e76325e2195303c4048c425189a",
+  "entryDigest": "sha256:b11eb800ee012331cc43106b270dbe35238448b0fc3894b60bc8b733c46d439b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -167,7 +167,7 @@
         "declarationPath": "packages/components-svelte/dist/Form.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FormProps",
-        "version": "0.64.0"
+        "version": "0.67.0"
       },
       "status": "partial",
       "unresolved": [
@@ -227,7 +227,7 @@
         "declarationPath": "packages/components-vue/dist/Form.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FormProps",
-        "version": "0.57.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [
