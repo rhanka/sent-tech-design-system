@@ -331,6 +331,17 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+`@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
+rendering and an accessible HTML table through `./diagram-render`. It uses
+the `diagramArchimate` tokens from themes `0.20.0` with inline SVG colour
+fallbacks. Exact workspace consumer pins move to canvas `0.17.0`.
+
+The `diagram-canvas-v0.17.0` tag uses `diagram-canvas-publish.yml` and requires
+`@sentropic/diagram-core@0.13.0` on the registry. Future tags for consumers
+that pin canvas `0.17.0` follow the successful canvas `post-publish-check`.
+
 ### `r7` Category Tones & Configurable Palette (Diagram Canvas 0.16.0, Elements 0.11.0, Svelte 0.59.0, Vue 0.52.0-next.0)
 
 Minor bumps for unified `r7` category coloring across cards, zones, and
