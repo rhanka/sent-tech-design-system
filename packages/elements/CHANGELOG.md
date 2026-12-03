@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.0
+
+- Project evaluation evidence into a dataflow scene and complete provenance tables with `buildEvalLineage`.
+- Explore keyed dataflow provenance in the portable Focus dossier mount.
+- Add a synthetic offline dossier and report with an acceptance bar, exact D4 counts, and readable table fallbacks.
+
 ## 0.12.0
 
 Workflow family guard in Focus dossiers: a `process@1` (or untyped

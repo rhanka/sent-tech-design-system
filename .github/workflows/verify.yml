@@ -121,6 +121,10 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/elements/tests/browser/chromium-suite.mjs
+      - name: Verify evaluation lineage on all four hosts
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/elements/tests/browser/eval-lineage.mjs
 
   # Deliberately NOT sharded and NOT gated on the affected-workspace plan: the
   # package this catches is the one nobody thought to select. It needs no build
