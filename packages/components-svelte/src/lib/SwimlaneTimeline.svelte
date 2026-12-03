@@ -121,6 +121,7 @@
     --st-timeline-moment-width: calc(var(--st-spacing-16) + var(--st-spacing-16));
     container-type: inline-size;
     margin: 0;
+    inline-size: 100%;
     min-inline-size: 0;
     color: var(--st-semantic-text-primary);
     font: var(--st-typography-label-size) / var(--st-typography-label-lineHeight) var(--st-font-sans);

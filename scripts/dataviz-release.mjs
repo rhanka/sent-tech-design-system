@@ -13,20 +13,20 @@ function parseVersion(version) {
 }
 
 export function releasePlan(tag, manifests) {
-  // Match Vue first: dataviz-vue-v also starts with dataviz-v.
-  const vueOnly = tag.startsWith('dataviz-vue-v');
-  const prefix = vueOnly ? 'dataviz-vue-v' : 'dataviz-v';
+  const adapterTag = /^dataviz-(svelte|vue)-v/.exec(tag);
+  const independent = adapterTag?.[1];
+  const prefix = adapterTag?.[0] ?? 'dataviz-v';
   if (!tag.startsWith(prefix)) throw new Error(`Unknown Dataviz tag: ${tag}`);
   const version = tag.slice(prefix.length);
   const expected = parseVersion(version);
   const distTag = expected.prerelease?.split('.')[0] ?? 'latest';
   if (expected.prerelease && distTag === 'latest') throw new Error('Refusing to publish a prerelease under latest');
-  if (vueOnly && !expected.prerelease) throw new Error('The independent Vue tag requires a prerelease');
+  if (independent === 'vue' && !expected.prerelease) throw new Error('The independent Vue tag requires a prerelease');
 
   const vue = parseVersion(manifests.vue.version);
   const firstDifference = vue.base.findIndex((part, index) => part !== expected.base[index]);
   const vueAhead = vue.prerelease && firstDifference >= 0 && vue.base[firstDifference] > expected.base[firstDifference];
-  const selected = vueOnly ? ['vue'] : adapters.filter(adapter => !(adapter === 'vue' && vueAhead));
+  const selected = independent ? [independent] : adapters.filter(adapter => !(adapter === 'vue' && vueAhead));
   for (const adapter of selected) {
     const manifest = manifests[adapter];
     if (manifest.version !== version) throw new Error(`${manifest.name}: ${manifest.version} does not match ${version}`);
@@ -34,8 +34,9 @@ export function releasePlan(tag, manifests) {
       for (const [name, pin] of Object.entries(manifest[field] ?? {})) {
         if (!name.startsWith('@sentropic/dataviz-')) continue;
         const sibling = manifests[name.slice('@sentropic/dataviz-'.length)];
-        if (!sibling || pin !== (vueOnly ? sibling.version : version))
-          throw new Error(`${manifest.name} -> ${name}: ${pin} does not match ${vueOnly ? sibling?.version : version}`);
+        const expectedPin = independent ? sibling?.version : version;
+        if (!sibling || pin !== expectedPin)
+          throw new Error(`${manifest.name} -> ${name}: ${pin} does not match ${expectedPin}`);
       }
     }
   }

@@ -22,7 +22,10 @@
   }: StatusMatrixTimelineProps = $props();
 
   const model = $derived(buildStatusMatrixTimelineModel({ moments, lanes, entries, locale, label, caption }));
+  const descriptionId = $props.id();
   const monthStarts = $derived(new Set(model.groups.map((group) => group.start)));
+  let legendOpen = $state(false);
+  const legendLabel = $derived(model.locale === "fr" ? "Légende des statuts" : "Status legend");
   const legendStatuses = ["validated", "rejected", "rule", "partial", "none"] as const;
 </script>
 
@@ -60,6 +63,9 @@
                   href={momentAnchor(moment.id)}
                   aria-label={`Moment ${moment.number}, ${formatTimelineDate(moment.date, model.locale)}`}
                 >{moment.number}</a>
+                {#if moment.description}
+                  <span id={descriptionId + "-" + column} hidden>{moment.description}</span>
+                {/if}
               </th>
             {/each}
           </tr>
@@ -85,11 +91,14 @@
               >
                 {#if cell.href}
                   <a class="st-statusMatrixTimeline__mark" href={cell.href} aria-label={cell.ariaLabel}
+                    aria-describedby={cell.moment.description ? descriptionId + "-" + column : undefined}
                     title={cell.title}>
                     <span aria-hidden="true">{cell.mark}</span>
                   </a>
                 {:else if cell.linked}
-                  <span class="st-statusMatrixTimeline__mark" role="img" aria-label={cell.ariaLabel} title={cell.title}>
+                  <span class="st-statusMatrixTimeline__mark" role="img" aria-label={cell.ariaLabel}
+                    aria-describedby={cell.moment.description ? descriptionId + "-" + column : undefined}
+                    title={cell.title}>
                     <span aria-hidden="true">{cell.mark}</span>
                   </span>
                 {:else}
@@ -102,8 +111,14 @@
       </tbody>
     </table>
   </div>
-  {#if legend}
-    <ul class="st-statusMatrixTimeline__legend" aria-label={model.locale === "fr" ? "Légende des statuts" : "Status legend"}>
+  {#if legend === "icon"}
+    <button type="button" class="st-statusMatrixTimeline__legendToggle"
+      aria-label={legendLabel} aria-expanded={legendOpen} onclick={() => (legendOpen = !legendOpen)}>
+      <span aria-hidden="true">ⓘ</span>
+    </button>
+  {/if}
+  {#if legend === true || (legend === "icon" && legendOpen)}
+    <ul class="st-statusMatrixTimeline__legend" aria-label={legendLabel}>
       {#each legendStatuses as status (status)}
         <li class="st-statusMatrixTimeline__legendItem" data-status={status}>
           <span class="st-statusMatrixTimeline__legendMark" data-status={status} aria-hidden="true">{TIMELINE_MARKS[status]}</span>
@@ -225,9 +240,24 @@
   }
 
   .st-statusMatrixTimeline__viewport:focus-visible,
+  .st-statusMatrixTimeline__legendToggle:focus-visible,
   .st-statusMatrixTimeline a:focus-visible {
     outline: var(--st-focus-width) solid var(--st-focus-color);
     outline-offset: var(--st-focus-offset);
+  }
+
+  .st-statusMatrixTimeline__legendToggle {
+    display: block;
+    margin-block-start: var(--st-spacing-2);
+    margin-inline-start: auto;
+    min-inline-size: var(--st-spacing-8);
+    min-block-size: var(--st-spacing-8);
+    border: var(--st-border-width-thin, 1px) solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-radius-none);
+    background: var(--st-semantic-surface-default);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
   }
 
   .st-statusMatrixTimeline__legend {

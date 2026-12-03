@@ -24,6 +24,7 @@
       "import": "./dist/index.js"
     },
     "./styles.css": "./dist/styles.css",
+    "./timelines.css": "./dist/timelines.css",
     "./diagram-icons": {
       "types": "./dist/diagram-icons/index.d.ts",
       "import": "./dist/diagram-icons/index.js"

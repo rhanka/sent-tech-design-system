@@ -14,7 +14,7 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`
 - `@sentropic/graph` (tag `graph-v<version>`)
-- `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (tag `dataviz-v<version>`, lockstep except an ahead Vue prerelease; Vue-only prereleases use `dataviz-vue-v<version>`)
+- `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (tag `dataviz-v<version>`, lockstep except an ahead Vue prerelease; independent adapters use `dataviz-svelte-v<version>` or `dataviz-vue-v<version>`)
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
 - `@sentropic/design-system-elements` (tag `elements-v<version>`)
@@ -89,7 +89,7 @@ Plus, for the review-core package:
 
 The packages are scoped and public. Keep `publishConfig.access = "public"` in each publishable workspace.
 
-Both Dataviz tag forms use `dataviz-publish.yml`, preserving its npm Trusted Publisher identity. For example, `dataviz-vue-v0.6.0-next.0` validates and publishes only Vue under `next`, with its exact stable `dataviz-core@0.5.0` dependency. A `dataviz-v0.5.x` release validates the core/Svelte/React/Angular lockstep and omits Vue while Vue is on a higher prerelease line; an unrelated stable Vue version or a behind prerelease still fails. Matching Vue versions join the family release. The publish and post-publish checks use the same guarded package selection. Prereleases use their first identifier as dist-tag (`next`, `beta`, `rc`); `latest` is rejected for prereleases. Every selected package retains its npm-existence guard, and Vue additionally requires the registry-only packed closure check before publication.
+All Dataviz tags use `dataviz-publish.yml`, preserving its npm Trusted Publisher identity. The independent Svelte tag publishes only Svelte against its exact core pin. The independent Vue tag publishes only Vue against its exact core pin and requires a prerelease. A `dataviz-v0.5.x` release validates the core/Svelte/React/Angular lockstep and omits Vue while Vue is on a higher prerelease line; an unrelated stable Vue version or a behind prerelease still fails. Matching Vue versions join the family release. The publish and post-publish checks use the same guarded package selection. Prereleases use their first identifier as dist-tag (`next`, `beta`, `rc`); `latest` is rejected for prereleases. Every selected package retains its npm-existence guard, and Vue additionally requires the registry-only packed closure check before publication.
 
 Before the first release, confirm the npm `@sentropic` scope is owned by the publishing account or organization.
 
@@ -573,14 +573,20 @@ green):
 ### Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
 
 Release `StatusMatrixTimeline` and `SwimlaneTimeline` in the Svelte and Vue
-packages. The versions follow the reserved slots in PRs #383, #384, #386
-and #388. Exact DS dependency pins are aligned in `artifact-shell`,
-`dataviz-svelte`, `dataviz-vue` and `apps/docs`. The private docs and
-component index are versioned at `0.11.0` and `0.3.0`.
+packages. Vue includes both components in `styles.css` and exposes their styles
+separately under `@sentropic/design-system-vue/timelines.css`. After merge,
+verify that the exact runtime dependencies are on npm,
+including Diagram Canvas `0.17.0` from PR #390 and Dataviz Core `0.5.1`.
+Wait for each component release's post-publish check before tagging its adapter.
 
-After merge and once the exact dependencies are available on npm, use
-`svelte-v0.66.0` and `vue-v0.59.0-next.0` for the component releases.
-Vue uses the `next` dist-tag.
+| Component release | Dependent adapter release |
+| --- | --- |
+| `svelte-v0.66.0` (`latest`) | `dataviz-svelte-v0.6.0` (`latest`) |
+| `vue-v0.59.0-next.0` (`next`) | `dataviz-vue-v0.7.0-next.0` (`next`) |
+
+Use the independent Dataviz tags for these adapter updates. The private
+artifact shell (`0.2.0`), docs (`0.11.0`) and component index (`0.3.0`) need
+no npm tags.
 
 ### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 

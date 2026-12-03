@@ -253,8 +253,8 @@ export interface StatusMatrixTimelineProps {
   label?: string;
   /** Caption printed above the grid (title of the figure). */
   caption?: string;
-  /** Print the status legend under the grid (one legend, never inline). */
-  legend?: boolean;
+  /** Show the status legend under the grid, or use "icon" for a closed disclosure. */
+  legend?: boolean | "icon";
   /** Extra CSS class on the root figure. */
   class?: string;
 }

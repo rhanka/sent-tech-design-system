@@ -1,8 +1,8 @@
 {
   "componentId": "url-sync",
   "contractSource": "derived",
-  "digest": "sha256:03c59cdf69d7b3fc42e907ff55ca6d1fee1c22a2209b16937864c7d434808830",
-  "entryDigest": "sha256:b7db4ae16c07f2c6ff7aea352985d6a15f800a69dea0616710487080b36bca52",
+  "digest": "sha256:16bc909eda28ce6d8e50c7a97209edafb31908b83ae5c5220eafb93092c3fe3f",
+  "entryDigest": "sha256:6c751c448173a196aa374fb3ad28187ce3b0c74d6cf6916559a82cf74e6ed5eb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -374,7 +374,7 @@
         "declarationPath": "packages/dataviz-svelte/dist/lib/UrlSync.svelte.d.ts",
         "package": "@sentropic/dataviz-svelte",
         "propsType": "UrlSyncProps",
-        "version": "0.5.1"
+        "version": "0.6.0"
       },
       "status": "partial",
       "unresolved": [],
