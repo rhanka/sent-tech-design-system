@@ -1,8 +1,8 @@
 {
   "componentId": "lock-presence-badge",
   "contractSource": "derived",
-  "digest": "sha256:cb3e2b61425a871d755438bdefae4396d8c80ed72a2bd973777c70fba9832597",
-  "entryDigest": "sha256:8afb297beb6eb644a2623687c6d44a785c05c7fbda7b23f22bdec7b20f1ff7fd",
+  "digest": "sha256:c0977523256e74b6e552b47d3b0d57bf51d25a2d5f7699fd8956c1493f211d3f",
+  "entryDigest": "sha256:c11dc21a390f6cc13e1966875d382c8d0c87364882d53c968cc49de69478213f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -425,7 +425,7 @@
         "declarationPath": "packages/components-svelte/dist/presence-badge/LockPresenceBadge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.66.0"
+        "version": "0.67.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -846,7 +846,7 @@
         "declarationPath": "packages/components-vue/dist/presence-badge/LockPresenceBadge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.59.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

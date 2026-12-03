@@ -1,8 +1,8 @@
 {
   "componentId": "point-and-figure-chart",
   "contractSource": "derived",
-  "digest": "sha256:5211d4538400fe2da6f46d53c1b154f0fcfb9c4e663527d5e55d51d6a7102ca5",
-  "entryDigest": "sha256:f2740f5edb5258e25c2c5a17862798255e277a4a9ca3c49f390aa877d0801874",
+  "digest": "sha256:9174ac17fcf112ce18a5310c40f12e2d94fa0eb5d7264da2f099802dac717174",
+  "entryDigest": "sha256:c98aef59b1c17cb06dc22c927b9403882fc3daef5ec434dab27d09711cf1d825",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/PointAndFigureChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PointAndFigureChartProps",
-        "version": "0.66.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -305,7 +305,7 @@
         "declarationPath": "packages/components-vue/dist/PointAndFigureChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PointAndFigureChartProps",
-        "version": "0.59.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

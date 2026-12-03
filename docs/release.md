@@ -327,13 +327,9 @@ unfolded headers across the live hosts and SVG export. Tokens and themes
 `0.21.0` increase contrast between the two existing depth surfaces.
 [Themed previews](container-complete-cards/)
 
-Release order after merge, waiting for each `post-publish-check` to pass
-
-1. `diagram-core-v0.15.0`
-2. `diagram-canvas-v0.22.0`, pinned to diagram core `0.15.0`
-3. `core-v0.21.0` for tokens and themes
-4. `elements-v0.13.0`, `svelte-v0.63.0`, then `vue-v0.56.0-next.0`, pinned to canvas `0.22.0`
-5. `diagram-codecs-v0.6.0`, pinned to canvas `0.22.0`
+Publish `diagram-core-v0.15.0` and `core-v0.21.0` for tokens and themes.
+The [fold-click release order](#fold-click-perf-diagram-canvas-0230-svelte-0640-vue-0570-next0)
+covers the canvas, live hosts, Elements and codecs on the combined release.
 
 ### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
@@ -536,7 +532,7 @@ pins. Canvas `0.24.0` and the docs workspace pin Core `0.16.0`. Exact workspace
 consumer pins move to Canvas `0.24.0`.
 
 1. `diagram-core-v0.16.0` (`diagram-core-publish.yml`)
-2. `diagram-canvas-v0.24.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published)
+2. `diagram-canvas-v0.24.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published), from the ArchiMate merge commit.
 
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 
@@ -598,11 +594,40 @@ green):
    core `0.2.1` is absent from the registry)
 3. `vue-v0.54.0-next.0` (`vue-publish.yml`)
 
+### Fold click perf (Diagram Canvas 0.25.0, Svelte 0.67.0, Vue 0.60.0-next.0)
+
+Minor bumps for fold/unfold and preset-click latency on live diagrams.
+`diagram-canvas` `0.24.0` → `0.25.0`: the outer gutter loop of
+`layoutMeasured` runs at most 4 south-U-only passes once gutter widening has
+converged. Label detours prune impossible candidates in the original order.
+Conflict repair reuses route searches with identical inputs. `svelte`
+`0.66.0` → `0.67.0` and `vue` `0.59.0-next.0` → `0.60.0-next.0` (pins
+`@sentropic/diagram-canvas@0.25.0`): `DiagramSceneFigure` runs fold layouts
+on a browser worker. It shares a bounded cache between clicks and idle
+precomputation of one-click states and optional `foldPresets`. The cache evicts
+the least recently used layout. The Svelte and standard Vue hosts reuse the
+first orientation seed on revisits so the previous frame fit is restored.
+The numbered Vue host still keys v1 layouts by the incoming orientation.
+Idle text measurement yields to the host between batches.
+Align `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`,
+`diagram-codecs` and `elements` (pin only, no version bump),
+`package-lock.json`, and component-index artifacts. Tag order after merge
+(each waiting for the previous `post-publish-check` to turn green):
+
+1. `diagram-canvas-v0.25.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published)
+2. `elements-v0.13.0` and `diagram-codecs-v0.6.0` at their existing versions, both pinned to Canvas `0.25.0`.
+3. `svelte-v0.67.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.25.0`)
+4. `vue-v0.60.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.25.0` and `@sentropic/design-system-elements@0.13.0`)
+
+If still unpublished, tag `dataviz-svelte-v0.6.0` after Svelte `0.67.0` and
+`dataviz-vue-v0.7.0-next.0` after Vue `0.60.0-next.0` using this release’s pins.
+
 ### Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
 
 Release `StatusMatrixTimeline` and `SwimlaneTimeline` in the Svelte and Vue
 packages. Vue includes both components in `styles.css` and exposes their styles
-separately under `@sentropic/design-system-vue/timelines.css`. After merge,
+separately under `@sentropic/design-system-vue/timelines.css`. To release
+from the Decision timelines merge commit,
 verify that the exact runtime dependencies are on npm,
 including Diagram Canvas `0.24.0` (pinned to Diagram Core `0.16.0`),
 Elements `0.13.0`, themes `0.21.0` and Dataviz Core `0.5.1`.

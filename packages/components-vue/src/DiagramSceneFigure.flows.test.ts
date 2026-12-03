@@ -4,6 +4,7 @@ import { mount } from "@vue/test-utils";
 import { nextTick as tick } from "vue";
 import * as model from "@sentropic/diagram-canvas/diagramSceneModel";
 import { createLayoutCache,DEFAULT_FLOW_TOKENS } from "@sentropic/diagram-canvas";
+import { installSceneLayoutWorker, type WorkerReply, type WorkerRequest } from "@sentropic/diagram-canvas/sceneLayoutWorker";
 import { flowHitSize,type StepChange } from "@sentropic/diagram-canvas/flowModel";
 import { runFlowHostCase } from "../../diagram-canvas/tests/host-support/flowHostContract.js";
 import { runRenderedBoundsFoldCase,runRenderedBoundsHostCase } from "../../diagram-canvas/tests/host-support/renderedBoundsHostContract.js";
@@ -53,6 +54,41 @@ describe("DC-2c A12 shared host cases — Vue",()=>{
   const relations={...props.document.relations};delete relations["relation:z"];
   await view.rerender({document:{...props.document,revision:2,relations}});await tick();expect(step.mock.calls.filter(([value])=>value===null)).toHaveLength(1);
   await view.rerender({title:"New title"});await tick();expect(step.mock.calls.filter(([value])=>value===null)).toHaveLength(1);
+ });
+ it.each([false, true])("restores replaced fold focus only while it is still on the toggle (moved: %s)", async moved => {
+  let finishLayout: (() => void) | undefined;
+  vi.stubGlobal("Worker", class {
+   onmessage: ((event: { data: WorkerReply }) => void) | null = null;
+   port = {
+    onmessage: null as ((event: { data: WorkerRequest }) => void) | null,
+    postMessage: (data: WorkerReply) => {
+     if (data.kind === "result") finishLayout = () => this.onmessage?.({ data });
+     else queueMicrotask(() => this.onmessage?.({ data }));
+    },
+   };
+   constructor() { installSceneLayoutWorker(this.port); }
+   postMessage(data: WorkerRequest) { queueMicrotask(() => this.port.onmessage?.({ data })); }
+   terminate() {}
+  });
+  const view = render(DiagramSceneFigure, { ...propsFor(3, { folded: true }), defaultFolds: [] });
+  await tick();
+  const original = view.container.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
+  const zone = original.closest("[data-scene-occurrence]")!.getAttribute("data-scene-occurrence");
+  const viewport = view.container.querySelector<HTMLElement>(".st-diagramSceneFigure-viewport")!;
+  original.focus();
+  original.click();
+  await tick();
+  expect(viewport.getAttribute("aria-busy")).toBe("true");
+  expect(document.activeElement).toBe(original);
+  if (moved) viewport.focus();
+  await vi.waitFor(() => expect(finishLayout).toBeDefined());
+  finishLayout?.();
+  await tick();
+  await tick();
+  const replacement = view.container.querySelector(`[data-scene-occurrence="${zone}"] button[aria-expanded="false"]`);
+  expect(replacement).not.toBeNull();
+  expect(original.isConnected).toBe(false);
+  expect(document.activeElement === (moved ? viewport : replacement)).toBe(true);
  });
  it("repairs disappearing badge and node focus to their group or viewport",async()=>{
   const props=propsFor(2),view=render(DiagramSceneFigure,props);await tick();
