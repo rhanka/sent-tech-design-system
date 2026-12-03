@@ -5,6 +5,7 @@
  * callback, no schema augmentation, no family-name or scene-id literals.
  */
 
+import { bindingRowFor } from "./bindings.js";
 import { diagnostic, type Diagnostic } from "./diagnostics.js";
 import type { SemanticDocument } from "./document.js";
 import {
@@ -18,7 +19,8 @@ import {
   type PresentationPin,
 } from "./presentation.js";
 import { resolveGovernedCatalog } from "./presentation-catalog.js";
-import type { ProfileRegistry } from "./profile.js";
+import type { Profile, ProfileRegistry } from "./profile.js";
+import { GENERIC2_PROFILE_ID } from "./profiles/generic2.js";
 import { validateDocument, validateView, type ValidationOptions } from "./validate.js";
 import type { ViewDocument } from "./view.js";
 import { sha256Hex } from "./sha256.js";
@@ -94,6 +96,53 @@ function isWellFormedPin(value: unknown): value is PresentationPin {
 
 function pinsEqual(left: PresentationPin, right: PresentationPin): boolean {
   return presentationPinsEqual(left, right);
+}
+
+const PUBLISHED_GENERIC2_PIN: PresentationPin = {
+  id: "generic",
+  version: "2.0.0",
+  contentDigest: "cb103606707577720eba48570c0e49aadd209d8e51a9a0bc2c725b7434f79283",
+};
+const CONTAINER_TEXT_GENERIC2_DIGEST = "dfb08e3109af4da1bc3e6c71859eaa7a686745e078726d920da660f629bf19bc";
+
+function retainedGeneric2Options(
+  options: ValidationOptions,
+  profile: Profile,
+  supplied: PresentationPin,
+  current: PresentationPin,
+): ValidationOptions | undefined {
+  if (
+    profile.id !== GENERIC2_PROFILE_ID ||
+    !pinsEqual(supplied, PUBLISHED_GENERIC2_PIN) ||
+    current.contentDigest !== CONTAINER_TEXT_GENERIC2_DIGEST
+  ) return undefined;
+
+  // Read the exact published declaration, including when a document defined
+  // its own container text attributes before the profile added them.
+  const retained: Profile = {
+    ...profile,
+    entityTypes: profile.entityTypes.map((type) => type.id === "container"
+      ? { ...type, attributes: type.attributes.filter(({ name }) => name !== "kicker" && name !== "description") }
+      : type),
+  };
+  if (!pinsEqual(supplied, familyPinForProfile(retained))) return undefined;
+
+  const { bindings, registry } = options;
+  const retainedRegistry: ProfileRegistry = {
+    get: (id) => id === profile.id ? retained : registry.get(id),
+    has: (id) => registry.has(id),
+    list: () => registry.list(),
+  };
+  if (bindings === undefined) return { ...options, registry: retainedRegistry };
+
+  // Retarget only a row that already pins the verified current bytes.
+  const rows = bindings.rows.map((row) => (
+    row.profileId === profile.id &&
+    row.profilePin.id === profile.id &&
+    row.profilePin.version === profile.version &&
+    row.profilePin.contentDigest === current.contentDigest
+  ) ? bindingRowFor(retained, row.declarationAdapter) : row);
+  return { ...options, registry: retainedRegistry, bindings: { ...bindings, rows } };
 }
 
 export function applyPresentation(
@@ -195,6 +244,7 @@ export function applyPresentation(
   if (typed.familyPins.length !== uniqueRefs.length) {
     return { outcome: "refused", diagnostics: [pinMismatch("presentation.diagram.contractPin")] };
   }
+  let validationOptions = options;
   for (const [index, ref] of uniqueRefs.entries()) {
     const profile = registry.get(ref as never);
     if (profile === undefined) {
@@ -202,9 +252,15 @@ export function applyPresentation(
     }
     const expected = familyPinForProfile(profile);
     const supplied = typed.familyPins[index] as PresentationPin | undefined;
-    if (supplied === undefined || !pinsEqual(supplied, expected)) {
+    if (supplied === undefined) {
       return { outcome: "refused", diagnostics: [pinMismatch("presentation.diagram.contractPin")] };
     }
+    if (pinsEqual(supplied, expected)) continue;
+    const retained = retainedGeneric2Options(options, profile, supplied, expected);
+    if (retained === undefined) {
+      return { outcome: "refused", diagnostics: [pinMismatch("presentation.diagram.contractPin")] };
+    }
+    validationOptions = retained;
   }
 
   // semanticCategoryPins is [] or exactly the declared generic@2 pin already
@@ -223,9 +279,9 @@ export function applyPresentation(
   }
   if (categoryPins.length === 1) {
     const sole = categoryPins[0] as PresentationPin;
-    const genericProfile = registry.get("generic@2" as never);
+    const genericProfile = validationOptions.registry.get(GENERIC2_PROFILE_ID);
     if (genericProfile === undefined) {
-      return { outcome: "refused", diagnostics: [unknownProfileDiagnostic("generic@2", registry)] };
+      return { outcome: "refused", diagnostics: [unknownProfileDiagnostic(GENERIC2_PROFILE_ID, registry)] };
     }
     const declared = familyPinForProfile(genericProfile);
     if (!pinsEqual(sole, declared)) {
@@ -282,12 +338,12 @@ export function applyPresentation(
   // Normative order §3.2.1: families, then occurrences against their owning
   // family, then closed presentation shape, references and values. Each
   // stage runs once; earlier diagnostics are never discarded.
-  const semanticDiagnostics = validateDocument(semanticDocument, options);
+  const semanticDiagnostics = validateDocument(semanticDocument, validationOptions);
   if (semanticDiagnostics.length > 0) {
     return { outcome: "refused", diagnostics: semanticDiagnostics };
   }
 
-  const viewDiagnostics = validateView(sourceView, semanticDocument, options);
+  const viewDiagnostics = validateView(sourceView, semanticDocument, validationOptions);
   if (viewDiagnostics.length > 0) {
     return { outcome: "refused", diagnostics: viewDiagnostics };
   }
