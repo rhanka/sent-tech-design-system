@@ -400,6 +400,7 @@ export interface SceneLayoutInput {
   readonly flowTokens?: LayoutOptions["flowTokens"];
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
+  readonly minReadableScale?: number;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -439,6 +440,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -1177,20 +1179,23 @@ export function resolveSceneAtZoom(
   // placement (still covered by the union, as wide). Wide passes no limit.
   const narrowPhone = result.fit.phone;
   const clearLimit = narrowPhone ? bounds : undefined;
-  const clearedLabels = r7Connectors
+  // Portrait layout already places labels on their own routes. Let the shafts
+  // meet the label borders and mask the ink behind the labels.
+  if (result.fit.narrowCards) connectorCutouts.push(...labels.map(label => label.box));
+  const clearedLabels = result.fit.narrowCards ? labels : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance, cornerRadius,
       edges.map(edge => edge.r7
         ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
         : 0),
-      clearLimit, result.fit.narrowCards)
+      clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance,
       0,
       undefined,
-      clearLimit, result.fit.narrowCards);
+      clearLimit);
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,

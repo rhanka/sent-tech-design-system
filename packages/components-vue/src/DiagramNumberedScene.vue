@@ -32,7 +32,7 @@ const maskId = 'diagram-connector-mask-' + hostId;
 const strings = computed(() => ({ ...DEFAULT_LABELS, ...props.labels }));
 const flowOptions = computed(() => ({ ...props.flows, countTemplate: strings.value.count }));
 const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
-const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait,
+const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measure, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, portraitScale,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
   setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -69,6 +69,7 @@ const layout = computed(() => {
       JSON.stringify(effectiveMetrics.value),
       JSON.stringify(props.rowPack ?? null),
       layoutWidth.value,
+      portraitScale.value,
       measureLines.value,
       measureLines.value.version,
       JSON.stringify(flowOptions.value),
@@ -108,6 +109,7 @@ const layout = computed(() => {
     metrics: effectiveMetrics.value,
     ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
     ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
+    ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
     ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
   });
   if (result.status === "laid-out") previousOrientation = result.orientations;

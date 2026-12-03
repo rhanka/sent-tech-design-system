@@ -281,12 +281,12 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       }
     });
   }
-  it('should lay out two siblings side by side when the frame shrinks to 390 px', async () => {
+  it.each([[390, 844], [414, 736]])('should lay out two siblings side by side on a %i × %i phone', async (phoneWidth, phoneHeight) => {
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
-    vi.stubGlobal('innerHeight', 844);
+    vi.stubGlobal('innerHeight', phoneHeight);
     const view = await host.mount(smallInput());
     try {
-      width.mockReturnValue(390);
+      width.mockReturnValue(phoneWidth);
       window.dispatchEvent(new Event('resize'));
       await view.flush();
 
@@ -548,7 +548,9 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
     expect(geometry(view.element).zoom).toBeGreaterThan(.30);
     expect(geometry(view.element).zoom).toBeLessThan(.6);
     floor = '.6'; window.dispatchEvent(new Event('resize')); await view.flush();
-    expect(geometry(view.element).zoom).toBe(.6);
+    const repacked = geometry(view.element);
+    expect(repacked.zoom).toBeGreaterThanOrEqual(.6);
+    expect(repacked.viewport.style.overflowX).toBe('hidden');
     initial.viewport.scrollLeft = 40;
     initial.viewport.scrollTop = 20;
     floor = '.30'; window.dispatchEvent(new Event('resize')); await view.flush();

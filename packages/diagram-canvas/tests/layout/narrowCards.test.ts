@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MIN_READABLE_SCALE, NARROW_FIT_ASPECT } from "../../src/camera.js";
 import { narrowCardRows } from "../../src/layout/pack.js";
 import { cardLineMeasurer, defaultCardMeasure, layoutCard, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { layoutScene, sceneFit, scenePlacement, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
+import { rectsIntersect } from "../../src/geometry.js";
+import { layoutScene, resolveSceneAtZoom, sceneFit, scenePlacement, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { buildDocument } from "./fixtures.js";
 
@@ -57,6 +58,43 @@ describe("portrait card layout", () => {
   it("keeps a wider sibling on its own row and pairs the next two", () => {
     const boxes = [900, 460, 460].map(width => ({ width, height: 200 }));
     expect(narrowCardRows(boxes, 1200, () => 24)).toEqual([[0], [1, 2]]);
+  });
+
+  it("should paint each portrait connector label on its own routed segment", () => {
+    const ids = ["a", "b", "c", "d", "e"];
+    const input: SceneLayoutInput = {
+      document: buildDocument({ nodes: ids, links: [
+        ["ab", "a", "b", "Surfaces d’accès"],
+        ["ac", "a", "c", "Diagram Graphs"],
+        ["ce", "c", "e", "Harnais et collaboration"],
+      ] }),
+      registry: defaultProfileRegistry,
+      presentation: {
+        contractPin: DIAGRAM_PRESENTATION_CONTRACT_PIN,
+        entities: Object.fromEntries(ids.map(id => [occurrenceRef(`e.${id}`), {
+          form: "card", anatomy: "v2", icon: "none", text: { title: id },
+        }])),
+        legends: {}, categoryTokens: [],
+      },
+      measureLines: cardLineMeasurer(measure),
+      collapsed: [],
+      targetWidth: 390,
+    };
+    const result = layoutScene(input);
+    if (result.status !== "laid-out") throw new Error("Expected a laid-out scene");
+    const scene = resolveSceneAtZoom(result, input, 0.35);
+    expect(scene.labels).toHaveLength(3);
+    for (const label of scene.labels) {
+      const { points } = scene.edges.find(edge => edge.occurrence === label.occurrence)!;
+      expect(points.slice(1).some((point, index) => {
+        const start = points[index]!;
+        return rectsIntersect(label.box, {
+          x: Math.min(start.x, point.x), y: Math.min(start.y, point.y),
+          width: Math.abs(start.x - point.x), height: Math.abs(start.y - point.y),
+        });
+      }), label.lines.join(" ")).toBe(true);
+      expect(scene.connectorCutouts).toContainEqual(label.box);
+    }
   });
 
   it("uses the portrait height and scrolls a tall scene at a width-fitting scale", () => {

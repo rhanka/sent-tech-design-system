@@ -13,6 +13,7 @@
     NARROW_FIT_ASPECT,
     isNarrowLayoutWidth,
     isR7ConnectorPresentation,
+    resolveMinReadableScale,
     zoomReadout,
     type LayoutHints,
     type LayoutMetrics,
@@ -302,6 +303,10 @@
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
+  let maxDisplayScale = $state<number>();
+  let minReadableScale = $state<number>();
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
+  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
 
   // O-4: the orientation record last emitted, fed back to the next layout
   // call. Deliberately not reactive state: it is an input of the next pass,
@@ -318,6 +323,9 @@
 
   const layoutResult = $derived.by<LayoutResult>(() => {
     const narrow = isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
+    const portraitScale = narrow && hints?.composition === undefined
+      ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
+      : undefined;
     if (orientationDocument !== semanticDocument.documentId || orientationNarrow !== narrow) {
       orientationNarrow = narrow;
       orientationDocument = semanticDocument.documentId;
@@ -336,6 +344,7 @@
         JSON.stringify(effectiveMetrics),
         JSON.stringify(rowPack ?? null),
         layoutWidth,
+        portraitScale,
         lineMeasurer,
         lineMeasurer.version,
         JSON.stringify(flowOptions),
@@ -386,6 +395,7 @@
       metrics: effectiveMetrics,
       ...(rowPack === undefined ? {} : { rowPack }),
       ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+      ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
       ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
     });
     if (result.status === "laid-out" && result.orientations !== undefined) {
@@ -401,8 +411,6 @@
   let measuredFrameHeight = $state<number>();
   let controlsHeight = $state(0);
   let scrollbarHeight = $state(0);
-  let maxDisplayScale = $state<number>();
-  let minReadableScale = $state<number>();
   let viewAll = $state(false);
   let nativeFullscreen = $state(false);
   let fallbackFullscreen = $state(false);
@@ -419,8 +427,6 @@
           : undefined
       : undefined,
   );
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
-  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.

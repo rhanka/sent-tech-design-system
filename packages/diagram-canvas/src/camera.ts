@@ -131,9 +131,17 @@ export function fitBox(
   return { width: viewWidth, height: Math.min(viewWidth / aspect, FIT_WINDOW_HEIGHT_SHARE * windowHeight) };
 }
 
+/** Resolve the readability floor shared by the viewport and portrait packing. */
+export function resolveMinReadableScale(
+  minReadableScale = DEFAULT_MIN_READABLE_SCALE,
+  maxDisplayScale = DEFAULT_MAX_DISPLAY_SCALE,
+): number {
+  return Math.max(DEFAULT_MIN_READABLE_SCALE, Math.min(minReadableScale, maxDisplayScale));
+}
+
 export function cameraFit(input: CameraFitInput): CameraFit {
   const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
-  const readableFloor = Math.min(maxZoom, Math.max(DEFAULT_MIN_READABLE_SCALE, input.minReadableScale ?? DEFAULT_MIN_READABLE_SCALE));
+  const readableFloor = resolveMinReadableScale(input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }
