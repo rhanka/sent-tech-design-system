@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/HeatmapChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Colored matrix for crossing two categorical dimensions.",
     "fr": "Matrice colorée pour croiser deux dimensions catégorielles."
   },
-  "digest": "sha256:c2bea09a5a05d967f5810b7299983b4206a59845b2ad3f8e4a6c8a1e4a037b4e",
+  "digest": "sha256:49b9517e93bad4ae1ff0302e920475482ccd88a2bf69ef3a0ba935697c88638a",
   "displayName": "HeatmapChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TimeRangePicker.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Time-range selector: relative presets or an absolute range.",
     "fr": "Sélecteur de plage temporelle : presets relatifs ou plage absolue."
   },
-  "digest": "sha256:7e3b0c0e8e2403437b8be434f5999cc7b4f491524462e562b381d8cce73806aa",
+  "digest": "sha256:2f235d90b2d84213ee140a13b98bee6bd8f48d94aa994e736deeccd806223814",
   "displayName": "TimeRangePicker",
   "format": "component-entry/v1",
   "frameworks": [

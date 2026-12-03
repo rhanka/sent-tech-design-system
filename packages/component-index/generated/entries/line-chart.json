@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LineChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Line chart for temporal or numeric series.",
     "fr": "Graphique en courbes pour séries temporelles ou numériques."
   },
-  "digest": "sha256:d8be446a0c0c872b021d17d51e1dc2df73aff56523a5a3345656bece8a2ba029",
+  "digest": "sha256:7686b099d54b53a21d095641c7b817b198bef9cd7a550d065d1b7dd1153effae",
   "displayName": "LineChart",
   "format": "component-entry/v1",
   "frameworks": [

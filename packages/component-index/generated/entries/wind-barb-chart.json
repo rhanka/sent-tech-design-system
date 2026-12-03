@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/WindBarbChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Wind barbs: one barb per point along a time axis, oriented shaft and feathers encoding the speed.",
     "fr": "Barbes de vent : une barbe par point le long d'un axe temporel, hampe orientée et barbules encodant la vitesse."
   },
-  "digest": "sha256:7086e832054885eb4febe97e3dbefc3616c231468b674cc75208fff7cead28e9",
+  "digest": "sha256:641b6636cc5a9c7d48f8a3996358e11a89a17a567e05627a711654c2c28bcd1c",
   "displayName": "WindBarbChart",
   "format": "component-entry/v1",
   "frameworks": [

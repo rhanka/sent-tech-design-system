@@ -1,8 +1,8 @@
 {
   "componentId": "breadcrumb",
   "contractSource": "derived",
-  "digest": "sha256:d5e271943341498272a9b7d918f48112464987bb90804fffb1fe177393a567be",
-  "entryDigest": "sha256:f047b49dd60ad06f2fa52d5bace8df076fce1f28d8e47487de3f50f87ecdc609",
+  "digest": "sha256:93420c5824b65c1095b063ba994d0b1cbfcbded15a19ea3074a5b9b22e83e6ba",
+  "entryDigest": "sha256:f1933661e3219a08c205c07939af24e35ad3e3242f9ff0bc2895826ebbac0201",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -281,7 +281,7 @@
         "declarationPath": "packages/components-vue/dist/Breadcrumb.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BreadcrumbProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

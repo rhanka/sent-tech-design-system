@@ -1,8 +1,8 @@
 {
   "componentId": "streamgraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:ef4d65f7f682ff97d786a6dfdc8ac4504c284b55f8cf7517506325052363163c",
-  "entryDigest": "sha256:736fc037734b4a2a3f22d94cbbfcebf7702f65dd5799c81920adf611acf5bee8",
+  "digest": "sha256:57e5e4bf30cbec0a4073235400d0d7d5e45efc3685fd38bf9bc032b12d9a1fc3",
+  "entryDigest": "sha256:dc5c0a0719bbb84fdc4c7079bcd6f132778b74a7b6c97506ecc68ada574543b8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -414,7 +414,7 @@
         "declarationPath": "packages/components-vue/dist/StreamgraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StreamgraphChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

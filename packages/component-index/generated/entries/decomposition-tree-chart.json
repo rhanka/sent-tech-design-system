@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DecompositionTreeChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hierarchical decomposition tree: a total measure broken down level by level into columns of bars linked to their parent.",
     "fr": "Arbre de décomposition hiérarchique : une mesure totale éclatée niveau par niveau en colonnes de barres reliées au parent."
   },
-  "digest": "sha256:79bfd3d13c70916e464ad8b056cebc372fb7ee96e27c6a58a3597896c40fdd9e",
+  "digest": "sha256:fd6955a9a899873b3f475e28a1cb45c551ba9a7f481220e17aa44efbf7a8b463",
   "displayName": "DecompositionTreeChart",
   "format": "component-entry/v1",
   "frameworks": [

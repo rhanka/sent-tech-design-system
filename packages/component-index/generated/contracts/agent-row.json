@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:0f5ca307ee30442741130d4decdd4de26204965bb770ff87baacacfb7aea808e",
-  "entryDigest": "sha256:19775a337294fefa6a6e41e5c731bbe985915671bfdf17132388b6819aafdc4b",
+  "digest": "sha256:fa64df63e8d5b32acdc66e53ff080edd6dd5bac867b7fa01e2699f1c36e026d0",
+  "entryDigest": "sha256:3e45602cf840bd3ed9079077eef1e6ed2786014055f034818db1044b840bdfa8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -283,7 +283,7 @@
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

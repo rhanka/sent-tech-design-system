@@ -1376,6 +1376,26 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "StatusMatrixTimeline",
+    slug: "status-matrix-timeline",
+    status: "documented",
+    category: "data",
+    description: {
+      fr: "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions.",
+      en: "Status matrix by component, with numbered moments grouped by month and links to decisions."
+    }
+  },
+  {
+    name: "SwimlaneTimeline",
+    slug: "swimlane-timeline",
+    status: "documented",
+    category: "data",
+    description: {
+      fr: "Frise de décisions par composant, avec un axe temporel partagé et des cartes empilées sur téléphone.",
+      en: "Decision timeline by component, with a shared time axis and stacked cards on phones."
+    }
+  },
+  {
     name: "RibbonChart",
     slug: "ribbon-chart",
     status: "documented",

@@ -1,8 +1,8 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:2819289aa5da890ed6cd78ce5ab4db05df4d65b0f821bbea8b675001498b2cf2",
-  "entryDigest": "sha256:764f6d9c3c4d89f69bcd12a4e170ba689a595d66ba55f2e8982bb0d951622bf7",
+  "digest": "sha256:350269b8cde26047273f69b9cc386d45f997d411d18c87f97de4e61b60e20eaa",
+  "entryDigest": "sha256:0aae60e55c7e3e4617daf6a9e5a863c12c8259a4d4c7b32bbd9f8ff2b60398a8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -360,7 +360,7 @@
         "declarationPath": "packages/components-vue/dist/AppHeader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppHeaderProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

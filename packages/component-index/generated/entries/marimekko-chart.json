@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MarimekkoChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Marimekko chart: weighted column width with stacked segments.",
     "fr": "Matrice Marimekko : largeur de colonne pondérée, segments en hauteur."
   },
-  "digest": "sha256:8bab9ba9c490d3fd432902a427838f7bb025e31ac5103808ef7f36aac7129fa5",
+  "digest": "sha256:2c87cab0c033cca9112f7979f23e428d4cc6f30e87768aa2c04ff73e56bc9bf2",
   "displayName": "MarimekkoChart",
   "format": "component-entry/v1",
   "frameworks": [

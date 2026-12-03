@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ContentSwitcher.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Segmented switcher between multiple views.",
     "fr": "Bascule segmentée entre plusieurs vues."
   },
-  "digest": "sha256:19acfaedf6fdf9690b226928ebf83976c32fb783b37301a8282bdd195abe3cc1",
+  "digest": "sha256:ec40e90ab7cef762791b47fd73be9d038ebb6decd2aca572e58b9160fa8fa17e",
   "displayName": "ContentSwitcher",
   "format": "component-entry/v1",
   "frameworks": [

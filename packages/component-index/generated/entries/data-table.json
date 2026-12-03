@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DataTable.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Advanced table: sorting, multi-row selection.",
     "fr": "Table avancée: tri, sélection multi-lignes."
   },
-  "digest": "sha256:6df4ce1569fe148fa201d383ebc2e3dd5a589e35500ea1bf47d2ac311137b912",
+  "digest": "sha256:7e24401fa0e3e08715a7b913527187a63d0c9ff0113bd5a172605fbfa2134321",
   "displayName": "DataTable",
   "format": "component-entry/v1",
   "frameworks": [

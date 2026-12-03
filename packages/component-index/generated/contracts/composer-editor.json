@@ -1,8 +1,8 @@
 {
   "componentId": "composer-editor",
   "contractSource": "derived",
-  "digest": "sha256:092fc3bf7c14d6bc5d9996526952f1ba080d648dff7a4bea22bc9a4ca31eda15",
-  "entryDigest": "sha256:92ec28a6057b10bd532ac24fba2e824ce6af77d14cc3d7de73483f99f5748b6a",
+  "digest": "sha256:6ee753b8ac591a7594e06984258660cdf6088c8f5dec1f5d93a04c37d9d2511b",
+  "entryDigest": "sha256:c0dd00e5714f1fbe71ed0436bbfcd25d2e4553e9c87059e505a5ee1c4569d73c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -550,7 +550,7 @@
         "declarationPath": "packages/components-vue/dist/rich-text-editor/ComposerEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComposerEditorProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

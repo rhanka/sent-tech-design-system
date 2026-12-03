@@ -1,8 +1,8 @@
 {
   "componentId": "organization-chart",
   "contractSource": "derived",
-  "digest": "sha256:4c4ed4387b419864e012eebeaf71ff6abac3740457394ff836878a54b5157ea9",
-  "entryDigest": "sha256:7869b6467757f8caa3e8acdb6592f7cad3e9d9051b0433e4f5b39dd1ea8645bd",
+  "digest": "sha256:f5a28d52dce84b35bdef0a0f052e49597a77101355c5c19656dcadf6d56eaf92",
+  "entryDigest": "sha256:419078c412dd75b45538e1fa665bf2dc882021a2115f1005f83715c2841cb5f7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -340,7 +340,7 @@
         "declarationPath": "packages/components-vue/dist/OrganizationChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OrganizationChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
