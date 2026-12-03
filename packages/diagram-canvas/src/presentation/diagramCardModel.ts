@@ -917,9 +917,8 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
 }
 
 const CARD_FOOTER_MAX_LINES = 2;
-// Legacy metadata captions keep the frozen slot. A label can also introduce
-// a package path directly, in which case the footer uses the wrapping rules.
-const CAPTION_VALUE = /^\s*[\p{L}][\p{L}\p{N} -]*:\s+(\S+)/u;
+// Legacy captions with trailing metadata keep the frozen slot.
+const METADATA_CAPTION = /^\s*[\p{L}][\p{L}\p{N} -]*:\s+[^/\s]+\s+\S/u;
 
 /** Wrap a package name at a separator when both lines fit, then try a character break. */
 function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
@@ -933,14 +932,16 @@ function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
   const split = (offset: number) => [source.slice(0, offset).trimEnd(), source.slice(offset).trimStart()] as const;
   let offset = 0;
   let preferred = 0;
+  let hyphen = 0;
   for (const char of source) {
     const next = offset + char.length;
     const [first, second] = split(next);
     if (!fits(singleLine(first))) break;
     offset = next;
     if ((char === "/" || char === "·") && fits(singleLine(second))) preferred = next;
+    if (char === "-" && hyphen === 0 && fits(singleLine(second))) hyphen = next;
   }
-  const [first, second] = split(preferred || offset);
+  const [first, second] = split(preferred || hyphen || offset);
   if (fits(singleLine(second))) return { lines: [first, second], overflow: false };
 
   let last = "";
@@ -1039,9 +1040,7 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
-  const captionValue = props.footer?.match(CAPTION_VALUE)?.[1];
-  const legacyCaption = captionValue !== undefined && !captionValue.includes("/");
-  const footer = props.footer === undefined || legacyCaption
+  const footer = props.footer === undefined || METADATA_CAPTION.test(props.footer)
     ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
   // Grow down by one line box, keeping the header, body and rule in place.
