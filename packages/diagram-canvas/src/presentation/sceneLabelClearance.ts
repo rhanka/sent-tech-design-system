@@ -28,7 +28,9 @@ function connectorInk(connector: LabelConnector) {
     return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
       width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
   });
-  return { connector, painted, strokes, corners, halfStroke: connector.strokeWidth / 2 };
+  const halfStroke = connector.strokeWidth / 2;
+  const obstacles = [...strokes, ...corners].map(box => pad(box, halfStroke));
+  return { connector, painted, strokes, corners, halfStroke, obstacles };
 }
 
 type ConnectorInk = ReturnType<typeof connectorInk>;
@@ -43,14 +45,13 @@ function elbowInset({ connector, halfStroke }: ConnectorInk): number {
   return halfStroke + connector.cornerRadius / 4;
 }
 
-function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
+function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly Rect[] {
   const { combCarrier } = route.connector;
+  if (combCarrier === undefined || other.connector.combCarrier !== combCarrier) return other.obstacles;
   // Only the coincident straight track of a comb can sit under its pill.
-  const strokes = combCarrier !== undefined && other.connector.combCarrier === combCarrier
-    ? other.strokes.filter(segment => !route.strokes.some(own =>
-      (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
-      && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height))
-    : other.strokes;
+  const strokes = other.strokes.filter(segment => !route.strokes.some(own =>
+    (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
+    && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height));
   return [...strokes, ...other.corners].map(box => pad(box, other.halfStroke));
 }
 
@@ -149,35 +150,73 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       keep(label, replacement.box);
     }
   }
-  if (placed.size < pending.length) {
-    const ink = [...shapes, ...[...routes.values()].flatMap(({ connector, strokes, corners, halfStroke }) => [
-      ...[...strokes, ...corners].map(box => pad(box, halfStroke)),
+  const unplaced = pending.flatMap(label => {
+    if (placed.has(label.occurrence)) return [];
+    const route = routes.get(label.occurrence);
+    return route === undefined || route.painted.length === 0 ? [] : [{ label, route }];
+  });
+  if (unplaced.length > 0) {
+    const ink = [...shapes, ...[...routes.values()].flatMap(({ connector, obstacles }) => [
+      ...obstacles,
       ...(connector.head === undefined ? [] : [connector.head.box]),
     ])];
-    for (const label of pending) {
-      if (placed.has(label.occurrence)) continue;
-      const route = routes.get(label.occurrence);
-      if (route === undefined || route.painted.length === 0) continue;
-      const blockers = [...ink, ...taken];
-      const drawing = blockers.reduce(rectUnion, limit ?? label.box);
-      const { width, height } = label.box;
-      // Leave room to grow vertically while keeping the phone column's width.
-      const room = limit === undefined ? undefined : {
-        x: limit.x, width: Math.max(limit.width, width),
-        y: drawing.y - height - margin, height: drawing.height + 2 * (height + margin),
-      };
-      let { box } = clearSceneLabels([label], [], blockers, margin, 0, undefined, room)[0]!;
-      if ((room !== undefined && !rectContainsRect(room, box))
-        || blockers.some(blocker => rectsIntersect(pad(box, margin), blocker))) {
-        const x = room === undefined ? box.x : Math.max(room.x, Math.min(box.x, room.x + room.width - width));
-        box = { x, y: drawing.y + drawing.height + margin, width, height };
+    // Column placements reserve both the original dock runs and rounded paint.
+    const dockRuns = nominalFrame === undefined
+      ? [...routes.values()].flatMap(({ connector, halfStroke }) => connector.points.slice(1).map((point, index) =>
+        pad(rectFromPoints([connector.points[index]!, point])!, halfStroke)))
+      : [];
+    const blockers = [...ink, ...dockRuns, ...taken].map(normaliseRect);
+    const byTop = [...blockers];
+    const byBottom = [...blockers];
+    const placeInColumn = ({ x: initialX, y: initialY, width, height }: Rect): Rect => {
+      const x = limit === undefined ? initialX : Math.max(limit.x, Math.min(initialX, limit.x + limit.width - width));
+      const overlapsColumn = (obstacle: Rect) =>
+        obstacle.x < x + width + margin && x - margin < obstacle.x + obstacle.width;
+      // Sweep up and down along the original column. Each intersecting
+      // blocker advances the candidate past its boundary.
+      byTop.sort((a, b) => a.y - b.y);
+      let below = initialY;
+      for (const blocker of byTop) {
+        if (below + height + margin <= blocker.y) break;
+        if (overlapsColumn(blocker)) below = Math.max(below, blocker.y + blocker.height + margin);
       }
+      byBottom.sort((a, b) => b.y + b.height - (a.y + a.height));
+      let above = initialY;
+      for (const blocker of byBottom) {
+        if (above - margin >= blocker.y + blocker.height) break;
+        if (overlapsColumn(blocker)) above = Math.min(above, blocker.y - height - margin);
+      }
+      const y = initialY - above <= below - initialY ? above : below;
+      return { x, y, width, height };
+    };
+    for (const { label, route } of unplaced) {
+      // Nominal frames can benefit from moving in either dimension.
+      const box = (nominalFrame === undefined ? undefined : placeLeaderInFrame(label, [...ink, ...taken], margin, limit))
+        ?? placeInColumn(label.box);
+      byTop.push(box);
+      byBottom.push(box);
       const centre = rectCenter(box);
       // End under the fill so the leader reaches even a rounded pill edge.
       keep(label, box, [nearestPaintedPoint(route, centre), centre]);
     }
   }
   return { labels: pills.flatMap(label => placed.get(label.occurrence) ?? []), rerouted };
+}
+
+function placeLeaderInFrame(
+  label: { readonly box: Rect }, blockers: readonly Rect[], margin: number, limit?: Rect,
+): Rect | undefined {
+  const drawing = blockers.reduce(rectUnion, limit ?? label.box);
+  const { width, height } = label.box;
+  const room = limit === undefined ? undefined : {
+    x: limit.x, width: Math.max(limit.width, width),
+    y: drawing.y - height - margin, height: drawing.height + 2 * (height + margin),
+  };
+  const { box } = clearSceneLabels([label], [], blockers, margin, 0, undefined, room)[0]!;
+  const area = pad(box, margin);
+  if ((room !== undefined && !rectContainsRect(room, box))
+    || blockers.some(blocker => rectsIntersect(area, blocker))) return undefined;
+  return box;
 }
 
 function nearestPaintedPoint(route: ConnectorInk, target: Vec2): Vec2 {
