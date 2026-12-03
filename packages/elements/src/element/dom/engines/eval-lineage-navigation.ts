@@ -2,12 +2,16 @@ import type { SceneView } from "@sentropic/diagram-canvas/focus-bridge";
 import type { EvalLineageProjection } from "../../../focus-diagrams/eval-lineage.js";
 
 export function attachLineageNavigation(
-  drawing: HTMLElement, viewport: HTMLElement, view: SceneView, lineage: EvalLineageProjection,
+  drawing: HTMLElement, viewport: HTMLElement, view: SceneView, lineage: EvalLineageProjection, language: string,
 ): void {
   if (lineage.nodeRows.length === 0) return;
   const owner = viewport.ownerDocument;
   const svg = viewport.querySelector("svg")!;
-  const instructions = "Explore lineage with the arrow keys. Enter or Space pins a node. Escape clears it.";
+  const french = language.toLowerCase().split("-")[0] === "fr";
+  const instructions = french
+    ? "Parcourez la provenance avec les flèches. Entrée ou Espace épingle un nœud. Échap efface la sélection."
+    : "Explore lineage with the arrow keys. Enter or Space pins a node. Escape clears it.";
+  const pinnedLabel = french ? "Épinglé" : "Pinned";
   const readout = owner.createElement("p");
   readout.className = "st-dossier__lineageReadout";
   readout.setAttribute("role", "status");
@@ -61,7 +65,7 @@ export function attachLineageNavigation(
       row.promptSha256 === undefined ? undefined : `SHA-256 ${row.promptSha256.slice(0, 12)}…`,
       row.missingReason,
       ...relationships,
-      pinned ? "Pinned" : undefined,
+      pinned ? pinnedLabel : undefined,
     ].filter(Boolean).join(" · ");
   }
 

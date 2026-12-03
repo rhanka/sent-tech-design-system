@@ -138,7 +138,7 @@ function attachViewAll(
 
 export function createDossierDiagram(
   owner: Document, section: DiagramNode, derived?: { readonly scene: unknown; readonly views: Record<string, unknown> },
-  lineage?: EvalLineageProjection,
+  lineage?: EvalLineageProjection, language = owner.documentElement.lang,
 ): HTMLElement {
   const sceneInput = section.scene ?? derived?.scene;
   if (sceneInput === undefined) {
@@ -187,7 +187,7 @@ export function createDossierDiagram(
   }
   attachViewAll(owner, drawing, viewport, controls, viewport.id);
   if (lineage !== undefined) {
-    attachLineageNavigation(drawing, viewport, expanded.result.view, lineage);
+    attachLineageNavigation(drawing, viewport, expanded.result.view, lineage, language);
   }
   const tableHtml = scene.profileRefs.includes("process@1")
     ? renderProcessTable(scene)
