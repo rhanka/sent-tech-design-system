@@ -4050,7 +4050,9 @@ function layoutMeasuredPass(
           size: { width: layout.width, height: layout.height },
           centered: widenedTracks.has(id),
           ...(within === undefined ? {} : { within }),
-          ...(labelLimit === undefined ? {} : { limit: labelLimit }),
+          // Widened banks have already reserved their exterior tracks. The
+          // provisional frame was measured before those tracks were added.
+          ...(labelLimit === undefined || widenedTracks.has(id) ? {} : { limit: labelLimit }),
         };
       });
     const unplaced: typeof entries = [];
