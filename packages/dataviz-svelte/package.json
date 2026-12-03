@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/dataviz-svelte",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Svelte 5 adapter + dashboard components for @sentropic/dataviz-core, built on @sentropic/design-system-svelte.",
   "type": "module",
   "license": "MIT",

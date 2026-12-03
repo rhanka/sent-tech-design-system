@@ -1,8 +1,8 @@
 {
   "componentId": "parallel-coordinates-chart",
   "contractSource": "derived",
-  "digest": "sha256:64069083d7f70e4a18953ad085bb35da92cc32ed77bccc578253fabaf31913be",
-  "entryDigest": "sha256:07f4eafb3876aa9bfb00efbc976ddb46c2a57a579012cf5b4e3da7961325ab16",
+  "digest": "sha256:cb413fb357fae2601f3400b786de7cc02f4a953f1ef393ce140367591b264fe8",
+  "entryDigest": "sha256:e20fb294bcb844cf6759d96706bf9c9d52af04cb2f67138347ee1e425e1cb03a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -413,7 +413,7 @@
         "declarationPath": "packages/components-vue/dist/ParallelCoordinatesChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ParallelCoordinatesChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

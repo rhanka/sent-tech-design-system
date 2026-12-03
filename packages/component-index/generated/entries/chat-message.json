@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ChatMessage.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Visual chat message bubble with role and status.",
     "fr": "Bulle de message visuelle avec rôles et statut."
   },
-  "digest": "sha256:0ab8e3823d9cafab84980fc3ad898d4f322fbe0dd14d51985a6e60e4f33f4d5b",
+  "digest": "sha256:d5b8143bc9944227122530059bd0d245905c2a1443225a802f4ac039670e3059",
   "displayName": "ChatMessage",
   "format": "component-entry/v1",
   "frameworks": [

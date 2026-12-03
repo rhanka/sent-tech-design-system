@@ -1,8 +1,8 @@
 {
   "componentId": "packed-bubbles-chart",
   "contractSource": "derived",
-  "digest": "sha256:0e42577cc4f2f996b185b1ea5aa02c5b3e53e0c08102f8dd20c8884676871871",
-  "entryDigest": "sha256:7456454fd3d3244b6f99f9ce1f2b7d29c2ccddfb64aa86f4bb179fc91c382ddf",
+  "digest": "sha256:d12b7073bf3db73df8760aba496c5ca3e7e75abf3ddf4179623e28b46d706fb0",
+  "entryDigest": "sha256:40d41e839cb1253fa72a964071f1f44920b69b67c4030f8d082247827bd0cdf3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -316,7 +316,7 @@
         "declarationPath": "packages/components-vue/dist/PackedBubblesChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PackedBubblesChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

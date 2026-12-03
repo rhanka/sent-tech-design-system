@@ -1,8 +1,8 @@
 {
   "componentId": "nav-section",
   "contractSource": "derived",
-  "digest": "sha256:1014f5395c024cfae7de95bd94501eb66a5a4c08eb9d805a4ac4c7a5ab98bdea",
-  "entryDigest": "sha256:5ceccc87db8d0d9297f9c8f498f660bd5fb5e83b8b8818a33f311c6fdf2a8de0",
+  "digest": "sha256:72835b90b91941f70a6db262ff51585c4d5752d477b16c84a4c2649a019d98ab",
+  "entryDigest": "sha256:806672bac00ee0ade8fbe1258a5d2d6ad955df0807041cad59d3a3945bd1ede2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -263,7 +263,7 @@
         "declarationPath": "packages/components-vue/dist/NavSection.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NavSectionProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

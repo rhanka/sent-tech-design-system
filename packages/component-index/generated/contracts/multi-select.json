@@ -1,8 +1,8 @@
 {
   "componentId": "multi-select",
   "contractSource": "derived",
-  "digest": "sha256:3c238068adef0858ac90de3bcacf6077a522da211690bfd38e80e2f2688ef19d",
-  "entryDigest": "sha256:21c271a5d894facd7f563beaa96eb1130187a2301ad027e9d387701bd430c2b1",
+  "digest": "sha256:48140bc0da6aa4334409a4280c51d5b6a9e2fb642631699dfb4d6864c20a0653",
+  "entryDigest": "sha256:d2f3e0f457040e787900c1b53c02e6aa2eb13071af53a2e24329ea6284a0a1bd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -658,7 +658,7 @@
         "declarationPath": "packages/components-vue/dist/MultiSelect.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MultiSelectProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

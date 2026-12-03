@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Input.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Standard text field, sm/md/lg sizes.",
     "fr": "Champ texte standard, tailles sm/md/lg."
   },
-  "digest": "sha256:b261afe50417a321d4cf23fc9cd4e80268b0811095165dfa056a3bc3e16bdf1d",
+  "digest": "sha256:07161372b0793913018cffbde56b1238a04e7514633342c529a6a990274d22be",
   "displayName": "Input",
   "format": "component-entry/v1",
   "frameworks": [

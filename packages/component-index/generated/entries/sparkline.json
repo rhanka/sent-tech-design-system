@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Sparkline.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact inline line micro-chart for trends.",
     "fr": "Mini-graphique en ligne, inline, pour tendances compactes."
   },
-  "digest": "sha256:4957b40cc7c56e3fd38eaf26f14922fcebf438c8db986611d77606331b23af58",
+  "digest": "sha256:252efe753ac850b726a180e401c6daaf2c3bb3c44e14ced225df052195fcdff6",
   "displayName": "Sparkline",
   "format": "component-entry/v1",
   "frameworks": [

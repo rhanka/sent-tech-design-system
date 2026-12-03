@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AppChrome.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Full, parameterized navigation shell: brand, nav, controls (theme, color mode, language, GitHub, identity) and mobile drawer.",
     "fr": "Coque de navigation complète et paramétrable : marque, nav, contrôles (thème, mode couleur, langue, GitHub, identité) et tiroir mobile."
   },
-  "digest": "sha256:ec2b9c1c2cca955b8b786e4ea1498c425c20e99523a925f7170d24876c57df43",
+  "digest": "sha256:2209d28343ee35c0e2825f6e92145be002df42b8e2445e44128f858d90871d76",
   "displayName": "AppChrome",
   "format": "component-entry/v1",
   "frameworks": [

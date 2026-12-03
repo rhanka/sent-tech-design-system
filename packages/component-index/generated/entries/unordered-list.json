@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/UnorderedList.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Bulleted unordered list, with nesting.",
     "fr": "Liste à puces, avec imbrication."
   },
-  "digest": "sha256:08342c3885866d80adf93b18ed4b3be605bda0987d92ed482d544e53a3d8b6d8",
+  "digest": "sha256:39a0649aeaf03a3c718acae7400fd5b5232201c2700b420743373ca4744721c3",
   "displayName": "UnorderedList",
   "format": "component-entry/v1",
   "frameworks": [

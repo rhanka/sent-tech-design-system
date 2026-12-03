@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:5b5c9843088385fc559c47727a423774f3339aa410fcbe206c36f5c299d851f4",
-  "entryDigest": "sha256:9290697fddb0aa125051a0f60787db6433f8389b9f9c0fce8c9e317f3b2c36b1",
+  "digest": "sha256:b2d5d6542145f77b1d9762bb1e90cd2e8ffa9af00c349aee3a5787abb17da500",
+  "entryDigest": "sha256:5078a6f356651ff5ad4c5ba2cd11d36de550d78120b524a356b0418435872071",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -339,7 +339,7 @@
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",
-        "version": "0.63.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

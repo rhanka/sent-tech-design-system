@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Checkbox.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Checkbox with error/disabled states and helper text.",
     "fr": "Case à cocher avec états error/disabled et helper text."
   },
-  "digest": "sha256:7755252ae738d1102cc7753294be0ae0ee2c0d5acc0a62c2ba392216c7c9ff2d",
+  "digest": "sha256:4f6b378eb134ef75cd552887ff84c8e9d58502504c27f1239b437ceeda82a7ee",
   "displayName": "Checkbox",
   "format": "component-entry/v1",
   "frameworks": [
