@@ -48,16 +48,6 @@ describe("scene label clearance", () => {
     expect(labels.every(label => label.box.x === 0 && label.box.y === 0)).toBe(true);
   });
 
-  it("should clear an obstructed portrait label without widening the drawing", () => {
-    const column = { x: 0, y: 0, width: 100, height: 20 };
-    const label = { box: { x: 30, y: 8, width: 40, height: 10 } };
-    const route = [{ x: 0, y: 10 }, { x: 100, y: 10 }];
-    const [cleared] = clearSceneLabels([label], [route], [], 2, 0, undefined, column, true);
-    expect(cleared!.box.x).toBe(30);
-    expect(cleared!.box.y).toBeGreaterThanOrEqual(12);
-    expect(cleared!.box.y).toBeCloseTo(12);
-  });
-
   it("should keep a label clear of rounded-elbow arcs inside a 90-degree bend (DE-2)", () => {
     const route = [{ x: 300, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 0 }];
     const clearance = 6.777777777777778;

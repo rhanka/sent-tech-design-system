@@ -1056,8 +1056,8 @@ describe("DiagramSceneFigure camera", () => {
   });
 });
 
-it("uses two cards per row when the figure measures 390 px wide", async () => {
-  setWindow(390, 844);
+it.each([[390, 844], [414, 736]])("uses two cards per row on a %i × %i phone", async (width, height) => {
+  setWindow(width, height);
   const view = mount(sceneOf("portrait-cards", ["a", "b", "c", "d", "e"].map(id => ({ id }))));
   await tick();
 
@@ -1068,6 +1068,18 @@ it("uses two cards per row when the figure measures 390 px wide", async () => {
   expect(boxes[4]!.y).toBeGreaterThan(boxes[2]!.y);
   expect(view.viewport.style.overflowX).toBe("hidden");
   expect(view.zoom()).toBeGreaterThanOrEqual(DEFAULT_MIN_READABLE_SCALE);
+});
+
+it("uses single-card rows when the theme's readability floor prevents pairing", async () => {
+  setWindow(390, 844);
+  setToken("--st-component-diagramScene-minReadableScale", "0.50");
+  const view = mount(sceneOf("portrait-readable", ["a", "b", "c"].map(id => ({ id }))));
+  await tick();
+
+  const boxes = ["a", "b", "c"].map(id => view.rectOf(id));
+  expect(new Set(boxes.map(box => box.y)).size).toBe(3);
+  expect(view.zoom()).toBeGreaterThanOrEqual(0.5);
+  expect(view.viewport.style.overflowX).toBe("hidden");
 });
 
 /* ── folds and orientation feedback ──────────────────────────────── */

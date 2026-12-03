@@ -28,6 +28,7 @@ const parity = new Map();
 // layout, SVG paint or the computed transform, never layout-engine fixtures.
 function measure() {
   const figure = document.querySelector('.st-diagramSceneFigure');
+  const portrait = figure.dataset.layoutTarget === 'narrow';
   const frame = figure.querySelector('.st-diagramSceneFigure-viewport');
   const extent = figure.querySelector('.st-diagramSceneFigure-extent');
   const world = figure.querySelector('.st-diagramSceneFigure-world');
@@ -42,6 +43,7 @@ function measure() {
     .map(element => ({
       id: element.dataset.sceneLabel ?? element.textContent,
       isEdgeLabel: element.hasAttribute('data-scene-label'),
+      carrier: portrait ? element.dataset.sceneLabel : undefined,
       ...box(element),
     }));
   // Include actual text ink, which can overflow its allocated label/card box.
@@ -61,8 +63,10 @@ function measure() {
     if (!text.textContent.trim() || text.parentElement.closest('defs,title,desc,[hidden]') || !paintsText(text)) continue;
     const range = document.createRange();
     range.selectNodeContents(text);
-    const carrier = text.parentElement.closest('[data-flow-badge]')?.dataset.flowBadge;
-    const isEdgeLabel = text.parentElement.closest('[data-scene-label]') !== null;
+    const edgeLabel = text.parentElement.closest('[data-scene-label]');
+    const carrier = text.parentElement.closest('[data-flow-badge]')?.dataset.flowBadge
+      ?? (portrait ? edgeLabel?.dataset.sceneLabel : undefined);
+    const isEdgeLabel = edgeLabel !== null;
     for (const r of range.getClientRects()) labels.push({ id: text.textContent,
       left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height,
       isEdgeLabel,
@@ -147,7 +151,7 @@ function measure() {
   const layer = world.querySelector('.st-diagramSceneFigure-edges');
   const above = element => layer !== null
     && (layer.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-  // The connector layer is masked over the footer text of the expanded zones.
+  // The connector layer is masked underneath zone footers and on-route labels.
   const group = layer?.querySelector('[data-scene-connectors]');
   const groupMatrix = group?.getScreenCTM();
   const cutouts = groupMatrix == null ? [] : [...layer.querySelectorAll('mask rect[data-scene-cutout]')].map(rect => {
@@ -177,7 +181,7 @@ function measure() {
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
   return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
-    portrait: figure.dataset.layoutTarget === 'narrow', scale, transform, world: box(world), frame: frameBox, scrollbars,
+    portrait, scale, transform, world: box(world), frame: frameBox, scrollbars,
     viewport: { ...frameBox, right: frameBox.right - scrollbars[0], bottom: frameBox.bottom - scrollbars[1],
       width: frameBox.width - scrollbars[0], height: frameBox.height - scrollbars[1] },
     // The rendered extent includes all scene bounds and the two 1 px paint
@@ -390,6 +394,13 @@ function check(state, scene, viewportWidth) {
   // joins: a label never floats between two cards without its line.
   assert.deepEqual(connectorFindings({ paths: state.paths, labels: state.connectorLabels, nodes: state.nodes,
     occluders: state.occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
+  if (state.portrait) {
+    for (const label of state.labels.filter(label => label.id === label.carrier)) {
+      const route = state.paths.find(path => path.id === label.carrier)?.points ?? [];
+      assert.ok(route.slice(1).some((point, i) => segmentInterval(label, route[i], point) !== undefined),
+        `label ${label.id} must sit on its own connector`);
+    }
+  }
   assert.deepEqual(combinedLegendFindings({ legend: state.legend, authoredLegends: state.authoredLegends,
     nodes: state.nodes, labels: state.labels, paths: state.paths }), [], 'combined legend count <= 1 and zero overlap');
   for (const authored of state.authoredLegends) {
@@ -473,9 +484,8 @@ function check(state, scene, viewportWidth) {
       && label.bottom <= state.frame.top + state.scroll[2] + epsilon,
     `label unreachable within scroll extent: ${label.id}`);
     for (const path of visiblePaths) {
-      // A numbered badge intentionally straddles its carrier. Keep its ink
-      // in containment/parity checks and enforce clearance to every other
-      // connector; ordinary connector labels have no carrier exemption.
+      // Numbered badges and portrait labels intentionally straddle their
+      // carriers. Enforce clearance to every other connector.
       if (label.carrier === path.id) continue;
       const strokeShortfall = path.nonScaling ? path.stroke * (1 - strokeReserveScale) : 0;
       const minimumGap = Math.max(0, state.clearance - strokeShortfall);

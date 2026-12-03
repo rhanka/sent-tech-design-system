@@ -45,7 +45,7 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -84,6 +84,7 @@ const layoutResult = computed(() => {
             JSON.stringify(effectiveMetrics.value),
             JSON.stringify(props.rowPack ?? null),
             layoutWidth.value,
+            portraitScale.value,
             measureLines.value,
             measureLines.value.version,
             props.iconBindings,
@@ -127,6 +128,7 @@ const layoutResult = computed(() => {
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
+        ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
         ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
     });
     if (result.status === 'laid-out' && result.orientations !== undefined)

@@ -5,7 +5,7 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutProcess } from "./process.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
-import { DEFAULT_MIN_READABLE_SCALE, FIT_PAINT_INSET } from "../camera.js";
+import { FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -877,6 +877,7 @@ function layoutMeasuredPass(
   const measure = options.measureLines;
   // Staged composition retains its authored grid and existing phone restack.
   const narrowCards = isNarrowLayoutWidth(options.targetWidth) && options.hints?.composition === undefined;
+  const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number, collapsed: boolean) => {
     const key = `${id}|${width}|${collapsed}`;
@@ -1264,7 +1265,7 @@ function layoutMeasuredPass(
   // is no multi-zone stack to win back, and forcing vertical docks obstructs
   // their short links (defect B r7 scene).
   const narrowRestackActive =
-    isNarrowLayoutWidth(options.targetWidth) &&
+    options.targetWidth <= PHONE_MAX_WIDTH &&
     composition?.grids.root !== undefined &&
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
@@ -1946,7 +1947,7 @@ function layoutMeasuredPass(
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
       if (narrowCards && run.mode !== "columns") {
         orientation = "rows";
-        const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / DEFAULT_MIN_READABLE_SCALE - chromeWidth;
+        const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
         shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
           const leftZone = itemHasZone(item);
@@ -4724,7 +4725,7 @@ function layoutMeasuredPass(
     ]));
     const width = bounds.width;
     const zoom = bounds.empty ? 1 : Math.min(1, Math.max(
-      narrowCards ? DEFAULT_MIN_READABLE_SCALE : MIN_ZOOM,
+      narrowCards ? narrowScale : MIN_ZOOM,
       (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width,
     ));
     const camera = bounds.empty ? { x: 0, y: 0 } : { x: bounds.xmin, y: bounds.ymin };
