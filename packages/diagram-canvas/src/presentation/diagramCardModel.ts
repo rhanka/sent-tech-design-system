@@ -117,6 +117,28 @@ export function anatomyCardGeometry(anatomy: DiagramAnatomy | undefined): typeof
 }
 
 /**
+ * Owner 02/12 — complete wrapper boxes. A folded container is a COMPLETE
+ * card: kicker, full title and description, never shortened with `…`.
+ * Its box starts at the anatomy width (460 v1, 352 v2) and widens in
+ * `widthStep` steps, up to `maxWidth`, until the kicker fits
+ * `kickerLines`, the title `titleLines` and the description fits its line target;
+ * past the ceiling the slots keep wrapping and the box grows in height.
+ * A short folded container therefore keeps the frozen card box exactly.
+ * Component cards never set `complete` and are untouched.
+ */
+/** A card geometry with its numbers widened (a complete box is sized at run time). */
+type WidenGeometry<T> = T extends number ? number : T extends object ? { readonly [K in keyof T]: WidenGeometry<T[K]> } : T;
+export type CardGeometry = WidenGeometry<typeof CARD_GEOMETRY>;
+
+export const COMPLETE_CARD_GEOMETRY = {
+  maxWidth: 920,
+  maxTitleWidth: 1600,
+  widthStep: 20,
+  kickerLines: 1,
+  titleLines: 2,
+} as const;
+
+/**
  * Additive per-entity pin carried alongside a governed `EntityPresentation`
  * (structural, never persisted in the governed fragment): the pinned
  * `diagram-anatomy/v1 | v2` for this box. Absent means `"v1"`.
@@ -281,6 +303,16 @@ export interface DiagramCardProps {
    * tints are unchanged. Hosts paint the matching zone surface token.
    */
   readonly surface?: ZoneDepthSurface;
+  /**
+   * Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the
+   * kicker, the full title and the description, wrapped and never shortened
+   * with `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height
+   * to hold them. Only `zoneCollapsedCardProps` sets it: component cards keep
+   * the frozen box and the frozen slot allocations.
+   */
+  readonly complete?: "description" | "subtitle";
+  /** Width already reserved by scene placement for a complete folded card. */
+  readonly foldedWidth?: number;
 }
 
 export type CardResolveResult =
@@ -906,8 +938,18 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
 export function cardFullText(props: { entityId?: string; title: string; body: readonly string[]; kicker?: string | undefined; footer?: string | undefined }): string {
   return [props.kicker, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
 }
-export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; kicker?: string | undefined; footer?: string | undefined }): string {
-  return [props.kicker, props.title, props.subtitle, props.footer].filter(Boolean).join('\n');
+export function zoneFullText(props: { entityId?: string; title: string; collapsed?: boolean; subtitle?: string | undefined; description?: string | undefined; kicker?: string | undefined; footer?: string | undefined }): string {
+  return [props.kicker, props.title, props.subtitle, props.description, props.footer].filter(Boolean).join('\n');
+}
+
+/**
+ * Owner 02/12 (DS-DEFECTS D1) — the description of a container is the same
+ * text a card paints as its body: `text.body`, then `text.detail` on its own
+ * line. Empty slots give no description.
+ */
+export function zoneDescriptionOf(text: { readonly body?: string | undefined; readonly detail?: string | undefined } | undefined): string | undefined {
+  const parts = [text?.body, text?.detail].filter((part): part is string => part !== undefined && part.trim() !== "");
+  return parts.length === 0 ? undefined : parts.join("\n");
 }
 
 export interface CardLayout {
@@ -942,6 +984,111 @@ export interface CardLayout {
   readonly diagnostics: readonly CardDiagnostic[];
 }
 
+/**
+ * Sub-pixel slack of a complete slot: a box sized to its text's own measured
+ * width and then quantised (e.g. `234.24320000000003` → `234.2432`) must
+ * not wrap its text for a rounding error — the old fixed slots turned that
+ * case into a spurious ellipsis (DS-DEFECTS D2.4, « h2a… »).
+ */
+export const WRAP_TOLERANCE = 0.01;
+
+/**
+ * Owner 02/12 — a complete slot is never shortened: every measured line is
+ * kept, so the full text wraps instead of ending in `…`.
+ */
+export function wrapSlot(text: string, role: "kicker" | "title" | "body" | "footer", width: number, measure: CardLineMeasure): string[] {
+  if (text.trim() === "") return [];
+  return [...measure(text, role, width + WRAP_TOLERANCE, Number.MAX_SAFE_INTEGER).lines];
+}
+
+/** Header text start and measure of a card box `width` wide (one derivation for every card). */
+function cardHeaderText(
+  base: CardGeometry,
+  width: number,
+  hasIcon: boolean,
+  toggle: boolean,
+): { readonly headerTextX: number; readonly headerTextWidth: number } {
+  const contentRight = width - base.borderWidth - base.padding;
+  const headerTextX = hasIcon ? base.headerInset + base.iconSize + base.iconTextGap : base.headerInset;
+  // Toggle present: the header text keeps the owner-pinned folded width
+  // (290 px with the icon — the hrpn folded-card title width 356 − 66);
+  // the 66 px reservation covers the +/− control's inline-end room. A
+  // complete box wider than the anatomy gives its extra width to the text.
+  const headerTextWidth = toggle
+    ? hasIcon
+      ? base.foldedHeaderTextWidth + (width - base.width)
+      : contentRight - base.toggleAllocation - headerTextX
+    : contentRight - headerTextX;
+  return { headerTextX, headerTextWidth };
+}
+
+/** Body start and measure of a card box `width` wide. */
+function cardBodyText(
+  g: CardGeometry,
+  width: number,
+  anatomy: DiagramAnatomy | undefined,
+  bodyMode: "leaf" | "subtitle",
+): { readonly bodyTextX: number; readonly bodyWidth: number } {
+  // bodyInsetFromBar measures accent-bar edge → first glyph (14). In
+  // `subtitle` body mode (collapsed zone, §6.2.1) the body is the centred
+  // subtitle: wrapped at width − 2 × (collapsedInset + marginInline), the
+  // frozen 396 px measure at 460.
+  if (bodyMode === "subtitle") {
+    const zone = anatomyZoneGeometry(anatomy);
+    const bodyWidth = width - 2 * (zone.collapsedInset + zone.collapsedSubtitleMarginInline);
+    return { bodyTextX: (width - bodyWidth) / 2, bodyWidth };
+  }
+  return { bodyTextX: g.bodyInsetFromBar, bodyWidth: width - g.borderWidth - g.padding - g.bodyInsetFromBar };
+}
+
+/**
+ * Owner 02/12 — the box of a complete card (folded container). Width: the
+ * allocated width when supplied. For natural sizing, the anatomy width
+ * grows until the slots fit their target line counts or reach their width
+ * limit. Height: the anatomy height, grown to the header block, the
+ * wrapped description and the footer, so no slot is ever shortened.
+ */
+function completeCardBox(
+  props: DiagramCardProps,
+  measure: CardLineMeasure,
+  anatomy: DiagramAnatomy | undefined,
+  hasIcon: boolean,
+  toggle: boolean,
+  bodyMode: "leaf" | "subtitle",
+): { readonly width: number; readonly height: number } {
+  const base: CardGeometry = anatomyCardGeometry(anatomy);
+  const c = COMPLETE_CARD_GEOMETRY;
+  const targetBodyLines = props.complete === "subtitle" ? base.allocatedLines.body
+    : props.body.flatMap((part) => part.split("\n")).length;
+  const linesOf = (text: string | undefined, role: "kicker" | "title" | "body", width: number): number =>
+    text === undefined ? 0 : wrapSlot(text, role, width, measure).length;
+  const countAt = (width: number) => {
+    const { headerTextWidth } = cardHeaderText(base, width, hasIcon, toggle);
+    const { bodyWidth } = cardBodyText(base, width, anatomy, bodyMode);
+    return {
+      kicker: linesOf(props.kicker, "kicker", headerTextWidth),
+      title: linesOf(props.title, "title", headerTextWidth),
+      body: props.body.reduce((sum, line) => sum + linesOf(line, "body", bodyWidth), 0),
+    };
+  };
+  let width = props.foldedWidth ?? base.width;
+  let counts = countAt(width);
+  const widthLimit = () => counts.title > c.titleLines && props.title.length <= 80 ? c.maxTitleWidth : c.maxWidth;
+  while (props.foldedWidth === undefined && width < widthLimit() &&
+    (counts.kicker > c.kickerLines || counts.title > c.titleLines || counts.body > targetBodyLines)) {
+    width = Math.min(widthLimit(), width + c.widthStep);
+    counts = countAt(width);
+  }
+  const header = headerSlotGeometry({ hasIcon, kickerLines: counts.kicker, titleLines: counts.title, iconSize: base.iconSize });
+  const bodyTop = base.borderWidth + base.padding + header.blockHeight + base.gap;
+  const footerLines = props.footer === undefined ? 0 : Math.min(base.allocatedLines.footer, Math.max(1, wrapSlot(props.footer, "footer", width - base.borderWidth - base.padding - base.headerInset, measure).length));
+  const bottom = props.footer === undefined
+    ? base.borderWidth + base.padding
+    : base.borderWidth + base.footerBottomInset + footerLines * lineBoxHeight(base.footer.size) + base.ruleHeight + 2 * base.ruleMargin;
+  const needed = bodyTop + counts.body * lineBoxHeight(base.body.size) + bottom;
+  return { width, height: Math.max(base.height, Math.ceil(needed)) };
+}
+
 function layoutCardAt(
   props: DiagramCardProps,
   measure: CardLineMeasure,
@@ -953,29 +1100,27 @@ function layoutCardAt(
   const missing = !suppressed && props.iconGlyph === undefined && getDiagramGlyph(icon) === undefined;
   props = { ...props, autoSize: props.autoSize ?? true, icon: missing ? "unknown" : icon,
     iconGlyph: suppressed ? { face: "" } : props.iconGlyph ?? getDiagramGlyph(icon) ?? getDiagramGlyph("unknown")! };
-  const g = anatomyCardGeometry(anatomy);
+  const base: CardGeometry = anatomyCardGeometry(anatomy);
   const diagnostics: CardDiagnostic[] = missing ? [{code:"card-icon-missing",slot:"icon",entityId:props.entityId,neededPx:1,allocatedPx:0}] : [];
   const bodyMode = props.bodyMode ?? "leaf";
-  const contentTop = g.borderWidth + g.padding;
-  const contentRight = g.width - g.borderWidth - g.padding;
   // The icon slot collapses when the glyph is missing (DIF-14): the header
   // text then starts at the content inset and no space is reserved.
   const hasIcon = !suppressed && props.icon !== undefined && props.iconGlyph !== undefined;
-  const headerTextX = hasIcon ? g.headerInset + g.iconSize + g.iconTextGap : g.headerInset;
   const toggle = props.toggle !== undefined;
-  // Toggle present: the header text keeps the owner-pinned folded width
-  // (290 px with the icon — the hrpn folded-card title width 356 − 66);
-  // the 66 px reservation covers the +/− control's inline-end room.
-  const headerTextWidth = toggle
-    ? hasIcon
-      ? g.foldedHeaderTextWidth
-      : contentRight - g.toggleAllocation - headerTextX
-    : contentRight - headerTextX;
+  // Owner 02/12 — a complete box (folded container) sizes itself to hold its
+  // full text; every other card keeps the frozen anatomy box.
+  const complete = props.complete !== undefined;
+  const g: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
+  const contentTop = g.borderWidth + g.padding;
+  const contentRight = g.width - g.borderWidth - g.padding;
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle);
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
 
   const fitSlot = (text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number, slot: string = role) =>
-    truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot, entityId: props.entityId }));
+    complete && role !== "footer"
+      ? wrapSlot(text, role, width, measure)
+      : truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot, entityId: props.entityId }));
 
   if (missing) {
     diagnostics.push({
@@ -1025,10 +1170,7 @@ function layoutCardAt(
   // (collapsed zone, §6.2.1) the body is the centred subtitle: wrapped at the
   // frozen 396 px measure (width − 2 × (collapsedInset + marginInline)).
   const subtitleMode = bodyMode === "subtitle";
-  const subtitleMeasure =
-    g.width - 2 * (anatomyZoneGeometry(anatomy).collapsedInset + anatomyZoneGeometry(anatomy).collapsedSubtitleMarginInline);
-  const bodyTextX = subtitleMode ? (g.width - subtitleMeasure) / 2 : g.bodyInsetFromBar;
-  const bodyWidth = subtitleMode ? subtitleMeasure : contentRight - bodyTextX;
+  const { bodyTextX, bodyWidth } = cardBodyText(g, g.width, anatomy, bodyMode);
   // The body block is centred horizontally inside its box on every card
   // (owner card-body-centring): each line anchors middle at the box centre.
   const bodyAnchor: "start" | "middle" = "middle";
@@ -1163,6 +1305,23 @@ export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): C
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
   if (props.anatomy !== "v2") return primary;
+  if (props.complete !== undefined) {
+    // Owner 02/12: a complete (folded container) v2 box stays compact only
+    // when its full text fits the compact box untouched; otherwise it falls
+    // back per box to the v1 complete box — never to a shortened slot.
+    const fits = primary.box.width <= CARD_GEOMETRY_V2.width && primary.box.height === CARD_GEOMETRY_V2.height
+      && !primary.diagnostics.some((diagnostic) => diagnostic.code === "card-overflow");
+    if (fits) return primary;
+    const fallback = layoutCardAt(props, measure, "v1", "left");
+    return {
+      ...fallback,
+      anatomyFallback: "v1",
+      diagnostics: [
+        ...fallback.diagnostics,
+        { code: "card-overflow", slot: "box", entityId: props.entityId, neededPx: primary.box.height, allocatedPx: CARD_GEOMETRY_V2.height, severity: "info", reason: "fallback-v1" },
+      ],
+    };
+  }
   const v2Overflows = primary.diagnostics.filter((diagnostic) => diagnostic.code === "card-overflow");
   if (v2Overflows.length === 0) return primary;
   const fallback = layoutCardAt(props, measure, "v1", "left");
@@ -1323,6 +1482,14 @@ export interface DiagramZoneProps {
   readonly title: string;
   readonly subtitle?: string;
   /**
+   * Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a
+   * container paints in BOTH states — under the title (and subtitle) across
+   * the whole unfolded frame, and as the centred body of the folded card.
+   * Never shortened: it wraps and the box reserves every line.
+   * `projectZoneProps` fills it from `text.body` / `text.detail`.
+   */
+  readonly description?: string;
+  /**
    * Zone footer, both states (§6.1): folding never changes the footer —
    * collapsed it pins the card rule, expanded it pins at the frame bottom.
    */
@@ -1355,14 +1522,14 @@ export interface DiagramZoneProps {
    */
   readonly depthParityStart?: 0 | 1;
   /**
-   * Occurrence box supplied by the host layout (§6.1: the component paints
-   * around the box it is given). Collapsed, the box is the frozen
-   * 460 × 200 card; expanded, `width`/`height` size the frame.
+   * Occurrence box supplied by the host layout. The expanded frame uses
+   * `width`/`height`. A folded scene card uses `foldedWidth` when allocated.
    */
   readonly x?: number;
   readonly y?: number;
   readonly width?: number;
   readonly height?: number;
+  readonly foldedWidth?: number;
 }
 
 /**
@@ -1373,6 +1540,10 @@ export interface DiagramZoneProps {
  */
 export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProps {
   props = { ...props, icon: props.icon ?? "cluster" };
+  // Owner 02/12: the folded card shows the complete box — kicker, full title
+  // and description, under the subtitle when the zone carries one, so a
+  // folded container never loses a line it shows unfolded.
+  const body = [props.subtitle, props.description].filter((line): line is string => line !== undefined && line !== "");
   return {
     ...(props.autoSize === undefined ? {} : { autoSize: props.autoSize }),
     ...(props.height === undefined ? {} : { height: props.height }),
@@ -1380,7 +1551,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     entityId: props.entityId,
     ...(props.kicker === undefined ? {} : { kicker: props.kicker }),
     title: props.title,
-    body: props.subtitle === undefined || props.subtitle === "" ? [] : [props.subtitle],
+    body,
     ...(props.footer === undefined ? {} : { footer: props.footer }),
     ...(props.icon === undefined ? {} : { icon: props.icon }),
     ...(props.iconGlyph === undefined ? {} : { iconGlyph: props.iconGlyph }),
@@ -1396,6 +1567,10 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     ...((props.depth === undefined && props.depthParityStart === undefined
       ? {}
       : { surface: zoneDepthSurface(props.depth, props.depthParityStart) })),
+    // Owner 02/12: the folded container is a complete box like a component
+    // card — kicker, full title (wrapped, never shortened) and description.
+    complete: props.description === undefined ? "subtitle" : "description",
+    ...(props.foldedWidth === undefined ? {} : { foldedWidth: props.foldedWidth }),
     bodyMode: "subtitle",
   };
 }
@@ -1453,8 +1628,16 @@ export interface ZoneLayout {
     readonly title: readonly LaidOutLine[];
     readonly headerBlockHeight: number;
     readonly subtitle: readonly LaidOutLine[];
-    /** Subtitle wrap width: `min(width, 460) − 26` — the single geometry
-     *  source shared with `renderZoneSvg` and the Svelte header. */
+    /**
+     * Owner 02/12, complete wrapper boxes: the description under the title
+     * block (and the subtitle), wrapped across `descriptionWidth` and never
+     * shortened (empty when the zone carries none). Painted by every
+     * renderer and reserved by the layout before the header rule.
+     */
+    readonly description: readonly LaidOutLine[];
+    /** Description measure: the frame width minus the rule insets (`width − 26`). */
+    readonly descriptionWidth: number;
+    /** Subtitle measure in the unfolded frame. */
     readonly subtitleWidth: number;
     readonly subtitleBottom: number;
     readonly ruleY: number;
@@ -1579,8 +1762,11 @@ export function layoutZone(
 
   // The subtitle box occupies exactly its shared line boxes.
   const subtitleLineHeight = lineBoxHeight(g.subtitle.size);
-  const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
-  const titleTexts = fitSlot(props.title, "title", headerTextWidth, g.allocatedLines.title);
+  // Owner 02/12 — complete wrapper boxes: the kicker and the title of an
+  // unfolded zone are never shortened with `…`; they wrap and the header
+  // block (hence the frame) grows to hold every line.
+  const kickerTexts = props.kicker === undefined ? [] : wrapSlot(props.kicker, "kicker", headerTextWidth, measure);
+  const titleTexts = wrapSlot(props.title, "title", headerTextWidth, measure);
   // Optional slots (review pass 2, item 10): the same shared derivation as
   // the card — the 70 px icon floor applies only with the icon, and the
   // text band is centred in the block exactly like the Svelte header row
@@ -1625,14 +1811,19 @@ export function layoutZone(
     anchor: headerAnchor,
   }));
 
-  // Subtitle wraps under the icon from the left inset at x + 16 (§6.2).
-  // Kit rule: min(width, 460) − 26, i.e. the same 16/10 insets as the
-  // header rule inside a box capped at the atomic card width.
   const subtitleX = x + g.headerInset;
-  const subtitleWidth = Math.min(width, g.collapsedWidth) - g.ruleInsetStart - g.ruleInsetEnd;
+  const descriptionWidth = Math.max(0, width - g.ruleInsetStart - g.ruleInsetEnd);
+  const legacySubtitleWidth = Math.min(descriptionWidth, g.collapsedWidth - g.ruleInsetStart - g.ruleInsetEnd);
+  const subtitleText = props.subtitle ?? "";
+  const legacySubtitleLines = wrapSlot(subtitleText, "body", legacySubtitleWidth, measure);
+  // Keep the geometry of existing subtitles that already fit. A subtitle
+  // used as the description can claim the full width when it needs it.
+  const subtitleWidth = props.description === undefined && legacySubtitleLines.length > g.allocatedLines.subtitle
+    ? descriptionWidth : legacySubtitleWidth;
   const subtitleAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const subtitleLineX = align === "center" ? subtitleX + subtitleWidth / 2 : subtitleX;
-  const subtitleTexts = fitSlot(props.subtitle ?? "", "body", subtitleWidth, g.allocatedLines.subtitle, "subtitle");
+  const subtitleTexts = subtitleWidth === legacySubtitleWidth ? legacySubtitleLines
+    : wrapSlot(subtitleText, "body", subtitleWidth, measure);
   const subtitleTop = headerTop + headerBlockHeight + g.subtitleGap;
   const subtitle: LaidOutLine[] = subtitleTexts.map((text, index) => ({
     text,
@@ -1643,18 +1834,47 @@ export function layoutZone(
     secondary: false,
     anchor: subtitleAnchor,
   }));
-  // Full line boxes, including descent, determine the subtitle bottom.
+  // A legacy subtitle keeps its original band when the wider measure can
+  // display the complete text in fewer lines.
+  const subtitleLines = Math.max(subtitleTexts.length, Math.min(legacySubtitleLines.length, g.allocatedLines.subtitle));
   const subtitleBottom =
-    subtitleTexts.length === 0
-      ? subtitleTop
-      : subtitleTop + subtitleTexts.length * subtitleLineHeight;
+    subtitleTop + subtitleLines * subtitleLineHeight;
 
-  // Header rule 4 px under the subtitle last line, or under the header
-  // block when there is no subtitle (§6.2, §6.4 headerRuleGap).
+  // Owner 02/12 — complete wrapper boxes (DS-DEFECTS D1/D2): the description
+  // sits under the subtitle (or directly under the header block), from the
+  // same 16 px inset, on the body role (24 px). It is measured across the
+  // REAL frame width (`width − 26`, the header-rule insets) — not the frozen
+  // 460 subtitle cap — and it is never shortened: every line is kept and
+  // the header rule moves down under the last one.
+  const descriptionLineX = align === "center" ? subtitleX + descriptionWidth / 2 : subtitleX;
+  const descriptionTexts = props.description === undefined
+    ? []
+    : wrapSlot(props.description, "body", descriptionWidth, measure);
+  const descriptionTop = subtitleTexts.length === 0
+    ? headerTop + headerBlockHeight + g.subtitleGap
+    : subtitleBottom + g.subtitleGap;
+  const description: LaidOutLine[] = descriptionTexts.map((text, index) => ({
+    text,
+    x: descriptionLineX,
+    baseline: baselineOf(descriptionTop + index * subtitleLineHeight, g.subtitle.size),
+    size: g.subtitle.size,
+    weight: g.subtitle.weight,
+    secondary: false,
+    anchor: subtitleAnchor,
+  }));
+  const descriptionBottom =
+    descriptionTexts.length === 0
+      ? descriptionTop
+      : descriptionTop + descriptionTexts.length * subtitleLineHeight;
+
+  // Header rule 4 px under the last header line — description, else
+  // subtitle, else the header block (§6.2, §6.4 headerRuleGap).
   const ruleY =
-    subtitleTexts.length > 0
-      ? subtitleBottom + g.headerRuleGap
-      : headerTop + headerBlockHeight + g.headerRuleGap;
+    descriptionTexts.length > 0
+      ? descriptionBottom + g.headerRuleGap
+      : subtitleTexts.length > 0
+        ? subtitleBottom + g.headerRuleGap
+        : headerTop + headerBlockHeight + g.headerRuleGap;
   const contentTop = ruleY + g.contentInsetTop;
 
   // Footer, expanded state too (§6.1: folding never changes the footer):
@@ -1740,6 +1960,8 @@ export function layoutZone(
       title,
       headerBlockHeight,
       subtitle,
+      description,
+      descriptionWidth,
       subtitleWidth,
       subtitleBottom,
       ruleY,
@@ -1760,6 +1982,12 @@ export interface ZonePresentationInput {
     readonly title?: string;
     readonly kicker?: string;
     readonly subtitle?: string;
+    /**
+     * Owner 02/12 (DS-DEFECTS D1): a container reads its description from
+     * the same slots a card paints as its body — `body`, then `detail`.
+     */
+    readonly body?: string;
+    readonly detail?: string;
     readonly footer?: string;
   };
   readonly icon?: string;
@@ -1841,6 +2069,7 @@ export function projectZoneProps(
   const title = presentation.text.title ?? "";
   if (title === "") return { kind: "label" };
   const icon = presentation.icon ?? "cluster";
+  const description = zoneDescriptionOf(presentation.text);
   return {
     kind: "zone",
     props: {
@@ -1853,6 +2082,7 @@ export function projectZoneProps(
       ...(presentation.text.subtitle === undefined || presentation.text.subtitle === ""
         ? {}
         : { subtitle: presentation.text.subtitle }),
+      ...(description === undefined ? {} : { description }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
         : { footer: presentation.text.footer }),
@@ -1885,7 +2115,7 @@ export function projectZoneProps(
       })(),
       ...(opts.x === undefined ? {} : { x: opts.x }),
       ...(opts.y === undefined ? {} : { y: opts.y }),
-      ...(opts.width === undefined ? {} : { width: opts.width }),
+      ...(opts.width === undefined ? {} : opts.collapsed ? { foldedWidth: opts.width } : { width: opts.width }),
       ...(opts.height === undefined ? {} : { height: opts.height }),
     },
   };

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:886871b033f644f1e835057421cac4f6acdc8b57a99e01c7b37cf7fc7d018304",
-  "entryDigest": "sha256:e4731d08499ce70f69615894700fffa24ca617553164f719bbbe63c5f8a9dbfb",
+  "digest": "sha256:32c5520103d60e14b9bc9dc100fe0d03aaf8ac33c71d2c02aa6ecc2694a3d19c",
+  "entryDigest": "sha256:c76fe6ed2025b085a1da664ce2322c206d280fb167cebf91300b8121d9017876",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -254,8 +254,15 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "type": "number"
           },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
@@ -300,7 +307,7 @@
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
@@ -592,8 +599,15 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "type": "number"
           },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
@@ -638,7 +652,7 @@
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {

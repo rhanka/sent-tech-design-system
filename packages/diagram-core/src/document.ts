@@ -75,9 +75,9 @@ export interface SemanticPort {
 
 /**
  * A document-local type definition: an ADDITIVE refinement of a profile type.
- * It may add optional attributes; it may not redeclare one the base type
- * already declares (that is `type-definition-conflict`), because a document
- * cannot quietly change what a profile means.
+ * It may add optional attributes. Redeclaring an inherited attribute raises
+ * `type-definition-conflict`. For backward compatibility, the shipped
+ * generic@2 container preserves document-local kicker and description schemas.
  */
 export interface TypeDefinition {
   readonly id: string;

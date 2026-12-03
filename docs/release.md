@@ -14,7 +14,7 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`
 - `@sentropic/graph` (tag `graph-v<version>`)
-- `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (tag `dataviz-v<version>`, lockstep except an ahead Vue prerelease; independent adapters use `dataviz-svelte-v<version>` or `dataviz-vue-v<version>`)
+- `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (family tag `dataviz-v<version>`, independent adapter tags `dataviz-svelte-v<version>` and `dataviz-vue-v<version>`)
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
 - `@sentropic/design-system-elements` (tag `elements-v<version>`)
@@ -319,6 +319,22 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Complete container cards and depth contrast
+
+Diagram core `0.15.0` extends `generic@2` with optional container kicker and
+description attributes. Canvas `0.22.0` shares the measured folded and
+unfolded headers across the live hosts and SVG export. Tokens and themes
+`0.21.0` increase contrast between the two existing depth surfaces.
+[Themed previews](container-complete-cards/)
+
+Release order after merge, waiting for each `post-publish-check` to pass
+
+1. `diagram-core-v0.15.0`
+2. `diagram-canvas-v0.22.0`, pinned to diagram core `0.15.0`
+3. `core-v0.21.0` for tokens and themes
+4. `elements-v0.13.0`, `svelte-v0.63.0`, then `vue-v0.56.0-next.0`, pinned to canvas `0.22.0`
+5. `diagram-codecs-v0.6.0`, pinned to canvas `0.22.0`
+
 ### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
 `@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
@@ -576,7 +592,8 @@ Release `StatusMatrixTimeline` and `SwimlaneTimeline` in the Svelte and Vue
 packages. Vue includes both components in `styles.css` and exposes their styles
 separately under `@sentropic/design-system-vue/timelines.css`. After merge,
 verify that the exact runtime dependencies are on npm,
-including Diagram Canvas `0.17.0` from PR #390 and Dataviz Core `0.5.1`.
+including Diagram Canvas `0.22.0`, Elements `0.13.0`, themes `0.21.0`
+and Dataviz Core `0.5.1`.
 Wait for each component release's post-publish check before tagging its adapter.
 
 | Component release | Dependent adapter release |

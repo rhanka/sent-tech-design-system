@@ -1,7 +1,7 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:b5ccfa4b617be69ee119750fb85a77c97f71259f454522c6678ac347b2cf3548",
+  "digest": "sha256:4958bd30aeadd9cebe538d7257caf77021496f13344961d449941f93c9c8a92a",
   "entryDigest": "sha256:449e916b76d3682e9bf0b49233be6f8b0d6c840b124a37151a07280150cd6b38",
   "format": "component-contract/v1",
   "frameworks": {
@@ -498,8 +498,8 @@
                 "enum": [
                   "error",
                   "idle",
-                  "uploading",
-                  "complete"
+                  "complete",
+                  "uploading"
                 ]
               }
             },

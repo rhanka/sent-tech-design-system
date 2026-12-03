@@ -56,6 +56,26 @@ export function dom(node: Element): unknown {
 }
 
 describe('Svelte/Vue corpus DOM and ARIA parity', () => {
+  it.each([false, true])('paints the complete container header in both hosts (folded: %s)', async (collapsed) => {
+    const props = {
+      entityId: 'complete-zone', collapsed, width: 980, toggleLabel: 'Basculer',
+      kicker: 'Dépôt',
+      title: 'Passerelles et services de gouvernance pour les opérations interorganisationnelles',
+      description: 'Les services partagent leurs accès et leurs règles de publication.',
+    };
+    const vue = mount(DiagramZone, { props });
+    const svelte = render(SvelteZone, props);
+    await nextTick();
+    await tick();
+    expect(dom(vue.element)).toEqual(dom(svelte.container.firstElementChild!));
+    const texts = (slot: string) => vue.findAll(slot).map((line) => line.text()).join(' ');
+    expect(texts('.st-diagramCard-kicker')).toBe(props.kicker);
+    expect(texts('.st-diagramCard-title')).toBe(props.title);
+    expect(texts(collapsed ? '.st-diagramCard-body' : '.st-diagramZone-description')).toBe(props.description);
+    expect(vue.get('button[aria-label="Basculer"]').attributes('aria-expanded')).toBe(String(!collapsed));
+    vue.unmount();
+  });
+
   it('should emit each collapsed-zone diagnostic once', async () => {
     for (const props of [
       { entityId: 'unknown-zone', title: 'Unknown', collapsed: true, icon: 'unmapped' },
@@ -65,7 +85,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       const diagnostics = vi.fn();
       const svelte = render(SvelteZone, { ...props, onDiagnostic: diagnostics }); await tick();
       const expected = renderZoneSvg(props).diagnostics;
-      expect(vue.emitted('diagnostic')?.flat()).toEqual(expected);
+      expect(vue.emitted('diagnostic')?.flat() ?? []).toEqual(expected);
       expect(diagnostics.mock.calls.map(call => call[0])).toEqual(expected);
       vue.unmount(); svelte.unmount();
     }
@@ -331,7 +351,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       expect(s2Hover.length, theme).toBe(3);
       for (let mode = 0; mode < 3; mode += 1) {
         expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface1`).not.toBe(s1[mode]);
-        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover collision on surface2`).toBe(s2[mode]);
+        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface2`).not.toBe(s2[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface1`).not.toBe(s1[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface2`).not.toBe(s2[mode]);
       }
@@ -1161,7 +1181,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       for (const [sceneName, width, winH, largestZone, extra, animated] of [
         ['architecture', 1280, 720, 'occurrence:zone-engram', {}, true],
         ['architecture', 1280, 720, 'occurrence:zone-engram', { flows: {} }, false],
-        ['ontology', 1440, 900, 'occurrence:zone-normative', {}, false],
+        ['ontology', 1440, 900, 'occurrence:zone-interface', {}, false],
       ] as const) {
         if (animated) vi.useFakeTimers();
         else vi.useRealTimers();
@@ -1205,7 +1225,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(vueUnfolded.zoom).toBeLessThan(0.62);
         expect(vueUnfolded.zoom).toBe(vue.vm.getCamera().fitZoom);
         expect(vueUnfolded.zoom).toBe(svelteUnfolded.zoom);
-        expect(vueUnfolded.height).toBeGreaterThan(vueFolded.height);
+        expect(vueUnfolded.height).not.toBe(vueFolded.height);
         expect(Math.abs(vueUnfolded.height - svelteUnfolded.height)).toBeLessThanOrEqual(0.5);
 
         // Explicit user zoom and pan are preserved before the next fold toggle, then refitted on fold.
@@ -1238,6 +1258,9 @@ describe('scene host DOM and camera/fold behavior', () => {
         const svelteRefolded = assertNoOverflow(svelte.container, width, maxFrameH);
         expect(vueRefolded.zoom).toBe(0.62);
         expect(svelteRefolded.zoom).toBe(0.62);
+        expect(toggleIn(vue.element).getAttribute('aria-expanded')).toBe('false');
+        expect(toggleIn(svelte.container).getAttribute('aria-expanded')).toBe('false');
+        expect(Math.abs(vueRefolded.height - svelteRefolded.height)).toBeLessThanOrEqual(0.5);
         expect(Math.abs(vueRefolded.height - vueFolded.height)).toBeLessThanOrEqual(0.5);
         expect(Math.abs(svelteRefolded.height - svelteFolded.height)).toBeLessThanOrEqual(0.5);
         expect(vueRefolded.viewport.scrollLeft).toBe(0);
