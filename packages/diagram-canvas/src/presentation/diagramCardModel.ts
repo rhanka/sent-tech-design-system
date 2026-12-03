@@ -951,6 +951,7 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
 const CARD_FOOTER_MAX_LINES = 2;
 // Legacy captions with trailing metadata keep the frozen slot.
 const METADATA_CAPTION = /^\s*[\p{L}][\p{L}\p{N} -]*:\s+[^/\s]+\s+\S/u;
+const REPOSITORY_FILE_FOOTER = /^\s*repo:\s+\S+\s+·\s+(?:[^/\s]+\/)*[^/\s]*\.[\p{L}\p{N}]+\s*$/u;
 
 /** Wrap a package name at a separator when both lines fit, then try a character break. */
 function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
@@ -1185,7 +1186,9 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
-  const footer = props.footer === undefined || METADATA_CAPTION.test(props.footer)
+  const legacyCaption = props.footer !== undefined && METADATA_CAPTION.test(props.footer)
+    && !REPOSITORY_FILE_FOOTER.test(props.footer);
+  const footer = props.footer === undefined || legacyCaption
     ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
   // Grow down by one line box, keeping the header, body and rule in place.
