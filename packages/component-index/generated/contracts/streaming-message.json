@@ -1,8 +1,8 @@
 {
   "componentId": "streaming-message",
   "contractSource": "derived",
-  "digest": "sha256:b9042c7cb9cd174fcd0597ab5fe21d3259c5f5c725980eeaad2bf91a7123dbd3",
-  "entryDigest": "sha256:67b5b1c0b3fb2b671efeded5df4ad9d5281297b77f9a2817239c1357c7d58ac6",
+  "digest": "sha256:b71c4b32420f8fd6021c7d9f68ebd73915c868a52d2207e27459bda2a10588e3",
+  "entryDigest": "sha256:abb227df59ebedac7e90bf6de02b71e5daacd8c128aa2d38351176bbc3790948",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -668,7 +668,7 @@
         "declarationPath": "packages/components-svelte/dist/StreamingMessage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StreamingMessageProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -795,7 +795,7 @@
         "declarationPath": "packages/components-vue/dist/StreamingMessage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StreamingMessageProps",
-        "version": "0.60.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

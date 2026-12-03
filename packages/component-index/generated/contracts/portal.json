@@ -1,8 +1,8 @@
 {
   "componentId": "portal",
   "contractSource": "derived",
-  "digest": "sha256:0e33b1a448e0168b7f42a5896119421fd65ce50db20c3305950fdd36c697086f",
-  "entryDigest": "sha256:bc4b0edf55714526ef395ef0fdb131f8969d9c762fc734268fa90146ea3397a6",
+  "digest": "sha256:d107c3de3aca415f50550c1bc5be33514d1f3ae35c3a1f9230dd69fbbad0fa87",
+  "entryDigest": "sha256:032415f9ddf0d6c4c37d749d9c2be72345dc57cc984d7250d292433a8278298a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -158,7 +158,7 @@
         "declarationPath": "packages/components-svelte/dist/Portal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PortalProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -212,7 +212,7 @@
         "declarationPath": "packages/components-vue/dist/Portal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PortalProps",
-        "version": "0.60.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
