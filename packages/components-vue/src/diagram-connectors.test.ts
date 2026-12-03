@@ -444,6 +444,28 @@ describe("DiagramSceneFigure numbered flow connectors — Vue", () => {
     }
   });
 
+  it("should open the legend on the first tap of its unfocused button", async () => {
+    const { document: diagram, presentation } = r7AuthoredLegendFixture(false);
+    const { container } = render({
+      document: diagram, presentation, registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings, measureLines: flowMeasure, legend: "top-right",
+    });
+    await tick();
+    const button = container.querySelector<HTMLButtonElement>('button[aria-label="Domain Legend"]')!;
+    const panel = () => container.querySelector('[role="region"][aria-label="Domain Legend"]');
+    expect(document.activeElement).not.toBe(button);
+    expect(panel()).toBeNull();
+
+    // Chromium focuses a tapped button after pointerup and before click.
+    await fireEvent.pointerDown(button, { pointerType: "touch" });
+    await fireEvent.pointerUp(button, { pointerType: "touch" });
+    button.focus();
+    await fireEvent.click(button, { detail: 1 });
+    await tick();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(panel()).not.toBeNull();
+  });
+
   it("should offer one corner legend and open or close it by click and keyboard focus", async () => {
     const fixture = r7AuthoredLegendFixture(false);
     const props: DiagramSceneFigureProps = {

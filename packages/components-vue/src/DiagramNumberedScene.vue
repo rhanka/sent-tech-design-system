@@ -112,6 +112,7 @@ const layout = computed(() => {
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
 const scene = computed<SceneModel | undefined>(() => layout.value.status !== "laid-out" ? undefined : resolveSceneAtPaintZoom(layout.value, { document: props.document, presentation: props.presentation, measureLines: measureLines.value, flows: flowOptions.value, metrics: effectiveMetrics.value,
   ...(props.view === undefined ? {} : { view: props.view }),
+  ...(props.hints === undefined ? {} : { hints: props.hints }),
   ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
   strictIcons: props.strictIcons ?? true,
   ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),

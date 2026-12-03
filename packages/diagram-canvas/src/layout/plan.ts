@@ -20,7 +20,7 @@ import {
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import {
   LINK_LEGEND_GAP,
-  measureLegendProbe,
+  measureComposedLegendProbe,
   resolveLegendCorner,
   type DiagramLegendOption,
 } from "../presentation/linkLegend.js";
@@ -517,7 +517,7 @@ export function computeCompositionPlanKey(
       }),
     );
     const baseMeasurer = digestOf(canonicalise({ version: options.measureLines.version, probe }));
-    const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels);
+    const legendProbe = measureComposedLegendProbe(options.measureLines, document, options, sourceView);
     mDigest = baseMeasurer + digestOf(canonicalise(legendProbe));
   }
   return digestOf(encoded.text) + mDigest;

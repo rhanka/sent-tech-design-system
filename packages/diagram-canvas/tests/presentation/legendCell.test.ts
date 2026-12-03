@@ -72,7 +72,9 @@ function contentBoundsOf(res: Extract<LayoutResult, { status: "laid-out" }>): Re
  */
 describe("single corner legend slot (owner rule: one legend, in a corner, optional)", () => {
   it("draws no legend at all by default, and none for legend: 'none'", () => {
-    const exA = buildExampleA();
+    const example = buildExampleA();
+    const hints = { ...example.hints, composition: { ...example.hints.composition!, legend: "host" as const } };
+    const exA = { ...example, hints };
     const off = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA)), "default-off");
     expect(off.linkLegend).toBeUndefined();
     expect(off.legend).toBeUndefined();
@@ -90,6 +92,7 @@ describe("single corner legend slot (owner rule: one legend, in a corner, option
       document: exA.document,
       presentation: exA.presentation,
       measureLines: exA.measureLines,
+      hints,
     });
     expect(resolved.legend).toBeUndefined();
     expect(resolved.linkLegend).toBeUndefined();

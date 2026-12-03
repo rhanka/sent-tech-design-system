@@ -244,7 +244,9 @@ test('should enforce combined legend count <= 1 and zero overlap for authored le
   assert.ok(cases.includes('r7-authored-legend'));
   assert.deepEqual(foldTargets('r7-authored-legend'), ['occurrence:e.zone-core']);
   assert.ok(!foldTargets('r7-authored-legend').includes('occurrence:e.legend'));
-  assert.equal(expectedLegendStyles('r7-authored-legend'), null);
+  const expectedStyles = ['solid:arrow:default', 'solid:arrow:emphasis', 'dashed:arrow:default'];
+  assert.deepEqual(expectedLegendStyles('r7-authored-legend'), expectedStyles);
+  assert.deepEqual(expectedLegendStyles('r7-category-tone'), expectedStyles);
   assert.equal(expectedLegendStyles('r7-authored-legend--folded'), null);
   assert.equal(expectedLegendAnchor('r7-authored-legend'), 'top-right');
   assert.equal(expectedLegendAnchor('r7-authored-legend--folded'), 'top-right');

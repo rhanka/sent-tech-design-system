@@ -3,6 +3,9 @@ export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-
 /** Expected canonical link-style legend entries for the r7 and H2 reference scenes (and their folded states). */
 export function expectedLegendStyles(name) {
   if (name.startsWith('h2-aspect-16-9')) return [];
+  if (name === 'r7-authored-legend' || name === 'r7-category-tone') {
+    return ['solid:arrow:default', 'solid:arrow:emphasis', 'dashed:arrow:default'];
+  }
   if (name.startsWith('r7-authored-legend') || name.startsWith('r7-category-tone')) return null;
   if (name === 'r7-connectors' || name === 'r7-nested-styles') {
     return ['solid:arrow:default', 'solid:none:emphasis', 'dashed:arrow:default', 'dotted:arrow:default'];

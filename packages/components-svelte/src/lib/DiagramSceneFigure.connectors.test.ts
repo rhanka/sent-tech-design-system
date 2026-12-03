@@ -405,6 +405,27 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(seenSeeds.at(-1)).toEqual({ root: "columns" });
   });
 
+  it("should open the legend on the first tap of its unfocused button", async () => {
+    const { document: diagram, presentation } = r7AuthoredLegendFixture(false);
+    const { getByRole, queryByRole } = render(DiagramSceneFigure, {
+      document: diagram, presentation, registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings, measureLines: flowMeasure, legend: "top-right",
+    });
+    await tick();
+    const button = getByRole("button", { name: "Domain Legend" });
+    expect(document.activeElement).not.toBe(button);
+    expect(queryByRole("region", { name: "Domain Legend" })).toBeNull();
+
+    // Chromium focuses a tapped button after pointerup and before click.
+    await fireEvent.pointerDown(button, { pointerType: "touch" });
+    await fireEvent.pointerUp(button, { pointerType: "touch" });
+    button.focus();
+    await fireEvent.click(button, { detail: 1 });
+    await tick();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(getByRole("region", { name: "Domain Legend" })).toBeTruthy();
+  });
+
   it("should offer one corner legend and open or close it by click and keyboard focus", async () => {
     const fixture = r7AuthoredLegendFixture(false);
     const props: DiagramSceneFigureProps = {

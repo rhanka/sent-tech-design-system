@@ -138,6 +138,7 @@ const scene = computed(() => layoutResult.value.status === 'laid-out'
     ? resolveSceneAtPaintZoom(layoutResult.value, {
         document: props.document, presentation: props.presentation, measureLines: measureLines.value,
         ...(props.view === undefined ? {} : { view: props.view }),
+        ...(props.hints === undefined ? {} : { hints: props.hints }),
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
         strictIcons: props.strictIcons ?? true,
         ...(props.depthParityStart === undefined ? {} : { depthParityStart: props.depthParityStart }),

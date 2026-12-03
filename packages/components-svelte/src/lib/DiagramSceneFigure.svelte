@@ -280,7 +280,8 @@
   }: DiagramSceneFigureProps = $props();
 
   let legendOpen = $state(false);
-  let legendPointerDown = false;
+  // A tap can focus the button before its click is delivered.
+  let legendOpenOnPointerDown = false;
   $effect.pre(() => {
     void semanticDocument;
     void view;
@@ -455,6 +456,7 @@
       ? resolveSceneAtPaintZoom(layoutResult, {
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
+          ...(hints === undefined ? {} : { hints }),
           presentation,
       ...(iconBindings === undefined ? {} : { iconBindings }),
       strictIcons,
@@ -1588,12 +1590,10 @@
                   <button type="button" class="st-diagramSceneFigure-legendButton" data-legend-icon=""
                     aria-label={panel.title} aria-controls={legendPanelId} aria-expanded={legendOpen}
                     style={legendIconStyle(panel)}
-                    onpointerdown={() => { legendPointerDown = true; }}
-                    onpointerup={() => { legendPointerDown = false; }}
-                    onpointercancel={() => { legendPointerDown = false; }}
-                    onfocus={() => { if (!legendPointerDown) legendOpen = true; }}
+                    onpointerdown={() => { legendOpenOnPointerDown = legendOpen; }}
+                    onfocus={() => { legendOpen = true; }}
                     onblur={() => { legendOpen = false; }}
-                    onclick={() => { legendOpen = !legendOpen; }}
+                    onclick={(event) => { legendOpen = !(event.detail === 0 ? legendOpen : legendOpenOnPointerDown); }}
                     onkeydown={closeLegendOnEscape}>
                     <svg viewBox={`0 0 ${icon.size} ${icon.size}`} aria-hidden="true">
                       {#each icon.lines as line (line.d)}
