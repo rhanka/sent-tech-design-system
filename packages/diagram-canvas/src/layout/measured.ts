@@ -4724,7 +4724,6 @@ function layoutMeasuredPass(
       ...(Object.keys(edgeBundles).length === 0 ? {} : { edgeBundles }),
       ...(composition === undefined ? {} : {
         legendResolved: true,
-        ...(legendCorner === undefined ? {} : { legendCorner }),
         ...(linkLegend === undefined ? {} : { legend: linkLegend, linkLegend }),
         ...(compositionReport === undefined ? {} : { composition: compositionReport }),
         ...(combPlan !== undefined && combPlan.groups.length > 0 ? { combGroups: combPlan.groups } : {}),
