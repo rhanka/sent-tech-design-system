@@ -325,8 +325,9 @@ Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position bef
 in the live figures and `renderSceneSvg` (`REQ-R7-33`). It uses
 `@sentropic/diagram-core@0.15.0`. Workspace consumers pin canvas `0.25.0`.
 When releasing, wait for `diagram-canvas-v0.25.0` to pass `post-publish-check`
-before tagging `svelte-v0.68.0`, `vue-v0.62.0-next.0`,
-`elements-v0.15.0` or `diagram-codecs-v0.7.0`. [Governance comparison](link-labels-on-line/)
+before tagging `svelte-v0.68.0`, `elements-v0.15.0` or
+`diagram-codecs-v0.7.0`. Tag `vue-v0.62.0-next.0` after Elements passes
+`post-publish-check`. [Governance comparison](link-labels-on-line/)
 
 ### Complete container cards and depth contrast
 
