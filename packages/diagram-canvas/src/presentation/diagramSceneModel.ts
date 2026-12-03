@@ -614,6 +614,9 @@ export interface SceneLabelModel {
   readonly onRoute?: true;
 }
 
+type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
+const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
+
 export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
 export interface SceneModel {
   /** World font size for an edge label in a fitted overview, when enlarged for readability. */
@@ -1114,7 +1117,7 @@ export function resolveSceneAtZoom(
       ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
       : input.metrics;
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
-  const resolveHeads = new Map<string, (points: readonly Vec2[]) => SceneEdgeHead | undefined>();
+  const headInputs = new Map<string, Omit<Parameters<typeof resolveConnectorHead>[0], "points">>();
   for (let idx = 0; idx < edges.length; idx += 1) {
     const edge = edges[idx]!;
     if (!edge.r7 || edge.arrowhead === "none") continue;
@@ -1136,15 +1139,9 @@ export function resolveSceneAtZoom(
         strokeWidthCss: item.strokeWidthCss,
       });
       const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
-      const resolveHead = (points: readonly Vec2[]) => resolveConnectorHead({
-        points,
-        cssSpec,
-        cornerRadius,
-        clearanceZoom,
-        neighborSpacing,
-      });
-      resolveHeads.set(edge.occurrence, resolveHead);
-      const head = resolveHead(edge.points);
+      const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
+      headInputs.set(edge.occurrence, headInput);
+      const head = resolveConnectorHead({ ...headInput, points: edge.points });
       if (head !== undefined) {
         edges[item.edgeIdx] = { ...edge, head };
         bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
@@ -1208,8 +1205,9 @@ export function resolveSceneAtZoom(
   // Prefer on-route positions inside the stacked phone column.
   const clearLimit = result.fit.phone ? bounds : undefined;
   const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
-  const linkLabels = r7Connectors && !isFlowDoc
-    ? placeSceneLinkLabels(labels, edges.map(edge => {
+  let linkLabels: SceneLabelPlacement | undefined;
+  if (r7Connectors && !isFlowDoc && labels.length > 0) {
+    const connectors = edges.map(edge => {
       const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
         view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
       const [source, target] = endpoints;
@@ -1224,17 +1222,33 @@ export function resolveSceneAtZoom(
         points: edge.points,
         strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
         cornerRadius: edge.r7 ? cornerRadius : 0,
-        ...(edge.r7 ? {} : { fixed: true }),
-        ...(edge.head === undefined ? {} : { head: edge.head, resolveHead: resolveHeads.get(edge.occurrence)! }),
+        ...(edge.r7 ? {} : { fixed: true as const }),
+        ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
         ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
           ? {} : { within: zone.rect }),
       };
-    }), [...labelBlockers, ...connectorCutouts], margin, pillPadding, {
+    });
+    const shapes = [...labelBlockers, ...connectorCutouts];
+    const placementOptions = {
       ...(clearLimit === undefined ? {} : { limit: clearLimit }),
       ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
       ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
-    })
-    : undefined;
+    };
+    // A live fold revisit reuses the layout. Reuse its pill geometry when
+    // the paint zoom and all placement inputs still match.
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
+    let memo = labelPlacementByLayout.get(result);
+    if (memo === undefined) {
+      memo = new Map();
+      labelPlacementByLayout.set(result, memo);
+    }
+    linkLabels = memo.get(key);
+    if (linkLabels === undefined) {
+      linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      if (memo.size >= 8) memo.delete(memo.keys().next().value!);
+      memo.set(key, linkLabels);
+    }
+  }
   for (const [index, edge] of edges.entries()) {
     const rerouted = linkLabels?.rerouted.get(edge.occurrence);
     if (rerouted === undefined) continue;

@@ -6,7 +6,7 @@ import {
 import { rectsIntersect } from "../../src/index.js";
 import { distanceToPolyline, distanceToSegment, rectContainsPoint } from "../../src/geometry.js";
 import { routesConflict } from "../../src/layout/route.js";
-import { DEFAULT_EDGE_CORNER_RADIUS, layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
+import { DEFAULT_EDGE_CORNER_RADIUS, layoutScene, resolveScene, resolveSceneAtZoom } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -168,4 +168,18 @@ it.each([8, 10])("should keep all %i link labels attached to their own paths at 
       for (const other of rendered.labels.slice(index + 1)) expect(rectsIntersect(box, other.box)).toBe(false);
     }
   }
+});
+
+it("should resize pills when a cached layout is painted at a different zoom", () => {
+  const input = { ...denseChannel("v2", 8), targetWidth: 390 };
+  const result = layoutScene(input);
+  if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
+  const close = resolveSceneAtZoom(result, input, 1);
+  const overview = resolveSceneAtZoom(result, input, 0.25);
+  expect(overview.labels.map(label => label.occurrence).sort()).toEqual(labelOccurrences(8));
+  for (const label of overview.labels) {
+    const closeLabel = close.labels.find(other => other.occurrence === label.occurrence)!;
+    expect(label.box.width).toBeGreaterThan(closeLabel.box.width);
+  }
+  expect(resolveSceneAtZoom(result, input, 1).labels).toEqual(close.labels);
 });

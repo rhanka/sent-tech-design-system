@@ -1,7 +1,7 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { normaliseRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
-import type { SceneEdgeHead } from '../layout/connectorHead.js';
+import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
 import { routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
 import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
@@ -14,7 +14,7 @@ interface LabelConnector {
   readonly strokeWidth: number;
   readonly cornerRadius: number;
   readonly head?: SceneEdgeHead;
-  readonly resolveHead?: (points: readonly Vec2[]) => SceneEdgeHead | undefined;
+  readonly headInput?: Omit<Parameters<typeof resolveConnectorHead>[0], 'points'>;
   readonly within?: Rect;
   readonly fixed?: true;
 }
@@ -315,7 +315,7 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
       point(rightTrack, lane), point(rightTrack, turn), point(rightDock, turn), right];
     const points = simplifyElbowPoints(fromLeft ? join : join.reverse());
     const { head: previousHead, ...connector } = route.connector;
-    const head = connector.resolveHead?.(points);
+    const head = connector.headInput === undefined ? undefined : resolveConnectorHead({ ...connector.headInput, points });
     if (previousHead !== undefined && head === undefined) return undefined;
     routes.push(connectorInk({ ...connector, points, ...(head === undefined ? {} : { head }) }));
     lane += half + margin + halfStroke;
@@ -353,7 +353,7 @@ function routeThroughPill(
   const distance = (slot: Rect): number => Math.abs(slot.x - box.x) + Math.abs(slot.y - box.y);
   seeds.sort((a, b) => (nominalFrame === undefined ? 0 : frameArea(a) - frameArea(b)) || distance(a) - distance(b));
   const { connector } = route;
-  const { pairKey, resolveHead, within } = connector;
+  const { pairKey, headInput, within } = connector;
   const points = simplifyElbowPoints(connector.points);
   if (points.length < 2) return undefined;
   const room = within ?? nominalFrame ?? limit;
@@ -421,7 +421,7 @@ function routeThroughPill(
         if (routesConflict(first, second)) continue;
         const points = simplifyElbowPoints([...first, ...second]);
         if (samePair.some(other => routesConflict(points, other))) continue;
-        const head = resolveHead?.(points);
+        const head = headInput === undefined ? undefined : resolveConnectorHead({ ...headInput, points });
         if (head !== undefined && (rectsIntersect(head.box, slot) || taken.some(box => rectsIntersect(box, head.box)))) continue;
         const { head: _head, ...previous } = connector;
         const candidate = connectorInk({ ...previous, points, ...(head === undefined ? {} : { head }) });
