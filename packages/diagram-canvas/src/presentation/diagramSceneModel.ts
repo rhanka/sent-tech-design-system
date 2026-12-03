@@ -90,11 +90,15 @@ import {
 import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry.js";
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
+  collectAuthoredLegend,
   collectLegendEntityMarks,
   DEFAULT_LEGEND_MODE,
+  indexLegendParents,
   inferLegendLocale,
   legendIconRect,
   measureSceneLinkLegend,
+  readEntityTextAttribute,
+  resolveLegendCategoryToken,
   resolveLegendCorner,
   resolveLegendKeySwatch,
   placeSceneLinkLegend,
@@ -382,8 +386,8 @@ export interface SceneLayoutInput {
   /** Opt-in non-blocking convention lints (DE-2 asks 5 & 6). Off by default. */
   readonly conventions?: LayoutOptions["conventions"];
   /**
-   * Corner of the figure where the single legend may sit, or `"none"`/absent to
-   * draw no legend (owner rule: optional, off unless asked; the historical edge
+ * Host corner when the layout does not specify a legend anchor, or `"none"`/absent to
+ * draw no legend by default (the historical edge
    * anchors are deprecated aliases of the top-right corner).
    */
   readonly legend?: DiagramLegendOption;
@@ -449,7 +453,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
-    ...(input.hints?.composition !== undefined && input.legend !== undefined && input.legend !== "none" ? { legend: input.legend } : {}),
+    ...(input.hints?.composition !== undefined && input.legend !== undefined ? { legend: input.legend } : {}),
     ...(input.legendMode === undefined ? {} : { legendMode: input.legendMode }),
     ...(input.legendTitle !== undefined ? { legendTitle: input.legendTitle } : {}),
     ...(input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
@@ -648,7 +652,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendMode" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "hints" | "legend" | "legendMode" | "legendTitle" | "legendLabels" | "palette">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -693,7 +697,7 @@ export function resolveSceneAtZoom(
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
-  const corner = resolveLegendCorner(input.legend);
+  const corner = resolveLegendCorner(input.legend, input.hints?.composition?.legend);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const isLegendForm = (form: EntityPresentation["form"] | undefined): boolean => form === "legend" || form === "legend-key";
   const hasLegendNodes = Object.values(resolved.presentation.entities).some(entry => isLegendForm(entry.form));
@@ -754,24 +758,11 @@ export function resolveSceneAtZoom(
     }
     return assignProcessCategorySwatches(order, configured);
   })();
-  const legendParentByKeyEntity = new Map<string, string>();
-  if (hasLegendNodes || resolved.presentation.categoryTokens.length > 0) {
-    for (const rel of Object.values(input.document.relations)) {
-      const baseRelType = rel.type.includes(":") ? rel.type.split(":").pop() : rel.type;
-      if (baseRelType !== "contains") continue;
-      const parentEndpoint = rel.endpoints.find((ep) => ep.role === "parent")?.target;
-      const childEndpoint = rel.endpoints.find((ep) => ep.role === "child")?.target;
-      if (parentEndpoint !== undefined && childEndpoint !== undefined) {
-        legendParentByKeyEntity.set(childEndpoint, parentEndpoint);
-      }
-    }
-  }
-  const readEntityAttr = (entityId: string | undefined, key: string): string | undefined => {
-    if (entityId === undefined) return undefined;
-    const attr = input.document.entities[entityId]?.attributes[key];
-    if (attr === undefined || typeof attr !== "object" || !("value" in attr)) return undefined;
-    return typeof attr.value === "string" && attr.value.length > 0 ? attr.value : undefined;
-  };
+  const legendParentByKeyEntity = hasLegendNodes || resolved.presentation.categoryTokens.length > 0
+    ? indexLegendParents(input.document)
+    : new Map<string, string>();
+  const readEntityAttr = (entityId: string | undefined, key: string): string | undefined =>
+    readEntityTextAttribute(input.document, entityId, key);
   const legendKeyCategories = new Set<string>();
   if (r7Connectors) {
     for (const candidate of Object.values(input.document.entities)) {
@@ -785,13 +776,7 @@ export function resolveSceneAtZoom(
       ?? (keyEntityId !== undefined ? input.palette?.[keyEntityId] : undefined);
     if (paletteOverride !== undefined) return paletteOverride;
     const parentLegend = keyEntityId === undefined ? undefined : legendParentByKeyEntity.get(keyEntityId);
-    const tokenEntry =
-      resolved.presentation.categoryTokens.find(
-        (entry) =>
-          entry.category === category &&
-          (parentLegend === undefined || entry.legendRef === parentLegend),
-      ) ?? resolved.presentation.categoryTokens.find((entry) => entry.category === category);
-    return tokenEntry?.token;
+    return resolveLegendCategoryToken(resolved.presentation.categoryTokens, parentLegend, category);
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
     const presentation = resolved.presentation.entities[node.occurrence] as (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined;
@@ -1203,35 +1188,12 @@ export function resolveSceneAtZoom(
   for (const padded of clearedLabelBoxes) {
     bounds = bounds === undefined ? padded : rectUnion(bounds, padded);
   }
-  const authoredLegends = corner === undefined ? [] : sceneOccurrences.filter(
-    node => resolved.presentation.entities[node.occurrence]?.form === "legend",
+  const authoredLegend = corner === undefined ? undefined : collectAuthoredLegend(
+    input.document, view, resolved.presentation, sceneOccurrences.map(node => node.occurrence), legendParentByKeyEntity, input.palette,
   );
-  const authoredTitle = authoredLegends.map(node => resolved.presentation.entities[node.occurrence]?.text.title)
-    .find(title => title !== undefined && title !== "");
-  const title = authoredTitle ?? input.legendTitle;
+  const title = authoredLegend?.title ?? input.legendTitle;
   const locale = inferLegendLocale(title);
-  const swatches: LegendSwatchInput[] = [];
-  const keyEntities = new Set<string>();
-  for (const node of authoredLegends) {
-    const order = resolved.presentation.legends[node.occurrence]?.order ?? [];
-    const rank = new Map(order.map((id, index) => [id, index]));
-    const members = Object.values(view.entityOccurrences).filter(
-      member => resolved.presentation.entities[member.id]?.form === "legend-key" &&
-        (legendParentByKeyEntity.get(member.entity) === node.entity || parentOccurrenceOf(view, member.id) === node.occurrence),
-    );
-    members.sort((a, b) => (rank.get(a.entity) ?? order.length) - (rank.get(b.entity) ?? order.length) || byCodeUnit(a.id, b.id));
-    for (const member of members) {
-      if (keyEntities.has(member.entity)) continue;
-      keyEntities.add(member.entity);
-      const category = readEntityAttr(member.entity, "category");
-      const text = resolved.presentation.entities[member.id]?.text;
-      const label = text?.title || text?.body || readEntityAttr(member.entity, "name") || category || member.entity;
-      swatches.push({
-        kind: "category", key: member.entity, label,
-        ...resolveLegendKeySwatch(category === undefined ? undefined : resolveTokenForCategory(category, member.entity), category),
-      });
-    }
-  }
+  const swatches: LegendSwatchInput[] = [...(authoredLegend?.swatches ?? [])];
   if (corner !== undefined && isProcessDoc) {
     const categories = [...new Set(nodes.flatMap(node => node.processBox?.category ?? []))].sort(byCodeUnit);
     if (categories.length >= 2) {
@@ -1256,7 +1218,7 @@ export function resolveSceneAtZoom(
     ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
     ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
     entityMarks: r7Connectors ? collectLegendEntityMarks(nodes, resolved.presentation, locale) : [],
-    authored: authoredLegends.length > 0,
+    authored: authoredLegend?.authored ?? false,
     swatches,
   });
   const legend = measuredLegend === undefined || corner === undefined ? undefined : withLegendMode(

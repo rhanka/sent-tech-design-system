@@ -270,9 +270,8 @@ export interface LayoutOptions {
    */
   readonly conventions?: import("./conventions.js").DiagramConventionLintOptions;
   /**
-   * Corner of the figure where the single legend may sit, or `"none"`/absent to
-   * draw no legend at all (owner rule: the legend is optional and off unless
-   * asked). The historical `"right"` / `"bottom"` / `"auto"` / `"free-cell"` edge
+   * Host corner when `hints.composition.legend` is `"host"`, or `"none"`/absent
+   * to omit the legend by default. The historical `"right"` / `"bottom"` / `"auto"` / `"free-cell"` edge
    * anchors stay accepted as deprecated aliases of the top-right corner: a
    * legend never parks inside the drawing, between two significant components.
    * Ignored when `hints.composition` is absent so `@1` views stay byte-identical.

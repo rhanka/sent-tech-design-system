@@ -18,7 +18,8 @@ const props = defineProps<{
   opacity?: number | undefined;
 }>();
 const open = ref(false);
-const pointerDown = ref(false);
+// A tap can focus the button before its click is delivered.
+let openOnPointerDown = false;
 const panelId = useId();
 const hasRoles = computed(() => props.panel.swatches?.some(row => row.kind === 'role') ?? false);
 const icon = computed(() => legendIconGeometry(props.panel.fontSize));
@@ -29,8 +30,11 @@ const legendEntries = computed(() => props.panel.entries.map(entry => ({
 watch([() => props.document, () => props.view, () => props.panel.anchor, () => props.panel.mode], () => {
   open.value = false;
 });
-function onFocus() {
-  if (!pointerDown.value) open.value = true;
+function onPointerDown() {
+  openOnPointerDown = open.value;
+}
+function onClick(event: MouseEvent) {
+  open.value = !(event.detail === 0 ? open.value : openOnPointerDown);
 }
 function onEscape(event: KeyboardEvent) {
   if (!open.value) return;
@@ -44,8 +48,7 @@ function onEscape(event: KeyboardEvent) {
     :data-legend-mode="panel.mode === 'icon' ? panel.mode : undefined" :data-process-legend="panel.mode === 'icon' && hasRoles ? '' : undefined">
     <button v-if="panel.mode === 'icon'" type="button" class="st-diagramSceneFigure-legendButton" data-legend-icon=""
       :aria-label="panel.title" :aria-controls="panelId" :aria-expanded="open" :style="legendIconStyle(panel)"
-      @pointerdown="pointerDown = true" @pointerup="pointerDown = false" @pointercancel="pointerDown = false"
-      @focus="onFocus" @blur="open = false" @click="open = !open" @keydown.esc="onEscape">
+      @pointerdown="onPointerDown" @focus="open = true" @blur="open = false" @click="onClick" @keydown.esc="onEscape">
       <svg :viewBox="`0 0 ${icon.size} ${icon.size}`" aria-hidden="true">
         <path v-for="line in icon.lines" :key="line.d" :d="line.d" fill="none" stroke="currentColor" stroke-width="2"
           :stroke-dasharray="line.dashArray" stroke-linecap="round" />

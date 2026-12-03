@@ -1,11 +1,15 @@
+import { entityRef, lowerLayoutHintsV2, m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
 import {
   buildSceneLinkLegend,
+  createLayoutCache,
   linkStyleKey,
   measureSceneLinkLegend,
+  type LineMeasurer,
 } from "../../../src/index.js";
 import { layoutScene, resolveScene } from "../../../src/presentation/diagramSceneModel.js";
+import { r7AuthoredLegendFixture } from "../../../test-support/r7AuthoredLegendFixture.js";
 import { buildExampleA } from "./fixtures/referenceSet.js";
 
 describe("H2.2 legend measurement in layout", () => {
@@ -85,6 +89,23 @@ describe("H2.2 legend measurement in layout", () => {
     }
   });
 
+  it("honors the authored corner in layout and rendering without a host option", () => {
+    const example = buildExampleA();
+    const input = {
+      document: example.document,
+      presentation: example.presentation,
+      registry: example.registry,
+      bindings: example.bindings,
+      measureLines: example.measureLines,
+      collapsed: [],
+      hints: { ...example.hints, composition: { ...example.hints.composition!, legend: "right" as const } },
+    };
+    const layout = layoutScene(input);
+    if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
+    expect.soft(layout.legend?.anchor).toBe("top-right");
+    expect(resolveScene(layout, input).legend?.anchor).toBe("top-right");
+  });
+
   it("suppresses the legend in resolveScene when composition.legend is none", () => {
     const example = buildExampleA();
     const noneHints = {
@@ -99,6 +120,7 @@ describe("H2.2 legend measurement in layout", () => {
       measureLines: example.measureLines,
       collapsed: [],
       hints: noneHints,
+      legend: "top-right" as const,
     };
     const layout = layoutScene(input);
     expect(layout.status).toBe("laid-out");
@@ -107,5 +129,49 @@ describe("H2.2 legend measurement in layout", () => {
     expect(layout.linkLegend).toBeUndefined();
     const scene = resolveScene(layout, input);
     expect(scene.linkLegend).toBeUndefined();
+  });
+
+  it("accounts for authored category rows in the composed aspect with a single connector style", () => {
+    const { document, presentation } = r7AuthoredLegendFixture();
+    const input = {
+      document,
+      cache: createLayoutCache(),
+      presentation: { ...presentation, relations: {} },
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      measureLines: buildExampleA().measureLines,
+      collapsed: [],
+      legend: "top-right" as const,
+      legendMode: "expanded" as const,
+      hints: lowerLayoutHintsV2({
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        aspect: "16:9",
+        grids: { root: { transverse_bands: [{ id: "main", items: [
+          entityRef("zone-core"), entityRef("gamma"), entityRef("delta"),
+        ] }] } },
+      }),
+    };
+    const layout = layoutScene(input);
+    if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
+    const scene = resolveScene(layout, input);
+    expect(scene.legend?.entries).toEqual([]);
+    expect(scene.legend?.swatches?.map(row => row.label)).toEqual(["Core Services", "External Peers"]);
+    expect(layout.legend?.title).toBe("Domain Legend");
+    expect(layout.legend?.swatches).toEqual(scene.legend?.swatches);
+    expect(layout.legend?.rect.width).toBe(scene.legend?.rect.width);
+    expect(layout.legend?.rect.height).toBe(scene.legend?.rect.height);
+
+    const without = layoutScene({ ...input, legend: "none" });
+    if (without.status !== "laid-out") throw new Error(JSON.stringify(without.refusals));
+    expect(layout.composition?.nominalAspect).toBeLessThan(without.composition!.nominalAspect!);
+
+    const widerKey: LineMeasurer = request => {
+      const metrics = input.measureLines(request);
+      return request.text === "External Peers" && request.role === "edge-label" ? { ...metrics, width: 1000 } : metrics;
+    };
+    const wider = layoutScene({ ...input, measureLines: widerKey });
+    if (wider.status !== "laid-out") throw new Error(JSON.stringify(wider.refusals));
+    expect(wider.legend?.rect.width).toBeGreaterThan(layout.legend!.rect.width);
   });
 });

@@ -118,6 +118,7 @@ import { measureSceneBox } from "./sceneMeasure.js";
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, ZONE_GEOMETRY, zoneDepthSurface, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
+  collectAuthoredLegend,
   collectLegendEntityMarks,
   DEFAULT_LEGEND_MODE,
   inferLegendLocale,
@@ -1511,7 +1512,7 @@ function layoutMeasuredPass(
     measure({ text: "Mg", role, availableWidth: 1000, allocatedLines: 1, folded: false }).height;
 
   // Keep the optional corner panel outside the composed grid.
-  const legendCorner = composition === undefined ? undefined : resolveLegendCorner(options.legend);
+  const legendCorner = composition === undefined ? undefined : resolveLegendCorner(options.legend, composition.legend);
   const legendMode = options.legendMode ?? DEFAULT_LEGEND_MODE;
   const effectiveLegendAnchor = legendCorner;
   const legendEdges: LinkLegendEdgeInput[] = [];
@@ -1535,7 +1536,10 @@ function layoutMeasuredPass(
       });
     }
   }
-  const legendLocale = inferLegendLocale(options.legendTitle);
+  const authoredLegend = legendCorner === undefined ? undefined
+    : collectAuthoredLegend(document, projected, presentation, visibleOccurrences);
+  const legendTitle = authoredLegend?.title ?? options.legendTitle;
+  const legendLocale = inferLegendLocale(legendTitle);
   const visibleEntityMarks = r7Routing
     ? collectLegendEntityMarks(
         [...graph.nodes.keys()]
@@ -1562,7 +1566,8 @@ function layoutMeasuredPass(
           measureLines: measure,
           ...(visibleEntityMarks.length === 0 ? {} : { entityMarks: visibleEntityMarks }),
           locale: legendLocale,
-          ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
+          ...(legendTitle === undefined ? {} : { title: legendTitle }),
+          ...(authoredLegend === undefined ? {} : { authored: authoredLegend.authored, swatches: authoredLegend.swatches }),
           ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
           ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
         });

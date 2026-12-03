@@ -1,13 +1,20 @@
 /** Shared measurement and paint geometry for the diagram corner legend. */
 import type {
   CanonicalArrowheadKind,
+  DiagramPresentation,
+  EntityRef,
+  LayoutComposition,
   LinkEmphasis,
+  OccurrenceRef,
+  SemanticDocument,
   StrokeStyle,
+  ViewDocument,
 } from "@sentropic/diagram-core";
+import { localIdOf, occurrenceRef, parentOccurrenceOf } from "@sentropic/diagram-core";
 
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import type { LineMeasurer } from "../layout/measure.js";
-import type { LayoutMetrics } from "../layout/types.js";
+import type { LayoutMetrics, LayoutOptions } from "../layout/types.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { resolveCategoryTokenToPaint } from "./categoryTone.js";
 import { connectorDashArray, connectorMarkerKind, connectorStrokeWidth, LINK_EMPHASIS_STROKE, LINK_STROKE } from "./connectorStyle.js";
@@ -72,12 +79,14 @@ export function isLegendCorner(value: unknown): value is LegendCorner {
 }
 
 /**
- * Resolve the view-level legend option to a corner, or `undefined` when the
- * legend is off. An absent or `"none"` option is off (owner rule: the legend is
- * optional and never requested implicitly); `"auto"` keeps an existing caller's
- * intent of "pick a good corner", which is the default corner.
+ * Resolve an authored legend setting, falling back to the host option for
+ * `"host"` or absent settings. An absent or `"none"` effective option is off.
  */
-export function resolveLegendCorner(option: DiagramLegendOption | undefined): LegendCorner | undefined {
+export function resolveLegendCorner(
+  hostOption: DiagramLegendOption | undefined,
+  authored?: LayoutComposition["legend"],
+): LegendCorner | undefined {
+  const option = authored === undefined || authored === "host" ? hostOption : authored;
   if (option === undefined || option === "none") return undefined;
   if (isLegendCorner(option)) return option;
   return DEFAULT_LEGEND_CORNER;
@@ -333,6 +342,81 @@ export function resolveLegendKeySwatch(token: string | undefined, category?: str
   return { fill: paint.swatchFill, stroke };
 }
 
+export function indexLegendParents(document: SemanticDocument): ReadonlyMap<string, string> {
+  const parents = new Map<string, string>();
+  for (const relation of Object.values(document.relations)) {
+    if (relation.type.split(":").pop() !== "contains") continue;
+    const parent = relation.endpoints.find(end => end.role === "parent")?.target;
+    const child = relation.endpoints.find(end => end.role === "child")?.target;
+    if (parent !== undefined && child !== undefined) parents.set(child, parent);
+  }
+  return parents;
+}
+
+export function readEntityTextAttribute(
+  document: SemanticDocument, entity: string | undefined, key: string,
+): string | undefined {
+  const attribute = entity === undefined ? undefined : document.entities[entity]?.attributes[key];
+  const value = attribute !== undefined && typeof attribute === "object" && "value" in attribute
+    ? attribute.value
+    : undefined;
+  return typeof value === "string" && value.length > 0 ? value : undefined;
+}
+
+export function resolveLegendCategoryToken(
+  bindings: DiagramPresentation["categoryTokens"], parent: string | undefined, category: string,
+): string | undefined {
+  return (bindings.find(entry => entry.category === category && (parent === undefined || entry.legendRef === parent))
+    ?? bindings.find(entry => entry.category === category))?.token;
+}
+
+/** Read the same authored title and category rows for layout measurement and paint. */
+export function collectAuthoredLegend(
+  document: SemanticDocument,
+  view: ViewDocument,
+  presentation: DiagramPresentation,
+  visible: Iterable<OccurrenceRef>,
+  parents?: ReadonlyMap<string, string>,
+  palette?: Readonly<Record<string, string>>,
+): { readonly authored: boolean; readonly title: string | undefined; readonly swatches: readonly LegendSwatchInput[] } {
+  const legends = [...visible].filter(id => presentation.entities[id]?.form === "legend");
+  if (legends.length === 0) return { authored: false, title: undefined, swatches: [] };
+  legends.sort((a, b) => (view.entityOccurrences[a]?.z ?? 0) - (view.entityOccurrences[b]?.z ?? 0)
+    || (a < b ? -1 : a > b ? 1 : 0));
+  const title = legends.map(id => presentation.entities[id]?.text.title).find(text => text !== undefined && text !== "");
+  const parentByKey = parents ?? indexLegendParents(document);
+  const swatches: LegendSwatchInput[] = [];
+  const keys = new Set<string>();
+  const members = Object.values(view.entityOccurrences).filter(member => presentation.entities[member.id]?.form === "legend-key");
+  for (const id of legends) {
+    const legend = view.entityOccurrences[id]!;
+    const order = presentation.legends[id]?.order ?? [];
+    const rank = new Map(order.map((entity, index) => [entity, index]));
+    const children = members.filter(member =>
+      parentByKey.get(member.entity) === legend.entity || parentOccurrenceOf(view, member.id) === id,
+    );
+    children.sort((a, b) => (rank.get(a.entity) ?? order.length) - (rank.get(b.entity) ?? order.length)
+      || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    for (const { id: keyId, entity } of children) {
+      if (keys.has(entity)) continue;
+      keys.add(entity);
+      const category = readEntityTextAttribute(document, entity, "category");
+      const label = authoredLegendKeyLabel(document, presentation.entities[keyId], entity, category);
+      const token = category === undefined ? undefined : palette?.[category] ?? palette?.[entity]
+        ?? resolveLegendCategoryToken(presentation.categoryTokens, parentByKey.get(entity), category);
+      swatches.push({ kind: "category", key: entity, label, ...resolveLegendKeySwatch(token, category) });
+    }
+  }
+  return { authored: true, title, swatches };
+}
+
+function authoredLegendKeyLabel(
+  document: SemanticDocument, entry: DiagramPresentation["entities"][string] | undefined,
+  entity: EntityRef, category: string | undefined,
+): string {
+  return entry?.text.title || entry?.text.body || readEntityTextAttribute(document, entity, "name") || category || entity;
+}
+
 function readStatusField(entry: unknown): string | undefined {
   if (entry === undefined || entry === null || typeof entry !== "object") return undefined;
   const status = (entry as { readonly status?: unknown }).status;
@@ -480,12 +564,39 @@ export function measureLegendProbe(
   labels?: Readonly<Record<string, string>>,
 ): readonly number[] {
   const resolvedTitle = title ?? "Legend";
+  const locale = inferLegendLocale(resolvedTitle);
   return [
     measureLegendLineWidth(measureLines, resolvedTitle),
     ...ALL_LINK_LEGEND_STYLES.map((style) =>
-      measureLegendLineWidth(measureLines, labels?.[style.key] ?? defaultLinkStyleLabel(style)),
+      measureLegendLineWidth(measureLines, labels?.[style.key] ?? defaultLinkStyleLabel(style, locale)),
     ),
   ];
+}
+
+/** Include authored text that can change the size of a composed layout's legend. */
+export function measureComposedLegendProbe(
+  measureLines: LineMeasurer, document: SemanticDocument, options: LayoutOptions, sourceView?: ViewDocument,
+): readonly number[] {
+  const probe = measureLegendProbe(measureLines, options.legendTitle, options.legendLabels);
+  const composition = options.hints?.composition;
+  const presentation = options.presentation;
+  if (composition === undefined || presentation === undefined
+    || resolveLegendCorner(options.legend, composition.legend) === undefined) return probe;
+
+  const entries = Object.entries(presentation.entities);
+  const legends = entries.filter(([, entry]) => entry.form === "legend");
+  if (legends.length === 0) return probe;
+  const titles = legends.flatMap(([, entry]) => entry.text.title ? [entry.text.title] : []);
+  const synthesizedEntities = sourceView === undefined ? new Map(Object.values(document.entities)
+    .map(({ id }) => [occurrenceRef(`e.${localIdOf(id)}`), id] as const)) : undefined;
+  const labels = entries.flatMap(([id, entry]) => {
+    if (entry.form !== "legend-key") return [];
+    const entity = sourceView?.entityOccurrences[id]?.entity ?? synthesizedEntities?.get(id as OccurrenceRef);
+    if (entity === undefined) return [];
+    return [authoredLegendKeyLabel(document, entry, entity, readEntityTextAttribute(document, entity, "category"))];
+  });
+  return [...probe, ...titles.flatMap(title => measureLegendProbe(measureLines, title, options.legendLabels)),
+    ...labels.map(label => measureLegendLineWidth(measureLines, label))];
 }
 
 /**
