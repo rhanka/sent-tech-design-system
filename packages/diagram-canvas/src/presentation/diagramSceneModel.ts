@@ -13,6 +13,8 @@ import {
   resolveDashPattern,
   resolveLinkEmphasis,
   shippedExecutorBindings,
+  stateProfile,
+  STATE_PROFILE_ID,
   uml2Profile,
   validateDocument,
   type ArrowheadKind,
@@ -28,6 +30,7 @@ import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { measureErdCard, renderErdMarkerSvg, erdText, wrapErdText, placeErdRoleLabels, ERD_GEOMETRY, type ErdCard } from "./erd.js";
 import { measureProcessBox, PROCESS_BOX_GEOMETRY, type ProcessBoxModel } from "./process.js";
+import { measureState, stateTransitionLabel, type StateBoxModel } from "./lifecycle.js";
 import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
 /**
  * `DiagramSceneFigure` — the pure half of the scene host (DC-2a lot L4,
@@ -295,7 +298,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1") {
+    if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1" || entity?.profile === "state@1") {
       return [id, withViewAnatomy(id, entry)];
     }
     const binding = bindings[entity === undefined ? "" : entity.profile + ":" + entity.type] ?? bindings[entity?.type ?? ""];
@@ -495,7 +498,7 @@ export function collapsedOccurrencesOf(view: SceneView | undefined): SceneOccurr
   return found;
 }
 
-export type SceneNodeKind = "card" | "zone" | "legend-key" | "label" | "erd" | "process";
+export type SceneNodeKind = "card" | "zone" | "legend-key" | "label" | "erd" | "process" | "state";
 
 export interface SceneNodeModel {
   readonly occurrence: SceneOccurrenceRef;
@@ -517,6 +520,7 @@ export interface SceneNodeModel {
   readonly combinedLegend?: AuthoredCombinedLegend;
   readonly erd?: ErdCard;
   readonly processBox?: ProcessBoxModel;
+  readonly stateBox?: StateBoxModel;
 }
 
 /**
@@ -728,7 +732,8 @@ export function resolveSceneAtZoom(
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
   const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
-  const isFlowDoc = isProcessDoc || isDataflowDoc;
+  const isStateDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "state@1";
+  const isFlowDoc = isProcessDoc || isDataflowDoc || isStateDoc;
   const processDirection: "left-to-right" | "top-to-bottom" =
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
   const processNumbered = isProcessDoc ? (parseProcessFlowExtension(input.document)?.numbered ?? true) : false;
@@ -739,7 +744,7 @@ export function resolveSceneAtZoom(
       )
     : undefined;
   const laneBandIndexByEntity = new Map<string, number>();
-  if (isFlowDoc) {
+  if (isFlowDoc && !isStateDoc) {
     rawNodes
       .filter((n) => {
         const laneType = input.document.entities[n.entity]?.type;
@@ -815,9 +820,10 @@ export function resolveSceneAtZoom(
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
     const erd = entity?.profile === "erd@1";
+    const isState = entity?.profile === "state@1";
     const isProcess = entity?.profile === "process@1" || entity?.profile === "dataflow@1";
     const kind: SceneNodeKind =
-      erd ? "erd" : isProcess ? "process" : form === "legend-key"
+      erd ? "erd" : isState ? "state" : isProcess ? "process" : form === "legend-key"
         ? "legend-key"
         : !titled
           ? "label"
@@ -837,6 +843,14 @@ export function resolveSceneAtZoom(
           ...(bandIdx === undefined ? {} : { bandIndex: bandIdx }),
           measureLines: input.measureLines,
           categorySwatches: processCategorySwatches,
+        })
+      : undefined;
+    const stateBox = isState
+      ? measureState(input.document, node.entity as EntityRef, {
+          width: node.rect.width,
+          height: node.rect.height,
+          direction: processDirection,
+          measureLines: input.measureLines,
         })
       : undefined;
     const keyFallbackName = r7Connectors && kind === "legend-key" ? readEntityAttr(node.entity, "name") : undefined;
@@ -879,12 +893,13 @@ export function resolveSceneAtZoom(
       collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
       ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
+      ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
       ...(presentation === undefined ? {} : { presentation }),
       ...(swatch === undefined ? {} : { swatch }),
       ...(resolvedTone === undefined ? {} : { tone: resolvedTone }),
       ...(resolvedTonePaint === undefined ? {} : { tonePaint: resolvedTonePaint }),
-      text: processBox?.title ?? (presentation?.text.title || undefined) ?? (presentation?.text.body || undefined) ?? keyFallbackName ?? "",
+      text: processBox?.title ?? stateBox?.title ?? (presentation?.text.title || undefined) ?? (presentation?.text.body || undefined) ?? keyFallbackName ?? "",
     };
   });
 
@@ -1045,7 +1060,9 @@ export function resolveSceneAtZoom(
     if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
       ? ['fromRole','toRole'].map(role => erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
-      : edgeLabelOf(input.document, occurrence.relation));
+      : semantic?.profile === STATE_PROFILE_ID
+        ? stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
+        : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
     const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
       text: label,
@@ -1182,7 +1199,7 @@ export function resolveSceneAtZoom(
     });
   }
   const hasVisibleAuthoredLegend = nodes.some((node) => node.presentation?.form === "legend");
-  const effectiveLegendAnchor = input.legend ?? (isProcessDoc ? "none" : r7Connectors ? "auto" : "right");
+  const effectiveLegendAnchor = input.legend ?? (isProcessDoc || isStateDoc ? "none" : r7Connectors ? "auto" : "right");
   const interiorLegendRect =
     !hasVisibleAuthoredLegend &&
     result.legendResolved &&
@@ -1776,6 +1793,7 @@ export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegi
   erdProfile,
   processProfile,
   dataflowProfile,
+  stateProfile,
 ]);
 
 let cachedSceneBindings: NonNullable<LayoutOptions["bindings"]> | undefined;
