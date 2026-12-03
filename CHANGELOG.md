@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — Lifecycle / state machines (Diagram Core 0.17.0, Diagram Canvas 0.25.0)
+
+- `@sentropic/diagram-core` `0.17.0` adds the `state@1` profile: a `state` entity with `kind` `initial | normal | final | composite`, a `transition` relation carrying `event`, `guard`, `action` and `kind` (`normal | retry | error`), and a `substate` tree for composite regions. `formatStateTransitionLabel` renders the canonical `event [guard] / action` label. The notation block is embedded and the `diagram-notation@1` contract is unchanged, so the frozen `v1` and `r7` suites keep their bytes.
+- `@sentropic/diagram-canvas` `0.25.0` adds `layoutLifecycle` and the `state` node kind. Placement ranks the forward path from the `initial` state, breaks retry cycles into a labelled corridor above the flow, draws self-transitions as arcs on the free side, stacks transition labels per gap so a forward label and its retry never overlap, and applies the process `P-R1` rule: keep left-to-right while the machine fits the target column, otherwise stack top-to-bottom.
+- Add the three lifecycle primitives to `./diagram-render`: a 16 px solid disc for `initial`, a 20 px bullseye for `final`, a pill for `normal` and a titled dashed frame for `composite`, plus `renderStateTable`, an accessible From / Event-Guard / Action / To fallback. Every paint is a semantic token with a light fallback, so one golden serves both themes.
+- `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. Elements `0.13.0` pins the new canvas.
+- Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the light/dark token golden, live-host coverage in Svelte and Vue, and a docs example on neutral data.
+
 ## Unreleased — Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
 
 - Add `StatusMatrixTimeline` and `SwimlaneTimeline` to the Svelte and Vue packages. Both take the same ordered moments, lanes and entries and link to the corresponding moment details.
