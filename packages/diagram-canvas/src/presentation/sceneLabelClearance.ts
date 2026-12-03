@@ -135,14 +135,13 @@ function routeThroughPill(
     { ...box, y: drawing.y - box.height - outside },
     { ...box, y: drawing.y + drawing.height + outside },
   ];
-  // A nearby side lane can grow the drawing by an entire pill width. Try
-  // the lanes that cost the least framing area before the nearer ones.
+  // For a nominal frame, try lanes that cost the least framing area first.
   const frameArea = (slot: Rect): number => {
     const frame = rectUnion(drawing, slot);
     return frame.width * frame.height;
   };
   const distance = (slot: Rect): number => Math.abs(slot.x - box.x) + Math.abs(slot.y - box.y);
-  seeds.sort((a, b) => frameArea(a) - frameArea(b) || distance(a) - distance(b));
+  seeds.sort((a, b) => (nominalFrame === undefined ? 0 : frameArea(a) - frameArea(b)) || distance(a) - distance(b));
   const { connector } = route;
   const { pairKey, resolveHead, within } = connector;
   const points = simplifyElbowPoints(connector.points);
