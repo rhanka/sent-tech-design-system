@@ -58,10 +58,10 @@ describe("diagram natural size (static kit CSS)", () => {
     expect(pageCss).toContain("touch-action: pinch-zoom");
   });
 
-  it("triggers no narrow variant above 599 px (print is the only media query)", () => {
+  it("keeps print and forced colors independent of viewport width", () => {
     for (const css of [pageCss, engineCss]) {
       for (const query of css.matchAll(/@media\s+([^{]+)\{/g)) {
-        expect(query[1]!.trim()).toBe("print");
+        expect(["print", "(forced-colors: active)"]).toContain(query[1]!.trim());
       }
       for (const match of css.matchAll(/min-width:\s*(\d+)px/g)) {
         expect(Number(match[1])).toBeLessThanOrEqual(599);

@@ -249,3 +249,71 @@
     content-visibility: visible;
   }
 }
+
+.st-dossier__diagramDrawing[data-st-dataflow] {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  --st-component-diagramScene-labelSurface: var(--st-semantic-surface-default, #fff);
+  --st-component-diagramScene-labelText: var(--st-semantic-text-primary, #0f172a);
+  --st-component-diagramScene-labelBorder: var(--st-semantic-border-subtle, #cbd5e1);
+}
+.st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport {
+  overflow: auto;
+  touch-action: pinch-zoom;
+}
+.st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport > svg {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: none;
+}
+.st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport[data-view-all="true"] > svg {
+  width: auto;
+  max-width: 100%;
+}
+.st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport:focus-visible,
+.st-dossier__tableScroll:focus-visible {
+  outline: 2px solid var(--st-semantic-border-interactive, #2563eb);
+  outline-offset: 2px;
+}
+.st-dossier__diagramDrawing [data-lineage-node] { cursor: pointer; }
+.st-dossier__diagramDrawing [data-lineage-node][data-lineage-active] {
+  outline: 3px solid var(--st-semantic-border-interactive, #2563eb);
+}
+.st-dossier__diagramDrawing [data-scene-edge][data-lineage-active] {
+  stroke: var(--st-semantic-text-primary, #0f172a);
+  stroke-width: 4px;
+}
+.st-dossier__lineageReadout { overflow-wrap: anywhere; }
+.st-dossier__tableScroll,
+.st-dossier__prose:has(table),
+.st-dossier__diagramDrawing[data-st-dataflow] .st-diagramDataFlowTable {
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-wrap: anywhere;
+}
+.st-dossier :is(.st-dossier__tableScroll, .st-dossier__prose, .st-diagramDataFlowTable) table {
+  border-collapse: collapse;
+}
+.st-dossier :is(.st-dossier__tableScroll, .st-dossier__prose, .st-diagramDataFlowTable) :is(th, td) {
+  padding: var(--st-spacing-1, .25rem) var(--st-spacing-2, .5rem);
+  text-align: start;
+  border: 1px solid var(--st-semantic-border-subtle, #cbd5e1);
+}
+@media (forced-colors: active) {
+  .st-dossier__diagramDrawing [data-scene-edge],
+  .st-dossier__diagramDrawing [data-scene-edge][data-lineage-active] { stroke: CanvasText; }
+  .st-dossier__diagramDrawing :is(marker path, [data-head-for]) { fill: CanvasText; }
+}
+@media print {
+  .st-dossier :is(.st-diagramDataFlowTable, .st-dossier__annex)::details-content {
+    content-visibility: visible;
+    display: block;
+  }
+  .st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport > svg {
+    width: auto;
+    max-width: 100%;
+  }
+  .st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramControls { display: none; }
+}
