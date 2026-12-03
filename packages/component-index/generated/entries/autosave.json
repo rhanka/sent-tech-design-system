@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Autosave.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Autosave.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.56.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Autosave indicator: saving, saved, or failed states.",
     "fr": "Indicateur d'enregistrement automatique : en cours, enregistré, échec."
   },
-  "digest": "sha256:52ca452d7baacb9f82b4c2231f18e474200514f97bdcd020dc1081fe69613189",
+  "digest": "sha256:502894a462cced5f0ffafab56d179978b5a4a41e70f67dc09ad0723ad44836b8",
   "displayName": "Autosave",
   "format": "component-entry/v1",
   "frameworks": [

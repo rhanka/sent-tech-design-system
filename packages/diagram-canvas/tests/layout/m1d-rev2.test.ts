@@ -25,6 +25,7 @@ import {
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import { type LayoutHints, FIXED_CARD_WIDTH, innerWidthOf, layoutDocument, layoutFolded, TOGGLE_ALLOCATION } from "../../src/index.js";
+import { WRAP_TOLERANCE } from "../../src/presentation/diagramCardModel.js";
 import { buildDocument, measure } from "./fixtures.js";
 import {
   asGeneric2Document,
@@ -703,8 +704,10 @@ describe("REV2 item 3b — eleven-level stretched columns", () => {
     const finals = measurer.calls.filter(
       (call) => call.role === "title" && call.text === title && call.availableWidth !== probeWidth,
     );
+    // Owner 02/12: a container title is complete, measured once at the final
+    // width with the sub-pixel wrap tolerance.
     expect(finals.map((call) => call.availableWidth)).toEqual([
-      deepest.width - 178,
+      deepest.width - 178 + WRAP_TOLERANCE,
     ]);
   });
 
@@ -870,9 +873,12 @@ describe("REV2 item 5 — toggle-bearing collapsed header wraps at the reduced w
       folded: true,
     });
     expect(JSON.stringify(reduced.lines)).not.toBe(JSON.stringify(full.lines));
-    expect(header.title.lines[0]).toBe(reduced.lines[0]);
-    expect(header.title.lines).toHaveLength(2);
-    expect(header.title.lines.at(-1)).toMatch(/…$/u);
+    // Owner 02/12 — complete wrapper boxes: the folded container card widens
+    // past the toggle-reduced 290 px measure until its title fits two lines,
+    // and the title is never shortened with an ellipsis.
+    expect(header.title.lines.join(" ")).toBe(title);
+    expect(header.title.lines.length).toBeLessThanOrEqual(2);
+    for (const line of header.title.lines) expect(line).not.toMatch(/…$/u);
   });
 });
 
