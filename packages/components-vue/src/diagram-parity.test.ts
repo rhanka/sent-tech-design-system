@@ -1131,7 +1131,7 @@ describe('scene host DOM and camera/fold behavior', () => {
     // Wide v1 scene at phone width floors at 0.30 and caps at 0.62 identically on Svelte and Vue.
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(390);
     vi.stubGlobal('innerHeight', 844);
-    const wideProps = { ...host, ...WIDE, title: 'Wide zoom bounds' };
+    const wideProps = { ...host, ...WIDE, targetWidth: 1440, title: 'Wide zoom bounds' };
     const vueWide = mount(SceneFigure, { props: wideProps });
     const svelteWide = render(SvelteScene, { props: wideProps });
     await nextTick(); await tick(); await nextTick();
@@ -1467,6 +1467,7 @@ describe('scene host DOM and camera/fold behavior', () => {
     const props = {
       ...host,
       ...WIDE,
+      targetWidth: 1440,
       title: 'Wide parity',
       labels: { fit: 'Ajuster', viewAll: 'Tout voir', fullscreen: 'Plein écran' },
     };

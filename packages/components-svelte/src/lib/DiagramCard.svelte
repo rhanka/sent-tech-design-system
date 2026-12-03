@@ -47,6 +47,7 @@
   let {
     entityId,
     autoSize,
+    completeText,
     height,
     kicker,
     title,
@@ -74,6 +75,7 @@
     layoutCard(
       {
         entityId,
+        ...(completeText ? { completeText: true } : {}),
         ...(autoSize === undefined ? {} : { autoSize }),
         ...(height === undefined ? {} : { height }),
         ...(kicker === undefined ? {} : { kicker }),
