@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:479c4751b1a49b58d6ab4e7815e91a07cf03bc178333aeb789095f6e35aedf40",
-  "entryDigest": "sha256:5917027f789e70e176ce347d6fa93cb57e67c295eb92479f46535246c1a599d2",
+  "digest": "sha256:cf462b581d18aa4c53f6e90cddfdb913fed3da7a157223c490383bfc5be0e9a1",
+  "entryDigest": "sha256:29714df8c6416a799a787c5f840b958999fa9957a37835645ccee52efbb9c521",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -115,6 +115,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -4732,6 +4738,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -4780,6 +4790,16 @@
               }
             },
             "type": "object"
+          },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
           },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
@@ -5174,6 +5194,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -5296,11 +5322,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b4b63f68f0b78aaa32343f8fa5ddafea45ab9a8564121e8260267b62a62b34dd",
+        "declarationDigest": "sha256:99ad1e2d778bc81c10638890c74fe677d706a6d16f77f0f3ff469ea0dfe9bfbe",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "partial",
       "unresolved": [
@@ -5527,6 +5553,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -10596,6 +10628,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -10644,6 +10680,16 @@
               }
             },
             "type": "object"
+          },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
           },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
@@ -11080,6 +11126,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -11206,7 +11258,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.60.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [

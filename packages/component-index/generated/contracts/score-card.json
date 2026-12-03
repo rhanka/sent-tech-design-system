@@ -1,8 +1,8 @@
 {
   "componentId": "score-card",
   "contractSource": "derived",
-  "digest": "sha256:06d1bff391606a3a6eab1db6ec8558db645c43ec7114fd8b2070f8959e4d4356",
-  "entryDigest": "sha256:e9a8f0045e0da61de9201396669551ddd47891c0cde138c226567ef44fdcfb24",
+  "digest": "sha256:ea62cf1e12bc47a4bb5b0b07e25e169512724a6dff058e908422e0a39e66dbb8",
+  "entryDigest": "sha256:ecd259b396296fe2b862ffb976245305ca71738e2ce3db203c58c86a09a722d7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/ScoreCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScoreCardProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -267,7 +267,7 @@
         "declarationPath": "packages/components-vue/dist/ScoreCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScoreCardProps",
-        "version": "0.60.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

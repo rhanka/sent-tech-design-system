@@ -17,5 +17,5 @@
     "types": ["node"]
   },
   "include": ["src", "tests"],
-  "exclude": ["dist", "node_modules", "tests/host-support"]
+  "exclude": ["dist", "node_modules", "tests/browser", "tests/host-support"]
 }

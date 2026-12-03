@@ -157,7 +157,7 @@ import {
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
 import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
-import { labelDetour, routeEdges, routesConflict } from "./route.js";
+import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict } from "./route.js";
 import {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -780,6 +780,29 @@ export function computeNominalCompositionPlan(
     },
     ...(shared.graph === undefined ? {} : { graph: shared.graph }),
   };
+}
+
+/**
+ * Fold-click perf: once gutter widening has converged, south-U headroom is the
+ * only reason left to run another full place+route+label pass of the outer
+ * gutter loop. At most this many such south-U-only passes run; then the
+ * current pass is kept. Headroom-only growth does not justify re-routing up to
+ * the round cap on every fold or preset click. No existing layout suite needs
+ * more than one.
+ */
+export const MAX_SOUTH_U_ONLY_PASSES = 4;
+export const MAX_GUTTER_ROUNDS = 24;
+
+/** Whether the outer gutter loop runs another full pass. Pure, for tests. */
+export function continueGutterRounds(state: {
+  readonly round: number;
+  readonly gutterWork: boolean;
+  readonly pendingSouthU: boolean;
+  readonly southUOnlyPasses: number;
+}): boolean {
+  if (state.round >= MAX_GUTTER_ROUNDS) return false;
+  if (state.gutterWork) return true;
+  return state.pendingSouthU && state.southUOnlyPasses < MAX_SOUTH_U_ONLY_PASSES;
 }
 
 export function layoutMeasured(
@@ -2526,6 +2549,7 @@ function layoutMeasuredPass(
       sizeAll();
       if (before.size === outerWidths.size && [...outerWidths].every(([id, width]) => before.get(id) === width)) break;
     }
+    measure.checkpoint?.();
     let autoFreeCellRect: Rect | undefined;
     if (
       effectiveLegendAnchor === "auto" &&
@@ -3604,6 +3628,8 @@ function layoutMeasuredPass(
       ...sortedBarrierEntries.map(([entity, rect]) => ({ entity: String(entity), rect })),
       ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
+    measure.checkpoint?.();
+    const repairMemo = routeSpacing > 0 && drawnEdges.length > 1 ? createRouteRepairMemo() : undefined;
     const runRouter = (reqs: typeof requests, priority?: ReadonlySet<RelationRef>) =>
       routeEdges({
         rects,
@@ -3613,6 +3639,7 @@ function layoutMeasuredPass(
         routeSpacing,
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
+        ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
@@ -3671,7 +3698,11 @@ function layoutMeasuredPass(
 
       // Stage 1: promote conflicted / escaped / obstructed routes in routing order.
       // On large scenes (> 25 boxes) with > 5 initial conflicts, cap promotion to
-      // one pass to keep cold layout latency well under budget.
+      // one pass to keep cold layout latency well under budget. Every stage below
+      // is gated on `bestScore > 0`: with nothing obstructed, escaped or
+      // conflicting there is nothing to repair, and none of them can change
+      // anything (Stage 2 only re-docks edges it ranks from those conflicts, so
+      // their re-route would start from the same geometry and end unused).
       if (bestScore > 0) {
         const maxStage1Rounds = rects.size > 25 && bestReport.conflictCount > 5 && routed.obstructed.length === 0 ? 1 : 3;
         const promoted = new Set<RelationRef>();
@@ -4938,12 +4969,21 @@ function layoutMeasuredPass(
     }
     return false;
   };
+  // South-U-only passes run so far (bounded by `continueGutterRounds`).
+  let southUOnlyPasses = 0;
+  const hasGutterWork = (outcomeToCheck: PassOutcome): boolean =>
+    outcomeToCheck.requested.size > 0 || outcomeToCheck.unused.length > 0;
   const seen = new Map<string, PassOutcome>();
   let outcome = first;
   let previous: PassOutcome | undefined;
   for (
     let round = 0;
-    round < 24 && (outcome.requested.size > 0 || outcome.unused.length > 0 || hasPendingSouthU(outcome));
+    continueGutterRounds({
+      round,
+      gutterWork: hasGutterWork(outcome),
+      pendingSouthU: hasPendingSouthU(outcome),
+      southUOnlyPasses,
+    });
     round += 1
   ) {
     const signature = JSON.stringify(outcome.result.status === "laid-out" ? outcome.result.channels?.map(channel => [channel.id, channel.gap, channel.n, channel.labelled]) : []);
@@ -4971,7 +5011,8 @@ function layoutMeasuredPass(
       seen.clear();
     }
     seen.set(signature, outcome);
-    const hasGutterChanges = outcome.unused.length > 0 || outcome.requested.size > 0;
+    const hasGutterChanges = hasGutterWork(outcome);
+    if (!hasGutterChanges) southUOnlyPasses += 1;
     for (const id of outcome.unused) widen.delete(id);
     for (const [id, gap] of outcome.requested) widen.set(id, gap);
     // Reserve south U-channel headroom only after gutter widening converges without placing inline.
