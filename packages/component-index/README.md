@@ -115,7 +115,7 @@ entries live under `components://sentropic-ds/<slug>@<sha256>` (K5a).
 ## Lockfile note
 
 `package-lock.json` lists this workspace (`@sentropic/design-system-component-index`,
-`private`, `0.2.0`) so `npm ci` passes. The K1a repair also syncs one
+`private`, `0.3.0`) so `npm ci` passes. The K1a repair also syncs one
 pre-existing stale line the base commit already carried
 (`packages/elements` `0.1.0` → `0.2.0`, matching its manifest at the base);
 no dependency version, integrity or resolution changed.

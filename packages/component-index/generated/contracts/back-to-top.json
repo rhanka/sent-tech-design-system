@@ -1,8 +1,8 @@
 {
   "componentId": "back-to-top",
   "contractSource": "derived",
-  "digest": "sha256:2c119b3218a6b8774ed46a73b4e275a7a93c633f36c38bb9b42836d8174b8473",
-  "entryDigest": "sha256:f7d6873c56bd23d207892d513e25dd0c0c7d8f9abd9047cff519fa0f61998e57",
+  "digest": "sha256:8829a07362263d67bbb7563f44b2363b79781e0e782e5e0119c99c8fad736086",
+  "entryDigest": "sha256:d65616460995c1a1c40f7fe5f3c27fb8cefac4cd6c7d61de34fdb6b477aeb0d0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -152,7 +152,7 @@
         "declarationPath": "packages/components-svelte/dist/BackToTop.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BackToTopProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -200,7 +200,7 @@
         "declarationPath": "packages/components-vue/dist/BackToTop.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BackToTopProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

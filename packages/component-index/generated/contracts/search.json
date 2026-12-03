@@ -1,8 +1,8 @@
 {
   "componentId": "search",
   "contractSource": "derived",
-  "digest": "sha256:a8bc0c50baae29a032acac9772d9673fda46a847f98c7639cd51f509be58c45a",
-  "entryDigest": "sha256:83eeae169e0bdc7d03c688f4b752f14d4abf23d1114b62584cb9a66f169fae3c",
+  "digest": "sha256:f7dee0b127db1073f2897faa3fcfb4360fd0dacedb4a672377bcda2b0716be45",
+  "entryDigest": "sha256:25a79d8c5257294b054bacc3fd903031b2339e25709bf7118338711a1c47ddba",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -269,7 +269,7 @@
         "declarationPath": "packages/components-svelte/dist/Search.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SearchProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -379,7 +379,7 @@
         "declarationPath": "packages/components-vue/dist/Search.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SearchProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [
