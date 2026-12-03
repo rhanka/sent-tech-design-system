@@ -8,7 +8,7 @@
 // entry is missing or the emitted graph changes shape.
 
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { build } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
@@ -29,8 +29,6 @@ function compileSvelte() {
   });
 }
 
-mkdirSync(stageDir, { recursive: true });
-
 const result = await build({
   configFile: false,
   root: elementsDir,
@@ -38,7 +36,6 @@ const result = await build({
   plugins: [compileSvelte()],
   build: {
     outDir: stageDir,
-    emptyOutDir: true,
     target: "es2022",
     sourcemap: false,
     write: false,
@@ -61,6 +58,9 @@ const assets = result.output.filter((item) => item.type === "asset");
 const bundleEntry = chunks.find((chunk) => chunk.isEntry);
 if (bundleEntry === undefined) throw new Error("the elements browser build produced no entry chunk");
 
+// Vite builds in memory here. A restored dist cache can contain chunks from
+// an earlier build, including an older file with the same logical name.
+rmSync(stageDir, { recursive: true, force: true });
 mkdirSync(join(stageDir, "chunks"), { recursive: true });
 for (const chunk of chunks) {
   const target = chunk.isEntry ? join(stageDir, "elements.js") : join(stageDir, "chunks", chunk.fileName.split("/").pop());
