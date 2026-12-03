@@ -21,7 +21,7 @@ const zone = computed(() => {
   const title = node.presentation?.text.title ?? '';
   const projected = projectZoneProps(node.presentation, { ...context.value, containerPadding: props.containerPadding, collapsed: node.collapsed,
     ...(props.hideToggle ? {} : { toggleLabel: node.collapsed ? props.expand(title) : props.collapse(title) }),
-    ...(node.collapsed ? {} : { width: node.rect.width, height: node.rect.height }) });
+    width: node.rect.width, height: node.rect.height });
   return projected.kind === 'zone'
     ? { ...projected, props: { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }) } }
     : projected;

@@ -31,7 +31,14 @@ for(const host of hosts)describe(`${host.name} owner addendum`,()=>{
   expect(view.element.querySelectorAll('[data-card-refused],[data-zone-refused]')).toHaveLength(0);
   for(const node of view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')){
    expect(node.querySelector('[data-diagram-icon]')).not.toBeNull();
-   const card=node.querySelector<HTMLElement>('.st-diagramCard');if(card){expect(parseFloat(card.style.height)).toBe(200);expect(parseFloat(node.style.width)).toBe(460);}
+   const card = node.querySelector<HTMLElement>('.st-diagramCard');
+   if (card && node.dataset.sceneKind === 'card') {
+    expect(parseFloat(card.style.height)).toBe(CARD_GEOMETRY.height);
+    expect(parseFloat(node.style.width)).toBe(CARD_GEOMETRY.width);
+   } else if (card) {
+    expect(parseFloat(card.style.width || String(CARD_GEOMETRY.width))).toBe(parseFloat(node.style.width));
+    expect(parseFloat(card.style.height)).toBe(parseFloat(node.style.height));
+   }
    const source=fixture.cards.find(c=>'occurrence:e.'+c.id===node.dataset.sceneOccurrence)!;
    if(source.footer){const group=node.querySelector('[role=group]')!;expect(group.getAttribute('title')).toContain(source.footer); const id=group.getAttribute('aria-describedby')!;expect([...node.querySelectorAll('[id]')].find(el=>el.id===id)?.textContent).toContain(source.footer);}
   }

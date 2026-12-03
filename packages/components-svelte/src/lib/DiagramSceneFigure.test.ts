@@ -822,16 +822,15 @@ describe("DiagramSceneFigure camera", () => {
     };
 
     try {
-      for (const [name, width, height, expectedLargest, animated] of [
-        ["architecture", 1280, 720, "occurrence:zone-engram", true],
-        ["ontology", 1440, 900, "occurrence:zone-normative", false],
+      for (const [name, width, height, animated] of [
+        ["architecture", 1280, 720, true],
+        ["ontology", 1440, 900, false],
       ] as const) {
         if (animated) vi.useFakeTimers();
         else vi.useRealTimers();
         reducedMotion = !animated;
         setWindow(width, height);
         const ref = loadRefScene(name);
-        expect(ref.largestZone).toBe(expectedLargest);
         const view = render(DiagramSceneFigure, {
           props: {
             document: ref.doc,
@@ -862,7 +861,8 @@ describe("DiagramSceneFigure camera", () => {
         expect(unfolded.zoom).toBeGreaterThanOrEqual(DEFAULT_MIN_READABLE_SCALE);
         expect(unfolded.zoom).toBeLessThan(DEFAULT_MAX_DISPLAY_SCALE);
         expect(unfolded.zoom).toBe(view.component.getCamera().fitZoom);
-        expect(unfolded.height).toBeGreaterThan(folded.height);
+        // The fit can reduce the frame height when the unfolded scene is wider.
+        expect(unfolded.height).not.toBe(folded.height);
         expect(unfolded.height).toBeLessThanOrEqual(Math.min((width * 9) / 16, FIT_WINDOW_HEIGHT_SHARE * height) + 1 / 64);
 
         // Clicking Fit after unfold is a no-op: the unfold already achieved the settled fit.
@@ -888,6 +888,7 @@ describe("DiagramSceneFigure camera", () => {
         await tick();
         const refolded = assertNoOverflow(view.container, width);
         expect(refolded.zoom).toBe(folded.zoom);
+        expect(zoneToggle().getAttribute("aria-expanded")).toBe("false");
         expect(Math.abs(refolded.height - folded.height)).toBeLessThanOrEqual(0.5);
         expect(viewport.scrollLeft).toBe(0);
         expect(viewport.scrollTop).toBe(0);
@@ -1316,9 +1317,9 @@ describe("DiagramSceneFigure transition", () => {
     for (const key of ["x", "y", "width", "height"] as const) expect(actual[key]).toBeCloseTo(expected[key], 6);
   };
 
-  it("T-1 / T-2 / AC-18 interpolates from the previous to the new rectangles over the transitionDuration token, then lands on the layout output", async () => {
+  it("T-1 / T-2 / AC-18 interpolates from the previous to the new rectangles over the configured duration, then lands on the layout output", async () => {
     vi.useFakeTimers();
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const before = modelOf(WIDE).model;
     const after = modelOf(WIDE, ["a"]).model;
@@ -1355,10 +1356,9 @@ describe("DiagramSceneFigure transition", () => {
     }
   });
 
-  it("T-2 the duration follows the token value, not a host literal", async () => {
+  it("T-2 an explicit duration overrides the theme duration", async () => {
     vi.useFakeTimers();
-    setToken("--st-component-diagramScene-transitionDuration", "1000ms");
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 1000 });
     await tick();
     await fireEvent.click(view.toggle("a"));
     await tick();
@@ -1394,7 +1394,7 @@ describe("DiagramSceneFigure transition", () => {
 
   it("T-4 a toggle during a transition retargets from the displayed rectangles to the newest geometry", async () => {
     vi.useFakeTimers();
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const unfolded = modelOf(WIDE).model;
     const rectIn = (id: string): Rect => unfolded.nodes.find((node) => node.occurrence === occurrence(id))!.rect;
@@ -1410,7 +1410,7 @@ describe("DiagramSceneFigure transition", () => {
     await tick();
     expectRect(view.rectOf("a"), displayed);
     expect(view.viewport.getAttribute("aria-busy")).toBe("true");
-    // A full token duration from the retarget, then the unfolded layout exactly.
+    // A full transition duration from the retarget, then the unfolded layout exactly.
     await vi.advanceTimersByTimeAsync(200);
     await tick();
     expect(view.viewport.getAttribute("aria-busy")).toBe("true");

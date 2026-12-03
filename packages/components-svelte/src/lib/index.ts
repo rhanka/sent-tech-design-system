@@ -159,6 +159,8 @@ export type {
   ScopePanelProps
 } from "./ScopePanel.svelte";
 export { default as Timeline } from "./Timeline.svelte";
+export { default as StatusMatrixTimeline } from "./StatusMatrixTimeline.svelte";
+export { default as SwimlaneTimeline } from "./SwimlaneTimeline.svelte";
 export { default as RibbonChart } from "./RibbonChart.svelte";
 export { default as AnomalySwimLaneChart } from "./AnomalySwimLaneChart.svelte";
 export { default as FlamegraphChart } from "./FlamegraphChart.svelte";
@@ -460,6 +462,24 @@ export type {
 export type { NavItemDepth, NavItemStatus, NavItemSwatch, NavItemProps } from "./NavItem.svelte";
 export type { NavSectionHeadingLevel } from "./NavSection.svelte";
 export type { TimelineItem, TimelineTone, TimelineOrientation } from "./Timeline.svelte";
+export type {
+  StatusMatrixTimelineProps,
+  StatusMatrixTimelineStatus,
+  StatusMatrixTimelineMoment,
+  StatusMatrixTimelineLane,
+  StatusMatrixTimelineEntry,
+  StatusMatrixTimelineLocale
+} from "./StatusMatrixTimeline.svelte";
+export type {
+  SwimlaneTimelineProps,
+  SwimlaneTimelineStatus,
+  SwimlaneTimelineMoment,
+  SwimlaneTimelineLane,
+  SwimlaneTimelineEntry,
+  SwimlaneTimelineLocale,
+  SwimlaneTimelineVariant
+} from "./SwimlaneTimeline.svelte";
+export type { TimelineEntry, TimelineLane, TimelineLocale, TimelineMarkStatus, TimelineMoment } from "./timelineStatus.js";
 export type {
   RibbonChartTone,
   RibbonChartDatum

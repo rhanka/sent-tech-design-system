@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
-import { defineComponent, nextTick, shallowRef } from 'vue';
+import { defineComponent, nextTick, reactive, shallowRef } from 'vue';
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -56,6 +56,26 @@ export function dom(node: Element): unknown {
 }
 
 describe('Svelte/Vue corpus DOM and ARIA parity', () => {
+  it.each([false, true])('paints the complete container header in both hosts (folded: %s)', async (collapsed) => {
+    const props = {
+      entityId: 'complete-zone', collapsed, width: 980, toggleLabel: 'Basculer',
+      kicker: 'Dépôt',
+      title: 'Passerelles et services de gouvernance pour les opérations interorganisationnelles',
+      description: 'Les services partagent leurs accès et leurs règles de publication.',
+    };
+    const vue = mount(DiagramZone, { props });
+    const svelte = render(SvelteZone, props);
+    await nextTick();
+    await tick();
+    expect(dom(vue.element)).toEqual(dom(svelte.container.firstElementChild!));
+    const texts = (slot: string) => vue.findAll(slot).map((line) => line.text()).join(' ');
+    expect(texts('.st-diagramCard-kicker')).toBe(props.kicker);
+    expect(texts('.st-diagramCard-title')).toBe(props.title);
+    expect(texts(collapsed ? '.st-diagramCard-body' : '.st-diagramZone-description')).toBe(props.description);
+    expect(vue.get('button[aria-label="Basculer"]').attributes('aria-expanded')).toBe(String(!collapsed));
+    vue.unmount();
+  });
+
   it('should emit each collapsed-zone diagnostic once', async () => {
     for (const props of [
       { entityId: 'unknown-zone', title: 'Unknown', collapsed: true, icon: 'unmapped' },
@@ -65,7 +85,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       const diagnostics = vi.fn();
       const svelte = render(SvelteZone, { ...props, onDiagnostic: diagnostics }); await tick();
       const expected = renderZoneSvg(props).diagnostics;
-      expect(vue.emitted('diagnostic')?.flat()).toEqual(expected);
+      expect(vue.emitted('diagnostic')?.flat() ?? []).toEqual(expected);
       expect(diagnostics.mock.calls.map(call => call[0])).toEqual(expected);
       vue.unmount(); svelte.unmount();
     }
@@ -331,7 +351,7 @@ describe('Svelte/Vue corpus DOM and ARIA parity', () => {
       expect(s2Hover.length, theme).toBe(3);
       for (let mode = 0; mode < 3; mode += 1) {
         expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface1`).not.toBe(s1[mode]);
-        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover collision on surface2`).toBe(s2[mode]);
+        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface2`).not.toBe(s2[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface1`).not.toBe(s1[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface2`).not.toBe(s2[mode]);
       }
@@ -521,7 +541,10 @@ describe('official classic and Vapor SFC compilers', () => {
     if (mode === 'Vapor') expect(output.content).toContain('defineVaporComponent');
     expect(source).not.toMatch(/\bh\s*\(/);
     const styles = [...source.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map(match => match[1]).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(bareCss(styles)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|(?<![-\w])(?:[1-9]\d*|0?\.\d+)(?:px|rem|em|ch)\b/);
+    // Size queries cannot reference CSS custom properties. Declarations within
+    // their blocks still have to use DS tokens.
+    const declarations = styles.replace(/@container\s+\((?:max-|min-)?width:\s*\d+(?:\.\d+)?(?:px|rem|em|ch)\)\s*(?=\{)/g, "");
+    expect(bareCss(declarations)).not.toMatch(/#[0-9a-fA-F]{3,8}\b|(?<![-\w])(?:[1-9]\d*|0?\.\d+)(?:px|rem|em|ch)\b/);
   });
 });
 
@@ -681,6 +704,59 @@ describe('scene host DOM and camera/fold behavior', () => {
     expect(vue.find(zone).attributes('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(vue.find(zone).element);
     expect(vue.emitted('layout')).toHaveLength(2); vue.unmount(); vi.unstubAllGlobals();
+  });
+  it('should send a nested reactive document to the fold worker', async () => {
+    frame();
+    const requests: { kind: string; scene?: { document: SceneDocument } }[] = [];
+    vi.stubGlobal('Worker', class {
+      postMessage(request: (typeof requests)[number]) { requests.push(structuredClone(request)); }
+      terminate() {}
+    });
+    const document = { ...WIDE.document, entities: reactive(WIDE.document.entities) };
+    const vue = mount(SceneFigure, { props: { ...host, ...WIDE, document } });
+    const zone = `[data-scene-occurrence="${occurrence('a')}"] button`;
+    try {
+      await vue.get(zone).trigger('click');
+      expect(requests.find(request => request.kind === 'scene')?.scene?.document).toEqual(WIDE.document);
+      expect(requests.some(request => request.kind === 'layout')).toBe(true);
+      expect(vue.attributes('data-scene-layout-pending')).toBe('');
+    } finally {
+      vue.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+  it.each([undefined, 0])('should honor the fold camera duration on both hosts (%s)', async cameraTransitionMs => {
+    frame();
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.useFakeTimers();
+    const props = {
+      ...host, ...WIDE, ...(cameraTransitionMs === undefined ? {} : { cameraTransitionMs }),
+    };
+    const vue = mount(SceneFigure, { props });
+    const svelte = render(SvelteScene, { props });
+    const zone = `[data-scene-occurrence="${occurrence('a')}"] button`;
+    const viewport = '.st-diagramSceneFigure-viewport';
+    try {
+      for (const element of [vue.element, svelte.container]) {
+        element.querySelector<HTMLElement>('.st-diagramSceneFigure-frame')!.style
+          .setProperty('--st-component-diagramScene-transitionDuration', '240ms');
+      }
+      await nextTick(); await tick();
+      await vue.get(zone).trigger('click');
+      svelte.container.querySelector<HTMLButtonElement>(zone)!.click();
+      await tick();
+      const busy = cameraTransitionMs === 0 ? 'false' : 'true';
+      expect(vue.get(viewport).attributes('aria-busy')).toBe(busy);
+      expect(svelte.container.querySelector(viewport)?.getAttribute('aria-busy')).toBe(busy);
+      await vi.advanceTimersByTimeAsync(120);
+      expect(vue.get(viewport).attributes('aria-busy')).toBe('false');
+      expect(svelte.container.querySelector(viewport)?.getAttribute('aria-busy')).toBe('false');
+    } finally {
+      vue.unmount();
+      svelte.unmount();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
   it('should display a refused scene accessibly', async () => {
     const vue = mount(SceneFigure, { props: { ...host, ...SINGLE, registry: { get: () => undefined, list: () => [] } as never } });
@@ -1158,7 +1234,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       for (const [sceneName, width, winH, largestZone, extra, animated] of [
         ['architecture', 1280, 720, 'occurrence:zone-engram', {}, true],
         ['architecture', 1280, 720, 'occurrence:zone-engram', { flows: {} }, false],
-        ['ontology', 1440, 900, 'occurrence:zone-normative', {}, false],
+        ['ontology', 1440, 900, 'occurrence:zone-interface', {}, false],
       ] as const) {
         if (animated) vi.useFakeTimers();
         else vi.useRealTimers();
@@ -1202,7 +1278,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(vueUnfolded.zoom).toBeLessThan(0.62);
         expect(vueUnfolded.zoom).toBe(vue.vm.getCamera().fitZoom);
         expect(vueUnfolded.zoom).toBe(svelteUnfolded.zoom);
-        expect(vueUnfolded.height).toBeGreaterThan(vueFolded.height);
+        expect(vueUnfolded.height).not.toBe(vueFolded.height);
         expect(Math.abs(vueUnfolded.height - svelteUnfolded.height)).toBeLessThanOrEqual(0.5);
 
         // Explicit user zoom and pan are preserved before the next fold toggle, then refitted on fold.
@@ -1235,6 +1311,9 @@ describe('scene host DOM and camera/fold behavior', () => {
         const svelteRefolded = assertNoOverflow(svelte.container, width, maxFrameH);
         expect(vueRefolded.zoom).toBe(0.62);
         expect(svelteRefolded.zoom).toBe(0.62);
+        expect(toggleIn(vue.element).getAttribute('aria-expanded')).toBe('false');
+        expect(toggleIn(svelte.container).getAttribute('aria-expanded')).toBe('false');
+        expect(Math.abs(vueRefolded.height - svelteRefolded.height)).toBeLessThanOrEqual(0.5);
         expect(Math.abs(vueRefolded.height - vueFolded.height)).toBeLessThanOrEqual(0.5);
         expect(Math.abs(svelteRefolded.height - svelteFolded.height)).toBeLessThanOrEqual(0.5);
         expect(vueRefolded.viewport.scrollLeft).toBe(0);

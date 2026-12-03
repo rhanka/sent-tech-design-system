@@ -174,7 +174,7 @@ describe("diagram depth stamping (DE-1 addendum 1)", () => {
     expect(rendered.svg).toContain("svg:root{");
     expect(rendered.svg).not.toMatch(/[^:]svg\{/);
     expect(rendered.svg).toContain("--st-semantic-surface-subtle:#f8fafc");
-    expect(rendered.svg).toContain("--st-component-diagramZone-surface2:#f8fafc");
+    expect(rendered.svg).toContain("--st-component-diagramZone-surface2:#e9ebed");
     expect(rendered.svg).toContain("--st-component-diagramZone-surface2");
 
     // Existing flat viewless fixture stays lean at depth 0 when default parity applies.
@@ -246,7 +246,7 @@ describe("diagram depth stamping (DE-1 addendum 1)", () => {
       collapsed: [occurrenceRef("e.l1")],
     });
     expect(foldedL1.scene.nodes.map((n) => n.occurrence).sort()).toEqual(["occurrence:e.l0", "occurrence:e.l1"]);
-    expect(foldedL1.svg).toContain("--st-component-diagramZone-surface2:#f8fafc");
+    expect(foldedL1.svg).toContain("--st-component-diagramZone-surface2:#e9ebed");
     expect(foldedL1.svg).toContain("--st-semantic-surface-subtle:#f8fafc");
     expect(foldedL1.svg).toContain("var(--st-component-diagramZone-surface2, var(--st-semantic-surface-subtle))");
 
