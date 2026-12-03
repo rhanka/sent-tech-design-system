@@ -169,48 +169,12 @@ export function labelDetour(input: {
   const s = { x: request.start.x + step * request.startExit.x, y: request.start.y + step * request.startExit.y };
   const t = { x: request.end.x + step * request.endExit.x, y: request.end.y + step * request.endExit.y };
   const clear = (points: readonly Vec2[]): boolean => {
-    const within = request.within;
-    if (within !== undefined && points.some((p) => p.x < within.x || p.x > within.x + within.width || p.y < within.y || p.y > within.y + within.height)) return false;
+    if (points.some(point => !inside(point))) return false;
     const lastIdx = points.length - 1;
     for (let i = 1; i < points.length; i += 1) {
       const a = points[i - 1]!;
       const b = points[i]!;
-      if (shapes.some((r) => a.y === b.y
-        ? a.y > r.y && a.y < r.y + r.height && Math.max(Math.min(a.x, b.x), r.x) < Math.min(Math.max(a.x, b.x), r.x + r.width)
-        : a.x > r.x && a.x < r.x + r.width && Math.max(Math.min(a.y, b.y), r.y) < Math.min(Math.max(a.y, b.y), r.y + r.height))) return false;
-      if (borderClearance > 0) {
-        const minX = Math.min(a.x, b.x);
-        const maxX = Math.max(a.x, b.x);
-        const minY = Math.min(a.y, b.y);
-        const maxY = Math.max(a.y, b.y);
-        const isFirst = i === 1;
-        const isLast = i === lastIdx;
-        for (const r of shapes) {
-          // Endpoint boxes legitimately touch the start/end dock of the first/last leg.
-          if (isFirst && pointOnRectBorder(request.start, r)) continue;
-          if (isLast && pointOnRectBorder(request.end, r)) continue;
-          const dx = maxX < r.x ? r.x - maxX : minX > r.x + r.width ? minX - (r.x + r.width) : 0;
-          const dy = maxY < r.y ? r.y - maxY : minY > r.y + r.height ? minY - (r.y + r.height) : 0;
-          if (Math.hypot(dx, dy) < borderClearance - SPACING_EPS) return false;
-        }
-        for (const z of passableZones) {
-          if (isFirst && pointOnRectBorder(request.start, z)) continue;
-          if (isLast && pointOnRectBorder(request.end, z)) continue;
-          if (Math.abs(a.y - b.y) <= SPACING_EPS && Math.abs(a.x - b.x) > SPACING_EPS) {
-            const y = (a.y + b.y) / 2;
-            const dx = maxX < z.x ? z.x - maxX : minX > z.x + z.width ? minX - (z.x + z.width) : 0;
-            if (Math.hypot(dx, Math.abs(y - z.y)) < borderClearance - SPACING_EPS
-              || Math.hypot(dx, Math.abs(y - (z.y + z.height))) < borderClearance - SPACING_EPS) return false;
-          } else if (Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) > SPACING_EPS) {
-            const x = (a.x + b.x) / 2;
-            const dy = maxY < z.y ? z.y - maxY : minY > z.y + z.height ? minY - (z.y + z.height) : 0;
-            if (Math.hypot(Math.abs(x - z.x), dy) < borderClearance - SPACING_EPS
-              || Math.hypot(Math.abs(x - (z.x + z.width)), dy) < borderClearance - SPACING_EPS) return false;
-          }
-        }
-      }
-      if (sharesSamePair(a, b, earlier) || crossesSamePair(a, b, earlier)) return false;
-      if (routeSpacing > 0 && violatesParallelSpacing(a, b, allFixed, routeSpacing)) return false;
+      if (!segOK(a, b, i === 1, i === lastIdx)) return false;
       // Reject a folded-back leg or a self intersection after simplification.
       for (let j = 1; j < i - 1; j += 1) {
         const c = points[j - 1]!;
@@ -219,15 +183,8 @@ export function labelDetour(input: {
         if (routeSpacing > 0 && segmentsCloserThan(a, b, c, d, routeSpacing)) return false;
       }
     }
-    if (routeSpacing > 0 && points.length > 2) {
-      for (let i = 1; i < points.length - 1; i += 1) {
-        const elbow = points[i]!;
-        for (const other of allFixed) {
-          for (let k = 1; k < other.length - 1; k += 1) {
-            if (Math.hypot(elbow.x - other[k]!.x, elbow.y - other[k]!.y) < routeSpacing - SPACING_EPS) return false;
-          }
-        }
-      }
+    for (let i = 1; i < lastIdx; i += 1) {
+      if (!elbowOK(points[i]!)) return false;
     }
     const first = points[1]!;
     const last = points[points.length - 2]!;
@@ -245,20 +202,171 @@ export function labelDetour(input: {
     best = points;
     bestLength = length;
   };
-  for (const y of input.ys) {
+  // In the loop search, bends on distinct interior abscissas and on a row
+  // different from all four endpoint ordinates survive simplification.
+  // Their prefix and suffix can fail the same per-segment checks as clear().
+  // Visit the degenerate cases as before, since their bends can disappear.
+  const xs = input.xs;
+  const ys = input.ys;
+  const nx = xs.length;
+  const ny = ys.length;
+  const start = request.start;
+  const end = request.end;
+  const isAxis = (v: Vec2): boolean => (v.x === 0) !== (v.y === 0);
+  const prunable = step > 0 && isAxis(request.startExit) && isAxis(request.endExit);
+  const startH = request.startExit.y === 0;
+  const endH = request.endExit.y === 0;
+  const endpointsApart = prunable && start.x !== t.x && start.x !== end.x && s.x !== t.x && s.x !== end.x;
+  const within = request.within;
+  const inside = (p: Vec2): boolean => within === undefined
+    || !(p.x < within.x || p.x > within.x + within.width || p.y < within.y || p.y > within.y + within.height);
+  /** Per-segment conjuncts of `clear()`, in its order. */
+  const segOK = (a: Vec2, b: Vec2, isFirst: boolean, isLast: boolean): boolean => {
+    if (shapes.some((r) => a.y === b.y
+      ? a.y > r.y && a.y < r.y + r.height && Math.max(Math.min(a.x, b.x), r.x) < Math.min(Math.max(a.x, b.x), r.x + r.width)
+      : a.x > r.x && a.x < r.x + r.width && Math.max(Math.min(a.y, b.y), r.y) < Math.min(Math.max(a.y, b.y), r.y + r.height))) return false;
+    if (borderClearance > 0) {
+      const minX = Math.min(a.x, b.x);
+      const maxX = Math.max(a.x, b.x);
+      const minY = Math.min(a.y, b.y);
+      const maxY = Math.max(a.y, b.y);
+      for (const r of shapes) {
+        if (isFirst && pointOnRectBorder(request.start, r)) continue;
+        if (isLast && pointOnRectBorder(request.end, r)) continue;
+        const dx = maxX < r.x ? r.x - maxX : minX > r.x + r.width ? minX - (r.x + r.width) : 0;
+        const dy = maxY < r.y ? r.y - maxY : minY > r.y + r.height ? minY - (r.y + r.height) : 0;
+        if (Math.hypot(dx, dy) < borderClearance - SPACING_EPS) return false;
+      }
+      for (const z of passableZones) {
+        if (isFirst && pointOnRectBorder(request.start, z)) continue;
+        if (isLast && pointOnRectBorder(request.end, z)) continue;
+        if (Math.abs(a.y - b.y) <= SPACING_EPS && Math.abs(a.x - b.x) > SPACING_EPS) {
+          const y = (a.y + b.y) / 2;
+          const dx = maxX < z.x ? z.x - maxX : minX > z.x + z.width ? minX - (z.x + z.width) : 0;
+          if (Math.hypot(dx, Math.abs(y - z.y)) < borderClearance - SPACING_EPS
+            || Math.hypot(dx, Math.abs(y - (z.y + z.height))) < borderClearance - SPACING_EPS) return false;
+        } else if (Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) > SPACING_EPS) {
+          const x = (a.x + b.x) / 2;
+          const dy = maxY < z.y ? z.y - maxY : minY > z.y + z.height ? minY - (z.y + z.height) : 0;
+          if (Math.hypot(Math.abs(x - z.x), dy) < borderClearance - SPACING_EPS
+            || Math.hypot(Math.abs(x - (z.x + z.width)), dy) < borderClearance - SPACING_EPS) return false;
+        }
+      }
+    }
+    if (sharesSamePair(a, b, earlier) || crossesSamePair(a, b, earlier)) return false;
+    if (routeSpacing > 0 && violatesParallelSpacing(a, b, allFixed, routeSpacing)) return false;
+    return true;
+  };
+  /** Interior-point conjunct of `clear()`: elbow spacing against the other routes' elbows. */
+  const elbowOK = (p: Vec2): boolean => {
+    if (!(routeSpacing > 0)) return true;
+    for (const other of allFixed) {
+      for (let k = 1; k < other.length - 1; k += 1) {
+        const elbow = other[k]!;
+        if (Math.hypot(p.x - elbow.x, p.y - elbow.y) < routeSpacing - SPACING_EPS) return false;
+      }
+    }
+    return true;
+  };
+  /** G(x): x is no endpoint abscissa, so no collinear merge can swallow the corner built on it. */
+  const generic = new Uint8Array(nx);
+  const everyColumn = Array.from({ length: nx }, (_, index) => index);
+  const endpointColumns: number[] = [];
+  for (let i = 0; i < nx; i += 1) {
+    const x = xs[i]!;
+    generic[i] = prunable && x !== s.x && x !== start.x && x !== t.x && x !== end.x ? 1 : 0;
+    if (generic[i] === 0) endpointColumns.push(i);
+  }
+  // Memo tables: 0 unknown, 1 pass, 2 fail.
+  const preMemo = new Uint8Array(nx);
+  const postMemo = new Uint8Array(nx);
+  const abMemo = new Uint8Array(nx * ny);
+  const cdMemo = new Uint8Array(nx * ny);
+  /** Prefix start -> (s) -> A=(x, s.y): segments ending in A, A as elbow, first-exit direction. */
+  const pre = (i: number): boolean => {
+    if (preMemo[i] !== 0) return preMemo[i] === 1;
+    const A = { x: xs[i]!, y: s.y };
+    const ok = startH
+      ? inside(A) && (A.x - start.x) * request.startExit.x + (A.y - start.y) * request.startExit.y > 0
+        && segOK(start, A, true, false) && elbowOK(A)
+      : inside(s) && inside(A) && (s.x - start.x) * request.startExit.x + (s.y - start.y) * request.startExit.y > 0
+        && segOK(start, s, true, false) && segOK(s, A, false, false) && elbowOK(s) && elbowOK(A);
+    preMemo[i] = ok ? 1 : 2;
+    return ok;
+  };
+  /** Leg A=(x, s.y) -> B=(x, y), B as elbow. Only consulted when y !== s.y. */
+  const ab = (i: number, j: number): boolean => {
+    const k = i * ny + j;
+    if (abMemo[k] !== 0) return abMemo[k] === 1;
+    const B = { x: xs[i]!, y: ys[j]! };
+    const ok = inside(B) && segOK({ x: xs[i]!, y: s.y }, B, false, false) && elbowOK(B);
+    abMemo[k] = ok ? 1 : 2;
+    return ok;
+  };
+  /** Suffix D=(x, t.y) -> (t) -> end. */
+  const post = (i: number): boolean => {
+    if (postMemo[i] !== 0) return postMemo[i] === 1;
+    const D = { x: xs[i]!, y: t.y };
+    const ok = endH
+      ? inside(D) && (D.x - end.x) * request.endExit.x + (D.y - end.y) * request.endExit.y > 0
+        && segOK(D, end, false, true) && elbowOK(D)
+      : inside(D) && inside(t) && (t.x - end.x) * request.endExit.x + (t.y - end.y) * request.endExit.y > 0
+        && segOK(D, t, false, false) && segOK(t, end, false, true) && elbowOK(D) && elbowOK(t);
+    postMemo[i] = ok ? 1 : 2;
+    return ok;
+  };
+  /** Leg C=(x, y) -> D=(x, t.y), C as elbow. Only consulted when y !== t.y. */
+  const cd = (i: number, j: number): boolean => {
+    const k = i * ny + j;
+    if (cdMemo[k] !== 0) return cdMemo[k] === 1;
+    const C = { x: xs[i]!, y: ys[j]! };
+    const ok = inside(C) && segOK(C, { x: xs[i]!, y: t.y }, false, false) && elbowOK(C);
+    cdMemo[k] = ok ? 1 : 2;
+    return ok;
+  };
+  for (let j = 0; j < ny; j += 1) {
+    const y = ys[j]!;
     tryRoute([{ x: s.x, y }, { x: t.x, y }]);
-    for (const x of input.xs) {
-      tryRoute([{ x, y: s.y }, { x, y }, { x: t.x, y }]);
-      tryRoute([{ x: s.x, y }, { x, y }, { x, y: t.y }]);
+    const prefixRow = y !== s.y && y !== t.y && y !== end.y;
+    const suffixRow = y !== t.y && y !== s.y && y !== start.y;
+    for (let i = 0; i < nx; i += 1) {
+      const x = xs[i]!;
+      const interiorColumn = generic[i] === 1;
+      if (!interiorColumn || !prefixRow || (pre(i) && ab(i, j))) {
+        tryRoute([{ x, y: s.y }, { x, y }, { x: t.x, y }]);
+      }
+      if (!interiorColumn || !suffixRow || (post(i) && cd(i, j))) {
+        tryRoute([{ x: s.x, y }, { x, y }, { x, y: t.y }]);
+      }
     }
   }
-  if (best === undefined && input.allowLoop) {
-    for (const x1 of input.xs) {
-      for (const y1 of input.ys) {
-        for (const x2 of input.xs) {
-          if (x2 === x1) continue;
-          tryRoute([{ x: x1, y: s.y }, { x: x1, y: y1 }, { x: x2, y: y1 }, { x: x2, y: t.y }]);
+  if (best !== undefined || !input.allowLoop) return best;
+
+  const suffixColumns = new Map<number, readonly number[]>();
+  for (let i1 = 0; i1 < nx; i1 += 1) {
+    const x1 = xs[i1]!;
+    for (let j = 0; j < ny; j += 1) {
+      const y = ys[j]!;
+      const interiorRow = y !== s.y && y !== t.y && y !== start.y && y !== end.y;
+      if (interiorRow && generic[i1] === 1 && (!pre(i1) || !ab(i1, j))) continue;
+      // On an exit row the horizontal run simplifies to a two-turn candidate
+      // already rejected above. Retain endpoint columns where points can coincide.
+      if (prunable && y === t.y && y !== s.y && generic[i1] === 1) continue;
+      const onStartRow = prunable && y === s.y && y !== t.y;
+      const onBothRows = endpointsApart && y === s.y && y === t.y && generic[i1] === 1;
+      let columns: readonly number[] = onStartRow || onBothRows ? endpointColumns : everyColumn;
+      if (interiorRow) {
+        let suffix = suffixColumns.get(j);
+        if (suffix === undefined) {
+          suffix = everyColumn.filter(i2 => generic[i2] === 0 || (post(i2) && cd(i2, j)));
+          suffixColumns.set(j, suffix);
         }
+        columns = suffix;
+      }
+      for (const i2 of columns) {
+        const x2 = xs[i2]!;
+        if (x2 === x1) continue;
+        tryRoute([{ x: x1, y: s.y }, { x: x1, y }, { x: x2, y }, { x: x2, y: t.y }]);
       }
     }
   }
@@ -534,6 +642,29 @@ interface Obstacle {
   readonly jB: number;
 }
 
+interface RouteSearchResult {
+  readonly points: readonly Vec2[];
+  readonly units: readonly number[];
+  readonly fallback?: readonly Vec2[];
+  readonly escaped: boolean;
+  readonly index: number;
+}
+
+interface ObstacleMask {
+  readonly horizontal: Uint8Array;
+  readonly vertical: Uint8Array;
+}
+
+interface RepairGrid {
+  readonly searches: Map<string, RouteSearchResult>;
+  readonly masks: Map<string, ObstacleMask>;
+}
+
+/** Owned by a single repair round, whose obstacles, spacing and reservations are fixed. */
+export function createRouteRepairMemo() {
+  return { grids: new Map<string, RepairGrid>(), nextIndex: 0 };
+}
+
 export function routeEdges(input: {
   readonly rects: ReadonlyMap<EntityRef, Rect>;
   readonly requests: readonly RouteRequest[];
@@ -571,6 +702,7 @@ export function routeEdges(input: {
   readonly reservedPairRoutes?: ReadonlyMap<string, readonly (readonly Vec2[])[]>;
   /** Stop at the first obstructed route and keep containment hard for a trial detour. */
   readonly requireComplete?: boolean;
+  readonly repairMemo?: ReturnType<typeof createRouteRepairMemo>;
 }): RouteOutcome {
   const { rects, requests, clearance } = input;
   const routeSpacing = input.routeSpacing !== undefined && input.routeSpacing > 0 ? input.routeSpacing : 0;
@@ -671,6 +803,17 @@ export function routeEdges(input: {
   const yIndex = new Map(ys.map((value, index) => [value, index]));
   const nx = xs.length;
   const ny = ys.length;
+  const repairMemo = input.requireComplete || input.reservedPairRoutes !== undefined ? undefined : input.repairMemo;
+  const gridKey = repairMemo === undefined ? undefined : JSON.stringify([xs, ys]);
+  let grid = gridKey === undefined ? undefined : repairMemo!.grids.get(gridKey);
+  if (gridKey !== undefined && grid === undefined) {
+    grid = { searches: new Map(), masks: new Map() };
+    if (repairMemo!.grids.size >= 4) {
+      repairMemo!.grids.delete(repairMemo!.grids.keys().next().value!);
+    }
+    repairMemo!.grids.set(gridKey, grid);
+  }
+  const searches = grid?.searches;
 
   // Coverage of every grid unit by obstacle interiors, by 2D difference arrays.
   const obstacles: Obstacle[] = grown.map((box) => ({
@@ -914,6 +1057,8 @@ export function routeEdges(input: {
     const ep = clearancePoint(req.end, req.endExit, Math.max(clearance, req.endStubLength ?? 0));
     return { start: req.start, startPoint: sp, end: req.end, endPoint: ep };
   });
+  const stubKeys = searches === undefined ? [] : dockStubs.map((stub) => JSON.stringify(stub));
+  let prefix = "";
   const sharedBlockedElbow = useSpacing ? new Uint8Array(nx * ny) : undefined;
   const sharedStrictH = useSpacing ? new Uint8Array(nx * ny) : undefined;
   const sharedStrictV = useSpacing ? new Uint8Array(nx * ny) : undefined;
@@ -941,6 +1086,44 @@ export function routeEdges(input: {
     const hasSamePair = earlier.length > 0;
     const startPoint = dockStubs[reqIndex]!.startPoint;
     const endPoint = dockStubs[reqIndex]!.endPoint;
+    const passableKey = JSON.stringify([...request.passable].sort());
+    // The ordered prefix determines the occupied units, pair routes and fixed
+    // bends. Remaining stubs only mark coverage, so their order is immaterial.
+    const searchKey = searches === undefined ? undefined : JSON.stringify([
+      { ...request, passable: passableKey },
+      prefix,
+      stubKeys.slice(reqIndex + 1).sort(),
+    ]);
+    const accept = (result: RouteSearchResult) => {
+      if (result.escaped) escaped.push(request.id);
+      if (result.fallback !== undefined) {
+        obstructed.push(request.id);
+        reserveGridPath(result.fallback, pid);
+      }
+      for (const unit of result.units) addUser(unit, pid);
+      routes.set(request.id, result.points);
+      const list = pairFull.get(request.pairKey) ?? [];
+      list.push(result.points);
+      pairFull.set(request.pairKey, list);
+      recordFixedRoute(result.points);
+      if (searches !== undefined) prefix += `/${result.index}`;
+    };
+    const remember = (points: readonly Vec2[], units: readonly number[], escaped: boolean, fallback?: readonly Vec2[]) => {
+      const result = {
+        points, units, escaped, index: repairMemo === undefined ? 0 : repairMemo.nextIndex++,
+        ...(fallback === undefined ? {} : { fallback }),
+      };
+      if (searchKey !== undefined) {
+        if (searches!.size >= 256) searches!.delete(searches!.keys().next().value!);
+        searches!.set(searchKey, result);
+      }
+      accept(result);
+    };
+    const memoHit = searchKey === undefined ? undefined : searches!.get(searchKey);
+    if (memoHit !== undefined) {
+      accept(memoHit);
+      continue;
+    }
     // Precompute O(1) grid-unit strict-spacing masks once per request,
     // combining already-routed segments/elbows with remaining requests' fixed dock stubs.
     let nearH: ({ readonly y: number; readonly lo: number; readonly hi: number }[])[] | undefined;
@@ -1170,6 +1353,16 @@ export function routeEdges(input: {
         }
       }
     }
+    // Obstacle and wall coverage depends on the grid and passable boxes, not
+    // on the repair order or the current search tier. Cache units lazily.
+    let mask = grid?.masks.get(passableKey);
+    if (!excludedEmpty && mask === undefined && nPoints <= 200_000) {
+      mask = { horizontal: new Uint8Array(nPoints), vertical: new Uint8Array(nPoints) };
+      if (grid !== undefined) {
+        if (grid.masks.size >= 4) grid.masks.delete(grid.masks.keys().next().value!);
+        grid.masks.set(passableKey, mask);
+      }
+    }
     const passableWallBlockedH = (ui: number, j: number): boolean => {
       if (passWallRow![j] === 0) return false;
       const y = ys[j]!;
@@ -1212,16 +1405,24 @@ export function routeEdges(input: {
     generation += 1;
     heap.clear();
     const blockedH = (i: number, j: number) => {
-      let count = coverH[j * nx + i]!;
+      const unit = j * nx + i;
+      const known = mask?.horizontal[unit];
+      if (known === 1 || known === 2) return known === 2;
+      let count = coverH[unit]!;
       for (const o of excluded) if (coversH(o, i, j)) count -= 1;
-      if (count > 0) return true;
-      return passableRects.length > 0 && passableWallBlockedH(i, j);
+      const blocked = count > 0 || (passableRects.length > 0 && passableWallBlockedH(i, j));
+      if (mask !== undefined) mask.horizontal[unit] = blocked ? 2 : 1;
+      return blocked;
     };
     const blockedV = (i: number, j: number) => {
-      let count = coverV[j * nx + i]!;
+      const unit = j * nx + i;
+      const known = mask?.vertical[unit];
+      if (known === 1 || known === 2) return known === 2;
+      let count = coverV[unit]!;
       for (const o of excluded) if (coversV(o, i, j)) count -= 1;
-      if (count > 0) return true;
-      return passableRects.length > 0 && passableWallBlockedV(i, j);
+      const blocked = count > 0 || (passableRects.length > 0 && passableWallBlockedV(i, j));
+      if (mask !== undefined) mask.vertical[unit] = blocked ? 2 : 1;
+      return blocked;
     };
     const blockedHFast = (i: number, j: number) => coverH[j * nx + i]! > 0;
     const blockedVFast = (i: number, j: number) => coverV[j * nx + i]! > 0;
@@ -1452,25 +1653,20 @@ export function routeEdges(input: {
     if (goalParent >= 0) winningClamp = clamp;
     }
 
-    if (goalParent >= 0 && winningClamp === undefined && request.within !== undefined) {
-      escaped.push(request.id);
-    }
+    const didEscape = goalParent >= 0 && winningClamp === undefined && request.within !== undefined;
 
     if (goalParent < 0) {
       // MAJ-2: retry with reduced 2 px inflation is covered by the outer-lane
       // grid (clearance-point lanes); here at least avoid raw interiors.
-      obstructed.push(request.id);
-      if (input.requireComplete) return { routes, obstructed, escaped };
+      if (input.requireComplete) {
+        obstructed.push(request.id);
+        return { routes, obstructed, escaped };
+      }
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
         : elbowFor(startPoint, endPoint, request.startExit);
       const full = simplifyRoute([request.start, startPoint, ...elbow, endPoint, request.end]);
-      routes.set(request.id, full);
-      const list = pairFull.get(request.pairKey) ?? [];
-      list.push(full);
-      pairFull.set(request.pairKey, list);
-      recordFixedRoute(full);
-      reserveGridPath([startPoint, ...elbow, endPoint], pid);
+      remember(full, [], didEscape, [startPoint, ...elbow, endPoint]);
       continue;
     }
 
@@ -1520,26 +1716,18 @@ export function routeEdges(input: {
       }
     }
     if (violates) {
-      obstructed.push(request.id);
-      if (input.requireComplete) return { routes, obstructed, escaped };
+      if (input.requireComplete) {
+        obstructed.push(request.id);
+        return { routes, obstructed, escaped };
+      }
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
         : elbowFor(startPoint, endPoint, request.startExit);
       const fallback = simplifyRoute([request.start, startPoint, ...elbow, endPoint, request.end]);
-      routes.set(request.id, fallback);
-      const list = pairFull.get(request.pairKey) ?? [];
-      list.push(fallback);
-      pairFull.set(request.pairKey, list);
-      recordFixedRoute(fallback);
-      reserveGridPath([startPoint, ...elbow, endPoint], pid);
+      remember(fallback, [], didEscape, [startPoint, ...elbow, endPoint]);
       continue;
     }
-    for (const unit of pending) addUser(unit, pid);
-    routes.set(request.id, full);
-    const list = pairFull.get(request.pairKey) ?? [];
-    list.push(full);
-    pairFull.set(request.pairKey, list);
-    recordFixedRoute(full);
+    remember(full, pending, didEscape);
   }
 
   return { routes, obstructed, escaped };

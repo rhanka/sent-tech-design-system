@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LabelledIconButton.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.61.0-next.0"
     }
   ],
   "description": {
     "en": "Labelled icon button: the hover tooltip and the aria-label share the same label.",
     "fr": "Bouton icône étiqueté : infobulle au survol et aria-label partagent le même libellé."
   },
-  "digest": "sha256:337869874b097551174e2d6c69bd5ac117568c478000b83a40c3d2eed69b7085",
+  "digest": "sha256:239af1cdb7a8915249e233941f1feb9de442697b415dff2f89e260c92d7a8c38",
   "displayName": "LabelledIconButton",
   "format": "component-entry/v1",
   "frameworks": [

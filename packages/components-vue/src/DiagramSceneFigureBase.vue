@@ -3,6 +3,7 @@ import DiagramErdNode from "./DiagramErdNode.vue";
 import DiagramProcessNode from "./DiagramProcessNode.vue";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
+import { useLiveDiagramLayout } from './useLiveDiagramLayout.js';
 import { useDiagramSceneViewport } from './useDiagramSceneViewport.js';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } from 'vue';
@@ -12,7 +13,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
 import { projectCardProps, projectZoneProps } from './diagramCardModel.js';
-import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, layoutScene, linkLegendBoxStyle, linkLegendSwatchGeometry, parseDurationMs, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneOrientations, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -56,18 +57,7 @@ defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, 
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
 watch(() => [...collapsedNow.value].sort().join('\0'), resetToFit, { flush: 'pre' });
-let previousOrientation: SceneOrientations | undefined;
-let orientationDocument: string | undefined;
-let orientationInputTuple: readonly unknown[] | undefined;
-const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
-const layoutResult = computed(() => {
-    if (orientationDocument !== props.document.documentId) {
-        orientationDocument = props.document.documentId;
-        previousOrientation = undefined;
-        orientationInputTuple = undefined;
-        orientationSeedByFold.clear();
-    }
-    const nextInputs: readonly unknown[] = [
+const layoutKeys = computed(() => [
         props.document,
         props.document.revision,
         props.view,
@@ -81,23 +71,16 @@ const layoutResult = computed(() => {
         props.iconBindings,
         props.strictIcons ?? true,
         props.depthParityStart,
+        props.registry,
+        props.resolveGlyph,
+        props.bindings,
+        props.legend,
+        strings.value.legend,
+        props.legendLabels,
         JSON.stringify(props.palette ?? null),
-    ];
-    const sameNonFoldInputs =
-        orientationInputTuple !== undefined &&
-        orientationInputTuple.length === nextInputs.length &&
-        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-    if (!sameNonFoldInputs) {
-        orientationInputTuple = nextInputs;
-        orientationSeedByFold.clear();
-    }
-    const foldKey = [...collapsedNow.value].sort().join('\0');
-    const orientationSeed = orientationSeedByFold.has(foldKey)
-        ? orientationSeedByFold.get(foldKey)
-        : previousOrientation;
-    if (!orientationSeedByFold.has(foldKey))
-        orientationSeedByFold.set(foldKey, orientationSeed);
-    const result = layoutScene({
+]);
+
+const layoutInput = computed<SceneLayoutInput>(() => ({
         cache: props.layoutCache ?? ownedCache,
         document: props.document, registry: props.registry, presentation: props.presentation,
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
@@ -115,12 +98,11 @@ const layoutResult = computed(() => {
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
-        ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-    });
-    if (result.status === 'laid-out' && result.orientations !== undefined)
-        previousOrientation = result.orientations;
-    return result;
-});
+}));
+
+// Returning to a fold restores its original orientation and camera fit.
+const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, true, () => props.foldPresets ?? []);
+const layoutResult = computed(() => layoutPass.value.result);
 // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
 // cutouts at the actual paint zoom (same helper as the static SVG target),
 // so live and static paint the same world-unit geometry. v1 and flow
@@ -236,7 +218,7 @@ watch(sceneRects, next => {
         return;
     }
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    duration = reduced ? 0 : parseDurationMs(token('--st-component-diagramScene-transitionDuration'));
+    duration = reduced ? 0 : foldTransitionMs(props.cameraTransitionMs, token('--st-component-diagramScene-transitionDuration'));
     if (duration <= 0) {
         settle();
         return;
@@ -256,15 +238,16 @@ function nodeStyle(node: SceneNodeModel) {
     return `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${origin.value !== undefined && !origin.value.has(node.occurrence) ? `;opacity:${eased.value}` : ''}`;
 }
 function toggleFold(node: SceneNodeModel) {
-    pendingFocus = { occurrence: node.occurrence, collapsed: !node.collapsed };
-    const next = node.collapsed ? collapsedNow.value.filter(id => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
+    const wasCollapsed = collapsedNow.value.includes(node.occurrence);
+    pendingFocus = { occurrence: node.occurrence, collapsed: !wasCollapsed };
+    const next = wasCollapsed ? collapsedNow.value.filter(id => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
     if (props.collapsed === undefined)
         folds.value = next;
-    emit('foldChange', next, { occurrence: node.occurrence, collapsed: !node.collapsed });
+    emit('foldChange', next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
     void nextTick(restoreToggleFocus);
 }
 function restoreToggleFocus() {
-    if (pendingFocus === undefined)
+    if (pendingFocus === undefined || layoutPass.value.pending)
         return;
     for (const candidate of viewportEl.value?.querySelectorAll<HTMLElement>('[data-scene-occurrence]') ?? []) {
         if (candidate.dataset['sceneOccurrence'] === pendingFocus.occurrence) {
@@ -275,7 +258,7 @@ function restoreToggleFocus() {
         }
     }
 }
-watch(collapsedNow, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
+watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
@@ -322,6 +305,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
+    :data-scene-layout-pending="layoutPass.pending ? '' : undefined"
     :data-scene-refused="layoutResult.status === 'refused' ? layoutResult.refusals[0]?.code : undefined"
     @keydown="onFigureKeydown">
     <figcaption v-if="title !== undefined" class="st-diagramSceneFigure-title">{{ title }}</figcaption>
@@ -345,7 +329,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     <div ref="frameEl" class="st-diagramSceneFigure-frame">
       <p v-if="layoutResult.status === 'refused'" class="st-diagramSceneFigure-refused" role="alert">Diagram unavailable ({{ layoutResult.refusals[0]?.code ?? 'refused' }})</p>
       <div ref="viewportEl" class="st-diagramSceneFigure-viewport" role="group" tabindex="0"
-        :aria-label="strings.viewport" aria-keyshortcuts="+ - 0" :aria-busy="animating"
+        :aria-label="strings.viewport" aria-keyshortcuts="+ - 0" :aria-busy="animating || layoutPass.pending"
         :data-pans="placement.overflowX || placement.overflowY ? 'true' : 'false'" :style="viewportStyle"
         @keydown="onKeydown" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerEnd" @pointercancel="onPointerEnd">
         <div class="st-diagramSceneFigure-extent" :style="`width:${placement.contentWidth}px;height:${placement.contentHeight}px`">
@@ -364,7 +348,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 </template>
                 <g v-for="edge in scene.edges.filter(edge => edge.markers)" :key="edge.occurrence" v-html="edge.markers" />
                 <template v-for="edgeLabel in scene.labels.filter(label => label.leader)" :key="edgeLabel.occurrence">
-                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
+                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" :data-scene-leader="edgeLabel.occurrence" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
                   <polyline v-else class="st-diagramSceneFigure-edge" :points="pointsOf(edgeLabel.leader!)" />
                 </template>
                 </g>
@@ -474,6 +458,9 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
 </template>
 
 <style>
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
+  }
   .st-diagramSceneFigure {
     /* Title and camera controls share the first row; the frame spans both. */
     align-items: center;

@@ -226,6 +226,8 @@ export type ComponentName =
   | "PanelStack"
   | "PanelSection"
   | "TimeRangePicker"
+  | "StatusMatrixTimeline"
+  | "SwimlaneTimeline"
   | "Progress";
 
 export interface ComponentNodeSpec {
