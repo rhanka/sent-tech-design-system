@@ -49,16 +49,28 @@ test('0.5.x family releases skip the ahead Vue prerelease in publish and propaga
   }
 });
 
+test('a core patch skips both ahead adapters in publish and propagation selection', () => {
+  const version = '0.5.2';
+  const manifests = { ...family(version), svelte: current.svelte, vue: current.vue };
+  assert.deepEqual(releasePlan(`dataviz-v${version}`, manifests), {
+    version,
+    packages: '@sentropic/dataviz-core @sentropic/dataviz-react @sentropic/dataviz-angular',
+    workspaces: '@sentropic/dataviz-core,@sentropic/dataviz-react,@sentropic/dataviz-angular',
+  });
+});
+
 test('matching stable and prerelease families still publish all five packages', () => {
   for (const version of ['0.6.0', '0.6.0-rc.1']) {
     assert.equal(releasePlan(`dataviz-v${version}`, family(version)).packages.split(' ').length, 5);
   }
 });
 
-test('mismatches, stable Vue divergence, behind Vue prereleases and internal pin drift fail closed', () => {
+test('family and internal pin mismatches outside the ahead adapter lines fail closed', () => {
   for (const mutate of [
     m => { m.react.version = '0.5.1'; },
     m => { m.react.dependencies['@sentropic/dataviz-core'] = '^0.5.0'; },
+    m => { m.svelte.version = '0.5.1'; },
+    m => { m.svelte.version = '0.4.0'; },
     m => { m.vue.version = '0.6.0'; },
     m => { m.vue.version = '0.4.0-next.0'; },
     m => { m.vue.version = '0.5.0-next.0'; },

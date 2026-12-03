@@ -1,8 +1,9 @@
 name: Dataviz Publish
 
-# Publication de la famille via `dataviz-v<version>` en lockstep, sauf Vue
-# lorsqu'il est sur une ligne de préversion en avance. Vue publie alors seul
-# via `dataviz-vue-v<version>`. `dataviz-svelte-v<version>` publie Svelte seul.
+# `dataviz-v<version>` publie les paquets à la version du tag et omet Svelte
+# sur une ligne majeure ou mineure en avance et Vue sur une ligne de préversion
+# en avance. Les tags `dataviz-svelte-v<version>` et `dataviz-vue-v<version>`
+# publient chacun leur adaptateur.
 # Les trois tags utilisent ce même workflow lié au trusted publisher.
 #
 # Ordre de publication : dataviz-core d'abord, puis svelte, react, vue,

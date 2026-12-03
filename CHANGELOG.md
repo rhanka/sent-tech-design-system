@@ -6,7 +6,7 @@
 - The matrix uses native table headers for lanes, months and moments, with five distinct status marks. The swimlane aligns cards to a shared axis on wide screens and stacks lanes with two cards per row in narrow containers.
 - Size the swimlane to its available width in flex layouts. Add an icon disclosure for the matrix legend and expose moment descriptions on status marks.
 - Add bilingual examples, workspace tests, and generated component-index entries and contracts. The docs and private component index move to `0.11.0` and `0.3.0`, respectively.
-- Release Dataviz Svelte `0.6.0` and Dataviz Vue `0.7.0-next.0` with the new exact component pins and Dataviz Core `0.5.1`. Bump the private artifact shell to `0.2.0` and sync the docs and lockfile.
+- Release Dataviz Svelte `0.6.0` and Dataviz Vue `0.8.0-next.0` with the new exact component pins and Dataviz Core `0.5.1`. Bump the private artifact shell to `0.2.0` and sync the docs and lockfile.
 
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 

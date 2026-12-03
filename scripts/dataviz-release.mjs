@@ -12,6 +12,17 @@ function parseVersion(version) {
   return { base: match.slice(1, 4).map(Number), prerelease: match[4] };
 }
 
+function familyAdapters(expected, manifests) {
+  const [svelteMajor, svelteMinor] = parseVersion(manifests.svelte.version).base;
+  const [familyMajor, familyMinor] = expected.base;
+  const svelteAhead = svelteMajor > familyMajor || (svelteMajor === familyMajor && svelteMinor > familyMinor);
+  const vue = parseVersion(manifests.vue.version);
+  const firstDifference = vue.base.findIndex((part, index) => part !== expected.base[index]);
+  const vueAhead = vue.prerelease && firstDifference >= 0 && vue.base[firstDifference] > expected.base[firstDifference];
+  return adapters.filter(adapter =>
+    !(adapter === 'svelte' && svelteAhead) && !(adapter === 'vue' && vueAhead));
+}
+
 export function releasePlan(tag, manifests) {
   const adapterTag = /^dataviz-(svelte|vue)-v/.exec(tag);
   const independent = adapterTag?.[1];
@@ -23,10 +34,7 @@ export function releasePlan(tag, manifests) {
   if (expected.prerelease && distTag === 'latest') throw new Error('Refusing to publish a prerelease under latest');
   if (independent === 'vue' && !expected.prerelease) throw new Error('The independent Vue tag requires a prerelease');
 
-  const vue = parseVersion(manifests.vue.version);
-  const firstDifference = vue.base.findIndex((part, index) => part !== expected.base[index]);
-  const vueAhead = vue.prerelease && firstDifference >= 0 && vue.base[firstDifference] > expected.base[firstDifference];
-  const selected = independent ? [independent] : adapters.filter(adapter => !(adapter === 'vue' && vueAhead));
+  const selected = independent ? [independent] : familyAdapters(expected, manifests);
   for (const adapter of selected) {
     const manifest = manifests[adapter];
     if (manifest.version !== version) throw new Error(`${manifest.name}: ${manifest.version} does not match ${version}`);
