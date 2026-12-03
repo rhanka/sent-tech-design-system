@@ -8,7 +8,7 @@ const { mkdir, writeFile, mkdtemp, rm } = await import('node:fs/promises');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
-const { cases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
+const { viewportCases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
 const { segmentInterval, exposedSegments, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
@@ -134,6 +134,14 @@ function measure() {
       pullbackWorld,
     };
   });
+  const leaders = [...figure.querySelectorAll('[data-scene-leader]')].map(element => {
+    const matrix = element.getScreenCTM();
+    const point = length => {
+      const { x, y } = element.getPointAtLength(length).matrixTransform(matrix);
+      return { x, y };
+    };
+    return { id: element.dataset.sceneLeader, start: point(0), end: point(element.getTotalLength()) };
+  });
   const heads = [...figure.querySelectorAll('[data-connector-part="head"]')].map(element => {
     const r = box(element);
     return {
@@ -181,7 +189,7 @@ function measure() {
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
   return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
-    portrait, scale, transform, world: box(world), frame: frameBox, scrollbars,
+    portrait, scale, transform, world: box(world), frame: frameBox, scrollbars, leaders,
     viewport: { ...frameBox, right: frameBox.right - scrollbars[0], bottom: frameBox.bottom - scrollbars[1],
       width: frameBox.width - scrollbars[0], height: frameBox.height - scrollbars[1] },
     // The rendered extent includes all scene bounds and the two 1 px paint
@@ -397,8 +405,17 @@ function check(state, scene, viewportWidth) {
   if (state.portrait) {
     for (const label of state.labels.filter(label => label.id === label.carrier)) {
       const route = state.paths.find(path => path.id === label.carrier)?.points ?? [];
-      assert.ok(route.slice(1).some((point, i) => segmentInterval(label, route[i], point) !== undefined),
-        `label ${label.id} must sit on its own connector`);
+      const leader = state.leaders.find(path => path.id === label.carrier);
+      const anchor = leader === undefined ? label : {
+        left: leader.start.x - epsilon, right: leader.start.x + epsilon,
+        top: leader.start.y - epsilon, bottom: leader.start.y + epsilon,
+      };
+      assert.ok(route.slice(1).some((point, i) => segmentInterval(anchor, route[i], point) !== undefined),
+        `label ${label.id} must attach to its own connector`);
+      if (leader !== undefined) {
+        assert.ok(segmentDistance(label, leader.end, leader.end) <= epsilon,
+          `leader must reach label ${label.id}`);
+      }
     }
   }
   assert.deepEqual(combinedLegendFindings({ legend: state.legend, authoredLegends: state.authoredLegends,
@@ -507,8 +524,8 @@ try {
     ignoreDefaultArgs: ['--hide-scrollbars'],
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   for (const framework of ['svelte', 'vue']) {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-      for (const scene of cases) {
+    for (const { viewport, scenes } of viewportCases) {
+      for (const scene of scenes) {
         const name = `${framework}-${scene}-${viewport.width}x${viewport.height}`;
         const page = await browser.newPage();
         const errors = [];
@@ -522,6 +539,12 @@ try {
           await page.goto(`http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`, { waitUntil: 'load' });
           await settle(page);
           initial = await page.evaluate(measure);
+          if (scene === 'three-cards' && viewport.width !== 1440) {
+            assert.equal(initial.portrait, true, 'phone figure uses portrait layout');
+            const rows = new Map();
+            for (const node of initial.nodes) rows.set(node.top, (rows.get(node.top) ?? 0) + 1);
+            assert.deepEqual([...rows.values()].sort(), [1, 2], 'phone cards use two rows');
+          }
           // Preserve the untouched state even if the later comparison fails.
           // Capturing beyond the viewport hides classic scrollbars in Chrome
           // and changes the geometry before the Ajuster comparison.
@@ -603,7 +626,7 @@ try {
       }
     }
   }
-  const expected = 2 * 2 * cases.length;
+  const expected = 2 * viewportCases.reduce((count, { scenes }) => count + scenes.length, 0);
   assert.equal(completed, expected, `All ${expected} cases must pass; failures: ${failures.join(', ')}`);
 } finally {
   await browser?.close();

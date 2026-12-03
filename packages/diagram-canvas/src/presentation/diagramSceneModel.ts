@@ -103,7 +103,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { clearSceneLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
@@ -130,7 +130,7 @@ export interface ProcessRoleLegend {
 import type { EntityPresentation } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, DiagramAnatomy } from "./diagramCardModel.js";
 
-import { DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
+import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { connectorStrokeWidth } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
@@ -1179,16 +1179,23 @@ export function resolveSceneAtZoom(
   // placement (still covered by the union, as wide). Wide passes no limit.
   const narrowPhone = result.fit.phone;
   const clearLimit = narrowPhone ? bounds : undefined;
-  // Portrait layout already places labels on their own routes. Let the shafts
-  // meet the label borders and mask the ink behind the labels.
-  if (result.fit.narrowCards) connectorCutouts.push(...labels.map(label => label.box));
-  const clearedLabels = result.fit.narrowCards ? labels : r7Connectors
+  const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
+    ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
+    : 0;
+  const clearedLabels = result.fit.narrowCards
+    ? attachPortraitLabels(labels, edges.map(edge => ({
+      occurrence: edge.occurrence,
+      points: edge.points,
+      paintPoints: edge.r7
+        ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+        : edge.points,
+      extraMargin: routeExtraMargin(edge),
+    })), allBlockers, paintClearance, cornerRadius, bounds)
+    : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance, cornerRadius,
-      edges.map(edge => edge.r7
-        ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
-        : 0),
+      edges.map(routeExtraMargin),
       clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
@@ -1196,6 +1203,9 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit);
+  if (result.fit.narrowCards) {
+    connectorCutouts.push(...clearedLabels.filter(label => label.leader === undefined).map(label => label.box));
+  }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
