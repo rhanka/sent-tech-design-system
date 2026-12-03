@@ -262,6 +262,10 @@ test('should enforce combined legend count <= 1 and zero overlap for authored le
   const labels = [{ id: 'calls', left: 260, top: 170, right: 320, bottom: 192 }];
   const paths = [{ id: 'r1', stroke: 1.75, points: [{ x: 250, y: 260 }, { x: 450, y: 260 }] }];
 
+  assert.deepEqual(legendFindings({
+    legend: { ...auto, top: -200, bottom: -50, anchor: 'top-right', styles: [] }, nodes,
+    expectedAnchor: 'top-right', expectedStyles: expectedLegendStyles('r7-authored-legend'),
+  }), ['legend must list at least two styles, got 0'], 'category keys alone cannot satisfy the connector row check');
   assert.deepEqual(combinedLegendFindings({ legend: null, authoredLegends: [authored], nodes, labels, paths }), []);
   assert.ok(combinedLegendFindings({ legend: auto, authoredLegends: [authored], nodes, labels, paths }).some(f => f.includes('2')));
   assert.ok(combinedLegendFindings({ legend: null, authoredLegends: [authored], nodes, labels: [{ id: 'overlap', left: 150, top: 100, right: 220, bottom: 130 }], paths }).some(f => f.includes('overlaps label')));

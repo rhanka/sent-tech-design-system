@@ -221,7 +221,7 @@ function measure() {
       };
     })(),
     legendCount: figure.querySelectorAll('[data-scene-legend]').length,
-    legendKeySwatches: [...figure.querySelectorAll('[data-legend-key] rect')].map(box),
+    legendKeySwatches: [...figure.querySelectorAll('[data-scene-legend] [data-legend-key] rect')].map(box),
     tonePaint: {
       swatches: [...figure.querySelectorAll('[data-legend-key] rect')].map(el => ({
         backgroundColor: getComputedStyle(el).fill,
@@ -497,7 +497,8 @@ try {
         let after;
         try {
           await page.setViewport({ ...viewport, deviceScaleFactor: 1 });
-          await page.goto(`http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`, { waitUntil: 'load' });
+          const url = `http://127.0.0.1:${address.port}/?framework=${framework}&scene=${scene}`;
+          await page.goto(url, { waitUntil: 'load' });
           await settle(page);
           initial = await page.evaluate(measure);
           // Preserve the untouched state even if the later comparison fails.
@@ -566,6 +567,23 @@ try {
               ];
             }), ['24px', '11px, 7px', '11px, 7px'], 'resolved label size and shared dash theme override');
             check(await page.evaluate(measure), scene);
+          }
+          if (scene === 'r7-authored-legend' && viewport.width === 390) {
+            await page.setViewport({ ...viewport, deviceScaleFactor: 1, hasTouch: true });
+            await page.goto(`${url}&legendMode=icon`, { waitUntil: 'load' });
+            await settle(page);
+            const button = await page.$('button[data-legend-icon]');
+            assert.ok(button, 'legend icon must exist');
+            assert.deepEqual(await button.evaluate(el => [
+              el === document.activeElement, el.getAttribute('aria-expanded'),
+            ]), [false, 'false'], 'legend icon starts unfocused and closed');
+            await button.tap();
+            await settle(page);
+            assert.equal(await button.evaluate(el => el.getAttribute('aria-expanded')), 'true', 'first touch opens the legend');
+            assert.ok(await page.$('[data-scene-legend] aside [data-legend-key]'), 'opened legend paints category keys');
+            await button.tap();
+            await settle(page);
+            assert.equal(await button.evaluate(el => el.getAttribute('aria-expanded')), 'false', 'second touch closes the legend');
           }
           completed++;
           console.log(`PASS ${name}`);
