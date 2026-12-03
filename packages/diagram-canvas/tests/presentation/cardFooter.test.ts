@@ -60,6 +60,25 @@ describe("card package footer", () => {
     expect(layout.diagnostics).toMatchObject([{ slot: "footer", reason: "truncated", text: footer }]);
   });
 
+  it("should wrap a repo label followed by a package path in a 434 px footer", () => {
+    const footer = "repo: @sentropic/engram/memory-substrate";
+    const layout = layoutCard({ ...card, footer }, measure);
+
+    expect(layout.footerLines.map(line => line.text)).toEqual(["repo: @sentropic/engram/", "memory-substrate"]);
+    expect(layout.box.height).toBe(CARD_GEOMETRY.height + lineHeight);
+    expect(layout.diagnostics).toEqual([]);
+  });
+
+  it("should report the measured height of a footer that needs seven lines", () => {
+    const footer = "@scope/" + "m".repeat(100);
+    const layout = layoutCard({ ...card, footer }, measure);
+
+    expect(measure(footer, "footer", width, 2).lines).toHaveLength(7);
+    expect(layout.diagnostics).toMatchObject([{
+      slot: "footer", reason: "truncated", neededPx: 7 * lineHeight, allocatedPx: 2 * lineHeight,
+    }]);
+  });
+
   it("should ellipsize only the second line when three lines are needed and expose the full footer", () => {
     const footer = "@sentropic/" + "m".repeat(32);
     expect(measure(footer, "footer", width, 2).lines).toHaveLength(3);

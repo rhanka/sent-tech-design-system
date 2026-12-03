@@ -917,8 +917,9 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
 }
 
 const CARD_FOOTER_MAX_LINES = 2;
-// Existing captions such as “repo: …” and “propriétaire: …” use the frozen slot.
-const LABELLED_FOOTER = /^\s*[\p{L}][\p{L}\p{N} -]*:\s/u;
+// Legacy metadata captions keep the frozen slot. A label can also introduce
+// a package path directly, in which case the footer uses the wrapping rules.
+const CAPTION_VALUE = /^\s*[\p{L}][\p{L}\p{N} -]*:\s+(\S+)/u;
 
 /** Wrap a package name at a separator when both lines fit, then try a character break. */
 function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
@@ -1038,15 +1039,19 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
-  const footer = props.footer === undefined || LABELLED_FOOTER.test(props.footer)
+  const captionValue = props.footer?.match(CAPTION_VALUE)?.[1];
+  const legacyCaption = props.anatomy !== "v2" && captionValue !== undefined && !captionValue.includes("/");
+  const footer = props.footer === undefined || legacyCaption
     ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
   // Grow down by one line box, keeping the header, body and rule in place.
   const extraFooterLines = Math.max(0, (footer?.lines.length ?? 0) - g.allocatedLines.footer);
   const height = g.height + extraFooterLines * footerHeight;
   if (footer?.overflow && props.footer !== undefined) {
+    const measured = measure(props.footer, "footer", footerWidth, Number.MAX_SAFE_INTEGER);
+    const neededLines = Math.max(CARD_FOOTER_MAX_LINES + 1, measured.lines.length);
     diagnostics.push({ code: "card-overflow", slot: "footer", entityId: props.entityId,
-      neededPx: (CARD_FOOTER_MAX_LINES + 1) * footerHeight, allocatedPx: CARD_FOOTER_MAX_LINES * footerHeight,
+      neededPx: neededLines * footerHeight, allocatedPx: CARD_FOOTER_MAX_LINES * footerHeight,
       text: props.footer, severity: "info", reason: "truncated",
       hiddenLength: Math.max(1, props.footer.length - footer.lines.join("").slice(0, -1).length) });
   }
