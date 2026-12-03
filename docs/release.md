@@ -319,6 +319,12 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Two-line package footers (Diagram Canvas 0.21.0, Svelte 0.67.0, Vue 0.61.0-next.0)
+
+Publish `diagram-canvas-v0.21.0` first. After its `post-publish-check` passes,
+publish `svelte-v0.67.0` and `vue-v0.61.0-next.0`, which pin the new canvas
+version for shared footer measurement and rendering.
+
 ### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
 `@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element

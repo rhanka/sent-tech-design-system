@@ -2831,7 +2831,7 @@ function layoutMeasuredPass(
         recordSlot(
           occurrence,
           role,
-          measure({
+          (role === "footer" ? rendered.cardFooter : undefined) ?? measure({
             text: text[role]!,
             role,
             availableWidth: role === "footer" ? rendered.footerWidth : rendered.bodyWidth,

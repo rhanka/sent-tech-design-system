@@ -9,7 +9,7 @@ import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svel
 import VueScene from './DiagramSceneFigure.vue';
 import { hCondInput } from '../../diagram-canvas/tests/layout/dc2a/h-cond.js';
 import { ownerInput,ownerFixture,ownerFixtureNames } from '../../diagram-canvas/tests/layout/dc2a/owner-fixtures.js';
-import { CARD_GEOMETRY,ZONE_GEOMETRY,layoutCard,layoutZone,defaultCardMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
+import { CARD_GEOMETRY,ZONE_GEOMETRY,layoutCard,layoutZone,defaultCardMeasure,lineBoxHeight } from '@sentropic/diagram-canvas/diagramCardModel';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 const contract=JSON.parse(readFileSync(new URL('../../diagram-canvas/contracts/diagram-anatomy.v1.json',import.meta.url).pathname.replace(/^\/@fs/,' ' ).trim(),'utf8'));
 const hosts=[{name:'Svelte',async mount(props:Record<string,unknown>){const view=render(SvelteScene,props as never);await tick();return {element:view.container,dispose:()=>view.unmount()};}},
@@ -31,7 +31,13 @@ for(const host of hosts)describe(`${host.name} owner addendum`,()=>{
   expect(view.element.querySelectorAll('[data-card-refused],[data-zone-refused]')).toHaveLength(0);
   for(const node of view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')){
    expect(node.querySelector('[data-diagram-icon]')).not.toBeNull();
-   const card=node.querySelector<HTMLElement>('.st-diagramCard');if(card){expect(parseFloat(card.style.height)).toBe(200);expect(parseFloat(node.style.width)).toBe(460);}
+   const card=node.querySelector<HTMLElement>('.st-diagramCard');
+   if(card){
+    const extraLines=Math.max(0,card.querySelectorAll('.st-diagramCard-footerLine').length-1);
+    expect(parseFloat(card.style.height)).toBe(200+extraLines*lineBoxHeight(CARD_GEOMETRY.footer.size));
+    expect(parseFloat(node.style.height)).toBe(parseFloat(card.style.height));
+    expect(parseFloat(node.style.width)).toBe(460);
+   }
    const source=fixture.cards.find(c=>'occurrence:e.'+c.id===node.dataset.sceneOccurrence)!;
    if(source.footer){const group=node.querySelector('[role=group]')!;expect(group.getAttribute('title')).toContain(source.footer); const id=group.getAttribute('aria-describedby')!;expect([...node.querySelectorAll('[id]')].find(el=>el.id===id)?.textContent).toContain(source.footer);}
   }
