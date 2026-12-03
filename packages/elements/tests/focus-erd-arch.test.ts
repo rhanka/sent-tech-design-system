@@ -424,8 +424,10 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     ["node", undefined, "kicker"],
     ["node", { body: "Accepts requests" }, "kicker"],
     ["node", { kicker: "Service", body: " " }, "body"],
+    ["node", { kicker: "Service", title: "   ", body: "Accepts requests" }, "title"],
     ["container", { subtitle: "Entry services" }, "kicker"],
     ["container", { kicker: "Group", body: "Wrong field" }, "subtitle"],
+    ["container", { kicker: "Group", title: "   ", subtitle: "Entry services" }, "title"],
   ] as const)("refuses r7 %s text %j without %s", (type, text, missing) => {
     const scene = readDossierScene("incomplete-r7", {
       documentId: "document:incomplete-r7",

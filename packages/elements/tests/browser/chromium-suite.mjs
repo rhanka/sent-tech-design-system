@@ -562,6 +562,20 @@ const standaloneDiagrams = join(work, "focus-diagrams-standalone.html");
 writeFileSync(standaloneDiagrams, assembleStandaloneDossier({
   document: canonicalJson(foldDoc), manifest: canonicalJson(foldPayload.manifest), views: canonicalJson(foldPayload.views),
 }));
+for (const mismatch of ["scene", "view geometry"]) {
+  const views = structuredClone(foldPayload.views);
+  const diagram = views.diagrams[diagramSection.id];
+  if (mismatch === "scene") diagram.scene.revision += 1;
+  else diagram.views.expanded.presentation.camera.x += 42;
+  const manifest = structuredClone(foldPayload.manifest);
+  manifest.derived[0].digest = baseDigest(views);
+  manifest.derived[0].bytes = Buffer.byteLength(canonicalJson(views));
+  const html = assembleStandaloneDossier({
+    document: canonicalJson(foldDoc), manifest: canonicalJson(manifest), views: canonicalJson(views),
+  });
+  assert(!html.includes("<noscript>"), `Standalone fallback refuses mismatched ${mismatch} with valid digests`,
+    "generated a diagram fallback for the invalid companion");
+}
 const standaloneErd = join(work, "focus-erd-standalone.html");
 writeFileSync(standaloneErd, assembleStandaloneDossier({
   document: canonicalJson(erdDoc), manifest: canonicalJson(erdPayload.manifest), views: canonicalJson(erdPayload.views),

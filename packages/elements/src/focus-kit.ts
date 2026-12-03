@@ -1,10 +1,8 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { assertFocusDocument } from "@sentropic/focus/validate";
-import { prepareDossierDiagram } from "./focus-diagrams/diagram-layout.js";
-import { readDossierScene } from "./focus-diagrams/diagram-source.js";
-import { diagramFallbackUrl, diagramTitle } from "./focus-diagrams/diagram-svg.js";
-import { validateDossierViews } from "./focus-diagrams/dossier-views.js";
+import { diagramFallbackUrl } from "./focus-diagrams/diagram-svg.js";
+import { prepareDossierDiagramFromViews, validateDossierViews } from "./focus-diagrams/dossier-views.js";
 
 export interface StandaloneDossier {
   /** Canonical UTF-8 JSON as supplied by the publisher. */
@@ -29,9 +27,7 @@ function noscriptDiagrams({ document, manifest, views }: StandaloneDossier): str
     const companions = validateDossierViews(input, manifest === undefined ? undefined : JSON.parse(manifest),
       views === undefined ? undefined : JSON.parse(views), new Set(sections.map(({ id }) => id)));
     const images = sections.map((section) => {
-      const scene = readDossierScene(section.id, section.scene ?? companions.get(section.id)?.scene);
-      const title = diagramTitle(section);
-      const { expanded } = prepareDossierDiagram(section.id, title, scene);
+      const { expanded, title } = prepareDossierDiagramFromViews(section, companions.get(section.id));
       const alt = title.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
       return `<figure><img src="${diagramFallbackUrl(expanded.svg)}" alt="${alt}"></figure>`;
     });

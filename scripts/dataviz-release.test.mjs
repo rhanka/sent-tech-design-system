@@ -6,14 +6,17 @@ import { releasePlan } from './dataviz-release.mjs';
 const adapters = ['core', 'svelte', 'react', 'vue', 'angular'];
 const current = Object.fromEntries(adapters.map(adapter => [adapter,
   JSON.parse(readFileSync(new URL(`../packages/dataviz-${adapter}/package.json`, import.meta.url), 'utf8'))]));
+const releaseTag = 'dataviz-vue-v0.7.0-next.0';
 const family = version => Object.fromEntries(adapters.map(adapter => [adapter, {
   name: `@sentropic/dataviz-${adapter}`, version,
   dependencies: adapter === 'core' ? {} : { '@sentropic/dataviz-core': version },
 }]));
 
 test('the real Vue prerelease can release independently with the stable core pin', () => {
-  const plan = releasePlan('dataviz-vue-v0.6.0-next.0', current);
-  assert.deepEqual(plan, { version: '0.6.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
+  const plan = releasePlan(releaseTag, current);
+  assert.deepEqual(plan, { version: '0.7.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
+  assert.equal(current.vue.dependencies['@sentropic/design-system-vue'], '0.60.0-next.0');
+  assert.throws(() => releasePlan('dataviz-vue-v0.6.0-next.0', current), /does not match/);
 });
 
 test('0.5.x family releases skip the ahead Vue prerelease in publish and propagation selection', () => {
@@ -44,8 +47,8 @@ test('mismatches, stable Vue divergence, behind Vue prereleases and internal pin
     assert.throws(() => releasePlan('dataviz-v0.5.0', manifests));
   }
   const drift = structuredClone(current);
-  drift.vue.dependencies['@sentropic/dataviz-core'] = '0.6.0-next.0';
-  assert.throws(() => releasePlan('dataviz-vue-v0.6.0-next.0', drift));
+  drift.vue.dependencies['@sentropic/dataviz-core'] = drift.vue.version;
+  assert.throws(() => releasePlan(releaseTag, drift), /dataviz-vue -> @sentropic\/dataviz-core/);
 });
 
 test('malformed tags, mismatching Vue tags and latest prereleases cannot publish', () => {
