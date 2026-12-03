@@ -3,8 +3,14 @@
 ## Unreleased — ArchiMate connector registry (Diagram Core 0.14.0)
 
 - Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
-- Export `diagram-view-schema@5` and its SHA-256 digest. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Export `diagram-view-schema@5` and its SHA-256 digest, including link style defaults and relation presentation overrides such as labels. The exact pins for `@1` through `@4` retain their canonical bytes.
 - Align the exact Diagram Canvas and docs workspace pins on `@sentropic/diagram-core@0.14.0`.
+
+## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+- Add `measureArchimateBox`, `renderArchimateNodeSvg`, and `renderArchimateTable` to the `./diagram-render` export.
+- Render all 61 ArchiMate 3.2 concepts with shared type marks, expanded and collapsed boxes, layer colour tokens, and standalone SVG fallbacks.
+- Cover both themes and junction operators with 124 SVG snapshots. Align exact workspace consumer pins and the release guide with `@sentropic/diagram-canvas@0.17.0`.
 
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
