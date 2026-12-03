@@ -199,6 +199,26 @@ describe("qualified packaged presentation catalog", () => {
     });
   });
 
+  it("should apply a published generic@2 pin with the shipped registry and bindings", () => {
+    const beforeUpgrade: core.ApplyPresentationInput = {
+      ...applyInput(),
+      familyPins: [publishedGeneric2Pin],
+      semanticCategoryPins: [publishedGeneric2Pin],
+    };
+    // Round-trip the old pins and document as persisted data.
+    const input = JSON.parse(core.canonicalBytes(beforeUpgrade)) as core.ApplyPresentationInput;
+    const options = { registry: core.m3ProfileRegistry, bindings: core.shippedExecutorBindings };
+    expect(core.applyPresentation(input, options)).toEqual({
+      outcome: "ok",
+      view: input.sourceView,
+      familyPins: [publishedGeneric2Pin],
+      contractPin: input.contractPin,
+      presentationDigest: core.presentationDigestOf(input.sourceView.presentation.diagram!),
+      diagnostics: [],
+    });
+    expect(core.applyPresentation(applyInput(), options).outcome).toBe("ok");
+  });
+
   it("should refuse a current category pin paired with the published family pin", () => {
     const base = applyInput();
     const input: core.ApplyPresentationInput = {
