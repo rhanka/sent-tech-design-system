@@ -126,6 +126,23 @@ describe("diagram-view-schema@5 connector presentation and exact pin", () => {
     expect(v4(candidate)).toBe(false);
   });
 
+  it("should accept link weights and relation labels together in the exported @5 schema", () => {
+    const json = readFileSync(new URL("../schemas/diagram-view-schema-5.json", import.meta.url), "utf8");
+    const ajv = new Ajv2020({ strict: true, allErrors: true });
+    const validate = ajv.compile(JSON.parse(json));
+    const base = conformanceView(conformanceDocument());
+    const candidate = {
+      ...base,
+      presentation: {
+        ...base.presentation,
+        links: { default: { strokeWeight: "strong" } },
+        relations: { "relation:r1": { label: "Serves" } },
+      },
+    };
+
+    expect(validate(candidate), ajv.errorsText(validate.errors)).toBe(true);
+  });
+
   it("should accept closed style overrides on a relation occurrence in @5", () => {
     const ajv = new Ajv2020({ strict: true });
     const v5 = ajv.compile(DIAGRAM_VIEW_SCHEMA_V5);
