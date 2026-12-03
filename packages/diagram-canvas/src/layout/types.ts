@@ -199,9 +199,9 @@ export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
 
-/** Select the portrait layout from a positive figure width through 414 CSS px. */
+/** Select the portrait layout from a positive figure width through 480 CSS px. */
 export function isNarrowLayoutWidth(width: number): boolean {
-  return width > 0 && width <= 414;
+  return width > 0 && width <= 480;
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;
