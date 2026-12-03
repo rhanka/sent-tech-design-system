@@ -58,7 +58,7 @@ function setup(layoutSync: (input: SceneLayoutInput) => LayoutResult = () => lai
     live, workers, measureLines, tasks,
     runTask() {
       const run = tasks.values().next().value;
-      if (run === undefined) throw new Error("Expected a scheduled background task");
+      if (run === undefined) throw new Error("Expected a scheduled measurement or warmup task");
       tasks.delete(run);
       run();
     },
@@ -145,6 +145,40 @@ describe("live fold layout", () => {
     expect(tasks.size).toBe(0);
     expect(measureLines).toHaveBeenCalledTimes(beforeClick);
     expect(background.messages.filter(message => message.kind === "measure")).toHaveLength(1);
+    live.dispose();
+  });
+
+  it("yields during active fold measurements and lets the next click replace the job", () => {
+    const { live, workers, measureLines, tasks, read, runTask } = setup();
+    const requests = Array.from({ length: 128 }, (_, index): MeasureRequest => ({
+      text: `label ${index}`, role: "title", availableWidth: 200, allocatedLines: 1, folded: false,
+    }));
+    const initial = read([]).result;
+    live.start();
+    expect(read([OCC_C])).toEqual({ result: initial, pending: true });
+    const first = workers[0]!;
+    first.requestMeasurements(requests);
+    const measured = measureLines.mock.calls.length;
+    expect(measured).toBeGreaterThan(0);
+    expect(measured).toBeLessThan(requests.length);
+    expect(tasks.size).toBe(1);
+    expect(first.messages.some(message => message.kind === "measure")).toBe(false);
+
+    const nextFold = [occurrenceRef("next")];
+    expect(read(nextFold)).toEqual({ result: initial, pending: true });
+    expect(first.terminate).toHaveBeenCalledOnce();
+    expect(tasks.size).toBe(0);
+    expect(measureLines).toHaveBeenCalledTimes(measured);
+    const next = workers[1]!;
+    expect(next.job.fold.collapsed).toEqual(nextFold);
+    next.requestMeasurements(requests);
+    while (tasks.size > 0) runTask();
+    expect(next.messages.at(-1)).toEqual({
+      kind: "measure", id: next.job.id, layouts: measureLines.mock.results.map(result => result.value),
+    });
+    const result = laidOut(300);
+    next.finish(result);
+    expect(read(nextFold)).toEqual({ result, pending: false });
     live.dispose();
   });
 });

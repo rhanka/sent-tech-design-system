@@ -17,7 +17,7 @@ interface LayoutPort {
 const foldKey = (folds: readonly SceneOccurrenceRef[]) => JSON.stringify([...new Set(folds)].sort());
 const seedKey = (seed: SceneOrientations | undefined) => JSON.stringify(Object.entries(seed ?? {}).sort());
 const MAX_RESULTS = 48;
-const BACKGROUND_MEASURE_BATCH = 16;
+const MEASURE_BATCH = 16;
 
 function workerScene(input: SceneLayoutInput): WorkerScene {
   const { registry, bindings, resolveGlyph, measureLines, cache, collapsed, previousOrientation, ...scene } = input;
@@ -52,7 +52,7 @@ interface Lane {
 export function createLiveFoldLayout(
   layoutSync: (input: SceneLayoutInput) => LayoutResult,
   factory: () => LayoutPort,
-  // Continuations yield to the host between batches of an active idle job.
+  // Continuations yield to the host between batches on either lane.
   scheduleIdle: (run: () => void, continuation?: boolean) => () => void,
   changed: () => void,
   unwrap: <T>(data: T) => T = data => data,
@@ -132,7 +132,7 @@ export function createLiveFoldLayout(
 
   function send(
     lane: Lane | undefined, input: SceneLayoutInput, fold: FoldInput,
-    done: (result: LayoutResult) => void, fail: () => void, measureBatchSize = Infinity,
+    done: (result: LayoutResult) => void, fail: () => void,
   ): Lane | undefined {
     const requestedRevision = revision;
     try {
@@ -153,7 +153,7 @@ export function createLiveFoldLayout(
             delete active.cancelMeasure;
             if (!running || active.id !== id) return;
             try {
-              const end = Math.min(layouts.length + measureBatchSize, data.requests.length);
+              const end = Math.min(layouts.length + MEASURE_BATCH, data.requests.length);
               for (let i = layouts.length; i < end; i += 1) layouts.push(exactMeasure(input, data.requests[i]!));
               if (layouts.length < data.requests.length) {
                 active.cancelMeasure = scheduleIdle(measureBatch, true);
@@ -315,7 +315,7 @@ export function createLiveFoldLayout(
         background = send(background, input, fold, result => {
           if (result.status === "laid-out") remember(key, result);
           schedule();
-        }, () => { background = undefined; }, BACKGROUND_MEASURE_BATCH);
+        }, () => { background = undefined; });
       });
     };
     // The previous idle job may still be running when a foreground result arrives.

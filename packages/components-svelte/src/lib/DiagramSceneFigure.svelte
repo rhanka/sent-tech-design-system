@@ -57,10 +57,10 @@
     type SceneLayoutCache,
     DEFAULT_SCENE_TARGET_WIDTH,
     displayedRects,
+    foldTransitionMs,
     layoutScene,
     linkLegendBoxStyle,
     linkLegendSwatchGeometry,
-    parseDurationMs,
     parseEasing,
     parseScale,
     rectsOf,
@@ -107,7 +107,8 @@
    * orientation record back so a level keeps its orientation inside the
    * hysteresis band (O-4), reclamps the zoom into the new range, then
    * moves every box from its displayed to its new rectangle over the
-   * `diagramScene.transitionDuration` token with the
+   * `cameraTransitionMs` override or the `diagramScene.transitionDuration`
+   * token capped at 100 ms, with the
    * `foundation.motion.easing` token. Under `prefers-reduced-motion:
    * reduce`, read at toggle time, the new geometry applies at once. A
    * toggle during a transition retargets from the displayed rectangles.
@@ -221,6 +222,8 @@
     layoutCache?: SceneLayoutCache;
     /** Additional collapsed sets to precompute when idle, in priority order. */
     foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
+    /** Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable. */
+    cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }
@@ -265,6 +268,7 @@
     onCameraChange,
     layoutCache,
     foldPresets = [],
+    cameraTransitionMs,
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
     flows,
@@ -1223,7 +1227,7 @@
       }
       // T-3: the reduced-motion preference is read at toggle time.
       const reduced = typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
-      duration = reduced ? 0 : parseDurationMs(tokenValue(TOKEN_TRANSITION_DURATION));
+      duration = reduced ? 0 : foldTransitionMs(cameraTransitionMs, tokenValue(TOKEN_TRANSITION_DURATION));
       if (duration <= 0) {
         settle();
         return;

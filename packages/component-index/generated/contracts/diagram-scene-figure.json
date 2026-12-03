@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:36adc5a77a378c8bcd33ad19729fad379d26334b448caad952696b051a3f75ae",
-  "entryDigest": "sha256:cb8bc9c35bf76c0b7a1f11f60d246435cca7ead355b0a4a200693f17712bb8df",
+  "digest": "sha256:b62e5b47abfb6720e4844553e9858f52c9b3ace9dfe8691747d6deed26df500d",
+  "entryDigest": "sha256:3568a35fcce7c4e79d90d72c86ef6301e77bb5ae8c9c83464a1515d7b4a726e1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -4661,6 +4661,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -5241,7 +5245,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:004d35bcc66e4d65b22cc74e91bc32e604fc5f929bafd8b84980f54059900e18",
+        "declarationDigest": "sha256:99ad1e2d778bc81c10638890c74fe677d706a6d16f77f0f3ff469ea0dfe9bfbe",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
@@ -10469,6 +10473,10 @@
           },
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
+          },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
           },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
