@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { DEFAULT_MIN_READABLE_SCALE, NARROW_FIT_ASPECT } from "../../src/camera.js";
 import { narrowCardRows } from "../../src/layout/pack.js";
 import { cardLineMeasurer, defaultCardMeasure, layoutCard, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { rectsIntersect } from "../../src/geometry.js";
+import { distanceToPolyline, expandRect, polylineIntersectsRect } from "../../src/geometry.js";
 import { layoutScene, resolveSceneAtZoom, sceneFit, scenePlacement, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import { buildDocument } from "./fixtures.js";
@@ -60,7 +60,7 @@ describe("portrait card layout", () => {
     expect(narrowCardRows(boxes, 1200, () => 24)).toEqual([[0], [1, 2]]);
   });
 
-  it("should paint each portrait connector label on its own routed segment", () => {
+  it("should attach each portrait connector label to its own routed segment and clear other shafts", () => {
     const ids = ["a", "b", "c", "d", "e"];
     const input: SceneLayoutInput = {
       document: buildDocument({ nodes: ids, links: [
@@ -85,15 +85,19 @@ describe("portrait card layout", () => {
     const scene = resolveSceneAtZoom(result, input, 0.35);
     expect(scene.labels).toHaveLength(3);
     for (const label of scene.labels) {
-      const { points } = scene.edges.find(edge => edge.occurrence === label.occurrence)!;
-      expect(points.slice(1).some((point, index) => {
-        const start = points[index]!;
-        return rectsIntersect(label.box, {
-          x: Math.min(start.x, point.x), y: Math.min(start.y, point.y),
-          width: Math.abs(start.x - point.x), height: Math.abs(start.y - point.y),
-        });
-      }), label.lines.join(" ")).toBe(true);
-      expect(scene.connectorCutouts).toContainEqual(label.box);
+      const edge = scene.edges.find(edge => edge.occurrence === label.occurrence)!;
+      const name = label.lines.join(" ");
+      if (label.leader === undefined) {
+        expect(polylineIntersectsRect(edge.points, label.box), name).toBe(true);
+        expect(scene.connectorCutouts).toContainEqual(label.box);
+      } else {
+        expect(distanceToPolyline(label.leader[0]!, edge.points), name).toBeCloseTo(0);
+        expect(polylineIntersectsRect(label.leader, label.box), name).toBe(true);
+        expect(scene.connectorCutouts).not.toContainEqual(label.box);
+      }
+      for (const other of scene.edges.filter(candidate => candidate !== edge)) {
+        expect(polylineIntersectsRect(other.points, expandRect(label.box, 1)), name).toBe(false);
+      }
     }
   });
 

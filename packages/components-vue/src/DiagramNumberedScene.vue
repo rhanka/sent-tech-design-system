@@ -362,8 +362,8 @@ const scenarioId = useId();
                 </template>
                 <g v-for="edge in scene.edges.filter(edge => edge.markers)" :key="edge.occurrence" v-html="edge.markers" />
                 <template v-for="label in scene.labels.filter(label => label.leader)" :key="label.occurrence">
-                  <path v-if="scene.r7Connectors && !label.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :d="pathOf(label.leader!)" />
-                  <polyline v-else class="st-diagramSceneFigure-edge" :points="pointsOf(label.leader!)" />
+                  <path v-if="scene.r7Connectors && !label.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :data-scene-leader="portrait ? label.occurrence : undefined" :d="pathOf(label.leader!)" />
+                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="portrait ? label.occurrence : undefined" :points="pointsOf(label.leader!)" />
                 </template>
                 </g>
               </svg>

@@ -1,5 +1,11 @@
 export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-folded', 'ontology-unfolded', 'nested-zones', 'nested-zones-outside', 'three-cards', 'three-cards-compact', 'numbered-flows', 'numbered-flows-bundled', 'r7-connectors', 'r7-connectors-folded', 'r7-nested-styles', 'r7-authored-legend', 'r7-category-tone', 'h2-example-a', 'h2-example-b', 'h2-aspect-16-9', 'h2-stacked-zones'];
 
+export const viewportCases = [
+  { viewport: { width: 1440, height: 900 }, scenes: cases },
+  { viewport: { width: 390, height: 844 }, scenes: cases },
+  { viewport: { width: 414, height: 736 }, scenes: ['three-cards'] },
+];
+
 /** Expected canonical link-style legend entries for the r7 and H2 reference scenes (and their folded states). */
 export function expectedLegendStyles(name) {
   if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded') || name === 'r7-category-tone' || name.startsWith('r7-category-tone--folded')) {

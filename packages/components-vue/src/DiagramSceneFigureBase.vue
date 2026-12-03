@@ -379,8 +379,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 </template>
                 <g v-for="edge in scene.edges.filter(edge => edge.markers)" :key="edge.occurrence" v-html="edge.markers" />
                 <template v-for="edgeLabel in scene.labels.filter(label => label.leader)" :key="edgeLabel.occurrence">
-                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
-                  <polyline v-else class="st-diagramSceneFigure-edge" :points="pointsOf(edgeLabel.leader!)" />
+                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :data-scene-leader="portrait ? edgeLabel.occurrence : undefined" :d="pathOf(edgeLabel.leader!)" />
+                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="portrait ? edgeLabel.occurrence : undefined" :points="pointsOf(edgeLabel.leader!)" />
                 </template>
                 </g>
               </svg>

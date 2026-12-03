@@ -1598,9 +1598,9 @@
               {#each scene.labels as edgeLabel (edgeLabel.occurrence)}
                 {#if edgeLabel.leader}
                   {#if scene.r7Connectors && !edgeLabel.erd}
-                    <path class="st-diagramSceneFigure-edge" data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
+                    <path class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
-                    <polyline class="st-diagramSceneFigure-edge" points={pointsOf(edgeLabel.leader)} />
+                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
                   {/if}
                 {/if}
               {/each}
