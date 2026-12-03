@@ -156,15 +156,29 @@ function routeThroughPill(
   const startExit = direction(start, points[1]!);
   const endExit = direction(end, points.at(-2)!);
   if (Math.abs(startExit.x) + Math.abs(startExit.y) !== 1 || Math.abs(endExit.x) + Math.abs(endExit.y) !== 1) return undefined;
+  const previousBend = points.at(-2)!;
+  const approachLength = Math.hypot(end.x - previousBend.x, end.y - previousBend.y);
+  const headRoom = connector.head === undefined ? 0 : connector.head.lengthWorld + connector.cornerRadius + 1;
+  const endStubLength = approachLength >= headRoom ? headRoom : 0;
+  const firstBend = points[1]!;
+  const departureLength = Math.hypot(firstBend.x - start.x, firstBend.y - start.y);
+  const startStubLength = Math.min(departureLength, connector.strokeWidth + 1e-6);
+  const phoneSlots = within === undefined || limit === undefined ? [] : clearSceneLabels(
+    [-1, 1, -2, 2].map(offset => ({ box: { ...box, y: box.y + offset * (box.height + margin) } })),
+    [], [...pillBlockers, inside], margin, 0, undefined, within,
+  ).map(({ box }) => box);
   const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
     .map(other => other.connector.points);
-  const rects = new Map(blockers.map((rect, index) => [String(index) as EntityRef, rect]));
+  const routingRoom = within === undefined ? undefined : pad(within, clearance);
+  const routingBlockers = routingRoom === undefined ? blockers
+    : blockers.filter(blocker => rectsIntersect(routingRoom, blocker));
+  const rects = new Map(routingBlockers.map((rect, index) => [String(index) as EntityRef, rect]));
   const slotId = "pill" as EntityRef;
   const firstId = "source" as RelationRef, secondId = "target" as RelationRef;
   const reservedRoutes = others.map(other => other.connector.points);
   const reservedPairRoutes = new Map([["", samePair]]);
   const scope = within === undefined ? {} : { within };
-  for (const slot of [inside, ...alternatives, ...seeds]) {
+  for (const slot of [inside, ...alternatives, ...phoneSlots, ...seeds]) {
     const area = pad(slot, margin);
     if (within !== undefined && !rectContainsRect(within, area)) continue;
     if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
@@ -180,10 +194,10 @@ function routeThroughPill(
         const dock = (dir: Vec2) => ({ x: centre.x + dir.x * extent, y: centre.y + dir.y * extent });
         const outcome = routeEdges({
           rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
-          avoidFallbackInteriors: true,
+          requireComplete: true,
           requests: [
-            { id: firstId, pairKey: "", start, startExit, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
-            { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, passable: new Set(), ...scope },
+            { id: firstId, pairKey: "", start, startExit, startStubLength, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
+            { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
           ],
         });
         if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) continue;

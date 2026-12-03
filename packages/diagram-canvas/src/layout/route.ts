@@ -81,9 +81,13 @@ export interface RouteRequest {
   readonly pairKey: string;
   readonly start: Vec2;
   readonly startExit: Vec2;
+  /** Minimum straight departure before a rounded corner. */
+  readonly startStubLength?: number;
   readonly end: Vec2;
   /** Unit vector the route would LEAVE the end along; it arrives along the opposite. */
   readonly endExit: Vec2;
+  /** Minimum straight approach to reserve for an already sized arrowhead. */
+  readonly endStubLength?: number;
   /** Entities that are not obstacles for this edge (L-R8). */
   readonly passable: ReadonlySet<EntityRef>;
   /**
@@ -565,6 +569,8 @@ export function routeEdges(input: {
   readonly reservedRoutes?: readonly (readonly Vec2[])[];
   /** Existing routes that new requests for the same pair cannot cross or share. */
   readonly reservedPairRoutes?: ReadonlyMap<string, readonly (readonly Vec2[])[]>;
+  /** Stop at the first obstructed route and keep containment hard for a trial detour. */
+  readonly requireComplete?: boolean;
 }): RouteOutcome {
   const { rects, requests, clearance } = input;
   const routeSpacing = input.routeSpacing !== undefined && input.routeSpacing > 0 ? input.routeSpacing : 0;
@@ -618,9 +624,9 @@ export function routeEdges(input: {
     }
     return [...sorted, ...tracks];
   };
-  const clearancePoint = (point: Vec2, exit: Vec2): Vec2 => ({
-    x: point.x + exit.x * clearance,
-    y: point.y + exit.y * clearance,
+  const clearancePoint = (point: Vec2, exit: Vec2, length = clearance): Vec2 => ({
+    x: point.x + exit.x * length,
+    y: point.y + exit.y * length,
   });
 
   const xValues = withChannels(grown.map((box) => [box.left, box.right] as const));
@@ -651,7 +657,8 @@ export function routeEdges(input: {
     }
   }
   for (const request of requests) {
-    for (const point of [clearancePoint(request.start, request.startExit), clearancePoint(request.end, request.endExit)]) {
+    for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)),
+      clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0))]) {
       xValues.push(point.x);
       yValues.push(point.y);
     }
@@ -903,8 +910,8 @@ export function routeEdges(input: {
   const samePoint = (a: Vec2, b: Vec2): boolean =>
     Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) <= SPACING_EPS;
   const dockStubs = orderedRequests.map((req) => {
-    const sp = clearancePoint(req.start, req.startExit);
-    const ep = clearancePoint(req.end, req.endExit);
+    const sp = clearancePoint(req.start, req.startExit, Math.max(clearance, req.startStubLength ?? 0));
+    const ep = clearancePoint(req.end, req.endExit, Math.max(clearance, req.endStubLength ?? 0));
     return { start: req.start, startPoint: sp, end: req.end, endPoint: ep };
   });
   const sharedBlockedElbow = useSpacing ? new Uint8Array(nx * ny) : undefined;
@@ -1123,11 +1130,13 @@ export function routeEdges(input: {
         }
         tiers.push({ clamp: request.within, strictSpacing: false, allowCrossPairOverlap: false });
         tiers.push({ clamp: request.within, strictSpacing: false, allowCrossPairOverlap: true });
-        if (hasOtherGeometry) {
-          tiers.push({ clamp: undefined, strictSpacing: true, allowCrossPairOverlap: false });
+        if (!input.requireComplete) {
+          if (hasOtherGeometry) {
+            tiers.push({ clamp: undefined, strictSpacing: true, allowCrossPairOverlap: false });
+          }
+          tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: false });
+          tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
         }
-        tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: false });
-        tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
       } else {
         if (hasOtherGeometry) {
           tiers.push({ clamp: undefined, strictSpacing: true, allowCrossPairOverlap: false });
@@ -1137,7 +1146,7 @@ export function routeEdges(input: {
       }
     } else if (request.within !== undefined) {
       tiers.push({ clamp: request.within, strictSpacing: false, allowCrossPairOverlap: true });
-      tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
+      if (!input.requireComplete) tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
     } else {
       tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
     }
@@ -1451,6 +1460,7 @@ export function routeEdges(input: {
       // MAJ-2: retry with reduced 2 px inflation is covered by the outer-lane
       // grid (clearance-point lanes); here at least avoid raw interiors.
       obstructed.push(request.id);
+      if (input.requireComplete) return { routes, obstructed, escaped };
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
         : elbowFor(startPoint, endPoint, request.startExit);
@@ -1511,6 +1521,7 @@ export function routeEdges(input: {
     }
     if (violates) {
       obstructed.push(request.id);
+      if (input.requireComplete) return { routes, obstructed, escaped };
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
         : elbowFor(startPoint, endPoint, request.startExit);
