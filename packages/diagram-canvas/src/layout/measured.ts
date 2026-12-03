@@ -122,7 +122,7 @@ import {
   collectLegendEntityMarks,
   DEFAULT_LEGEND_MODE,
   inferLegendLocale,
-  LINK_LEGEND_GAP,
+  legendBounds,
   linkStyleKey,
   measureSceneLinkLegend,
   placeSceneLinkLegend,
@@ -1084,7 +1084,7 @@ function layoutMeasuredPass(
   // occurrences, never because its semantic ancestors stay visible. The
   // representative prefers a visible occurrence so headers, slots and
   // warnings name a drawing the scene actually contains.
-  const visibleOccurrences = evaluateVisibility({ document, view: projected }).visible;
+  const { visible: visibleOccurrences, exclusions: visibilityExclusions } = evaluateVisibility({ document, view: projected });
   const visibleEntities = new Set<EntityRef>();
   for (const id of [...visibleOccurrences].sort(byString)) {
     const entity = projected.entityOccurrences[id]?.entity;
@@ -1514,7 +1514,6 @@ function layoutMeasuredPass(
   // Keep the optional corner panel outside the composed grid.
   const legendCorner = composition === undefined ? undefined : resolveLegendCorner(options.legend, composition.legend);
   const legendMode = options.legendMode ?? DEFAULT_LEGEND_MODE;
-  const effectiveLegendAnchor = legendCorner;
   const legendEdges: LinkLegendEdgeInput[] = [];
   if (legendCorner !== undefined) {
     for (const edge of drawnEdges) {
@@ -1537,7 +1536,7 @@ function layoutMeasuredPass(
     }
   }
   const authoredLegend = legendCorner === undefined ? undefined
-    : collectAuthoredLegend(document, projected, presentation, visibleOccurrences);
+    : collectAuthoredLegend(document, projected, presentation, visibleOccurrences, visibilityExclusions);
   const legendTitle = authoredLegend?.title ?? options.legendTitle;
   const legendLocale = inferLegendLocale(legendTitle);
   const visibleEntityMarks = r7Routing
@@ -2416,13 +2415,17 @@ function layoutMeasuredPass(
     }
     if (planCtx?.sizingOnly === true && planCtx.capture !== undefined) {
       const rootGridLayout = composedGrids.get(ROOT_LEVEL_KEY);
-      const legendSize =
-        stateMeasuredLegend === undefined
-          ? undefined
-          : { width: stateMeasuredLegend.width, height: stateMeasuredLegend.height };
+      const rootWidth = rootGridLayout?.width ?? 0;
+      const rootHeight = rootGridLayout?.height ?? 0;
+      const legendSize = stateMeasuredLegend === undefined || legendCorner === undefined
+        ? undefined
+        : legendBounds(withLegendMode(
+            placeSceneLinkLegend(stateMeasuredLegend, legendCorner, { x: 0, y: 0, width: rootWidth, height: rootHeight }),
+            legendMode,
+          ));
       planCtx.capture.sizingReport = {
-        rootWidth: rootGridLayout?.width ?? 0,
-        rootHeight: rootGridLayout?.height ?? 0,
+        rootWidth,
+        rootHeight,
         xTrackIds: (rootGridLayout?.columns ?? [])
           .filter((c) => c.kind === "stage" && activeExpandableTracks.has(c.id))
           .map((c) => c.id),
@@ -2430,7 +2433,7 @@ function layoutMeasuredPass(
         capX: rowGaps.maxX,
         capY: rowGaps.maxY,
         ...(legendSize === undefined ? {} : { legendSize }),
-        effectiveLegendAnchor,
+        effectiveLegendAnchor: legendCorner,
       };
       return {
         result: {
@@ -4671,7 +4674,7 @@ function layoutMeasuredPass(
           ...Object.entries(marks.arrows).flatMap(([id, arrows]) =>
             arrows.map((arrow, i) => [(id + String(i)) as RelationRef, arrow.box] as const),
           ),
-          ...(linkLegend === undefined ? [] : [[("__link_legend__" as unknown as RelationRef), linkLegend.rect] as const]),
+          ...(linkLegend === undefined ? [] : [[("__link_legend__" as unknown as RelationRef), legendBounds(linkLegend)] as const]),
         ]);
         const painted = unionOf(rects, retryRoutes, paintedExtras);
         planCtx.capture.paintedBounds = { width: painted.width, height: painted.height };
@@ -4721,6 +4724,7 @@ function layoutMeasuredPass(
       ...(Object.keys(edgeBundles).length === 0 ? {} : { edgeBundles }),
       ...(composition === undefined ? {} : {
         legendResolved: true,
+        ...(legendCorner === undefined ? {} : { legendCorner }),
         ...(linkLegend === undefined ? {} : { legend: linkLegend, linkLegend }),
         ...(compositionReport === undefined ? {} : { composition: compositionReport }),
         ...(combPlan !== undefined && combPlan.groups.length > 0 ? { combGroups: combPlan.groups } : {}),

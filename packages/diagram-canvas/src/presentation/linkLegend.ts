@@ -15,7 +15,9 @@ import { localIdOf, occurrenceRef, parentOccurrenceOf } from "@sentropic/diagram
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import type { LineMeasurer } from "../layout/measure.js";
 import type { LayoutMetrics, LayoutOptions } from "../layout/types.js";
+import { rectUnion } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
+import { entityVerdict, type SceneExclusion } from "../visibility.js";
 import { resolveCategoryTokenToPaint } from "./categoryTone.js";
 import { connectorDashArray, connectorMarkerKind, connectorStrokeWidth, LINK_EMPHASIS_STROKE, LINK_STROKE } from "./connectorStyle.js";
 import { cardLineMeasurer } from "./diagramCardModel.js";
@@ -376,10 +378,12 @@ export function collectAuthoredLegend(
   view: ViewDocument,
   presentation: DiagramPresentation,
   visible: Iterable<OccurrenceRef>,
+  exclusions: readonly SceneExclusion[],
   parents?: ReadonlyMap<string, string>,
   palette?: Readonly<Record<string, string>>,
 ): { readonly authored: boolean; readonly title: string | undefined; readonly swatches: readonly LegendSwatchInput[] } {
-  const legends = [...visible].filter(id => presentation.entities[id]?.form === "legend");
+  const visibleIds = new Set(visible);
+  const legends = [...visibleIds].filter(id => presentation.entities[id]?.form === "legend");
   if (legends.length === 0) return { authored: false, title: undefined, swatches: [] };
   legends.sort((a, b) => (view.entityOccurrences[a]?.z ?? 0) - (view.entityOccurrences[b]?.z ?? 0)
     || (a < b ? -1 : a > b ? 1 : 0));
@@ -387,7 +391,21 @@ export function collectAuthoredLegend(
   const parentByKey = parents ?? indexLegendParents(document);
   const swatches: LegendSwatchInput[] = [];
   const keys = new Set<string>();
-  const members = Object.values(view.entityOccurrences).filter(member => presentation.entities[member.id]?.form === "legend-key");
+  // A fold on the former legend zone does not close the corner panel. Its keys still obey view filters.
+  const legendIds = new Set(legends);
+  for (const { occurrence, reason, cause } of exclusions) {
+    if (reason !== "group-collapsed" || cause === undefined || presentation.entities[occurrence]?.form !== "legend-key") continue;
+    const owner = view.groups[cause]?.occurrence;
+    const member = view.entityOccurrences[occurrence];
+    const entity = member === undefined ? undefined : document.entities[member.entity];
+    if (owner !== undefined && legendIds.has(owner) && entity !== undefined && entityVerdict(view, entity).visible) {
+      visibleIds.add(occurrence);
+    }
+  }
+  const members = [...visibleIds].flatMap(id => {
+    const member = view.entityOccurrences[id];
+    return member !== undefined && presentation.entities[id]?.form === "legend-key" ? [member] : [];
+  });
   for (const id of legends) {
     const legend = view.entityOccurrences[id]!;
     const order = presentation.legends[id]?.order ?? [];
@@ -884,6 +902,11 @@ export function legendIconRect(
     y: top ? legend.rect.y - legend.iconSize - 4 : legend.rect.y + legend.rect.height + 4,
   };
   return { x: placed.x, y: placed.y, width: legend.iconSize, height: legend.iconSize };
+}
+
+/** Reserve the panel and, in icon mode, the button outside it. */
+export function legendBounds(legend: SceneLinkLegend): Rect {
+  return legend.mode === "icon" ? rectUnion(legend.rect, legendIconRect(legend)) : legend.rect;
 }
 
 /** Apply a presentation mode to a placed legend. */
