@@ -728,8 +728,11 @@ export function resolveSceneAtZoom(
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
   const composition = input.hints?.composition;
   const layoutLegend = result.legend ?? result.linkLegend;
-  const layoutCorner = composition === undefined && isLegendCorner(layoutLegend?.anchor) ? layoutLegend.anchor : undefined;
-  const corner = resolveLegendCorner(input.legend ?? layoutCorner, composition?.legend);
+  const layoutCorner = isLegendCorner(layoutLegend?.anchor) ? layoutLegend.anchor : undefined;
+  // Composed layout owns the corner, including an intentionally absent panel.
+  const corner = result.legendResolved === true
+    ? layoutCorner
+    : resolveLegendCorner(input.legend ?? (composition === undefined ? layoutCorner : undefined), composition?.legend);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const isLegendForm = (form: EntityPresentation["form"] | undefined): boolean => form === "legend" || form === "legend-key";
   const hasLegendNodes = Object.values(resolved.presentation.entities).some(entry => isLegendForm(entry.form));

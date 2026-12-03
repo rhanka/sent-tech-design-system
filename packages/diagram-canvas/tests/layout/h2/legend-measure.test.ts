@@ -111,6 +111,7 @@ describe("H2.2 legend measurement in layout", () => {
       document: input.document,
       presentation: input.presentation,
       measureLines: input.measureLines,
+      ...(legend === undefined ? {} : { legend }),
     }).legend?.anchor).toBe("top-right");
   });
 
@@ -128,7 +129,7 @@ describe("H2.2 legend measurement in layout", () => {
       measureLines: example.measureLines,
       collapsed: [],
       hints: noneHints,
-      legend: "top-right" as const,
+      legend: "bottom-left" as const,
     };
     const layout = layoutScene(input);
     expect(layout.status).toBe("laid-out");
@@ -141,6 +142,7 @@ describe("H2.2 legend measurement in layout", () => {
       document: input.document,
       presentation: input.presentation,
       measureLines: input.measureLines,
+      legend: input.legend,
     }).legend).toBeUndefined();
   });
 

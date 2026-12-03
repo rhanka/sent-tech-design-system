@@ -101,11 +101,11 @@ describe("single corner legend slot (owner rule: one legend, in a corner, option
 
   it("places the one legend outside the figure in the requested corner, never between two components", () => {
     const exA = buildExampleA();
-    const withoutLegend = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA)), "baseline");
-    const content = contentBoundsOf(withoutLegend);
+    const hints = { ...exA.hints, composition: { ...exA.hints.composition!, legend: "host" as const } };
 
     for (const corner of ["top-right", "bottom-right", "bottom-left", "top-left"] as const) {
-      const res = withoutLegend;
+      const res = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA, { hints, legend: corner })), corner);
+      const content = contentBoundsOf(res);
       const legend = resolveScene(res, { document: exA.document, presentation: exA.presentation,
         measureLines: exA.measureLines, legend: corner }).legend!;
       expect(legend, corner).toBeDefined();
@@ -133,6 +133,7 @@ describe("single corner legend slot (owner rule: one legend, in a corner, option
     }
 
     // The default corner is top-right and the absolute coordinates respect it.
+    const content = { x: 100, y: 50, width: 800, height: 400 };
     const defaultCorner = placeLegendInCorner({ width: 160, height: 120 }, content);
     expect(defaultCorner).toEqual({
       x: content.x + content.width - 160,
