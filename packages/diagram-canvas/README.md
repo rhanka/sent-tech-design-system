@@ -527,3 +527,6 @@ first frame after the click and the frame displaying the new geometry. Both
 hosts must respond in 100 ms, display cold geometry in under 1,000 ms and show
 the prewarmed geometry within 100 ms. Svelte and Vue callers can pass
 `foldPresets` as an ordered list of additional fold sets to precompute.
+In both hosts, the fold camera uses the theme duration capped at 100 ms.
+Set the `cameraTransitionMs` prop to override it, or to `0` for an instant
+transition. The system's reduced-motion preference also disables it.

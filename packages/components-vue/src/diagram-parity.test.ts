@@ -10,7 +10,7 @@ import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { mount } from '@vue/test-utils';
-import { defineComponent, nextTick, shallowRef } from 'vue';
+import { defineComponent, nextTick, reactive, shallowRef } from 'vue';
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -681,6 +681,59 @@ describe('scene host DOM and camera/fold behavior', () => {
     expect(vue.find(zone).attributes('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(vue.find(zone).element);
     expect(vue.emitted('layout')).toHaveLength(2); vue.unmount(); vi.unstubAllGlobals();
+  });
+  it('should send a nested reactive document to the fold worker', async () => {
+    frame();
+    const requests: { kind: string; scene?: { document: SceneDocument } }[] = [];
+    vi.stubGlobal('Worker', class {
+      postMessage(request: (typeof requests)[number]) { requests.push(structuredClone(request)); }
+      terminate() {}
+    });
+    const document = { ...WIDE.document, entities: reactive(WIDE.document.entities) };
+    const vue = mount(SceneFigure, { props: { ...host, ...WIDE, document } });
+    const zone = `[data-scene-occurrence="${occurrence('a')}"] button`;
+    try {
+      await vue.get(zone).trigger('click');
+      expect(requests.find(request => request.kind === 'scene')?.scene?.document).toEqual(WIDE.document);
+      expect(requests.some(request => request.kind === 'layout')).toBe(true);
+      expect(vue.attributes('data-scene-layout-pending')).toBe('');
+    } finally {
+      vue.unmount();
+      vi.unstubAllGlobals();
+    }
+  });
+  it.each([undefined, 0])('should honor the fold camera duration on both hosts (%s)', async cameraTransitionMs => {
+    frame();
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.useFakeTimers();
+    const props = {
+      ...host, ...WIDE, ...(cameraTransitionMs === undefined ? {} : { cameraTransitionMs }),
+    };
+    const vue = mount(SceneFigure, { props });
+    const svelte = render(SvelteScene, { props });
+    const zone = `[data-scene-occurrence="${occurrence('a')}"] button`;
+    const viewport = '.st-diagramSceneFigure-viewport';
+    try {
+      for (const element of [vue.element, svelte.container]) {
+        element.querySelector<HTMLElement>('.st-diagramSceneFigure-frame')!.style
+          .setProperty('--st-component-diagramScene-transitionDuration', '240ms');
+      }
+      await nextTick(); await tick();
+      await vue.get(zone).trigger('click');
+      svelte.container.querySelector<HTMLButtonElement>(zone)!.click();
+      await tick();
+      const busy = cameraTransitionMs === 0 ? 'false' : 'true';
+      expect(vue.get(viewport).attributes('aria-busy')).toBe(busy);
+      expect(svelte.container.querySelector(viewport)?.getAttribute('aria-busy')).toBe(busy);
+      await vi.advanceTimersByTimeAsync(120);
+      expect(vue.get(viewport).attributes('aria-busy')).toBe('false');
+      expect(svelte.container.querySelector(viewport)?.getAttribute('aria-busy')).toBe('false');
+    } finally {
+      vue.unmount();
+      svelte.unmount();
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    }
   });
   it('should display a refused scene accessibly', async () => {
     const vue = mount(SceneFigure, { props: { ...host, ...SINGLE, registry: { get: () => undefined, list: () => [] } as never } });
