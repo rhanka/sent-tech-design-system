@@ -14,6 +14,8 @@ interface DiagramZoneHeaderProps {
     kicker: readonly LaidOutLine[];
     title: readonly LaidOutLine[];
     subtitle: readonly LaidOutLine[];
+    description?: readonly LaidOutLine[];
+    descriptionWidth?: number;
     iconName?: string;
     iconGlyph?: DiagramGlyphPaths;
     /** Pictogram box edge; defaults to the v1 `70` (v2: `52`). */
@@ -27,8 +29,6 @@ interface DiagramZoneHeaderProps {
      * row is exactly as tall as `layoutZone` computed.
      */
     headerBlockHeight: number;
-    /** Subtitle measure: the layout's `subtitleWidth` —
-     *  `min(width, 460) − 26`, the single geometry source. */
     subtitleWidth: number;
     toggle?: {
         collapsed: boolean;
@@ -42,7 +42,7 @@ interface DiagramZoneHeaderProps {
      */
     toggleTopInset?: number;
 }
-const { kicker, title, subtitle, iconName, iconGlyph, iconSize, headerInset = 16, headerTextWidth, headerBlockHeight, subtitleWidth, toggle, toggleTopInset, } = defineProps<DiagramZoneHeaderProps>();
+const { kicker, title, subtitle, description = [], descriptionWidth, iconName, iconGlyph, iconSize, headerInset = 16, headerTextWidth, headerBlockHeight, subtitleWidth, toggle, toggleTopInset, } = defineProps<DiagramZoneHeaderProps>();
 </script>
 
 <template>
@@ -57,6 +57,9 @@ const { kicker, title, subtitle, iconName, iconGlyph, iconSize, headerInset = 16
       </template>
     </div>
   </template>
+  <div v-if="description.length > 0" class="st-diagramZoneHeader-description" :style="`width:${descriptionWidth}px`">
+    <span v-for="(line, index) in description" :key="index" class="st-diagramZone-description" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
+  </div>
 </div>
 </template>
 
@@ -68,12 +71,14 @@ const { kicker, title, subtitle, iconName, iconGlyph, iconSize, headerInset = 16
     min-width: 0;
     flex: 0 0 auto;
   }
-  .st-diagramZoneHeader-subtitle {
+  .st-diagramZoneHeader-subtitle,
+  .st-diagramZoneHeader-description {
     /* subtitleGap aliases the card gap (§6.4). */
     margin-top: var(--st-component-diagramZone-subtitleGap, var(--st-component-diagramCard-gap, 6px));
     min-width: 0;
   }
-  .st-diagramZone-subtitle {
+  .st-diagramZone-subtitle,
+  .st-diagramZone-description {
     display: block;
     min-width: 0;
     font-size: var(--st-component-diagramZone-subtitleFontSize, 24px);
