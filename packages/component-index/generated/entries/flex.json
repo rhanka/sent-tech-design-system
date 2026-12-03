@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Flex.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Flex box: direction, gap, alignment, and justification.",
     "fr": "Boîte flex : direction, gap, alignement et justification."
   },
-  "digest": "sha256:9357405b4058f4ac9a641876372899054ea5c23574c168bc43be0c012a09056d",
+  "digest": "sha256:02dd7876bb7d581f76251776ddee6228a213fa78a04ee217666d66a5d6ecab80",
   "displayName": "Flex",
   "format": "component-entry/v1",
   "frameworks": [

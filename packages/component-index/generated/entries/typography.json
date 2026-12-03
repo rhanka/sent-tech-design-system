@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Typography.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Text component: variants, weight, tone, and alignment.",
     "fr": "Composant de texte : variantes, poids, ton, alignement."
   },
-  "digest": "sha256:fc0e638d1e603c48fedf5ef9381e4c6655c89b0ea2d29d815edab6056a356807",
+  "digest": "sha256:882d217d663c849f281afecb73b69e04bedc771bc4da2153a34407c280b102fd",
   "displayName": "Typography",
   "format": "component-entry/v1",
   "frameworks": [

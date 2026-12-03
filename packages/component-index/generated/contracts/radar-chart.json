@@ -1,8 +1,8 @@
 {
   "componentId": "radar-chart",
   "contractSource": "derived",
-  "digest": "sha256:edcf37dc1bdd86fe53f9ec27d5d013ced6d824df5b3a67a2a13d1c48b7aea74c",
-  "entryDigest": "sha256:d0fd9f93f2ae45631a6fd0d0de1d9a8c40a5e586098832ea9e414e6d3dd5f5f6",
+  "digest": "sha256:c2864573fb85bb595489b660baad948ffd55918d51b989dd7aaa52bb52923e22",
+  "entryDigest": "sha256:778227cf915941d1f7a6a12567b7ad2c11a31cf2fcd63c5481443ea5963ad59b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -292,7 +292,7 @@
         "declarationPath": "packages/components-svelte/dist/RadarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RadarChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

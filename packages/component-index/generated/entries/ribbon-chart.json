@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/RibbonChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Stacked ribbon ranking over time: bars sorted by value with smoothed ribbons linking each category between periods.",
     "fr": "Rang empilé à rubans dans le temps : barres triées par valeur et rubans lissés reliant chaque catégorie d'une période à l'autre."
   },
-  "digest": "sha256:bab69553aaf6568765d1f6c24e3a727f77983fabfb5bc413914d5c1201b10187",
+  "digest": "sha256:6bee124a74a6b04929a853c9ac6b5d4957afb82f49c9ceb448ba8f08202b20eb",
   "displayName": "RibbonChart",
   "format": "component-entry/v1",
   "frameworks": [

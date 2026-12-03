@@ -1,8 +1,8 @@
 {
   "componentId": "unordered-list",
   "contractSource": "derived",
-  "digest": "sha256:c78a6c1460942029ea03f1f2997ac53e906e2eae8717ac71ccace02bce400902",
-  "entryDigest": "sha256:e5682e7b3f2824d2ce4c2fb00d9d2fbfc06ad054256feece85587a9f7c4b347e",
+  "digest": "sha256:afb4065caf49084d384ae0cd9ff5bcf0d11b37f59489b6a9620768f6d0477581",
+  "entryDigest": "sha256:a0daaa5c6a2c8f540c307889748d365951d4dea2cd386f7af87f2214a6d0a9df",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/UnorderedList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "UnorderedListProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "partial",
       "unresolved": [],

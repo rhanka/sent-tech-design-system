@@ -1,8 +1,8 @@
 {
   "componentId": "transcription",
   "contractSource": "derived",
-  "digest": "sha256:5d873e0c46642c89ae9e49a08c59916e36fbd7301f4c938ba6941c1877e70195",
-  "entryDigest": "sha256:cfc7a51d7257ea44bf375cde5d2a6aa85da8d2e3a9a9e41308e8fec888a67bfd",
+  "digest": "sha256:049220ba0da277bb6fd3d9bb9b3c68ebeb5f7d373b1ce2d6e77b90809182a20f",
+  "entryDigest": "sha256:7e7e753503ce81597f849d18b3f203417e9a08b74a1f74523fa506f3e4648977",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -245,7 +245,7 @@
         "declarationPath": "packages/components-svelte/dist/Transcription.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TranscriptionProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

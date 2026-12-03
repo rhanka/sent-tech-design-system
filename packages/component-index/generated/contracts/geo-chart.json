@@ -1,8 +1,8 @@
 {
   "componentId": "geo-chart",
   "contractSource": "derived",
-  "digest": "sha256:020652d2ee1797306e98cd9eab2b312d9b1a1e25edf72c629d9e859cad0f12a8",
-  "entryDigest": "sha256:791cd00b06a640225392f5977d8650242a6dd202b70389218d7825fa37cde31c",
+  "digest": "sha256:b084d5d0cab861ea0cb72c68981cae6cfb3e650f7e538c4a784a972402bf499c",
+  "entryDigest": "sha256:2683696c0e3d41ee281bc0ff6704bead4eb8d43283e6c385afbe23868f0813d5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1869,7 +1869,7 @@
         "declarationPath": "packages/components-svelte/dist/GeoChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GeoChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "partial",
       "unresolved": [],

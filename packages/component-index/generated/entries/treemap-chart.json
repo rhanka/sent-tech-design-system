@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TreemapChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Squarified hierarchical treemap, 1 or 2 levels, with optional labels.",
     "fr": "Carte proportionnelle hiérarchique (squarified), 1 ou 2 niveaux, labels."
   },
-  "digest": "sha256:6048c2e9b947747683d24776e4e76d5a2c8ad4e38d99b2c0f28472c4508c70fa",
+  "digest": "sha256:7bb32efd07bc2531a15bfe1e9ebe9873adb0658deba400874a02d3301eba1edf",
   "displayName": "TreemapChart",
   "format": "component-entry/v1",
   "frameworks": [

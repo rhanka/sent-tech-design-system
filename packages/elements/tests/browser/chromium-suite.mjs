@@ -219,7 +219,7 @@ for (const [name, file] of kitFiles) {
 }
 record("Focus kit K", `${kitBytes} bytes across ${kitFiles.size} files`);
 const { version: reviewCoreVersion } = JSON.parse(readFileSync(new URL("../package.json", REVIEW_CORE_ENTRY), "utf8"));
-assert(reviewCoreVersion === "0.2.0", "Focus parity uses review-core 0.2.0", reviewCoreVersion);
+assert(reviewCoreVersion === "0.2.1", "Focus parity uses review-core 0.2.1", reviewCoreVersion);
 
 // ---------------------------------------------------------------------------
 // Step 2 — the reference harness: the Svelte BarChart mounted in the LIGHT
@@ -2582,11 +2582,11 @@ for (const [url, fixture, offline] of [
   );
   const elementsPkg = JSON.parse(readFileSync(join(PACKAGE_DIR, "package.json"), "utf8"));
   const installedSvelte = JSON.parse(
-    readFileSync(join(PACKAGE_DIR, "node_modules", "@sentropic", "design-system-svelte", "package.json"), "utf8"),
+    readFileSync(new URL("../package.json", import.meta.resolve("@sentropic/design-system-svelte")), "utf8"),
   );
   assert(
-    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.60.0" &&
-      installedSvelte.version === "0.60.0" &&
+    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.63.0" &&
+      installedSvelte.version === "0.63.0" &&
       installedSvelte.dependencies["@sentropic/design-system-review-core"] === reviewCoreVersion,
     "Focus pins the published live figure host and its review-core version",
     JSON.stringify({ dep: elementsPkg.dependencies["@sentropic/design-system-svelte"], installed: installedSvelte.version, nestedCore: installedSvelte.dependencies["@sentropic/design-system-review-core"] }),

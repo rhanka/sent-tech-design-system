@@ -11,7 +11,7 @@
 - Show a link legend only when requested. Require a non-empty kicker and
   description on r7 cards and containers. In review mode, clicking the
   drawing opens a comment and the diagram controls stay interactive.
-- Pin Svelte `0.60.0` and its matching review-core `0.2.0`. Align the Vue
+- Pin Svelte `0.63.0` and its matching review-core `0.2.1` with Diagram Canvas `0.22.0`. Align the Vue
   optional peer and Elements CDN examples with `0.14.0`.
 - Enforce a Focus kit budget of 1,280 KiB raw and 320 KiB gzip across its
   HTML shell, JavaScript and stylesheet.

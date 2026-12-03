@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DisplaySettings.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Display preferences controls (font size, contrast, line spacing, motion).",
     "fr": "Préférences d’affichage (taille de texte, contraste, interligne, animations)."
   },
-  "digest": "sha256:ec6973f7a8e4321d25c6c8d5ab987e05bed0d9b3f07b2a4728fba8a5fdc2cf6e",
+  "digest": "sha256:37b783b2650a50dccbfa8e30c4f538714e8e580c83de5a830ec257d1bb6262df",
   "displayName": "DisplaySettings",
   "format": "component-entry/v1",
   "frameworks": [

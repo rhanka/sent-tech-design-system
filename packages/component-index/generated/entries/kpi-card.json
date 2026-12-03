@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/KpiCard.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "KPI card with value, delta, trend indicator, and optional sparkline.",
     "fr": "Carte indicateur clé avec valeur, delta, tendance et sparkline optionnelle."
   },
-  "digest": "sha256:2cd8623df42097159615197e6702e3e586844719ec54003fef8bdb1f6f1c136c",
+  "digest": "sha256:76c550f219c556b98ea62f5f06b5ec0fdef4a480c5cef0add30db123706a5163",
   "displayName": "KpiCard",
   "format": "component-entry/v1",
   "frameworks": [

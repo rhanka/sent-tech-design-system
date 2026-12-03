@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/WordCloudChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Word cloud: font size ∝ weight, deterministic Archimedean-spiral placement with no overlap.",
     "fr": "Nuage de mots : taille de police ∝ poids, placement déterministe en spirale d'Archimède sans chevauchement."
   },
-  "digest": "sha256:6fd8556e2f76186a70b81a92c405f81dc66a11294e2aabef9b013c537595512b",
+  "digest": "sha256:fc9283b02dfb601a4f63947faf802deeedd5955eb06dd014a0a4e9ccf6e31528",
   "displayName": "WordCloudChart",
   "format": "component-entry/v1",
   "frameworks": [

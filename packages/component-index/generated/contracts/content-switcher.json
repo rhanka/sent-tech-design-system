@@ -1,8 +1,8 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:e56076da70258d8262f251e3391af16691179e45d93fad9de633a2129db86dc3",
-  "entryDigest": "sha256:a01cbd86b2e09a397d3d6493bc5f897e360c59487f1dc8e47691a081f924f58f",
+  "digest": "sha256:fba2e3bc9c1a840daf34f38ec747975834340f21f3389d5e122d456f545e58c5",
+  "entryDigest": "sha256:24ef5697358f21b2ea9f64430bac6e368d3a7240f3df816849af0c95a3e938e7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ContentSwitcher.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContentSwitcherProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

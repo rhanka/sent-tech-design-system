@@ -1,8 +1,8 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:398760bfec4c272d04e4abc70974f78ac2cad2b7c2e5c65bb3f8ba9193be46e1",
-  "entryDigest": "sha256:8d176e6b8488079adc80e4fc82492b083b16f6c79b25b11eacd476c5ccfcdf30",
+  "digest": "sha256:ee8fdce4cc86df26826557b41bebece40a071c36bc7035ca791a831ee38b06e0",
+  "entryDigest": "sha256:3c8dcc312fa2e180555d0f73a7908ed57c0d0e85b896fa072038c55257a963b6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -321,7 +321,7 @@
         "declarationPath": "packages/components-svelte/dist/Header.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeaderProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

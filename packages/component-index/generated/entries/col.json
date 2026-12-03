@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Col.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Column of a 12-grid (span, offset, responsive overrides).",
     "fr": "Colonne d'une grille 12 (span, offset, surcharges responsives)."
   },
-  "digest": "sha256:0d3f884ee7e9aefbe1ec7892d0dc246faef462ecc36b24186485bfc8c4abd42b",
+  "digest": "sha256:2e8c4aa2717e4ad2d918fbb6132d66474a1763ea8fa4c50c3dc4fe3524840772",
   "displayName": "Col",
   "format": "component-entry/v1",
   "frameworks": [

@@ -319,6 +319,22 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Complete container cards and depth contrast
+
+Diagram core `0.15.0` extends `generic@2` with optional container kicker and
+description attributes. Canvas `0.22.0` shares the measured folded and
+unfolded headers across the live hosts and SVG export. Tokens and themes
+`0.21.0` increase contrast between the two existing depth surfaces.
+[Themed previews](container-complete-cards/)
+
+Release order after merge, waiting for each `post-publish-check` to pass
+
+1. `diagram-core-v0.15.0`
+2. `diagram-canvas-v0.22.0`, pinned to diagram core `0.15.0`
+3. `core-v0.21.0` for tokens and themes
+4. `elements-v0.13.0`, `svelte-v0.63.0`, then `vue-v0.56.0-next.0`, pinned to canvas `0.22.0`
+5. `diagram-codecs-v0.6.0`, pinned to canvas `0.22.0`
+
 ### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
 `@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
@@ -349,24 +365,25 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
-### Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.7.0-next.0)
+### Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.9.0-next.0)
 
 The offline Focus kit and `dossier-mount` export embed the published
-`DiagramSceneFigure` from `@sentropic/design-system-svelte@0.60.0` with
-`@sentropic/design-system-review-core@0.2.0` and
-`@sentropic/diagram-canvas@0.17.0`. Vue 0.60.0-next.0 pins Elements
+`DiagramSceneFigure` from `@sentropic/design-system-svelte@0.63.0` with
+`@sentropic/design-system-review-core@0.2.1` and
+`@sentropic/diagram-canvas@0.22.0`. Vue 0.60.0-next.0 pins Elements
 0.14.0 as an exact optional peer. The Docs app and generated component index
-follow the new Vue version. Dataviz Vue 0.7.0-next.0 pins Vue 0.60.0-next.0
+follow the new Vue version. Dataviz Vue 0.9.0-next.0 pins Vue 0.60.0-next.0
 and keeps its exact Dataviz Core 0.5.1 dependency. The
 package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
 and CSS, excluding individual dossier content and SVG fallbacks.
 
-After merge and the successful `diagram-canvas-v0.17.0` post-publish check,
-publish in this order, waiting for each post-publish check:
+After merge, wait for the `review-core-v0.2.1`, `diagram-canvas-v0.22.0`
+and `svelte-v0.63.0` post-publish checks. Then publish in this order,
+waiting for each post-publish check:
 
 1. `elements-v0.14.0` (`elements-publish.yml`).
 2. `vue-v0.60.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
-3. `dataviz-vue-v0.7.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
+3. `dataviz-vue-v0.9.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
 ### Elements 0.12.0 (workflow family guard)
 

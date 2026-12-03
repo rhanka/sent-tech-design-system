@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Quote.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Editorial blockquote with author and source.",
     "fr": "Citation éditoriale (blockquote) avec auteur et source."
   },
-  "digest": "sha256:548ef248378c3608328cb229ea9203d2f1706f19cbdbfcd0b6dde02b266ae454",
+  "digest": "sha256:9980a9f1ebc058e8f2b9c79900cf8a3be06589a38d283bdaed780c2fb70735c6",
   "displayName": "Quote",
   "format": "component-entry/v1",
   "frameworks": [

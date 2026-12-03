@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/EventFeedPanel.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Scrollable dated event feed: items sorted by time, severity badge, timestamp and message.",
     "fr": "Flux d'événements datés et scrollable : items triés par date, pastille de sévérité, horodatage et message."
   },
-  "digest": "sha256:20f207fcc1e151c1262a3696f05e0385f3e638b1ef893c47eb1dc1b90d27d5c9",
+  "digest": "sha256:8747dfdd56c1e53f7942af04235f698326e5cb023e3933d4b44b41e1ff597e15",
   "displayName": "EventFeedPanel",
   "format": "component-entry/v1",
   "frameworks": [

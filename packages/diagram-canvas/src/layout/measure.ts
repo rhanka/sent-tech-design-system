@@ -120,6 +120,11 @@ export interface HeaderMeasurement {
   readonly kicker?: LineLayout;
   readonly title: LineLayout;
   readonly subtitle?: LineLayout;
+  /**
+   * Owner 02/12 (DS-DEFECTS D1): a container header's description — its
+   * `body` then `detail` slots — wrapped under the title and never shortened.
+   */
+  readonly description?: LineLayout;
   readonly height: number;
   readonly overflow: boolean;
 }
@@ -165,11 +170,24 @@ export function headerAvailableWidth(innerWidth: number, toggle: boolean): numbe
   return toggle ? innerWidth - TOGGLE_ALLOCATION : innerWidth;
 }
 
-/** Header band height consumed by placement (M3 §4.6.2/§4.6.3). */
-export function headerBandHeight(kicker: LineLayout | undefined, title: LineLayout, subtitle: LineLayout | undefined): number {
+/**
+ * Header band height consumed by placement (M3 §4.6.2/§4.6.3).
+ *
+ * Owner 02/12: a complete wrapper header also paints its description under
+ * the subtitle, so the band reserves every description line with the same
+ * gap the subtitle takes. A header without a description measures exactly
+ * as before.
+ */
+export function headerBandHeight(
+  kicker: LineLayout | undefined,
+  title: LineLayout,
+  subtitle: LineLayout | undefined,
+  description?: LineLayout,
+): number {
   let height = title.height;
   if (kicker !== undefined) height += RULE_GAP + kicker.height;
   if (subtitle !== undefined) height += SUBTITLE_TO_RULE_GAP + subtitle.height;
+  if (description !== undefined) height += SUBTITLE_TO_RULE_GAP + description.height;
   return height;
 }
 
@@ -183,12 +201,20 @@ export function measureHeader(input: EntityMeasurementInput, measure: LineMeasur
   const title = at("title", input.slots.title ?? "", titleWidth);
   const subtitle =
     input.slots.subtitle === undefined ? undefined : at("subtitle", input.slots.subtitle, input.availableWidth);
-  const height = headerBandHeight(kicker, title, subtitle);
+  const descriptionText = [input.slots.body, input.slots.detail]
+    .filter((part): part is string => part !== undefined && part.trim() !== "")
+    .join("\n");
+  // The description is never shortened: its line box counts every line.
+  // Folded, it is the card body, not part of the header band.
+  const description = descriptionText === "" || input.folded || !input.toggle ? undefined
+    : at("subtitle", descriptionText, input.availableWidth);
+  const height = headerBandHeight(kicker, title, subtitle, description);
   return {
     occurrence: input.occurrence,
     ...(kicker === undefined ? {} : { kicker }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
+    ...(description === undefined ? {} : { description }),
     height,
     overflow: (kicker?.overflow ?? false) || title.overflow || (subtitle?.overflow ?? false),
   };

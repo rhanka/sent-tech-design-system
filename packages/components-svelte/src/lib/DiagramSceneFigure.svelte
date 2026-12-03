@@ -301,10 +301,8 @@
   // O-4: the orientation record last emitted, fed back to the next layout
   // call. Deliberately not reactive state: it is an input of the next pass,
   // never a reason to run one. A different document starts with no record.
-  // On r7 scenes only, returning to a previously visited fold state within the
-  // same non-fold input revision reuses the orientation seed recorded on its
-  // first visit so unfolding restores initial geometry; any revision, hint,
-  // metric, or measurer change resets that map, and legacy scenes keep main O-4.
+  // Returning to a previously visited fold state with the same layout inputs
+  // reuses its initial orientation seed so folding back restores the frame.
   let previousOrientation: SceneOrientations | undefined;
   let orientationDocument: string | undefined;
   let orientationInputTuple: readonly unknown[] | undefined;
@@ -317,43 +315,37 @@
       orientationInputTuple = undefined;
       orientationSeedByFold.clear();
     }
-    let orientationSeed: SceneOrientations | undefined = previousOrientation;
-    if (r7Mode) {
-      const nextInputs: readonly unknown[] = [
-        semanticDocument,
-        semanticDocument.revision,
-        view,
-        presentation,
-        JSON.stringify(hints ?? null),
-        JSON.stringify(effectiveMetrics),
-        JSON.stringify(rowPack ?? null),
-        targetWidth,
-        lineMeasurer,
-        lineMeasurer.version,
-        JSON.stringify(flowOptions),
-        JSON.stringify(flowTokens),
-        iconBindings,
-        strictIcons,
-        depthParityStart,
-      ];
-      const sameNonFoldInputs =
-        orientationInputTuple !== undefined &&
-        orientationInputTuple.length === nextInputs.length &&
-        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-      if (!sameNonFoldInputs) {
-        orientationInputTuple = nextInputs;
-        orientationSeedByFold.clear();
-      }
-      const foldKey = [...collapsedNow].sort().join("\0");
-      orientationSeed = orientationSeedByFold.has(foldKey)
-        ? orientationSeedByFold.get(foldKey)
-        : previousOrientation;
-      if (!orientationSeedByFold.has(foldKey)) {
-        orientationSeedByFold.set(foldKey, orientationSeed);
-      }
-    } else if (orientationSeedByFold.size > 0 || orientationInputTuple !== undefined) {
-      orientationInputTuple = undefined;
+    const nextInputs: readonly unknown[] = [
+      semanticDocument,
+      semanticDocument.revision,
+      view,
+      presentation,
+      JSON.stringify(hints ?? null),
+      JSON.stringify(effectiveMetrics),
+      JSON.stringify(rowPack ?? null),
+      targetWidth,
+      lineMeasurer,
+      lineMeasurer.version,
+      JSON.stringify(flowOptions),
+      JSON.stringify(flowTokens),
+      iconBindings,
+      strictIcons,
+      depthParityStart,
+    ];
+    const sameNonFoldInputs =
+      orientationInputTuple !== undefined &&
+      orientationInputTuple.length === nextInputs.length &&
+      nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
+    if (!sameNonFoldInputs) {
+      orientationInputTuple = nextInputs;
       orientationSeedByFold.clear();
+    }
+    const foldKey = [...collapsedNow].sort().join("\0");
+    const orientationSeed = orientationSeedByFold.has(foldKey)
+      ? orientationSeedByFold.get(foldKey)
+      : previousOrientation;
+    if (!orientationSeedByFold.has(foldKey)) {
+      orientationSeedByFold.set(foldKey, orientationSeed);
     }
     const result = layoutScene({
       cache: layoutCache ?? ownedCache,
@@ -1304,7 +1296,7 @@
       entityId: node.entity,
       collapsed: node.collapsed,
       ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
-      ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
+      width: rect.width,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
     return projected.kind === "zone"

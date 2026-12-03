@@ -7,7 +7,6 @@
 // on the layer DOM (pins, orphan list, composer) unless stated otherwise.
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { tick } from "svelte";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { createAnchorFromElement, decodeAnchor, resolveAnchor } from "@sentropic/design-system-review-core";
@@ -223,8 +222,8 @@ it("hover frames the anchored block container for h1, p, li and table leaves", a
 
 it("uses the published figure host and its matching review-core pin", () => {
   const pkg = elementsPkg.dependencies as Record<string, string>;
-  const installed = JSON.parse(readFileSync(join(process.cwd(), "node_modules/@sentropic/design-system-svelte/package.json"), "utf8"));
-  expect(pkg["@sentropic/design-system-svelte"]).toBe("0.60.0");
+  const installed = JSON.parse(readFileSync(new URL("../package.json", import.meta.resolve("@sentropic/design-system-svelte")), "utf8"));
+  expect(pkg["@sentropic/design-system-svelte"]).toBe("0.63.0");
   expect(installed.version).toBe(pkg["@sentropic/design-system-svelte"]);
   expect(installed.dependencies["@sentropic/design-system-review-core"]).toBe(pkg["@sentropic/design-system-review-core"]);
 });

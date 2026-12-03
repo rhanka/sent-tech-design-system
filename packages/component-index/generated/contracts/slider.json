@@ -1,8 +1,8 @@
 {
   "componentId": "slider",
   "contractSource": "derived",
-  "digest": "sha256:c0baece6c66991e12f086f25f09577aa4eaa5064733dcaa4f9d27d9e2ecc5eec",
-  "entryDigest": "sha256:1a3266fd3b305b3d9a332c56ecf174f428099f986849280e9d31384bd8ffbf2a",
+  "digest": "sha256:7d3871c2487808786bf08724590c4cd27bf46d7c6aeadbf2ff4d4cb81613c1ca",
+  "entryDigest": "sha256:ad6da7e8059f49851c45e1995871549a24e702b92f723f735514530cb44ec4e9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -259,7 +259,7 @@
         "declarationPath": "packages/components-svelte/dist/Slider.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SliderProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "partial",
       "unresolved": [],

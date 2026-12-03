@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Overline.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Discreet small-caps section label (group heading above a block).",
     "fr": "Étiquette de section discrète en petites capitales (libellé de groupe au-dessus d'un bloc)."
   },
-  "digest": "sha256:fb02f736812cf508f2268c9d2e55d391d6d829ea830b5c8a44016ba6a1a7d2e7",
+  "digest": "sha256:05b05b580dc6fb895a84a3a69b5d02fd41e976c5f09642b0d26053192674fc14",
   "displayName": "Overline",
   "format": "component-entry/v1",
   "frameworks": [

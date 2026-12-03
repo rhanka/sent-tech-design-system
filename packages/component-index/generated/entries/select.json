@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Select.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled native select, sm/md/lg sizes.",
     "fr": "Sélecteur natif stylé, tailles sm/md/lg."
   },
-  "digest": "sha256:69cdd02fa52edfb3d140ace9f0589f6caf749c4cc46f68cdf303edb6702e732a",
+  "digest": "sha256:2e1351bf7d7a5bc0dbd095611e8c8876188de15458f6b3c9cf7c6805d9dc68fb",
   "displayName": "Select",
   "format": "component-entry/v1",
   "frameworks": [

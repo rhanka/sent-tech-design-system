@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ViolinChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Mirrored distribution density per category, with median and quartiles.",
     "fr": "Densité de distribution en miroir par catégorie, avec médiane et quartiles."
   },
-  "digest": "sha256:ffddaf6f1e866321ae5af27f1b097a7b04fea2e2258e7fcac58e60c8d72018ec",
+  "digest": "sha256:8e6abf0188928d8df2eec53d4ca5926db7e0dcf5c01109bdae32e004f6c35ac2",
   "displayName": "ViolinChart",
   "format": "component-entry/v1",
   "frameworks": [

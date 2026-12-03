@@ -1,8 +1,8 @@
 {
   "componentId": "column-pyramid-chart",
   "contractSource": "derived",
-  "digest": "sha256:ad50422d71ec9b206ad2b5429b1df4d705a05d47c8a94804305f19f3bc936a49",
-  "entryDigest": "sha256:7a1a268a8a159b416d2706d807d939a5aa9913442f78ba426b5221c7a31376b6",
+  "digest": "sha256:31adffbd152ad47f59646fb4180e4a458e9fb3d03085bf4dde65e2e4ff0c580d",
+  "entryDigest": "sha256:47d0ad3d5d525ea1c46f73c25b23faec8f45071a67a11ed674cabf93f2cecb60",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-svelte/dist/ColumnPyramidChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColumnPyramidChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

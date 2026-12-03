@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/WaffleChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "N×M cell grid: the share of colored cells encodes each category's proportion.",
     "fr": "Grille N×M de cellules : la proportion de cellules colorées encode la part de chaque catégorie."
   },
-  "digest": "sha256:e759811d0642e31ad1ab7f8f38f28738d29f0db08a4a1c828757d67ef39396f2",
+  "digest": "sha256:6084fb2571d36f363f7c296dcff23383efaa745b6075344d7fc3396c09aff4fa",
   "displayName": "WaffleChart",
   "format": "component-entry/v1",
   "frameworks": [

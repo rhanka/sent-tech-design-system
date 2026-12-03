@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MarimekkoChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Marimekko chart: weighted column width with stacked segments.",
     "fr": "Matrice Marimekko : largeur de colonne pondérée, segments en hauteur."
   },
-  "digest": "sha256:8e786c3dfe0be25fd5a0c34a1e54997b643d8ffef5167acb80e476c0e1272799",
+  "digest": "sha256:e52c95b6be67dc9d15b3f24bd9327ed4f88497f7559be7c036d13b9c2670fcbe",
   "displayName": "MarimekkoChart",
   "format": "component-entry/v1",
   "frameworks": [

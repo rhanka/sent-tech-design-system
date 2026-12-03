@@ -1,10 +1,16 @@
 # Changelog
 
-## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.7.0-next.0)
+## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.9.0-next.0)
 
-- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.12.0` to `0.14.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
-- `@sentropic/dataviz-vue` moves from `0.6.0-next.0` to `0.7.0-next.0` to publish its exact Vue `0.60.0-next.0` dependency. The Docs app pins the new adapter version.
-- After Diagram Canvas 0.17.0 is available on npm, publish Elements, Vue, then Dataviz Vue.
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.14.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
+- `@sentropic/dataviz-vue` moves from `0.6.0-next.0` to `0.9.0-next.0` to publish its exact Vue `0.60.0-next.0` dependency. The Docs app pins the new adapter version.
+- After Svelte 0.63.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
+
+## Unreleased — Complete container cards and depth contrast
+
+- `@sentropic/diagram-core` `0.15.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and retain their own container subtype schemas for these attributes. Presentations pinned to the published `generic@2` digest continue to use that declaration.
+- `@sentropic/diagram-canvas` `0.22.0`, Svelte `0.63.0` and Vue `0.56.0-next.0` keep the kicker, full title and description visible in both container states. The width adjusts to fit a two-line title and a single-line description where space permits. Longer copy wraps, and layout reserves its full height. `text.body` and `text.detail` feed the description, and existing `text.subtitle` descriptions use the available frame width.
+- Tokens and themes `0.21.0` increase adjacent container fill contrast to at least `1.18:1` in both Sent Tech modes using the existing depth surfaces. Elements `0.13.0` and diagram-codecs `0.6.0` adopt the new canvas pin. [Light and dark previews](docs/container-complete-cards/)
 
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 

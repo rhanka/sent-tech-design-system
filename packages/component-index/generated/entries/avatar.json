@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Avatar.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Identity badge: colored initials or photo, multiple sizes.",
     "fr": "Vignette d'identité : initiales colorées ou photo, plusieurs tailles."
   },
-  "digest": "sha256:0161662f82aea5aca30d215424fb1b04874c301a2a9d2ad7ae9f9ce27e4a6dc1",
+  "digest": "sha256:a5b5bb20358159aefdc000340deb9d30f0b5e58da1d252eef0b12cbe2fbb9a84",
   "displayName": "Avatar",
   "format": "component-entry/v1",
   "frameworks": [

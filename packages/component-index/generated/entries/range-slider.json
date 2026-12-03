@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/RangeSlider.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Two-handle slider for selecting a value range.",
     "fr": "Curseur à deux poignées pour sélectionner une plage de valeurs."
   },
-  "digest": "sha256:cc1f65fa4ca5b009cbdebced0e666f353a1973797729cea04305d96d4c401611",
+  "digest": "sha256:0b7904da707caba011155d4243370f51e538c79899de2cde465992b73b6a1760",
   "displayName": "RangeSlider",
   "format": "component-entry/v1",
   "frameworks": [

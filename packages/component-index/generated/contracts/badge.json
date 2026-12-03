@@ -1,8 +1,8 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:5e99002503db77cabbd2e57b8e855880a6c084c3c81c6c9efbd7ea0d6018e026",
-  "entryDigest": "sha256:604c9aaa23d934f36dc573ea6a2a4ee433dc6e2c7fa93c6c7bd506a63f843160",
+  "digest": "sha256:faedb2b96c8d1b7fb360954e8978881f6953521f470432517b2238a824fcbb61",
+  "entryDigest": "sha256:9ae15e63855aa80d4092b63b793fa1cdb022336075eb13db246e56d017e5b01e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -174,7 +174,7 @@
         "declarationPath": "packages/components-svelte/dist/Badge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BadgeProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],
