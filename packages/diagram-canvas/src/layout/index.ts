@@ -52,6 +52,7 @@ export {
   PROCESS_LAYOUT_SPACING,
   type MeasuredProcessStepBox,
 } from "./process.js";
+export { layoutSequence, sequenceGeometry, SEQUENCE_GEOMETRY, type SequenceGeometry } from "./sequence.js";
 export {
   createLayoutCache,
   type LayoutCache,

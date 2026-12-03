@@ -3,6 +3,7 @@ import { validateFlows } from "@sentropic/diagram-core";
 import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
+import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -795,6 +796,7 @@ export function layoutMeasured(
     return refusedLayout(relationStyleRefusals);
   }
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "erd@1") return layoutErd(document, options, sourceView);
+  if (document.profileRefs.length === 1 && document.profileRefs[0] === "sequence@1") return layoutSequence(document, options);
   if (
     document.profileRefs.length === 1 &&
     (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")

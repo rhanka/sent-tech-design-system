@@ -410,6 +410,34 @@ green):
 1. `svelte-v0.56.0` (`svelte-publish.yml`)
 2. `vue-v0.50.0-next.0` (`vue-publish.yml`)
 
+### Sequence diagrams (Diagram Core 0.17.0, Diagram Canvas 0.25.0, Tokens / Themes 0.22.0, Svelte 0.64.0, Vue 0.56.0-next.1, Elements 0.14.0)
+
+Minor bumps for the `sequence@1` profile (Archify type 3), each the next minor
+above `origin/main` (no version reuse): `diagram-core` `0.17.0` (lifelines,
+messages, activations, `alt`/`loop` frames), `diagram-canvas` `0.25.0`
+(`layoutSequence`, `sequenceGeometry`, `renderSequenceSvg`,
+`renderSequenceTable`, dispatch in `layoutMeasured`, `layoutScene` and
+`renderSceneSvg`; pins `@sentropic/diagram-core@0.17.0`),
+`design-system-tokens` and `-themes` `0.22.0` (`component.diagramSequence`,
+also emitted in the three theme CSS bundles), `design-system-elements`
+`0.14.0` (Focus `sequence@1` allowlist; pins canvas `0.25.0`),
+`design-system-svelte` `0.64.0` and `design-system-vue` `0.56.0-next.1` on the
+`next` dist-tag (`DiagramSceneFigure` matrix paint and table fallback; pin
+canvas `0.25.0` and themes `0.22.0`). Purely additive: `generic@1`, the frozen
+`@1`/`@2` profiles and every r7 suite keep their bytes. Worked example:
+[`docs/diagram-library/SEQUENCE.md`](diagram-library/SEQUENCE.md).
+Pin-only (not published in this train): `@sentropic/diagram-canvas@0.25.0` in
+`diagram-codecs`, `@sentropic/design-system-svelte@0.64.0` and `-vue@0.56.0-next.1`
+in `dataviz-svelte`, `dataviz-vue`, `artifact-shell` and `apps/docs`, plus
+tokens / themes `0.22.0` in those same manifests. Tag order after merge (each
+waiting for the previous `post-publish-check` to turn green):
+
+1. `diagram-core-v0.17.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.25.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.17.0`)
+3. `tokens-v0.22.0` then `themes-v0.22.0` (`core-v` run of `npm-publish.yml`)
+4. `svelte-v0.64.0` (`svelte-publish.yml`) and `vue-v0.56.0-next.1` (`vue-publish.yml`)
+5. `elements-v0.14.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.25.0`)
+
 ### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
 
 Minor bumps for `process@1` stage lanes keeping the merged `origin/main`

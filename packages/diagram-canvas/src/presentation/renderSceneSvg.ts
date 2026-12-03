@@ -1,5 +1,6 @@
 import { renderErdCardSvg } from './erd.js';
 import { renderProcessBoxSvg } from './process.js';
+import { renderSequenceSvg, sequenceGeometry } from './sequence.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
 import {
@@ -47,6 +48,18 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
   const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false};
+  // sequence@1 paints its own time-space matrix: lifelines, message rows,
+  // activations and frames are geometry, not routed connectors.
+  if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
+    const geometry=sequenceGeometry(input.document);
+    // Same resolved measurer the layout used, so wrapped header/label lines
+    // never disagree with the boxes the layout sized.
+    const lines=measuredInput.measureLines;
+    const svg=renderSequenceSvg(input.document,geometry,lines===undefined?{}:{
+      measureLines:(request)=>lines(request),
+    });
+    return {svg,result};
+  }
   const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1');
   const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}:viewport;
   // Defect B (rapport fixe + défilement): r7 heads, label clearances and

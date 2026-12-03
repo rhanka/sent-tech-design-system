@@ -7,6 +7,7 @@ import { useDiagramSceneViewport } from './useDiagramSceneViewport.js';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } from 'vue';
 import { createLayoutCache, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
+import { renderSequenceSvg, renderSequenceTable, sequenceGeometry } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
@@ -126,6 +127,16 @@ const layoutResult = computed(() => {
 // so live and static paint the same world-unit geometry. v1 and flow
 // scenes keep the reference sizing.
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
+// sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+// from the shared geometry, so the Vue host and renderSceneSvg stay identical.
+const isSequenceDocument = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
+const sequenceGeometryModel = computed(() => isSequenceDocument.value ? sequenceGeometry(props.document) : undefined);
+const sequenceSvg = computed(() => sequenceGeometryModel.value === undefined
+    ? ''
+    : renderSequenceSvg(props.document, sequenceGeometryModel.value, { measureLines: measureLines.value }));
+const sequenceTable = computed(() => sequenceGeometryModel.value === undefined
+    ? ''
+    : renderSequenceTable(props.document, sequenceGeometryModel.value));
 const scene = computed(() => layoutResult.value.status === 'laid-out'
     ? resolveSceneAtPaintZoom(layoutResult.value, {
         document: props.document, presentation: props.presentation, measureLines: measureLines.value,
@@ -350,7 +361,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         @keydown="onKeydown" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerEnd" @pointercancel="onPointerEnd">
         <div class="st-diagramSceneFigure-extent" :style="`width:${placement.contentWidth}px;height:${placement.contentHeight}px`">
           <div class="st-diagramSceneFigure-world" :style="worldStyle">
-            <template v-if="scene !== undefined">
+            <div v-if="isSequenceDocument && sequenceSvg !== ''" class="st-diagramSceneFigure-sequence" data-sequence-scene="" v-html="sequenceSvg" />
+            <template v-else-if="scene !== undefined">
               <template v-for="layer in paintLayers" :key="layer.plane">
               <svg v-if="layer.plane === 'connectors'" class="st-diagramSceneFigure-edges" :data-process-connectors="scene.processConnectors ? '' : undefined" aria-hidden="true" :style="animating ? `opacity:${eased}` : undefined">
                 <defs><marker :id="arrowId" viewBox="0 0 10 10" refX="9" refY="5" :markerUnits="scene.r7Connectors ? 'userSpaceOnUse' : undefined" :markerWidth="scene.r7Connectors ? '10.5' : '7'" :markerHeight="scene.r7Connectors ? '10.5' : '7'" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" :fill="scene.r7Connectors && !scene.processConnectors ? 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))' : 'var(--st-component-diagramScene-edgeStroke, #64748b)'" /></marker><marker v-for="marker in extraMarkers" :key="marker.id" :id="marker.id" :data-arrowhead-kind="marker.kind" :data-arrowhead-emphasis="marker.emphasis" :viewBox="marker.viewBox" :refX="marker.refX" :refY="marker.refY" :markerUnits="marker.markerUnits" :markerWidth="marker.markerWidth" :markerHeight="marker.markerHeight" :orient="marker.orient"><path :d="marker.path" :fill="marker.fill" :stroke="marker.stroke" :stroke-width="marker.strokeWidth" /></marker><mask v-if="connectorMask !== undefined" :id="maskId" maskUnits="userSpaceOnUse" :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height"><rect :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height" fill="#fff" /><rect v-for="(cutout, index) in connectorMask.cutouts" :key="index" :data-scene-cutout="index" :x="cutout.x" :y="cutout.y" :width="cutout.width" :height="cutout.height" fill="#000" /></mask></defs>
@@ -470,6 +482,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
       </div>
     </div>
   <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" />
+  <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>
 
@@ -568,6 +581,9 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     min-width: 0;
     width: 100%;
   }
+  .st-diagramSceneFigure-sequence { position: absolute; inset: 0; }
+  .st-diagramSceneFigure-sequence > svg { display: block; width: 100%; height: 100%; }
+  .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramSceneFigure-viewport {
     /* The fit box: its height comes from the camera (inline). It scrolls
        only the axis the drawing overflows at the current zoom. */

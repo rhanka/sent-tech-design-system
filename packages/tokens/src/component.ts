@@ -1786,6 +1786,36 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       "gapBlock": "120px",
       "labelWidth": "240px"
     },
+    // Sequence diagram (type 3 of the Archify family): one time-space matrix
+    // of lifeline columns and message rows. Geometry never depends on the
+    // target width, so the same numbers serve the 16:9 column and the 9:16
+    // phone width; colours alias the semantic layer only.
+    diagramSequence: {
+      fontFamily: "var(--st-font-sans)",
+      headerWidth: "168px",
+      headerHeight: "48px",
+      headerGap: "24px",
+      columnGap: "56px",
+      rowHeight: "56px",
+      selfGap: "16px",
+      activationWidth: "12px",
+      fragmentPadding: "20px",
+      fragmentHeaderHeight: "26px",
+      topGap: "16px",
+      bottomGap: "28px",
+      markerLength: "10px",
+      markerHalfWidth: "5px",
+      strokeWidth: "2px",
+      labelWidth: "220px",
+      headerFontSize: "14px",
+      labelFontSize: "12px",
+      frameFontSize: "12px",
+      frameStroke: semantic.border.strong,
+      lifelineStroke: semantic.border.subtle,
+      activationFill: semantic.surface.subtle,
+      text: semantic.text.primary,
+      surface: semantic.surface.subtle
+    },
     diagramCard: {
       width: "460px",
       height: "200px",
