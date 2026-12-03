@@ -4,11 +4,11 @@ import {
   documentRef, entityRef, occurrenceRef, relationRef, type Entity, type Relation, type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { rectsIntersect } from "../../src/index.js";
-import { distanceToSegment } from "../../src/geometry.js";
+import { distanceToPolyline, distanceToSegment, rectContainsPoint } from "../../src/geometry.js";
 import { routesConflict } from "../../src/layout/route.js";
-import { layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
+import { DEFAULT_EDGE_CORNER_RADIUS, layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
-import { parseConnectorPath } from "../../src/presentation/connectorPath.js";
+import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 function denseChannel(anatomy: "v1" | "v2", linkCount: number) {
@@ -79,20 +79,30 @@ it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without
   }
 });
 
-const denseOccurrences = Array.from({ length: 14 }, (_, index) => occurrenceRef(`r.r${index}`)).sort();
+const labelOccurrences = (count: number) =>
+  Array.from({ length: count }, (_, index) => occurrenceRef(`r.r${index}`)).sort();
+const denseOccurrences = labelOccurrences(14);
 
-function expectCentredSvgPills(svg: string) {
+function expectSvgPills(svg: string, expectedIds: readonly string[], allowLeaders = false) {
   const paths = new Map([...svg.matchAll(/<path data-scene-edge="([^"]+)"[^>]* d="([^"]+)"/g)]
     .map(([, id, path]) => [id, parseConnectorPath(path!)]));
+  const leaders = new Map([...svg.matchAll(/<path data-scene-leader="([^"]+)"[^>]* d="([^"]+)"/g)]
+    .map(([, id, path]) => [id, parseConnectorPath(path!)]));
   const pills = [...svg.matchAll(/<g data-scene-label="([^"]+)" transform="translate\((\S+) (\S+)\)"[^>]*><rect width="([^"]+)" height="([^"]+)" rx="/g)];
+  expect(pills.map(match => match[1]).sort()).toEqual(expectedIds);
+  if (!allowLeaders) expect(leaders.size).toBe(0);
   for (const [, id, x, y, width, height] of pills) {
     const points = paths.get(id!)!;
     const box = { x: Number(x), y: Number(y), width: Number(width), height: Number(height) };
     const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    expect(points.slice(1).some((point, index) =>
-      distanceToSegment(centre, points[index]!, point) < 1e-6), id).toBe(true);
+    const leader = leaders.get(id!);
+    expect(distanceToPolyline(leader?.[0] ?? centre, points), id).toBeLessThan(1e-6);
+    if (leader !== undefined) {
+      expect(leader.length).toBeGreaterThanOrEqual(2);
+      expect(rectContainsPoint(box, leader.at(-1)!), id).toBe(true);
+    }
     for (const [otherId, other] of paths) {
-      if (otherId === id) continue;
+      if (otherId === id && leader === undefined) continue;
       for (const [index, b] of other.slice(1).entries()) {
         const a = other[index]!;
         expect(rectsIntersect(box, { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
@@ -100,8 +110,6 @@ function expectCentredSvgPills(svg: string) {
       }
     }
   }
-  expect(pills.map(match => match[1]).sort()).toEqual(denseOccurrences);
-  expect(svg).not.toContain("data-scene-leader=");
 }
 
 it("should lay out all fourteen labels in a saturated v2 channel", () => {
@@ -114,7 +122,7 @@ it("should lay out all fourteen labels in a saturated v2 channel", () => {
 
 it("should centre the SVG pills on the painted paths of their own links", () => {
   const { scene, svg } = renderSceneSvg({ ...denseChannel("v2", 14), targetWidth: 1280 });
-  expectCentredSvgPills(svg);
+  expectSvgPills(svg, denseOccurrences);
   for (const [index, label] of scene.labels.entries()) {
     for (const node of scene.nodes) expect(rectsIntersect(label.box, node.rect)).toBe(false);
     for (const other of scene.labels.slice(index + 1)) expect(rectsIntersect(label.box, other.box)).toBe(false);
@@ -126,7 +134,7 @@ it("should keep all fourteen label identifiers in the shared scene and SVG at 39
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
   const { scene, svg } = renderSceneSvg(input);
-  expectCentredSvgPills(svg);
+  expectSvgPills(svg, denseOccurrences);
   for (const rendered of [resolveScene(result, input), scene]) {
     expect(rendered.labels.map(label => label.occurrence).sort()).toEqual(denseOccurrences);
     for (const [index, label] of rendered.labels.entries()) {
@@ -137,6 +145,27 @@ it("should keep all fourteen label identifiers in the shared scene and SVG at 39
         distanceToSegment(centre, points[i]!, point) < 1e-6), label.occurrence).toBe(true);
       for (const node of rendered.nodes) expect(rectsIntersect(label.box, node.rect)).toBe(false);
       for (const other of rendered.labels.slice(index + 1)) expect(rectsIntersect(label.box, other.box)).toBe(false);
+    }
+  }
+});
+
+it.each([8, 10])("should keep all %i link labels attached to their own paths at 390 px", linkCount => {
+  const input = { ...denseChannel("v2", linkCount), targetWidth: 390 };
+  const result = layoutScene(input);
+  if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
+  const { scene, svg } = renderSceneSvg(input);
+  const expectedIds = labelOccurrences(linkCount);
+  expectSvgPills(svg, expectedIds, true);
+  for (const rendered of [resolveScene(result, input), scene]) {
+    expect(rendered.labels.map(label => label.occurrence).sort()).toEqual(expectedIds);
+    for (const [index, { box, leader, occurrence }] of rendered.labels.entries()) {
+      const { points, head } = rendered.edges.find(edge => edge.occurrence === occurrence)!;
+      const painted = parseConnectorPath(connectorPath(points, DEFAULT_EDGE_CORNER_RADIUS, head?.pullbackWorld));
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      expect(distanceToPolyline(leader?.[0] ?? centre, painted), occurrence).toBeLessThan(1e-6);
+      if (leader !== undefined) expect(rectContainsPoint(box, leader.at(-1)!), occurrence).toBe(true);
+      for (const node of rendered.nodes) expect(rectsIntersect(box, node.rect)).toBe(false);
+      for (const other of rendered.labels.slice(index + 1)) expect(rectsIntersect(box, other.box)).toBe(false);
     }
   }
 });

@@ -1,5 +1,5 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
-import { normaliseRect, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
+import { normaliseRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
 import type { SceneEdgeHead } from '../layout/connectorHead.js';
 import { routeEdges, routesConflict } from '../layout/route.js';
@@ -50,8 +50,7 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
   return [...strokes, ...other.corners].map(box => pad(box, other.halfStroke));
 }
 
-/** Pack centred pills on existing routes, then reserve straight runs for
- * pills that need more room. */
+/** Pack centred pills on existing routes, then try detours before using leaders. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
@@ -72,10 +71,10 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     return placePackedLabel(entry, [...shapes, ...heads, ...otherInk], occupied, margin)
       ?? placePackedLabel(entry, [...shapes, ...heads, ...otherInk.map(box => pad(box, margin))], occupied, 0);
   };
-  const keep = (label: T, box: Rect) => {
+  const keep = (label: T, box: Rect, leader?: readonly Vec2[]) => {
     const { leader: _leader, ...rest } = label;
     taken.push(box);
-    placed.set(label.occurrence, { ...rest, box, onRoute: true });
+    placed.set(label.occurrence, { ...rest, box, ...(leader === undefined ? { onRoute: true } : { leader }) });
   };
   for (const label of pending) {
     const route = routes.get(label.occurrence);
@@ -144,7 +143,55 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       keep(label, replacement.box);
     }
   }
+  if (placed.size < pending.length) {
+    const ink = [...shapes, ...[...routes.values()].flatMap(({ connector, strokes, corners, halfStroke }) => [
+      ...[...strokes, ...corners].map(box => pad(box, halfStroke)),
+      ...(connector.head === undefined ? [] : [connector.head.box]),
+    ])];
+    for (const label of pending) {
+      if (placed.has(label.occurrence)) continue;
+      const route = routes.get(label.occurrence);
+      if (route === undefined || route.painted.length === 0) continue;
+      const blockers = [...ink, ...taken];
+      const drawing = blockers.reduce(rectUnion, limit ?? label.box);
+      const { width, height } = label.box;
+      // Leave room to grow vertically while keeping the phone column's width.
+      const room = limit === undefined ? undefined : {
+        x: limit.x, width: Math.max(limit.width, width),
+        y: drawing.y - height - margin, height: drawing.height + 2 * (height + margin),
+      };
+      let { box } = clearSceneLabels([label], [], blockers, margin, 0, undefined, room)[0]!;
+      if ((room !== undefined && !rectContainsRect(room, box))
+        || blockers.some(blocker => rectsIntersect(pad(box, margin), blocker))) {
+        const x = room === undefined ? box.x : Math.max(room.x, Math.min(box.x, room.x + room.width - width));
+        box = { x, y: drawing.y + drawing.height + margin, width, height };
+      }
+      const centre = rectCenter(box);
+      // End under the fill so the leader reaches even a rounded pill edge.
+      keep(label, box, [nearestPaintedPoint(route, centre), centre]);
+    }
+  }
   return { labels: pills.flatMap(label => placed.get(label.occurrence) ?? []), rerouted };
+}
+
+function nearestPaintedPoint(route: ConnectorInk, target: Vec2): Vec2 {
+  let nearest = route.painted[0]!;
+  let distance = Math.hypot(nearest.x - target.x, nearest.y - target.y);
+  for (let index = 1; index < route.painted.length; index++) {
+    const a = route.painted[index - 1]!, b = route.painted[index]!;
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const squaredLength = dx * dx + dy * dy;
+    // A sampled point lies on a rounded corner, but the chord between
+    // samples does not. Project only onto straight segments.
+    const t = squaredLength === 0 || (route.connector.cornerRadius > 0 && dx !== 0 && dy !== 0)
+      ? 1 : Math.max(0, Math.min(1, ((target.x - a.x) * dx + (target.y - a.y) * dy) / squaredLength));
+    const point = { x: a.x + t * dx, y: a.y + t * dy };
+    const candidate = Math.hypot(point.x - target.x, point.y - target.y);
+    if (candidate >= distance) continue;
+    nearest = point;
+    distance = candidate;
+  }
+  return nearest;
 }
 
 interface ParallelLabelRoute<T> {
