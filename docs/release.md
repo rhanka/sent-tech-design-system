@@ -531,7 +531,7 @@ readable floor with horizontal scroll), and the full-width dossier page
 
 ### Two-card portrait diagrams (Canvas 0.20.0, Svelte 0.65.0, Vue 0.58.0-next.0)
 
-The live diagram figures select the portrait target at figure widths up to 414 CSS px unless the caller supplies `targetWidth`. Automatic levels place two adjacent cards per row when they fit at the readability floor. The portrait camera fits by width and scrolls tall scenes inside the figure. Card fields wrap in full. The existing wide 16:9 layout and staged composition rules retain their geometry.
+The live diagram figures select the portrait target at figure widths up to 480 CSS px unless the caller supplies `targetWidth`. Automatic levels place two adjacent cards per row when they fit at the readability floor. The portrait camera fits by width and scrolls tall scenes inside the figure. Card fields wrap in full. The existing wide 16:9 layout and staged composition rules retain their geometry.
 
 After merge, release `diagram-canvas-v0.20.0` before `svelte-v0.65.0` and `vue-v0.58.0-next.0`. Both hosts pin canvas 0.20.0. Workspace consumer pins and the lockfile are aligned.
 

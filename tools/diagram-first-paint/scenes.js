@@ -4,6 +4,7 @@ export const viewportCases = [
   { viewport: { width: 1440, height: 900 }, scenes: cases },
   { viewport: { width: 390, height: 844 }, scenes: cases },
   { viewport: { width: 414, height: 736 }, scenes: ['three-cards'] },
+  { viewport: { width: 432, height: 768 }, scenes: ['three-cards'] },
 ];
 
 /** Expected canonical link-style legend entries for the r7 and H2 reference scenes (and their folded states). */

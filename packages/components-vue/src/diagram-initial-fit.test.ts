@@ -281,10 +281,13 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       }
     });
   }
-  it.each([[390, 844], [414, 736]])('should lay out two siblings side by side on a %i × %i phone', async (phoneWidth, phoneHeight) => {
+  it.each([[390, 844], [414, 736], [432, 768]])('should pair siblings and show their full text on a %i × %i phone', async (phoneWidth, phoneHeight) => {
     const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
     vi.stubGlobal('innerHeight', phoneHeight);
-    const view = await host.mount(smallInput());
+    const input = smallInput();
+    const body = 'The control plane reconciles deployment state across all registered clusters and reports the result to the operations team.';
+    input.presentation.entities['occurrence:e.control']!.text.body = body;
+    const view = await host.mount(input);
     try {
       width.mockReturnValue(phoneWidth);
       window.dispatchEvent(new Event('resize'));
@@ -296,6 +299,9 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         rows.set(y, (rows.get(y) ?? 0) + 1);
       }
       expect([...rows.values()].sort()).toEqual([1, 2]);
+      const lines = [...view.element.querySelectorAll('[data-scene-occurrence="occurrence:e.control"] .st-diagramCard-line')];
+      expect(lines.length).toBeGreaterThan(1);
+      expect(lines.map(line => line.textContent).join(' ')).toBe(body);
       const fitted = geometry(view.element);
       expect(fitted.zoom).toBeGreaterThanOrEqual(.30);
       expect(fitted.viewport.style.overflowX).toBe('hidden');
@@ -806,10 +812,13 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       });
       // ontology/unfolded spans ~5700 world units wide; size clientWidth so
       // unconstrained « Tout voir » lands right at targetScale (0.23 or 0.12).
-      const probe = await host.mount({
+      // Keep the wide scene geometry fixed while the measured frame changes.
+      const props = {
         ...cases.find(scene => scene.name === 'ontology/unfolded')!.input(),
+        targetWidth: 1440,
         labels: { fit: 'Ajuster', viewAll: 'Tout voir', fullscreen: 'Plein écran' },
-      });
+      };
+      const probe = await host.mount(props);
       await probe.flush();
       const probeGeo = geometry(probe.element);
       const sceneWidth = probeGeo.right - probeGeo.left;
@@ -821,10 +830,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(frameWidth);
       vi.stubGlobal('innerHeight', winHeight);
       vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-      const view = await host.mount({
-        ...cases.find(scene => scene.name === 'ontology/unfolded')!.input(),
-        labels: { fit: 'Ajuster', viewAll: 'Tout voir', fullscreen: 'Plein écran' },
-      });
+      const view = await host.mount(props);
       try {
         await view.flush();
         await view.flush();
