@@ -1204,6 +1204,7 @@ export function resolveSceneAtZoom(
     }), [...labelBlockers, ...connectorCutouts], margin, pillPadding, {
       ...(clearLimit === undefined ? {} : { limit: clearLimit }),
       ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
+      ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
     })
     : undefined;
   for (const [index, edge] of edges.entries()) {

@@ -54,9 +54,10 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
  * detour. Keep the docks and their directions, including the arrowhead dock. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
-  margin: number, pillPadding: number, options: { readonly limit?: Rect; readonly routeSpacing?: number } = {},
+  margin: number, pillPadding: number,
+  options: { readonly limit?: Rect; readonly routeSpacing?: number; readonly nominalFrame?: Rect } = {},
 ) {
-  const { limit, routeSpacing = 0 } = options;
+  const { limit, routeSpacing = 0, nominalFrame } = options;
   const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
   const pills = labels.map(label => ({ ...label, box: pad(label.box, pillPadding) }));
   const pending = [...pills].sort((a, b) => b.box.width - a.box.width);
@@ -101,7 +102,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
       const others = [...routes.values()].filter(other => other !== route);
       const clearance = (reserveCorner ? elbowInset(route) : route.halfStroke) + 1e-6;
-      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, limit);
+      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, limit, nominalFrame);
       if (replacement === undefined) continue;
       routes.set(label.occurrence, replacement.route);
       rerouted.set(label.occurrence, replacement.route.connector);
@@ -118,7 +119,8 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
  * opposite sides of it. The straight join through the slot carries the pill. */
 function routeThroughPill(
   label: { readonly box: Rect }, route: ConnectorInk, others: readonly ConnectorInk[],
-  shapes: readonly Rect[], taken: readonly Rect[], margin: number, routeSpacing: number, clearance: number, limit?: Rect,
+  shapes: readonly Rect[], taken: readonly Rect[], margin: number, routeSpacing: number, clearance: number,
+  limit?: Rect, nominalFrame?: Rect,
 ): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
   const ink = others.flatMap(other => otherConnectorInk(route, other));
   const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
@@ -133,12 +135,23 @@ function routeThroughPill(
     { ...box, y: drawing.y - box.height - outside },
     { ...box, y: drawing.y + drawing.height + outside },
   ];
-  seeds.sort((a, b) => Math.abs(a.x - box.x) + Math.abs(a.y - box.y) - Math.abs(b.x - box.x) - Math.abs(b.y - box.y));
+  // A nearby side lane can grow the drawing by an entire pill width. Try
+  // the lanes that cost the least framing area before the nearer ones.
+  const frameArea = (slot: Rect): number => {
+    const frame = rectUnion(drawing, slot);
+    return frame.width * frame.height;
+  };
+  const distance = (slot: Rect): number => Math.abs(slot.x - box.x) + Math.abs(slot.y - box.y);
+  seeds.sort((a, b) => frameArea(a) - frameArea(b) || distance(a) - distance(b));
   const { connector } = route;
   const { pairKey, resolveHead, within } = connector;
   const points = simplifyElbowPoints(connector.points);
   if (points.length < 2) return undefined;
-  const inside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, within ?? limit)[0]!.box;
+  const room = within ?? nominalFrame ?? limit;
+  const inside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, room)[0]!.box;
+  const alternatives = nominalFrame === undefined || room === undefined ? [] : clearSceneLabels([0.25, 0.5, 0.75].map(fraction => ({
+    box: { ...box, x: room.x + room.width * fraction - box.width / 2, y: room.y + (room.height - box.height) / 2 },
+  })), [], [...pillBlockers, inside], margin, 0, undefined, room).map(({ box }) => box);
   const start = points[0]!, end = points.at(-1)!;
   const direction = (a: Vec2, b: Vec2): Vec2 => ({ x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) });
   const startExit = direction(start, points[1]!);
@@ -152,7 +165,7 @@ function routeThroughPill(
   const reservedRoutes = others.map(other => other.connector.points);
   const reservedPairRoutes = new Map([["", samePair]]);
   const scope = within === undefined ? {} : { within };
-  for (const slot of [inside, ...seeds]) {
+  for (const slot of [inside, ...alternatives, ...seeds]) {
     const area = pad(slot, margin);
     if (within !== undefined && !rectContainsRect(within, area)) continue;
     if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
