@@ -6,17 +6,26 @@ import { releasePlan } from './dataviz-release.mjs';
 const adapters = ['core', 'svelte', 'react', 'vue', 'angular'];
 const current = Object.fromEntries(adapters.map(adapter => [adapter,
   JSON.parse(readFileSync(new URL(`../packages/dataviz-${adapter}/package.json`, import.meta.url), 'utf8'))]));
-const releaseTag = 'dataviz-vue-v0.7.0-next.0';
+const releaseTag = 'dataviz-vue-v0.9.0-next.0';
 const family = version => Object.fromEntries(adapters.map(adapter => [adapter, {
   name: `@sentropic/dataviz-${adapter}`, version,
   dependencies: adapter === 'core' ? {} : { '@sentropic/dataviz-core': version },
 }]));
 
-test('the real Vue prerelease can release independently with the stable core pin', () => {
+test('the Focus Vue prerelease uses an independent tag with matching consumer pins', () => {
   const plan = releasePlan(releaseTag, current);
-  assert.deepEqual(plan, { version: '0.7.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
+  assert.deepEqual(plan, { version: '0.9.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
   assert.equal(current.vue.dependencies['@sentropic/design-system-vue'], '0.60.0-next.0');
-  assert.throws(() => releasePlan('dataviz-vue-v0.6.0-next.0', current), /does not match/);
+  const docs = JSON.parse(readFileSync(new URL('../apps/docs/package.json', import.meta.url), 'utf8'));
+  const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
+  assert.equal(docs.dependencies[current.vue.name], plan.version);
+  assert.equal(lock.packages['apps/docs'].dependencies[current.vue.name], plan.version);
+  assert.equal(lock.packages['packages/dataviz-vue'].version, plan.version);
+  assert.equal(lock.packages['packages/dataviz-vue'].dependencies['@sentropic/design-system-vue'],
+    current.vue.dependencies['@sentropic/design-system-vue']);
+  for (const reservedVersion of ['0.7.0-next.0', '0.8.0-next.0']) {
+    assert.throws(() => releasePlan(`dataviz-vue-v${reservedVersion}`, current), /does not match/);
+  }
 });
 
 test('0.5.x family releases skip the ahead Vue prerelease in publish and propagation selection', () => {

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FunnelChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical or horizontal funnel with per-step conversion percentages.",
     "fr": "Entonnoir vertical ou horizontal avec pourcentages de conversion par étape."
   },
-  "digest": "sha256:697c7a67613fa8997ccb1edf6e3cf3c0a69d810e0215a4fc7af76f9ea98b0d62",
+  "digest": "sha256:858887f98f1bda0dfadc37b4729694665a5478acd44ff2c4d18dc213d6384d7e",
   "displayName": "FunnelChart",
   "format": "component-entry/v1",
   "frameworks": [

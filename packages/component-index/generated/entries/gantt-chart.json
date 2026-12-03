@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/GanttChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Gantt chart: one row per task, a horizontal start→end bar on a time axis, colour by category.",
     "fr": "Diagramme de Gantt : une ligne par tâche, barre horizontale start→end sur un axe temporel, couleur par catégorie."
   },
-  "digest": "sha256:22e2bea27b3826d9a39430e78e72ea1a915fa563d68a66044d7388b79daaefdb",
+  "digest": "sha256:86c0989a7e92059cbad399f4a1e988cf930ffed55acef4048b712a833b9eddaa",
   "displayName": "GanttChart",
   "format": "component-entry/v1",
   "frameworks": [

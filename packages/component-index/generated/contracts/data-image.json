@@ -1,8 +1,8 @@
 {
   "componentId": "data-image",
   "contractSource": "derived",
-  "digest": "sha256:30f332d0f03f36e40807f84e69fe0922b403a03977aed5645d086165d6d5de51",
-  "entryDigest": "sha256:b3358aa254030a6c15dd5acb43cf8eb0348652b8721e68b3629069b9329600f4",
+  "digest": "sha256:828c7628088182ee8e3c932b37dc74231ad59d92fe46b1ce44ec18fcc6bf4cac",
+  "entryDigest": "sha256:6bf559761e4b7b3ec74b5d11b2167d9601437215ca88f4a46c625713a354f8d1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -265,7 +265,7 @@
         "declarationPath": "packages/components-svelte/dist/DataImage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DataImageProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

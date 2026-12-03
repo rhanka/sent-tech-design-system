@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StreamgraphChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Streamgraph (themeriver): stacked smoothed areas on a centred \"wiggle\" baseline, for time-series data.",
     "fr": "Streamgraph (themeriver) : aires empilées et lissées sur une ligne de base centrée « wiggle », pour des séries temporelles."
   },
-  "digest": "sha256:c265b57b00f4a434783571de7d477987d6fc15c29089d37c5750372b718d450c",
+  "digest": "sha256:69e9f37089bbc8074126284f8ef60d738f66184684de33c34bf96be729dd50c9",
   "displayName": "StreamgraphChart",
   "format": "component-entry/v1",
   "frameworks": [

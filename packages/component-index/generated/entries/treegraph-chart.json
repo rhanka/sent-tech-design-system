@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TreegraphChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Horizontal tree/dendrogram (left→right): circular hierarchical nodes by depth, Bézier-curve links, leaves spread vertically.",
     "fr": "Arbre/dendrogramme horizontal (gauche→droite) : nœuds circulaires hiérarchiques par profondeur, liens en courbes de Bézier, feuilles réparties verticalement."
   },
-  "digest": "sha256:2ea3b0ff671ce3d39916490d8e00780d9af0abbd80a4380361c202e7dad1efb0",
+  "digest": "sha256:505764524b792d97a9b8a493cd65228770e9e376a2d8e10911c06e73da2cf0d6",
   "displayName": "TreegraphChart",
   "format": "component-entry/v1",
   "frameworks": [

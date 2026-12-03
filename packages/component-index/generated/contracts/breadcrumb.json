@@ -1,8 +1,8 @@
 {
   "componentId": "breadcrumb",
   "contractSource": "derived",
-  "digest": "sha256:452063599ffe9c0e2a72392c8d8641d5505cd82bf1df3576b7b862ebdb0a630b",
-  "entryDigest": "sha256:f07900afb2266bd26f4683d16b87ff6dcd853e43d16f3e4310de8db721279aa4",
+  "digest": "sha256:a642ecd4b1f7ca8551588eb7efb781146115309fc24b4ad210ebec6fbfe3b84b",
+  "entryDigest": "sha256:7de89c9ec75c4c6a79dd8aa4a27e365911771c54296d174c008e99448b9450ba",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -196,7 +196,7 @@
         "declarationPath": "packages/components-svelte/dist/Breadcrumb.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BreadcrumbProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

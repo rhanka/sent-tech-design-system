@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Drawer.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Side panel for secondary workflows.",
     "fr": "Panneau latéral pour workflows secondaires."
   },
-  "digest": "sha256:ed9b9f75cc836dc38398be02b47c32f0bb0982608b5ed7f1a525256b1312dfa8",
+  "digest": "sha256:a999b03441eb8c1c24ac2e24c3682ceb030bf965bffcf5ba583aafc5af6f241c",
   "displayName": "Drawer",
   "format": "component-entry/v1",
   "frameworks": [

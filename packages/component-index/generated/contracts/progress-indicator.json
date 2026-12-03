@@ -1,8 +1,8 @@
 {
   "componentId": "progress-indicator",
   "contractSource": "derived",
-  "digest": "sha256:70c01c395bd2fef81626facfd767ac82e7ff874eeaae2f67c952f16921e427a1",
-  "entryDigest": "sha256:d70cf8865afaba373b6353ef4db12edb471f2316181217f66f1e985b1484524f",
+  "digest": "sha256:e19dd01b531a73a6992c2d91fb8481869fc7c6ebe6c4a215babb4e4482c9c94d",
+  "entryDigest": "sha256:d81f67ac14c4cc069d7d2b3bf1a39328c2726bb1b23ab8f22ee70c2375cf9bc5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -268,7 +268,7 @@
         "declarationPath": "packages/components-svelte/dist/ProgressIndicator.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ProgressIndicatorProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "partial",
       "unresolved": [],

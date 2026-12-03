@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DatePicker.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Date picker, single or range mode.",
     "fr": "Sélecteur de date, mode simple ou plage."
   },
-  "digest": "sha256:1a3c7653fbe0cf8bb1d14dce1b26ce425a82e0f8f5bc724221a0315a97f4320e",
+  "digest": "sha256:91476928db74543a28e6cea9f0641a9d3794a1ecd0b2eb47e061cbaffd55bbff",
   "displayName": "DatePicker",
   "format": "component-entry/v1",
   "frameworks": [

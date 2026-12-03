@@ -18991,12 +18991,14 @@
     min-width: 0;
     flex: 0 0 auto;
   }
-  .st-diagramZoneHeader-subtitle {
+  .st-diagramZoneHeader-subtitle,
+  .st-diagramZoneHeader-description {
     /* subtitleGap aliases the card gap (§6.4). */
     margin-top: var(--st-component-diagramZone-subtitleGap, var(--st-component-diagramCard-gap, 6px));
     min-width: 0;
   }
-  .st-diagramZone-subtitle {
+  .st-diagramZone-subtitle,
+  .st-diagramZone-description {
     display: block;
     min-width: 0;
     font-size: var(--st-component-diagramZone-subtitleFontSize, 24px);

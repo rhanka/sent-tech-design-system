@@ -1,8 +1,8 @@
 {
   "componentId": "sunburst-chart",
   "contractSource": "derived",
-  "digest": "sha256:bb1c9f1b27b95503b55e0031fa8a59aca9779ced337369bee72273063c07fb82",
-  "entryDigest": "sha256:b60d5483d4399a15d1601d90c51f2ff677c9afdbcdca62b94f31566fd164ff25",
+  "digest": "sha256:bcc6b762eccefe396f79907d5d5ab903ca020015d03d402ec4775c00389f1a40",
+  "entryDigest": "sha256:b72c012c0467d446e7fa2f5b4409bfe5365877b58e9c2a900e14c2626078f470",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -252,7 +252,7 @@
         "declarationPath": "packages/components-svelte/dist/SunburstChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SunburstChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

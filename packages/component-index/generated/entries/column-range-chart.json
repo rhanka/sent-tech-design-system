@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ColumnRangeChart.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Low/high range bars per category (e.g. min/max temperatures, price ranges).",
     "fr": "Barres d'intervalle bas/haut par catégorie (ex. températures min/max, fourchettes de prix)."
   },
-  "digest": "sha256:ee0fb02a6a11af70e20c0fef1a127c49fdf8c4197ec94af32fe5a0e52f81f9ad",
+  "digest": "sha256:e2a81dfda1cfaa4d9d4408811e1b658c7756395c553a735fc8d18de411ed7186",
   "displayName": "ColumnRangeChart",
   "format": "component-entry/v1",
   "frameworks": [

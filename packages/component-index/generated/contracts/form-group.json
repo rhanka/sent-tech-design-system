@@ -1,8 +1,8 @@
 {
   "componentId": "form-group",
   "contractSource": "derived",
-  "digest": "sha256:ff57d74d2a831d2fea308c5cd9c52604cc49fd74d8196862597326abd688e311",
-  "entryDigest": "sha256:dfdbe009e160d8941a2ec39f180d4ef1bc7f6eb8ce00a11d4396501c61750ed9",
+  "digest": "sha256:29032099791543808cb932276f4fb47bacbca1c8f70efb9003cf0ba22e2f4d99",
+  "entryDigest": "sha256:e1bb129056c94e154ab7856d8a435652225bd18dec700f417f6ee86e9957a28a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/FormGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FormGroupProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

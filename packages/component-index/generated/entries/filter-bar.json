@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FilterBar.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Bar grouping FilterPill chips with an optional clear-all action.",
     "fr": "Barre regroupant des FilterPill avec action optionnelle « Tout effacer »."
   },
-  "digest": "sha256:0473293408dce59edcdeac9946f297f434674f4762ab8b1c5fa40766b8bee8ea",
+  "digest": "sha256:e9f823ee3f1c035f5afed83e2c6ca1866cabd0f6a649cdd1477a85055f43249d",
   "displayName": "FilterBar",
   "format": "component-entry/v1",
   "frameworks": [

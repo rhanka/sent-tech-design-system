@@ -1,8 +1,8 @@
 {
   "componentId": "message-actions",
   "contractSource": "derived",
-  "digest": "sha256:95775e6d3f7d7ffb9154728c152da020845553e203de102ccb1e926bfeb2b1c8",
-  "entryDigest": "sha256:1e587dba4f19017b8508a8456a56a1d16c2e3b17a11358469060c31c7f8123ed",
+  "digest": "sha256:084f354b7a372591290d7cfe326dde8836264d2a9f7aa1e312227c16730ecef5",
+  "entryDigest": "sha256:c3e2b357bfc2f00fc41c20531827d6d1c16630f069d7ab50a48f479f3ae19951",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -264,7 +264,7 @@
         "declarationPath": "packages/components-svelte/dist/MessageActions.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MessageActionsProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "partial",
       "unresolved": [],

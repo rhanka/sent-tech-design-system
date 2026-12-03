@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MenuTriggerButton.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Square icon button preconfigured to open a menu (haspopup/expanded wired).",
     "fr": "Bouton icône carré préconfiguré pour ouvrir un menu (haspopup/expanded câblés)."
   },
-  "digest": "sha256:594236b1f8d19beeb8c0074bd598195f5f09cd4b0947a8b1e77834411af7e06d",
+  "digest": "sha256:b410e8210ea8612a6659328f086a5e45ae28f10aaaa4e22c06baaf719b45f41b",
   "displayName": "MenuTriggerButton",
   "format": "component-entry/v1",
   "frameworks": [

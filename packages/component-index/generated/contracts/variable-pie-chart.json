@@ -1,8 +1,8 @@
 {
   "componentId": "variable-pie-chart",
   "contractSource": "derived",
-  "digest": "sha256:af458d45d2919833f833889544ef2b85dd67e39162c915729c283d3ad3475221",
-  "entryDigest": "sha256:d3b8041708ce1f1e62bda2bddb2fa665dc6dd247ada3ef1d36cedd72f5e07859",
+  "digest": "sha256:4bd099f22a2b0454ae02eddb560367478be583b0df896a318b2a9a889db03f35",
+  "entryDigest": "sha256:538a283ea8d0f4a3257527c91d0aa1393884790c162dcbf25efc30f42c06f65b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/VariablePieChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VariablePieChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

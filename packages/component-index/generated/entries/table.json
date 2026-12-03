@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Table.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Styled HTML table with columns/rows.",
     "fr": "Table HTML stylée colonnes/rows."
   },
-  "digest": "sha256:50aa75c60e3d461dd917a0b9b9e2f26ec922b15f09eba2284d82e08485363160",
+  "digest": "sha256:b6335b59b0cd3e7e8f761b899b47cf060820e8e2860bf01232583f9989044791",
   "displayName": "Table",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "trace-waterfall-chart",
   "contractSource": "derived",
-  "digest": "sha256:afc1d71c91d8722dcc4b5ed28a323c10b1af781484ef1c17fbe7343a92e4bee5",
-  "entryDigest": "sha256:31e4075498f905a3dc20df6e3af5122be82892564807e17d807f507821b090f5",
+  "digest": "sha256:f8fd8eb3520f37d650f564588b0bab0735ff52390993ed45055e86527508cc79",
+  "entryDigest": "sha256:0d87c8290bad5950d6323c857b335eab696585d1bf16ab520819a6f79c87b6bd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -275,7 +275,7 @@
         "declarationPath": "packages/components-svelte/dist/TraceWaterfallChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

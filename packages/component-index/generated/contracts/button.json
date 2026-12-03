@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:a1db8efb720cc65be3b0cc432bcb309d89da9973a8768ec0261f656be8280f8d",
-  "entryDigest": "sha256:7a943bb7f9a913f08587bb9e9830732e23a8976fec3cccbd79c06eea9a19b4f2",
+  "digest": "sha256:d1fa6d0945b4303659f6027539b5be11ce803a7f0fbb2aaf099b43b911a8bfb8",
+  "entryDigest": "sha256:9ba65f7ecf6e27cda1ca33c185e1449ebcb42f25ff4849f0c5212ec5f2155af3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,7 +193,7 @@
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

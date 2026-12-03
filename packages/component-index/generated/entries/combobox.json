@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Combobox.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Autocomplete text field with selection from a list.",
     "fr": "Champ texte autocomplété avec sélection dans une liste."
   },
-  "digest": "sha256:ab3d2b93308557fa5747bf5ceeebf09dee60ee72d6cd89ed1111ba6044f781b6",
+  "digest": "sha256:4c01af1b179be0c2759a92ba14690f99726cea612ccadf0929fe1b81f0222499",
   "displayName": "Combobox",
   "format": "component-entry/v1",
   "frameworks": [

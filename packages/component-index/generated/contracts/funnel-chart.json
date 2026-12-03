@@ -1,8 +1,8 @@
 {
   "componentId": "funnel-chart",
   "contractSource": "derived",
-  "digest": "sha256:5410d8a78620155dc49a90ad176c81df189077e70d32c48658aeaaa36dbfe4fa",
-  "entryDigest": "sha256:697c7a67613fa8997ccb1edf6e3cf3c0a69d810e0215a4fc7af76f9ea98b0d62",
+  "digest": "sha256:535a363de22046b2f224621983f7d4d88c62c9be7354afedda76a3dcc6a49537",
+  "entryDigest": "sha256:858887f98f1bda0dfadc37b4729694665a5478acd44ff2c4d18dc213d6384d7e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-svelte/dist/FunnelChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FunnelChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

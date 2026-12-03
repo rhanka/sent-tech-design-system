@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ForceGraph.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Force-directed graph (nodes/edges), self-contained simulation, focusable nodes, tooltip.",
     "fr": "Graphe à force dirigée (nœuds/liens), simulation autonome, nœuds focusables, tooltip."
   },
-  "digest": "sha256:3297c69c84da20190cdf61630fcde4a7666b66bd505f020081ced83006d39918",
+  "digest": "sha256:d8a730782a2c3fe32a4c1b0d0e4d85f35dfb291afba83e3ed61eaee8bfb6cda2",
   "displayName": "ForceGraph",
   "format": "component-entry/v1",
   "frameworks": [

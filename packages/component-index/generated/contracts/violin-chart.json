@@ -1,8 +1,8 @@
 {
   "componentId": "violin-chart",
   "contractSource": "derived",
-  "digest": "sha256:8d2a7678d9b768fab83cce63a2db0f5706b3472456f7083ac3a6c997eb229ba8",
-  "entryDigest": "sha256:ffddaf6f1e866321ae5af27f1b097a7b04fea2e2258e7fcac58e60c8d72018ec",
+  "digest": "sha256:ad01c3bac47c482a7b8d817dce03dfdbf3fe5bdf092b3ac02419867731d2b7e1",
+  "entryDigest": "sha256:8e6abf0188928d8df2eec53d4ca5926db7e0dcf5c01109bdae32e004f6c35ac2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -262,7 +262,7 @@
         "declarationPath": "packages/components-svelte/dist/ViolinChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ViolinChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],

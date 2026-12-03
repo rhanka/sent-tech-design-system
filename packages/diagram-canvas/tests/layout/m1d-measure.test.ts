@@ -20,6 +20,7 @@ import {
 
 import { FIXED_CARD_WIDTH, innerWidthOf, layoutDocument } from "../../src/index.js";
 import { TOGGLE_ALLOCATION } from "../../src/index.js";
+import { WRAP_TOLERANCE } from "../../src/presentation/diagramCardModel.js";
 import { measure } from "./fixtures.js";
 import {
   buildMeasuredDocument,
@@ -277,9 +278,12 @@ describe("toggle-bearing headers wrap at the reduced width", () => {
       folded: true,
     });
     expect(JSON.stringify(reduced.lines)).not.toBe(JSON.stringify(full.lines));
-    expect(header.title.lines[0]).toBe(reduced.lines[0]);
-    expect(header.title.lines).toHaveLength(2);
-    expect(header.title.lines.at(-1)).toMatch(/…$/u);
+    // Owner 02/12 — complete wrapper boxes: the folded container card widens
+    // past the toggle-reduced 290 px measure until its title fits two lines,
+    // and the title is never shortened with an ellipsis.
+    expect(header.title.lines.join(" ")).toBe(title);
+    expect(header.title.lines.length).toBeLessThanOrEqual(2);
+    for (const line of header.title.lines) expect(line).not.toMatch(/…$/u);
   });
   it("uses the reduced width in the input and the emitted measurement", () => {
     const document = buildGeneric2Document();
@@ -295,11 +299,12 @@ describe("toggle-bearing headers wrap at the reduced width", () => {
     const leafCall = titleCalls.find((call) => call.text.startsWith("Alpha with"))!;
     // The container renders a fold control, the leaf does not: the
     // container title is measured at its own inner width minus the toggle
-    // allocation, the leaf at its full inner width.
+    // allocation, the leaf at its full inner width. Owner 02/12: a container
+    // title is complete, measured with the sub-pixel wrap tolerance.
     const containerInner = geometryOf(measured.view, "C").width - 32;
-    expect(containerCall.availableWidth).toBe(containerInner - 146);
+    expect(containerCall.availableWidth).toBeCloseTo(containerInner - 146 + WRAP_TOLERANCE, 9);
     expect(leafCall.availableWidth).toBe(358);
-    expect(containerInner - containerCall.availableWidth).toBe(146);
+    expect(containerInner - containerCall.availableWidth).toBeCloseTo(146 - WRAP_TOLERANCE, 9);
     const header = measured.headers.find((entry) => entry.occurrence === occurrenceOfEntity("C"))!;
     const replay = wordWrapMeasurer({ charWidth: 8 })({
       text: containerTitle,
