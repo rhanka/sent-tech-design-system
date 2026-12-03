@@ -370,14 +370,14 @@ contracts. Tag order after merge (each waiting for the previous
 The offline Focus kit and `dossier-mount` export embed the published
 `DiagramSceneFigure` from `@sentropic/design-system-svelte@0.63.0` with
 `@sentropic/design-system-review-core@0.2.1` and
-`@sentropic/diagram-canvas@0.22.0`. Vue 0.60.0-next.0 pins Elements
+`@sentropic/diagram-canvas@0.24.0`. Vue 0.60.0-next.0 pins Elements
 0.14.0 as an exact optional peer. The Docs app and generated component index
 follow the new Vue version. Dataviz Vue 0.9.0-next.0 pins Vue 0.60.0-next.0
 and keeps its exact Dataviz Core 0.5.1 dependency. The
 package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
 and CSS, excluding individual dossier content and SVG fallbacks.
 
-After merge, wait for the `review-core-v0.2.1`, `diagram-canvas-v0.22.0`
+After merge, wait for the `review-core-v0.2.1`, `diagram-canvas-v0.24.0`
 and `svelte-v0.63.0` post-publish checks. Then publish in this order,
 waiting for each post-publish check:
 
@@ -545,6 +545,18 @@ Align `@sentropic/diagram-canvas` and `apps/docs` pins on
 merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
+
+### ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+Lot AN-L2 adds the closed ArchiMate marker vocabulary and optional source
+marker to `@sentropic/diagram-core`. The package exports the canonical
+`schemas/diagram-view-schema-5.json` with link style defaults and relation
+presentation overrides, plus its SHA-256 digest alongside the earlier exact
+pins. Canvas `0.24.0` and the docs workspace pin Core `0.16.0`. Exact workspace
+consumer pins move to Canvas `0.24.0`.
+
+1. `diagram-core-v0.16.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.24.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published)
 
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 
