@@ -192,11 +192,13 @@ describe("qualified packaged presentation catalog", () => {
       },
     };
     const options = scopedOptions([core.generic2Profile]);
-    expect(core.applyPresentation(input, options)).toMatchObject({ outcome: "ok", diagnostics: [] });
-    expect(core.applyPresentation({ ...input, familyPins: base.familyPins }, options)).toMatchObject({
-      outcome: "refused",
-      diagnostics: [{ code: "type-definition-conflict" }],
-    });
+    for (const familyPins of [input.familyPins, base.familyPins]) {
+      expect(core.applyPresentation({ ...input, familyPins }, options)).toMatchObject({
+        outcome: "ok",
+        familyPins,
+        diagnostics: [],
+      });
+    }
   });
 
   it("should apply a published generic@2 pin with the shipped registry and bindings", () => {

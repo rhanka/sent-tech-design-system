@@ -423,6 +423,43 @@ describe("container complete cards — scene", () => {
     expect(svg).not.toContain("…");
   });
 
+  it("renders an existing container subtype with its own header attributes", () => {
+    const input = sceneInput({ domainOnly: true });
+    const repo = input.document.entities["entity:repo"]!;
+    const description = `${"Maintained services and packages. ".repeat(10)}Registry.`;
+    const document: SceneDocument = {
+      ...input.document,
+      typeDefinitions: {
+        repository: {
+          id: "repository",
+          profile: "generic@2",
+          baseType: "container",
+          attributes: [
+            { name: "kicker", kind: "text", maxLength: 120 },
+            { name: "description", kind: "text", maxLength: 500 },
+          ],
+        },
+      },
+      entities: {
+        ...input.document.entities,
+        [repo.id]: {
+          ...repo,
+          type: "repository",
+          attributes: { ...repo.attributes, description: { kind: "text", value: description } },
+        },
+      },
+    };
+
+    for (const folded of [false, true]) {
+      const collapsed = folded ? [occurrenceRef("e.repo")] : [];
+      const { svg } = renderSceneSvg({ ...input, document, collapsed }, { title: "Existing repository" });
+      expect(svg).toContain(folded ? 'class="st-diagramCard-kicker"' : 'class="st-diagramZone-kicker"');
+      expect(svg).toContain(">Sentropic<");
+      expect(svg).toContain(">repository<");
+      expect(svg).toContain("Registry.");
+    }
+  });
+
   const narrowGridInput = (text: { readonly title: string; readonly subtitle?: string }) => {
     const input = sceneInput();
     const repo = entityRef("repo");
