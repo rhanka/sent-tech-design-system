@@ -1258,10 +1258,8 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(toggleIn(vue.element).getAttribute('aria-expanded')).toBe('false');
         expect(toggleIn(svelte.container).getAttribute('aria-expanded')).toBe('false');
         expect(Math.abs(vueRefolded.height - svelteRefolded.height)).toBeLessThanOrEqual(0.5);
-        if (sceneName === 'architecture') {
-          expect(Math.abs(vueRefolded.height - vueFolded.height)).toBeLessThanOrEqual(0.5);
-          expect(Math.abs(svelteRefolded.height - svelteFolded.height)).toBeLessThanOrEqual(0.5);
-        }
+        expect(Math.abs(vueRefolded.height - vueFolded.height)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(svelteRefolded.height - svelteFolded.height)).toBeLessThanOrEqual(0.5);
         expect(vueRefolded.viewport.scrollLeft).toBe(0);
         expect(vueRefolded.viewport.scrollTop).toBe(0);
         expect(svelteRefolded.viewport.scrollLeft).toBe(0);

@@ -45,7 +45,7 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, token,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -67,42 +67,36 @@ const layoutResult = computed(() => {
         orientationInputTuple = undefined;
         orientationSeedByFold.clear();
     }
-    let orientationSeed: SceneOrientations | undefined = previousOrientation;
-    if (r7Mode.value) {
-        const nextInputs: readonly unknown[] = [
-            props.document,
-            props.document.revision,
-            props.view,
-            props.presentation,
-            JSON.stringify(props.hints ?? null),
-            JSON.stringify(effectiveMetrics.value),
-            JSON.stringify(props.rowPack ?? null),
-            props.targetWidth,
-            measureLines.value,
-            measureLines.value.version,
-            props.iconBindings,
-            props.strictIcons ?? true,
-            props.depthParityStart,
-            JSON.stringify(props.palette ?? null),
-        ];
-        const sameNonFoldInputs =
-            orientationInputTuple !== undefined &&
-            orientationInputTuple.length === nextInputs.length &&
-            nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-        if (!sameNonFoldInputs) {
-            orientationInputTuple = nextInputs;
-            orientationSeedByFold.clear();
-        }
-        const foldKey = [...collapsedNow.value].sort().join('\0');
-        orientationSeed = orientationSeedByFold.has(foldKey)
-            ? orientationSeedByFold.get(foldKey)
-            : previousOrientation;
-        if (!orientationSeedByFold.has(foldKey))
-            orientationSeedByFold.set(foldKey, orientationSeed);
-    } else if (orientationSeedByFold.size > 0 || orientationInputTuple !== undefined) {
-        orientationInputTuple = undefined;
+    const nextInputs: readonly unknown[] = [
+        props.document,
+        props.document.revision,
+        props.view,
+        props.presentation,
+        JSON.stringify(props.hints ?? null),
+        JSON.stringify(effectiveMetrics.value),
+        JSON.stringify(props.rowPack ?? null),
+        props.targetWidth,
+        measureLines.value,
+        measureLines.value.version,
+        props.iconBindings,
+        props.strictIcons ?? true,
+        props.depthParityStart,
+        JSON.stringify(props.palette ?? null),
+    ];
+    const sameNonFoldInputs =
+        orientationInputTuple !== undefined &&
+        orientationInputTuple.length === nextInputs.length &&
+        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
+    if (!sameNonFoldInputs) {
+        orientationInputTuple = nextInputs;
         orientationSeedByFold.clear();
     }
+    const foldKey = [...collapsedNow.value].sort().join('\0');
+    const orientationSeed = orientationSeedByFold.has(foldKey)
+        ? orientationSeedByFold.get(foldKey)
+        : previousOrientation;
+    if (!orientationSeedByFold.has(foldKey))
+        orientationSeedByFold.set(foldKey, orientationSeed);
     const result = layoutScene({
         cache: props.layoutCache ?? ownedCache,
         document: props.document, registry: props.registry, presentation: props.presentation,
