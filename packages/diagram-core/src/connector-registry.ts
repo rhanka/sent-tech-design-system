@@ -1,6 +1,6 @@
 /**
- * Closed connector presentation registries (DE-2): dash patterns, arrowhead
- * kinds (ready for ArchiMate later), and link emphasis.
+ * Closed connector presentation registries: dash patterns, endpoint markers,
+ * and link emphasis.
  *
  * Connectors are selected strictly by closed vocabulary words from the view /
  * presentation layer — never by raw SVG geometry, dash-array strings, marker
@@ -13,6 +13,12 @@
 export const STROKE_STYLES = ["solid", "dashed", "dotted"] as const;
 export type StrokeStyle = (typeof STROKE_STYLES)[number];
 
+const STROKE_WEIGHTS = ["subtle", "default", "strong", "heavy"] as const;
+export type StrokeWeight = (typeof STROKE_WEIGHTS)[number];
+
+const RELATION_STROKE_STYLES = [...STROKE_STYLES, "heavy-dashed", "double-rail"] as const;
+export type RelationStrokeStyle = (typeof RELATION_STROKE_STYLES)[number];
+
 export interface DashPatternDescriptor {
   readonly style: StrokeStyle;
   /** Semantic meaning of the pattern (`dashed` already means "proposed"). */
@@ -23,17 +29,30 @@ export interface DashPatternDescriptor {
   readonly tokenName?: "linkDashDashed" | "linkDashDotted";
 }
 
-export const ARROWHEAD_KINDS = ["arrow", "none"] as const;
+export const ARROWHEAD_KINDS = Object.freeze([
+  "arrow",
+  "none",
+  "arrow-open",
+  "arrow-open-sm",
+  "arrow-half-open",
+  "triangle-hollow",
+  "diamond-filled",
+  "diamond-hollow",
+  "dot-filled",
+] as const);
 export type ArrowheadKind = (typeof ARROWHEAD_KINDS)[number];
-export type CanonicalArrowheadKind = "arrow" | "none";
+export type CanonicalArrowheadKind = ArrowheadKind;
+
+const RELATION_ARROWHEAD_KINDS = [...ARROWHEAD_KINDS, "open", "hollow", "diamond"] as const;
+export type RelationArrowheadKind = (typeof RELATION_ARROWHEAD_KINDS)[number];
 
 export interface ArrowheadDescriptor {
   readonly kind: ArrowheadKind;
-  /** Normalized visual head kind (`"arrow"` or `"none"` in `@4`; further heads reserved for N2). */
+  /** Normalized visual head kind. */
   readonly canonicalKind: CanonicalArrowheadKind;
-  readonly shape: "triangle" | "none";
-  readonly fill: "stroke" | "none";
-  readonly outlined: false;
+  readonly shape: "triangle" | "chevron" | "barb" | "diamond" | "circle" | "none";
+  readonly fill: "stroke" | "background" | "none";
+  readonly outlined: boolean;
 }
 
 export const LINK_EMPHASIS_KINDS = ["default", "emphasis"] as const;
@@ -53,6 +72,7 @@ export interface LinkEmphasisDescriptor {
  */
 export interface RelationPresentation {
   readonly strokeStyle?: StrokeStyle;
+  readonly startArrowhead?: ArrowheadKind;
   readonly arrowhead?: ArrowheadKind;
   readonly emphasis?: LinkEmphasis;
 }
@@ -98,6 +118,55 @@ export const ARROWHEAD_REGISTRY: Readonly<Record<ArrowheadKind, ArrowheadDescrip
     fill: "none",
     outlined: false,
   },
+  "arrow-open": {
+    kind: "arrow-open",
+    canonicalKind: "arrow-open",
+    shape: "chevron",
+    fill: "none",
+    outlined: true,
+  },
+  "arrow-open-sm": {
+    kind: "arrow-open-sm",
+    canonicalKind: "arrow-open-sm",
+    shape: "chevron",
+    fill: "none",
+    outlined: true,
+  },
+  "arrow-half-open": {
+    kind: "arrow-half-open",
+    canonicalKind: "arrow-half-open",
+    shape: "barb",
+    fill: "none",
+    outlined: true,
+  },
+  "triangle-hollow": {
+    kind: "triangle-hollow",
+    canonicalKind: "triangle-hollow",
+    shape: "triangle",
+    fill: "background",
+    outlined: true,
+  },
+  "diamond-filled": {
+    kind: "diamond-filled",
+    canonicalKind: "diamond-filled",
+    shape: "diamond",
+    fill: "stroke",
+    outlined: false,
+  },
+  "diamond-hollow": {
+    kind: "diamond-hollow",
+    canonicalKind: "diamond-hollow",
+    shape: "diamond",
+    fill: "background",
+    outlined: true,
+  },
+  "dot-filled": {
+    kind: "dot-filled",
+    canonicalKind: "dot-filled",
+    shape: "circle",
+    fill: "stroke",
+    outlined: false,
+  },
 });
 
 export const LINK_EMPHASIS_REGISTRY: Readonly<Record<LinkEmphasis, LinkEmphasisDescriptor>> = deepFreeze({
@@ -118,6 +187,21 @@ export const LINK_EMPHASIS_REGISTRY: Readonly<Record<LinkEmphasis, LinkEmphasisD
 const STROKE_STYLE_SET: ReadonlySet<string> = new Set(STROKE_STYLES);
 const ARROWHEAD_KIND_SET: ReadonlySet<string> = new Set(ARROWHEAD_KINDS);
 const LINK_EMPHASIS_SET: ReadonlySet<string> = new Set(LINK_EMPHASIS_KINDS);
+const STROKE_WEIGHT_SET: ReadonlySet<string> = new Set(STROKE_WEIGHTS);
+const RELATION_STROKE_STYLE_SET: ReadonlySet<string> = new Set(RELATION_STROKE_STYLES);
+const RELATION_ARROWHEAD_KIND_SET: ReadonlySet<string> = new Set(RELATION_ARROWHEAD_KINDS);
+
+export function isStrokeWeight(value: unknown): value is StrokeWeight {
+  return typeof value === "string" && STROKE_WEIGHT_SET.has(value);
+}
+
+export function isRelationStrokeStyle(value: unknown): value is RelationStrokeStyle {
+  return typeof value === "string" && RELATION_STROKE_STYLE_SET.has(value);
+}
+
+export function isRelationArrowheadKind(value: unknown): value is RelationArrowheadKind {
+  return typeof value === "string" && RELATION_ARROWHEAD_KIND_SET.has(value);
+}
 
 export function isStrokeStyle(value: unknown): value is StrokeStyle {
   return typeof value === "string" && STROKE_STYLE_SET.has(value);
