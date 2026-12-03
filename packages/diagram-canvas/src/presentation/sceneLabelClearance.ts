@@ -1,5 +1,5 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
-import { normaliseRect, rectContainsRect, rectsIntersect, rectUnion } from '../geometry.js';
+import { normaliseRect, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
 import type { SceneEdgeHead } from '../layout/connectorHead.js';
 import { routeEdges, routesConflict } from '../layout/route.js';
@@ -169,20 +169,25 @@ function routeThroughPill(
   ).map(({ box }) => box);
   const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
     .map(other => other.connector.points);
-  const routingRoom = within === undefined ? undefined : pad(within, clearance);
-  const routingBlockers = routingRoom === undefined ? blockers
-    : blockers.filter(blocker => rectsIntersect(routingRoom, blocker));
-  const rects = new Map(routingBlockers.map((rect, index) => [String(index) as EntityRef, rect]));
+  const routeBounds = rectFromPoints(points)!;
+  const allowance = 2 * Math.max(box.height, connector.cornerRadius, clearance);
+  // With many obstacles, the spacing grid grows in both dimensions.
+  const useLocalRoom = routeSpacing > 0 && blockers.length >= 32 && nominalFrame === undefined;
   const slotId = "pill" as EntityRef;
   const firstId = "source" as RelationRef, secondId = "target" as RelationRef;
   const reservedRoutes = others.map(other => other.connector.points);
   const reservedPairRoutes = new Map([["", samePair]]);
-  const scope = within === undefined ? {} : { within };
   for (const slot of [inside, ...alternatives, ...phoneSlots, ...seeds]) {
     const area = pad(slot, margin);
     if (within !== undefined && !rectContainsRect(within, area)) continue;
     if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
+    const room = within ?? (useLocalRoom ? pad(rectUnion(routeBounds, area), allowance) : undefined);
+    const routingRoom = room === undefined ? undefined : pad(room, clearance);
+    const routingBlockers = routingRoom === undefined ? blockers
+      : blockers.filter(blocker => rectsIntersect(routingRoom, blocker));
+    const rects = new Map(routingBlockers.map((rect, index) => [String(index) as EntityRef, rect]));
     rects.set(slotId, area);
+    const scope = room === undefined ? {} : { within: room };
     const centre = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
     const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
     for (const axis of axes) {
