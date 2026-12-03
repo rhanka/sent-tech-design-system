@@ -1040,7 +1040,7 @@ function layoutCardAt(
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
   const captionValue = props.footer?.match(CAPTION_VALUE)?.[1];
-  const legacyCaption = props.anatomy !== "v2" && captionValue !== undefined && !captionValue.includes("/");
+  const legacyCaption = captionValue !== undefined && !captionValue.includes("/");
   const footer = props.footer === undefined || legacyCaption
     ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
