@@ -39,6 +39,12 @@
   max-width: 100%;
 }
 
+/* The camera sizes the extent. Keep the transformed drawing from adding
+   scrollable space when the whole scene fits inside that extent. */
+.st-dossier__diagramLive .st-diagramSceneFigure-viewport[data-pans="false"] > .st-diagramSceneFigure-extent {
+  overflow: clip;
+}
+
 @media (max-width: 900px) {
   .st-dossier__diagramLive .st-diagramSceneFigure {
     grid-template-columns: minmax(0, 1fr);

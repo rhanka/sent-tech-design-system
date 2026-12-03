@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ColorScaleBar.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Continuous color scale (gradient) from arbitrary stops, with optional min/max end labels.",
     "fr": "Échelle de couleur continue (gradient) à partir de stops arbitraires, avec libellés d'extrémités min/max."
   },
-  "digest": "sha256:eb5568e336fccd7e5f7eb2e5ca41f28d71b3aec8fc28a036f756aca1cf7af27d",
+  "digest": "sha256:e73efe10d94fee0dffb17385f3d2dda8d20ca61e9e4b8c7e7d117b532511a373",
   "displayName": "ColorScaleBar",
   "format": "component-entry/v1",
   "frameworks": [

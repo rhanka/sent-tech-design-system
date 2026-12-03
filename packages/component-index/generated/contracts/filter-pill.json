@@ -1,8 +1,8 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:80b4e59abd1dea71cda2493135ee7b5e5a45821aae8de2ee32517a199b62a331",
-  "entryDigest": "sha256:29e9e829944c00050b549de012586ef9147d4cb859ea6d6ca203881b72237fde",
+  "digest": "sha256:5ece16ba094b980e5bcc4c475f52f30f9427b723df7a55c7b356170455dbff63",
+  "entryDigest": "sha256:67b9d6bda38bf62694b86a30005d9fa6d2dfe2cd7a5610035df163af3b0f6dd3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -302,7 +302,7 @@
         "declarationPath": "packages/components-vue/dist/FilterPill.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FilterPillProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

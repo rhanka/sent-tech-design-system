@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Radio.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Radio button grouped via `name`.",
     "fr": "Bouton radio groupé via `name`."
   },
-  "digest": "sha256:380d46ed132a5e9deee6b4a17b2e98c235b7f236987b79e765775ab2cdc57b37",
+  "digest": "sha256:4bd5cdc2f194190be7c0365d1a2be3761e43cbcd4f56b437bf26aa4f524562fc",
   "displayName": "Radio",
   "format": "component-entry/v1",
   "frameworks": [

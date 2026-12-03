@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AppHeader.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact application header with menu trigger, navigation, and actions.",
     "fr": "En-tête applicatif compact avec burger, navigation et zone d’actions."
   },
-  "digest": "sha256:ec25a5564a7700494f3f410ced9522b500691ca583bb0b6deac950a2547192cf",
+  "digest": "sha256:e8d74bbf1bee3ae05ebfbeeb21eaecf7f2b8e7668d1a435b648212d1b7189fd9",
   "displayName": "AppHeader",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MultiSelect.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Multi-select with filterable tags.",
     "fr": "Sélection multiple avec tags filtrables."
   },
-  "digest": "sha256:bac8c4deeb464d8be263439b41ba8410ce270c908828ad0de3f0f8c2545ee4e2",
+  "digest": "sha256:f31d7a0ba39606507eaa188ac1df02b1cda1d7715f39c2656e7af228162dfcfb",
   "displayName": "MultiSelect",
   "format": "component-entry/v1",
   "frameworks": [

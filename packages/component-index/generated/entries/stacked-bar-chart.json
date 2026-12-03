@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StackedBarChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Stacked bar chart (series), legend, per-segment tooltip.",
     "fr": "Barres empilées (séries), légende, tooltip par segment."
   },
-  "digest": "sha256:b0aedc3b27cc527515612fcdbe7401c312286970c589f0993b325be6bb595f90",
+  "digest": "sha256:c59abafc64a65687e2e0c4c3f475b810e8e0906356edae5624405e0e5ddc6fd3",
   "displayName": "StackedBarChart",
   "format": "component-entry/v1",
   "frameworks": [

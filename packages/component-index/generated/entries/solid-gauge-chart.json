@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SolidGaugeChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Solid progress ring: filled arc proportional to value, threshold-tinted, with centered value.",
     "fr": "Anneau de progression plein : arc rempli proportionnel à la valeur, teinté par seuils, valeur centrale."
   },
-  "digest": "sha256:91a6f534bf39b3bfe12d470b5df973e26ca85662d9049010a2acf863175958b8",
+  "digest": "sha256:1251334bf8df584a3958c051e00c89615548b2c9f9015b25a4aa9fec3543f571",
   "displayName": "SolidGaugeChart",
   "format": "component-entry/v1",
   "frameworks": [

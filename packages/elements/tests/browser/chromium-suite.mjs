@@ -444,6 +444,12 @@ archDoc.sections.push({
     extensions: [
       makeDocExt("sentropic:diagram-presentation", {
         anatomy: "v2", align: "center",
+        entities: {
+          "entity:platform": { text: { kicker: "Group", subtitle: "Entry services" } },
+          "entity:gw": { text: { kicker: "Component", body: "Receives traffic" } },
+          "entity:svc": { text: { kicker: "Service", body: "Checks access" } },
+          "entity:data": { text: { kicker: "Data", body: "Stores sessions" } },
+        },
         relations: {
           "relation:gw.svc": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
           "relation:svc.data": { strokeStyle: "dashed", arrowhead: "arrow" },
@@ -484,6 +490,11 @@ generic2Doc.sections.push({
     extensions: [
       makeDocExt("sentropic:diagram-presentation", {
         anatomy: "v2", align: "center",
+        entities: {
+          "entity:zone": { text: { kicker: "Group", subtitle: "Core services" } },
+          "entity:api": { text: { kicker: "Service", body: "Receives requests" } },
+          "entity:db": { text: { kicker: "Storage", body: "Keeps records" } },
+        },
         relations: {
           "relation:api.db": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
         },
@@ -2438,7 +2449,9 @@ for (const [url, fixture, offline] of [
         edges: world.querySelectorAll("[data-scene-edge]").length,
         labels: world.querySelectorAll("[data-scene-label]").length,
         text: world.textContent,
-        geometry: nodes.map(({ style }) => [style.left, style.top, style.width, style.height]),
+        geometry: Object.fromEntries(nodes.map(({ dataset, style }) => [
+          dataset.sceneOccurrence, [style.left, style.top, style.width, style.height],
+        ])),
         source: figure.querySelector("pre") !== null,
         overflow: world.querySelector("[data-card-overflow], [data-zone-overflow]") !== null,
         painted: viewport.clientWidth > 0 && viewport.clientHeight > 0 &&
@@ -2476,7 +2489,9 @@ for (const [url, fixture, offline] of [
       assert(folded.nodes === foldSpec.nodes && folded.edges === foldSpec.edges && folded.labels === foldSpec.labels &&
         folded.painted && !folded.overflow &&
         !folded.text.includes(foldSpec.absentText) && folded.text.includes(foldSpec.presentText) &&
-        folded.geometry.some((rect, index) => JSON.stringify(rect) !== JSON.stringify(expanded[0].geometry[index])),
+        Object.entries(folded.geometry).some(([id, rect]) =>
+          Object.hasOwn(expanded[0].geometry, id) &&
+          JSON.stringify(rect) !== JSON.stringify(expanded[0].geometry[id])),
       "Focus diagram folds and relayouts " + url, JSON.stringify(folded));
       await page.click(foldedButton);
       await page.waitForFunction((count) => document.querySelectorAll("[data-st-diagram] [data-scene-occurrence]").length === count &&
@@ -3006,9 +3021,19 @@ for (const width of [390, 820, 1280]) {
     const camera = () => page.$eval(".st-diagramSceneFigure", (figure) => {
       const viewport = figure.querySelector(".st-diagramSceneFigure-viewport");
       const nodes = [...figure.querySelectorAll("[data-scene-occurrence]")];
+      const visible = viewport.getBoundingClientRect();
+      const painted = [...viewport.querySelectorAll("[data-scene-occurrence], [data-scene-edge], [data-scene-label], [data-scene-legend]")]
+        .map((element) => element.getBoundingClientRect());
+      const spill = Math.max(0, ...painted.flatMap((box) => [
+        visible.left - box.left, visible.top - box.top,
+        box.right - visible.left - viewport.clientWidth,
+        box.bottom - visible.top - viewport.clientHeight,
+      ]));
       return {
         zoom: Number(figure.dataset.zoom),
-        fits: viewport.dataset.pans === "false",
+        spill,
+        scrollX: viewport.scrollWidth - viewport.clientWidth,
+        scrollY: viewport.scrollHeight - viewport.clientHeight,
         width: viewport.clientWidth,
         height: viewport.clientHeight,
         steps: nodes.length,
@@ -3028,13 +3053,15 @@ for (const width of [390, 820, 1280]) {
     await page.click(".st-diagramSceneFigure-viewAll");
     await page.waitForSelector('.st-diagramSceneFigure[data-view-all="true"]');
     const whole = await camera();
-    assert(whole.fits && whole.zoom <= 1, label + " Tout voir fits the viewport", JSON.stringify(whole));
+    assert(whole.spill <= 1 && whole.scrollX <= 1 && whole.scrollY <= 1 && whole.zoom <= 1,
+      label + " Tout voir fits the viewport", JSON.stringify(whole));
 
     if (kind === "sizing-large") {
       await page.click('button[aria-label="Plein écran"]');
       await page.waitForSelector(".st-diagramSceneFigure[data-fullscreen]");
       const fullscreen = await camera();
-      assert(fullscreen.fits && fullscreen.zoom <= 1 && fullscreen.height > 100,
+      assert(fullscreen.spill <= 1 && fullscreen.scrollX <= 1 && fullscreen.scrollY <= 1 &&
+        fullscreen.zoom <= 1 && fullscreen.height > 100,
         label + " fullscreen fits the viewport", JSON.stringify(fullscreen));
       await page.click('button[aria-label="Plein écran"]');
       await page.waitForSelector(".st-diagramSceneFigure[data-fullscreen]", { hidden: true });

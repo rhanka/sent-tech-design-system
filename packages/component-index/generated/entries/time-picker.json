@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TimePicker.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Time selection from slots generated at a fixed step.",
     "fr": "Sélection d'une heure parmi des créneaux générés par pas."
   },
-  "digest": "sha256:f2d5638f3243e74dd50f0584e86d8d4c0a4e81fddce74bc0c54b764e4bbef93e",
+  "digest": "sha256:8191d6e08a98c50745e3ef90ca1d12366c5d96a7dd3a90324886b1c762244bfc",
   "displayName": "TimePicker",
   "format": "component-entry/v1",
   "frameworks": [

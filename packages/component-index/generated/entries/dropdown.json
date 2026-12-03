@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Dropdown.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Selection dropdown (listbox).",
     "fr": "Liste déroulante de sélection (listbox)."
   },
-  "digest": "sha256:3ef3708b59cd1f3d377c3e7e55e5c679e1795afdba238742606ee266f2900934",
+  "digest": "sha256:35770017b791cdd21ae244cffadf48893b812e74ce463f31cfb7667fb7eaf126",
   "displayName": "Dropdown",
   "format": "component-entry/v1",
   "frameworks": [

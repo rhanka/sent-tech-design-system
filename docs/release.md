@@ -338,18 +338,21 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
-### Elements 0.14.0 (live Focus dossier diagrams)
+### Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0)
 
 The offline Focus kit and `dossier-mount` export embed the published
 `DiagramSceneFigure` from `@sentropic/design-system-svelte@0.60.0` with
 `@sentropic/design-system-review-core@0.2.0` and
-`@sentropic/diagram-canvas@0.16.0`. The release aligns the Vue optional
-Elements peer, the CDN examples and the generated component index. The
+`@sentropic/diagram-canvas@0.16.0`. Vue 0.60.0-next.0 pins Elements
+0.14.0 as an exact optional peer. The Docs app, Vue dataviz adapter
+and generated component index follow the new Vue version. The
 package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
 and CSS, excluding individual dossier content and SVG fallbacks.
 
-After merge, `elements-v0.14.0` uses `elements-publish.yml`. Its pinned
-dependencies are already published.
+After merge, publish in this order, waiting for each post-publish check:
+
+1. `elements-v0.14.0` (`elements-publish.yml`).
+2. `vue-v0.60.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 
 ### Elements 0.12.0 (workflow family guard)
 

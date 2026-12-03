@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BoxPlotChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Box plots for comparing distributions and outliers.",
     "fr": "Boîtes à moustaches pour comparer des distributions et leurs valeurs atypiques."
   },
-  "digest": "sha256:8308412c0217f4b98fe60678df14c9509689dff6192edd87e3f6115328e25b5f",
+  "digest": "sha256:e252698654d17e61154d3e0f23cd51c51c7590a90e828bf29dc8041bef5e0df6",
   "displayName": "BoxPlotChart",
   "format": "component-entry/v1",
   "frameworks": [

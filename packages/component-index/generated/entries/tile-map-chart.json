@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TileMapChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Tile map (\"tilemap\" cartogram): grid of square cells placed at explicit (col, row) coordinates, colored by value on a sequential scale.",
     "fr": "Carte en tuiles (cartogramme « tilemap ») : grille de cellules carrées posées à des coordonnées (col, row) explicites, colorées par valeur sur une échelle séquentielle."
   },
-  "digest": "sha256:9723d1c2adbf86880a0445a1e40a64bf0a54b6b6a2e0f85599cd5b5cc38c3501",
+  "digest": "sha256:6ef3452694561453e82212bd3516761df375cb32dbdc360fd2e2617671a92291",
   "displayName": "TileMapChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -269,7 +269,7 @@ it("refuses stale view geometry and missing diagram entries without replacing th
   expect(rendered.reviewRoot).toBe(liveRoot);
 });
 
-it("keeps container fold/expand interactive in review mode without opening a comment composer", async () => {
+it("opens comments from the drawing and keeps its controls interactive in review mode", async () => {
   const host = document.body.appendChild(document.createElement("main"));
   const handle = createFixtureCommentsAdapter({ caller: { userId: "user-alice" } });
   const rendered = mountDossier(host, {
@@ -286,7 +286,7 @@ it("keeps container fold/expand interactive in review mode without opening a com
   await tick();
   const figure = host.querySelector('[data-anchor-id="diagram-1"]')!;
   const toggle = () => figure.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
-  expect(toggle().closest("[data-review-passthrough]") !== null).toBe(true);
+  expect(toggle().hasAttribute("data-review-passthrough")).toBe(true);
   const click = new MouseEvent("click", { bubbles: true, cancelable: true });
   expect(toggle().dispatchEvent(click)).toBe(true);
   expect(click.defaultPrevented).toBe(false);
@@ -298,6 +298,16 @@ it("keeps container fold/expand interactive in review mode without opening a com
   await tick();
   expect(toggle().getAttribute("aria-expanded")).toBe("true");
   expect(figure.querySelector(".st-diagramSceneFigure-world")?.textContent).toContain("Child");
+  const viewAll = figure.querySelector<HTMLButtonElement>('button[aria-pressed].st-diagramSceneFigure-viewAll')!;
+  viewAll.click();
+  await tick();
+  expect(viewAll.getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector(".st-review-composer__textarea")).toBeNull();
+
+  const drawing = figure.querySelector<HTMLElement>(".st-diagramSceneFigure-world [data-scene-occurrence]")!;
+  drawing.click();
+  await tick();
+  expect(document.querySelector(".st-review-composer__textarea")).not.toBeNull();
 });
 
 it("renders 5-step Mermaid and inline process@1 flows as simple boxes with <=3 LR else TB, straight visible links, no icon, no + button, and a step table", () => {

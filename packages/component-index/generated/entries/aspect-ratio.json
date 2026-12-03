@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AspectRatio.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Fixed aspect-ratio container (media, embeds).",
     "fr": "Conteneur à ratio d'aspect fixe (média, embeds)."
   },
-  "digest": "sha256:a3e027402eddd58a0332ae5413f9cfae14fa236a5f85300350fb2f136c0d6bcf",
+  "digest": "sha256:852542608e35a74c018c5a526738bd38776d4c33bd16b933a83dec18ecf00640",
   "displayName": "AspectRatio",
   "format": "component-entry/v1",
   "frameworks": [

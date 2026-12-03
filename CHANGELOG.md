@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0)
+
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.12.0` to `0.14.0` for Focus dossier diagrams. The Docs app, Vue dataviz adapter and generated component index use the new Vue minor.
+- Publish Elements before Vue so the new peer is available on npm.
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):

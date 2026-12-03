@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScopePanel.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     }
   ],
   "description": {
     "en": "Bottom panel with Décisions/Tracking tabs filtered by scope (portfolio, workspace, or agent), CONTROLLED state, empty distinct from unavailable.",
     "fr": "Panneau bas à onglets Décisions/Tracking filtré par périmètre (portefeuille, workspace ou agent), état CONTRÔLÉ, vide distinct d'Indisponible."
   },
-  "digest": "sha256:b6a8190a5d1729b96e360acf0363e50642817e73e836de532b264fece587f4ad",
+  "digest": "sha256:ece9cf10d6581bf2955f4ebbacab13073eeaa2943ed4ba93913b49eebfc19e3b",
   "displayName": "ScopePanel",
   "format": "component-entry/v1",
   "frameworks": [
