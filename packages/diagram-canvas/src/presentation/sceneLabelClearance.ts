@@ -1,6 +1,6 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { normaliseRect, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
-import { pad, placePackedLabel } from '../layout/labels.js';
+import { edgeLabelCandidates, labelBoxOnSegment, pad, placePackedLabel } from '../layout/labels.js';
 import type { SceneEdgeHead } from '../layout/connectorHead.js';
 import { routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
@@ -50,8 +50,8 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
   return [...strokes, ...other.corners].map(box => pad(box, other.halfStroke));
 }
 
-/** Pack centred pills on existing routes, then give congested links a clear
- * detour. Keep the docks and their directions, including the arrowhead dock. */
+/** Pack centred pills on existing routes, then try a detour when the route
+ * is crowded. Use a leader when the pill cannot fit on the connector. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
@@ -62,7 +62,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   const pills = labels.map(label => ({ ...label, box: pad(label.box, pillPadding) }));
   const pending = [...pills].sort((a, b) => b.box.width - a.box.width);
   const taken: Rect[] = [];
-  const placed = new Map<string, Omit<T, "leader"> & { readonly onRoute: true }>();
+  const placed = new Map<string, Omit<T, "leader"> & { readonly leader?: readonly Vec2[]; readonly onRoute?: true }>();
   const rerouted = new Map<string, LabelConnector>();
   const place = (label: T, route: ConnectorInk, others: readonly ConnectorInk[], room?: Rect) => {
     const entry = { id: label.occurrence, route: route.painted, size: label.box, centered: true,
@@ -109,10 +109,37 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       keep(label, replacement.box);
     }
   }
-  return { labels: pills.flatMap(label => {
-    const result = placed.get(label.occurrence);
-    return result === undefined ? [] : [result];
-  }), rerouted };
+  const overflow = pending.filter(label => !placed.has(label.occurrence));
+  if (overflow.length > 0) {
+    const obstacles = [...shapes, ...[...routes.values()].flatMap(({ strokes, corners, halfStroke, connector }) => [
+      ...[...strokes, ...corners].map(box => pad(box, halfStroke)),
+      ...(connector.head === undefined ? [] : [connector.head.box]),
+    ])];
+    for (const label of overflow) {
+      const ink = routes.get(label.occurrence);
+      // A comb label needs an anchor on its shared trunk.
+      if (ink === undefined || ink.connector.combCarrier !== undefined) continue;
+      const route = ink.painted;
+      if (route.length < 2) continue;
+      const segment = edgeLabelCandidates(route).find(index => {
+        const a = route[index]!, b = route[index + 1]!;
+        return a.x === b.x || a.y === b.y;
+      });
+      const anchor = segment === undefined ? route[0]! : labelBoxOnSegment(route, segment, label.box).centre;
+      const blockers = [...obstacles, ...taken];
+      const [nearby] = clearSceneLabels([label], [], blockers, margin, 0, undefined, limit);
+      const { box } = nearby === label && limit !== undefined
+        ? clearSceneLabels([label], [], blockers, margin)[0]!
+        : nearby!;
+      const end = {
+        x: Math.max(box.x, Math.min(anchor.x, box.x + box.width)),
+        y: Math.max(box.y, Math.min(anchor.y, box.y + box.height)),
+      };
+      taken.push(box);
+      placed.set(label.occurrence, { ...label, box, leader: [anchor, end] });
+    }
+  }
+  return { labels: pills.flatMap(label => placed.get(label.occurrence) ?? []), rerouted };
 }
 
 /** Reserve a clear slot as a router obstacle and dock two route legs on

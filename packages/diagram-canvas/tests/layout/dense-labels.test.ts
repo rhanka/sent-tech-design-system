@@ -4,13 +4,13 @@ import {
   documentRef, entityRef, occurrenceRef, relationRef, type Entity, type Relation, type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { rectsIntersect } from "../../src/index.js";
+import { distanceToSegment } from "../../src/geometry.js";
 import { routesConflict } from "../../src/layout/route.js";
 import { layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
-it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without losing labels or covering cards (%s)", anatomy => {
-  const linkCount = anatomy === "v2" ? 6 : 14;
+function denseChannel(anatomy: "v1" | "v2", linkCount: number) {
   const entities: Record<string, Entity> = Object.fromEntries(["a", "b"].map(id => [entityRef(id), {
     id: entityRef(id), profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: id } },
   }]));
@@ -23,11 +23,16 @@ it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without
   const document: SemanticDocument = { documentId: documentRef("dense"), revision: 1,
     schemaVersion: CURRENT_SCHEMA_VERSION, profileRefs: ["generic@2"], typeDefinitions: {},
     entities, relations, ports: {}, resources: {}, extensions: [] };
-  const input = { document, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, collapsed: [],
+  return { document, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, collapsed: [],
     presentation: { contractPin: DIAGRAM_PRESENTATION_CONTRACT_PIN, categoryTokens: [], legends: {}, entities: {
       [occurrenceRef("e.a")]: { anatomy, form: "card" as const, text: { title: "a" } },
       [occurrenceRef("e.b")]: { anatomy, form: "card" as const, text: { title: "b" } },
     } }, measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)) };
+}
+
+it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without losing labels or covering cards (%s)", anatomy => {
+  const linkCount = anatomy === "v2" ? 6 : 14;
+  const input = denseChannel(anatomy, linkCount);
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
   const scene = resolveScene(result, input);
@@ -71,4 +76,28 @@ it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without
       }
     }
   }
+});
+
+it("should render every laid-out label in a saturated v2 channel", () => {
+  const input = denseChannel("v2", 14);
+  const result = layoutScene(input);
+  if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
+  const occurrences = Object.keys(result.labelBoxes ?? {}).sort();
+  expect(occurrences).toHaveLength(10);
+  expect(occurrences).toEqual(expect.arrayContaining([occurrenceRef("r.r0"), occurrenceRef("r.r1")]));
+
+  const { scene, svg } = renderSceneSvg({ ...input, targetWidth: 1280 });
+  for (const rendered of [resolveScene(result, input), scene]) {
+    expect(rendered.labels.map(label => label.occurrence).sort()).toEqual(occurrences);
+    for (const [index, label] of rendered.labels.entries()) {
+      const { points } = rendered.edges.find(edge => edge.occurrence === label.occurrence)!;
+      const { x, y, width, height } = label.box;
+      const anchor = label.leader?.[0] ?? { x: x + width / 2, y: y + height / 2 };
+      expect(points.slice(1).some((point, i) =>
+        distanceToSegment(anchor, points[i]!, point) < 1e-6), label.occurrence).toBe(true);
+      for (const node of rendered.nodes) expect(rectsIntersect(label.box, node.rect)).toBe(false);
+      for (const other of rendered.labels.slice(index + 1)) expect(rectsIntersect(label.box, other.box)).toBe(false);
+    }
+  }
+  expect([...svg.matchAll(/<g data-scene-label="([^"]+)"/g)].map(match => match[1]).sort()).toEqual(occurrences);
 });
