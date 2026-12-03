@@ -89,7 +89,7 @@ Plus, for the review-core package:
 
 The packages are scoped and public. Keep `publishConfig.access = "public"` in each publishable workspace.
 
-All Dataviz tags use `dataviz-publish.yml`, preserving its npm Trusted Publisher identity. The independent Svelte tag publishes only Svelte against its exact core pin. The independent Vue tag publishes only Vue against its exact core pin and requires a prerelease. A `dataviz-v0.5.x` release validates the core/Svelte/React/Angular lockstep and omits Vue while Vue is on a higher prerelease line; an unrelated stable Vue version or a behind prerelease still fails. Matching Vue versions join the family release. The publish and post-publish checks use the same guarded package selection. Prereleases use their first identifier as dist-tag (`next`, `beta`, `rc`); `latest` is rejected for prereleases. Every selected package retains its npm-existence guard, and Vue additionally requires the registry-only packed closure check before publication.
+All Dataviz tags use `dataviz-publish.yml`, preserving its npm Trusted Publisher identity. The independent Svelte tag publishes only Svelte against its exact core pin. The independent Vue tag publishes only Vue against its exact core pin and requires a prerelease. A family release omits Svelte on a higher major or minor line and Vue on a higher prerelease line. The selected packages must match the tag exactly. The publish and post-publish checks use the same guarded package selection. Prereleases use their first identifier as dist-tag (`next`, `beta`, `rc`). The guard rejects `latest` for prereleases. Every selected package retains its npm-existence guard, and Vue additionally requires the registry-only packed closure check before publication.
 
 Before the first release, confirm the npm `@sentropic` scope is owned by the publishing account or organization.
 
@@ -164,7 +164,7 @@ Internal dependencies must match the same version:
 - `@sentropic/design-system-themes` depends on `@sentropic/design-system-tokens`.
 - `@sentropic/design-system-svelte` depends on `@sentropic/design-system-themes`.
 
-The graph and dataviz families follow the same rule on their own tags. `graph` has its own line: for `graph-v0.3.0`, `packages/graph/package.json` must contain `"version": "0.3.0"`. The five `dataviz-*` move in lockstep: for `dataviz-v0.5.0`, all five manifests must contain `"version": "0.5.0"`, and every internal `@sentropic/dataviz-*` dependency between them must be the exact same version. The existing DS packages keep their own lines.
+Graph and Dataviz use their own tags. A `graph-v0.3.0` tag requires version `0.3.0` in `packages/graph/package.json`. A `dataviz-v0.5.0` tag requires version `0.5.0` and exact internal Dataviz pins in every selected manifest. The Dataviz release guard applies the independent adapter rules above.
 
 ## Publish
 
@@ -582,7 +582,7 @@ Wait for each component release's post-publish check before tagging its adapter.
 | Component release | Dependent adapter release |
 | --- | --- |
 | `svelte-v0.66.0` (`latest`) | `dataviz-svelte-v0.6.0` (`latest`) |
-| `vue-v0.59.0-next.0` (`next`) | `dataviz-vue-v0.7.0-next.0` (`next`) |
+| `vue-v0.59.0-next.0` (`next`) | `dataviz-vue-v0.8.0-next.0` (`next`) |
 
 Use the independent Dataviz tags for these adapter updates. The private
 artifact shell (`0.2.0`), docs (`0.11.0`) and component index (`0.3.0`) need
