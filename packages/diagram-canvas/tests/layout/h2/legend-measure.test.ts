@@ -1,4 +1,4 @@
-import { entityRef, lowerLayoutHintsV2, m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
+import { entityRef, lowerLayoutHintsV2, m3ProfileRegistry, occurrenceRef, shippedExecutorBindings } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -107,6 +107,11 @@ describe("H2.2 legend measurement in layout", () => {
     if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
     expect(layout.legend?.anchor).toBe("top-right");
     expect(resolveScene(layout, input).legend?.anchor).toBe("top-right");
+    expect(resolveScene(layout, {
+      document: input.document,
+      presentation: input.presentation,
+      measureLines: input.measureLines,
+    }).legend?.anchor).toBe("top-right");
   });
 
   it("suppresses the legend in resolveScene when composition.legend is none", () => {
@@ -132,11 +137,16 @@ describe("H2.2 legend measurement in layout", () => {
     expect(layout.linkLegend).toBeUndefined();
     const scene = resolveScene(layout, input);
     expect(scene.linkLegend).toBeUndefined();
+    expect(resolveScene(layout, {
+      document: input.document,
+      presentation: input.presentation,
+      measureLines: input.measureLines,
+    }).legend).toBeUndefined();
   });
 
-  it.each(["icon", "expanded"] as const)("accounts for authored category rows in %s mode with a single connector style", legendMode => {
+  function authoredLegendInput() {
     const { document, presentation } = r7AuthoredLegendFixture();
-    const input = {
+    return {
       document,
       cache: createLayoutCache(),
       presentation: { ...presentation, relations: {} },
@@ -144,7 +154,6 @@ describe("H2.2 legend measurement in layout", () => {
       bindings: shippedExecutorBindings,
       measureLines: buildExampleA().measureLines,
       collapsed: [],
-      legendMode,
       hints: lowerLayoutHintsV2({
         vocabulary: "ds-layout-hints@2",
         mode: "stage-columns",
@@ -154,6 +163,38 @@ describe("H2.2 legend measurement in layout", () => {
         ] }] } },
       }),
     };
+  }
+
+  it.each([false, true])("measures and paints only visible authored category rows with the legend zone folded = %s", folded => {
+    const input = { ...authoredLegendInput(), legend: "top-right" as const };
+    const original = layoutScene(input);
+    if (original.status !== "laid-out") throw new Error(JSON.stringify(original.refusals));
+    const filtered = {
+      ...input,
+      collapsed: folded ? [occurrenceRef("e.legend")] : [],
+      view: {
+        ...original.view,
+        filters: [{ id: "hide-accent", kind: "attribute-equals", attribute: "category", value: "accent", mode: "exclude" }] as const,
+      },
+    };
+    const layout = layoutScene(filtered);
+    if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
+    expect(layout.legend?.swatches?.map(row => row.label)).toEqual(["Core Services"]);
+    expect(resolveScene(layout, filtered).legend?.swatches).toEqual(layout.legend?.swatches);
+  });
+
+  it("includes the icon beyond the panel when fitting the nominal aspect", () => {
+    const input = { ...authoredLegendInput(), legend: "top-right" as const };
+    const icon = layoutScene({ ...input, legendMode: "icon" });
+    const expanded = layoutScene({ ...input, legendMode: "expanded" });
+    if (icon.status !== "laid-out") throw new Error(JSON.stringify(icon.refusals));
+    if (expanded.status !== "laid-out") throw new Error(JSON.stringify(expanded.refusals));
+    expect(icon.legend?.rect.height).toBe(expanded.legend?.rect.height);
+    expect(icon.composition?.nominalAspect).toBeLessThan(expanded.composition!.nominalAspect!);
+  });
+
+  it.each(["icon", "expanded"] as const)("accounts for authored category rows in %s mode with a single connector style", legendMode => {
+    const input = { ...authoredLegendInput(), legendMode };
     const withLegend = { ...input, legend: "top-right" as const };
     const layout = layoutScene(withLegend);
     if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));

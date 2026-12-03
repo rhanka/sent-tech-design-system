@@ -392,6 +392,8 @@ export type LayoutResult =
       readonly linkLegend?: import("../presentation/linkLegend.js").SceneLinkLegend;
       /** True when layout resolved the legend (including suppression) for a composed scene. */
       readonly legendResolved?: boolean;
+      /** Effective corner of a composed scene, even when no legend rows were measured. */
+      readonly legendCorner?: import("../presentation/linkLegend.js").LegendCorner;
       /** Composition track lines, cell rects, plan digest and painted-gap report (H2.3+). */
       readonly composition?: import("./compose.js").LayoutCompositionReport;
       /** Formed fan-in and fan-out comb groups (H2.7). */

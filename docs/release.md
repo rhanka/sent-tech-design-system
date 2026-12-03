@@ -32,9 +32,10 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 | 2 | `svelte-v0.64.0` | `@sentropic/design-system-svelte@0.64.0` |
 | 3 | `vue-v0.57.0-next.0` | `@sentropic/design-system-vue@0.57.0-next.0` |
 
-These slots follow the versions reserved in PRs #383 and #384. Both hosts pin
-canvas 0.19.0. Wait for each post-publish check before tagging the next release
-from the merged default branch. The Vue tag uses the `next` dist-tag.
+Canvas 0.19.0 follows 0.17.0 from PR #390 and the 0.18.0 slot reserved for PR
+#383. The host slots follow PRs #383 and #384. Both hosts pin canvas 0.19.0.
+Wait for each post-publish check before tagging the next release from the merged
+default branch. The Vue tag uses the `next` dist-tag.
 
 ## One-Time Npm Setup
 

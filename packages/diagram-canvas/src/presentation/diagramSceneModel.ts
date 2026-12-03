@@ -95,7 +95,7 @@ import {
   DEFAULT_LEGEND_MODE,
   indexLegendParents,
   inferLegendLocale,
-  legendIconRect,
+  legendBounds,
   measureSceneLinkLegend,
   readEntityTextAttribute,
   resolveLegendCategoryToken,
@@ -697,7 +697,8 @@ export function resolveSceneAtZoom(
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
-  const corner = resolveLegendCorner(input.legend, input.hints?.composition?.legend);
+  const composition = input.hints?.composition;
+  const corner = resolveLegendCorner(input.legend ?? (composition === undefined ? result.legendCorner : undefined), composition?.legend);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const isLegendForm = (form: EntityPresentation["form"] | undefined): boolean => form === "legend" || form === "legend-key";
   const hasLegendNodes = Object.values(resolved.presentation.entities).some(entry => isLegendForm(entry.form));
@@ -1189,7 +1190,8 @@ export function resolveSceneAtZoom(
     bounds = bounds === undefined ? padded : rectUnion(bounds, padded);
   }
   const authoredLegend = corner === undefined ? undefined : collectAuthoredLegend(
-    input.document, view, resolved.presentation, sceneOccurrences.map(node => node.occurrence), legendParentByKeyEntity, input.palette,
+    input.document, view, resolved.presentation, sceneOccurrences.map(node => node.occurrence), frame.exclusions,
+    legendParentByKeyEntity, input.palette,
   );
   const title = authoredLegend?.title ?? input.legendTitle;
   const locale = inferLegendLocale(title);
@@ -1223,7 +1225,7 @@ export function resolveSceneAtZoom(
   });
   const legend = measuredLegend === undefined || corner === undefined ? undefined : withLegendMode(
     placeSceneLinkLegend(measuredLegend, corner, bounds ?? { x: 0, y: 0, width: 0, height: 0 }),
-    input.legendMode ?? DEFAULT_LEGEND_MODE,
+    input.legendMode ?? result.legend?.mode ?? DEFAULT_LEGEND_MODE,
   );
   const linkLegend = legend?.entries.length ? legend : undefined;
   const roleRows = legend?.swatches?.filter(row => row.kind === "role") ?? [];
@@ -1232,7 +1234,7 @@ export function resolveSceneAtZoom(
     entries: roleRows.map(row => ({ ...row, category: row.key })),
   };
   if (legend !== undefined) {
-    const panelBounds = legend.mode === "icon" ? rectUnion(legend.rect, legendIconRect(legend)) : legend.rect;
+    const panelBounds = legendBounds(legend);
     bounds = bounds === undefined ? panelBounds : rectUnion(bounds, panelBounds);
   }
   if (bounds !== undefined) {
