@@ -4,6 +4,7 @@ import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutProcess } from "./process.js";
+import { layoutLifecycle } from "./lifecycle.js";
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
@@ -800,6 +801,9 @@ export function layoutMeasured(
     (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")
   ) {
     return layoutProcess(document, options, sourceView);
+  }
+  if (document.profileRefs.length === 1 && document.profileRefs[0] === "state@1") {
+    return layoutLifecycle(document, options, sourceView);
   }
   let stateCtx: PlanExecutionContext | undefined;
   if (options.hints?.composition !== undefined) {
