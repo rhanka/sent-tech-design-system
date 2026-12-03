@@ -11,6 +11,12 @@
   - Tests: `DiagramSceneFigure.foldPerf.test.ts` in both hosts (preset click = exactly one engine run; revisits = zero engine runs, layout side `layoutScene` + `resolveSceneAtPaintZoom` under 50 ms at the median, measured 3-18 ms per click). The Svelte one lives in `src/` (outside the packaged `src/lib`) and, like the other host tests that import canvas fixtures, is excluded from `tsconfig.json` and type-checked through `tsconfig.parity.json`. The DC-2b mounted contract now asserts that 480 fold toggles leave the shared layout cache untouched (no hits, no misses) instead of 480 cache hits. Version guards (`MenuCascade.test.ts`, `frame-layer.browser.test.mjs`) follow the new versions.
 - Align workspace pins (`apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`, `elements` — the last two move their `diagram-canvas` pin only, no version bump), `package-lock.json`, and component-index artifacts. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `diagram-canvas-v0.17.0`, `svelte-v0.62.0`, `vue-v0.55.0-next.0`.
 
+## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+- Add `measureArchimateBox`, `renderArchimateNodeSvg`, and `renderArchimateTable` to the `./diagram-render` export.
+- Render all 61 ArchiMate 3.2 concepts with shared type marks, expanded and collapsed boxes, layer colour tokens, and standalone SVG fallbacks.
+- Cover both themes and junction operators with 124 SVG snapshots. Align exact workspace consumer pins and the release guide with `@sentropic/diagram-canvas@0.17.0`.
+
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
 - `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):
