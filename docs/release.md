@@ -319,6 +319,22 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Complete container cards and depth contrast
+
+Diagram core `0.15.0` extends `generic@2` with optional container kicker and
+description attributes. Canvas `0.22.0` shares the measured folded and
+unfolded headers across the live hosts and SVG export. Tokens and themes
+`0.21.0` increase contrast between the two existing depth surfaces.
+[Themed previews](container-complete-cards/)
+
+Release order after merge, waiting for each `post-publish-check` to pass
+
+1. `diagram-core-v0.15.0`
+2. `diagram-canvas-v0.22.0`, pinned to diagram core `0.15.0`
+3. `core-v0.21.0` for tokens and themes
+4. `elements-v0.13.0`, `svelte-v0.63.0`, then `vue-v0.56.0-next.0`, pinned to canvas `0.22.0`
+5. `diagram-codecs-v0.6.0`, pinned to canvas `0.22.0`
+
 ### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
 `@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
@@ -510,17 +526,17 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
-### ArchiMate connector registry (Diagram Core 0.14.0, Diagram Canvas 0.18.0)
+### ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
 
 Lot AN-L2 adds the closed ArchiMate marker vocabulary and optional source
 marker to `@sentropic/diagram-core`. The package exports the canonical
 `schemas/diagram-view-schema-5.json` with link style defaults and relation
 presentation overrides, plus its SHA-256 digest alongside the earlier exact
-pins. Canvas `0.18.0` and the docs workspace pin Core `0.14.0`. Exact workspace
-consumer pins move to Canvas `0.18.0`.
+pins. Canvas `0.24.0` and the docs workspace pin Core `0.16.0`. Exact workspace
+consumer pins move to Canvas `0.24.0`.
 
-1. `diagram-core-v0.14.0` (`diagram-core-publish.yml`)
-2. `diagram-canvas-v0.18.0` (`diagram-canvas-publish.yml`, after Core `0.14.0` is published)
+1. `diagram-core-v0.16.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.24.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published)
 
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 

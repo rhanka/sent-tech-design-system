@@ -6,6 +6,7 @@ import { semantic } from "./semantic.js";
 import { flattenTokens, toCssVariables } from "./css.js";
 import { componentDark } from "./component.dark.js";
 import { semanticDark } from "./semantic.dark.js";
+import { contrastRatio, parseRgb } from "./color-math.js";
 
 const toneThemes = import.meta.glob<{ [key: string]: unknown }>(
   ["../../theme-*/src/index.ts", "../../themes/src/themes/*.ts"],
@@ -268,21 +269,26 @@ describe("diagram tokens — frozen Appendix A values", () => {
   });
 
   it("diagram depth surfaces alternate per nesting depth in both themes (DE-1 addendum 1)", () => {
-    // Even depths (top level first) paint surface1, odd depths surface2;
-    // both alias the semantic layer, card tints untouched.
+    // Even depths (top level first) paint surface1, odd depths surface2.
+    // Owner 02/12: surface1 stays the raised surface, surface2 is derived from
+    // the subtle one until the pair reads as two levels (>= 1.18:1); the old
+    // raised/subtle aliasing sat at 1.04:1 and read as one flat field.
     expect(component.diagramZone.surface1).toBe(semantic.surface.raised);
-    expect(component.diagramZone.surface2).toBe(semantic.surface.subtle);
     expect(componentDark.diagramZone.surface1).toBe(semanticDark.surface.raised);
-    expect(componentDark.diagramZone.surface2).toBe(semanticDark.surface.subtle);
     // The two depths resolve to distinct fills in both themes.
     expect(component.diagramZone.surface1).not.toBe(component.diagramZone.surface2);
     expect(componentDark.diagramZone.surface1).not.toBe(componentDark.diagramZone.surface2);
+    // And they are far enough apart to be read at a glance, without a legend.
+    for (const theme of [component, componentDark]) {
+      const ratio = contrastRatio(parseRgb(theme.diagramZone.surface1), parseRgb(theme.diagramZone.surface2));
+      expect(ratio).toBeGreaterThanOrEqual(1.18);
+    }
     const css = toCssVariables({ component });
     expect(css).toContain(`--st-component-diagramZone-surface1: ${semantic.surface.raised};`);
-    expect(css).toContain(`--st-component-diagramZone-surface2: ${semantic.surface.subtle};`);
+    expect(css).toContain(`--st-component-diagramZone-surface2: ${component.diagramZone.surface2};`);
     const darkCss = toCssVariables({ component: componentDark });
     expect(darkCss).toContain(`--st-component-diagramZone-surface1: ${semanticDark.surface.raised};`);
-    expect(darkCss).toContain(`--st-component-diagramZone-surface2: ${semanticDark.surface.subtle};`);
+    expect(darkCss).toContain(`--st-component-diagramZone-surface2: ${componentDark.diagramZone.surface2};`);
   });
 
   it("dark layer carries the same geometry over the dark semantic inputs", () => {
