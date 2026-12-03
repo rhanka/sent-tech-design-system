@@ -7,7 +7,7 @@ import SvelteCard from '../../components-svelte/src/lib/DiagramCard.svelte';
 import SvelteZone from '../../components-svelte/src/lib/DiagramZone.svelte';
 import VueCard from './DiagramCard.vue';
 import VueZone from './DiagramZone.vue';
-import { CARD_GEOMETRY, defaultCardMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
+import { CARD_GEOMETRY, defaultCardMeasure, layoutZone } from '@sentropic/diagram-canvas/diagramCardModel';
 
 const path = new URL('../../diagram-canvas/contracts/diagram-anatomy.v1.json', import.meta.url).pathname.replace(/^\/@fs(?=\/)/, '');
 const contract = JSON.parse(readFileSync(path, 'utf8'));
@@ -67,19 +67,31 @@ for (const host of ['svelte', 'vue'] as const) for (const variant of ['card', 'f
 }
 
 for (const host of ['svelte', 'vue'] as const) for (const variant of ['card', 'folded', 'expanded'] as const) {
-  it(`should truncate every long identifier and retain full accessible text in default ${host}/${variant} text slots (A11)`, () => {
+  it(`should retain full accessible text in default ${host}/${variant} text slots (A11)`, () => {
     const text = 'W'.repeat(100);
-    const props = variant === 'card' ? { entityId: 'long', title: text, body: [text], footer: text }
-      : { entityId: 'long', title: text, subtitle: text, footer: text, collapsed: variant === 'folded', width: 600 };
+    const zone = { entityId: 'long', title: text, subtitle: text, footer: 'Footer', collapsed: variant === 'folded', width: 600 };
+    const props = variant === 'card' ? { entityId: 'long', title: text, body: [text], footer: text } : zone;
     const view = host === 'svelte' ? render(variant === 'card' ? SvelteCard : SvelteZone, props as never)
       : mount(variant === 'card' ? VueCard : VueZone, { props: props as never });
     const root = 'container' in view ? view.container : view.element;
-    for (const [selector, role, width] of [['.st-diagramCard-title', 'title', variant === 'expanded' ? 492 : 358], ['.st-diagramCard-line,.st-diagramZone-subtitle', 'body', variant === 'expanded' ? 434 : variant === 'folded' ? 396 : 436], ['.st-diagramCard-footerLine,.st-diagramZone-footerLine', 'footer', variant === 'expanded' ? 568 : 434]] as const) {
+    const layout = variant === 'card' ? undefined : layoutZone(zone, defaultCardMeasure);
+    const group = root.matches('[role=group]') ? root : root.querySelector('[role=group]')!;
+    expect(group.getAttribute('title')).toContain(text);
+    expect(root.querySelector('[id]')?.textContent).toContain(text);
+    for (const [selector, role, width] of [
+      ['.st-diagramCard-title', 'title', layout?.card?.headerTextWidth ?? layout?.header?.headerTextWidth ?? 358],
+      ['.st-diagramCard-line,.st-diagramZone-subtitle', 'body', layout?.card?.bodyWidth ?? layout?.header?.subtitleWidth ?? 436],
+      ['.st-diagramCard-footerLine,.st-diagramZone-footerLine', 'footer', layout === undefined ? 434 : layout.box.width],
+    ] as const) {
       const lines = [...root.querySelectorAll(selector)].map(line => line.textContent!);
-      expect(lines.at(-1)).toMatch(/…$/u);
-      const group = root.matches('[role=group]') ? root : root.querySelector('[role=group]')!;
-      expect(group.getAttribute('title')).toContain(text);
-      expect(root.querySelector('[id]')?.textContent).toContain(text);
+      if (variant === 'card') {
+        expect(lines.at(-1)).toMatch(/…$/u);
+      } else if (role === 'footer') {
+        expect(lines).toEqual([zone.footer]);
+      } else {
+        expect(lines.length).toBeGreaterThan(1);
+        expect(lines.join('')).toBe(text);
+      }
       for (const line of lines) expect(defaultCardMeasure(line, role, 10000).lineWidths![0]).toBeLessThanOrEqual(width);
     }
     view.unmount();

@@ -2,10 +2,15 @@
 
 ## Unreleased — Optional diagram corner legend
 
-- `@sentropic/diagram-canvas` 0.19.0 consolidates authored keys, connector styles, and process roles in a single measured corner legend. The scene starts without a legend. Static SVG supports the icon and expanded panel.
+- `@sentropic/diagram-canvas` 0.25.0 consolidates authored keys, connector styles, and process roles in a single measured corner legend. The scene starts without a legend. Static SVG supports the icon and expanded panel.
 - `@sentropic/design-system-svelte` 0.64.0 and `@sentropic/design-system-vue` 0.57.0-next.0 expose the corner and presentation mode. The icon opens by click or keyboard focus and closes by click, Escape, or blur.
 - Workspace pins and release order follow canvas, Svelte, then Vue.
 
+## Unreleased — Complete container cards and depth contrast
+
+- `@sentropic/diagram-core` `0.15.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and retain their own container subtype schemas for these attributes. Presentations pinned to the published `generic@2` digest continue to use that declaration.
+- `@sentropic/diagram-canvas` `0.22.0`, Svelte `0.63.0` and Vue `0.56.0-next.0` keep the kicker, full title and description visible in both container states. The width adjusts to fit a two-line title and a single-line description where space permits. Longer copy wraps, and layout reserves its full height. `text.body` and `text.detail` feed the description, and existing `text.subtitle` descriptions use the available frame width.
+- Tokens and themes `0.21.0` increase adjacent container fill contrast to at least `1.18:1` in both Sent Tech modes using the existing depth surfaces. Elements `0.13.0` and diagram-codecs `0.6.0` adopt the new canvas pin. [Light and dark previews](docs/container-complete-cards/)
 
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
