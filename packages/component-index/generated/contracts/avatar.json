@@ -1,8 +1,8 @@
 {
   "componentId": "avatar",
   "contractSource": "derived",
-  "digest": "sha256:904f1c7d5fae0cabbecc5477a2b247842357e2c5b5e5e9e336924f9e65ae6e56",
-  "entryDigest": "sha256:09fd35ff863983f2fd7692749057a81c550c8d742e846deb5752ac262795aab1",
+  "digest": "sha256:b69ae41aaf2babf4ab6262ef4e999456e6fcb46a60f79529d08e1e395bc3ba76",
+  "entryDigest": "sha256:eda8044b4566f06cbf70e99de5d2f556fc09073e58e781661e2d4e24eeaa2e9a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -217,7 +217,7 @@
         "declarationPath": "packages/components-svelte/dist/Avatar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AvatarProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-vue/dist/Avatar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AvatarProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -77,7 +77,14 @@ import {
   type RelationRef,
 } from "./refs.js";
 import { createTypeResolver, type TypeResolver } from "./resolver.js";
-import { isArrowheadKind, isLinkEmphasis, isStrokeStyle } from "./connector-registry.js";
+import {
+  isArrowheadKind,
+  isLinkEmphasis,
+  isRelationArrowheadKind,
+  isRelationStrokeStyle,
+  isStrokeStyle,
+  isStrokeWeight,
+} from "./connector-registry.js";
 import { isPresentationContractProfileId } from "./presentation.js";
 import { validateDiagramPresentation } from "./presentation-relations.js";
 import {
@@ -2360,8 +2367,10 @@ export function validateView(
         "relation",
         "endpoints",
         "waypoints",
+        "strokeWeight",
         "strokeStyle",
         "arrowhead",
+        "startArrowhead",
         "emphasis",
       ]);
       const raw = occurrence as unknown as Record<string, unknown>;
@@ -2379,7 +2388,19 @@ export function validateView(
           );
         }
       }
-      if (raw["strokeStyle"] !== undefined && !isStrokeStyle(raw["strokeStyle"])) {
+      if (raw["strokeWeight"] !== undefined && !isStrokeWeight(raw["strokeWeight"])) {
+        diagnostics.push(
+          diagnostic({
+            code: "occurrence-endpoint-mismatch",
+            severity: "error",
+            path: `${path}.strokeWeight`,
+            message: `strokeWeight ${String(raw["strokeWeight"])} must be a closed stroke-weight word`,
+            refs: [occurrence.id],
+            details: { check: "presentation-shape-invalid" },
+          }),
+        );
+      }
+      if (raw["strokeStyle"] !== undefined && !isRelationStrokeStyle(raw["strokeStyle"])) {
         diagnostics.push(
           diagnostic({
             code: "occurrence-endpoint-mismatch",
@@ -2391,17 +2412,23 @@ export function validateView(
           }),
         );
       }
-      if (raw["arrowhead"] !== undefined && !isArrowheadKind(raw["arrowhead"])) {
-        diagnostics.push(
-          diagnostic({
-            code: "occurrence-endpoint-mismatch",
-            severity: "error",
-            path: `${path}.arrowhead`,
-            message: `arrowhead ${String(raw["arrowhead"])} must be a closed arrowhead word`,
-            refs: [occurrence.id],
-            details: { check: "presentation-shape-invalid" },
-          }),
-        );
+      for (const [field, isMarker] of [
+        ["arrowhead", isRelationArrowheadKind],
+        ["startArrowhead", isArrowheadKind],
+      ] as const) {
+        const marker = raw[field];
+        if (marker !== undefined && !isMarker(marker)) {
+          diagnostics.push(
+            diagnostic({
+              code: "occurrence-endpoint-mismatch",
+              severity: "error",
+              path: `${path}.${field}`,
+              message: `${field} ${String(marker)} must be a closed arrowhead word`,
+              refs: [occurrence.id],
+              details: { check: "presentation-shape-invalid" },
+            }),
+          );
+        }
       }
       if (raw["emphasis"] !== undefined && !isLinkEmphasis(raw["emphasis"])) {
         diagnostics.push(

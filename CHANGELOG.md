@@ -2,8 +2,23 @@
 
 ## Unreleased — Two-card portrait diagrams
 
-- `@sentropic/diagram-canvas@0.23.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
-- `@sentropic/design-system-svelte@0.65.0` and `@sentropic/design-system-vue@0.58.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+- `@sentropic/diagram-canvas@0.25.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
+- `@sentropic/design-system-svelte@0.67.0` and `@sentropic/design-system-vue@0.60.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+
+## Unreleased — Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
+
+- Add `StatusMatrixTimeline` and `SwimlaneTimeline` to the Svelte and Vue packages. Both take the same ordered moments, lanes and entries and link to the corresponding moment details.
+- The matrix uses native table headers for lanes, months and moments, with five distinct status marks. The swimlane aligns cards to a shared axis on wide screens and stacks lanes with two cards per row in narrow containers.
+- Size the swimlane to its available width in flex layouts. Add an icon disclosure for the matrix legend and expose moment descriptions on status marks.
+- Add bilingual examples, workspace tests, and generated component-index entries and contracts. The docs and private component index move to `0.11.0` and `0.3.0`, respectively.
+- Release Dataviz Svelte `0.6.0` and Dataviz Vue `0.7.0-next.0` with the new exact component pins and Dataviz Core `0.5.1`. Bump the private artifact shell to `0.2.0` and sync the docs and lockfile.
+
+## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+- Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
+- Export `diagram-view-schema@5` and its SHA-256 digest, including link style defaults and relation presentation overrides such as labels. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Validate `@5` connector overrides on relation occurrences and preserve explicit stroke weights during folding and unfolding.
+- Pin Diagram Canvas `0.24.0` and the docs workspace to `@sentropic/diagram-core@0.16.0`, and move all active workspace consumers to Canvas `0.24.0`.
 
 ## Unreleased — Complete container cards and depth contrast
 

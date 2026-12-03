@@ -1,8 +1,8 @@
 {
   "componentId": "area-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:8c835799cb86dce3778ea40d16643dedd45e5c3a2121f97af1b91d4a95d623c2",
-  "entryDigest": "sha256:fe46c3786ed8ef47d169aceb8f3c563df6995ff5b8e187d4302c0b36113d2727",
+  "digest": "sha256:c5c65a09d67a877e53a6f332b8c6550ce320f4cf116950ddccfbdaf05697ebbd",
+  "entryDigest": "sha256:8cafdaa5fe3fe61855a32e22008e566e0839e10e6696750e389a2b9033690435",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/AreaRangeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AreaRangeChartProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-vue/dist/AreaRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AreaRangeChartProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

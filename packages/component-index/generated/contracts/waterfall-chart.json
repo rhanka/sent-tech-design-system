@@ -1,8 +1,8 @@
 {
   "componentId": "waterfall-chart",
   "contractSource": "derived",
-  "digest": "sha256:77257175f9af62dccf340c843d9a7a84ae3b70595d100d94010ce110aecd9c71",
-  "entryDigest": "sha256:9ad8832c59f1d9bbcb282c6d90c359a062fc8757ccef62e1e7180603d02c2a4c",
+  "digest": "sha256:3e2f86cf491a4be43576e176d86a5b02c69d375405bc46911204c7d17ae4559b",
+  "entryDigest": "sha256:46c2bfe7efcc89a3522b84efce0953cbb76cfd1bf780684969bf8d38076068ee",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -250,7 +250,7 @@
         "declarationPath": "packages/components-svelte/dist/WaterfallChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WaterfallChartProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -334,7 +334,7 @@
         "declarationPath": "packages/components-vue/dist/WaterfallChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WaterfallChartProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
