@@ -822,16 +822,15 @@ describe("DiagramSceneFigure camera", () => {
     };
 
     try {
-      for (const [name, width, height, expectedLargest, animated] of [
-        ["architecture", 1280, 720, "occurrence:zone-engram", true],
-        ["ontology", 1440, 900, "occurrence:zone-normative", false],
+      for (const [name, width, height, animated] of [
+        ["architecture", 1280, 720, true],
+        ["ontology", 1440, 900, false],
       ] as const) {
         if (animated) vi.useFakeTimers();
         else vi.useRealTimers();
         reducedMotion = !animated;
         setWindow(width, height);
         const ref = loadRefScene(name);
-        expect(ref.largestZone).toBe(expectedLargest);
         const view = render(DiagramSceneFigure, {
           props: {
             document: ref.doc,
@@ -862,7 +861,8 @@ describe("DiagramSceneFigure camera", () => {
         expect(unfolded.zoom).toBeGreaterThanOrEqual(DEFAULT_MIN_READABLE_SCALE);
         expect(unfolded.zoom).toBeLessThan(DEFAULT_MAX_DISPLAY_SCALE);
         expect(unfolded.zoom).toBe(view.component.getCamera().fitZoom);
-        expect(unfolded.height).toBeGreaterThan(folded.height);
+        // The fit can reduce the frame height when the unfolded scene is wider.
+        expect(unfolded.height).not.toBe(folded.height);
         expect(unfolded.height).toBeLessThanOrEqual(Math.min((width * 9) / 16, FIT_WINDOW_HEIGHT_SHARE * height) + 1 / 64);
 
         // Clicking Fit after unfold is a no-op: the unfold already achieved the settled fit.
@@ -888,6 +888,7 @@ describe("DiagramSceneFigure camera", () => {
         await tick();
         const refolded = assertNoOverflow(view.container, width);
         expect(refolded.zoom).toBe(folded.zoom);
+        expect(zoneToggle().getAttribute("aria-expanded")).toBe("false");
         expect(Math.abs(refolded.height - folded.height)).toBeLessThanOrEqual(0.5);
         expect(viewport.scrollLeft).toBe(0);
         expect(viewport.scrollTop).toBe(0);

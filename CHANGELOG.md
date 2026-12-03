@@ -1,10 +1,23 @@
 # Changelog
 
-## Unreleased — Two-line package footers (Diagram Canvas 0.21.0, Svelte 0.67.0, Vue 0.61.0-next.0)
+## Unreleased — Two-line package footers (Diagram Canvas 0.26.0, Svelte 0.69.0, Vue 0.63.0-next.0)
 
-- Wrap package paths in card footers onto a second measured line when needed, including paths introduced by a label such as `repo:`. Prefer `/` and `·` before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
+- Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
 - Keep one-line card geometry for legacy metadata captions and preserve row alignment. When two lines cannot fit the full name, ellipsize the second line and expose the complete footer in the tooltip and accessible description.
 - Align exact workspace dependency pins and the lockfile with the new package versions.
+
+## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+- Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
+- Export `diagram-view-schema@5` and its SHA-256 digest, including link style defaults and relation presentation overrides such as labels. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Validate `@5` connector overrides on relation occurrences and preserve explicit stroke weights during folding and unfolding.
+- Pin Diagram Canvas `0.24.0` and the docs workspace to `@sentropic/diagram-core@0.16.0`, and move all active workspace consumers to Canvas `0.24.0`.
+
+## Unreleased — Complete container cards and depth contrast
+
+- `@sentropic/diagram-core` `0.15.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and retain their own container subtype schemas for these attributes. Presentations pinned to the published `generic@2` digest continue to use that declaration.
+- `@sentropic/diagram-canvas` `0.22.0`, Svelte `0.63.0` and Vue `0.56.0-next.0` keep the kicker, full title and description visible in both container states. The width adjusts to fit a two-line title and a single-line description where space permits. Longer copy wraps, and layout reserves its full height. `text.body` and `text.detail` feed the description, and existing `text.subtitle` descriptions use the available frame width.
+- Tokens and themes `0.21.0` increase adjacent container fill contrast to at least `1.18:1` in both Sent Tech modes using the existing depth surfaces. Elements `0.13.0` and diagram-codecs `0.6.0` adopt the new canvas pin. [Light and dark previews](docs/container-complete-cards/)
 
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 

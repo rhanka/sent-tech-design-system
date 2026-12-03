@@ -1,8 +1,8 @@
 {
   "componentId": "area-chart",
   "contractSource": "derived",
-  "digest": "sha256:0f85b794c655a6d64fb9530d51ccb35121e8678af276b33ca9e74df1d73182b7",
-  "entryDigest": "sha256:fc1e7dd6ea9cf232e73120566c0e3c9d24a6c0d7d4c8ee49af7e7459406887f2",
+  "digest": "sha256:9b8a90c8c2e4fcc58fa371da2262ff47a87fe4938ce1ec94694a177ec7531a49",
+  "entryDigest": "sha256:1a4801e5161f579f3fdea8bc21edac8e966e16001966f132da1019c0e3e562c6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1010,7 +1010,7 @@
         "declarationPath": "packages/components-svelte/dist/AreaChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AreaChartProps",
-        "version": "0.67.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1363,7 +1363,7 @@
         "declarationPath": "packages/components-vue/dist/AreaChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AreaChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

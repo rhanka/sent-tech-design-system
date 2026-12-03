@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:98cc8e117d3668be3b92fb91d2ba418cb9687593115254f20579a16ff7bb38d6",
-  "entryDigest": "sha256:9d1271367c0c03ac56d185da3b8b1b89ac4accd76add6f6bb7e6ba6935da69d3",
+  "digest": "sha256:391417b9c9612d229dc7b319ce810bfd668c7e5ed23fd09023bfec54d2fcf1df",
+  "entryDigest": "sha256:fb7562facfd3eb94837d03c12b5941e4af01b4b20dfc207dbf5024167cc731f3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -254,8 +254,15 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "type": "number"
           },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
@@ -300,7 +307,7 @@
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
@@ -325,7 +332,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.67.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -592,8 +599,15 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "type": "number"
           },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
@@ -638,7 +652,7 @@
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
@@ -663,7 +677,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.61.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:685756f6a26dd74f988c1a2c123d2941b17df765941b352796e67c3d0a9ba275",
-  "entryDigest": "sha256:b82b996de2b0ecdeb8c4f9d558df6f9e967a1aa3447b02d1c7a0a5c428bd9dc2",
+  "digest": "sha256:6c5de62267a8e6cf7ad2250479c444963b9d98a91f4a116d9ff0fc4dd62e1996",
+  "entryDigest": "sha256:119129e0c2e93157c46ea8979458b9bb87c2e82c2c1b117a80ee8b9f3b55edcb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -250,11 +250,22 @@
               "subtitle"
             ]
           },
+          "complete": {
+            "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
+            "enum": [
+              "subtitle",
+              "description"
+            ]
+          },
           "detailCount": {
             "type": "number"
           },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "description": "Width already reserved by scene placement for a complete folded card.",
+            "type": "number"
           },
           "footer": {
             "type": "string"
@@ -309,7 +320,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.67.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -548,11 +559,22 @@
               "subtitle"
             ]
           },
+          "complete": {
+            "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
+            "enum": [
+              "description",
+              "subtitle"
+            ]
+          },
           "detailCount": {
             "type": "number"
           },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "description": "Width already reserved by scene placement for a complete folded card.",
+            "type": "number"
           },
           "footer": {
             "type": "string"
@@ -607,7 +629,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.61.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
