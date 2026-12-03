@@ -170,7 +170,7 @@ describe("measurement overflow", () => {
     expect(body.layout.lines.join(" ")).toBe(longBody);
   });
 
-  it("reports zone-overflow for an expanded header without resizing it", () => {
+  it("keeps a long expanded subtitle whole and reserves it (owner 02/12, DS-DEFECTS D2)", () => {
     const longSubtitle = Array.from({ length: 60 }, (_, index) => `term${index}`).join(" ");
     const overflowing = makePresentation({
       forms: { C: "container", a: "card", b: "card", lone: "card" },
@@ -182,12 +182,14 @@ describe("measurement overflow", () => {
       },
     });
     const measured = layMeasured2(asGeneric2Document(buildMeasuredDocument()), overflowing, wordWrapMeasurer({ charWidth: 8 }));
-    expect(measured.warnings.map((warning) => warning.code)).toContain("zone-overflow");
+    // Complete wrapper boxes: the subtitle is never shortened with an
+    // ellipsis; every line is kept and the header band reserves them all.
+    expect(measured.warnings.filter((warning) => warning.code === "zone-overflow")).toEqual([]);
     const header = measured.headers.find((entry) => entry.occurrence === occurrenceOfEntity("C"))!;
     expect(header.overflow).toBe(false);
-    expect(header.subtitle!.lines).toHaveLength(2);
-    expect(header.subtitle!.lines.at(-1)).toMatch(/…$/u);
-    expect(measured.warnings.find(w=>w.code==="zone-overflow")?.details?.hiddenLength).toBeGreaterThan(0);
+    expect(header.subtitle!.lines.length).toBeGreaterThan(2);
+    expect(header.subtitle!.lines.join(" ")).toBe(longSubtitle);
+    expect(header.height).toBeGreaterThanOrEqual(header.subtitle!.height + header.title.height);
   });
 });
 
