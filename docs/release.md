@@ -327,7 +327,7 @@ the `diagramArchimate` tokens from themes `0.20.0` with inline SVG colour
 fallbacks. Exact workspace consumer pins move to canvas `0.17.0`.
 
 The `diagram-canvas-v0.17.0` tag uses `diagram-canvas-publish.yml` and requires
-`@sentropic/diagram-core@0.14.0` on the registry. Future tags for consumers
+`@sentropic/diagram-core@0.13.0` on the registry. Future tags for consumers
 that pin canvas `0.17.0` follow the successful canvas `post-publish-check`.
 
 ### `r7` Category Tones & Configurable Palette (Diagram Canvas 0.16.0, Elements 0.11.0, Svelte 0.59.0, Vue 0.52.0-next.0)
@@ -510,15 +510,17 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
-### ArchiMate connector registry (Diagram Core 0.14.0)
+### ArchiMate connector registry (Diagram Core 0.14.0, Diagram Canvas 0.18.0)
 
 Lot AN-L2 adds the closed ArchiMate marker vocabulary and optional source
 marker to `@sentropic/diagram-core`. The package exports the canonical
 `schemas/diagram-view-schema-5.json` with link style defaults and relation
 presentation overrides, plus its SHA-256 digest alongside the earlier exact
-pins. Diagram Canvas and the docs workspace pin `0.14.0`.
+pins. Canvas `0.18.0` and the docs workspace pin Core `0.14.0`. Exact workspace
+consumer pins move to Canvas `0.18.0`.
 
 1. `diagram-core-v0.14.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.18.0` (`diagram-canvas-publish.yml`, after Core `0.14.0` is published)
 
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 

@@ -36,6 +36,7 @@ import { canonicalBytes, sha256Hex } from "../src/sha256.js";
 import { single, endpoint, change } from "./endpoint-provenance-fixtures.js";
 import {
   ARROWHEAD_KINDS,
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   createView,
   entityRef,
   generic2Profile,
@@ -143,16 +144,17 @@ describe("diagram-view-schema@5 connector presentation and exact pin", () => {
     expect(validate(candidate), ajv.errorsText(validate.errors)).toBe(true);
   });
 
-  it("should accept closed style overrides on a relation occurrence in @5", () => {
+  it("should accept @5 occurrence styles through validateView", () => {
     const ajv = new Ajv2020({ strict: true });
     const v5 = ajv.compile(DIAGRAM_VIEW_SCHEMA_V5);
-    const base = conformanceView(conformanceDocument());
-    const candidate = {
+    const document = conformanceDocument();
+    const base = conformanceView(document);
+    const candidate: ViewDocument = {
       ...base,
       relationOccurrences: {
         ...base.relationOccurrences,
         "occurrence:o1": {
-          ...base.relationOccurrences["occurrence:o1"],
+          ...base.relationOccurrences["occurrence:o1"]!,
           startArrowhead: "diamond-filled",
           arrowhead: "diamond",
           strokeWeight: "heavy",
@@ -160,7 +162,35 @@ describe("diagram-view-schema@5 connector presentation and exact pin", () => {
         },
       },
     };
-    expect(v5(candidate), ajv.errorsText(v5.errors)).toBe(true);
+    const withDiagram: ViewDocument = {
+      ...candidate,
+      presentation: {
+        ...candidate.presentation,
+        diagram: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+      },
+    };
+    const invalidStyles = {
+      arrowhead: "M0 0L10 5L0 10Z",
+      startArrowhead: "diamond",
+      strokeStyle: "14 8",
+      strokeWeight: 5,
+    };
+    for (const view of [candidate, withDiagram]) {
+      expect(v5(view), ajv.errorsText(v5.errors)).toBe(true);
+      expect(validateView(view, document, options())).toEqual([]);
+
+      const invalid = {
+        ...view,
+        relationOccurrences: {
+          ...view.relationOccurrences,
+          "occurrence:o1": { ...view.relationOccurrences["occurrence:o1"]!, ...invalidStyles },
+        },
+      } as unknown as ViewDocument;
+      expect(v5(invalid)).toBe(false);
+      expect(validateView(invalid, document, options()).map(({ path }) => path).sort()).toEqual(
+        Object.keys(invalidStyles).map((field) => `relationOccurrences.occurrence:o1.${field}`),
+      );
+    }
   });
 
   it("should refuse raw connector styles and non-text labels in @5", () => {

@@ -77,7 +77,14 @@ import {
   type RelationRef,
 } from "./refs.js";
 import { createTypeResolver, type TypeResolver } from "./resolver.js";
-import { isArrowheadKind, isLinkEmphasis, isStrokeStyle } from "./connector-registry.js";
+import {
+  isArrowheadKind,
+  isLinkEmphasis,
+  isRelationArrowheadKind,
+  isRelationStrokeStyle,
+  isStrokeStyle,
+  isStrokeWeight,
+} from "./connector-registry.js";
 import { isPresentationContractProfileId } from "./presentation.js";
 import { validateDiagramPresentation } from "./presentation-relations.js";
 import {
@@ -2360,6 +2367,7 @@ export function validateView(
         "relation",
         "endpoints",
         "waypoints",
+        "strokeWeight",
         "strokeStyle",
         "arrowhead",
         "startArrowhead",
@@ -2380,7 +2388,19 @@ export function validateView(
           );
         }
       }
-      if (raw["strokeStyle"] !== undefined && !isStrokeStyle(raw["strokeStyle"])) {
+      if (raw["strokeWeight"] !== undefined && !isStrokeWeight(raw["strokeWeight"])) {
+        diagnostics.push(
+          diagnostic({
+            code: "occurrence-endpoint-mismatch",
+            severity: "error",
+            path: `${path}.strokeWeight`,
+            message: `strokeWeight ${String(raw["strokeWeight"])} must be a closed stroke-weight word`,
+            refs: [occurrence.id],
+            details: { check: "presentation-shape-invalid" },
+          }),
+        );
+      }
+      if (raw["strokeStyle"] !== undefined && !isRelationStrokeStyle(raw["strokeStyle"])) {
         diagnostics.push(
           diagnostic({
             code: "occurrence-endpoint-mismatch",
@@ -2392,9 +2412,12 @@ export function validateView(
           }),
         );
       }
-      for (const field of ["arrowhead", "startArrowhead"] as const) {
+      for (const [field, isMarker] of [
+        ["arrowhead", isRelationArrowheadKind],
+        ["startArrowhead", isArrowheadKind],
+      ] as const) {
         const marker = raw[field];
-        if (marker !== undefined && !isArrowheadKind(marker)) {
+        if (marker !== undefined && !isMarker(marker)) {
           diagnostics.push(
             diagnostic({
               code: "occurrence-endpoint-mismatch",
