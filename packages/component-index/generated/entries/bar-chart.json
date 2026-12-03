@@ -54,7 +54,7 @@
     "en": "Bar chart (vertical or horizontal) with categorical tones.",
     "fr": "Graphique en barres (vertical ou horizontal) avec tons catégoriels."
   },
-  "digest": "sha256:2f6af0b93ed7fc4ee3dbe8c33040465dd27a3015e2ff5dfee68d6cca0fc1833b",
+  "digest": "sha256:e438ba6c71a87c057a921bfd6603ce4f228885d7db84eb4898c828085148e486",
   "displayName": "BarChart",
   "format": "component-entry/v1",
   "frameworks": [
