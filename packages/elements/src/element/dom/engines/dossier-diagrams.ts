@@ -1,6 +1,6 @@
 import type { DiagramNode } from "@sentropic/focus";
 import { canonicalJson } from "@sentropic/focus/editing";
-import { renderDataFlowTable, renderErdTable, renderProcessTable } from "@sentropic/diagram-canvas/focus-bridge";
+import { renderDataFlowTable, renderErdTable, renderProcessTable, renderStateTable } from "@sentropic/diagram-canvas/focus-bridge";
 import { drawDossierDiagram, prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
 import { DossierDiagramError, readDossierScene } from "../../../focus-diagrams/diagram-source.js";
 
@@ -178,9 +178,11 @@ export function createDossierDiagram(
     ? renderProcessTable(scene)
     : scene.profileRefs.includes("dataflow@1")
       ? renderDataFlowTable(scene)
-      : scene.profileRefs.includes("erd@1")
-        ? renderErdTable(scene)
-        : undefined;
+      : scene.profileRefs.includes("state@1")
+        ? renderStateTable(scene)
+        : scene.profileRefs.includes("erd@1")
+          ? renderErdTable(scene)
+          : undefined;
   if (tableHtml !== undefined) {
     const tableTemplate = owner.createElement("template");
     tableTemplate.innerHTML = tableHtml;
