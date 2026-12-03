@@ -1,8 +1,8 @@
 {
   "componentId": "event-feed-panel",
   "contractSource": "derived",
-  "digest": "sha256:211ed47355de2104aea7712c70af63c398e8a78e56953495456425bca060fee6",
-  "entryDigest": "sha256:ab4ea96d575e4e752910186c5bb534522219e859d8c2d9eb4ca963dbdffdef50",
+  "digest": "sha256:938d4593ce4cf54936771b387b027bc4adc0f07dc94d7fe78c724f3ae79a2bc8",
+  "entryDigest": "sha256:9cfdac227422a38a4d7e4b17474a6a2f4e9bbc8fcf59fbee41ae43998afa7f8b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/EventFeedPanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EventFeedPanelProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -371,7 +371,7 @@
         "declarationPath": "packages/components-vue/dist/EventFeedPanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EventFeedPanelProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

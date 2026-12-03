@@ -1,8 +1,8 @@
 {
   "componentId": "structured-list",
   "contractSource": "derived",
-  "digest": "sha256:ac7df93b841631b89045daae2d91b2829316ae557d17e0c34557928146128aa4",
-  "entryDigest": "sha256:dfb37277fef67e5370c793d6ae8f465dbcf079d61c568eea3f7b0bb580936e47",
+  "digest": "sha256:32df314f6e8b39c3b584e3d4e2d2432e3c7f47112285c87d69caea35bc840bd2",
+  "entryDigest": "sha256:ac4644a06c47381a36dee0405b5429bdee31586fb665c71bee76a946d57e7f93",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -220,7 +220,7 @@
         "declarationPath": "packages/components-svelte/dist/StructuredList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StructuredListProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -348,7 +348,7 @@
         "declarationPath": "packages/components-vue/dist/StructuredList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StructuredListProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

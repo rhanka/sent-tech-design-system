@@ -1,8 +1,8 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:15707b279bf027311a4249361f42a5e364fb17aaa4e3741b0dc7de45221e202b",
-  "entryDigest": "sha256:9422205e5b50cae967a6247e902fa495dce0fe7aefc563c0eafbad9f6fff5282",
+  "digest": "sha256:fa72f033b4e7f8e2aed90d125a6913cf2462cb72ae0dab2c635a45852ba7c907",
+  "entryDigest": "sha256:57005125d431307a29a0301f5e6c98dab2c1239a3c7f057c7a1e769b6ad74172",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -187,7 +187,7 @@
         "declarationPath": "packages/components-svelte/dist/MessageStatusBadge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MessageStatusBadgeProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -281,7 +281,7 @@
         "declarationPath": "packages/components-vue/dist/MessageStatusBadge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MessageStatusBadgeProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

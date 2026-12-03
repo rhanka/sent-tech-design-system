@@ -1,8 +1,8 @@
 {
   "componentId": "progress-indicator",
   "contractSource": "derived",
-  "digest": "sha256:2adee25dd63fe074d4a5962d8275a9dbebdf3b6cf663e5a5b21d822db6e7dad2",
-  "entryDigest": "sha256:c3308b6e439f120343b2795490ed3041ba1d770b66acb985fb33d9fec374cdf6",
+  "digest": "sha256:4a77b5e863de82fe3afcb8b79046d1dfb7a09c3b0f6869d570f656f27f3b0a0e",
+  "entryDigest": "sha256:027b6100754f769402bce3c8abf687d8821bdfda0fdeae6219f1eaf4b4d41b1e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -268,7 +268,7 @@
         "declarationPath": "packages/components-svelte/dist/ProgressIndicator.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ProgressIndicatorProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -403,7 +403,7 @@
         "declarationPath": "packages/components-vue/dist/ProgressIndicator.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ProgressIndicatorProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

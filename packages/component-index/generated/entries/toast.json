@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Toast.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Toast.vue",
-      "version": "0.56.0-next.0"
+      "version": "0.59.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Ephemeral success/error notification.",
     "fr": "Notification éphémère success/error."
   },
-  "digest": "sha256:d1b9460747a9e9bb31e362ad9a37a655592898f9900a5e473e54bdb260418d20",
+  "digest": "sha256:5b5177766b210794e6995b91a71121dc141b8ad1f5cebfc38cfecdee25ca7684",
   "displayName": "Toast",
   "format": "component-entry/v1",
   "frameworks": [

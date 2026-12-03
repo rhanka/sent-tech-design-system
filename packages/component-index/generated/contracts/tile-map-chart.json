@@ -1,8 +1,8 @@
 {
   "componentId": "tile-map-chart",
   "contractSource": "derived",
-  "digest": "sha256:76c5471e133e9eae3c3393e08daec7f1593c9c531bc268ad98352f508a865225",
-  "entryDigest": "sha256:318fd2b8128a2534588c4c220b426dd35e7addd45c53236c35ee92b64bff0ac3",
+  "digest": "sha256:6691afc7a99a6e701cdd1cf844d21892fe0d99936d3be84315c9e3d83e959001",
+  "entryDigest": "sha256:8fd610df8f15a4b5d66ad3aa7b4bcc662f363d1fc3c40a3375eb55c69666221c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-svelte/dist/TileMapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileMapChartProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -298,7 +298,7 @@
         "declarationPath": "packages/components-vue/dist/TileMapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileMapChartProps",
-        "version": "0.56.0-next.0"
+        "version": "0.59.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
