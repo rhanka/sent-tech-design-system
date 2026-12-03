@@ -22,6 +22,9 @@ import { digestProfile, stableStringify } from "./bindings.js";
 import type { SemanticDocument, TypeDefinition } from "./document.js";
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import { entityTypeOf, type Profile, type ProfileId } from "./profile.js";
+import { generic2Profile } from "./profiles/generic2.js";
+
+const GENERIC2_RESOLUTION_DIGEST = digestProfile(generic2Profile);
 
 export interface ResolvedType {
   readonly profileId: ProfileId;
@@ -160,7 +163,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
     return undefined;
   };
 
-  const resolveInto = (profile: Profile, typeId: string): TypeResolution => {
+  const resolveInto = (profile: Profile, typeId: string, profileDigest: string): TypeResolution => {
     if (nodeOf(profile, typeId) === undefined) {
       return {
         ok: false,
@@ -180,8 +183,8 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
     // entered twice and no call recurses, so a 5 000-deep additive chain
     // resolves without a stack overflow (§5.1, §3.4).
     const ancestryBaseFirst: string[] = [];
-    const merged: AttributeSchema[] = [];
-    const inheritedNames = new Set<string>();
+    const inheritedSchemas = new Map<string, AttributeSchema>();
+    const containerTextDefaults = new Set<string>();
     const seen = new Set<string>();
     const path: string[] = [];
     const onPath = new Set<string>();
@@ -202,7 +205,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
       const { id, node } = frame;
       if (node.kind === "definition") {
         for (const schema of node.definition.attributes) {
-          if (inheritedNames.has(schema.name)) {
+          if (inheritedSchemas.has(schema.name) && !containerTextDefaults.has(schema.name)) {
             throw new RedeclarationThrown(node.definition.id, schema.name, node.definition.baseType);
           }
         }
@@ -220,9 +223,8 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
         // and skips the follow-on value checks for that chain.
         const ownAttributes = declared?.attributes ?? [];
         for (const schema of ownAttributes) {
-          if (!inheritedNames.has(schema.name)) continue;
-          const inherited = merged.filter((candidate) => candidate.name === schema.name);
-          if (inherited.some((candidate) => stableStringify(candidate) !== stableStringify(schema))) {
+          const inherited = inheritedSchemas.get(schema.name);
+          if (inherited !== undefined && stableStringify(inherited) !== stableStringify(schema)) {
             throw new ProfileConflictThrown(node.id, schema.name);
           }
         }
@@ -232,10 +234,17 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
           ? (entityTypeOf(profile, node.id)?.attributes ?? [])
           : node.definition.attributes;
       for (const schema of declaredAttributes) {
-        if (!inheritedNames.has(schema.name)) {
-          merged.push(schema);
-          inheritedNames.add(schema.name);
+        const replacesContainerDefault = node.kind === "definition" && containerTextDefaults.delete(schema.name);
+        if (replacesContainerDefault || !inheritedSchemas.has(schema.name)) {
+          inheritedSchemas.set(schema.name, schema);
         }
+      }
+      // Older documents could declare these two attributes on the first
+      // refinement that needed them. Preserve those schemas and inherit the
+      // profile defaults everywhere else.
+      if (node.kind === "profile" && node.id === "container" && profileDigest === GENERIC2_RESOLUTION_DIGEST) {
+        containerTextDefaults.add("kicker");
+        containerTextDefaults.add("description");
       }
       seen.add(id);
       ancestryBaseFirst.push(id);
@@ -335,7 +344,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
         typeId,
         ancestry,
         familyType,
-        schemas: merged,
+        schemas: [...inheritedSchemas.values()],
         container,
         foldable,
         abstract: startDeclared?.abstract === true,
@@ -357,10 +366,11 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
       // declaration bytes), never by the id alone: two same-id profiles with
       // different contents resolve from their own entries. Revision scoping
       // below is retained unchanged.
-      const key = `${profile.id}::${memoisedDigestOf(profile)}::${typeId}`;
+      const profileDigest = memoisedDigestOf(profile);
+      const key = `${profile.id}::${profileDigest}::${typeId}`;
       const cached = cache.get(key);
       if (cached !== undefined) return cached;
-      const resolution = resolveInto(profile, typeId);
+      const resolution = resolveInto(profile, typeId, profileDigest);
       cache.set(key, resolution);
       return resolution;
     },

@@ -347,7 +347,35 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     }
     return depth;
   };
-  const stamped = Object.fromEntries(Object.entries(entities).map(([id, entry]) => {
+  /**
+   * Owner 02/12 — complete wrapper boxes: a `generic@2` container carries its
+   * kicker and description as domain data (optional `kicker` / `description`
+   * attributes). Missing presentation slots inherit the semantic name,
+   * kicker and description. Authored presentation text takes precedence.
+   */
+  const withDomainText = (id: string, entry: EntityPresentation): EntityPresentation => {
+    if (entry.form !== "container") return entry;
+    const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
+    const entity = document.entities[entityId];
+    if (entity?.profile !== "generic@2") return entry;
+    const textOf = (name: string): string | undefined => {
+      const value = entity.attributes?.[name];
+      return value?.kind === "text" && typeof value.value === "string" && value.value.trim() !== "" ? value.value : undefined;
+    };
+    const title = entry.text.title === undefined ? textOf("name") : undefined;
+    const kicker = entry.text.kicker === undefined ? textOf("kicker") : undefined;
+    const body = entry.text.body === undefined && entry.text.detail === undefined && entry.text.subtitle === undefined
+      ? textOf("description") : undefined;
+    if (title === undefined && kicker === undefined && body === undefined) return entry;
+    return { ...entry, text: {
+      ...entry.text,
+      ...(title === undefined ? {} : { title }),
+      ...(kicker === undefined ? {} : { kicker }),
+      ...(body === undefined ? {} : { body }),
+    } };
+  };
+  const stamped = Object.fromEntries(Object.entries(entities).map(([id, raw]) => {
+    const entry = withDomainText(id, raw);
     const zone = entry as { readonly form?: string; readonly depth?: number; readonly depthParityStart?: 0 | 1 };
     if (zone.form !== "container" && zone.form !== "legend") return [id, entry];
     // Lean stamps: the top level and the default parity need no key
