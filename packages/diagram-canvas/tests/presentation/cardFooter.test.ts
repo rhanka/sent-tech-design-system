@@ -69,6 +69,15 @@ describe("card package footer", () => {
     expect(layout.diagnostics).toEqual([]);
   });
 
+  it("should wrap a repo label followed by an unscoped package name at a hyphen", () => {
+    const footer = "repo: engram-memory-substrate";
+    const layout = layoutCard({ ...card, footer }, measure);
+
+    expect(layout.footerLines.map(line => line.text)).toEqual(["repo: engram-", "memory-substrate"]);
+    expect(layout.box.height).toBe(CARD_GEOMETRY.height + lineHeight);
+    expect(layout.diagnostics).toEqual([]);
+  });
+
   it("should report the measured height of a footer that needs seven lines", () => {
     const footer = "@scope/" + "m".repeat(100);
     const layout = layoutCard({ ...card, footer }, measure);
