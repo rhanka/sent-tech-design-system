@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:3b5679aa90923a99d9d31cc28ad973d11eadaf78d8341a6981663af75ee142fd",
+  "digest": "sha256:230d726e84ff65d86a4f9e3577017427a48fc0c34dd2e555bbe6b874f9272293",
   "entryDigest": "sha256:e290156af483dfcb2e7f1a9a6755593d0ca53ab3be045f8bb32c5a09bb054824",
   "format": "component-contract/v1",
   "frameworks": {
@@ -1684,7 +1684,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "carrier": {
@@ -2284,7 +2291,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "count": {
@@ -3034,10 +3048,20 @@
             "additionalProperties": false,
             "properties": {
               "arrowhead": {
-                "description": "Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).\nAbsent means default arrow and is preserved byte-for-byte.",
+                "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled",
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -3059,12 +3083,37 @@
               "relation": {
                 "type": "string"
               },
+              "startArrowhead": {
+                "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
+                ]
+              },
               "strokeStyle": {
-                "description": "Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
+                "description": "Dash-pattern word (`dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
                 "enum": [
                   "solid",
                   "dashed",
-                  "dotted"
+                  "dotted",
+                  "heavy-dashed",
+                  "double-rail"
+                ]
+              },
+              "strokeWeight": {
+                "description": "Explicit stroke weight override.",
+                "enum": [
+                  "default",
+                  "subtle",
+                  "strong",
+                  "heavy"
                 ]
               },
               "waypoints": {
@@ -3118,13 +3167,33 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "emphasis": {
                 "enum": [
                   "default",
                   "emphasis"
+                ]
+              },
+              "startArrowhead": {
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "strokeStyle": {
@@ -7462,7 +7531,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "carrier": {
@@ -8062,7 +8138,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "count": {
@@ -8812,10 +8895,20 @@
             "additionalProperties": false,
             "properties": {
               "arrowhead": {
-                "description": "Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).\nAbsent means default arrow and is preserved byte-for-byte.",
+                "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled",
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -8837,12 +8930,37 @@
               "relation": {
                 "type": "string"
               },
+              "startArrowhead": {
+                "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
+                ]
+              },
               "strokeStyle": {
-                "description": "Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
+                "description": "Dash-pattern word (`dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
                 "enum": [
                   "solid",
                   "dashed",
-                  "dotted"
+                  "dotted",
+                  "heavy-dashed",
+                  "double-rail"
+                ]
+              },
+              "strokeWeight": {
+                "description": "Explicit stroke weight override.",
+                "enum": [
+                  "default",
+                  "subtle",
+                  "strong",
+                  "heavy"
                 ]
               },
               "waypoints": {
@@ -8896,13 +9014,33 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "emphasis": {
                 "enum": [
                   "default",
                   "emphasis"
+                ]
+              },
+              "startArrowhead": {
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "strokeStyle": {

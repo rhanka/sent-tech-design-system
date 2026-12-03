@@ -526,6 +526,18 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
+### ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+Lot AN-L2 adds the closed ArchiMate marker vocabulary and optional source
+marker to `@sentropic/diagram-core`. The package exports the canonical
+`schemas/diagram-view-schema-5.json` with link style defaults and relation
+presentation overrides, plus its SHA-256 digest alongside the earlier exact
+pins. Canvas `0.24.0` and the docs workspace pin Core `0.16.0`. Exact workspace
+consumer pins move to Canvas `0.24.0`.
+
+1. `diagram-core-v0.16.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.24.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published)
+
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 
 Minor bumps shipping the narrow phone restack (F1/F2), the western detour
@@ -592,14 +604,14 @@ Release `StatusMatrixTimeline` and `SwimlaneTimeline` in the Svelte and Vue
 packages. Vue includes both components in `styles.css` and exposes their styles
 separately under `@sentropic/design-system-vue/timelines.css`. After merge,
 verify that the exact runtime dependencies are on npm,
-including Diagram Canvas `0.22.0`, Elements `0.13.0`, themes `0.21.0`
-and Dataviz Core `0.5.1`.
+including Diagram Canvas `0.24.0` (pinned to Diagram Core `0.16.0`),
+Elements `0.13.0`, themes `0.21.0` and Dataviz Core `0.5.1`.
 Wait for each component release's post-publish check before tagging its adapter.
 
 | Component release | Dependent adapter release |
 | --- | --- |
 | `svelte-v0.66.0` (`latest`) | `dataviz-svelte-v0.6.0` (`latest`) |
-| `vue-v0.59.0-next.0` (`next`) | `dataviz-vue-v0.8.0-next.0` (`next`) |
+| `vue-v0.59.0-next.0` (`next`) | `dataviz-vue-v0.7.0-next.0` (`next`) |
 
 Use the independent Dataviz tags for these adapter updates. The private
 artifact shell (`0.2.0`), docs (`0.11.0`) and component index (`0.3.0`) need
