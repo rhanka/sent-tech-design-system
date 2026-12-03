@@ -134,25 +134,30 @@ it("reports all text overflow diagnostics before returning a companion or mounti
   expect(rendered.reviewRoot).toBeNull();
 });
 
-it("preserves all overflow diagnostics across container and child nodes", () => {
+it("keeps the full container title and still reports a long child title", () => {
   const longGroup = "G".repeat(180);
   const longChild = "C".repeat(180);
   const overflow = structuredClone(scene);
   overflow.entities["entity:group"].attributes.name.value = longGroup;
+  const { host, rendered } = mount();
+  const containerDoc = dossier(flowchart, { scene: structuredClone(overflow) });
+  rendered.render(containerDoc);
+  const titleLines = [...host.querySelectorAll(".st-diagramZone-title")].map((line) => line.textContent);
+  expect(titleLines.join("")).toBe(longGroup);
+
   overflow.entities["entity:child"].attributes.name.value = longChild;
   const doc = dossier(flowchart, { scene: overflow });
   const refused = expect.objectContaining({
     code: "diagram-layout-refused",
     sectionId: "diagram-1",
     diagnostics: expect.arrayContaining([
-      expect.objectContaining({ code: "zone-overflow", slot: "title", text: longGroup }),
       expect.objectContaining({ code: "card-overflow", slot: "title", text: longChild }),
     ]),
   });
   expect(() => buildDossierViews(doc, kit)).toThrow(refused);
-  const { rendered } = mount();
-  expect(() => rendered.render(doc)).toThrow(refused);
-  expect(rendered.reviewRoot).toBeNull();
+  const failed = mount().rendered;
+  expect(() => failed.render(doc)).toThrow(refused);
+  expect(failed.reviewRoot).toBeNull();
 });
 
 it.each(["ecosystem:overview", "ecosystem:models", "ecosystem:knowledge", "ecosystem:interfaces"])(

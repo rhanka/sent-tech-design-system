@@ -866,7 +866,7 @@
   --st-component-diagramZone-border: #94a3b8;
   --st-component-diagramZone-surface: #ffffff;
   --st-component-diagramZone-surface1: #ffffff;
-  --st-component-diagramZone-surface2: #f8fafc;
+  --st-component-diagramZone-surface2: #e9ebed;
   --st-component-diagramZone-text: #0f172a;
   --st-component-diagramZone-secondaryText: #475569;
   --st-component-diagramZone-rule: #e2e8f0;
@@ -1940,7 +1940,7 @@
   --st-component-diagramZone-border: oklch(42% 0.016 250);
   --st-component-diagramZone-surface: oklch(21% 0.015 250);
   --st-component-diagramZone-surface1: oklch(21% 0.015 250);
-  --st-component-diagramZone-surface2: oklch(19% 0.014 250);
+  --st-component-diagramZone-surface2: #25292f;
   --st-component-diagramZone-text: oklch(96% 0.005 250);
   --st-component-diagramZone-secondaryText: oklch(78% 0.012 250);
   --st-component-diagramZone-rule: oklch(28% 0.014 250);
@@ -3014,7 +3014,7 @@
   --st-component-diagramZone-border: oklch(42% 0.016 250);
   --st-component-diagramZone-surface: oklch(21% 0.015 250);
   --st-component-diagramZone-surface1: oklch(21% 0.015 250);
-  --st-component-diagramZone-surface2: oklch(19% 0.014 250);
+  --st-component-diagramZone-surface2: #25292f;
   --st-component-diagramZone-text: oklch(96% 0.005 250);
   --st-component-diagramZone-secondaryText: oklch(78% 0.012 250);
   --st-component-diagramZone-rule: oklch(28% 0.014 250);
