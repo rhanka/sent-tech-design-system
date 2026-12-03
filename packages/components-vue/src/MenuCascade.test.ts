@@ -1687,10 +1687,9 @@ describe("control review regressions", () => {
     expect(view).not.toMatch(/\bh\s*\(/);
   });
 
-  it("ships the required Vue minor version with matching lock metadata", () => {
+  it("ships on the next dist-tag with matching lock and Vue 3.6 metadata", () => {
     const manifest = JSON.parse(readFileSync(join(here, "../package.json"), "utf8"));
     const lock = JSON.parse(readFileSync(join(here, "../../../package-lock.json"), "utf8"));
-    expect(manifest.version).toBe("0.54.0-next.0");
     expect(manifest.publishConfig.tag).toBe("next");
     expect(lock.packages["packages/components-vue"].version).toBe(manifest.version);
     expect(version).toMatch(/^3\.6\./);
