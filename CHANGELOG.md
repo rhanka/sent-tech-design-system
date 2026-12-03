@@ -1,9 +1,15 @@
 # Changelog
 
-## Unreleased — On-link labels (Diagram Canvas 0.17.0)
+## Unreleased — On-link labels (Diagram Canvas 0.18.0)
 
-- `@sentropic/diagram-canvas` (`0.16.0` → `0.17.0`) centres `r7` link labels on the longest clear segment of their own connector. Labels can slide along a track or use a separate leg. Parallel U routes gain space for multiline labels where the surrounding geometry permits it (`REQ-R7-33`).
+- `@sentropic/diagram-canvas` (`0.17.0` → `0.18.0`) centres `r7` link labels on the longest clear segment of their own connector. Labels can slide along a track or use a separate leg. Parallel U routes gain space for multiline labels where the surrounding geometry permits it (`REQ-R7-33`).
 - The live Svelte and Vue figures use the new canvas pin and paint the same on-link pills as `renderSceneSvg`. [Governance comparison](docs/link-labels-on-line/)
+
+## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+- Add `measureArchimateBox`, `renderArchimateNodeSvg`, and `renderArchimateTable` to the `./diagram-render` export.
+- Render all 61 ArchiMate 3.2 concepts with shared type marks, expanded and collapsed boxes, layer colour tokens, and standalone SVG fallbacks.
+- Cover both themes and junction operators with 124 SVG snapshots. Align exact workspace consumer pins and the release guide with `@sentropic/diagram-canvas@0.17.0`.
 
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
