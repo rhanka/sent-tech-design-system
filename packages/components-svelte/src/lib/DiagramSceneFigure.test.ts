@@ -889,8 +889,7 @@ describe("DiagramSceneFigure camera", () => {
         const refolded = assertNoOverflow(view.container, width);
         expect(refolded.zoom).toBe(folded.zoom);
         expect(zoneToggle().getAttribute("aria-expanded")).toBe("false");
-        // The ontology's legacy row pack may retain the orientation selected while unfolded.
-        if (name === "architecture") expect(Math.abs(refolded.height - folded.height)).toBeLessThanOrEqual(0.5);
+        expect(Math.abs(refolded.height - folded.height)).toBeLessThanOrEqual(0.5);
         expect(viewport.scrollLeft).toBe(0);
         expect(viewport.scrollTop).toBe(0);
 
