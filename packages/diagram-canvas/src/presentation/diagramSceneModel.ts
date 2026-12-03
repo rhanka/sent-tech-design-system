@@ -95,6 +95,7 @@ import {
   DEFAULT_LEGEND_MODE,
   indexLegendParents,
   inferLegendLocale,
+  isLegendCorner,
   legendBounds,
   measureSceneLinkLegend,
   readEntityTextAttribute,
@@ -698,7 +699,9 @@ export function resolveSceneAtZoom(
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
   const composition = input.hints?.composition;
-  const corner = resolveLegendCorner(input.legend ?? (composition === undefined ? result.legendCorner : undefined), composition?.legend);
+  const layoutLegend = result.legend ?? result.linkLegend;
+  const layoutCorner = composition === undefined && isLegendCorner(layoutLegend?.anchor) ? layoutLegend.anchor : undefined;
+  const corner = resolveLegendCorner(input.legend ?? layoutCorner, composition?.legend);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
   const isLegendForm = (form: EntityPresentation["form"] | undefined): boolean => form === "legend" || form === "legend-key";
   const hasLegendNodes = Object.values(resolved.presentation.entities).some(entry => isLegendForm(entry.form));
@@ -1225,7 +1228,7 @@ export function resolveSceneAtZoom(
   });
   const legend = measuredLegend === undefined || corner === undefined ? undefined : withLegendMode(
     placeSceneLinkLegend(measuredLegend, corner, bounds ?? { x: 0, y: 0, width: 0, height: 0 }),
-    input.legendMode ?? result.legend?.mode ?? DEFAULT_LEGEND_MODE,
+    input.legendMode ?? layoutLegend?.mode ?? DEFAULT_LEGEND_MODE,
   );
   const linkLegend = legend?.entries.length ? legend : undefined;
   const roleRows = legend?.swatches?.filter(row => row.kind === "role") ?? [];
