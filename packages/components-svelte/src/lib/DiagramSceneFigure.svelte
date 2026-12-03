@@ -6,6 +6,7 @@
     renderDataFlowTable,
     renderErdCardSvg, renderErdTable,
     renderProcessBoxSvg, renderProcessTable,
+    renderStateBoxSvg, renderStateTable,
     clampZoom,
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
@@ -18,6 +19,7 @@
     type LayoutResult,
     type LineMeasurer,
     type ProcessBoxModel,
+    type StateBoxModel,
     type Rect,
     type RowPackOptions,
   } from "@sentropic/diagram-canvas";
@@ -401,7 +403,9 @@
           : undefined
       : undefined,
   );
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
+  // Lifecycle machines size themselves to their own flow, exactly like the
+  // process and data-flow families: no forced 16:9 box, no display scale above 1.
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
   const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
@@ -1313,8 +1317,11 @@
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
+  const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? renderStateTable(semanticDocument) : "");
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
+  const stateBoxCardSvg = (box: StateBoxModel): string =>
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderStateBoxSvg(box)}</svg>`;
 
   const edgeCornerRadius = $derived(effectiveMetrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
   const pathOf = (points: readonly { readonly x: number; readonly y: number }[], endTrim = 0): string =>
@@ -1454,6 +1461,8 @@
                   <div class="st-diagramErd-svg">{@html renderErdCardSvg(node.erd)}</div>
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
+                {:else if node.kind === "state" && node.stateBox}
+                  <div class="st-diagramState-svg">{@html stateBoxCardSvg(node.stateBox)}</div>
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
                   {#if cardProps !== undefined}
@@ -1699,6 +1708,7 @@
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
   {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}
+  {#if stateTable}<div class="st-diagramState-fallback">{@html stateTable}</div>{/if}
 </figure>
 
 <style>
@@ -1727,6 +1737,8 @@
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
   .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
+  .st-diagramState-svg { height: 100%; width: 100%; }
+  .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramErd-toggle:focus-visible { outline: var(--st-component-diagramErd-strokeWidth) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramErd-strokeWidth)); }
