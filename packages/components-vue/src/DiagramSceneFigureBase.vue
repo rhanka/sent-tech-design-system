@@ -45,7 +45,7 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -73,43 +73,37 @@ const layoutResult = computed(() => {
         orientationInputTuple = undefined;
         orientationSeedByFold.clear();
     }
-    let orientationSeed: SceneOrientations | undefined = previousOrientation;
-    if (r7Mode.value) {
-        const nextInputs: readonly unknown[] = [
-            props.document,
-            props.document.revision,
-            props.view,
-            props.presentation,
-            JSON.stringify(props.hints ?? null),
-            JSON.stringify(effectiveMetrics.value),
-            JSON.stringify(props.rowPack ?? null),
-            layoutWidth.value,
-            portraitScale.value,
-            measureLines.value,
-            measureLines.value.version,
-            props.iconBindings,
-            props.strictIcons ?? true,
-            props.depthParityStart,
-            JSON.stringify(props.palette ?? null),
-        ];
-        const sameNonFoldInputs =
-            orientationInputTuple !== undefined &&
-            orientationInputTuple.length === nextInputs.length &&
-            nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-        if (!sameNonFoldInputs) {
-            orientationInputTuple = nextInputs;
-            orientationSeedByFold.clear();
-        }
-        const foldKey = [...collapsedNow.value].sort().join('\0');
-        orientationSeed = orientationSeedByFold.has(foldKey)
-            ? orientationSeedByFold.get(foldKey)
-            : previousOrientation;
-        if (!orientationSeedByFold.has(foldKey))
-            orientationSeedByFold.set(foldKey, orientationSeed);
-    } else if (orientationSeedByFold.size > 0 || orientationInputTuple !== undefined) {
-        orientationInputTuple = undefined;
+    const nextInputs: readonly unknown[] = [
+        props.document,
+        props.document.revision,
+        props.view,
+        props.presentation,
+        JSON.stringify(props.hints ?? null),
+        JSON.stringify(effectiveMetrics.value),
+        JSON.stringify(props.rowPack ?? null),
+        layoutWidth.value,
+        portraitScale.value,
+        measureLines.value,
+        measureLines.value.version,
+        props.iconBindings,
+        props.strictIcons ?? true,
+        props.depthParityStart,
+        JSON.stringify(props.palette ?? null),
+    ];
+    const sameNonFoldInputs =
+        orientationInputTuple !== undefined &&
+        orientationInputTuple.length === nextInputs.length &&
+        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
+    if (!sameNonFoldInputs) {
+        orientationInputTuple = nextInputs;
         orientationSeedByFold.clear();
     }
+    const foldKey = [...collapsedNow.value].sort().join('\0');
+    const orientationSeed = orientationSeedByFold.has(foldKey)
+        ? orientationSeedByFold.get(foldKey)
+        : previousOrientation;
+    if (!orientationSeedByFold.has(foldKey))
+        orientationSeedByFold.set(foldKey, orientationSeed);
     const result = layoutScene({
         cache: props.layoutCache ?? ownedCache,
         document: props.document, registry: props.registry, presentation: props.presentation,
@@ -302,7 +296,7 @@ function zonePropsOf(node: SceneNodeModel) {
     const projected = projectZoneProps(node.presentation, {
       containerPadding: effectiveMetrics.value.containerPadding, entityId: node.entity, collapsed: node.collapsed,
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
-        ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
+        width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
     return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: rect.height } : undefined;
 }

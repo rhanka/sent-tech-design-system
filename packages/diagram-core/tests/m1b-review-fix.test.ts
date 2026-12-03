@@ -30,7 +30,7 @@ beforeEach(() => {
 import { baseDocument, ent, rel, scopedOptions, validGeneric2Document } from "./m3-helpers.js";
 import { text } from "../src/index.js";
 
-const GENERIC2_PIN_DIGEST = "cb103606707577720eba48570c0e49aadd209d8e51a9a0bc2c725b7434f79283";
+const GENERIC2_PIN_DIGEST = "dfb08e3109af4da1bc3e6c71859eaa7a686745e078726d920da660f629bf19bc";
 
 function viewRefs() {
   // Dynamic to avoid static import drift.

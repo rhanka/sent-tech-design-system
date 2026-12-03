@@ -1,4 +1,4 @@
-import { contrastRatio, mixRgb, parseRgb, quantizeRgb, rgbLuminance, toHex } from "./color-math.js";
+import { contrastRatio, mixRgb, parseRgb, quantizeRgb, rgbLuminance, toHex, type RgbColor } from "./color-math.js";
 
 /** Opaque shipped semantic colours; derive flow ink that survives the frozen dim opacity. */
 export function diagramToneBorder(accent: string, surface: string): string {
@@ -28,6 +28,37 @@ export function diagramToneZoneSurface(accent: string, surface: string, textPrim
     if (contrastRatio(t1, candidate) >= minT1 && contrastRatio(t2, candidate) >= minT2) return toHex(candidate);
   }
   return surface;
+}
+
+/**
+ * Owner 02/12 — the two alternating wrapper surfaces must read as two levels at
+ * a glance, without a legend. `surface.raised`/`surface.subtle` sit 1.04:1
+ * apart in light (`#ffffff` / `#f8fafc`) and dark (`21%` / `19%`), which reads
+ * as one flat field, so the deeper level is darkened until the pair clears
+ * `minRatio`. The deep end darkens in light and lightens in dark, following the
+ * surface's own sense of depth. Unparseable inputs (custom CSS) pass through.
+ */
+export function diagramDepthSurfaces(
+  surface: string,
+  deeper: string,
+  minRatio: number,
+): { readonly surface1: string; readonly surface2: string } {
+  const base = parseRgb(surface);
+  const candidate = parseRgb(deeper);
+  if (base.length !== 3 || candidate.length !== 3) return { surface1: surface, surface2: deeper };
+  if (contrastRatio(base, candidate) >= minRatio) return { surface1: surface, surface2: deeper };
+  const extreme: RgbColor = rgbLuminance(base) > 0.179 ? [0, 0, 0] : [1, 1, 1];
+  // `mixRgb` weights its FIRST argument, so the semantic value starts at full
+  // weight and gives way to the extreme in 1 % steps. The first step that
+  // clears `minRatio` wins: the shallowest tint that still reads as a second
+  // level, never a jump to black or white.
+  let best = candidate;
+  for (let share = 100; share >= 0; share--) {
+    const step = quantizeRgb(mixRgb(candidate, extreme, share / 100));
+    best = step;
+    if (contrastRatio(base, step) >= minRatio) break;
+  }
+  return { surface1: surface, surface2: toHex(best) };
 }
 
 export function flowInk(semanticInk: string, semanticBackground: string, semanticPage: string): string {
