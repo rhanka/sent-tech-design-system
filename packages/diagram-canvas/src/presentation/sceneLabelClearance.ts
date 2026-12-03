@@ -51,7 +51,7 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
 }
 
 /** Pack centred pills on existing routes, then try a detour when the route
- * is crowded. Use a leader when the pill cannot fit on the connector. */
+ * is crowded. Parallel channels with room to grow can use leaders for overflow. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
@@ -109,28 +109,28 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       keep(label, replacement.box);
     }
   }
-  const overflow = pending.filter(label => !placed.has(label.occurrence));
+  // Parallel routes can enclose one another, leaving no room for a detour.
+  // Give those labels an exterior slot when the scene can grow to fit it.
+  const overflow = limit !== undefined || nominalFrame !== undefined ? [] : pending.filter(label => {
+    if (placed.has(label.occurrence)) return false;
+    const connector = routes.get(label.occurrence)?.connector;
+    return connector?.pairKey !== undefined && connector.within === undefined && connector.combCarrier === undefined
+      && connectors.some(other => other.pairKey === connector.pairKey && other.occurrence !== connector.occurrence);
+  });
   if (overflow.length > 0) {
     const obstacles = [...shapes, ...[...routes.values()].flatMap(({ strokes, corners, halfStroke, connector }) => [
       ...[...strokes, ...corners].map(box => pad(box, halfStroke)),
       ...(connector.head === undefined ? [] : [connector.head.box]),
     ])];
     for (const label of overflow) {
-      const ink = routes.get(label.occurrence);
-      // A comb label needs an anchor on its shared trunk.
-      if (ink === undefined || ink.connector.combCarrier !== undefined) continue;
-      const route = ink.painted;
+      const route = routes.get(label.occurrence)!.painted;
       if (route.length < 2) continue;
       const segment = edgeLabelCandidates(route).find(index => {
         const a = route[index]!, b = route[index + 1]!;
         return a.x === b.x || a.y === b.y;
       });
       const anchor = segment === undefined ? route[0]! : labelBoxOnSegment(route, segment, label.box).centre;
-      const blockers = [...obstacles, ...taken];
-      const [nearby] = clearSceneLabels([label], [], blockers, margin, 0, undefined, limit);
-      const { box } = nearby === label && limit !== undefined
-        ? clearSceneLabels([label], [], blockers, margin)[0]!
-        : nearby!;
+      const { box } = clearSceneLabels([label], [], [...obstacles, ...taken], margin)[0]!;
       const end = {
         x: Math.max(box.x, Math.min(anchor.x, box.x + box.width)),
         y: Math.max(box.y, Math.min(anchor.y, box.y + box.height)),
