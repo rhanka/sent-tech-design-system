@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SelectionChip.svelte",
-      "version": "0.65.0"
+      "version": "0.67.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SelectionChip.vue",
-      "version": "0.58.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact chip showing a selection with count and optional clear button.",
     "fr": "Chip compact affichant une sélection avec compteur et bouton d'effacement."
   },
-  "digest": "sha256:9d8fc18e75a78107c076d446ad837354765e695a33488c8c333ab2f23e7ece6b",
+  "digest": "sha256:cb7612c7dfd512237cac3e4ffef1f91374ba050a70befcea4ceb901daaa351c0",
   "displayName": "SelectionChip",
   "format": "component-entry/v1",
   "frameworks": [

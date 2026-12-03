@@ -1,8 +1,8 @@
 {
   "componentId": "slide-indicator",
   "contractSource": "derived",
-  "digest": "sha256:f511d66f687312f8554a33f0bd3b9de711280547ea8d092d3f453eff4300b2ef",
-  "entryDigest": "sha256:7e8162f5ef491fdd7402a958f2a398c94c8da74d31ed853ef7e5767865a21b78",
+  "digest": "sha256:efa5315dd9040a39147c0ca6e5cac294e67d1e26a70d1ca0d18b18e2e98a0367",
+  "entryDigest": "sha256:89b007966d5ee85df92b78973e3b7061f932ea876e009732ff6971b6022c6a9e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -206,7 +206,7 @@
         "declarationPath": "packages/components-svelte/dist/SlideIndicator.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SlideIndicatorProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -296,7 +296,7 @@
         "declarationPath": "packages/components-vue/dist/SlideIndicator.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SlideIndicatorProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

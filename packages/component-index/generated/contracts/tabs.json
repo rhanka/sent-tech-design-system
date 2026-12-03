@@ -1,8 +1,8 @@
 {
   "componentId": "tabs",
   "contractSource": "derived",
-  "digest": "sha256:45e9bb797809d920016ce72833c7d12cadfb55748f95418a02514be5a6b3572a",
-  "entryDigest": "sha256:d306b3df4f3028da29fe30eba066a46618bc5d564adb2c31bf4602f9fb40afa2",
+  "digest": "sha256:90424b66c012e80ba8dc6e9e883326af96334f1a0a56ac1367106a8d9c51a18a",
+  "entryDigest": "sha256:e994dcfeb1e61e2b6e394be86befa5dfe4bc96d26ec9a8c5052d1f7567510bf2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/Tabs.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TabsProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -413,7 +413,7 @@
         "declarationPath": "packages/components-vue/dist/Tabs.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TabsProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

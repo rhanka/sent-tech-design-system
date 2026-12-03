@@ -1,8 +1,8 @@
 {
   "componentId": "contour-chart",
   "contractSource": "derived",
-  "digest": "sha256:2c494444f40f2ba628ca2ce2396b5eac785d6975a3b65b433d7271c7b48281da",
-  "entryDigest": "sha256:b48264611c00699f59dfbb722316cbaae2b83735ac8e55c0391bbd5162e9ff0b",
+  "digest": "sha256:b1b8387a836db228e1540171667f3f522e5efb48adece46b9ce6f57ea030333c",
+  "entryDigest": "sha256:23b4a4c17fdff776b47e5d55a6a1487959972c3996aa944eb268d9169bf0e2a1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/ContourChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContourChartProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -330,7 +330,7 @@
         "declarationPath": "packages/components-vue/dist/ContourChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContourChartProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

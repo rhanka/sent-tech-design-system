@@ -1,8 +1,8 @@
 {
   "componentId": "field-card",
   "contractSource": "derived",
-  "digest": "sha256:01f674a4e772f97627e3e3f7a36017678bfcac5125aa49fb359901e2b6fdb743",
-  "entryDigest": "sha256:90d3c7fb96b2566b792a62507558c55462f5348be4d1adeab890114f12d6ecbe",
+  "digest": "sha256:549701424371476087576420e9f2f3fb2cbaceedf53eb54fe831165b945bcdd4",
+  "entryDigest": "sha256:96d2b1d92aa5da7d2573d25423488e6a3820e6efedce4ae0fc3666128304bfd8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -214,7 +214,7 @@
         "declarationPath": "packages/components-svelte/dist/FieldCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FieldCardProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -286,7 +286,7 @@
         "declarationPath": "packages/components-vue/dist/FieldCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FieldCardProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

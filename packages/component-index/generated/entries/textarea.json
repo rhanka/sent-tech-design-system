@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Textarea.svelte",
-      "version": "0.65.0"
+      "version": "0.67.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Textarea.vue",
-      "version": "0.58.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Multi-line text field.",
     "fr": "Champ texte multi-ligne."
   },
-  "digest": "sha256:4e4bebfd8de01bdcd0928ecb6f76077d43a853897e8a4e98c1fe19de3da4294c",
+  "digest": "sha256:0f34dc6c6a4b2ee10a433bade2b6a4145ae78333a06d566c4cf30ddf537b2429",
   "displayName": "Textarea",
   "format": "component-entry/v1",
   "frameworks": [

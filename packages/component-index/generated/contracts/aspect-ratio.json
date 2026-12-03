@@ -1,8 +1,8 @@
 {
   "componentId": "aspect-ratio",
   "contractSource": "derived",
-  "digest": "sha256:eb71165b61fa135aade668e6cf93bfc718196828f70e41648e9d81072a96fb54",
-  "entryDigest": "sha256:e9b5f8b12ebc85d4d7ee838d790c29acf782a7f3851a9b2d14106a6f4feaf560",
+  "digest": "sha256:aa1c348fd7b5c11da59d5676fe211f0c4750f463447f78dce8987e969802935f",
+  "entryDigest": "sha256:6935147377a734c302adbaf55f1f30e18e3a4fed55e8beb22b88e2956f8f74c2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -124,7 +124,7 @@
         "declarationPath": "packages/components-svelte/dist/AspectRatio.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AspectRatioProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -167,7 +167,7 @@
         "declarationPath": "packages/components-vue/dist/AspectRatio.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AspectRatioProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

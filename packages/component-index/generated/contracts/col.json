@@ -1,8 +1,8 @@
 {
   "componentId": "col",
   "contractSource": "derived",
-  "digest": "sha256:01d1a364de94e9518ad1633959f18d0d8f71f838d4277224e6ecca4f82a03d82",
-  "entryDigest": "sha256:bd8ce96b70a879fb236ed6fed1fd5beae4f586da877e84458084502ebc7b9fd6",
+  "digest": "sha256:076820e44e9174fdefdcb7dbbc421582583610ae0085f9137351c8099e211442",
+  "entryDigest": "sha256:064b855d0eae9cf44af86582036b87598b60a043bc997a1e2a295c2f3dd6beb7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -250,7 +250,7 @@
         "declarationPath": "packages/components-svelte/dist/Col.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColProps",
-        "version": "0.65.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/Col.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColProps",
-        "version": "0.58.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
