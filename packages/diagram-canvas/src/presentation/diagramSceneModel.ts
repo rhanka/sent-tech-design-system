@@ -104,7 +104,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
@@ -131,7 +131,7 @@ export interface ProcessRoleLegend {
 import type { EntityPresentation } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, DiagramAnatomy } from "./diagramCardModel.js";
 
-import { DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
+import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { connectorStrokeWidth } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
@@ -429,6 +429,7 @@ export interface SceneLayoutInput {
   readonly flowTokens?: LayoutOptions["flowTokens"];
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
+  readonly minReadableScale?: number;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -468,6 +469,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -1228,25 +1230,32 @@ export function resolveSceneAtZoom(
           ? {} : { within: zone.rect }),
       };
     });
-    const shapes = [...labelBlockers, ...connectorCutouts];
-    const placementOptions = {
-      ...(clearLimit === undefined ? {} : { limit: clearLimit }),
-      ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
-      ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
-    };
-    // A live fold revisit reuses the layout. Reuse its pill geometry when
-    // the paint zoom and all placement inputs still match.
-    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
-    let memo = labelPlacementByLayout.get(result);
-    if (memo === undefined) {
-      memo = new Map();
-      labelPlacementByLayout.set(result, memo);
-    }
-    linkLabels = memo.get(key);
-    if (linkLabels === undefined) {
-      linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
-      if (memo.size >= 8) memo.delete(memo.keys().next().value!);
-      memo.set(key, linkLabels);
+    const labelled = result.fit.narrowCards ? new Set<string>(labels.map(label => label.occurrence)) : undefined;
+    const labelledPairs = labelled === undefined ? []
+      : connectors.filter(connector => labelled.has(connector.occurrence)).map(connector => connector.pairKey);
+    // In portrait, leave ordinary shafts in place. Parallel labelled links
+    // benefit from placing their tracks together before resorting to leaders.
+    if (labelled === undefined || new Set(labelledPairs).size < labelledPairs.length) {
+      const shapes = [...labelBlockers, ...connectorCutouts];
+      const placementOptions = {
+        ...(clearLimit === undefined ? {} : { limit: clearLimit }),
+        ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
+        ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
+      };
+      // A live fold revisit reuses the layout. Reuse its pill geometry when
+      // the paint zoom and all placement inputs still match.
+      const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
+      let memo = labelPlacementByLayout.get(result);
+      if (memo === undefined) {
+        memo = new Map();
+        labelPlacementByLayout.set(result, memo);
+      }
+      linkLabels = memo.get(key);
+      if (linkLabels === undefined) {
+        linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+        if (memo.size >= 8) memo.delete(memo.keys().next().value!);
+        memo.set(key, linkLabels);
+      }
     }
   }
   for (const [index, edge] of edges.entries()) {
@@ -1259,9 +1268,34 @@ export function resolveSceneAtZoom(
     if (routeBounds !== undefined) bounds = bounds === undefined ? routeBounds : rectUnion(bounds, routeBounds);
     if (head !== undefined) bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
   }
-  const clearedLabels = linkLabels?.labels ?? clearSceneLabels(labels, edges.map(edge => edge.points),
-    [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])],
-    paintClearance, r7Connectors ? cornerRadius : 0, undefined, clearLimit);
+  const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
+    ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
+    : 0;
+  const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
+  const clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
+    ? attachPortraitLabels(labels, edges.map(edge => ({
+      occurrence: edge.occurrence,
+      points: edge.points,
+      paintPoints: edge.r7
+        ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+        : edge.points,
+      extraMargin: routeExtraMargin(edge),
+    })), allBlockers, paintClearance, cornerRadius, bounds)
+    : r7Connectors
+    ? clearSceneLabels(labels, edges.map(edge => edge.points),
+      allBlockers,
+      paintClearance, cornerRadius,
+      edges.map(routeExtraMargin),
+      clearLimit)
+    : clearSceneLabels(labels, edges.map(edge => edge.points),
+      allBlockers,
+      paintClearance,
+      0,
+      undefined,
+      clearLimit));
+  if (result.fit.narrowCards) {
+    connectorCutouts.push(...clearedLabels.filter(label => label.leader === undefined).map(label => label.box));
+  }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
@@ -1521,6 +1555,7 @@ export function sceneTextRows(
 export interface SceneCameraInput {
   readonly bounds?: Rect;
   readonly viewWidth: number;
+  readonly portrait?: boolean;
   readonly windowHeight: number;
   readonly viewHeight?: number;
   readonly scrollbarHeight?: number;
@@ -1585,6 +1620,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     ...(input.bounds === undefined ? {} : { bounds: input.bounds }),
     viewWidth: input.viewWidth,
     windowHeight: input.windowHeight,
+    ...(input.portrait ? { portrait: true } : {}),
     ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
     ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),

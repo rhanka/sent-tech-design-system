@@ -1,8 +1,8 @@
 {
   "componentId": "venn-chart",
   "contractSource": "derived",
-  "digest": "sha256:f9e544262052a91a2d5573af300992469f8ac519281ba89faa134c0c7f719ff5",
-  "entryDigest": "sha256:8cf87f4288e3f7ad6cfc56eae683e0235a2e8f65670cdc950da14ab5c10e8084",
+  "digest": "sha256:96e01f24fe5fe0620ce64f383d2b74f737979c788cc481b38ea1788a05e49996",
+  "entryDigest": "sha256:ffacfad063518c39f340a83de9028cd57568c94771b2049e1a612a0e2cf51c8a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -208,7 +208,7 @@
         "declarationPath": "packages/components-svelte/dist/VennChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VennChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -278,7 +278,7 @@
         "declarationPath": "packages/components-vue/dist/VennChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VennChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

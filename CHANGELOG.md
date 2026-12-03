@@ -1,9 +1,14 @@
 # Changelog
 
-## Unreleased — On-link labels (Diagram Canvas 0.26.0)
+## Unreleased — On-link labels (Diagram Canvas 0.27.0)
 
-- `@sentropic/diagram-canvas` (`0.25.0` → `0.26.0`) centres `r7` link labels on a clear segment of their own connector. Dense parallel routes can spread to make more room. When a pill still cannot fit on the path, a leader attaches it to its connector (`REQ-R7-33`).
-- Svelte `0.68.0` and Vue `0.61.0-next.0` share label placement with `renderSceneSvg`. Elements `0.14.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+- `@sentropic/diagram-canvas` (`0.26.0` → `0.27.0`) centres `r7` link labels on a clear segment of their own connector. Dense parallel routes can spread to make more room. When a pill cannot fit on the path, a leader attaches it to its connector (`REQ-R7-33`).
+- Svelte `0.69.0` and Vue `0.62.0-next.0` share label placement with `renderSceneSvg`. Elements `0.14.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+
+## Unreleased — Two-card portrait diagrams
+
+- `@sentropic/diagram-canvas@0.26.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
+- `@sentropic/design-system-svelte@0.68.0` and `@sentropic/design-system-vue@0.61.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
 
 ## Unreleased — Fold click perf (Diagram Canvas 0.25.0, Svelte 0.67.0, Vue 0.60.0-next.0)
 

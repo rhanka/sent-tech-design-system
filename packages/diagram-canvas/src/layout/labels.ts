@@ -204,6 +204,7 @@ export function placePackedLabel(
   taken: readonly Rect[],
   inset: number,
   marginY: number = inset,
+  accepts?: (box: Rect) => boolean,
 ): LabelPlacement | undefined {
   const { width, height } = entry.size;
   for (const segment of entry.segmentOrder === "route-order" ? entry.route.slice(1).map((_, i) => i) : edgeLabelCandidates(entry.route)) {
@@ -268,7 +269,7 @@ export function placePackedLabel(
         continue;
       }
       const padded: Rect = { x: box.x - padX, y: box.y - padY, width: width + 2 * padX, height: height + 2 * padY };
-      if (near.some((shape) => rectsIntersect(shape, padded))) continue;
+      if (near.some((shape) => rectsIntersect(shape, padded)) || accepts?.(box) === false) continue;
       return { segment, centre: { x: candidate.x, y: candidate.y }, box };
     }
   }

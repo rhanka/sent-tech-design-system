@@ -1,8 +1,8 @@
 {
   "componentId": "radar-chart",
   "contractSource": "derived",
-  "digest": "sha256:45d1d8ec7b985fe85b26f7825ccd94a53186c4e6905a02ec3f6d2470ea70294b",
-  "entryDigest": "sha256:5013bbf1e9977a65bf05e3b9dd2094fb2883ee5469a69f224de45ea64328a46a",
+  "digest": "sha256:5967a9e540d49ca7855872c346d833ae60574f230ba187c69a71a66403a4c432",
+  "entryDigest": "sha256:e528e537e0714975d6b8a09142b0e024c1ff0f9b59a1aad78d3f632079728a06",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -292,7 +292,7 @@
         "declarationPath": "packages/components-svelte/dist/RadarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RadarChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -390,7 +390,7 @@
         "declarationPath": "packages/components-vue/dist/RadarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadarChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

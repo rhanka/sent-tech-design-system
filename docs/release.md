@@ -319,15 +319,15 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
-### `r7` on-link labels (Diagram Canvas 0.26.0)
+### `r7` on-link labels (Diagram Canvas 0.27.0)
 
-`@sentropic/diagram-canvas@0.26.0` centres `r7` link labels on their own tracks
+`@sentropic/diagram-canvas@0.27.0` centres `r7` link labels on their own tracks
 in the live figures and `renderSceneSvg` (`REQ-R7-33`). A leader keeps a label
 attached when its pill cannot fit on the path. Canvas uses
-`@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.26.0`.
-When releasing, wait for `diagram-canvas-v0.26.0` to pass `post-publish-check`
-before tagging `svelte-v0.68.0`, `elements-v0.14.0` or
-`diagram-codecs-v0.7.0`. Tag `vue-v0.61.0-next.0` after Elements passes
+`@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.27.0`.
+When releasing, wait for `diagram-canvas-v0.27.0` to pass `post-publish-check`
+before tagging `svelte-v0.69.0`, `elements-v0.14.0` or
+`diagram-codecs-v0.7.0`. Tag `vue-v0.62.0-next.0` after Elements passes
 `post-publish-check`. Dataviz Svelte `0.6.0` and Dataviz Vue `0.7.0-next.0`
 pin these host versions. [Governance comparison](link-labels-on-line/)
 
@@ -564,6 +564,12 @@ readable floor with horizontal scroll), and the full-width dossier page
 2. `elements-v0.10.0` (`elements-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
 3. `svelte-v0.57.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
 4. `vue-v0.51.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0` and `@sentropic/design-system-elements@0.10.0`)
+
+### Two-card portrait diagrams (Canvas 0.26.0, Svelte 0.68.0, Vue 0.61.0-next.0)
+
+The live diagram figures select the portrait target at figure widths up to 480 CSS px unless the caller supplies `targetWidth`. Automatic levels place two adjacent cards per row when they fit at the readability floor. The portrait camera fits by width and scrolls tall scenes inside the figure. Card fields wrap in full. The existing wide 16:9 layout and staged composition rules retain their geometry.
+
+After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` and `vue-v0.61.0-next.0` after Canvas 0.26.0 is published. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
 
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 

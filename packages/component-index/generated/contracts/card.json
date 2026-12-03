@@ -1,8 +1,8 @@
 {
   "componentId": "card",
   "contractSource": "derived",
-  "digest": "sha256:a8b5a728503e20fa25256745ecdc7aee8a08afd70753dd0cbbe9cd0293ae5b2c",
-  "entryDigest": "sha256:49c9d184a5611ff89a7317b7852ad47e046064fc1879e1923819122896f84ee8",
+  "digest": "sha256:cbd4539975141b0528908fb81e4f53024bc39b3a3e738837fc936d3c94406073",
+  "entryDigest": "sha256:3111d6602a067afc49fd08bffef9f2a099265f193f442ed9bf8de95b39f3eb52",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -110,7 +110,7 @@
         "declarationPath": "packages/components-svelte/dist/Card.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CardProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -146,7 +146,7 @@
         "declarationPath": "packages/components-vue/dist/Card.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CardProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

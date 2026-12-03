@@ -11,7 +11,10 @@
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
+    NARROW_FIT_ASPECT,
+    isNarrowLayoutWidth,
     isR7ConnectorPresentation,
+    resolveMinReadableScale,
     zoomReadout,
     type LayoutHints,
     type LayoutMetrics,
@@ -300,11 +303,23 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
+  // Responsive card packing leaves authored compositions on their nominal layout.
+  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
+    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
+  let maxDisplayScale = $state<number>();
+  let minReadableScale = $state<number>();
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
+  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
+
+  const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
+  const portraitScale = $derived(narrow && hints?.composition === undefined
+    ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
+    : undefined);
 
   const layoutKeys = $derived([
     semanticDocument,
@@ -314,7 +329,8 @@
     JSON.stringify(hints ?? null),
     JSON.stringify(effectiveMetrics),
     JSON.stringify(rowPack ?? null),
-    targetWidth,
+    layoutWidth,
+    portraitScale,
     lineMeasurer,
     lineMeasurer.version,
     JSON.stringify(flowOptions),
@@ -353,7 +369,8 @@
     ...(palette === undefined ? {} : { palette }),
     metrics: effectiveMetrics,
     ...(rowPack === undefined ? {} : { rowPack }),
-    ...(targetWidth === undefined ? {} : { targetWidth }),
+    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+    ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
 
   let layoutRevision = $state(0);
@@ -383,13 +400,13 @@
     if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
+  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
+
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
   let measuredFrameHeight = $state<number>();
   let controlsHeight = $state(0);
   let scrollbarHeight = $state(0);
-  let maxDisplayScale = $state<number>();
-  let minReadableScale = $state<number>();
   let viewAll = $state(false);
   let nativeFullscreen = $state(false);
   let fallbackFullscreen = $state(false);
@@ -406,13 +423,12 @@
           : undefined
       : undefined,
   );
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
-  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
+    ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
@@ -1295,6 +1311,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
           height: node.rect.height,
         }
       : undefined;
@@ -1317,6 +1334,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1352,7 +1370,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${portrait ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1365,6 +1383,7 @@
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
   aria-label={label ?? title}
   data-zoom={zoom}
+  data-layout-target={portrait ? "narrow" : undefined}
   data-zoom-readout={readout}
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
@@ -1585,7 +1604,7 @@
                   {#if scene.r7Connectors && !edgeLabel.erd}
                     <path class="st-diagramSceneFigure-edge" data-scene-leader={edgeLabel.occurrence} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
-                    <polyline class="st-diagramSceneFigure-edge" points={pointsOf(edgeLabel.leader)} />
+                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
                   {/if}
                 {/if}
               {/each}
@@ -1753,6 +1772,13 @@
     margin: 0;
     min-width: 0;
   }
+  .st-diagramSceneFigure[data-layout-target="narrow"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
   }
@@ -1807,6 +1833,12 @@
   .st-diagramSceneFigure--fullscreen:has(.st-diagramSceneFigure-flowNavigator),
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
   }
   .st-diagramSceneFigure--fullscreenFallback {
     position: fixed;
