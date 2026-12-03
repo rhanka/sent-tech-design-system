@@ -149,7 +149,6 @@ describe("H2.2 legend measurement in layout", () => {
         vocabulary: "ds-layout-hints@2",
         mode: "stage-columns",
         aspect: "16:9",
-        legend: "host",
         grids: { root: { transverse_bands: [{ id: "main", items: [
           entityRef("zone-core"), entityRef("gamma"), entityRef("delta"),
         ] }] } },
