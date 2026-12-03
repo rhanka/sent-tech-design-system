@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BulletChart.svelte",
-      "version": "0.64.0"
+      "version": "0.67.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BulletChart.vue",
-      "version": "0.57.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Bullet graph: measure vs target with qualitative range bands.",
     "fr": "Bullet graph : mesure vs cible avec bandes qualitatives."
   },
-  "digest": "sha256:1b4dd55e4e7f4eb508867b34b491a68b9df2a6271274d5680cd46f6f1c82af74",
+  "digest": "sha256:219d4483dd6e04ff28fdbcfc0bb5eae31bd308f4a478ee1bd03d2f0831fa2169",
   "displayName": "BulletChart",
   "format": "component-entry/v1",
   "frameworks": [

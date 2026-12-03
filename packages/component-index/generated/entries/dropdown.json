@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Dropdown.svelte",
-      "version": "0.64.0"
+      "version": "0.67.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Dropdown.vue",
-      "version": "0.57.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Selection dropdown (listbox).",
     "fr": "Liste déroulante de sélection (listbox)."
   },
-  "digest": "sha256:b05a04be0ff2ee7576cf3b439bb136b289fb1d6d7a44f0a9b796241cb93aa899",
+  "digest": "sha256:e3ed25020bcb92e179c1581d5fe694849c4dd6dcc888586e87e2499ef55cb235",
   "displayName": "Dropdown",
   "format": "component-entry/v1",
   "frameworks": [

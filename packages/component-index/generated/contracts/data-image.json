@@ -1,8 +1,8 @@
 {
   "componentId": "data-image",
   "contractSource": "derived",
-  "digest": "sha256:1f24cd03a681bbfe440604da70bedd40f2cf720f2a3926e1f42d6531aeb2f18d",
-  "entryDigest": "sha256:3fab29a76fc247efc783624d3128b9775870a4fc98f6e8ec15e06a768f69c065",
+  "digest": "sha256:e3fffe43a503f09a8ae32229706953c20db3436d16552483a1e864a4842b140d",
+  "entryDigest": "sha256:b5d0495b6c4ded6349424bad5be8ce8e9ad5548251eacf4b0ef7d42aedee2eee",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -265,7 +265,7 @@
         "declarationPath": "packages/components-svelte/dist/DataImage.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DataImageProps",
-        "version": "0.64.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -362,7 +362,7 @@
         "declarationPath": "packages/components-vue/dist/DataImage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataImageProps",
-        "version": "0.57.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

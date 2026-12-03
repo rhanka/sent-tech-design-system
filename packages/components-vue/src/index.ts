@@ -310,6 +310,26 @@ export { default as ColorScaleBar } from "./ColorScaleBar.vue";
 export type { ColorScaleBarProps, ColorScaleBarOrientation } from "./ColorScaleBar.vue";
 export { default as Timeline } from "./Timeline.vue";
 export type { TimelineProps, TimelineItem, TimelineTone, TimelineOrientation } from "./Timeline.vue";
+export { default as StatusMatrixTimeline } from "./StatusMatrixTimeline.vue";
+export type {
+  StatusMatrixTimelineProps,
+  StatusMatrixTimelineStatus,
+  StatusMatrixTimelineMoment,
+  StatusMatrixTimelineLane,
+  StatusMatrixTimelineEntry,
+  StatusMatrixTimelineLocale,
+} from "./StatusMatrixTimeline.vue";
+export { default as SwimlaneTimeline } from "./SwimlaneTimeline.vue";
+export type {
+  SwimlaneTimelineProps,
+  SwimlaneTimelineStatus,
+  SwimlaneTimelineMoment,
+  SwimlaneTimelineLane,
+  SwimlaneTimelineEntry,
+  SwimlaneTimelineLocale,
+  SwimlaneTimelineVariant,
+} from "./SwimlaneTimeline.vue";
+export type { TimelineEntry, TimelineLane, TimelineLocale, TimelineMarkStatus, TimelineMoment } from "./timelineStatus.js";
 export { default as RibbonChart } from "./RibbonChart.vue";
 export type {
   RibbonChartProps,
