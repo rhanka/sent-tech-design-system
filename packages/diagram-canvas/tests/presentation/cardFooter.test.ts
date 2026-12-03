@@ -52,6 +52,14 @@ describe("card package footer", () => {
     expect(layout.footerLines.map(line => line.text).join("")).toBe(footer);
   });
 
+  it("should keep a labelled caption in the original one-line slot", () => {
+    const footer = "repo: sentropic · @sentropic/cluster-mesh";
+    const layout = layoutCard({ ...card, footer }, measure);
+    expect(layout.box.height).toBe(CARD_GEOMETRY.height);
+    expect(layout.footerLines).toHaveLength(1);
+    expect(layout.diagnostics).toMatchObject([{ slot: "footer", reason: "truncated", text: footer }]);
+  });
+
   it("should ellipsize only the second line when three lines are needed and expose the full footer", () => {
     const footer = "@sentropic/" + "m".repeat(32);
     expect(measure(footer, "footer", width, 2).lines).toHaveLength(3);

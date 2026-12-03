@@ -577,7 +577,7 @@ function assertOwnerSvgRetention(kind: 'card'|'zone'|'nested') {
  const content='Every content word stays visible '.repeat(12);
  const card={entityId:'retained-child',title:'Users and operators',kicker:'K',body:[content],footer:'repo: sentropic · @sentropic/cluster-mesh'};
  const cardResult=renderCardSvg(card);expect(cardResult.kind).toBe('rendered');if(cardResult.kind!=='rendered')throw new Error('card refused');
- expect(cardResult.layout.bodyBottom).toBeLessThanOrEqual(cardResult.layout.bodyArea.bottom);expect(cardResult.layout.box).toEqual({width:460,height:231.1875});
+ expect(cardResult.layout.bodyBottom).toBeLessThanOrEqual(cardResult.layout.bodyArea.bottom);expect(cardResult.layout.box).toEqual({width:460,height:200});
  if(kind==='card')expect(cardResult.svg.replace(/<[^>]+>/g,'').replace(/\s+/g,'')).toContain(content.replace(/\s+/g,''));
  else { const result=renderZoneSvg({entityId:'retained-zone',title:'Zone',subtitle:content,footer:'Footer',collapsed:false,height:200},{children:kind==='nested'?[{kind:'card',x:16,y:250,card}]:[]});expect(result.kind).toBe('rendered');if(result.kind!=='rendered')throw new Error('zone refused');expect(result.layout.box.height).toBeGreaterThanOrEqual(200);
  expect(result.diagnostics.some(d=>d.reason==='truncated')).toBe(true);if(kind==='nested'){expect(result.svg.replace(/<[^>]+>/g,'').replace(/\s+/g,'')).toContain(content.replace(/\s+/g,''));expect(result.layout.box.height).toBeGreaterThan(250+cardResult.layout.box.height);} }

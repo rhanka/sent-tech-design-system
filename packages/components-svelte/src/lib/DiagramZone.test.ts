@@ -796,7 +796,7 @@ function assertOwnerZoneRetention(unknown: boolean, collapsed: boolean) {
  const result=ownerZoneSvg(props);expect(result.kind).toBe('rendered');if(result.kind!=='rendered')throw new Error('content refused');
  const view=render(DiagramZone,{props});expect(view.container.querySelector('[data-zone-refused]')).toBeNull();expect(view.container.querySelector('[data-diagram-icon]')).not.toBeNull();
  expect(view.container.textContent?.replace(/\s+/g,'')).toContain(props.subtitle.replace(/\s+/g,''));
- if(collapsed) expect(result.layout.box.height).toBe(231.1875); else expect(result.layout.box.height).toBeGreaterThanOrEqual(200);
+ if(collapsed) expect(result.layout.box.height).toBe(200); else expect(result.layout.box.height).toBeGreaterThanOrEqual(200);
  expect(result.diagnostics.some(d=>d.reason==='truncated')).toBe(true);
  if(unknown){expect(result.diagnostics.some(d=>d.code==='card-icon-missing')).toBe(true);expect(view.container.querySelector('[data-diagram-icon="unknown"]')).not.toBeNull();}
 }

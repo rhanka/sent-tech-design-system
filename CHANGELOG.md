@@ -2,8 +2,8 @@
 
 ## Unreleased — Two-line package footers (Diagram Canvas 0.21.0, Svelte 0.67.0, Vue 0.61.0-next.0)
 
-- Wrap card footers onto a second measured line when needed, preferring `/` and `·` before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
-- Keep one-line card geometry and row alignment. When two lines cannot fit the full name, ellipsize the second line and expose the complete footer in the tooltip and accessible description.
+- Wrap package names in card footers onto a second measured line when needed, preferring `/` and `·` before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
+- Keep one-line card geometry, labelled captions such as `repo: …`, and row alignment. When two lines cannot fit the full name, ellipsize the second line and expose the complete footer in the tooltip and accessible description.
 - Align exact workspace dependency pins and the lockfile with the new package versions.
 
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
