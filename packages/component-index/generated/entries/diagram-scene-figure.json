@@ -1,7 +1,7 @@
 {
   "anatomy": {
     "contractId": "diagram-anatomy/v1",
-    "digest": "sha256:fb5623c909f229de804ae482ced2072d28d83777fde68256cd698d2dbc5a10b4",
+    "digest": "sha256:d55c1c1d4e04460342eaa4ccc179d95974905403ab4956d5a8ebdcd17bc1b100",
     "path": "packages/diagram-canvas/contracts/diagram-anatomy.v1.json"
   },
   "category": "layout",
@@ -10,11 +10,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:9740e4ec7e96c776fb374bff6f9df51ed40b7a4bac3f483e3a1615758a58c5c0",
+      "digest": "sha256:54e8925ca061f7256c1965074d1e1e2d9adafe0595a1dedb28149722b379b9cd",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramSceneFigure.svelte",
-      "version": "0.62.0"
+      "version": "0.64.0"
     },
     {
       "channel": "source",
@@ -22,14 +22,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramSceneFigure.vue",
-      "version": "0.55.0-next.0"
+      "version": "0.57.0-next.0"
     }
   ],
   "description": {
     "en": "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame and fold transition.",
     "fr": "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre et transition de repli."
   },
-  "digest": "sha256:3568a35fcce7c4e79d90d72c86ef6301e77bb5ae8c9c83464a1515d7b4a726e1",
+  "digest": "sha256:d12e8d2049903220c7f36102dae7055dd4b0bfe812c324c5dab9efba958774cb",
   "displayName": "DiagramSceneFigure",
   "format": "component-entry/v1",
   "frameworks": [

@@ -117,7 +117,7 @@ import {
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, ZONE_GEOMETRY, zoneDepthSurface, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -897,7 +897,7 @@ function layoutMeasuredPass(
   }
   const measure = options.measureLines;
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
-  const sceneBoxAt = (id: OccurrenceRef, width: number, collapsed: boolean) => {
+  const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
     const key = `${id}|${width}|${collapsed}`;
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
@@ -908,6 +908,10 @@ function layoutMeasuredPass(
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding);
       sceneBoxCache.set(key, box);
+      if (width === undefined && collapsed) {
+        // Placement can reuse the measurement at the width chosen by the card.
+        sceneBoxCache.set(`${id}|${box.width}|true`, box);
+      }
     }
     return box;
   };
@@ -1257,6 +1261,33 @@ function layoutMeasuredPass(
     }
     return widest;
   };
+  // Owner 02/12 (DS-DEFECTS D2): an unfolded container widens for its
+  // description the way it widens for its title — one line across the frame
+  // between the header-rule insets — up to the complete-box ceiling; a longer
+  // description wraps (every line reserved) instead of stretching the scene.
+  const headerFloorOf = (id: EntityRef): number => {
+    const occurrence = representativeOf(id);
+    const geometry = anatomyZoneGeometry(occurrenceAnatomy(occurrence));
+    const hasIcon = presentation.entities[occurrence]?.icon !== "none";
+    const reserve = geometry.headerTextInset - (hasIcon ? 0 : geometry.iconSize + geometry.iconTextGap);
+    const header = unwrappedHeaderWidth(id) + reserve;
+    const slots = slotTexts(document, presentation, occurrence, id);
+    const description = kinds.get(id) === "legend-expanded" ? undefined : zoneDescriptionOf(slots);
+    if (description === undefined) return Math.max(geometry.collapsedWidth, header);
+    const oneLine = measure({ text: description, role: "subtitle", availableWidth: UNWRAPPED_PROBE_WIDTH, allocatedLines: 1, folded: false }).width;
+    const { maxWidth, maxTitleWidth, widthStep, titleLines } = COMPLETE_CARD_GEOMETRY;
+    let floor = Math.max(geometry.collapsedWidth,
+      Math.min(maxWidth, Math.max(header, oneLine + geometry.ruleInsetStart + geometry.ruleInsetEnd)));
+    const title = slots.title;
+    if (title !== undefined && title.length <= 80) {
+      const ceiling = Math.min(header, maxTitleWidth);
+      while (floor < ceiling && measure({ text: title, role: "title", availableWidth: floor - reserve,
+        allocatedLines: titleLines, folded: false }).overflow) {
+        floor = Math.min(ceiling, floor + widthStep);
+      }
+    }
+    return floor;
+  };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
     return kind === "container-expanded" || kind === "legend-expanded";
@@ -1288,9 +1319,7 @@ function layoutMeasuredPass(
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
-  // Narrow phone column: 380 px zones keep the two-line titles inside their
-  // frozen allocation; the 15 px gutter plus sharing keeps folded span-2/3
-  // inside 430 px (0..395, viewBox 399).
+  // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   const topRootOf = (id: EntityRef): EntityRef => {
@@ -1902,10 +1931,7 @@ function layoutMeasuredPass(
       const known = headers.get(id);
       if (known !== undefined && headerWidths.get(id) === inner) return known;
       const kind = kinds.get(id)!;
-      // Narrow restack: zone titles may wrap to three lines in the phone
-      // column (e.g. "Service des droits" at 320 px needs three 32 px lines,
-      // not the frozen two). Without this the narrow pass reports
-      // zone-overflow and refuses the dossier. Wide keeps the frozen two.
+      // Keep the narrow three-line allowance for headers using the fallback measurement.
       const narrowAllocated = narrowRestackActive ? { ...DEFAULT_ALLOCATED_LINES, title: 3 } : { ...DEFAULT_ALLOCATED_LINES };
       const input: EntityMeasurementInput = {
         entity: id,
@@ -1918,8 +1944,11 @@ function layoutMeasuredPass(
         allocatedLines: narrowAllocated,
       };
       const entry = presentation.entities[representativeOf(id)];
-      const header = entry === undefined || narrowRestackActive ? measureHeader(input, measure)
-        : sceneBoxAt(representativeOf(id), inner + 2 * CONTENT_INSET, input.folded).header;
+      // Expanded containers reserve the full rendered header even in a narrow grid.
+      const useSceneBox = entry !== undefined && (!narrowRestackActive || input.folded || kind === "container-expanded");
+      const width = input.folded ? packedSizes.get(id)?.width : inner + 2 * CONTENT_INSET;
+      const header = useSceneBox ? sceneBoxAt(representativeOf(id), width, input.folded).header
+        : measureHeader(input, measure);
       headers.set(id, header);
       headerInputs.set(id, input);
       headerWidths.set(id, inner);
@@ -2087,12 +2116,6 @@ function layoutMeasuredPass(
       return parent !== undefined ? cardWidthOf(representativeOf(parent)) : cardWidthOf(representativeOf(id));
     };
     const entityIsContainer = (entity: EntityRef): boolean => kinds.get(entity) !== "leaf";
-    const headerFloorOf = (entity: EntityRef): number => {
-      const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
-      const icon = presentation.entities[representativeOf(entity)]?.icon !== "none";
-      const reserve = zg.headerTextInset - (icon ? 0 : zg.iconSize + zg.iconTextGap);
-      return Math.max(zg.collapsedWidth, unwrappedHeaderWidth(entity) + reserve);
-    };
     const isExpandedInheritingGrid = (entity: EntityRef): boolean =>
       isStretchedBox(entity) && composition?.grids[entity]?.stage_columns === "inherit";
     const solveStagedGridWithInherit = (
@@ -2316,19 +2339,20 @@ function layoutMeasuredPass(
     const sizeBox = (id: EntityRef): { width: number; height: number } => {
       const kind = kinds.get(id)!;
       if (kind === "leaf" || kind === "container-collapsed" || kind === "legend-collapsed") {
-        const entry = presentation.entities[representativeOf(id)];
-        const measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
-          : sceneBoxAt(representativeOf(id), cardWidthOf(representativeOf(id)), kind !== "leaf");
-        if (narrowRestackActive) {
-          const cap = kind === "leaf" ? narrowLeafMax : narrowZoneMax;
-          const cappedWidth = Math.min(measured.width, cap);
-          outerWidths.set(id, cappedWidth);
-          const size = { width: cappedWidth, height: measured.height };
-          packedSizes.set(id, size);
-          return size;
+        const occurrence = representativeOf(id);
+        const entry = presentation.entities[occurrence];
+        const folded = kind !== "leaf";
+        const anatomyWidth = cardWidthOf(occurrence);
+        const narrowCap = folded ? narrowZoneMax : narrowLeafMax;
+        const cap = narrowRestackActive ? narrowCap : Infinity;
+        const foldedWidth = cap <= anatomyWidth ? cap : undefined;
+        let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
+          : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded);
+        if (folded && measured.width > cap && (entry?.form === "container" || entry?.form === "legend")) {
+          measured = sceneBoxAt(occurrence, cap, true);
         }
-        outerWidths.set(id, measured.width);
-        const size = { width: measured.width, height: measured.height };
+        const size = { width: Math.min(measured.width, cap), height: measured.height };
+        outerWidths.set(id, size.width);
         packedSizes.set(id, size);
         return size;
       }
@@ -2348,10 +2372,7 @@ function layoutMeasuredPass(
         memoStoreQueue.set(id, key);
       }
       const zoneGeo = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id)));
-      const hasIcon = presentation.entities[representativeOf(id)]?.icon !== "none";
-      const headerReserve = zoneGeo.headerTextInset - (hasIcon ? 0 : zoneGeo.iconSize + zoneGeo.iconTextGap);
-      const headerDriven = unwrappedHeaderWidth(id) + headerReserve;
-      const floor = Math.max(zoneGeo.collapsedWidth, headerDriven);
+      const floor = headerFloorOf(id);
       const ordered = orderedChildrenOf(id);
       const headerHeight = headerHeightOf(id, floor);
       if (kind === "legend-expanded") {

@@ -1,4 +1,4 @@
-import { computed, onMounted, onUnmounted, shallowRef, toRaw, watchEffect, type Ref } from 'vue';
+import { computed, onMounted, onUnmounted, shallowRef, toRaw, toValue, watchEffect, type Ref } from 'vue';
 import { layoutScene, type SceneLayoutInput, type SceneOccurrenceRef } from './diagramSceneModel.js';
 import { createLiveFoldLayout } from '@sentropic/diagram-canvas/liveFoldLayout';
 
@@ -29,7 +29,7 @@ function unwrapWorkerData<T>(data: T): T {
 export function useLiveDiagramLayout(
     layoutInput: Readonly<Ref<SceneLayoutInput>>,
     layoutKeys: Readonly<Ref<readonly unknown[]>>,
-    r7Mode: Readonly<Ref<boolean>>,
+    reuseFoldSeed: boolean | Readonly<Ref<boolean>>,
     presets: () => readonly (readonly SceneOccurrenceRef[])[],
 ) {
     const layoutRevision = shallowRef(0);
@@ -47,12 +47,12 @@ export function useLiveDiagramLayout(
     );
     const layoutPass = computed(() => {
         void layoutRevision.value;
-        return liveLayout.read(layoutInput.value, layoutKeys.value, r7Mode.value);
+        return liveLayout.read(layoutInput.value, layoutKeys.value, toValue(reuseFoldSeed));
     });
     onMounted(() => {
         if (typeof Worker !== 'undefined') liveLayout.start();
         watchEffect(() => {
-            if (!layoutPass.value.pending) liveLayout.prewarm(layoutInput.value, presets(), r7Mode.value);
+            if (!layoutPass.value.pending) liveLayout.prewarm(layoutInput.value, presets(), toValue(reuseFoldSeed));
         });
     });
     onUnmounted(() => liveLayout.dispose());

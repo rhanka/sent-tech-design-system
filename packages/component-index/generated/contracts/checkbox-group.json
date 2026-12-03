@@ -1,8 +1,8 @@
 {
   "componentId": "checkbox-group",
   "contractSource": "derived",
-  "digest": "sha256:e50c6e45b07dd1c63b80dd5f3ed5b91effe5093325bb58a42e0df300a6c7773d",
-  "entryDigest": "sha256:3cff066589ab1abd8506851f6f24755313c4ce7196bdf76c1968444aa56aebf3",
+  "digest": "sha256:ff208e94de2adc3d1e979f0c2bc404912520d6117a5440784723f74b28791ff8",
+  "entryDigest": "sha256:60510e8ea990bdf9fbdba01e9417a4ee40f7a7befde8bf5568a7761cd17018ba",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -375,7 +375,7 @@
         "declarationPath": "packages/components-svelte/dist/CheckboxGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CheckboxGroupProps",
-        "version": "0.62.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -495,7 +495,7 @@
         "declarationPath": "packages/components-vue/dist/CheckboxGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CheckboxGroupProps",
-        "version": "0.55.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

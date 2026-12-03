@@ -186,12 +186,17 @@ function click(event: MouseEvent): void {
   if (target !== null) { if (element.closest("[data-flow-badge],[data-flow-node],[data-flow-hit]")) dispatch({ type: "activate", target }); }
   else if (!element.closest("button")) dispatch({ type: "escape" });
 }
+function focusFoldToggle(occurrence: string): void {
+  const zone = [...(viewport.value?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? [])]
+    .find((element) => element.dataset["sceneOccurrence"] === occurrence);
+  zone?.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
+}
 function toggle(node: SceneNodeModel): void {
   const wasCollapsed = collapsedNow.value.includes(node.occurrence);
   const next = wasCollapsed ? collapsedNow.value.filter((id) => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
   if (props.collapsed === undefined) foldState.value = next;
   props.onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
-  void nextTick(() => [...(viewport.value?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? [])].find((el) => el.dataset["sceneOccurrence"] === node.occurrence)?.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true }));
+  void nextTick(() => focusFoldToggle(node.occurrence));
 }
 function captureClick(event: MouseEvent): void {
   if (steps.value.length === 0) return;
@@ -228,6 +233,16 @@ let removedSelection: string | undefined;
 watch(scene, (current, previous) => {
   if (current === undefined || previous === undefined) return;
   const focused = viewport.value?.ownerDocument.activeElement as HTMLElement | null;
+  const foldOccurrence = focused?.matches("button[aria-expanded]") && viewport.value?.contains(focused)
+    ? focused.closest<HTMLElement>("[data-scene-occurrence]")?.dataset["sceneOccurrence"]
+    : undefined;
+  if (foldOccurrence !== undefined && focused != null) {
+    void nextTick(() => {
+      if (!focused.isConnected && focused.ownerDocument.activeElement === focused.ownerDocument.body) {
+        focusFoldToggle(foldOccurrence);
+      }
+    });
+  }
   const group = focused?.hasAttribute("data-flow-badge") ? "[data-flow-badge]" : focused?.hasAttribute("data-flow-node") ? "[data-flow-node]" : undefined;
   if (group !== undefined) void nextTick(() => { if (focused != null && !focused.isConnected) (viewport.value?.querySelector<HTMLElement>(`${group}[tabindex="0"]`) ?? viewport.value)?.focus({ preventScroll: true }); });
   const before = state.value, repaired = reduce(current, before, { type: "repair" });
