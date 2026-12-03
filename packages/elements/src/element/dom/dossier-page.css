@@ -260,7 +260,7 @@
 }
 .st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport {
   overflow: auto;
-  touch-action: pinch-zoom;
+  touch-action: pan-x pan-y pinch-zoom;
 }
 .st-dossier__diagramDrawing[data-st-dataflow] .st-dossier__diagramViewport > svg {
   display: block;

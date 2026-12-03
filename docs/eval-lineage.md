@@ -54,3 +54,11 @@ Le [témoin navigateur](../packages/elements/tests/browser/eval-lineage/main.mjs
 Le [même exemple](../packages/elements/examples/eval-lineage/fixture.mjs) fournit une enveloppe `BarChart` déjà prise en charge par `<st-bar-chart>`. Les barres horizontales partent de zéro et affichent les valeurs numériques pour les exécutions au dénominateur connu et positif. La table donne les sorties évaluées et admissibles, y compris le pilote sans sortie et l’exécution au dénominateur manquant. Elle donne séparément les positifs manqués et les positifs de référence. **Échec**, **Réussi** et **Non évalué** explicitent D4. Le contrôle utilise le nombre exact de positifs manqués.
 
 [Capture de référence claire 16:9](eval-lineage/1280x720-light.png) · [Sombre 16:9](eval-lineage/1280x720-dark.png) · [Clair 9:16](eval-lineage/360x640-light.png) · [Sombre 9:16](eval-lineage/360x640-dark.png)
+
+Pour vérifier les captures comme en CI, utiliser Chrome for Testing 159.0.8154.6 sous Linux x64 et indiquer son chemin absolu dans `CHROME_BIN`. Après avoir compilé Elements, lancer les commandes ci-dessous. Pour actualiser les captures après un changement de rendu voulu, remplacer `--verify-goldens` par `--update-goldens`.
+
+```sh
+npm --workspace @sentropic/design-system-elements run build:browser
+bash packages/elements/tests/browser/eval-lineage-fonts.sh
+CHROME_BIN=/chemin/vers/chrome node packages/elements/tests/browser/eval-lineage.mjs --verify-goldens
+```

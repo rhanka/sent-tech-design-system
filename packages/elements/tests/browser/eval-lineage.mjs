@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { join, extname } from "node:path";
 import { build } from "vite";
@@ -16,8 +16,16 @@ const output = fileURLToPath(new URL("../../../../tmp/", import.meta.url));
 const goldenDir = fileURLToPath(new URL("../../../../docs/eval-lineage/", import.meta.url));
 const update = process.argv.includes("--update-goldens");
 const verify = process.argv.includes("--verify-goldens");
+assert.ok(!(update && verify), "Choose either --update-goldens or --verify-goldens.");
+const goldens = update || verify;
 const chrome = process.env.CHROME_BIN;
 if (!chrome) throw new Error("Set CHROME_BIN to a Chrome for Testing executable.");
+const fontConfig = join(output, "eval-lineage-fonts", "fonts.conf");
+if (goldens) {
+  await access(fontConfig).catch(() => {
+    throw new Error("Run bash packages/elements/tests/browser/eval-lineage-fonts.sh first.");
+  });
+}
 
 await mkdir(output, { recursive: true });
 if (update) await mkdir(goldenDir, { recursive: true });
@@ -63,7 +71,20 @@ try {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const hostname = `http://127.0.0.1:${server.address().port}`;
-  browser = await puppeteer.launch({ executablePath: chrome, headless: true, args: ["--no-sandbox", "--lang=fr-FR"] });
+  browser = await puppeteer.launch({
+    executablePath: chrome,
+    headless: true,
+    userDataDir: join(work, "chrome"),
+    env: {
+      ...process.env,
+      TMPDIR: process.env.TMPDIR || output,
+      XDG_CONFIG_HOME: join(work, "config"),
+      XDG_CACHE_HOME: join(work, "cache"),
+      ...(goldens ? { FONTCONFIG_FILE: fontConfig } : {}),
+    },
+    args: ["--no-sandbox", "--lang=fr-FR", "--disable-gpu", "--disable-lcd-text", "--force-color-profile=srgb"],
+  });
+  if (goldens) assert.equal(await browser.version(), "Chrome/159.0.8154.6", "Chrome for Testing version for the reference PNGs");
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
   await page.setRequestInterception(true);
@@ -79,7 +100,7 @@ try {
   await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
   for (const [width, height] of [[1280, 720], [360, 640]]) {
     for (const theme of ["light", "dark"]) {
-      await page.setViewport({ width, height, deviceScaleFactor: 1, hasTouch: width === 360 });
+      await page.setViewport({ width, height, deviceScaleFactor: 1, isMobile: width === 360, hasTouch: width === 360 });
       let reference;
       for (const framework of ["svelte", "react", "vue", "angular"]) {
         await page.goto(`${hostname}/?framework=${framework}&theme=${theme}`);
@@ -133,28 +154,64 @@ try {
         if (!reference) {
           reference = { png, snapshot };
           if (update) await writeFile(join(goldenDir, image), png);
-          if (verify) assert.deepEqual(png, await readFile(join(goldenDir, image)), image);
+          if (verify && !png.equals(await readFile(join(goldenDir, image)))) {
+            const actualDir = join(output, "eval-lineage-actual");
+            await mkdir(actualDir, { recursive: true });
+            const actual = join(actualDir, image);
+            await writeFile(actual, png);
+            assert.fail(`Reference screenshot ${image} differs. Actual screenshot: ${actual}`);
+          }
         } else {
           assert.deepEqual(snapshot, reference.snapshot, `${framework} geometry and tables`);
           assert.ok(png.equals(reference.png), `${framework} pixel parity in ${image}`);
         }
 
         const viewport = ".st-dossier__diagramViewport";
+        const instructions = await page.$eval('[role="status"]', (el) => el.textContent);
+        assert.match(instructions, /Parcourez la provenance avec les flèches/);
+        assert.ok((await page.$eval(viewport, (plot) => plot.getAttribute("aria-label"))).endsWith(instructions));
+        if (width === 360) {
+          const node = `[data-lineage-node="${projection.nodeRows.length - 1}"]`;
+          const swipe = await page.$eval(viewport, (plot, selector) => {
+            const { left, right, top, bottom } = plot.getBoundingClientRect();
+            const target = plot.querySelector(selector).getBoundingClientRect();
+            const width = right - left;
+            return {
+              x: Math.round(left + 0.9 * width),
+              y: Math.round((Math.max(top, 0) + Math.min(bottom, innerHeight)) / 2),
+              distance: Math.round(target.left + target.width / 2 - (left + 0.75 * width)),
+              offscreen: target.left >= right,
+              initialScroll: plot.scrollLeft,
+            };
+          }, node);
+          assert.equal(swipe.offscreen, true, "the target node starts outside the scrollport");
+          const finger = await page.touchscreen.touchStart(swipe.x, swipe.y);
+          for (let step = 1; step <= 8; step++) {
+            await finger.move(swipe.x - swipe.distance * step / 8, swipe.y);
+            await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+          }
+          await finger.end();
+          assert.ok(await page.$eval(viewport, (plot) => plot.scrollLeft) > swipe.initialScroll,
+            "a one-finger horizontal swipe scrolls the diagram");
+          const tap = await page.$eval(node, (mark) => {
+            const { left, top, width, height } = mark.getBoundingClientRect();
+            const x = left + width / 2;
+            const y = top + height / 2;
+            return { x, y, canTap: mark.contains(document.elementFromPoint(x, y)) };
+          });
+          assert.equal(tap.canTap, true, "the swiped-to node is now tappable");
+          await page.touchscreen.tap(tap.x, tap.y);
+          assert.match(await page.$eval('[role="status"]', (el) => el.textContent), /Score vérifié.*Épinglé/);
+        }
         await page.focus(viewport);
         await page.keyboard.press("End");
         await page.keyboard.press("Enter");
-        assert.match(await page.$eval('[role="status"]', (el) => el.textContent), /Score vérifié.*Pinned/);
+        assert.match(await page.$eval('[role="status"]', (el) => el.textContent), /Score vérifié.*Épinglé/);
         assert.equal(await page.$$eval("[data-scene-edge][data-lineage-active]", (marks) => marks.length), 1);
         await page.keyboard.press("Escape");
         assert.equal(await page.$$eval("[data-lineage-active]", (marks) => marks.length), 0);
         await page.keyboard.press("Tab");
         assert.notEqual(await page.evaluate(() => document.activeElement?.className), "st-dossier__diagramViewport");
-        if (width === 360) {
-          const node = '[data-lineage-node="1"]';
-          await page.$eval(node, (mark) => mark.scrollIntoView({ block: "center", inline: "center" }));
-          await page.tap(node);
-          assert.match(await page.$eval('[role="status"]', (el) => el.textContent), /Consigne d’extraction.*Pinned/);
-        }
         assert.equal(await page.evaluate(() => window.intents.length), 0, "lineage exploration stays local");
         await page.click('[data-option-id="archive"]');
         assert.equal(await page.evaluate(() => window.intents.at(-1)?.target), "archive");

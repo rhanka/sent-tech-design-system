@@ -103,8 +103,9 @@ export function mountDossier(host: HTMLElement, options?: DossierMountOptions): 
       }
       const diagramSections = sections.filter((section) => section.kind === "diagram");
       const views = validateDossierViews(document, renderOptions?.manifest, renderOptions?.views, new Set(diagramSections.map(({ id }) => id)));
+      const language = host.closest("[lang]")?.getAttribute("lang") ?? host.ownerDocument.documentElement.lang;
       const diagrams = new Map(diagramSections.map((section) =>
-        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id), renderOptions?.lineage?.get(section.id))]));
+        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id), renderOptions?.lineage?.get(section.id), language)]));
       const snapshot = renderFocusSnapshot(validated, (source) => renderMarkdownToSafeHtml(renderMarkdown(source, true), true), diagrams);
       const dispatch = (id: string) => dispatchIntent(host, "choose-option", id);
       clear();
