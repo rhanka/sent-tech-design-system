@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — WebGL r7 primitive parity
+
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text. Isolated r7-style SVG comparisons measure channel deltas and reject one-device-pixel shifts.
+
 ## Unreleased — Complete container cards and depth contrast
 
 - `@sentropic/diagram-core` `0.15.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and retain their own container subtype schemas for these attributes. Presentations pinned to the published `generic@2` digest continue to use that declaration.

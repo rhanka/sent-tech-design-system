@@ -57,6 +57,17 @@ the normal `npm test` vitest job as a fast pre-filter, never the gate.
 
 ## Notes for the GL phases
 
+### r7 isolated primitives (GL-0)
+
+`r7-primitives.test.ts` compares r7-style SVG frame and title fixtures with
+direct WebGL2 readback. The title is drawn through the graph text atlas. In
+Chromium 159 with SwiftShader, at DPR 1, 1.25, 2, 3 and zoom 1 and 2, the largest
+per-channel delta was **1/255** for each fixture. The budgets allow zero pixels
+above 1/255 on the frame or 2/255 on the title (one extra level for rounding).
+The ink bounds must match at device-pixel resolution. Shifting either test draw
+by one device pixel fails and writes SVG, WebGL and difference PNGs to
+`tests/golden/__out__/r7/`. Run with `npm run test:golden:webgl` in this package.
+
 - The harness already wires the WebGL branch: `__renderFixture({...,backend:"webgl"})`
   and `__readPixels` flips GL's bottom-left origin to top-left. The GL phases
   need **zero harness changes** to start diffing WebGL vs Canvas2D.
