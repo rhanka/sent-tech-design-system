@@ -570,25 +570,27 @@ green):
    core `0.2.1` is absent from the registry)
 3. `vue-v0.54.0-next.0` (`vue-publish.yml`)
 
-### Fold click perf (Diagram Canvas 0.17.0, Svelte 0.62.0, Vue 0.55.0-next.0)
+### Fold click perf (Diagram Canvas 0.18.0, Svelte 0.62.0, Vue 0.55.0-next.0)
 
 Minor bumps for fold/unfold and preset-click latency on live diagrams.
-`diagram-canvas` `0.16.0` → `0.17.0`: the outer gutter loop of
+`diagram-canvas` `0.17.0` → `0.18.0`: the outer gutter loop of
 `layoutMeasured` runs at most 4 south-U-only passes once gutter widening has
 converged. Label detours prune impossible candidates in the original order.
 Conflict repair reuses route searches with identical inputs. `svelte`
 `0.61.0` → `0.62.0` and `vue` `0.54.0-next.0` → `0.55.0-next.0` (pins
-`@sentropic/diagram-canvas@0.17.0`): `DiagramSceneFigure` runs fold layouts
+`@sentropic/diagram-canvas@0.18.0`): `DiagramSceneFigure` runs fold layouts
 on a browser worker. It shares a bounded cache between clicks and idle
-precomputation of one-click states and optional `foldPresets`.
+precomputation of one-click states and optional `foldPresets`. The cache evicts
+the least recently used layout and keys v1 revisits by their incoming
+orientation. Idle text measurement yields to the host between batches.
 Align `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`,
 `diagram-codecs` and `elements` (pin only, no version bump),
 `package-lock.json`, and component-index artifacts. Tag order after merge
 (each waiting for the previous `post-publish-check` to turn green):
 
-1. `diagram-canvas-v0.17.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.13.0`)
-2. `svelte-v0.62.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.17.0`)
-3. `vue-v0.55.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.17.0` and `@sentropic/design-system-elements@0.12.0`)
+1. `diagram-canvas-v0.18.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.13.0`)
+2. `svelte-v0.62.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.18.0`)
+3. `vue-v0.55.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.18.0` and `@sentropic/design-system-elements@0.12.0`)
 
 ### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 

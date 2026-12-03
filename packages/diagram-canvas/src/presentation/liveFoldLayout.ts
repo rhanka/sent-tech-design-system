@@ -17,6 +17,7 @@ interface LayoutPort {
 const foldKey = (folds: readonly SceneOccurrenceRef[]) => JSON.stringify([...new Set(folds)].sort());
 const seedKey = (seed: SceneOrientations | undefined) => JSON.stringify(Object.entries(seed ?? {}).sort());
 const MAX_RESULTS = 48;
+const BACKGROUND_MEASURE_BATCH = 16;
 
 function workerScene(input: SceneLayoutInput): WorkerScene {
   const { registry, bindings, resolveGlyph, measureLines, cache, collapsed, previousOrientation, ...scene } = input;
@@ -44,13 +45,15 @@ interface Lane {
   revision: number;
   measured: number;
   id?: number;
+  cancelMeasure?: () => void;
 }
 
 /** A figure's foreground and idle workers feed the same bounded result cache. */
 export function createLiveFoldLayout(
   layoutSync: (input: SceneLayoutInput) => LayoutResult,
   factory: () => LayoutPort,
-  scheduleIdle: (run: () => void) => () => void,
+  // Continuations yield to the host between batches of an active idle job.
+  scheduleIdle: (run: () => void, continuation?: boolean) => () => void,
   changed: () => void,
   unwrap: <T>(data: T) => T = data => data,
 ) {
@@ -61,15 +64,16 @@ export function createLiveFoldLayout(
   let documentId: string | undefined;
   let orientations: SceneOrientations | undefined;
   let current: LayoutResult | undefined;
+  let currentKey: string | undefined;
   let foreground: Lane | undefined;
   let background: Lane | undefined;
   let cancelWarm: (() => void) | undefined;
   let nextId = 0;
   let wanted = "";
+  let wantedSeed: SceneOrientations | undefined;
   let packed: WorkerScene | undefined;
   let plans: LayoutPlanSnapshot = [];
-  const visited = new Map<string, LayoutResult>();
-  const warmed = new Map<string, LayoutResult>();
+  const results = new Map<string, LayoutResult>();
   const seeds = new Map<string, SceneOrientations | undefined>();
   const measurements = new Map<string, MeasuredLine[1]>();
   const measured: MeasuredLine[] = [];
@@ -81,17 +85,17 @@ export function createLiveFoldLayout(
     cancelWarm = undefined;
   }
 
-  function remember(cache: Map<string, LayoutResult>, key: string, result: LayoutResult) {
-    cache.delete(key);
-    cache.set(key, result);
-    if (visited.size + warmed.size > MAX_RESULTS) {
-      const oldest = warmed.size > 0 ? warmed : visited;
-      oldest.delete(oldest.keys().next().value!);
-    }
+  function remember(key: string, result: LayoutResult) {
+    results.delete(key);
+    results.set(key, result);
+    if (results.size > MAX_RESULTS) results.delete(results.keys().next().value!);
   }
 
   function close(lane: Lane | undefined) {
     if (lane !== undefined) {
+      lane.cancelMeasure?.();
+      delete lane.cancelMeasure;
+      delete lane.id;
       lane.port.onmessage = null;
       lane.port.onerror = null;
       lane.port.terminate();
@@ -126,7 +130,10 @@ export function createLiveFoldLayout(
     return lane;
   }
 
-  function send(lane: Lane | undefined, input: SceneLayoutInput, fold: FoldInput, done: (result: LayoutResult) => void, fail: () => void): Lane | undefined {
+  function send(
+    lane: Lane | undefined, input: SceneLayoutInput, fold: FoldInput,
+    done: (result: LayoutResult) => void, fail: () => void, measureBatchSize = Infinity,
+  ): Lane | undefined {
     const requestedRevision = revision;
     try {
       lane = prepare(lane, input);
@@ -139,13 +146,25 @@ export function createLiveFoldLayout(
       active.id = id;
       active.port.onerror = abort;
       active.port.onmessage = ({ data }) => {
-        if (!running || data.id !== id) return;
+        if (!running || data.id !== id || active.id !== id) return;
         if (data.kind === "measure") {
-          try {
-            active.port.postMessage({ kind: "measure", id, layouts: data.requests.map(request => exactMeasure(input, request)) });
-          } catch {
-            abort();
-          }
+          const layouts: MeasuredLine[1][] = [];
+          const measureBatch = () => {
+            delete active.cancelMeasure;
+            if (!running || active.id !== id) return;
+            try {
+              const end = Math.min(layouts.length + measureBatchSize, data.requests.length);
+              for (let i = layouts.length; i < end; i += 1) layouts.push(exactMeasure(input, data.requests[i]!));
+              if (layouts.length < data.requests.length) {
+                active.cancelMeasure = scheduleIdle(measureBatch, true);
+              } else {
+                active.port.postMessage({ kind: "measure", id, layouts });
+              }
+            } catch {
+              abort();
+            }
+          };
+          measureBatch();
         } else if (data.kind === "result") {
           delete active.id;
           if (data.plans.length > 0) plans = data.plans;
@@ -184,28 +203,31 @@ export function createLiveFoldLayout(
       packed = undefined;
       plans = [];
       wanted = "";
+      currentKey = undefined;
       stopWarm();
       close(foreground);
       close(background);
       foreground = background = undefined;
       seeds.clear();
-      visited.clear();
-      warmed.clear();
+      results.clear();
     }
     const key = foldKey(input.collapsed);
-    const previousOrientation = r7 && seeds.has(key) ? seeds.get(key) : orientations;
-    const fold = { collapsed: input.collapsed, ...(previousOrientation === undefined ? {} : { previousOrientation }) };
-    const warmKey = key + seedKey(previousOrientation);
-    const warm = warmed.get(warmKey);
-    let result = visited.get(key) ?? warm;
     if (wanted !== key) {
       wanted = key;
+      // Keep the seed of this transition through worker completion and rerenders.
+      wantedSeed = orientations;
       stopWarm();
       if (foreground?.id !== undefined) {
         close(foreground);
         foreground = undefined;
       }
     }
+    const previousOrientation = r7 && seeds.has(key) ? seeds.get(key) : wantedSeed;
+    const fold = { collapsed: input.collapsed, ...(previousOrientation === undefined ? {} : { previousOrientation }) };
+    const warmKey = key + seedKey(previousOrientation);
+    // First visits in r7 pin the seed. In v1 each incoming orientation can have its own layout.
+    const cacheKey = r7 ? key : warmKey;
+    let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey) ?? results.get(warmKey);
     if (result === undefined) {
       if (!enabled || current === undefined) {
         const measureLines = Object.assign((request: MeasureRequest) => exactMeasure(input, request),
@@ -220,7 +242,7 @@ export function createLiveFoldLayout(
           }
           foreground = send(foreground, input, fold, next => {
             if (r7 && !seeds.has(key)) seeds.set(key, previousOrientation);
-            remember(visited, key, next);
+            remember(cacheKey, next);
             changed();
           }, () => {
             foreground = undefined;
@@ -236,8 +258,13 @@ export function createLiveFoldLayout(
     }
     // Keep the first visit's orientation seed after its result is evicted.
     if (r7 && !seeds.has(key)) seeds.set(key, previousOrientation);
-    if (warm !== undefined) warmed.delete(warmKey);
-    if (result.status === "laid-out" || visited.has(key)) remember(visited, key, result);
+    if (r7) results.delete(warmKey);
+    if (result.status === "laid-out" || results.has(cacheKey)) {
+      remember(cacheKey, result);
+      currentKey = cacheKey;
+    } else {
+      currentKey = undefined;
+    }
     current = result;
     if (result.status === "laid-out" && result.orientations !== undefined) orientations = result.orientations;
     return { result, pending: false };
@@ -257,10 +284,10 @@ export function createLiveFoldLayout(
     const queue = new Map<string, FoldInput>();
     for (const state of candidates) {
       const key = foldKey(state);
-      if (key === wanted || visited.has(key)) continue;
+      if (key === wanted || (r7 && results.has(key))) continue;
       const previousOrientation = r7 && seeds.has(key) ? seeds.get(key) : orientations;
       const cacheKey = key + seedKey(previousOrientation);
-      if (!warmed.has(cacheKey)) queue.set(cacheKey, {
+      if (!results.has(cacheKey)) queue.set(cacheKey, {
         collapsed: state, ...(previousOrientation === undefined ? {} : { previousOrientation }),
       });
     }
@@ -286,9 +313,9 @@ export function createLiveFoldLayout(
       cancelWarm = scheduleIdle(() => {
         cancelWarm = undefined;
         background = send(background, input, fold, result => {
-          if (result.status === "laid-out") remember(warmed, key, result);
+          if (result.status === "laid-out") remember(key, result);
           schedule();
-        }, () => { background = undefined; });
+        }, () => { background = undefined; }, BACKGROUND_MEASURE_BATCH);
       });
     };
     // The previous idle job may still be running when a foreground result arrives.

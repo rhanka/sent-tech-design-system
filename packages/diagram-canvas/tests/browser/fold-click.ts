@@ -23,10 +23,23 @@ const signals = { get click() { return click; }, get layouts() { return layouts;
 Object.assign(window, { foldTest: signals });
 
 const afterPaint = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
+const geometry = () => Array.from(target.querySelectorAll("[data-scene-occurrence]"), node => [
+  node.getAttribute("data-scene-occurrence"), node.getAttribute("style"),
+]).join("|");
+
 function startClick(event: Event) {
   const sample: NonNullable<typeof click> = { start: event.timeStamp };
+  const before = geometry();
   click = sample;
-  afterPaint(() => { sample.feedback = performance.now() - sample.start; });
+  function observeFeedback() {
+    if (click !== sample) return;
+    if (target.querySelector("[data-scene-layout-pending]") || geometry() !== before) {
+      requestAnimationFrame(() => { sample.feedback = performance.now() - sample.start; });
+    } else {
+      requestAnimationFrame(observeFeedback);
+    }
+  }
+  requestAnimationFrame(observeFeedback);
 }
 const figure: DiagramSceneFigureProps = {
   ...props,

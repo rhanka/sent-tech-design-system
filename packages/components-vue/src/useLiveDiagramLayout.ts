@@ -12,10 +12,10 @@ export function useLiveDiagramLayout(
     const liveLayout = createLiveFoldLayout(
         layoutScene,
         () => new Worker(new URL('./diagramLayout.worker.js', import.meta.url), { type: 'module' }) as unknown as ReturnType<Parameters<typeof createLiveFoldLayout>[1]>,
-        run => {
-            const idle = window.requestIdleCallback?.(run, { timeout: 500 });
+        (run, continuation) => {
+            const idle = continuation ? undefined : window.requestIdleCallback?.(run, { timeout: 500 });
             if (idle !== undefined) return () => window.cancelIdleCallback(idle);
-            const timer = setTimeout(run, 40);
+            const timer = setTimeout(run, continuation ? 0 : 40);
             return () => clearTimeout(timer);
         },
         () => { layoutRevision.value += 1; },
