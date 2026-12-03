@@ -1,7 +1,7 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:8baffac5161600e4ff5604c5be371aca250548af03bbe70ae1cf2208f25fe252",
+  "digest": "sha256:cc863786a9888363835b2655853210df8f1f0d3e9ae30dc256f9753c15ad482d",
   "entryDigest": "sha256:ff80e85cc695f83cfab1eadabf04ad4da028170b47c3204f5c40ad6808c781bc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -250,7 +250,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a3ec957047fedb41c267760dadc520b7b12757293b27dcbfe9993c2762468552",
+        "declarationDigest": "sha256:d3ff6c6c7cba9ca2171f7ed7a3be74623bf9162834db0d59a4cbd23e4cdbfdcd",
         "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusMatrixTimelineProps",
