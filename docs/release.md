@@ -522,6 +522,18 @@ merge (each waiting for the previous `post-publish-check` to turn green):
 
 1. `diagram-core-v0.13.0` (`diagram-core-publish.yml`)
 
+### ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+Lot AN-L2 adds the closed ArchiMate marker vocabulary and optional source
+marker to `@sentropic/diagram-core`. The package exports the canonical
+`schemas/diagram-view-schema-5.json` with link style defaults and relation
+presentation overrides, plus its SHA-256 digest alongside the earlier exact
+pins. Canvas `0.24.0` and the docs workspace pin Core `0.16.0`. Exact workspace
+consumer pins move to Canvas `0.24.0`.
+
+1. `diagram-core-v0.16.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.24.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published), from the ArchiMate merge commit.
+
 ### Narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
 
 Minor bumps shipping the narrow phone restack (F1/F2), the western detour
@@ -582,15 +594,15 @@ green):
    core `0.2.1` is absent from the registry)
 3. `vue-v0.54.0-next.0` (`vue-publish.yml`)
 
-### Fold click perf (Diagram Canvas 0.23.0, Svelte 0.64.0, Vue 0.57.0-next.0)
+### Fold click perf (Diagram Canvas 0.25.0, Svelte 0.64.0, Vue 0.57.0-next.0)
 
 Minor bumps for fold/unfold and preset-click latency on live diagrams.
-`diagram-canvas` `0.22.0` → `0.23.0`: the outer gutter loop of
+`diagram-canvas` `0.24.0` → `0.25.0`: the outer gutter loop of
 `layoutMeasured` runs at most 4 south-U-only passes once gutter widening has
 converged. Label detours prune impossible candidates in the original order.
 Conflict repair reuses route searches with identical inputs. `svelte`
 `0.63.0` → `0.64.0` and `vue` `0.56.0-next.0` → `0.57.0-next.0` (pins
-`@sentropic/diagram-canvas@0.23.0`): `DiagramSceneFigure` runs fold layouts
+`@sentropic/diagram-canvas@0.25.0`): `DiagramSceneFigure` runs fold layouts
 on a browser worker. It shares a bounded cache between clicks and idle
 precomputation of one-click states and optional `foldPresets`. The cache evicts
 the least recently used layout. The Svelte and standard Vue hosts reuse the
@@ -602,10 +614,10 @@ Align `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`,
 `package-lock.json`, and component-index artifacts. Tag order after merge
 (each waiting for the previous `post-publish-check` to turn green):
 
-1. `diagram-canvas-v0.23.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.15.0`)
-2. `elements-v0.13.0` and `diagram-codecs-v0.6.0`, both pinned to canvas `0.23.0`
-3. `svelte-v0.64.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.23.0`)
-4. `vue-v0.57.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.23.0` and `@sentropic/design-system-elements@0.13.0`)
+1. `diagram-canvas-v0.25.0` (`diagram-canvas-publish.yml`, after Core `0.16.0` is published)
+2. `elements-v0.13.0` and `diagram-codecs-v0.6.0` at their existing versions, both pinned to Canvas `0.25.0`.
+3. `svelte-v0.64.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.25.0`)
+4. `vue-v0.57.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.25.0` and `@sentropic/design-system-elements@0.13.0`)
 
 ### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 
