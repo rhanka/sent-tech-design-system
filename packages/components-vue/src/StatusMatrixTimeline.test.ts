@@ -9,7 +9,7 @@ import {
 import type { TimelineEntry, TimelineLane, TimelineMoment } from "./timelineStatus.js";
 
 const moments: TimelineMoment[] = [
-  { id: "m-1-arrows", number: 1, date: "2026-10-16", label: "Arrow heads at the centre" },
+  { id: "m-1-arrows", number: 1, date: "2026-10-16", label: "Arrow heads at the centre", description: "Align each head with its shaft" },
   { id: "m-2-model", number: 2, date: "2026-10-18", label: "Split the model" },
   { id: "m-3-cards", number: 3, date: "2026-11-05", label: "Card geometry" },
   { id: "m-4-legend", number: 4, date: "2026-11-27", label: "One legend" },
@@ -72,6 +72,8 @@ describe("StatusMatrixTimeline (Vue)", () => {
     const link = root.querySelector<HTMLAnchorElement>('[data-lane="arrows"][data-moment="m-1-arrows"] a');
     expect(link?.getAttribute("href")).toBe("#m-1-arrows");
     expect(link?.getAttribute("aria-label")).toBe("Moment 1, 16 octobre · Arrows — Règle posée");
+    const descriptionId = link?.getAttribute("aria-describedby");
+    expect(root.querySelector('[id="' + descriptionId + '"]')?.textContent).toBe("Align each head with its shaft");
   });
 
   it("honours an explicit cell href over the moment anchor", () => {
@@ -113,6 +115,22 @@ describe("StatusMatrixTimeline (Vue)", () => {
     ]);
     const off = el(mount(StatusMatrixTimeline, { props: { moments, lanes, entries, legend: false } }));
     expect(off.querySelector(".st-statusMatrixTimeline__legend")).toBeNull();
+  });
+
+  it("opens and closes the icon legend with a labelled button", async () => {
+    const wrapper = mount(StatusMatrixTimeline, { props: { moments, lanes, entries, legend: "icon", locale: "en" } });
+    const toggle = wrapper.get('button[aria-label="Status legend"]');
+    const legend = 'ul[aria-label="Status legend"]';
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.find(legend).exists()).toBe(false);
+
+    await toggle.trigger("click");
+    expect(toggle.attributes("aria-expanded")).toBe("true");
+    expect(wrapper.get(legend).element.children).toHaveLength(5);
+
+    await toggle.trigger("click");
+    expect(toggle.attributes("aria-expanded")).toBe("false");
+    expect(wrapper.find(legend).exists()).toBe(false);
   });
 
   it("switches the spoken copy to English through locale", () => {

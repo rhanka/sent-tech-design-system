@@ -1,4 +1,5 @@
 <script lang="ts">
+  import "@sentropic/design-system-vue/timelines.css";
   import { base } from "$app/paths";
   import TabbedExample from "$lib/framework/TabbedExample.svelte";
   import type { NodeSpec } from "$lib/framework/examples";
@@ -16,7 +17,7 @@
   );
   const nodes = $derived<NodeSpec[]>([{
     comp: name,
-    props: { ...data, label: title, ...(matrix ? { legend: true } : {}) }
+    props: { ...data, label: title, ...(matrix ? { legend: "icon" } : {}) }
   }]);
 </script>
 
@@ -69,8 +70,8 @@
       {#if matrix}
         <dt><code>legend</code></dt>
         <dd>{fr
-          ? "Affiche une légende des statuts sous la matrice. Elle est masquée par défaut."
-          : "Shows a status legend below the matrix. It is hidden by default."}</dd>
+          ? "Par défaut, la légende est masquée. Utilisez true pour l’afficher sous la matrice ou \"icon\" pour la replier derrière une icône."
+          : "The legend is hidden by default. Use true to display it below the matrix or \"icon\" to collapse it behind an icon."}</dd>
       {:else}
         <dt><code>variant</code>, <code>showGaps</code></dt>
         <dd>{fr

@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:662478fd265757de4d064f8eb88f0793cc00a8fa488a167cfca1e189c86f58a8",
+      "digest": "sha256:5b6530f1910aa64ac90dea03e7a53c697e12af6d1f895b3b14023236444595a7",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StatusMatrixTimeline.svelte",
@@ -13,7 +13,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:422aec8aba8a4fcc16703eb4e84819a4c0b6c1892a3788f81d29651a9af24e0d",
+      "digest": "sha256:cbc22106b82d4abbb706b111991577f0513718d7637ea3cb7e93f88b9153aed7",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StatusMatrixTimeline.vue",
@@ -24,7 +24,7 @@
     "en": "Status matrix by component, with numbered moments grouped by month and links to decisions.",
     "fr": "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions."
   },
-  "digest": "sha256:060be16a4ce752e3a5ea407c1768d764f5acdb0db55e1e98abac23c936ad0fad",
+  "digest": "sha256:ff80e85cc695f83cfab1eadabf04ad4da028170b47c3204f5c40ad6808c781bc",
   "displayName": "StatusMatrixTimeline",
   "format": "component-entry/v1",
   "frameworks": [

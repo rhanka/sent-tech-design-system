@@ -1,8 +1,8 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:c90fa92bd9b2d07270e10abbb3c2477267a1ef81f889bc2cc5a52c1fbe0261c7",
-  "entryDigest": "sha256:060be16a4ce752e3a5ea407c1768d764f5acdb0db55e1e98abac23c936ad0fad",
+  "digest": "sha256:8baffac5161600e4ff5604c5be371aca250548af03bbe70ae1cf2208f25fe252",
+  "entryDigest": "sha256:ff80e85cc695f83cfab1eadabf04ad4da028170b47c3204f5c40ad6808c781bc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -219,8 +219,12 @@
             "type": "array"
           },
           "legend": {
-            "description": "Print the status legend under the grid (one legend, never inline).",
-            "type": "boolean"
+            "description": "Show the status legend under the grid, or use \"icon\" for a closed disclosure.",
+            "enum": [
+              false,
+              true,
+              "icon"
+            ]
           },
           "locale": {
             "description": "Cell text locale, used by the dates and the aria labels.",
@@ -246,7 +250,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:aa336cba8d8172dbbbaad78d7163fa81b25c4a58edc3b8842331b074c719968b",
+        "declarationDigest": "sha256:a3ec957047fedb41c267760dadc520b7b12757293b27dcbfe9993c2762468552",
         "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusMatrixTimelineProps",
@@ -425,8 +429,12 @@
             "type": "array"
           },
           "legend": {
-            "description": "Print the status legend under the grid (one legend, never inline).",
-            "type": "boolean"
+            "description": "Show the status legend under the grid, or use \"icon\" for a closed disclosure.",
+            "enum": [
+              false,
+              true,
+              "icon"
+            ]
           },
           "locale": {
             "description": "Cell text locale, used by the dates and the aria labels.",

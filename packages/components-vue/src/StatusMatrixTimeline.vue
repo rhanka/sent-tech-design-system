@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref, useId } from "vue";
 import {
   buildStatusMatrixTimelineModel, formatTimelineDate, momentAnchor, scrollTimeline,
   TIMELINE_MARKS, TIMELINE_STATUS_LABELS
@@ -17,7 +17,10 @@ export type StatusMatrixTimelineLocale = TimelineLocale;
 
 const props = withDefaults(defineProps<StatusMatrixTimelineProps>(), { legend: false });
 const model = computed(() => buildStatusMatrixTimelineModel(props));
+const descriptionId = useId();
 const monthStarts = computed(() => new Set(model.value.groups.map((group) => group.start)));
+const legendOpen = ref(false);
+const legendLabel = computed(() => model.value.locale === "fr" ? "Légende des statuts" : "Status legend");
 const legendStatuses = ["validated", "rejected", "rule", "partial", "none"] as const;
 </script>
 
@@ -43,6 +46,7 @@ const legendStatuses = ["validated", "rejected", "rule", "partial", "none"] as c
               :class="{ 'st-statusMatrixTimeline__monthStart': monthStarts.has(column) }" scope="col">
               <a class="st-statusMatrixTimeline__moment" :href="momentAnchor(moment.id)"
                 :aria-label="`Moment ${moment.number}, ${formatTimelineDate(moment.date, model.locale)}`">{{ moment.number }}</a>
+              <span v-if="moment.description" :id="descriptionId + '-' + column" hidden>{{ moment.description }}</span>
             </th>
           </tr>
         </thead>
@@ -56,11 +60,12 @@ const legendStatuses = ["validated", "rejected", "rule", "partial", "none"] as c
               :class="{ 'st-statusMatrixTimeline__monthStart': monthStarts.has(column) }"
               :data-status="cell.status" :data-lane="row.lane.id" :data-moment="cell.moment.id">
               <a v-if="cell.href" class="st-statusMatrixTimeline__mark" :href="cell.href" :aria-label="cell.ariaLabel"
-                :title="cell.title">
+                :aria-describedby="cell.moment.description ? descriptionId + '-' + column : undefined" :title="cell.title">
                 <span aria-hidden="true">{{ cell.mark }}</span>
               </a>
               <span v-else-if="cell.linked" class="st-statusMatrixTimeline__mark" role="img"
-                :aria-label="cell.ariaLabel" :title="cell.title">
+                :aria-label="cell.ariaLabel"
+                :aria-describedby="cell.moment.description ? descriptionId + '-' + column : undefined" :title="cell.title">
                 <span aria-hidden="true">{{ cell.mark }}</span>
               </span>
               <span v-else class="st-statusMatrixTimeline__slot" aria-hidden="true">{{ TIMELINE_MARKS.none }}</span>
@@ -69,8 +74,12 @@ const legendStatuses = ["validated", "rejected", "rule", "partial", "none"] as c
         </tbody>
       </table>
     </div>
-    <ul v-if="props.legend" class="st-statusMatrixTimeline__legend"
-      :aria-label="model.locale === 'fr' ? 'Légende des statuts' : 'Status legend'">
+    <button v-if="props.legend === 'icon'" type="button" class="st-statusMatrixTimeline__legendToggle"
+      :aria-label="legendLabel" :aria-expanded="legendOpen" @click="legendOpen = !legendOpen">
+      <span aria-hidden="true">ⓘ</span>
+    </button>
+    <ul v-if="props.legend === true || (props.legend === 'icon' && legendOpen)"
+      class="st-statusMatrixTimeline__legend" :aria-label="legendLabel">
       <li v-for="status in legendStatuses" :key="status" class="st-statusMatrixTimeline__legendItem" :data-status="status">
         <span class="st-statusMatrixTimeline__legendMark" :data-status="status" aria-hidden="true">{{ TIMELINE_MARKS[status] }}</span>
         {{ TIMELINE_STATUS_LABELS[model.locale][status] }}
@@ -190,9 +199,24 @@ const legendStatuses = ["validated", "rejected", "rule", "partial", "none"] as c
   }
 
   .st-statusMatrixTimeline__viewport:focus-visible,
+  .st-statusMatrixTimeline__legendToggle:focus-visible,
   .st-statusMatrixTimeline a:focus-visible {
     outline: var(--st-focus-width) solid var(--st-focus-color);
     outline-offset: var(--st-focus-offset);
+  }
+
+  .st-statusMatrixTimeline__legendToggle {
+    display: block;
+    margin-block-start: var(--st-spacing-2);
+    margin-inline-start: auto;
+    min-inline-size: var(--st-spacing-8);
+    min-block-size: var(--st-spacing-8);
+    border: var(--st-border-width-thin, 1px) solid var(--st-semantic-border-subtle);
+    border-radius: var(--st-radius-none);
+    background: var(--st-semantic-surface-default);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
   }
 
   .st-statusMatrixTimeline__legend {

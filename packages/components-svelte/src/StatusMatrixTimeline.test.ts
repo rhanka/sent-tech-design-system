@@ -1,4 +1,4 @@
-import { render } from "@testing-library/svelte";
+import { fireEvent, render } from "@testing-library/svelte";
 import { describe, expect, it } from "vitest";
 import StatusMatrixTimeline from "./lib/StatusMatrixTimeline.svelte";
 import {
@@ -9,7 +9,7 @@ import {
 import type { TimelineEntry, TimelineLane, TimelineMoment } from "./lib/timelineStatus.js";
 
 const moments: TimelineMoment[] = [
-  { id: "m-1-arrows", number: 1, date: "2026-10-16", label: "Arrow heads at the centre" },
+  { id: "m-1-arrows", number: 1, date: "2026-10-16", label: "Arrow heads at the centre", description: "Align each head with its shaft" },
   { id: "m-2-model", number: 2, date: "2026-10-18", label: "Split the model" },
   { id: "m-3-cards", number: 3, date: "2026-11-05", label: "Card geometry" },
   { id: "m-4-legend", number: 4, date: "2026-11-27", label: "One legend" }
@@ -90,12 +90,16 @@ describe("StatusMatrixTimeline", () => {
   });
 
   it("links each non-empty cell to its moment anchor and keeps a spoken aria label", () => {
-    const { container } = render(StatusMatrixTimeline, { props: { moments, lanes, entries } });
+    const { container, getByRole } = render(StatusMatrixTimeline, { props: { moments, lanes, entries } });
     const link = container.querySelector<HTMLAnchorElement>(
       '[data-lane="arrows"][data-moment="m-1-arrows"] a'
     );
     expect(link?.getAttribute("href")).toBe("#m-1-arrows");
     expect(link?.getAttribute("aria-label")).toBe("Moment 1, 16 octobre · Arrows — Règle posée");
+    expect(getByRole("link", {
+      name: "Moment 1, 16 octobre · Arrows — Règle posée",
+      description: "Align each head with its shaft"
+    })).toBe(link);
     // The mark itself is a readable glyph; the visible one stays decorative.
     expect(link?.querySelector('[aria-hidden="true"]')?.textContent?.trim()).toBe(
       TIMELINE_MARKS.rule
@@ -154,6 +158,23 @@ describe("StatusMatrixTimeline", () => {
 
     const off = render(StatusMatrixTimeline, { props: { moments, lanes, entries, legend: false } });
     expect(off.container.querySelector(".st-statusMatrixTimeline__legend")).toBeNull();
+  });
+
+  it("opens and closes the icon legend with a labelled button", async () => {
+    const { getByRole, queryByRole } = render(StatusMatrixTimeline, {
+      props: { moments, lanes, entries, legend: "icon", locale: "en" }
+    });
+    const toggle = getByRole("button", { name: "Status legend" });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(queryByRole("list", { name: "Status legend" })).toBeNull();
+
+    await fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(getByRole("list", { name: "Status legend" }).children).toHaveLength(5);
+
+    await fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(queryByRole("list", { name: "Status legend" })).toBeNull();
   });
 
   it("switches the spoken copy to English through locale", () => {
