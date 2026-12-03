@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { join, extname } from "node:path";
+import { join, extname, resolve } from "node:path";
 import { build } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import puppeteer from "puppeteer-core";
@@ -71,19 +71,32 @@ try {
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const hostname = `http://127.0.0.1:${server.address().port}`;
-  browser = await puppeteer.launch({
-    executablePath: chrome,
-    headless: true,
-    userDataDir: join(work, "chrome"),
-    env: {
-      ...process.env,
-      TMPDIR: process.env.TMPDIR || output,
-      XDG_CONFIG_HOME: join(work, "config"),
-      XDG_CACHE_HOME: join(work, "cache"),
-      ...(goldens ? { FONTCONFIG_FILE: fontConfig } : {}),
-    },
-    args: ["--no-sandbox", "--lang=fr-FR", "--disable-gpu", "--disable-lcd-text", "--force-color-profile=srgb"],
-  });
+  const cwd = process.cwd();
+  const profile = join(work, "chrome");
+  const runtime = join(work, "runtime");
+  await mkdir(profile);
+  await mkdir(runtime, { mode: 0o700 });
+  try {
+    // Chrome's profile socket must fit Linux's Unix socket path limit.
+    process.chdir(profile);
+    browser = await puppeteer.launch({
+      executablePath: resolve(cwd, chrome),
+      headless: true,
+      userDataDir: profile,
+      env: {
+        ...process.env,
+        TMPDIR: ".",
+        XDG_CONFIG_HOME: join(work, "config"),
+        XDG_CACHE_HOME: join(work, "cache"),
+        XDG_DATA_HOME: join(work, "data"),
+        XDG_RUNTIME_DIR: runtime,
+        ...(goldens ? { FONTCONFIG_FILE: fontConfig } : {}),
+      },
+      args: ["--no-sandbox", "--lang=fr-FR", "--disable-gpu", "--disable-lcd-text", "--force-color-profile=srgb"],
+    });
+  } finally {
+    process.chdir(cwd);
+  }
   if (goldens) assert.equal(await browser.version(), "Chrome/159.0.8154.6", "Chrome for Testing version for the reference PNGs");
   const page = await browser.newPage();
   page.setDefaultTimeout(5000);
