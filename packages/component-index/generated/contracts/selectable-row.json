@@ -1,8 +1,8 @@
 {
   "componentId": "selectable-row",
   "contractSource": "derived",
-  "digest": "sha256:2e29ceb752bcd2ba1d576056c0d192ab09d25c2601f7d5c1eef431be35777a40",
-  "entryDigest": "sha256:1cc4aefc8da6c5e9b261879409e40461010549490867e555c3d1ebd662fb6237",
+  "digest": "sha256:5dec5f205560b892bcba486eaa50fd76f4cf879bdb4becad73c43aad52977ac1",
+  "entryDigest": "sha256:f078f913ea01acccecfdb59e787dc738ae24384d8eda399a8fb1689de10d892d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -325,7 +325,7 @@
         "declarationPath": "packages/components-vue/dist/SelectableRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectableRowProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "gantt-chart",
   "contractSource": "derived",
-  "digest": "sha256:8514513aed155c414ef1b083d7e745191f8632b7965ee7408639995ef88bf959",
-  "entryDigest": "sha256:1c62898df5693b634284b3ae7bf29a1f19042f4d27d44d34b11e955ff157d85f",
+  "digest": "sha256:0fe1e6a0905490a327bab10bb348e36ce4c90677bf30076327c3dcd0b41bc0f1",
+  "entryDigest": "sha256:22e2bea27b3826d9a39430e78e72ea1a915fa563d68a66044d7388b79daaefdb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -306,7 +306,7 @@
         "declarationPath": "packages/components-vue/dist/GanttChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GanttChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "bell-curve-chart",
   "contractSource": "derived",
-  "digest": "sha256:57c8795d6a058f0b1d7b1a3d0acc767b01ea23a91b76e1a16cab824c7446f244",
-  "entryDigest": "sha256:e85f8c3471629e86b30af18c4cbbc89db2cf4c7a71b1db9f6a00dd25fdf4a30b",
+  "digest": "sha256:0a924c09f6e577dfabcb7bd6eb3d4fe8701358e41b08906a9ce1b9b1f7121db2",
+  "entryDigest": "sha256:318382d1a943e154b23f865395589e74f2463b2a2f55d806571b553a07883e3e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -266,7 +266,7 @@
         "declarationPath": "packages/components-vue/dist/BellCurveChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BellCurveChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DataImage.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Data-driven image controlled by props/state (src, alt, object-fit, sizing, radius).",
     "fr": "Image pilotée par props/état (src, alt, object-fit, dimensions, rayon)."
   },
-  "digest": "sha256:3723035506a65353f645aa48d168533f98c4ff0e4854e942f63987d3f266a8c5",
+  "digest": "sha256:b3358aa254030a6c15dd5acb43cf8eb0348652b8721e68b3629069b9329600f4",
   "displayName": "DataImage",
   "format": "component-entry/v1",
   "frameworks": [

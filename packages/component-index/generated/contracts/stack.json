@@ -1,8 +1,8 @@
 {
   "componentId": "stack",
   "contractSource": "derived",
-  "digest": "sha256:26ff117d3fbcb8e67234d813acddc0e99765e5c90ec3effef70449b34a13a8c9",
-  "entryDigest": "sha256:bb641d7b14aa0d476c1dc290a85908d654e51709f0f4b771e9b6d751254aae3f",
+  "digest": "sha256:7de0465eef169c20d67fa32389ea7d0e3683d20b363fe27e8fe763335b5b0467",
+  "entryDigest": "sha256:ca25b3b01087dd3747521defee18988561c45a2e74555304e121fcdaac84c70c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-vue/dist/Stack.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StackProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

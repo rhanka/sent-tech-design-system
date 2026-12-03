@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Timeline.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical/horizontal list of dated events: a connecting line, status dots, title, meta (date) and description per item.",
     "fr": "Liste verticale/horizontale d'événements datés : ligne de connexion, pastilles de statut, titre, méta (date) et description par item."
   },
-  "digest": "sha256:026981bb0b25c065f74a5ddb079c32cc630b6a6f060f41308d282a94d35f545b",
+  "digest": "sha256:4b16359b928727fa17e4b6649ce88cafd7edfa6e3e865c6f0e941941d77fac3f",
   "displayName": "Timeline",
   "format": "component-entry/v1",
   "frameworks": [

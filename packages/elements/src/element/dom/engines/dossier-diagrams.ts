@@ -49,7 +49,6 @@ export function createDossierDiagram(
   const target = owner.createElement("div");
   target.className = "st-dossier__diagramLive";
   target.setAttribute("data-st-diagram-live", section.id);
-  target.setAttribute("data-review-passthrough", "");
 
   const fallback = owner.createElement("img");
   fallback.className = "st-dossier__diagramFallback";
@@ -59,6 +58,12 @@ export function createDossierDiagram(
   root.append(target, fallback);
 
   let instance: ReturnType<typeof DiagramSceneFigure> | undefined;
+  const markControls = () => {
+    for (const control of target.querySelectorAll("button, summary")) {
+      control.setAttribute("data-review-passthrough", "");
+    }
+  };
+  const controlsObserver = new MutationObserver(markControls);
   return {
     root,
     connect() {
@@ -70,8 +75,12 @@ export function createDossierDiagram(
         props: { ...props, label: title, labels: { ...LABELS, legend: legendTitle ?? LABELS.legend } },
         intro: false,
       });
+      markControls();
+      // Folding can replace the buttons when the figure reconciles its nodes.
+      controlsObserver.observe(target, { childList: true, subtree: true });
     },
     destroy() {
+      controlsObserver.disconnect();
       const mounted = instance;
       instance = undefined;
       // Let the figure's queued camera measurements finish before clearing

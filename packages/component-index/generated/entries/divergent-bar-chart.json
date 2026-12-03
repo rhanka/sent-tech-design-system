@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DivergentBarChart.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Divergent bars (positive, negative, neutral) around a shared zero axis.",
     "fr": "Barres divergentes positives, négatives et neutres autour d'un axe zéro."
   },
-  "digest": "sha256:44c4f1225f88402bb1aa794a7fda144e024f891a43706a93589f1464d1f1f1bc",
+  "digest": "sha256:bd53fe422f133dda71dda6bac8f071135f62824ca52504d4e82957bd06b574b6",
   "displayName": "DivergentBarChart",
   "format": "component-entry/v1",
   "frameworks": [

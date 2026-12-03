@@ -49,6 +49,11 @@ single-file dossier embeds the figure, layout engine and styles for offline
 use, including an expanded SVG for browsers with JavaScript disabled. Print
 uses the expanded SVG regardless of the on-screen fold state.
 
+In r7 diagrams, add `text.kicker` and a description to each presentation
+entry. Use `text.body` for cards and `text.subtitle` for containers. To show
+a link-style legend, set `legend` in the `diagram-presentation@2` extension
+(for example, `"right"` places it at the upper right).
+
 For hosts with strict CSP, allow `data:` in `img-src` for the print image.
 The two inline SVG styles used by workflow and ERD cards can be allowed
 by hash. The single-file assembler sets this directive automatically.

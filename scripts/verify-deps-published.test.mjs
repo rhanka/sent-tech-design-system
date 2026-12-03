@@ -202,3 +202,24 @@ test('runtime gate checks all dependencies and peers, including optional externa
   for (const missing of deps) assert.equal(verifyRuntimeDeps(deps, (name, version) => name === missing.name ? null : version === '^3.5' ? '3.5.45' : version).length, 1);
   assert.equal(verifyRuntimeDeps([{ name: 'external', version: '1.2.3' }], () => '1.2.4').length, 1);
 });
+
+test('the live Focus Elements peer ships in a new Vue minor with aligned consumers', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const manifest = (path) => JSON.parse(read(`${path}/package.json`));
+  const vue = manifest('packages/components-vue');
+  const elements = manifest('packages/elements');
+  if (elements.version === '0.14.0') {
+    assert.equal(vue.peerDependencies[elements.name], elements.version);
+    const [major, minor] = vue.version.split('.').map(Number);
+    assert.ok(major > 0 || minor > 54, 'the new exact peer requires a new Vue minor');
+    assert.ok(read('CHANGELOG.md').includes(`Vue ${vue.version}`));
+    const release = read('docs/release.md');
+    const elementsTag = release.indexOf('`elements-v0.14.0`');
+    assert.ok(elementsTag >= 0 && release.indexOf(`\`vue-v${vue.version}\``) > elementsTag,
+      'Elements must be published before Vue');
+  }
+  for (const consumer of ['apps/docs', 'packages/dataviz-vue']) {
+    const { dependencies, peerDependencies } = manifest(consumer);
+    assert.equal(dependencies?.[vue.name] ?? peerDependencies?.[vue.name], vue.version, consumer);
+  }
+});

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/CodeSnippet.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline or block code snippet, with copy.",
     "fr": "Extrait de code inline ou bloc, avec copie."
   },
-  "digest": "sha256:e35a8e3937d817dca72d99e3043f59de910440870fe39f2ac77477d7a892d34a",
+  "digest": "sha256:1949a1117f899bf9890ca2b2a2bf5ccbe2e42d2d04532bbf69662fa016a763a3",
   "displayName": "CodeSnippet",
   "format": "component-entry/v1",
   "frameworks": [

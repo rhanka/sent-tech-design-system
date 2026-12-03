@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FilterPill.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Active filter pill: field, operator, value, and remove button.",
     "fr": "Pilule de filtre actif : champ, opérateur, valeur et bouton de retrait."
   },
-  "digest": "sha256:29e9e829944c00050b549de012586ef9147d4cb859ea6d6ca203881b72237fde",
+  "digest": "sha256:67b9d6bda38bf62694b86a30005d9fa6d2dfe2cd7a5610035df163af3b0f6dd3",
   "displayName": "FilterPill",
   "format": "component-entry/v1",
   "frameworks": [

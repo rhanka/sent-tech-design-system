@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ProgressIndicator.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.60.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step sequence with complete/current/upcoming status.",
     "fr": "Suite d’étapes avec statut complete/current/upcoming."
   },
-  "digest": "sha256:596277d9a10672a87b85d04d86f0f9703ff31fc56ea87705aadf9304be0713a8",
+  "digest": "sha256:d70cf8865afaba373b6353ef4db12edb471f2316181217f66f1e985b1484524f",
   "displayName": "ProgressIndicator",
   "format": "component-entry/v1",
   "frameworks": [
