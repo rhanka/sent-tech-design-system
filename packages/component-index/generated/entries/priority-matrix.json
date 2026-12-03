@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PriorityMatrix.svelte",
-      "version": "0.61.0"
+      "version": "0.63.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PriorityMatrix.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.56.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "2×2 priority matrix (complexity/value) with tinted quadrants and overlap-free label placement.",
     "fr": "Matrice de priorisation 2×2 (complexité/valeur), quadrants teintés et étiquettes placées sans chevauchement."
   },
-  "digest": "sha256:7294098f77008b7921bae9af1afbf5b8f80c8625be7662afea0102c88126a04f",
+  "digest": "sha256:7661a0211e605f7e386c822a62a4fe3e74fe432d6a5526d8627fd8bfa23b7b29",
   "displayName": "PriorityMatrix",
   "format": "component-entry/v1",
   "frameworks": [

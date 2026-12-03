@@ -1,8 +1,8 @@
 {
   "componentId": "status-history-chart",
   "contractSource": "derived",
-  "digest": "sha256:67d3d7889fc27e172ded757baa9f6b9852968865ab280513ed149d3f554ef50a",
-  "entryDigest": "sha256:7cc98c8dcb70a80ba54635309c640870f7b7bcfe4050ce85815661ac4cd714ea",
+  "digest": "sha256:357fcd455c5ec8ef66c382edab071f0bdf2427984ba49f171ebbc499392082f9",
+  "entryDigest": "sha256:5cc607f45d6723bb195042eb484ec5dd76bf5bc954ad4ebc812aa7694a96a02b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -335,7 +335,7 @@
         "declarationPath": "packages/components-svelte/dist/StatusHistoryChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusHistoryChartProps",
-        "version": "0.61.0"
+        "version": "0.63.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -447,7 +447,7 @@
         "declarationPath": "packages/components-vue/dist/StatusHistoryChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusHistoryChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.56.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

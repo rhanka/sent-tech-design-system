@@ -319,6 +319,22 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### Complete container cards and depth contrast
+
+Diagram core `0.15.0` extends `generic@2` with optional container kicker and
+description attributes. Canvas `0.22.0` shares the measured folded and
+unfolded headers across the live hosts and SVG export. Tokens and themes
+`0.21.0` increase contrast between the two existing depth surfaces.
+[Themed previews](container-complete-cards/)
+
+Release order after merge, waiting for each `post-publish-check` to pass
+
+1. `diagram-core-v0.15.0`
+2. `diagram-canvas-v0.22.0`, pinned to diagram core `0.15.0`
+3. `core-v0.21.0` for tokens and themes
+4. `elements-v0.13.0`, `svelte-v0.63.0`, then `vue-v0.56.0-next.0`, pinned to canvas `0.22.0`
+5. `diagram-codecs-v0.6.0`, pinned to canvas `0.22.0`
+
 ### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
 `@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
