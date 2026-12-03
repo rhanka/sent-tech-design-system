@@ -1317,6 +1317,18 @@
       "react": "missing",
       "vue": "match",
       "angular": "missing"
+    },
+    "status-matrix-timeline": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
+    },
+    "swimlane-timeline": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
     }
   },
   "gaps": [
@@ -1439,6 +1451,26 @@
         "angular": "missing"
       },
       "reason": "Svelte and Vue public component subpath exports are available; React and Angular counterparts remain outside this port."
+    },
+    {
+      "componentId": "status-matrix-timeline",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "The decision timelines ship in Svelte and Vue."
+    },
+    {
+      "componentId": "swimlane-timeline",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "The decision timelines ship in Svelte and Vue."
     }
   ],
   "barrelOnly": {

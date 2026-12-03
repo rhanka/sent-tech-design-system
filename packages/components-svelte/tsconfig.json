@@ -13,6 +13,7 @@
     "src/lib/DiagramSceneFigure.projectedChain.test.ts",
     "src/lib/DiagramSceneFigure.flow-parity.test.ts",
     "src/lib/DiagramSceneFigure.flows.test.ts",
-    "src/lib/DiagramSceneFigure.ssr.test.ts"
+    "src/lib/DiagramSceneFigure.ssr.test.ts",
+    "src/DiagramSceneFigure.foldPerf.test.ts"
   ]
 }

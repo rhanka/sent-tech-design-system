@@ -1,7 +1,7 @@
 /**
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
- * The parent page runs the installed `@sentropic/design-system-svelte@0.61.0`
+ * The parent page runs the installed `@sentropic/design-system-svelte@0.66.0`
  * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from
@@ -215,8 +215,8 @@ async function main() {
   const installedSvelte = installed[`node_modules/${components}`];
   if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);
   else ok("one effective review-core version (0.2.1)");
-  if (installedSvelte?.version !== "0.61.0") fail("svelte-version", `expected 0.61.0, got ${installedSvelte?.version}`);
-  else ok("installed svelte archive is 0.61.0");
+  if (installedSvelte?.version !== "0.67.0") fail("svelte-version", `expected 0.67.0, got ${installedSvelte?.version}`);
+  else ok("installed svelte archive is 0.67.0");
   if (installed[`node_modules/${components}/node_modules/${core}`] !== undefined) {
     fail("core-version", "nested review-core copy under the svelte package");
   } else {

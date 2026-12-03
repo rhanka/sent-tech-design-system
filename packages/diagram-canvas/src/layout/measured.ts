@@ -117,7 +117,7 @@ import {
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, ZONE_GEOMETRY, zoneDepthSurface, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -156,7 +156,7 @@ import {
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
 import { chooseOrientation, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
-import { labelDetour, routeEdges, routesConflict } from "./route.js";
+import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict } from "./route.js";
 import {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -780,6 +780,29 @@ export function computeNominalCompositionPlan(
   };
 }
 
+/**
+ * Fold-click perf: once gutter widening has converged, south-U headroom is the
+ * only reason left to run another full place+route+label pass of the outer
+ * gutter loop. At most this many such south-U-only passes run; then the
+ * current pass is kept. Headroom-only growth does not justify re-routing up to
+ * the round cap on every fold or preset click. No existing layout suite needs
+ * more than one.
+ */
+export const MAX_SOUTH_U_ONLY_PASSES = 4;
+export const MAX_GUTTER_ROUNDS = 24;
+
+/** Whether the outer gutter loop runs another full pass. Pure, for tests. */
+export function continueGutterRounds(state: {
+  readonly round: number;
+  readonly gutterWork: boolean;
+  readonly pendingSouthU: boolean;
+  readonly southUOnlyPasses: number;
+}): boolean {
+  if (state.round >= MAX_GUTTER_ROUNDS) return false;
+  if (state.gutterWork) return true;
+  return state.pendingSouthU && state.southUOnlyPasses < MAX_SOUTH_U_ONLY_PASSES;
+}
+
 export function layoutMeasured(
   document: SemanticDocument,
   options: LayoutOptions,
@@ -874,7 +897,7 @@ function layoutMeasuredPass(
   }
   const measure = options.measureLines;
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
-  const sceneBoxAt = (id: OccurrenceRef, width: number, collapsed: boolean) => {
+  const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
     const key = `${id}|${width}|${collapsed}`;
     let box = sceneBoxCache.get(key);
     if (box === undefined) {
@@ -885,6 +908,10 @@ function layoutMeasuredPass(
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding);
       sceneBoxCache.set(key, box);
+      if (width === undefined && collapsed) {
+        // Placement can reuse the measurement at the width chosen by the card.
+        sceneBoxCache.set(`${id}|${box.width}|true`, box);
+      }
     }
     return box;
   };
@@ -1234,6 +1261,33 @@ function layoutMeasuredPass(
     }
     return widest;
   };
+  // Owner 02/12 (DS-DEFECTS D2): an unfolded container widens for its
+  // description the way it widens for its title — one line across the frame
+  // between the header-rule insets — up to the complete-box ceiling; a longer
+  // description wraps (every line reserved) instead of stretching the scene.
+  const headerFloorOf = (id: EntityRef): number => {
+    const occurrence = representativeOf(id);
+    const geometry = anatomyZoneGeometry(occurrenceAnatomy(occurrence));
+    const hasIcon = presentation.entities[occurrence]?.icon !== "none";
+    const reserve = geometry.headerTextInset - (hasIcon ? 0 : geometry.iconSize + geometry.iconTextGap);
+    const header = unwrappedHeaderWidth(id) + reserve;
+    const slots = slotTexts(document, presentation, occurrence, id);
+    const description = kinds.get(id) === "legend-expanded" ? undefined : zoneDescriptionOf(slots);
+    if (description === undefined) return Math.max(geometry.collapsedWidth, header);
+    const oneLine = measure({ text: description, role: "subtitle", availableWidth: UNWRAPPED_PROBE_WIDTH, allocatedLines: 1, folded: false }).width;
+    const { maxWidth, maxTitleWidth, widthStep, titleLines } = COMPLETE_CARD_GEOMETRY;
+    let floor = Math.max(geometry.collapsedWidth,
+      Math.min(maxWidth, Math.max(header, oneLine + geometry.ruleInsetStart + geometry.ruleInsetEnd)));
+    const title = slots.title;
+    if (title !== undefined && title.length <= 80) {
+      const ceiling = Math.min(header, maxTitleWidth);
+      while (floor < ceiling && measure({ text: title, role: "title", availableWidth: floor - reserve,
+        allocatedLines: titleLines, folded: false }).overflow) {
+        floor = Math.min(ceiling, floor + widthStep);
+      }
+    }
+    return floor;
+  };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
     return kind === "container-expanded" || kind === "legend-expanded";
@@ -1265,9 +1319,7 @@ function layoutMeasuredPass(
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
-  // Narrow phone column: 380 px zones keep the two-line titles inside their
-  // frozen allocation; the 15 px gutter plus sharing keeps folded span-2/3
-  // inside 430 px (0..395, viewBox 399).
+  // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   const topRootOf = (id: EntityRef): EntityRef => {
@@ -1879,10 +1931,7 @@ function layoutMeasuredPass(
       const known = headers.get(id);
       if (known !== undefined && headerWidths.get(id) === inner) return known;
       const kind = kinds.get(id)!;
-      // Narrow restack: zone titles may wrap to three lines in the phone
-      // column (e.g. "Service des droits" at 320 px needs three 32 px lines,
-      // not the frozen two). Without this the narrow pass reports
-      // zone-overflow and refuses the dossier. Wide keeps the frozen two.
+      // Keep the narrow three-line allowance for headers using the fallback measurement.
       const narrowAllocated = narrowRestackActive ? { ...DEFAULT_ALLOCATED_LINES, title: 3 } : { ...DEFAULT_ALLOCATED_LINES };
       const input: EntityMeasurementInput = {
         entity: id,
@@ -1895,8 +1944,11 @@ function layoutMeasuredPass(
         allocatedLines: narrowAllocated,
       };
       const entry = presentation.entities[representativeOf(id)];
-      const header = entry === undefined || narrowRestackActive ? measureHeader(input, measure)
-        : sceneBoxAt(representativeOf(id), inner + 2 * CONTENT_INSET, input.folded).header;
+      // Expanded containers reserve the full rendered header even in a narrow grid.
+      const useSceneBox = entry !== undefined && (!narrowRestackActive || input.folded || kind === "container-expanded");
+      const width = input.folded ? packedSizes.get(id)?.width : inner + 2 * CONTENT_INSET;
+      const header = useSceneBox ? sceneBoxAt(representativeOf(id), width, input.folded).header
+        : measureHeader(input, measure);
       headers.set(id, header);
       headerInputs.set(id, input);
       headerWidths.set(id, inner);
@@ -2064,12 +2116,6 @@ function layoutMeasuredPass(
       return parent !== undefined ? cardWidthOf(representativeOf(parent)) : cardWidthOf(representativeOf(id));
     };
     const entityIsContainer = (entity: EntityRef): boolean => kinds.get(entity) !== "leaf";
-    const headerFloorOf = (entity: EntityRef): number => {
-      const zg = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(entity)));
-      const icon = presentation.entities[representativeOf(entity)]?.icon !== "none";
-      const reserve = zg.headerTextInset - (icon ? 0 : zg.iconSize + zg.iconTextGap);
-      return Math.max(zg.collapsedWidth, unwrappedHeaderWidth(entity) + reserve);
-    };
     const isExpandedInheritingGrid = (entity: EntityRef): boolean =>
       isStretchedBox(entity) && composition?.grids[entity]?.stage_columns === "inherit";
     const solveStagedGridWithInherit = (
@@ -2293,19 +2339,20 @@ function layoutMeasuredPass(
     const sizeBox = (id: EntityRef): { width: number; height: number } => {
       const kind = kinds.get(id)!;
       if (kind === "leaf" || kind === "container-collapsed" || kind === "legend-collapsed") {
-        const entry = presentation.entities[representativeOf(id)];
-        const measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
-          : sceneBoxAt(representativeOf(id), cardWidthOf(representativeOf(id)), kind !== "leaf");
-        if (narrowRestackActive) {
-          const cap = kind === "leaf" ? narrowLeafMax : narrowZoneMax;
-          const cappedWidth = Math.min(measured.width, cap);
-          outerWidths.set(id, cappedWidth);
-          const size = { width: cappedWidth, height: measured.height };
-          packedSizes.set(id, size);
-          return size;
+        const occurrence = representativeOf(id);
+        const entry = presentation.entities[occurrence];
+        const folded = kind !== "leaf";
+        const anatomyWidth = cardWidthOf(occurrence);
+        const narrowCap = folded ? narrowZoneMax : narrowLeafMax;
+        const cap = narrowRestackActive ? narrowCap : Infinity;
+        const foldedWidth = cap <= anatomyWidth ? cap : undefined;
+        let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
+          : sceneBoxAt(occurrence, folded ? foldedWidth : anatomyWidth, folded);
+        if (folded && measured.width > cap && (entry?.form === "container" || entry?.form === "legend")) {
+          measured = sceneBoxAt(occurrence, cap, true);
         }
-        outerWidths.set(id, measured.width);
-        const size = { width: measured.width, height: measured.height };
+        const size = { width: Math.min(measured.width, cap), height: measured.height };
+        outerWidths.set(id, size.width);
         packedSizes.set(id, size);
         return size;
       }
@@ -2325,10 +2372,7 @@ function layoutMeasuredPass(
         memoStoreQueue.set(id, key);
       }
       const zoneGeo = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id)));
-      const hasIcon = presentation.entities[representativeOf(id)]?.icon !== "none";
-      const headerReserve = zoneGeo.headerTextInset - (hasIcon ? 0 : zoneGeo.iconSize + zoneGeo.iconTextGap);
-      const headerDriven = unwrappedHeaderWidth(id) + headerReserve;
-      const floor = Math.max(zoneGeo.collapsedWidth, headerDriven);
+      const floor = headerFloorOf(id);
       const ordered = orderedChildrenOf(id);
       const headerHeight = headerHeightOf(id, floor);
       if (kind === "legend-expanded") {
@@ -2489,6 +2533,7 @@ function layoutMeasuredPass(
       sizeAll();
       if (before.size === outerWidths.size && [...outerWidths].every(([id, width]) => before.get(id) === width)) break;
     }
+    measure.checkpoint?.();
     let autoFreeCellRect: Rect | undefined;
     if (
       effectiveLegendAnchor === "auto" &&
@@ -3567,6 +3612,8 @@ function layoutMeasuredPass(
       ...sortedBarrierEntries.map(([entity, rect]) => ({ entity: String(entity), rect })),
       ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
+    measure.checkpoint?.();
+    const repairMemo = routeSpacing > 0 && drawnEdges.length > 1 ? createRouteRepairMemo() : undefined;
     const runRouter = (reqs: typeof requests, priority?: ReadonlySet<RelationRef>) =>
       routeEdges({
         rects,
@@ -3576,6 +3623,7 @@ function layoutMeasuredPass(
         routeSpacing,
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
+        ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
@@ -3598,7 +3646,7 @@ function layoutMeasuredPass(
           const sRole = occ.endpoints.find((ep) => ep.role === "source")!;
           const tRole = occ.endpoints.find((ep) => ep.role === "target")!;
           const style = relationPresentationFor(presentation.relations, occ.id, occ.relation);
-          const rawArrow = resolveArrowhead(occ.arrowhead ?? style?.arrowhead).canonicalKind;
+          const rawArrow = resolveArrowhead(occ.arrowhead ?? style?.arrowhead)?.canonicalKind ?? "arrow";
           const arrowhead = combPlan?.suppressedArrowheads.has(String(edge.occurrence)) ? "none" : rawArrow;
           const combGroupId = combPlan?.memberCombId.get(String(edge.occurrence));
           const passable = new Set<string>([
@@ -3634,7 +3682,11 @@ function layoutMeasuredPass(
 
       // Stage 1: promote conflicted / escaped / obstructed routes in routing order.
       // On large scenes (> 25 boxes) with > 5 initial conflicts, cap promotion to
-      // one pass to keep cold layout latency well under budget.
+      // one pass to keep cold layout latency well under budget. Every stage below
+      // is gated on `bestScore > 0`: with nothing obstructed, escaped or
+      // conflicting there is nothing to repair, and none of them can change
+      // anything (Stage 2 only re-docks edges it ranks from those conflicts, so
+      // their re-route would start from the same geometry and end unused).
       if (bestScore > 0) {
         const maxStage1Rounds = rects.size > 25 && bestReport.conflictCount > 5 && routed.obstructed.length === 0 ? 1 : 3;
         const promoted = new Set<RelationRef>();
@@ -4897,12 +4949,21 @@ function layoutMeasuredPass(
     }
     return false;
   };
+  // South-U-only passes run so far (bounded by `continueGutterRounds`).
+  let southUOnlyPasses = 0;
+  const hasGutterWork = (outcomeToCheck: PassOutcome): boolean =>
+    outcomeToCheck.requested.size > 0 || outcomeToCheck.unused.length > 0;
   const seen = new Map<string, PassOutcome>();
   let outcome = first;
   let previous: PassOutcome | undefined;
   for (
     let round = 0;
-    round < 24 && (outcome.requested.size > 0 || outcome.unused.length > 0 || hasPendingSouthU(outcome));
+    continueGutterRounds({
+      round,
+      gutterWork: hasGutterWork(outcome),
+      pendingSouthU: hasPendingSouthU(outcome),
+      southUOnlyPasses,
+    });
     round += 1
   ) {
     const signature = JSON.stringify(outcome.result.status === "laid-out" ? outcome.result.channels?.map(channel => [channel.id, channel.gap, channel.n, channel.labelled]) : []);
@@ -4930,7 +4991,8 @@ function layoutMeasuredPass(
       seen.clear();
     }
     seen.set(signature, outcome);
-    const hasGutterChanges = outcome.unused.length > 0 || outcome.requested.size > 0;
+    const hasGutterChanges = hasGutterWork(outcome);
+    if (!hasGutterChanges) southUOnlyPasses += 1;
     for (const id of outcome.unused) widen.delete(id);
     for (const [id, gap] of outcome.requested) widen.set(id, gap);
     // Reserve south U-channel headroom only after gutter widening converges without placing inline.

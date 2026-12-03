@@ -1,6 +1,6 @@
 import { archimateColorsOf } from "./archimate-colors.js";
 import { DIAGRAM_SCENE_SPACING as spacing } from './diagramSpacing.js';
-import { diagramToneBorder, diagramToneZoneSurface, flowInk } from "./flow-colors.js";
+import { diagramDepthSurfaces, diagramToneBorder, diagramToneZoneSurface, flowInk } from "./flow-colors.js";
 import { foundation } from "./foundation.js";
 import { semantic } from "./semantic.js";
 import type { ComponentAnatomy, DensityAnatomy, FieldAnatomy, TypographyAnatomy } from "./anatomy.js";
@@ -1248,6 +1248,13 @@ function fieldOf(
 }
 
 /**
+ * Owner 02/12 — the minimum contrast between two adjacent wrapper depths.
+ * Enough to read the alternation at a glance without a legend, low enough
+ * that a zone still reads as chrome behind its children.
+ */
+const DEPTH_SURFACE_MIN_RATIO = 1.18;
+
+/**
  * Construit la couche `component` à partir d'un `semantic` et d'un `foundation`
  * donnés. Les rôles composant sont CÂBLÉS sur les rôles semantic/foundation du
  * thème appelant — c'est ce qui permet à un thème (DSFR, Carbon, forge…) de
@@ -1926,11 +1933,11 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       surface: semantic.surface.raised,
       // DE-1 owner addendum 1 — alternating backgrounds by nesting depth:
       // even depths (top level first) paint `surface1`, odd depths paint
-      // `surface2`. Both alias the semantic layer so light and dark themes
-      // resolve them (dark derives from the same builder over the dark
-      // inputs); card semantic tints are untouched.
-      surface1: semantic.surface.raised,
-      surface2: semantic.surface.subtle,
+      // `surface2`. Owner 02/12: the pair must read as TWO levels at a glance
+      // in both themes, so `surface2` is derived from `surface.subtle` until
+      // it clears 1.18:1 against `surface1` — the raised/subtle aliasing sat
+      // at 1.04:1 and read as one flat field. Card tints are untouched.
+      ...diagramDepthSurfaces(semantic.surface.raised, semantic.surface.subtle, DEPTH_SURFACE_MIN_RATIO),
       text: semantic.text.primary,
       secondaryText: semantic.text.secondary,
       rule: semantic.border.subtle

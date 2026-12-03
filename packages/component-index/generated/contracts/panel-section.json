@@ -1,8 +1,8 @@
 {
   "componentId": "panel-section",
   "contractSource": "derived",
-  "digest": "sha256:d69bcd46b3de71cd43d537be76adf67b70f45abf674ef44300474a51c389c552",
-  "entryDigest": "sha256:20e4661b590fd33bdb761907ad82bc83af9fc49908e17fc8ef3821540a130bc0",
+  "digest": "sha256:43a79041a9ff501e46f40c621af652fc5cf974d7c0ee37c3f595fd3cfa4d330d",
+  "entryDigest": "sha256:80dcc8e0b4816a6e021091edef01f115fc29feff81f7d0415e7f74c8b1294065",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -157,7 +157,7 @@
         "declarationPath": "packages/components-svelte/dist/PanelSection.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PanelSectionProps",
-        "version": "0.61.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -203,7 +203,7 @@
         "declarationPath": "packages/components-vue/dist/PanelSection.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PanelSectionProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

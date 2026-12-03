@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:b93d416675f41dd2e33bad844f16dc79c848cd3edeb8f6dbde59865931c2691c",
-  "entryDigest": "sha256:72ab4031f241e7f2ccd3ebade3d641384688e69f84c6e5a41298f5a91c0778b2",
+  "digest": "sha256:3386d875dfc23d20537265e6fc8cbc9e466f0fc8f1f78bfd83859b7bbd6061b2",
+  "entryDigest": "sha256:957660f497ab33f2ca80bfdcbbe45e55d0badb959b14b4a6d986cc9711265187",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -175,7 +175,7 @@
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
-        "version": "0.61.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -232,7 +232,7 @@
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",
-        "version": "0.54.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

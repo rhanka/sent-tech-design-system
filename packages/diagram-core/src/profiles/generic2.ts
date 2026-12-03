@@ -59,6 +59,9 @@ export const generic2Profile: Profile = {
       container: true,
       attributes: [
         { name: "name", kind: "text", required: true, maxLength: 200 },
+        // Optional header text for both folded cards and unfolded frames.
+        { name: "kicker", kind: "text", maxLength: 60 },
+        { name: "description", kind: "text", maxLength: 300 },
         keyCategory("category", false),
       ],
     },

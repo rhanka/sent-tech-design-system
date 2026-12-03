@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.15.0
+## 0.16.0
 
 - Project evaluation evidence into a dataflow scene and complete provenance tables with `buildEvalLineage`.
 - Explore keyed dataflow provenance in the portable Focus dossier mount.
