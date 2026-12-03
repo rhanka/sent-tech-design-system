@@ -978,7 +978,7 @@ describe("H2.5 fold-aware nominal plan, plan cache, subtree memo (D-6), invarian
     const exA = buildExampleA();
     const nominalRes = mustLayOut(layoutMeasured(exA.document, baseOptionsOf(exA, { collapsed: [] })), "exA:base");
     const baseView = nominalRes.view;
-    const baseOpts = baseOptionsOf(exA);
+    const baseOpts = baseOptionsOf(exA, { legend: "top-right" });
     const basePlanKey = computeCompositionPlanKey(exA.document, baseOpts, baseView);
     expect(basePlanKey).toBeDefined();
 
@@ -1052,7 +1052,7 @@ describe("H2.5 fold-aware nominal plan, plan cache, subtree memo (D-6), invarian
     expect(r1.linkLegend?.rect.width).not.toBe(r2.linkLegend?.rect.width);
   });
 
-  it("Review P2 #3 & R1-1 (F-3 legend): hiding second style removes free-cell legend in s2, narrows s2 on the same call, and re-seats inheriting sibling with memo on & off", () => {
+  it("hiding the second style removes the corner legend without reserving a column", () => {
     const hintsV2: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
@@ -1102,7 +1102,7 @@ describe("H2.5 fold-aware nominal plan, plan cache, subtree memo (D-6), invarian
     });
     const wideLegendTitle = "Very Long Free-Cell Legend Heading Wider Than Standard Card In Column S2";
     const opts = (collapsed: readonly OccurrenceRef[], targetWidth = 1440) =>
-      baseOptionsOf(scene, { collapsed, legendTitle: wideLegendTitle, targetWidth });
+      baseOptionsOf(scene, { collapsed, legend: "top-right", legendTitle: wideLegendTitle, targetWidth });
 
     const cacheOn = createLayoutCache({ maxEntries: 32, subtreeMemo: true });
     const cacheOff = createLayoutCache({ maxEntries: 32, subtreeMemo: false });
@@ -1121,24 +1121,16 @@ describe("H2.5 fold-aware nominal plan, plan cache, subtree memo (D-6), invarian
     expect(canonicalise(u1On.view, "view")).toBe(canonicalise(u1Off.view, "view"));
     expect(canonicalise(f1On.view, "view")).toBe(canonicalise(f1Off.view, "view"));
 
-    // Unfolded: free-cell legend sits in (r1, s2) as widest item of s2
-    expect(u1On.linkLegend?.anchor).toBe("free-cell");
-    const uS2 = u1On.composition!.grids["root"]!.columns.find((c) => c.id === "s2")!;
-    expect(uS2.size).toBeGreaterThanOrEqual(u1On.linkLegend!.rect.width - TOL);
-
-    // Folded on THAT VERY SAME CALL: legend disappears, s2 narrows, sibling's cards re-seat on new s2 & s3 axes!
+    expect(u1On.linkLegend?.anchor).toBe("top-right");
     expect(f1On.linkLegend).toBeUndefined();
     const fS2 = f1On.composition!.grids["root"]!.columns.find((c) => c.id === "s2")!;
     const fS3 = f1On.composition!.grids["root"]!.columns.find((c) => c.id === "s3")!;
-    expect(fS2.size).toBeLessThan(uS2.size);
+    expect(u1On.composition!.grids["root"]!.columns.find(c => c.id === "s2")!.size).toBe(fS2.size);
 
     const geom = (r: Extract<LayoutResult, { status: "laid-out" }>, local: string) =>
       r.view.entityOccurrences[occurrenceRef(`e.${local}`)]!.geometry;
     expect(Math.abs(centerX(geom(f1On, "sib-s2")) - (fS2.start + fS2.size / 2))).toBeLessThanOrEqual(TOL);
     expect(Math.abs(centerX(geom(f1On, "sib-s3")) - (fS3.start + fS3.size / 2))).toBeLessThanOrEqual(TOL);
-    expect(centerX(geom(f1On, "sib-s3")) - centerX(geom(f1On, "sib-s2"))).toBeLessThan(
-      centerX(geom(u1On, "sib-s3")) - centerX(geom(u1On, "sib-s2")),
-    );
 
     // Fold -> unfold -> refold give exact same entity geometries with memo on
     expect(geom(u2On, "sib-s2")).toEqual(geom(u1On, "sib-s2"));

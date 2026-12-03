@@ -1,8 +1,8 @@
 {
   "componentId": "treegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:93954036a0ff92b25433026b2d99e7d7b0919a5336d7674e0518d6f00a733df2",
-  "entryDigest": "sha256:51ebe87cf0f780cda71af7dd99f491a7851ac530a33bca306dacfd77cb806891",
+  "digest": "sha256:d2397143acec10156971aa1d1d8956c468d8ca2863ac21796599aa35d44e8d80",
+  "entryDigest": "sha256:1775b2117e6b30a89ff8d3dc871ad6b7b085478e8c0b5b50a459ea9985d2c2c8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -255,7 +255,7 @@
         "declarationPath": "packages/components-svelte/dist/TreegraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TreegraphChartProps",
-        "version": "0.63.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -340,7 +340,7 @@
         "declarationPath": "packages/components-vue/dist/TreegraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreegraphChartProps",
-        "version": "0.56.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "toggletip",
   "contractSource": "derived",
-  "digest": "sha256:133762e8bbebf864343d595a907538851770791b0e22c36db7bf153144878ae8",
-  "entryDigest": "sha256:01a14707e4fe3228b26baa866287941199934767fcc5b7ede4e0a77186c88fe7",
+  "digest": "sha256:869ec013a71d10a81e4b7cf15306761f32c7c3c55557d0ad9ea3cf275bcc301f",
+  "entryDigest": "sha256:4a6d3b0f3b9040521e80a3a26d69d8c10433b7ab3fa5caee43e2f0516b5ce905",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -178,7 +178,7 @@
         "declarationPath": "packages/components-svelte/dist/Toggletip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToggletipProps",
-        "version": "0.63.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -263,7 +263,7 @@
         "declarationPath": "packages/components-vue/dist/Toggletip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToggletipProps",
-        "version": "0.56.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

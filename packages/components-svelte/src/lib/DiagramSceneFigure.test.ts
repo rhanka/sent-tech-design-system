@@ -1769,7 +1769,7 @@ describe("DC-2b cache and content size", () => {
   });
 });
 
-describe("H2.8 composed scenes (Examples A & B) and free-cell legend in Svelte host", () => {
+describe("H2.8 composed scenes (Examples A & B) and corner legend in Svelte host", () => {
   function buildH2HostScene(
     id: string,
     fixtureName: "schema-13" | "schema-3",
@@ -1923,9 +1923,9 @@ describe("H2.8 composed scenes (Examples A & B) and free-cell legend in Svelte h
       ],
     );
 
-  it("renders Example A free-cell legend in (top, tools), preserves aria-expanded and focus on fold toggle, and renders Example B inherited columns", async () => {
+  it("renders Example A corner legend outside the grid, preserves aria-expanded and focus on fold toggle, and renders Example B inherited columns", async () => {
     reducedMotion = true;
-    for (const [label, builder, toggleId, expectFreeCell] of [
+    for (const [label, builder, toggleId, expectLegend] of [
       ["Example A", buildExampleAScene, "tools", true],
       ["Example B", buildExampleBScene, "layer-b", false],
     ] as const) {
@@ -1938,6 +1938,8 @@ describe("H2.8 composed scenes (Examples A & B) and free-cell legend in Svelte h
           bindings: shippedExecutorBindings as unknown as DiagramSceneFigureProps["bindings"],
           presentation: refScene.presentation,
           hints: refScene.hints,
+          legend: expectLegend ? "top-right" : "none",
+          legendMode: "expanded",
           measureLines: refScene.measureLines,
           title: label,
           onLayout: (layout: LayoutResult) => layouts.push(layout),
@@ -1947,12 +1949,10 @@ describe("H2.8 composed scenes (Examples A & B) and free-cell legend in Svelte h
 
       const unfoldedLayout = layouts[layouts.length - 1]!;
       expect(unfoldedLayout.status, label).toBe("laid-out");
-      if (expectFreeCell && unfoldedLayout.status === "laid-out") {
+      if (expectLegend && unfoldedLayout.status === "laid-out") {
         const legendEl = rendered.container.querySelector<HTMLElement>("[data-scene-legend]");
         expect(legendEl, `${label}:legend`).not.toBeNull();
-        expect(legendEl!.dataset["legendAnchor"]).toBe("free-cell");
-        expect(Math.abs(parseFloat(legendEl!.style.left) - unfoldedLayout.linkLegend!.rect.x)).toBeLessThanOrEqual(1 / 64);
-        expect(Math.abs(parseFloat(legendEl!.style.top) - unfoldedLayout.linkLegend!.rect.y)).toBeLessThanOrEqual(1 / 64);
+        expect(legendEl!.dataset["legendAnchor"]).toBe("top-right");
         expect(Math.abs(parseFloat(legendEl!.style.width) - unfoldedLayout.linkLegend!.rect.width)).toBeLessThanOrEqual(1 / 64);
         expect(Math.abs(parseFloat(legendEl!.style.height) - unfoldedLayout.linkLegend!.rect.height)).toBeLessThanOrEqual(1 / 64);
       }

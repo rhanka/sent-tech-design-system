@@ -393,6 +393,8 @@ describe("@sentropic/diagram-canvas/focus-bridge", () => {
       },
     });
     const rendered = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document: doc,
       registry: shippedSceneRegistry,
       bindings: shippedSceneBindings,

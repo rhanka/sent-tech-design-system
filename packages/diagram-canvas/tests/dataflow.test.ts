@@ -155,7 +155,7 @@ describe("dataflow@1 SVG shapes (L4d)", () => {
     expect(svg).toContain("<polygon");
     // Visible flow labels and arrowheads, no component-card chrome.
     expect(svg).toContain("push");
-    expect(svg).toContain('data-edge-arrowhead="arrow"');
+    expect(svg).toContain('data-connector-part="head"');
     expect(svg).not.toContain("st-diagramCard");
     expect(svg).not.toContain("data-process-step-badge");
     // Deterministic SVG bytes across repeated runs.

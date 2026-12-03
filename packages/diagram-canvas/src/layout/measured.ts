@@ -73,7 +73,6 @@ import {
 import { dockEdges, sideToward, type Dock, type EdgeDocks } from "./dock.js";
 import { solveCombs, type CombEdgeCandidate, type SolvedCombPlan } from "./comb.js";
 import {
-  findFirstEmptyRootCell,
   layoutGridScope,
   layoutInheritedGridScope,
   layoutStackScope,
@@ -119,13 +118,17 @@ import { measureSceneBox } from "./sceneMeasure.js";
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
+  collectAuthoredLegend,
   collectLegendEntityMarks,
-  findLegendPocket,
+  DEFAULT_LEGEND_MODE,
   inferLegendLocale,
-  LINK_LEGEND_GAP,
+  legendBounds,
   linkStyleKey,
   measureSceneLinkLegend,
   placeSceneLinkLegend,
+  resolveLegendCorner,
+  withLegendMode,
+  type DiagramLegendOption,
   type LinkLegendEdgeInput,
   type SceneLinkLegend,
 } from "../presentation/linkLegend.js";
@@ -517,8 +520,7 @@ interface PlanSizingReport {
   readonly capX: number;
   readonly capY: number;
   readonly legendSize?: { readonly width: number; readonly height: number };
-  readonly effectiveLegendAnchor: "right" | "bottom" | "free-cell" | "auto" | "none";
-  readonly legendInsideCell: boolean;
+  readonly effectiveLegendAnchor: DiagramLegendOption | undefined;
 }
 
 interface PlanPassCapture {
@@ -527,7 +529,6 @@ interface PlanPassCapture {
   southUExtra?: Record<string, number>;
   sizingReport?: PlanSizingReport;
   paintedBounds?: { readonly width: number; readonly height: number };
-  legendCell?: { readonly bandId: string; readonly colId: string };
 }
 
 interface PlanExecutionShared {
@@ -542,7 +543,6 @@ interface PlanExecutionContext {
   readonly tauOverride?: number;
   readonly sigmaColsOverride?: Readonly<Record<string, number>>;
   readonly sigmaBandsOverride?: Readonly<Record<string, number>>;
-  readonly legendCellOverride?: { readonly bandId: string; readonly colId: string };
   readonly sizingOnly?: boolean;
   readonly capture?: PlanPassCapture;
   readonly shared?: PlanExecutionShared;
@@ -601,7 +601,6 @@ export function computeNominalCompositionPlan(
         : undefined;
     const sigmaCols: Record<string, number> = {};
     const sigmaBands: Record<string, number> = {};
-    const legendCell = capture.legendCell;
     const planDigest = computePlanDigest({
       tau,
       autoPackLevels,
@@ -609,7 +608,6 @@ export function computeNominalCompositionPlan(
       ...(southUExtra === undefined ? {} : { southUExtra }),
       sigmaCols,
       sigmaBands,
-      ...(legendCell === undefined ? {} : { legendCell }),
     });
     return {
       status: "ok",
@@ -621,7 +619,6 @@ export function computeNominalCompositionPlan(
         ...(southUExtra === undefined ? {} : { southUExtra }),
         sigmaCols,
         sigmaBands,
-        ...(legendCell === undefined ? {} : { legendCell }),
       },
       ...(shared.graph === undefined ? {} : { graph: shared.graph }),
     };
@@ -630,7 +627,6 @@ export function computeNominalCompositionPlan(
   // S-1 Step 4: search the fixed τ ladder at nominal (sizing-only, no hysteresis).
   const ladderCandidates: { readonly tau: number; readonly width: number; readonly height: number }[] = [];
   let chosenSizingReport: PlanSizingReport | undefined;
-  let capturedLegendCell: { readonly bandId: string; readonly colId: string } | undefined;
   const sizingByTau = new Map<number, PlanSizingReport>();
   for (const tau of ASPECT_TAU_LADDER) {
     const cap: PlanPassCapture = { autoPackLevels: {}, innerWiden: {} };
@@ -648,16 +644,12 @@ export function computeNominalCompositionPlan(
     if (report === undefined) {
       return { status: "refused", result: sizingPass };
     }
-    if (capturedLegendCell === undefined && cap.legendCell !== undefined) {
-      capturedLegendCell = cap.legendCell;
-    }
     sizingByTau.set(tau, report);
     const combined = combineRootWithLegendBounds(
       report.rootWidth,
       report.rootHeight,
       report.legendSize,
       report.effectiveLegendAnchor,
-      report.legendInsideCell,
     );
     ladderCandidates.push({ tau, width: combined.width, height: combined.height });
   }
@@ -681,7 +673,6 @@ export function computeNominalCompositionPlan(
     tauOverride: chosenTau.tau,
     sigmaColsOverride: slack1.sigmaCols,
     sigmaBandsOverride: slack1.sigmaBands,
-    ...(capturedLegendCell === undefined ? {} : { legendCellOverride: capturedLegendCell }),
     capture: capture1,
     shared,
   });
@@ -720,7 +711,6 @@ export function computeNominalCompositionPlan(
         tauOverride: chosenTau.tau,
         sigmaColsOverride: slack2.sigmaCols,
         sigmaBandsOverride: slack2.sigmaBands,
-        ...(capturedLegendCell === undefined ? {} : { legendCellOverride: capturedLegendCell }),
         capture: capture2,
         shared,
       });
@@ -751,7 +741,6 @@ export function computeNominalCompositionPlan(
       : undefined;
   const nominalAspect = clean(Math.round(bestRatio * 1_000_000) / 1_000_000);
   const unreached = Math.abs(bestRatio / ASPECT_16_9_TARGET - 1) > ASPECT_16_9_TOLERANCE;
-  const finalLegendCell = capturedLegendCell ?? bestCapture.legendCell;
   const planDigest = computePlanDigest({
     tau: chosenTau.tau,
     autoPackLevels,
@@ -759,7 +748,6 @@ export function computeNominalCompositionPlan(
     ...(southUExtra === undefined ? {} : { southUExtra }),
     sigmaCols: bestSigmaCols,
     sigmaBands: bestSigmaBands,
-    ...(finalLegendCell === undefined ? {} : { legendCell: finalLegendCell }),
   });
   return {
     status: "ok",
@@ -771,7 +759,6 @@ export function computeNominalCompositionPlan(
       ...(southUExtra === undefined ? {} : { southUExtra }),
       sigmaCols: bestSigmaCols,
       sigmaBands: bestSigmaBands,
-      ...(finalLegendCell === undefined ? {} : { legendCell: finalLegendCell }),
       nominalAspect,
       postRouteCorrectionRounds,
       ...(unreached ? { aspectUnreached: { achieved: nominalAspect, target: ASPECT_16_9_TARGET } } : {}),
@@ -1101,19 +1088,20 @@ function layoutMeasuredPass(
   // occurrences, never because its semantic ancestors stay visible. The
   // representative prefers a visible occurrence so headers, slots and
   // warnings name a drawing the scene actually contains.
-  const visibleOccurrences = evaluateVisibility({ document, view: projected }).visible;
+  const { visible: visibleOccurrences, exclusions: visibilityExclusions } = evaluateVisibility({ document, view: projected });
   const visibleEntities = new Set<EntityRef>();
   for (const id of [...visibleOccurrences].sort(byString)) {
     const entity = projected.entityOccurrences[id]?.entity;
-    if (entity !== undefined && graph.nodes.has(entity)) visibleEntities.add(entity);
+    const form = formOf(presentation, id as OccurrenceRef);
+    if (entity !== undefined && graph.nodes.has(entity) && form !== "legend" && form !== "legend-key") visibleEntities.add(entity);
   }
-  const visible = (id: EntityRef): boolean => visibleEntities.has(id);
   const representativeOf = (entity: EntityRef): OccurrenceRef => {
     const list = entityToOccurrences.get(entity) ?? [];
     return (
       list.find((occurrence) => visibleOccurrences.has(occurrence)) ?? list[0] ?? occurrenceOf(entity)
     );
   };
+  const visible = (id: EntityRef): boolean => visibleEntities.has(id);
   const anatomyOverrides = Object.fromEntries(Object.keys(projected.entityOccurrences).flatMap((id) => {
     const anatomy = presentation.entities[id]?.anatomy ?? sourceView?.presentation.entityAnatomy?.[id];
     return anatomy === undefined || anatomy === (projected.presentation.anatomy ?? "v1") ? [] : [[id, anatomy]];
@@ -1399,13 +1387,13 @@ function layoutMeasuredPass(
   // geometry follows those endpoints, never the semantic ancestry.
   const resolveDrawnEnd = (occurrence: OccurrenceRef): DrawnEnd | undefined => {
     const entityOccurrence = projected.entityOccurrences[occurrence];
-    if (entityOccurrence !== undefined && visibleOccurrences.has(occurrence)) {
+    if (entityOccurrence !== undefined && visibleOccurrences.has(occurrence) && visible(entityOccurrence.entity)) {
       return { entity: entityOccurrence.entity };
     }
     const portOccurrence = projected.portOccurrences[occurrence];
     if (portOccurrence !== undefined && visibleOccurrences.has(occurrence)) {
       const owner = projected.entityOccurrences[portOccurrence.ownerOccurrence];
-      if (owner === undefined || !visibleOccurrences.has(portOccurrence.ownerOccurrence)) return undefined;
+      if (owner === undefined || !visibleOccurrences.has(portOccurrence.ownerOccurrence) || !visible(owner.entity)) return undefined;
       return { entity: owner.entity, port: portOccurrence.port };
     }
     return undefined;
@@ -1552,24 +1540,11 @@ function layoutMeasuredPass(
   const lineHeightOf = (role: TextRole): number =>
     measure({ text: "Mg", role, availableWidth: 1000, allocatedLines: 1, folded: false }).height;
 
-  // H2.8 + Review P2 #3: resolve the current fold state's visible legend size
-  // IMMEDIATELY after fold projection (BEFORE sizing/seating tracks), so a
-  // `free-cell` legend contributes its measured box to its cell's tracks on
-  // the very first sizing sweep — and a fold removing the second connector
-  // style narrows that column on the same call, with memo on or off.
-  const effectiveLegendAnchor: "right" | "bottom" | "free-cell" | "auto" | "none" =
-    composition === undefined
-      ? "none"
-      : composition.legend === "host"
-        ? (options.legend ?? (r7Routing ? "auto" : "right"))
-        : composition.legend;
-  const hasVisibleAuthoredLegend = [...graph.nodes.keys()].some((id) => {
-    if (!visible(id)) return false;
-    const kind = kinds.get(id);
-    return kind === "legend-expanded" || kind === "legend-collapsed";
-  });
+  // Keep the optional corner panel outside the composed grid.
+  const legendCorner = composition === undefined ? undefined : resolveLegendCorner(options.legend, composition.legend);
+  const legendMode = options.legendMode ?? DEFAULT_LEGEND_MODE;
   const legendEdges: LinkLegendEdgeInput[] = [];
-  if (effectiveLegendAnchor !== "none" || hasVisibleAuthoredLegend) {
+  if (legendCorner !== undefined) {
     for (const edge of drawnEdges) {
       const occurrence = projected.relationOccurrences[edge.occurrence];
       if (occurrence === undefined) continue;
@@ -1589,19 +1564,10 @@ function layoutMeasuredPass(
       });
     }
   }
-  const legendLocale = inferLegendLocale(
-    options.legendTitle ??
-      (() => {
-        for (const id of graph.nodes.keys()) {
-          if (!visible(id)) continue;
-          const k = kinds.get(id);
-          if (k === "legend-expanded" || k === "legend-collapsed") {
-            return presentation.entities[representativeOf(id)]?.text.title;
-          }
-        }
-        return undefined;
-      })(),
-  );
+  const authoredLegend = legendCorner === undefined ? undefined
+    : collectAuthoredLegend(document, projected, presentation, visibleOccurrences, visibilityExclusions);
+  const legendTitle = authoredLegend?.title ?? options.legendTitle;
+  const legendLocale = inferLegendLocale(legendTitle);
   const visibleEntityMarks = r7Routing
     ? collectLegendEntityMarks(
         [...graph.nodes.keys()]
@@ -1621,48 +1587,18 @@ function layoutMeasuredPass(
       )
     : [];
   const stateMeasuredLegend =
-    composition === undefined || effectiveLegendAnchor === "none" || hasVisibleAuthoredLegend
+    legendCorner === undefined
       ? undefined
       : measureSceneLinkLegend({
           edges: legendEdges,
           measureLines: measure,
           ...(visibleEntityMarks.length === 0 ? {} : { entityMarks: visibleEntityMarks }),
           locale: legendLocale,
-          ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
+          ...(legendTitle === undefined ? {} : { title: legendTitle }),
+          ...(authoredLegend === undefined ? {} : { authored: authoredLegend.authored, swatches: authoredLegend.swatches }),
           ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
           ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
         });
-  const authoredCombinedLegendMeasure =
-    r7Routing && hasVisibleAuthoredLegend
-      ? measureSceneLinkLegend({
-          edges: legendEdges,
-          measureLines: measure,
-          ...(visibleEntityMarks.length === 0 ? {} : { entityMarks: visibleEntityMarks }),
-          locale: legendLocale,
-          ...(options.legendTitle === undefined ? {} : { title: options.legendTitle }),
-          ...(options.legendLabels === undefined ? {} : { labels: options.legendLabels }),
-          ...(metrics.edgeLabelSize === undefined ? {} : { fontSize: metrics.edgeLabelSize }),
-        })
-      : undefined;
-  const resolvedLegendCell: { readonly bandId: string; readonly colId: string } | undefined =
-    composition !== undefined && (effectiveLegendAnchor === "free-cell" || effectiveLegendAnchor === "auto")
-      ? (planCtx?.mode === "state"
-          ? planCtx.plan?.legendCell ?? (effectiveLegendAnchor === "auto" ? findFirstEmptyRootCell(composition.grids.root, rootOrder) : undefined)
-          : planCtx?.legendCellOverride ?? findFirstEmptyRootCell(composition.grids.root, rootOrder))
-      : undefined;
-  if (planCtx?.mode === "nominal-plan" && planCtx.capture !== undefined && resolvedLegendCell !== undefined && (effectiveLegendAnchor === "free-cell" || effectiveLegendAnchor === "auto")) {
-    planCtx.capture.legendCell = resolvedLegendCell;
-  }
-  const rootFreeCellItem: FreeCellItemSpec | undefined =
-    effectiveLegendAnchor === "free-cell" && resolvedLegendCell !== undefined && stateMeasuredLegend !== undefined
-      ? {
-          bandId: resolvedLegendCell.bandId,
-          colId: resolvedLegendCell.colId,
-          width: stateMeasuredLegend.width,
-          height: stateMeasuredLegend.height,
-        }
-      : undefined;
-
   /** Shelves and orientation of one run, decided at the base gaps (BF-6: frozen afterwards). */
   interface FrozenRun {
     readonly orientation: LevelOrientation;
@@ -2354,21 +2290,9 @@ function layoutMeasuredPass(
       const headerHeight = headerHeightOf(id, floor);
       if (kind === "legend-expanded") {
         // A legend stays a single-column list of keys (DLR-341): exempt from packing.
-        let width = floor;
-        let extraH = 0;
-        if (r7Routing && authoredCombinedLegendMeasure !== undefined) {
-          const markCount = authoredCombinedLegendMeasure.entityMarks?.length ?? 0;
-          const rowCount = authoredCombinedLegendMeasure.entries.length + markCount;
-          const neededInnerW = authoredCombinedLegendMeasure.width - 2 * authoredCombinedLegendMeasure.padding;
-          width = Math.max(width, neededInnerW + 2 * contentInset);
-          const rowsH =
-            rowCount * authoredCombinedLegendMeasure.rowHeight +
-            Math.max(0, rowCount - 1) * authoredCombinedLegendMeasure.rowGap;
-          extraH = authoredCombinedLegendMeasure.headerGap + authoredCombinedLegendMeasure.rowGap + rowsH;
-        }
-        outerWidths.set(id, width);
+        outerWidths.set(id, floor);
         const keys = ordered.length * LEGEND_KEY_HEIGHT + Math.max(0, ordered.length - 1) * gaps.cardGapY;
-        const size = { width, height: zoneGeo.headerInset + headerHeight + contentInset + keys + extraH + contentInset };
+        const size = { width: floor, height: zoneGeo.headerInset + headerHeight + 2 * contentInset + keys };
         packedSizes.set(id, size);
         return size;
       }
@@ -2486,7 +2410,7 @@ function layoutMeasuredPass(
       capturedAutoPack.clear();
       memoStoreQueue.clear();
       if (composition?.grids.root !== undefined) {
-        const rootGrid = solveStagedGridWithInherit("root", ROOT_LEVEL_KEY, composition.grids.root, rootOrder, rootFreeCellItem);
+        const rootGrid = solveStagedGridWithInherit("root", ROOT_LEVEL_KEY, composition.grids.root, rootOrder, undefined);
         composedGrids.set(ROOT_LEVEL_KEY, rootGrid);
         if (rootGrid.unplaced.length > 0) composedUnplaced.set(ROOT_LEVEL_KEY, rootGrid.unplaced);
         rootRun = { key: ROOT_LEVEL_KEY, mode: "auto", items: [], stretch: false };
@@ -2510,73 +2434,19 @@ function layoutMeasuredPass(
       sizeAll();
       if (before.size === outerWidths.size && [...outerWidths].every(([id, width]) => before.get(id) === width)) break;
     }
-    let autoFreeCellRect: Rect | undefined;
-    if (
-      effectiveLegendAnchor === "auto" &&
-      stateMeasuredLegend !== undefined &&
-      resolvedLegendCell !== undefined
-    ) {
-      const rootGridLayout = composedGrids.get(ROOT_LEVEL_KEY);
-      const col = rootGridLayout?.columns.find((c) => c.id === resolvedLegendCell.colId);
-      const bandIdx = rootGridLayout?.bands.findIndex((b) => b.id === resolvedLegendCell.bandId) ?? -1;
-      if (
-        rootGridLayout !== undefined &&
-        col !== undefined &&
-        bandIdx >= 0 &&
-        col.size >= stateMeasuredLegend.width - 1 / 64
-      ) {
-        const cellRectIntersectsPlacement = (rect: Rect, padY = 0): boolean =>
-          rootGridLayout.placements.some(
-            (p) =>
-              p.relX < rect.x + rect.width - 1 / 64 &&
-              rect.x < p.relX + p.width - 1 / 64 &&
-              p.relY < rect.y + rect.height + padY - 1 / 64 &&
-              rect.y - padY < p.relY + p.height - 1 / 64,
-          );
-        const startBand = rootGridLayout.bands[bandIdx]!;
-        let endBandIdx = bandIdx;
-        const bandEmpty = (b: number): boolean => {
-          const band = rootGridLayout.bands[b]!;
-          return (
-            band.kind === "band" &&
-            !cellRectIntersectsPlacement({ x: col.start, y: band.start, width: col.size, height: band.size })
-          );
-        };
-        if (bandEmpty(bandIdx)) {
-          while (
-            endBandIdx + 1 < rootGridLayout.bands.length &&
-            rootGridLayout.bands[endBandIdx]!.start + rootGridLayout.bands[endBandIdx]!.size - startBand.start <
-              stateMeasuredLegend.height - 1 / 64 &&
-            bandEmpty(endBandIdx + 1)
-          ) {
-            endBandIdx += 1;
-          }
-          const endBand = rootGridLayout.bands[endBandIdx]!;
-          const spanHeight = endBand.start + endBand.size - startBand.start;
-          if (spanHeight >= stateMeasuredLegend.height - 1 / 64) {
-            const candidate: Rect = {
-              x: col.start + (col.size - stateMeasuredLegend.width) / 2,
-              y: startBand.start + (spanHeight - stateMeasuredLegend.height) / 2,
-              width: stateMeasuredLegend.width,
-              height: stateMeasuredLegend.height,
-            };
-            // Keep auto free-cell clear of upward-shifted peripheral headers (V-S2 / T-30).
-            if (!cellRectIntersectsPlacement(candidate, Math.min(LINK_LEGEND_GAP, rowGaps.cardY))) {
-              autoFreeCellRect = candidate;
-            }
-          }
-        }
-      }
-    }
     if (planCtx?.sizingOnly === true && planCtx.capture !== undefined) {
       const rootGridLayout = composedGrids.get(ROOT_LEVEL_KEY);
-      const legendSize =
-        stateMeasuredLegend === undefined
-          ? undefined
-          : { width: stateMeasuredLegend.width, height: stateMeasuredLegend.height };
+      const rootWidth = rootGridLayout?.width ?? 0;
+      const rootHeight = rootGridLayout?.height ?? 0;
+      const legendSize = stateMeasuredLegend === undefined || legendCorner === undefined
+        ? undefined
+        : legendBounds(withLegendMode(
+            placeSceneLinkLegend(stateMeasuredLegend, legendCorner, { x: 0, y: 0, width: rootWidth, height: rootHeight }),
+            legendMode,
+          ));
       planCtx.capture.sizingReport = {
-        rootWidth: rootGridLayout?.width ?? 0,
-        rootHeight: rootGridLayout?.height ?? 0,
+        rootWidth,
+        rootHeight,
         xTrackIds: (rootGridLayout?.columns ?? [])
           .filter((c) => c.kind === "stage" && activeExpandableTracks.has(c.id))
           .map((c) => c.id),
@@ -2584,8 +2454,7 @@ function layoutMeasuredPass(
         capX: rowGaps.maxX,
         capY: rowGaps.maxY,
         ...(legendSize === undefined ? {} : { legendSize }),
-        effectiveLegendAnchor,
-        legendInsideCell: (rootGridLayout?.freeCellRect ?? autoFreeCellRect) !== undefined,
+        effectiveLegendAnchor: legendCorner,
       };
       return {
         result: {
@@ -3364,11 +3233,9 @@ function layoutMeasuredPass(
     };
 
     // H2.7: fan-in / fan-out comb grouping and trunk reservation BEFORE plain docking & routing (§4.6).
-    const freeCellLegendRect = rootGridLayout?.freeCellRect ?? autoFreeCellRect;
     const sortedBarrierEntriesEarly = [...titleBands].sort(([left], [right]) => byString(left, right));
     const earlyAuditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
       ...sortedBarrierEntriesEarly.map(([entity, rect]) => ({ entity: String(entity), rect })),
-      ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
     let combPlan: SolvedCombPlan | undefined;
     if (composition !== undefined && (composition.fanIn === "comb" || composition.fanOut === "comb")) {
@@ -3582,11 +3449,9 @@ function layoutMeasuredPass(
     const sortedBarrierEntries = [...titleBands].sort(([left], [right]) => byString(left, right));
     const sortedBarriers = [
       ...sortedBarrierEntries.map(([, band]) => band),
-      ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect]),
     ];
     const auditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
       ...sortedBarrierEntries.map(([entity, rect]) => ({ entity: String(entity), rect })),
-      ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
     const runRouter = (reqs: typeof requests, priority?: ReadonlySet<RelationRef>) =>
       routeEdges({
@@ -3978,7 +3843,7 @@ function layoutMeasuredPass(
       { x: rect.x + rect.width - metrics.labelMargin, y: rect.y, width: metrics.labelMargin, height: rect.height },
     ])], within: withinOf, ...(labelLimit === undefined ? {} : { limit: labelLimit }), measure, options, margin: metrics.labelMargin });
     warnings.push(...marks.warnings);
-    const taken: Rect[] = [...marks.taken, ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect])];
+    const taken: Rect[] = [...marks.taken];
     const entries = [...edgeLayouts.entries()]
       .filter(([id]) => !(combPlan?.suppressedLabels.has(String(id)) === true))
       .sort(([left], [right]) => byString(left, right))
@@ -4726,7 +4591,6 @@ function layoutMeasuredPass(
       ...labelBoxes,
       ...Object.entries(marks.badges).map(([id,box]) => [id as RelationRef,box] as const),
       ...Object.entries(marks.arrows).flatMap(([id,arrows]) => arrows.map((arrow,i) => [(id + String(i)) as RelationRef,arrow.box] as const)),
-      ...(freeCellLegendRect === undefined ? [] : [[("__free_cell_legend__" as unknown as RelationRef), freeCellLegendRect] as const]),
     ]));
     const width = bounds.width;
     const zoom = bounds.empty ? 1 : Math.min(1, Math.max(MIN_ZOOM, options.targetWidth / width));
@@ -4747,51 +4611,34 @@ function layoutMeasuredPass(
         (left, right) => byString(left.occurrence, right.occurrence) || byString(left.slot, right.slot),
       ),
     };
+    // Anchor the measured panel outside the complete painted drawing.
     let linkLegend: SceneLinkLegend | undefined;
-    if (hints.composition !== undefined && effectiveLegendAnchor !== "none" && stateMeasuredLegend !== undefined) {
-      if ((effectiveLegendAnchor === "free-cell" || effectiveLegendAnchor === "auto") && freeCellLegendRect !== undefined) {
-        linkLegend = placeSceneLinkLegend(stateMeasuredLegend, "free-cell", freeCellLegendRect, freeCellLegendRect);
-      } else {
-        const paddedBoxes = new Map<RelationRef, Rect>();
-        for (const [id, box] of labelBoxes) {
-          paddedBoxes.set(id, {
-            x: box.x - metrics.labelMargin,
-            y: box.y - metrics.labelMargin,
-            width: box.width + 2 * metrics.labelMargin,
-            height: box.height + 2 * metrics.labelMargin,
-          });
-        }
-        for (const [id, box] of Object.entries(marks.badges)) paddedBoxes.set(id as RelationRef, box);
-        for (const [id, arrows] of Object.entries(marks.arrows)) {
-          arrows.forEach((arrow, i) => paddedBoxes.set((id + String(i)) as RelationRef, arrow.box));
-        }
-        const legendUnion = unionOf(rects, retryRoutes, paddedBoxes);
-        if (!legendUnion.empty) {
-          const contentBounds: Rect = {
-            x: legendUnion.xmin,
-            y: legendUnion.ymin,
-            width: legendUnion.width,
-            height: legendUnion.height,
-          };
-          if (effectiveLegendAnchor === "auto") {
-            const pocket = findLegendPocket(
-              stateMeasuredLegend,
-              contentBounds,
-              [...rects.values(), ...paddedBoxes.values()],
-              [...retryRoutes.values()],
-            );
-            linkLegend =
-              pocket !== undefined
-                ? placeSceneLinkLegend(stateMeasuredLegend, "pocket", contentBounds, pocket)
-                : placeSceneLinkLegend(stateMeasuredLegend, "right", contentBounds);
-          } else {
-            linkLegend = placeSceneLinkLegend(
-              stateMeasuredLegend,
-              effectiveLegendAnchor === "free-cell" ? "right" : effectiveLegendAnchor,
-              contentBounds,
-            );
-          }
-        }
+    if (hints.composition !== undefined && legendCorner !== undefined && stateMeasuredLegend !== undefined) {
+      const paddedBoxes = new Map<RelationRef, Rect>();
+      for (const [id, box] of labelBoxes) {
+        paddedBoxes.set(id, {
+          x: box.x - metrics.labelMargin,
+          y: box.y - metrics.labelMargin,
+          width: box.width + 2 * metrics.labelMargin,
+          height: box.height + 2 * metrics.labelMargin,
+        });
+      }
+      for (const [id, box] of Object.entries(marks.badges)) paddedBoxes.set(id as RelationRef, box);
+      for (const [id, arrows] of Object.entries(marks.arrows)) {
+        arrows.forEach((arrow, i) => paddedBoxes.set((id + String(i)) as RelationRef, arrow.box));
+      }
+      const legendUnion = unionOf(rects, retryRoutes, paddedBoxes);
+      if (!legendUnion.empty) {
+        const contentBounds: Rect = {
+          x: legendUnion.xmin,
+          y: legendUnion.ymin,
+          width: legendUnion.width,
+          height: legendUnion.height,
+        };
+        linkLegend = withLegendMode(
+          placeSceneLinkLegend(stateMeasuredLegend, legendCorner, contentBounds),
+          legendMode,
+        );
       }
     }
     let compositionReport: LayoutCompositionReport | undefined;
@@ -4848,7 +4695,7 @@ function layoutMeasuredPass(
           ...Object.entries(marks.arrows).flatMap(([id, arrows]) =>
             arrows.map((arrow, i) => [(id + String(i)) as RelationRef, arrow.box] as const),
           ),
-          ...(linkLegend === undefined ? [] : [[("__link_legend__" as unknown as RelationRef), linkLegend.rect] as const]),
+          ...(linkLegend === undefined ? [] : [[("__link_legend__" as unknown as RelationRef), legendBounds(linkLegend)] as const]),
         ]);
         const painted = unionOf(rects, retryRoutes, paintedExtras);
         planCtx.capture.paintedBounds = { width: painted.width, height: painted.height };
@@ -4898,7 +4745,7 @@ function layoutMeasuredPass(
       ...(Object.keys(edgeBundles).length === 0 ? {} : { edgeBundles }),
       ...(composition === undefined ? {} : {
         legendResolved: true,
-        ...(linkLegend === undefined ? {} : { linkLegend }),
+        ...(linkLegend === undefined ? {} : { legend: linkLegend, linkLegend }),
         ...(compositionReport === undefined ? {} : { composition: compositionReport }),
         ...(combPlan !== undefined && combPlan.groups.length > 0 ? { combGroups: combPlan.groups } : {}),
       }),

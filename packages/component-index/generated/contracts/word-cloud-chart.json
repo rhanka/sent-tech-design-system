@@ -1,8 +1,8 @@
 {
   "componentId": "word-cloud-chart",
   "contractSource": "derived",
-  "digest": "sha256:01449df581b55b715554c328f682660d12c495b6e94dbfe612f3a514c9d9a9ac",
-  "entryDigest": "sha256:ad7818f24b46eaad06c298bf4ffcf408c71b7f7a351c10d6502d794182bb6e79",
+  "digest": "sha256:e9502b86d1202fccd0043fd06445da9a9639986cbc0fd0ab0d77195e5a4b2d63",
+  "entryDigest": "sha256:98da4ca4019a8e739a95a744846bf514457a7c3d9e7811761714f9c75caa18f7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -237,7 +237,7 @@
         "declarationPath": "packages/components-svelte/dist/WordCloudChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WordCloudChartProps",
-        "version": "0.63.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -316,7 +316,7 @@
         "declarationPath": "packages/components-vue/dist/WordCloudChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WordCloudChartProps",
-        "version": "0.56.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

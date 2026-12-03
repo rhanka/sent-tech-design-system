@@ -2,9 +2,11 @@ export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-
 
 /** Expected canonical link-style legend entries for the r7 and H2 reference scenes (and their folded states). */
 export function expectedLegendStyles(name) {
-  if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded') || name === 'r7-category-tone' || name.startsWith('r7-category-tone--folded')) {
-    return [];
+  if (name.startsWith('h2-aspect-16-9')) return [];
+  if (name === 'r7-authored-legend' || name === 'r7-category-tone') {
+    return ['solid:arrow:default', 'solid:arrow:emphasis', 'dashed:arrow:default'];
   }
+  if (name.startsWith('r7-authored-legend') || name.startsWith('r7-category-tone')) return null;
   if (name === 'r7-connectors' || name === 'r7-nested-styles') {
     return ['solid:arrow:default', 'solid:none:emphasis', 'dashed:arrow:default', 'dotted:arrow:default'];
   }
@@ -31,15 +33,8 @@ export function expectedLegendStyles(name) {
 
 /** Expected legend anchor for scenes asserting a link-style legend in first-paint. */
 export function expectedLegendAnchor(name) {
-  if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded') || name === 'r7-category-tone' || name.startsWith('r7-category-tone--folded')) return null;
-  if (name === 'h2-example-b--folded:occurrence:e.layer-b') return null;
-  if (name === 'r7-nested-styles--folded:occurrence:e.zone-platform') return null;
-  if (name === 'h2-example-a' || name.startsWith('h2-example-a--folded')) return 'free-cell';
-  if (name === 'h2-stacked-zones' || name.startsWith('h2-stacked-zones--folded')) return 'free-cell';
-  if (name === 'r7-connectors-folded' || name === 'r7-connectors--folded' || name === 'r7-nested-styles') return 'pocket';
-  if (name === 'h2-example-b--folded:occurrence:e.layer-a' || name === 'h2-aspect-16-9' || name.startsWith('h2-aspect-16-9--folded')) return 'pocket';
-  if (name === 'h2-example-b' || name === 'r7-connectors' || name === 'r7-nested-styles--folded:occurrence:e.zone-core') return 'right';
-  return null;
+  if (name?.startsWith('r7-authored-legend') || name?.startsWith('r7-category-tone')) return 'top-right';
+  return name && (expectedLegendStyles(name)?.length ?? 0) >= 2 ? 'top-right' : null;
 }
 
 /** Explicit non-legend `[data-scene-occurrence]` ids to fold/unfold per scene in browser.mjs. */

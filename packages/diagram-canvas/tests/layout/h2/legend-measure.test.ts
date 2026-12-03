@@ -1,11 +1,15 @@
+import { entityRef, lowerLayoutHintsV2, m3ProfileRegistry, occurrenceRef, shippedExecutorBindings } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
 import {
   buildSceneLinkLegend,
+  createLayoutCache,
   linkStyleKey,
   measureSceneLinkLegend,
+  type LineMeasurer,
 } from "../../../src/index.js";
 import { layoutScene, resolveScene } from "../../../src/presentation/diagramSceneModel.js";
+import { r7AuthoredLegendFixture } from "../../../test-support/r7AuthoredLegendFixture.js";
 import { buildExampleA } from "./fixtures/referenceSet.js";
 
 describe("H2.2 legend measurement in layout", () => {
@@ -25,7 +29,7 @@ describe("H2.2 legend measurement in layout", () => {
     ];
 
     for (const testCase of cases) {
-      // Uncomposed baseline: resolveScene calls buildSceneLinkLegend directly.
+      // Without composition, only rendering measures the legend.
       const uncomposedInput = {
         document: example.document,
         presentation: example.presentation,
@@ -79,10 +83,36 @@ describe("H2.2 legend measurement in layout", () => {
       expect(pure?.width, testCase.name).toBe(built?.rect.width);
       expect(pure?.height, testCase.name).toBe(built?.rect.height);
 
-      // resolveScene reuses the layout-measured legend rect on composed scenes.
+      // Both composed paths agree on the measured legend.
       const composedScene = resolveScene(composedLayout, composedInput);
       expect(composedScene.linkLegend, testCase.name).toEqual(composedLayout.linkLegend);
     }
+  });
+
+  it.each([undefined, "bottom-left"] as const)("uses the persisted right anchor with host option %s", legend => {
+    const example = buildExampleA();
+    const hints = example.hintsV2;
+    if (hints.mode !== "stage-columns") throw new Error("Expected composed layout hints");
+    const input = {
+      document: example.document,
+      presentation: example.presentation,
+      registry: example.registry,
+      bindings: example.bindings,
+      measureLines: example.measureLines,
+      collapsed: [],
+      hints: lowerLayoutHintsV2({ ...hints, legend: "right" }),
+      ...(legend === undefined ? {} : { legend }),
+    };
+    const layout = layoutScene(input);
+    if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
+    expect(layout.legend?.anchor).toBe("top-right");
+    expect(resolveScene(layout, input).legend?.anchor).toBe("top-right");
+    expect(resolveScene(layout, {
+      document: input.document,
+      presentation: input.presentation,
+      measureLines: input.measureLines,
+      ...(legend === undefined ? {} : { legend }),
+    }).legend?.anchor).toBe("top-right");
   });
 
   it("suppresses the legend in resolveScene when composition.legend is none", () => {
@@ -99,6 +129,7 @@ describe("H2.2 legend measurement in layout", () => {
       measureLines: example.measureLines,
       collapsed: [],
       hints: noneHints,
+      legend: "bottom-left" as const,
     };
     const layout = layoutScene(input);
     expect(layout.status).toBe("laid-out");
@@ -107,5 +138,89 @@ describe("H2.2 legend measurement in layout", () => {
     expect(layout.linkLegend).toBeUndefined();
     const scene = resolveScene(layout, input);
     expect(scene.linkLegend).toBeUndefined();
+    expect(resolveScene(layout, {
+      document: input.document,
+      presentation: input.presentation,
+      measureLines: input.measureLines,
+      legend: input.legend,
+    }).legend).toBeUndefined();
+  });
+
+  function authoredLegendInput() {
+    const { document, presentation } = r7AuthoredLegendFixture();
+    return {
+      document,
+      cache: createLayoutCache(),
+      presentation: { ...presentation, relations: {} },
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      measureLines: buildExampleA().measureLines,
+      collapsed: [],
+      hints: lowerLayoutHintsV2({
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        aspect: "16:9",
+        grids: { root: { transverse_bands: [{ id: "main", items: [
+          entityRef("zone-core"), entityRef("gamma"), entityRef("delta"),
+        ] }] } },
+      }),
+    };
+  }
+
+  it.each([false, true])("measures and paints only visible authored category rows with the legend zone folded = %s", folded => {
+    const input = { ...authoredLegendInput(), legend: "top-right" as const };
+    const original = layoutScene(input);
+    if (original.status !== "laid-out") throw new Error(JSON.stringify(original.refusals));
+    const filtered = {
+      ...input,
+      collapsed: folded ? [occurrenceRef("e.legend")] : [],
+      view: {
+        ...original.view,
+        filters: [{ id: "hide-accent", kind: "attribute-equals", attribute: "category", value: "accent", mode: "exclude" }] as const,
+      },
+    };
+    const layout = layoutScene(filtered);
+    if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
+    expect(layout.legend?.swatches?.map(row => row.label)).toEqual(["Core Services"]);
+    expect(resolveScene(layout, filtered).legend?.swatches).toEqual(layout.legend?.swatches);
+  });
+
+  it("includes the icon beyond the panel when fitting the nominal aspect", () => {
+    const input = { ...authoredLegendInput(), legend: "top-right" as const };
+    const icon = layoutScene({ ...input, legendMode: "icon" });
+    const expanded = layoutScene({ ...input, legendMode: "expanded" });
+    if (icon.status !== "laid-out") throw new Error(JSON.stringify(icon.refusals));
+    if (expanded.status !== "laid-out") throw new Error(JSON.stringify(expanded.refusals));
+    expect(icon.legend?.rect.height).toBe(expanded.legend?.rect.height);
+    expect(icon.composition?.nominalAspect).toBeLessThan(expanded.composition!.nominalAspect!);
+  });
+
+  it.each(["icon", "expanded"] as const)("accounts for authored category rows in %s mode with a single connector style", legendMode => {
+    const input = { ...authoredLegendInput(), legendMode };
+    const withLegend = { ...input, legend: "top-right" as const };
+    const layout = layoutScene(withLegend);
+    if (layout.status !== "laid-out") throw new Error(JSON.stringify(layout.refusals));
+    const scene = resolveScene(layout, withLegend);
+    expect(scene.legend?.entries).toEqual([]);
+    expect(scene.legend?.swatches?.map(row => row.label)).toEqual(["Core Services", "External Peers"]);
+    expect(layout.legend?.title).toBe("Domain Legend");
+    expect(layout.legend?.swatches).toEqual(scene.legend?.swatches);
+    expect(layout.legend?.rect.width).toBe(scene.legend?.rect.width);
+    expect(layout.legend?.rect.height).toBe(scene.legend?.rect.height);
+
+    const without = layoutScene(input);
+    if (without.status !== "laid-out") throw new Error(JSON.stringify(without.refusals));
+    expect(without.legend).toBeUndefined();
+    expect(resolveScene(without, input).legend).toBeUndefined();
+    expect(layout.composition?.nominalAspect).toBeLessThan(without.composition!.nominalAspect!);
+
+    const widerKey: LineMeasurer = request => {
+      const metrics = input.measureLines(request);
+      return request.text === "External Peers" && request.role === "edge-label" ? { ...metrics, width: 4000 } : metrics;
+    };
+    const wider = layoutScene({ ...withLegend, measureLines: widerKey });
+    if (wider.status !== "laid-out") throw new Error(JSON.stringify(wider.refusals));
+    expect(wider.legend?.rect.width).toBeGreaterThan(layout.legend!.rect.width);
+    expect(wider.composition?.nominalAspect).toBeGreaterThan(layout.composition!.nominalAspect!);
   });
 });

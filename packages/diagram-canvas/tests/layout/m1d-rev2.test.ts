@@ -968,8 +968,8 @@ describe("REV2 item 8 — docking overflow aggregates sides", () => {
 });
 
 // Item 9 — legend-key fixed height overflow.
-describe("REV2 item 9 — legend-key height overflow warns", () => {
-  it("warns when a two-line label of height 80 sits in a 64-high key", () => {
+describe("authored legend key geometry", () => {
+  it("keeps a long authored key out of the card overflow report", () => {
     const entities: Record<string, Entity> = {};
     const relations: Record<string, Relation> = {};
     const add = (local: string, type: "node" | "container"): void => {
@@ -1030,6 +1030,6 @@ describe("REV2 item 9 — legend-key height overflow warns", () => {
     expect(result.status).toBe("laid-out");
     if (result.status !== "laid-out") return;
     const codes = result.warnings.map((warning) => warning.code);
-    expect(codes).toContain("card-overflow");
+    expect(codes).not.toContain("card-overflow");
   });
 });

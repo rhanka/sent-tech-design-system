@@ -454,7 +454,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
       ...base.presentation,
       contractPin: { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN },
     };
-    const rendered = renderSceneSvg({ ...base, view: dashedView, presentation, measureLines, collapsed: [] });
+    const rendered = renderSceneSvg({ ...base, view: dashedView, presentation, measureLines, legend: "top-right", legendMode: "expanded", collapsed: [] });
     expect(rendered.scene.r7Connectors).toBe(true);
     expect(rendered.svg).toContain('stroke-dasharray="8 6"');
     expect(rendered.scene.linkLegend?.entries.map((e) => e.key)).toEqual(["solid:arrow:default", "dashed:arrow:default"]);
@@ -463,6 +463,8 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(saved.presentation.diagram?.contractPin).toEqual(DIAGRAM_PRESENTATION_V2_CONTRACT_PIN);
     expect(validateView(saved, base.document, { registry: base.registry, bindings: base.bindings })).toEqual([]);
     const reopened = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       ...base, view: saved, presentation: saved.presentation.diagram!, measureLines, collapsed: [],
     });
     const shaft = reopened.svg.match(new RegExp(`<path data-scene-edge="${r0}"[^>]+>`))?.[0];
@@ -470,7 +472,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect.soft(reopened.scene.linkLegend?.entries.map((e) => e.key)).toEqual(["solid:arrow:default", "dashed:arrow:default"]);
   });
 
-  it("keeps process@1 transitions at 2.5px edgeStroke and emits data-authored-legend on untitled r7 legend text", () => {
+  it("keeps process@1 transitions at 2.5px edgeStroke and hides an untitled authored legend by default", () => {
     const processDoc = {
       documentId: "document:process-stroke-guard",
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -515,6 +517,7 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
         },
       },
     });
-    expect(untitled.svg).toContain('<text data-scene-occurrence="occurrence:e.legend" data-authored-legend=""');
+    expect(untitled.svg).not.toContain('data-scene-occurrence="occurrence:e.legend"');
+    expect(untitled.svg).not.toContain("data-scene-legend");
   });
 });

@@ -1,8 +1,8 @@
 {
   "componentId": "row",
   "contractSource": "derived",
-  "digest": "sha256:522f49db94510b217968bc0f837e3cb7405d54a60e8f66a92108d8f64151d310",
-  "entryDigest": "sha256:d89fa0b5677e12f17edf623c845c37228a2ddd819a26ee3119992242066ae276",
+  "digest": "sha256:bd211bbf51f435a8ab2014b7a69f26611e120bd1ff62976547209c63c69bb77c",
+  "entryDigest": "sha256:1a50680b967b1ea16eb5265e3d8e69f2bed7a428168331966920363b4bf67393",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/Row.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RowProps",
-        "version": "0.63.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -254,7 +254,7 @@
         "declarationPath": "packages/components-vue/dist/Row.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RowProps",
-        "version": "0.56.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

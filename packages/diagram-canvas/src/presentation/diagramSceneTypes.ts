@@ -1,7 +1,7 @@
 import type { LayoutOptions, LayoutHints, LayoutMetrics, LayoutResult, LineMeasurer, RowPackOptions } from '../index.js';
 import type { CardLineMeasure, DiagramGlyphPaths } from './diagramCardModel.js';
 import type { StepChange, EffectiveTarget } from './flowModel.js';
-import type { LinkLegendAnchor } from './linkLegend.js';
+import type { DiagramLegendOption, LegendMode } from './linkLegend.js';
 import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, SceneLayoutCache, DiagramSceneSize } from './diagramSceneModel.js';
   export interface DiagramSceneFigureLabels {
     "navigator": string;
@@ -73,8 +73,10 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     strictIcons?: boolean;
     /** Selectable start parity for alternating zone depth surfaces (`0` default, `1` flipped). */
     depthParityStart?: 0 | 1;
-    /** Automatic link-style legend anchor (`"right"` default; `"none"` suppresses; single-style scenes never emit one). */
-    legend?: LinkLegendAnchor;
+    /** Opt in to the single legend at this corner. Hidden by default. */
+    legend?: DiagramLegendOption;
+    /** Initially folded icon (default) or always expanded. */
+    legendMode?: LegendMode;
     /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
     legendLabels?: Readonly<Record<string, string>>;
     /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */

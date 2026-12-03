@@ -1,8 +1,8 @@
 {
   "componentId": "time-range-picker",
   "contractSource": "derived",
-  "digest": "sha256:525f3630faccc8c4f78bbc4264a2a7f1318b7b5f527b21ad1182a3a012ca35c6",
-  "entryDigest": "sha256:7273bc929bf64a6ff51b52d7b41cd0ad693e4b75d20cdb4ed7b48f0098e25113",
+  "digest": "sha256:d6967ff9d968fa43659a34349b14c163561c1ff9787459661f7cd6b3c8718cea",
+  "entryDigest": "sha256:9d5c2776e29ad4cad87496e49c110bc6eec6ab34f83ade460cdfbb5bbd853b3b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -542,7 +542,7 @@
         "declarationPath": "packages/components-svelte/dist/TimeRangePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimeRangePickerProps",
-        "version": "0.63.0"
+        "version": "0.64.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -758,7 +758,7 @@
         "declarationPath": "packages/components-vue/dist/TimeRangePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimeRangePickerProps",
-        "version": "0.56.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

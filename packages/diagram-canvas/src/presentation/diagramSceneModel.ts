@@ -90,18 +90,27 @@ import {
 import { archimateMarkFor, getArchimateGlyph, getDiagramGlyph } from "./registry.js";
 import { anatomyZoneGeometry, lineBoxHeight, ZONE_GEOMETRY } from "./diagramCardModel.js";
 import {
-  buildSceneLinkLegend,
+  collectAuthoredLegend,
   collectLegendEntityMarks,
-  findLegendPocket,
+  DEFAULT_LEGEND_MODE,
+  indexLegendParents,
   inferLegendLocale,
-  LINK_LEGEND_GAP,
+  isLegendCorner,
+  legendBounds,
   measureSceneLinkLegend,
-  placeSceneLinkLegend,
+  readEntityTextAttribute,
+  resolveLegendCategoryToken,
+  resolveLegendCorner,
   resolveLegendKeySwatch,
+  placeSceneLinkLegend,
+  withLegendMode,
   type AuthoredCombinedLegend,
   type AuthoredLegendKeySwatch,
-  type LinkLegendAnchor,
+  type DiagramLegendOption,
+  type LegendMode,
+  type LegendSwatchInput,
   type SceneLinkLegend,
+  type SceneLinkLegendAnchor,
 } from "./linkLegend.js";
 import { clearSceneLabels } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
@@ -113,10 +122,11 @@ export interface ProcessRoleLegendEntry {
   readonly rowY: number;
   readonly rowHeight: number;
 }
+/** Deprecated shape of the single legend slot for `process@1` scenes (see `SceneModel.legend`). */
 export interface ProcessRoleLegend {
   readonly title: string;
   readonly rect: Rect;
-  readonly anchor: "right";
+  readonly anchor: SceneLinkLegendAnchor;
   readonly entries: readonly ProcessRoleLegendEntry[];
   readonly padding: number;
   readonly headerHeight: number;
@@ -404,8 +414,14 @@ export interface SceneLayoutInput {
   readonly reportSurfaceSame?: boolean;
   /** Opt-in non-blocking convention lints (DE-2 asks 5 & 6). Off by default. */
   readonly conventions?: LayoutOptions["conventions"];
-  /** Automatic link-style legend anchor (`"right"` default; `"none"` suppresses). */
-  readonly legend?: LinkLegendAnchor;
+  /**
+ * Host corner when the layout does not specify a legend anchor, or `"none"`/absent to
+ * draw no legend by default (the historical edge
+   * anchors are deprecated aliases of the top-right corner).
+   */
+  readonly legend?: DiagramLegendOption;
+  /** Folded icon (`"icon"`, default) or opened panel (`"expanded"`). */
+  readonly legendMode?: LegendMode;
   /** Heading for the automatic link-style legend strip (defaults to `"Legend"`). */
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
@@ -441,10 +457,6 @@ export interface SceneLayoutInput {
 export function layoutScene(input: SceneLayoutInput): LayoutResult {
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, input.view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
-  const hasAuthoredLegend =
-    isR7ConnectorPresentation(resolved.presentation, input.view, input.document) &&
-    Object.values(resolved.presentation.entities).some((entry) => entry.form === "legend");
-  const forwardLegendMeta = input.hints?.composition !== undefined || hasAuthoredLegend;
   const options: LayoutOptions = {
     registry: input.registry,
     ...(input.flows === undefined ? {} : { flows: input.flows }),
@@ -471,17 +483,19 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
     ...(input.hints?.composition !== undefined && input.legend !== undefined ? { legend: input.legend } : {}),
-    ...(forwardLegendMeta && input.legendTitle !== undefined ? { legendTitle: input.legendTitle } : {}),
-    ...(forwardLegendMeta && input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
+    ...(input.legendMode === undefined ? {} : { legendMode: input.legendMode }),
+    ...(input.legendTitle !== undefined ? { legendTitle: input.legendTitle } : {}),
+    ...(input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
   };
-  const result = input.cache !== undefined
+  const layoutResult = input.cache !== undefined
     ? (input.view === undefined
       ? input.cache.layout(input.document, options)
       : input.cache.layoutFolded(input.document, input.view, options))
     : input.view === undefined
     ? layoutMeasured(input.document, options)
     : layoutFolded(input.document, input.view, options);
-  return result.status !== "laid-out" || resolved.missing.length === 0 ? result : { ...result, warnings: [...result.warnings, ...resolved.missing.map(id => ({ code: "card-icon-missing" as const, refs: [id], message: "No icon resolves for this component; strict mode displays unknown" }))] };
+  const result = layoutResult.status !== "laid-out" || resolved.missing.length === 0 ? layoutResult : { ...layoutResult, warnings: [...layoutResult.warnings, ...resolved.missing.map(id => ({ code: "card-icon-missing" as const, refs: [id], message: "No icon resolves for this component; strict mode displays unknown" }))] };
+  return result;
 }
 
 /** Collapsed occurrence ids recorded by a view's fold groups. */
@@ -641,18 +655,11 @@ export interface SceneModel {
    * behind the footer text, never through it.
    */
   readonly connectorCutouts: readonly Rect[];
-  /**
-   * Automatic legend of the visible link styles actually used in this fold
-   * state, anchored on an edge strip outside the functional zones (`undefined`
-   * when fewer than two distinct styles are visible or `legend: "none"`).
-   */
+  /** Optional corner panel with authored category keys, connector styles, and process roles. */
+  readonly legend?: SceneLinkLegend;
+  /** @deprecated Use `legend`. This alias is present when the panel contains connector styles. */
   readonly linkLegend?: SceneLinkLegend;
-  /**
-   * Role legend for `process@1` stage flows: one square swatch per distinct
-   * step `category` resolved through the category palette (`undefined` when
-   * fewer than two roles are used). Painted as `data-scene-legend` in every
-   * host so `renderSceneSvg`, Svelte and Vue stay byte-identical.
-   */
+  /** @deprecated Use `legend.swatches`. This projects the role rows from the same panel. */
   readonly processLegend?: ProcessRoleLegend;
   /**
    * Fit bbox (BF-7): `rectUnion(scene.bounds, placed label boxes, linkLegend.rect)`.
@@ -674,7 +681,7 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "hints" | "legend" | "legendMode" | "legendTitle" | "legendLabels" | "palette">;
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -719,11 +726,27 @@ export function resolveSceneAtZoom(
   const resolved = resolveScenePresentation(input.document, input.presentation, input.iconBindings, input.strictIcons, view, input.resolveGlyph,
     input.depthParityStart === undefined ? {} : { depthParityStart: input.depthParityStart });
   const frame = buildScene({ document: input.document, views: { [view.viewId]: view } }, view.viewId);
+  const composition = input.hints?.composition;
+  const layoutLegend = result.legend ?? result.linkLegend;
+  const layoutCorner = isLegendCorner(layoutLegend?.anchor) ? layoutLegend.anchor : undefined;
+  // Composed layout owns the corner, including an intentionally absent panel.
+  const corner = result.legendResolved === true
+    ? layoutCorner
+    : resolveLegendCorner(input.legend ?? (composition === undefined ? layoutCorner : undefined), composition?.legend);
   const bundledMembers = new Set(Object.values(result.edgeBundles ?? {}).flatMap(bundle => bundle.members.slice(1)));
-  const items = frame.items.filter(item => item.kind !== "edge" || !bundledMembers.has(item.occurrence));
+  const isLegendForm = (form: EntityPresentation["form"] | undefined): boolean => form === "legend" || form === "legend-key";
+  const hasLegendNodes = Object.values(resolved.presentation.entities).some(entry => isLegendForm(entry.form));
+  const isLegendOccurrence = (id: string): boolean => isLegendForm(resolved.presentation.entities[id]?.form);
+  const items = bundledMembers.size === 0 && !hasLegendNodes ? frame.items : frame.items.filter(item => {
+    if (item.kind !== "edge") return !hasLegendNodes || !isLegendOccurrence(item.occurrence);
+    return !bundledMembers.has(item.occurrence) && (!hasLegendNodes || !view.relationOccurrences[item.occurrence]?.endpoints.some(
+      end => isLegendOccurrence(view.portOccurrences[end.occurrence]?.ownerOccurrence ?? end.occurrence),
+    ));
+  });
   const visibleEdges = new Set(items.filter(item => item.kind === "edge").map(item => item.occurrence as string));
   const collapsed = new Set<string>(collapsedOccurrencesOf(view));
-  const rawNodes = sceneNodes(frame);
+  const sceneOccurrences = sceneNodes(frame);
+  const rawNodes = hasLegendNodes ? sceneOccurrences.filter(node => !isLegendOccurrence(node.occurrence)) : sceneOccurrences;
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
@@ -770,24 +793,11 @@ export function resolveSceneAtZoom(
     }
     return assignProcessCategorySwatches(order, configured);
   })();
-  const legendParentByKeyEntity = new Map<string, string>();
-  if (r7Connectors) {
-    for (const rel of Object.values(input.document.relations)) {
-      const baseRelType = rel.type.includes(":") ? rel.type.split(":").pop() : rel.type;
-      if (baseRelType !== "contains") continue;
-      const parentEndpoint = rel.endpoints.find((ep) => ep.role === "parent")?.target;
-      const childEndpoint = rel.endpoints.find((ep) => ep.role === "child")?.target;
-      if (parentEndpoint !== undefined && childEndpoint !== undefined) {
-        legendParentByKeyEntity.set(childEndpoint, parentEndpoint);
-      }
-    }
-  }
-  const readEntityAttr = (entityId: string | undefined, key: string): string | undefined => {
-    if (entityId === undefined) return undefined;
-    const attr = input.document.entities[entityId]?.attributes[key];
-    if (attr === undefined || typeof attr !== "object" || !("value" in attr)) return undefined;
-    return typeof attr.value === "string" && attr.value.length > 0 ? attr.value : undefined;
-  };
+  const legendParentByKeyEntity = hasLegendNodes || resolved.presentation.categoryTokens.length > 0
+    ? indexLegendParents(input.document)
+    : new Map<string, string>();
+  const readEntityAttr = (entityId: string | undefined, key: string): string | undefined =>
+    readEntityTextAttribute(input.document, entityId, key);
   const legendKeyCategories = new Set<string>();
   if (r7Connectors) {
     for (const candidate of Object.values(input.document.entities)) {
@@ -801,13 +811,7 @@ export function resolveSceneAtZoom(
       ?? (keyEntityId !== undefined ? input.palette?.[keyEntityId] : undefined);
     if (paletteOverride !== undefined) return paletteOverride;
     const parentLegend = keyEntityId === undefined ? undefined : legendParentByKeyEntity.get(keyEntityId);
-    const tokenEntry =
-      resolved.presentation.categoryTokens.find(
-        (entry) =>
-          entry.category === category &&
-          (parentLegend === undefined || entry.legendRef === parentLegend),
-      ) ?? resolved.presentation.categoryTokens.find((entry) => entry.category === category);
-    return tokenEntry?.token;
+    return resolveLegendCategoryToken(resolved.presentation.categoryTokens, parentLegend, category);
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
     const presentation = resolved.presentation.entities[node.occurrence] as (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined;
@@ -1181,17 +1185,8 @@ export function resolveSceneAtZoom(
       height: cutoutBottom - cutoutTop,
     });
   }
-  const hasVisibleAuthoredLegend = nodes.some((node) => node.presentation?.form === "legend");
-  const effectiveLegendAnchor = input.legend ?? (isProcessDoc ? "none" : r7Connectors ? "auto" : "right");
-  const interiorLegendRect =
-    !hasVisibleAuthoredLegend &&
-    result.legendResolved &&
-    (result.linkLegend?.anchor === "free-cell" || result.linkLegend?.anchor === "pocket")
-      ? result.linkLegend.rect
-      : undefined;
   const allBlockers = [
     ...blockers,
-    ...(interiorLegendRect === undefined ? [] : [interiorLegendRect]),
     ...badges.map(badge => badge.box),
     ...edges.flatMap(edge => edge.arrows.map(arrow => arrow.box)),
     ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box]),
@@ -1228,204 +1223,71 @@ export function resolveSceneAtZoom(
   for (const padded of clearedLabelBoxes) {
     bounds = bounds === undefined ? padded : rectUnion(bounds, padded);
   }
-  const pocketLegendCollides =
-    result.legendResolved &&
-    result.linkLegend?.anchor === "pocket" &&
-    clearedLabelBoxes.some((labelBox) => rectsIntersect(labelBox, result.linkLegend!.rect));
-  const legendNeedsReposition =
-    result.legendResolved
-    && result.linkLegend !== undefined
-    && result.linkLegend.anchor !== "free-cell"
-    && bounds !== undefined
-    && (
-      result.linkLegend.anchor === "pocket"
-        ? pocketLegendCollides
-        : (
-            overviewEdgeLabelSize !== undefined
-            || (result.linkLegend.anchor === "right" && bounds.x + bounds.width + LINK_LEGEND_GAP > result.linkLegend.rect.x)
-            || (result.linkLegend.anchor === "bottom" && bounds.y + bounds.height + LINK_LEGEND_GAP > result.linkLegend.rect.y)
-          )
-    );
-  const legendLocale = inferLegendLocale(
-    input.legendTitle ?? nodes.find((n) => n.presentation?.form === "legend")?.presentation?.text.title,
+  const authoredLegend = corner === undefined ? undefined : collectAuthoredLegend(
+    input.document, view, resolved.presentation, sceneOccurrences.map(node => node.occurrence), frame.exclusions,
+    legendParentByKeyEntity, input.palette,
   );
-  const entityMarks = r7Connectors
-    ? collectLegendEntityMarks(nodes, resolved.presentation, legendLocale)
-    : [];
-  const authoredCombinedMeasure =
-    r7Connectors && hasVisibleAuthoredLegend
-      ? measureSceneLinkLegend({
-          edges,
-          measureLines: input.measureLines,
-          ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
-          ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
-          ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
-          ...(entityMarks.length === 0 ? {} : { entityMarks }),
-          locale: legendLocale,
-        })
-      : undefined;
-  const finalNodes: SceneNodeModel[] =
-    authoredCombinedMeasure === undefined
-      ? nodes
-      : nodes.map((node) => {
-          if (node.presentation?.form !== "legend" || node.collapsed) return node;
-          const memberKeys = nodes.filter(
-            (candidate) =>
-              candidate.kind === "legend-key" &&
-              (legendParentByKeyEntity.get(candidate.entity) === node.entity ||
-                (candidate.rect.x >= node.rect.x - 1 &&
-                  candidate.rect.x + candidate.rect.width <= node.rect.x + node.rect.width + 1 &&
-                  candidate.rect.y >= node.rect.y - 1 &&
-                  candidate.rect.y + candidate.rect.height <= node.rect.y + node.rect.height + 1)),
-          );
-          const containerInset = input.metrics?.containerPadding ?? 28;
-          const headerBottom =
-            anatomyZoneGeometry(node.presentation.anatomy === "v2" ? "v2" : "v1").headerInset +
-            (headerHeights.get(node.occurrence) ?? 0) +
-            containerInset;
-          const maxKeyRelBottom =
-            memberKeys.length > 0
-              ? Math.max(...memberKeys.map((keyNode) => keyNode.rect.y + keyNode.rect.height - node.rect.y))
-              : headerBottom;
-          const topOffset = maxKeyRelBottom + authoredCombinedMeasure.headerGap + authoredCombinedMeasure.rowGap;
-          const adjustRowY = (rowY: number): number =>
-            rowY - authoredCombinedMeasure.padding - authoredCombinedMeasure.headerHeight - authoredCombinedMeasure.headerGap;
-          return {
-            ...node,
-            combinedLegend: {
-              entries: authoredCombinedMeasure.entries.map((entry) => ({
-                ...entry,
-                rowY: adjustRowY(entry.rowY),
-              })),
-              ...(authoredCombinedMeasure.entityMarks === undefined
-                ? {}
-                : {
-                    entityMarks: authoredCombinedMeasure.entityMarks.map((mark) => ({
-                      ...mark,
-                      rowY: adjustRowY(mark.rowY),
-                    })),
-                  }),
-              padding: containerInset,
-              headerGap: authoredCombinedMeasure.headerGap,
-              rowHeight: authoredCombinedMeasure.rowHeight,
-              rowGap: authoredCombinedMeasure.rowGap,
-              swatchWidth: authoredCombinedMeasure.swatchWidth,
-              swatchHeight: authoredCombinedMeasure.swatchHeight,
-              swatchGap: authoredCombinedMeasure.swatchGap,
-              fontSize: authoredCombinedMeasure.fontSize,
-              topOffset,
-            },
-          };
-        });
-  const linkLegend = hasVisibleAuthoredLegend
-    ? undefined
-    : result.legendResolved
-      ? (legendNeedsReposition
-          ? (() => {
-              const measuredLegend = {
-                ...result.linkLegend!,
-                width: result.linkLegend!.rect.width,
-                height: result.linkLegend!.rect.height,
-              };
-              if (result.linkLegend!.anchor === "pocket") {
-                const pocket = findLegendPocket(
-                  measuredLegend,
-                  bounds!,
-                  [...nodes.map((n) => n.rect), ...clearedLabelBoxes],
-                  edges.map((e) => e.points),
-                );
-                return pocket !== undefined
-                  ? placeSceneLinkLegend(measuredLegend, "pocket", bounds!, pocket)
-                  : placeSceneLinkLegend(measuredLegend, "right", bounds!);
-              }
-              return placeSceneLinkLegend(measuredLegend, result.linkLegend!.anchor, bounds!);
-            })()
-          : result.linkLegend)
-      : buildSceneLinkLegend({
-          edges,
-          contentBounds: bounds,
-          measureLines: input.measureLines,
-          nodes: nodes.map((n) => n.rect),
-          labelBoxes: clearedLabelBoxes,
-          ...(entityMarks.length === 0 ? {} : { entityMarks }),
-          locale: legendLocale,
-          anchor: effectiveLegendAnchor,
-          ...(input.legendTitle === undefined ? {} : { title: input.legendTitle }),
-          ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
-          ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
-        });
-  if (linkLegend !== undefined) {
-    bounds = bounds === undefined ? linkLegend.rect : rectUnion(bounds, linkLegend.rect);
-  }
-  let processLegend: ProcessRoleLegend | undefined;
-  if (isProcessDoc) {
-    const seen = new Map<string, string>();
-    for (const node of finalNodes) {
-      const category = node.processBox?.category;
-      if (category !== undefined && !seen.has(category)) {
-        const label = category.charAt(0).toUpperCase() + category.slice(1);
-        seen.set(category, label);
-      }
-    }
-    if (seen.size >= 2 && bounds !== undefined) {
-      const padding = 12;
-      const headerHeight = 20;
-      const headerGap = 8;
-      const rowHeight = 20;
-      const rowGap = 4;
-      const swatchWidth = 24;
-      const swatchHeight = 16;
-      const swatchGap = 8;
-      const fontSize = 12;
-      const labels = [...seen.entries()].sort((a, b) => byCodeUnit(a[0], b[0]));
-      const maxLabelWidth = Math.max(...labels.map(([, label]) => label.length * fontSize * 0.56));
-      const width = Math.ceil(padding * 2 + swatchWidth + swatchGap + maxLabelWidth);
-      const height = Math.ceil(padding * 2 + headerHeight + headerGap + labels.length * rowHeight + (labels.length - 1) * rowGap);
-      const rect = { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
-      const entries = labels.map(([category, label], idx) => {
-        const swatch = processCategorySwatches.get(category) ?? processCategorySlotSwatch(idx);
-        return {
-          category,
-          label,
-          fill: swatch.fill,
-          stroke: swatch.stroke,
-          rowY: padding + headerHeight + headerGap + idx * (rowHeight + rowGap),
-          rowHeight,
-        };
+  const title = authoredLegend?.title ?? input.legendTitle;
+  const locale = inferLegendLocale(title);
+  const swatches: LegendSwatchInput[] = [...(authoredLegend?.swatches ?? [])];
+  if (corner !== undefined && isProcessDoc) {
+    const categories = [...new Set(nodes.flatMap(node => node.processBox?.category ?? []))].sort(byCodeUnit);
+    if (categories.length >= 2) {
+      categories.forEach((category, index) => {
+        const { fill, stroke } = processCategorySwatches.get(category) ?? processCategorySlotSwatch(index);
+        swatches.push({ kind: "role", key: category, label: category.charAt(0).toUpperCase() + category.slice(1), fill, stroke });
       });
-      processLegend = {
-        title: legendLocale === "fr" ? "Rôles" : "Roles",
-        rect,
-        anchor: "right",
-        entries,
-        padding,
-        headerHeight,
-        rowHeight,
-        rowGap,
-        swatchWidth,
-        swatchHeight,
-        swatchGap,
-        fontSize,
-      };
-      bounds = rectUnion(bounds, rect);
     }
+  }
+  const measuredLegend = corner === undefined ? undefined : measureSceneLinkLegend({
+    edges: edges.map(edge => {
+      // A comb paints one shared head. Its unheaded limbs retain the connector's declared style.
+      if (!combSuppressedArrowheads.has(edge.occurrence)) return edge;
+      const occurrence = view.relationOccurrences[edge.occurrence]!;
+      const style = relationPresentation?.[edge.occurrence] ?? relationPresentation?.[occurrence.relation];
+      const arrowhead = resolveArrowhead(occurrence.arrowhead ?? style?.arrowhead ?? "arrow")?.canonicalKind ?? "arrow";
+      return { ...edge, arrowhead };
+    }),
+    measureLines: input.measureLines,
+    locale,
+    ...(title === undefined ? {} : { title }),
+    ...(input.legendLabels === undefined ? {} : { labels: input.legendLabels }),
+    ...(effectiveInputLabelSize === undefined ? {} : { fontSize: effectiveInputLabelSize }),
+    entityMarks: r7Connectors ? collectLegendEntityMarks(nodes, resolved.presentation, locale) : [],
+    authored: authoredLegend?.authored ?? false,
+    swatches,
+  });
+  const legend = measuredLegend === undefined || corner === undefined ? undefined : withLegendMode(
+    placeSceneLinkLegend(measuredLegend, corner, bounds ?? { x: 0, y: 0, width: 0, height: 0 }),
+    input.legendMode ?? layoutLegend?.mode ?? DEFAULT_LEGEND_MODE,
+  );
+  const linkLegend = legend?.entries.length ? legend : undefined;
+  const roleRows = legend?.swatches?.filter(row => row.kind === "role") ?? [];
+  const processLegend: ProcessRoleLegend | undefined = legend === undefined || roleRows.length === 0 ? undefined : {
+    ...legend,
+    entries: roleRows.map(row => ({ ...row, category: row.key })),
+  };
+  if (legend !== undefined) {
+    const panelBounds = legendBounds(legend);
+    bounds = bounds === undefined ? panelBounds : rectUnion(bounds, panelBounds);
   }
   if (bounds !== undefined) {
     const x = Math.floor(bounds.x * 64) / 64, y = Math.floor(bounds.y * 64) / 64;
     bounds = { x, y, width: Math.ceil((bounds.x + bounds.width) * 64) / 64 - x, height: Math.ceil((bounds.y + bounds.height) * 64) / 64 - y };
   }
-  const nodeTargets = finalNodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
+  const nodeTargets = nodes.filter((node) => Object.values(flowEnds).some((ends) => ends.some((id) => id === node.occurrence || (flowAncestors[id] ?? []).includes(node.occurrence)))).map((node) => ({ occurrence: node.occurrence, entity: node.entity, anchor: { x: node.rect.x, y: node.rect.y } }));
   return {
     badges, flows, flowTargets, nodeTargets, flowEnds, flowRepresentatives, flowAncestors,
     flowSummaryLabels: Object.fromEntries(Object.entries(view.summaryLabels ?? {}).map(([id,definition]) => [id,definition.label])),
     contentSize: sceneContentSize(result),
-    nodes: finalNodes,
+    nodes,
     edges,
     labels: clearedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
     ...(isFlowDoc ? { processConnectors: true as const } : {}),
     connectorCutouts,
+    ...(legend === undefined ? {} : { legend }),
     ...(linkLegend === undefined ? {} : { linkLegend }),
     ...(processLegend === undefined ? {} : { processLegend }),
     ...(bounds === undefined ? {} : { bounds }),

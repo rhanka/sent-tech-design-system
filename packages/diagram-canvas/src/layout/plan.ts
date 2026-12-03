@@ -18,7 +18,12 @@ import {
 } from "@sentropic/diagram-core";
 
 import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
-import { LINK_LEGEND_GAP, measureLegendProbe, type SceneLinkLegendAnchor } from "../presentation/linkLegend.js";
+import {
+  LINK_LEGEND_GAP,
+  measureComposedLegendProbe,
+  resolveLegendCorner,
+  type DiagramLegendOption,
+} from "../presentation/linkLegend.js";
 import { isR7ConnectorPresentation } from "../r7Mode.js";
 import type { Rect } from "../transform.js";
 import type { ComposedGridReport, ComposedPaintedGap, GridLayoutResult, StackLayoutResult } from "./compose.js";
@@ -96,27 +101,27 @@ export function chooseAspectTau(
   return best ?? { tau: 1.78, width: 0, height: 0, ratio: target, distance: 0 };
 }
 
-/** Combine nominal root grid dimensions with the layout-measured legend box (§4.2 S-1 step 3). */
+/**
+ * Combine nominal root grid dimensions with the layout-measured legend box
+ * (§4.2 S-1 step 3). A corner legend sits outside the drawing, so it grows the
+ * nominal width past the side it is anchored on and the height past the edge it
+ * is anchored on (top corners sit above, bottom corners below); it never takes
+ * a cell of the root grid.
+ */
 export function combineRootWithLegendBounds(
   gridWidth: number,
   gridHeight: number,
   legendSize: { readonly width: number; readonly height: number } | undefined,
-  anchor: SceneLinkLegendAnchor | "auto" | "none",
+  anchor: DiagramLegendOption | undefined,
   legendInsideCell = false,
 ): { readonly width: number; readonly height: number } {
-  if (legendSize === undefined || anchor === "none" || legendInsideCell) {
+  const corner = resolveLegendCorner(anchor);
+  if (legendSize === undefined || corner === undefined || legendInsideCell) {
     return { width: gridWidth, height: gridHeight };
   }
-  if (anchor === "bottom") {
-    return {
-      width: Math.max(gridWidth, legendSize.width),
-      height: gridHeight + LINK_LEGEND_GAP + legendSize.height,
-    };
-  }
-  // `"right"` (and fallback when `"auto"` or `"free-cell"` uses an edge strip)
   return {
-    width: gridWidth + LINK_LEGEND_GAP + legendSize.width,
-    height: Math.max(gridHeight, legendSize.height),
+    width: Math.max(gridWidth, legendSize.width),
+    height: gridHeight + LINK_LEGEND_GAP + legendSize.height,
   };
 }
 
@@ -436,7 +441,8 @@ export function buildLayoutKeyRecord(args: {
           legend: {
             ...(options.hints?.composition === undefined
               ? {}
-              : { anchor: options.legend ?? (args.r7Routing ? "auto" : "right") }),
+              : { anchor: options.legend ?? "none" }),
+            mode: options.legendMode ?? "icon",
             title: options.legendTitle ?? "Legend",
             labels: options.legendLabels ?? {},
           },
@@ -511,7 +517,7 @@ export function computeCompositionPlanKey(
       }),
     );
     const baseMeasurer = digestOf(canonicalise({ version: options.measureLines.version, probe }));
-    const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels);
+    const legendProbe = measureComposedLegendProbe(options.measureLines, document, options, sourceView);
     mDigest = baseMeasurer + digestOf(canonicalise(legendProbe));
   }
   return digestOf(encoded.text) + mDigest;
