@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+- Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
+- Export `diagram-view-schema@5` and its SHA-256 digest, including link style defaults and relation presentation overrides such as labels. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Validate `@5` connector overrides on relation occurrences and preserve explicit stroke weights during folding and unfolding.
+- Pin Diagram Canvas `0.24.0` and the docs workspace to `@sentropic/diagram-core@0.16.0`, and move all active workspace consumers to Canvas `0.24.0`.
+
 ## Unreleased — Complete container cards and depth contrast
 
 - `@sentropic/diagram-core` `0.15.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and retain their own container subtype schemas for these attributes. Presentations pinned to the published `generic@2` digest continue to use that declaration.

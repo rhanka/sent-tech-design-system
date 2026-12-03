@@ -1,5 +1,11 @@
-/** Resolve document relation refinements, diagram-presentation@2 and DE-2 connector words at the boundary of the frozen presentation adapter. */
-import { isArrowheadKind, isLinkEmphasis } from "./connector-registry.js";
+/** Resolve document relation refinements, diagram-presentation@2 and connector words at the boundary of the frozen presentation adapter. */
+import {
+  isArrowheadKind,
+  isLinkEmphasis,
+  isRelationArrowheadKind,
+  isRelationStrokeStyle,
+  isStrokeWeight,
+} from "./connector-registry.js";
 import { diagnostic, type Diagnostic } from "./diagnostics.js";
 import {
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
@@ -40,8 +46,10 @@ function normalizeViewForPinnedAdapter(
     "relation",
     "endpoints",
     "waypoints",
+    "strokeWeight",
     "strokeStyle",
     "arrowhead",
+    "startArrowhead",
     "emphasis",
   ]);
   const connectorDiagnostics: Diagnostic[] = [];
@@ -50,21 +58,30 @@ function normalizeViewForPinnedAdapter(
   for (const key of Object.keys(view.relationOccurrences).sort()) {
     const occurrence = view.relationOccurrences[key] as unknown as Record<string, unknown>;
     for (const field of Object.keys(occurrence).sort()) {
-      if (!ALLOWED_RELATION_OCCURRENCE_KEYS.has(field)) {
+      const unavailableInV1 = isFrozenV1 && (field === "startArrowhead" || field === "strokeWeight");
+      if (!ALLOWED_RELATION_OCCURRENCE_KEYS.has(field) || unavailableInV1) {
         connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.${field}`));
       }
     }
+    const strokeWeight = occurrence["strokeWeight"];
+    if (!isFrozenV1 && strokeWeight !== undefined && !isStrokeWeight(strokeWeight)) {
+      connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.strokeWeight`));
+    }
     const arrowhead = occurrence["arrowhead"];
-    if (arrowhead !== undefined && (isFrozenV1 || !isArrowheadKind(arrowhead))) {
+    if (arrowhead !== undefined && (isFrozenV1 || !isRelationArrowheadKind(arrowhead))) {
       connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.arrowhead`));
+    }
+    const startArrowhead = occurrence["startArrowhead"];
+    if (!isFrozenV1 && startArrowhead !== undefined && !isArrowheadKind(startArrowhead)) {
+      connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.startArrowhead`));
     }
     const emphasis = occurrence["emphasis"];
     if (emphasis !== undefined && (isFrozenV1 || !isLinkEmphasis(emphasis))) {
       connectorDiagnostics.push(shapeInvalid(`relationOccurrences.${key}.emphasis`));
     }
-    // Frozen diagram-presentation@1 keeps its exact @1 strokeStyle check
-    // ("solid" | "dashed"); diagram-presentation@2 admits the DE-2 "dotted" word.
-    if (isV2 && occurrence["strokeStyle"] === "dotted") {
+    // Adapt newer dash words for the frozen adapter's solid/dashed check.
+    const strokeStyle = occurrence["strokeStyle"];
+    if (isV2 && isRelationStrokeStyle(strokeStyle) && strokeStyle !== "solid" && strokeStyle !== "dashed") {
       normalizedRelations[key] = { ...occurrence, strokeStyle: "dashed" };
       relationOccurrencesChanged = true;
     } else {
