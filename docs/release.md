@@ -324,8 +324,8 @@ Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position bef
 Diagram core `0.14.0` extends `generic@2` with optional container kicker and
 description attributes. Canvas `0.18.0` shares the measured folded and
 unfolded headers across the live hosts and SVG export. Tokens and themes
-`0.21.0` increase contrast between the two existing depth surfaces. The
-release follows the fold-click performance slot. [Themed previews](container-complete-cards/)
+`0.21.0` increase contrast between the two existing depth surfaces. Canvas
+`0.18.0` follows the ArchiMate notation release in `0.17.0`. [Themed previews](container-complete-cards/)
 
 Release order after merge, waiting for each `post-publish-check` to pass
 
@@ -334,6 +334,17 @@ Release order after merge, waiting for each `post-publish-check` to pass
 3. `core-v0.21.0` for tokens and themes
 4. `elements-v0.13.0`, `svelte-v0.63.0`, then `vue-v0.56.0-next.0`, pinned to canvas `0.18.0`
 5. `diagram-codecs-v0.6.0`, pinned to canvas `0.18.0`
+
+### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+`@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
+rendering and an accessible HTML table through `./diagram-render`. It uses
+the `diagramArchimate` tokens from themes `0.20.0` with inline SVG colour
+fallbacks. Exact workspace consumer pins move to canvas `0.17.0`.
+
+The `diagram-canvas-v0.17.0` tag uses `diagram-canvas-publish.yml` and requires
+`@sentropic/diagram-core@0.13.0` on the registry. Future tags for consumers
+that pin canvas `0.17.0` follow the successful canvas `post-publish-check`.
 
 ### `r7` Category Tones & Configurable Palette (Diagram Canvas 0.16.0, Elements 0.11.0, Svelte 0.59.0, Vue 0.52.0-next.0)
 
