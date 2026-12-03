@@ -301,7 +301,7 @@ export function prepareDossierDiagram(
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
       const description = form === "container" ? "subtitle" : "body";
-      const missing = (["kicker", description] as const).filter((field) => !text[field]?.trim());
+      const missing = (["kicker", "title", description] as const).filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
         throw new DossierDiagramError(sectionId, "diagram-layout-refused",
           `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);

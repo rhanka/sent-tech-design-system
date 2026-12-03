@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0)
+## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.7.0-next.0)
 
-- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.12.0` to `0.14.0` for Focus dossier diagrams. The Docs app, Vue dataviz adapter and generated component index use the new Vue minor.
-- After Diagram Canvas 0.17.0 is available on npm, publish Elements before Vue so the new peer is available.
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.12.0` to `0.14.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
+- `@sentropic/dataviz-vue` moves from `0.6.0-next.0` to `0.7.0-next.0` to publish its exact Vue `0.60.0-next.0` dependency. The Docs app pins the new adapter version.
+- After Diagram Canvas 0.17.0 is available on npm, publish Elements, Vue, then Dataviz Vue.
 
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
