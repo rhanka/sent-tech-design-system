@@ -10,6 +10,7 @@ import {
   processProfile,
   representativeOf,
   resolveArrowhead,
+  sequenceProfile,
   resolveDashPattern,
   resolveLinkEmphasis,
   shippedExecutorBindings,
@@ -1776,6 +1777,7 @@ export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegi
   erdProfile,
   processProfile,
   dataflowProfile,
+  sequenceProfile,
 ]);
 
 let cachedSceneBindings: NonNullable<LayoutOptions["bindings"]> | undefined;

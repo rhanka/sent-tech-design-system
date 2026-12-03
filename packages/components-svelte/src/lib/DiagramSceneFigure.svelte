@@ -6,6 +6,7 @@
     renderDataFlowTable,
     renderErdCardSvg, renderErdTable,
     renderProcessBoxSvg, renderProcessTable,
+    renderSequenceSvg, renderSequenceTable, sequenceGeometry,
     clampZoom,
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
@@ -1313,6 +1314,18 @@
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
+  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+  // from the shared geometry so the live host and renderSceneSvg stay identical.
+  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
+  const sequenceGeometryFor = $derived(isSequence ? sequenceGeometry(semanticDocument) : undefined);
+  const sequenceSvg = $derived(
+    sequenceGeometryFor === undefined
+      ? ""
+      : renderSequenceSvg(semanticDocument, sequenceGeometryFor, { measureLines: lineMeasurer }),
+  );
+  const sequenceTable = $derived(
+    sequenceGeometryFor === undefined ? "" : renderSequenceTable(semanticDocument, sequenceGeometryFor),
+  );
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
 
@@ -1438,7 +1451,9 @@
         style={`width:${placement.contentWidth}px;height:${placement.contentHeight}px`}
       >
         <div class="st-diagramSceneFigure-world" style={worldStyle} data-flow-active={flowHighlight !== undefined && (flowHighlight.primary.size > 0 || flowHighlight.dimmed.size > 0) ? "true" : undefined}>
-          {#if scene !== undefined}
+          {#if isSequence && sequenceSvg !== ""}
+            <div class="st-diagramSceneFigure-sequence" data-sequence-scene="">{@html sequenceSvg}</div>
+          {:else if scene !== undefined}
             {#snippet sceneNode(node: SceneNodeModel)}
               {@const rect = rectOf(node)}
               <div
@@ -1699,6 +1714,7 @@
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
   {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}
+  {#if sequenceTable}<div class="st-diagramSequence-fallback">{@html sequenceTable}</div>{/if}
 </figure>
 
 <style>
@@ -1728,6 +1744,9 @@
   .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+  .st-diagramSceneFigure-sequence { position: absolute; inset: 0; }
+  .st-diagramSceneFigure-sequence > svg { display: block; width: 100%; height: 100%; }
+  .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramErd-toggle:focus-visible { outline: var(--st-component-diagramErd-strokeWidth) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramErd-strokeWidth)); }
   .st-diagramSceneFigure {

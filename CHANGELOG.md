@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Sequence diagrams (Diagram Core 0.17.0, Diagram Canvas 0.25.0)
+
+- `@sentropic/diagram-core` `0.17.0`: add the `sequence@1` profile — `participant` (`name`, `kind`, `order`, `subtitle`), `fragment` (`kind: alt | loop | opt | par`, `label`, `branchLabel`) and the `message` relation (`from`/`to` participants, `label`, `kind: sync | async | return | self`, authored `step`, optional `activate` and `fragment` reference). Additive: `generic@1`, the frozen `@1`/`@2` profiles and every r7 suite keep their bytes.
+- `@sentropic/diagram-canvas` `0.25.0`: add `layoutSequence`/`sequenceGeometry` (horizontal lifeline columns from participant headers, monotonic message rows from the authored `step`, activation bars, `alt`/`loop` frames, zero crossings by construction) and `renderSequenceSvg`/`renderSequenceTable` (zero-DOM, strict-CSP and `file://` safe). Dispatch `sequence@1` in `layoutMeasured`, `layoutScene` and `renderSceneSvg`, and add the type to `shippedSceneRegistry`. Pins `@sentropic/diagram-core@0.17.0`.
+- `@sentropic/design-system-tokens` and `-themes` `0.22.0`: add the `component.diagramSequence` token group (24 geometry, ink and stroke tokens), also emitted in the three theme CSS bundles.
+- `@sentropic/design-system-elements` `0.14.0`: accept `sequence@1` in Focus dossiers (no extension, no ports) and skip the card-overflow sweep for the self-contained matrix. Pins `@sentropic/diagram-canvas@0.25.0`.
+- `@sentropic/design-system-svelte` `0.64.0` and `@sentropic/design-system-vue` `0.56.0-next.1`: `DiagramSceneFigure` paints the sequence matrix in place of the card plane and keeps the chronological table as fallback. Pin canvas `0.25.0` and themes `0.22.0`.
+- Documented with a neutral worked example: [Sequence diagrams](docs/diagram-library/SEQUENCE.md).
+
 ## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
 
 - Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
