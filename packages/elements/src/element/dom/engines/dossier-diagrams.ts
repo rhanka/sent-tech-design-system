@@ -3,6 +3,8 @@ import { canonicalJson } from "@sentropic/focus/editing";
 import { renderDataFlowTable, renderErdTable, renderProcessTable } from "@sentropic/diagram-canvas/focus-bridge";
 import { drawDossierDiagram, prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
 import { DossierDiagramError, readDossierScene } from "../../../focus-diagrams/diagram-source.js";
+import type { EvalLineageProjection } from "../../../focus-diagrams/eval-lineage.js";
+import { attachLineageNavigation } from "./eval-lineage-navigation.js";
 
 let nextScene = 0;
 
@@ -136,12 +138,16 @@ function attachViewAll(
 
 export function createDossierDiagram(
   owner: Document, section: DiagramNode, derived?: { readonly scene: unknown; readonly views: Record<string, unknown> },
+  lineage?: EvalLineageProjection,
 ): HTMLElement {
   const sceneInput = section.scene ?? derived?.scene;
   if (sceneInput === undefined) {
     throw new DossierDiagramError(section.id, "diagram-views-invalid", "A scene or a views companion is required");
   }
   const scene = readDossierScene(section.id, sceneInput);
+  if (lineage !== undefined && canonicalJson(scene) !== canonicalJson(lineage.scene)) {
+    throw new DossierDiagramError(section.id, "diagram-views-invalid", "The provenance does not match the scene");
+  }
   const { layout, expanded, folded } = prepareDossierDiagram(section.id, section.alt, scene);
   if (derived !== undefined && (canonicalJson(derived.scene) !== canonicalJson(scene) ||
       canonicalJson(derived.views) !== canonicalJson({ expanded: expanded.result.view, folded: folded.result.view }))) {
@@ -151,6 +157,12 @@ export function createDossierDiagram(
   drawing.className = "st-dossier__diagramDrawing";
   const viewport = owner.createElement("div");
   viewport.className = "st-dossier__diagramViewport";
+  if (scene.profileRefs.includes("dataflow@1")) {
+    drawing.dataset.stDataflow = "";
+    viewport.tabIndex = 0;
+    viewport.setAttribute("role", "group");
+    viewport.setAttribute("aria-label", section.alt);
+  }
   const prefix = `st-dossier-scene-${++nextScene}-`;
   viewport.id = `${prefix}viewport`;
   viewport.append(sceneSvg(owner, expanded.svg, prefix));
@@ -174,6 +186,9 @@ export function createDossierDiagram(
     controls.prepend(button);
   }
   attachViewAll(owner, drawing, viewport, controls, viewport.id);
+  if (lineage !== undefined) {
+    attachLineageNavigation(drawing, viewport, expanded.result.view, lineage);
+  }
   const tableHtml = scene.profileRefs.includes("process@1")
     ? renderProcessTable(scene)
     : scene.profileRefs.includes("dataflow@1")

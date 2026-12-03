@@ -8,6 +8,7 @@ import { renderFocusSnapshot } from "./engines/focus-snapshot.js";
 import { dispatchIntent } from "./intents.js";
 import { mountDossierReview } from "./dossier-review-mount.js";
 import type { DossierReviewMount, DossierReviewOptions } from "./dossier-review-mount.js";
+import type { EvalLineageProjection } from "../../focus-diagrams/eval-lineage.js";
 
 export { mountDossierReview };
 export type { DossierReviewMount, DossierReviewOptions, DossierReviewMode } from "./dossier-review-mount.js";
@@ -27,6 +28,8 @@ export interface DossierMount {
 export interface DossierRenderOptions {
   readonly views?: unknown;
   readonly manifest?: unknown;
+  /** Optional interactive provenance, keyed by Focus diagram section ID. */
+  readonly lineage?: ReadonlyMap<string, EvalLineageProjection>;
 }
 
 export interface DossierReadyDetail {
@@ -101,7 +104,7 @@ export function mountDossier(host: HTMLElement, options?: DossierMountOptions): 
       const diagramSections = sections.filter((section) => section.kind === "diagram");
       const views = validateDossierViews(document, renderOptions?.manifest, renderOptions?.views, new Set(diagramSections.map(({ id }) => id)));
       const diagrams = new Map(diagramSections.map((section) =>
-        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id))]));
+        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id), renderOptions?.lineage?.get(section.id))]));
       const snapshot = renderFocusSnapshot(validated, (source) => renderMarkdownToSafeHtml(renderMarkdown(source, true), true), diagrams);
       const dispatch = (id: string) => dispatchIntent(host, "choose-option", id);
       clear();

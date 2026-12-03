@@ -84,7 +84,7 @@ it.each([
   if ("sources" in doc) {
     expect.soft(node.querySelector('[data-anchor-id="build-log"]')?.textContent).toContain("Build log");
     expect.soft(node.querySelector('img[alt="Rendered preview"]')?.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
-    expect.soft(node.querySelector('[data-anchor-id="annex:measurements"] td')?.textContent).toBe("Builds");
+    expect.soft(node.querySelector('[data-anchor-id="annex:measurements"] th[scope="row"]')?.textContent).toBe("Builds");
     expect.soft(node.querySelectorAll("a[download]")).toHaveLength(doc.sources.length);
   }
   const controls = node.querySelectorAll<HTMLButtonElement>("[data-option-id]");

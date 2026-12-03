@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Evaluation score provenance (Elements 0.15.0)
+
+- Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
+- Add a portable Focus dossier and report, provenance tables, and an acceptance bar and D4 table recipe for Svelte, React, Vue and Angular hosts. Reuse Diagram Canvas 0.17.0.
+
 ## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
 
 - Add `measureArchimateBox`, `renderArchimateNodeSvg`, and `renderArchimateTable` to the `./diagram-render` export.
