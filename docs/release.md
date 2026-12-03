@@ -553,6 +553,12 @@ readable floor with horizontal scroll), and the full-width dossier page
 3. `svelte-v0.57.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
 4. `vue-v0.51.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0` and `@sentropic/design-system-elements@0.10.0`)
 
+### Two-card portrait diagrams (Canvas 0.26.0, Svelte 0.68.0, Vue 0.61.0-next.0)
+
+The live diagram figures select the portrait target at figure widths up to 480 CSS px unless the caller supplies `targetWidth`. Automatic levels place two adjacent cards per row when they fit at the readability floor. The portrait camera fits by width and scrolls tall scenes inside the figure. Card fields wrap in full. The existing wide 16:9 layout and staged composition rules retain their geometry.
+
+After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` and `vue-v0.61.0-next.0` after Canvas 0.26.0 is published. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
+
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 
 Minor bumps extending the owner `r7` rule (« rapport fixe + défilement ») to the live Svelte and Vue diagram hosts: `r7` shafts, leaders and legend swatches paint in world units (no `non-scaling-stroke` on `r7` paint), keeping the `3.5/2` resting and `5/2` emphasis ratios across zoom/fit states, collapsed and expanded groups; heads resolve at the paint zoom through the shared `resolveSceneAtPaintZoom` helper; the `0.30` readability floor holds native scale with scroll instead of shrinking further. `v1` / flow / process paths keep their current paint (`REQ-R7-28`). `svelte` `0.59.0` → `0.60.0`, `vue` `0.52.0-next.0` → `0.53.0-next.0` (pins `@sentropic/diagram-canvas@0.16.0` and `@sentropic/design-system-elements@0.12.0` after the family-guard lot; no `diagram-canvas` change, slot `0.17.0` not consumed). Align `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs`, `package-lock.json`. Tag order after merge (each waiting for the previous `post-publish-check` to turn green):

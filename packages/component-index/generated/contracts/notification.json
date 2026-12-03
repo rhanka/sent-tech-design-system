@@ -1,8 +1,8 @@
 {
   "componentId": "notification",
   "contractSource": "derived",
-  "digest": "sha256:50d03ece6d2361aef63e81f34dfe7d539238bb02d84ba02d8c1e59a691355140",
-  "entryDigest": "sha256:9dbf3910f0cff479787afd70ca72f4b123cb38d996ba0a56804e0aa597160249",
+  "digest": "sha256:8436b0b14ca4a93a6131d223b1791ebdb177558fa1e37d6e997242263bbda9e4",
+  "entryDigest": "sha256:2b757a33b879f6e78b742f45b8463c6f9998d8b608c2d8eb7068c0b77fa89b46",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -211,7 +211,7 @@
         "declarationPath": "packages/components-svelte/dist/Notification.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NotificationProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -280,7 +280,7 @@
         "declarationPath": "packages/components-vue/dist/Notification.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NotificationProps",
-        "version": "0.60.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
