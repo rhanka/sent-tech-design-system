@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:dc8b786b38efaf37e0c70c4dd523c2c301345415b894f2b945ff7bb71e5f7e6f",
-  "entryDigest": "sha256:0f4792e4f04b58a315826831f481968ee44c7f2a8457e02ea9e9e800853d8c9e",
+  "digest": "sha256:a856bfd2034455aec696729fd53334122e1c10a71ee9e466c980c8a6213394ee",
+  "entryDigest": "sha256:65ca1a3338c58dd8aab369195601bb56b2c71724d57c504720f3e5ee83c83f20",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -257,6 +257,10 @@
               "description"
             ]
           },
+          "completeText": {
+            "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
+            "type": "boolean"
+          },
           "detailCount": {
             "type": "number"
           },
@@ -320,7 +324,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -566,6 +570,10 @@
               "subtitle"
             ]
           },
+          "completeText": {
+            "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
+            "type": "boolean"
+          },
           "detailCount": {
             "type": "number"
           },
@@ -629,7 +637,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

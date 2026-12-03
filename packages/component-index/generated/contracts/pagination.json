@@ -1,8 +1,8 @@
 {
   "componentId": "pagination",
   "contractSource": "derived",
-  "digest": "sha256:4155d428aa021af534d6713289cfc237c1a4f51907ea007b16d64a618cbd725b",
-  "entryDigest": "sha256:840f572ef9875d76f5027f7c76e07c20643dc88c404a169f95869ee6f96968d0",
+  "digest": "sha256:d7798e58c9f5bea52e5c353a4f75cae844725e05ad602466fd2f17bd0969e43a",
+  "entryDigest": "sha256:59abb7299905bc279c35c11adc960f8fef2c80dd598633040050e38d52c7e514",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -182,7 +182,7 @@
         "declarationPath": "packages/components-svelte/dist/Pagination.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PaginationProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -249,7 +249,7 @@
         "declarationPath": "packages/components-vue/dist/Pagination.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PaginationProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

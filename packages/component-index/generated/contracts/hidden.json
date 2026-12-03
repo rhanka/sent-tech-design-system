@@ -1,8 +1,8 @@
 {
   "componentId": "hidden",
   "contractSource": "derived",
-  "digest": "sha256:ec8cc677dc142f6f5cecd40c2bb3a45953e1fce1ff5967380765ba370fb75672",
-  "entryDigest": "sha256:160c9c25b09e375b5f8e8150b117d710a4f7f3179230366d2b00f547423b66a1",
+  "digest": "sha256:a172edc6152fedf954b2c3766f15b5f5b25fbd6bf5f644076abd66eef02a35b3",
+  "entryDigest": "sha256:b3e3c62c7a867341a894a90b1d27422bb39669f9add3943faa6754fa1d6821ab",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -167,7 +167,7 @@
         "declarationPath": "packages/components-svelte/dist/Hidden.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HiddenProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -221,7 +221,7 @@
         "declarationPath": "packages/components-vue/dist/Hidden.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HiddenProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

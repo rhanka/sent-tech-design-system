@@ -1,8 +1,8 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:5e3c254175904c006656317ef434801b495ae6af3c3ad82dbaaf0c7a691fd713",
-  "entryDigest": "sha256:7415dd1a72a216c1b543197426447289a6da3a50200f0a49134c997380b96b1a",
+  "digest": "sha256:e5e95c6c6e712d98953c08924c36bb5119381a927e4ce86c9e54b927e9c8f6b1",
+  "entryDigest": "sha256:890f5b7cc370f729aff87465db89afca5297bb425c70db3d273ad09164848467",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -193,7 +193,7 @@
         "declarationPath": "packages/components-svelte/dist/Modal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ModalProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -248,7 +248,7 @@
         "declarationPath": "packages/components-vue/dist/Modal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ModalProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

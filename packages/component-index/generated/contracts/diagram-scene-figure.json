@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:99a97eb58c2eb89fe762e46bb706bf705775f92f23358fa5fec9237fad20e3a4",
-  "entryDigest": "sha256:b84c313267f556c44d4a6660bcccaa9c02caf38368cbf1540654a8d62dc9002e",
+  "digest": "sha256:34ecdf2726425437446fd5f8368e7f6b5727c69758f71ab71a3c5df5515c5427",
+  "entryDigest": "sha256:caf5ddd9b625b3b71e808911bac94ea72c22e37ffa9ec9cbbf06c9947e4304b7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1914,8 +1914,12 @@
               "height": {
                 "type": "number"
               },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -1927,7 +1931,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -5322,7 +5326,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [
@@ -7787,8 +7791,12 @@
               "height": {
                 "type": "number"
               },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -7800,7 +7808,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -11250,7 +11258,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [

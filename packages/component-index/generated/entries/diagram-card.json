@@ -10,26 +10,26 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:deb0fc7b1ea81be9451a1944ab26938a9ce2bea5c99023b78c2ff3e816b3192f",
+      "digest": "sha256:37aa8481795b58fbab269f8aa75b6b959859686305d339f58641cd98f1e2fcec",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramCard.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:0b5fb276a5692a0166235c806ce31d71ae202019a4aa1db9cbd7dbc237112985",
+      "digest": "sha256:b82e5009699048e2ddb14abe8c9493a04b5e2ef5cf43a341be17f1208b3f7a79",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramCard.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     }
   ],
   "description": {
     "en": "Atomic 460×200 diagram card: accent bar, 70 px icon, kicker, title, body lines, rule and footer, faithful to the hrpn kit.",
     "fr": "Carte atomique de diagramme 460×200 : barre d’accent, icône 70 px, kicker, titre, lignes de corps, filet et pied, fidèle au kit hrpn."
   },
-  "digest": "sha256:0f4792e4f04b58a315826831f481968ee44c7f2a8457e02ea9e9e800853d8c9e",
+  "digest": "sha256:65ca1a3338c58dd8aab369195601bb56b2c71724d57c504720f3e5ee83c83f20",
   "displayName": "DiagramCard",
   "format": "component-entry/v1",
   "frameworks": [

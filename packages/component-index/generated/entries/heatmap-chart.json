@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/HeatmapChart.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/HeatmapChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Colored matrix for crossing two categorical dimensions.",
     "fr": "Matrice colorée pour croiser deux dimensions catégorielles."
   },
-  "digest": "sha256:70ebaf4a3b96b4aefa9b396d46ba0c5ae770bacd3ba2989b9c235f43f935d9de",
+  "digest": "sha256:cfa6b8bb4f5ee45eea2f92a6246b818a4b257e2701f7be124e6b0797ca7d7b30",
   "displayName": "HeatmapChart",
   "format": "component-entry/v1",
   "frameworks": [

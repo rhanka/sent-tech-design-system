@@ -1,8 +1,8 @@
 {
   "componentId": "density-2d-chart",
   "contractSource": "derived",
-  "digest": "sha256:1b5c0bbb945c2ae76ea3ee5176966b50497d9c363a687285e4b885fbb0a9e3c5",
-  "entryDigest": "sha256:598bd372e123204c8989a327906d499d8566f16dc90413b635da5d6b4ab64a2f",
+  "digest": "sha256:be71f2f5208428249c40345883dc9a577a95b10c311112d71575901336edeada",
+  "entryDigest": "sha256:fb4f6c8b92a9cdca3a0875a137bf881e45cf2311ee02dd656646b4fe0078ccd7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-svelte/dist/Density2DChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "Density2DChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -323,7 +323,7 @@
         "declarationPath": "packages/components-vue/dist/Density2DChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "Density2DChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

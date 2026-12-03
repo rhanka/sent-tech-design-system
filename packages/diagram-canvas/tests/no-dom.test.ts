@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.26.0");
+    expect(manifest.version).toBe("0.27.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -192,15 +192,15 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("uses the next minors after the fold release and aligns the on-link label release metadata", () => {
+  it("uses the next minors after the portrait release and aligns the on-link label release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
     const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
-      ["packages/diagram-canvas", "0.26.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.68.0", "svelte"],
-      ["packages/components-vue", "0.61.0-next.0", "vue"],
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
+      ["packages/components-svelte", "0.69.0", "svelte"],
+      ["packages/components-vue", "0.62.0-next.0", "vue"],
       ["packages/elements", "0.14.0", "elements"],
       ["packages/diagram-codecs", "0.7.0", "diagram-codecs"],
     ] as const;
