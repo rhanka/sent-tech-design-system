@@ -23,6 +23,7 @@ import {
   linkStrokeWidthFindings,
   roundedElbowFindings,
   segmentInterval,
+  sharedTrackCovers,
   verticalEconomyFindings,
 } from "../../../../../tools/diagram-first-paint/geometry.mjs";
 import {
@@ -361,10 +362,15 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
           bottom: lbl.box.y + lbl.box.height,
         };
         for (const p of visiblePaths) {
-          if (p.id === lbl.occurrence || comb?.members.some((id) => id === p.id)) continue;
+          if (p.id === lbl.occurrence) continue;
           for (const [a, b] of p.segments) {
             const dist = segmentDistance(box, a, b) - p.stroke;
             if (dist + TOL < 4) {
+              const reach = p.stroke + 4;
+              if (comb?.members.some((id) => id === p.id) && sharedTrackCovers(
+                { left: box.left - reach, top: box.top - reach, right: box.right + reach, bottom: box.bottom + reach },
+                a, b, own.segments, TOL,
+              )) continue;
               clearanceDefects.push(`${lbl.occurrence} vs ${p.id}: dist=${dist.toFixed(2)} < 4`);
             }
           }

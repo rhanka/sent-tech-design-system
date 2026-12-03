@@ -23,6 +23,7 @@ import {
   type StrokeStyle,
 } from "@sentropic/diagram-core";
 import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
+import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
@@ -1085,6 +1086,7 @@ export function resolveSceneAtZoom(
       ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
       : input.metrics;
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
+  const resolveHeads = new Map<string, (points: readonly Vec2[]) => SceneEdgeHead | undefined>();
   for (let idx = 0; idx < edges.length; idx += 1) {
     const edge = edges[idx]!;
     if (!edge.r7 || edge.arrowhead === "none") continue;
@@ -1106,13 +1108,15 @@ export function resolveSceneAtZoom(
         strokeWidthCss: item.strokeWidthCss,
       });
       const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
-      const head = resolveConnectorHead({
-        points: edge.points,
+      const resolveHead = (points: readonly Vec2[]) => resolveConnectorHead({
+        points,
         cssSpec,
         cornerRadius,
         clearanceZoom,
         neighborSpacing,
       });
+      resolveHeads.set(edge.occurrence, resolveHead);
+      const head = resolveHead(edge.points);
       if (head !== undefined) {
         edges[item.edgeIdx] = { ...edge, head };
         bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
@@ -1167,27 +1171,54 @@ export function resolveSceneAtZoom(
     (result.linkLegend?.anchor === "free-cell" || result.linkLegend?.anchor === "pocket")
       ? result.linkLegend.rect
       : undefined;
-  const allBlockers = [
+  const labelBlockers = [
     ...blockers,
     ...(interiorLegendRect === undefined ? [] : [interiorLegendRect]),
     ...badges.map(badge => badge.box),
     ...edges.flatMap(edge => edge.arrows.map(arrow => arrow.box)),
-    ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box]),
   ];
   // Prefer on-route positions inside the stacked phone column.
   const clearLimit = result.fit.phone ? bounds : undefined;
   const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
-  const clearedLabels = r7Connectors && !isFlowDoc
-    ? placeSceneLinkLabels(labels, edges.map(edge => ({
-      occurrence: edge.occurrence,
-      ...(edge.combCarrier === undefined ? {} : { combCarrier: edge.combCarrier }),
-      points: edge.points,
-      strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
-      cornerRadius: edge.r7 ? cornerRadius : 0,
-      endTrim: edge.head?.pullbackWorld ?? 0,
-    })), [...allBlockers, ...connectorCutouts], margin, pillPadding, clearLimit)
-    : clearSceneLabels(labels, edges.map(edge => edge.points), allBlockers, paintClearance,
-      r7Connectors ? cornerRadius : 0, undefined, clearLimit);
+  const linkLabels = r7Connectors && !isFlowDoc
+    ? placeSceneLinkLabels(labels, edges.map(edge => {
+      const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
+        view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
+      const [source, target] = endpoints;
+      const targetAncestors = new Set(flowAncestors[target ?? ""]);
+      const enclosingZone = (flowAncestors[source ?? ""] ?? []).find(id => targetAncestors.has(id));
+      const zone = nodes.find(node => node.occurrence === enclosingZone);
+      const routeBounds = rectFromPoints(edge.points);
+      return {
+        occurrence: edge.occurrence,
+        ...(edge.combCarrier === undefined ? {} : { combCarrier: edge.combCarrier }),
+        pairKey: endpoints.sort(byCodeUnit).join("|"),
+        points: edge.points,
+        strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
+        cornerRadius: edge.r7 ? cornerRadius : 0,
+        ...(edge.r7 ? {} : { fixed: true }),
+        ...(edge.head === undefined ? {} : { head: edge.head, resolveHead: resolveHeads.get(edge.occurrence)! }),
+        ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
+          ? {} : { within: zone.rect }),
+      };
+    }), [...labelBlockers, ...connectorCutouts], margin, pillPadding, {
+      ...(clearLimit === undefined ? {} : { limit: clearLimit }),
+      ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
+    })
+    : undefined;
+  for (const [index, edge] of edges.entries()) {
+    const rerouted = linkLabels?.rerouted.get(edge.occurrence);
+    if (rerouted === undefined) continue;
+    const { head: _head, ...previous } = edge;
+    const { points, head } = rerouted;
+    edges[index] = { ...previous, points, ...(head === undefined ? {} : { head }) };
+    const routeBounds = rectFromPoints(points);
+    if (routeBounds !== undefined) bounds = bounds === undefined ? routeBounds : rectUnion(bounds, routeBounds);
+    if (head !== undefined) bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
+  }
+  const clearedLabels = linkLabels?.labels ?? clearSceneLabels(labels, edges.map(edge => edge.points),
+    [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])],
+    paintClearance, r7Connectors ? cornerRadius : 0, undefined, clearLimit);
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,

@@ -1,72 +1,194 @@
-import { normaliseRect } from '../geometry.js';
+import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
+import { normaliseRect, rectContainsRect, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
+import type { SceneEdgeHead } from '../layout/connectorHead.js';
+import { routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
-import { connectorCornerBounds, connectorPath, parseConnectorPath } from './connectorPath.js';
+import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
 
 interface LabelConnector {
   readonly occurrence: string;
   readonly combCarrier?: string;
+  readonly pairKey?: string;
   readonly points: readonly Vec2[];
   readonly strokeWidth: number;
   readonly cornerRadius: number;
-  readonly endTrim: number;
+  readonly head?: SceneEdgeHead;
+  readonly resolveHead?: (points: readonly Vec2[]) => SceneEdgeHead | undefined;
+  readonly within?: Rect;
+  readonly fixed?: true;
 }
 
-/** Prefer a centred pill where the route has room. Keep a clear adjacent
- * position when a junction, another label, or a node occupies that space. */
+function connectorInk(connector: LabelConnector) {
+  const { points, cornerRadius, head } = connector;
+  const painted = parseConnectorPath(connectorPath(points, cornerRadius, head?.pullbackWorld));
+  const corners = connectorCornerBounds(points, cornerRadius);
+  const strokes = painted.slice(1).map((b, index) => {
+    const a = painted[index]!;
+    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+      width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
+  });
+  return { connector, painted, strokes, corners, halfStroke: connector.strokeWidth / 2 };
+}
+
+type ConnectorInk = ReturnType<typeof connectorInk>;
+
+function elbowInset({ connector, halfStroke }: ConnectorInk): number {
+  // At the midpoint a quadratic elbow cuts a quarter of its radius into
+  // the corner, on top of the shaft thickness.
+  return halfStroke + connector.cornerRadius / 4;
+}
+
+function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
+  const { combCarrier } = route.connector;
+  // Only the coincident straight track of a comb can sit under its pill.
+  const strokes = combCarrier !== undefined && other.connector.combCarrier === combCarrier
+    ? other.strokes.filter(segment => !route.strokes.some(own =>
+      (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
+      && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height))
+    : other.strokes;
+  return [...strokes, ...other.corners].map(box => pad(box, other.halfStroke));
+}
+
+/** Pack centred pills on existing routes, then give congested links a clear
+ * detour. Keep the docks and their directions, including the arrowhead dock. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
-  margin: number, pillPadding: number, limit?: Rect,
-): (T & { readonly onRoute?: true })[] {
-  const routes = connectors.map(({ occurrence, combCarrier, points, strokeWidth, cornerRadius, endTrim }) => {
-    // The sampled curve chords are diagonal. The packing search only uses the
-    // straight runs between the actual painted elbows and the trimmed head.
-    const painted = parseConnectorPath(connectorPath(points, cornerRadius, endTrim));
-    const corners = connectorCornerBounds(points, cornerRadius);
-    const strokes = painted.slice(1).map((point, index) => {
-      const a = painted[index]!;
-      return { x: Math.min(a.x, point.x), y: Math.min(a.y, point.y),
-        width: Math.abs(point.x - a.x), height: Math.abs(point.y - a.y) };
-    });
-    return { occurrence, combCarrier, painted, strokes, corners, halfStroke: strokeWidth / 2 };
-  });
-  const ink = routes.flatMap(route => [...route.strokes, ...route.corners].map(box => pad(box, route.halfStroke)));
-  // The line box can be a little smaller than browser glyph bounds. Leave
-  // room for the text inside the rounded surface in both orientations.
+  margin: number, pillPadding: number, options: { readonly limit?: Rect; readonly routeSpacing?: number } = {},
+) {
+  const { limit, routeSpacing = 0 } = options;
+  const routes = new Map(connectors.map(connector => [connector.occurrence, connectorInk(connector)]));
   const pills = labels.map(label => ({ ...label, box: pad(label.box, pillPadding) }));
-  const adjacent = clearSceneLabels(pills, [], [...shapes, ...ink], margin, 0, undefined, limit);
+  const pending = [...pills].sort((a, b) => b.box.width - a.box.width);
   const taken: Rect[] = [];
-  // Give the widest pills first choice of straight runs; shorter labels have
-  // more freedom to move around a junction.
-  const ordered = [...adjacent].sort((a, b) => b.box.width - a.box.width);
-  const placed = new Map<string, T & { readonly onRoute?: true }>();
-  for (const [index, label] of ordered.entries()) {
-    const route = routes.find(edge => edge.occurrence === label.occurrence);
+  const placed = new Map<string, Omit<T, "leader"> & { readonly onRoute: true }>();
+  const rerouted = new Map<string, LabelConnector>();
+  const place = (label: T, route: ConnectorInk, others: readonly ConnectorInk[], room?: Rect) => {
+    const entry = { id: label.occurrence, route: route.painted, size: label.box, centered: true,
+      ...(room === undefined ? {} : { limit: room }) };
+    const otherInk = others.flatMap(other => otherConnectorInk(route, other));
+    const heads = [route, ...others].flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
+    return placePackedLabel(entry, [...shapes, ...heads, ...otherInk], taken, margin)
+      ?? placePackedLabel(entry, [...shapes, ...heads, ...otherInk.map(box => pad(box, margin))], taken, 0);
+  };
+  const keep = (label: T, box: Rect) => {
+    const { leader: _leader, ...rest } = label;
+    taken.push(box);
+    placed.set(label.occurrence, { ...rest, box, onRoute: true });
+  };
+  for (const label of pending) {
+    const route = routes.get(label.occurrence);
     if (route === undefined) continue;
-    const unbounded = { id: label.occurrence, route: route.painted, size: label.box, centered: true };
-    const entry = limit === undefined ? unbounded : { ...unbounded, limit };
-    const otherInk = routes.filter(edge => edge !== route).flatMap(edge => {
-      // Coincident straight runs within a comb paint a single shared track.
-      const strokes = route.combCarrier !== undefined && edge.combCarrier === route.combCarrier
-        ? edge.strokes.filter(segment => !route.strokes.some(own =>
-          (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
-          && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height))
-        : edge.strokes;
-      return [...strokes, ...edge.corners].map(box => pad(box, edge.halfStroke));
-    });
-    // Keep every pending label's clear fallback available.
-    const reserved = [...taken, ...ordered.slice(index + 1).map(other => other.box)];
-    const blockers = [...shapes, ...otherInk];
-    const inkWithMargin = otherInk.map(box => pad(box, margin));
-    const placement = placePackedLabel(entry, blockers, reserved, margin)
-      ?? placePackedLabel(entry, [...shapes, ...inkWithMargin], reserved, 0)
-      ?? placePackedLabel(unbounded, [...shapes, ...inkWithMargin], reserved, 0)
-      ?? placePackedLabel(entry, inkWithMargin, reserved, 0);
-    const positioned = placement === undefined ? label : { ...label, box: placement.box, onRoute: true as const };
-    taken.push(positioned.box);
-    placed.set(label.occurrence, positioned);
+    const others = [...routes.values()].filter(other => other !== route);
+    const placement = place(label, route, others, limit)
+      ?? (limit === undefined ? undefined : place(label, route, others));
+    if (placement !== undefined) keep(label, placement.box);
   }
-  return adjacent.map(label => placed.get(label.occurrence) ?? label);
+  // If a dock already turns in a narrow track, try the tighter grid first.
+  // Every detour is checked against the actual rounded paint in either grid.
+  const tightDocks = [...routes.values()].some(route => {
+    const { points, cornerRadius } = route.connector;
+    if (cornerRadius === 0 || points.length < 3) return false;
+    const inset = elbowInset(route);
+    const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
+    return distance(points[0]!, points[1]!) < inset || distance(points.at(-2)!, points.at(-1)!) < inset;
+  });
+  for (const reserveCorner of [!tightDocks, tightDocks]) {
+    for (const label of pending) {
+      if (placed.has(label.occurrence)) continue;
+      const route = routes.get(label.occurrence);
+      if (route === undefined || route.connector.fixed || route.connector.combCarrier !== undefined) continue;
+      if (!reserveCorner && route.connector.cornerRadius === 0) continue;
+      const others = [...routes.values()].filter(other => other !== route);
+      const clearance = (reserveCorner ? elbowInset(route) : route.halfStroke) + 1e-6;
+      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, limit);
+      if (replacement === undefined) continue;
+      routes.set(label.occurrence, replacement.route);
+      rerouted.set(label.occurrence, replacement.route.connector);
+      keep(label, replacement.box);
+    }
+  }
+  return { labels: pills.flatMap(label => {
+    const result = placed.get(label.occurrence);
+    return result === undefined ? [] : [result];
+  }), rerouted };
+}
+
+/** Reserve a clear slot as a router obstacle and dock two route legs on
+ * opposite sides of it. The straight join through the slot carries the pill. */
+function routeThroughPill(
+  label: { readonly box: Rect }, route: ConnectorInk, others: readonly ConnectorInk[],
+  shapes: readonly Rect[], taken: readonly Rect[], margin: number, routeSpacing: number, clearance: number, limit?: Rect,
+): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
+  const ink = others.flatMap(other => otherConnectorInk(route, other));
+  const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
+  const blockers = [...shapes, ...taken.map(box => pad(box, margin))];
+  const pillBlockers = [...blockers, ...heads, ...ink];
+  const drawing = pillBlockers.reduce(rectUnion, label.box);
+  const { box } = label;
+  const outside = 2 * margin + route.halfStroke;
+  const seeds = [
+    { ...box, x: drawing.x - box.width - outside },
+    { ...box, x: drawing.x + drawing.width + outside },
+    { ...box, y: drawing.y - box.height - outside },
+    { ...box, y: drawing.y + drawing.height + outside },
+  ];
+  seeds.sort((a, b) => Math.abs(a.x - box.x) + Math.abs(a.y - box.y) - Math.abs(b.x - box.x) - Math.abs(b.y - box.y));
+  const { connector } = route;
+  const { pairKey, resolveHead, within } = connector;
+  const points = simplifyElbowPoints(connector.points);
+  if (points.length < 2) return undefined;
+  const inside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, within ?? limit)[0]!.box;
+  const start = points[0]!, end = points.at(-1)!;
+  const direction = (a: Vec2, b: Vec2): Vec2 => ({ x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) });
+  const startExit = direction(start, points[1]!);
+  const endExit = direction(end, points.at(-2)!);
+  if (Math.abs(startExit.x) + Math.abs(startExit.y) !== 1 || Math.abs(endExit.x) + Math.abs(endExit.y) !== 1) return undefined;
+  const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
+    .map(other => other.connector.points);
+  const rects = new Map(blockers.map((rect, index) => [String(index) as EntityRef, rect]));
+  const slotId = "pill" as EntityRef;
+  const firstId = "source" as RelationRef, secondId = "target" as RelationRef;
+  const reservedRoutes = others.map(other => other.connector.points);
+  const reservedPairRoutes = new Map([["", samePair]]);
+  const scope = within === undefined ? {} : { within };
+  for (const slot of [inside, ...seeds]) {
+    const area = pad(slot, margin);
+    if (within !== undefined && !rectContainsRect(within, area)) continue;
+    if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
+    rects.set(slotId, area);
+    const centre = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
+    const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
+    for (const axis of axes) {
+      const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
+      const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
+      for (const forward of [sign, -sign]) {
+        const exit = { x: axis.x * forward, y: axis.y * forward };
+        const entry = { x: -exit.x, y: -exit.y };
+        const dock = (dir: Vec2) => ({ x: centre.x + dir.x * extent, y: centre.y + dir.y * extent });
+        const outcome = routeEdges({
+          rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
+          avoidFallbackInteriors: true,
+          requests: [
+            { id: firstId, pairKey: "", start, startExit, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
+            { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, passable: new Set(), ...scope },
+          ],
+        });
+        if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) continue;
+        const first = outcome.routes.get(firstId)!, second = outcome.routes.get(secondId)!;
+        if (routesConflict(first, second)) continue;
+        const points = simplifyElbowPoints([...first, ...second]);
+        if (samePair.some(other => routesConflict(points, other))) continue;
+        const head = resolveHead?.(points);
+        if (head !== undefined && (rectsIntersect(head.box, slot) || taken.some(box => rectsIntersect(box, head.box)))) continue;
+        const { head: _head, ...previous } = connector;
+        const candidate = connectorInk({ ...previous, points, ...(head === undefined ? {} : { head }) });
+        if (candidate.corners.some(corner => blockers.some(box => rectsIntersect(pad(corner, route.halfStroke), box)))) continue;
+        return { route: candidate, box: slot };
+      }
+    }
+  }
+  return undefined;
 }
 
 /** Keep measured label sizes and routes; move only labels whose paint would
