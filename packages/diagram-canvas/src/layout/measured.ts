@@ -3598,7 +3598,7 @@ function layoutMeasuredPass(
           const sRole = occ.endpoints.find((ep) => ep.role === "source")!;
           const tRole = occ.endpoints.find((ep) => ep.role === "target")!;
           const style = relationPresentationFor(presentation.relations, occ.id, occ.relation);
-          const rawArrow = resolveArrowhead(occ.arrowhead ?? style?.arrowhead).canonicalKind;
+          const rawArrow = resolveArrowhead(occ.arrowhead ?? style?.arrowhead)?.canonicalKind ?? "arrow";
           const arrowhead = combPlan?.suppressedArrowheads.has(String(edge.occurrence)) ? "none" : rawArrow;
           const combGroupId = combPlan?.memberCombId.get(String(edge.occurrence));
           const passable = new Set<string>([

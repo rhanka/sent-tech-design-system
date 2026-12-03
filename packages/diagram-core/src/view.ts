@@ -18,7 +18,14 @@
  */
 
 import type { DocumentRef, EntityRef, OccurrenceRef, PortRef, RelationRef, ViewRef } from "./refs.js";
-import type { ArrowheadKind, LinkEmphasis, StrokeStyle } from "./connector-registry.js";
+import type {
+  ArrowheadKind,
+  LinkEmphasis,
+  RelationArrowheadKind,
+  RelationStrokeStyle,
+  StrokeStyle,
+  StrokeWeight,
+} from "./connector-registry.js";
 import type { DiagramPresentation } from "./presentation.js";
 
 export interface Point {
@@ -83,16 +90,18 @@ export interface RelationOccurrence {
   readonly endpoints: readonly RelationOccurrenceEndpoint[];
   /** Persisted route hints. An empty/absent list means "the renderer routes it". */
   readonly waypoints?: readonly Point[];
+  /** Explicit stroke weight override. */
+  readonly strokeWeight?: StrokeWeight;
   /**
-   * Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means "proposed").
+   * Dash-pattern word (`dashed` means "proposed").
    * Absent is distinct from explicit solid and is preserved byte-for-byte.
    */
-  readonly strokeStyle?: StrokeStyle;
+  readonly strokeStyle?: RelationStrokeStyle;
   /**
-   * Target arrowhead registry word.
+   * Target arrowhead word.
    * Absent means default arrow and is preserved byte-for-byte.
    */
-  readonly arrowhead?: ArrowheadKind;
+  readonly arrowhead?: RelationArrowheadKind;
   /** Source arrowhead registry word. Absent uses the default of no source marker. */
   readonly startArrowhead?: ArrowheadKind;
   /**

@@ -2287,6 +2287,23 @@ describe("M1-c fix: B.3 further collapse selects the internal case", () => {
     expect(scene.drawnRelations).toEqual([]);
     expect(validateView(folded, document, options())).toEqual([]);
   });
+
+  it("should preserve an explicit stroke weight when folding and unfolding a relation", () => {
+    const document = outerDocument();
+    const source = outerSource(document);
+    const edge = occurrenceRef("m");
+    const weighted: ViewDocument = {
+      ...source,
+      relationOccurrences: { [edge]: { ...source.relationOccurrences[edge]!, strokeWeight: "heavy" } },
+    };
+
+    const projected = projectView(document, weighted, [occurrenceRef("ZONE-A")]);
+    const internal = projectView(document, weighted, [occurrenceRef("OUTER")]);
+    expect(projected.relationOccurrences[edge]).toHaveProperty("strokeWeight", "heavy");
+    expect(internal.relationOccurrences[edge]).toHaveProperty("strokeWeight", "heavy");
+    expect(expandAll(document, weighted).relationOccurrences[edge]).toEqual(weighted.relationOccurrences[edge]);
+    expect(expandAll(document, source).relationOccurrences[edge]).not.toHaveProperty("strokeWeight");
+  });
 });
 
 describe("M1-c fix: B.6 activation beyond source validity", () => {
