@@ -1,8 +1,8 @@
 {
   "componentId": "media-content",
   "contractSource": "derived",
-  "digest": "sha256:1527f9bf974e27b1183f70ca5b9de7570644b4e346ef88e815e75ba2bffea459",
-  "entryDigest": "sha256:db2c600c3acb26106ae1603d86c4e5172efad2c0f424e5517cc86c17b9cd7771",
+  "digest": "sha256:fe6525325ddff43ae32ea4c71dd50317d7f39efd0f324611b3e8896c57a42493",
+  "entryDigest": "sha256:05db7e5e2d8e85d23732351a5b9e70d6cd50f7fcc5a5cbf639166c48bd1dc4ac",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -220,7 +220,7 @@
         "declarationPath": "packages/components-svelte/dist/MediaContent.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MediaContentProps",
-        "version": "0.61.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-vue/dist/MediaContent.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MediaContentProps",
-        "version": "0.54.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

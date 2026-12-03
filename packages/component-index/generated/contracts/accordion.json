@@ -1,8 +1,8 @@
 {
   "componentId": "accordion",
   "contractSource": "derived",
-  "digest": "sha256:3cfa661dcb4dce87777f67f726f75b312e351a84cce0c6da10c637806b81b613",
-  "entryDigest": "sha256:ac50e4cfcf554101a05ce02cad0323c4398e5288ca0a7bd496974bfa3cc90dfb",
+  "digest": "sha256:e28e2cf14b71568d4904a9e47c756401876c5b553fedfce8a49da369a50dcdc6",
+  "entryDigest": "sha256:545512a0197b4cd644b8e12aa1d7240030ea9bee482242340bf9955515639e4b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -329,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/Accordion.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AccordionProps",
-        "version": "0.61.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -472,7 +472,7 @@
         "declarationPath": "packages/components-vue/dist/Accordion.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AccordionProps",
-        "version": "0.54.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

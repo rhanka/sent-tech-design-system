@@ -126,7 +126,7 @@ describe("compileThemeWithModes", () => {
     expect(css).toContain("--st-component-diagramCardCompact-width: 352px;");
     expect(css).toContain("--st-component-diagramCardCompact-bodyInsetFromBar: 10px;");
     expect(css).toContain("--st-component-diagramZone-surface1: #ffffff;");
-    expect(css).toContain("--st-component-diagramZone-surface2: #f6f6f6;");
+    expect(css).toContain("--st-component-diagramZone-surface2: #ececec;");
     expect(css).toContain("--st-component-button-secondaryHoverBackground: #e5e7eb;");
     expect(css).toContain("--st-component-diagramScene-controlIconSize: var(--st-component-button-anatomy-density-sm-fontSize);");
     expect(css).toContain("--st-component-diagramScene-controlGap: var(--st-spacing-1);");

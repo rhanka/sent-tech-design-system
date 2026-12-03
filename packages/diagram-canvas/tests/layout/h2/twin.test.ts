@@ -207,8 +207,9 @@ describe("H2.2 @2 auto-pack twin byte-identity (REQ-R7-28)", () => {
       }
     }
 
-    // Pinned against shipped origin/main DE-2 (bdbddd859) across all 52 r7 fold states.
-    expect(sha256(chunks.join("\n"))).toBe("1e60c2ba4b00106f550139303d8606cba403b1547be988fd91d89e8a0c7c330c");
+    // Complete folded headers update the geometry digest across the same
+    // 52 states. The three layout entry points still agree byte for byte.
+    expect(sha256(chunks.join("\n"))).toBe("60ab8a3448198703329d35a1a5e0965fd376c623d51ac6fd264e0c1286d54e9e");
   }, 60_000);
 
   it("PR #327 P2 #6: preserves @1/@2 auto-pack twin parity on grouped containers (dc2a/grouping & m1d-hints shape)", () => {

@@ -1,8 +1,8 @@
 {
   "componentId": "timeline",
   "contractSource": "derived",
-  "digest": "sha256:07ca3df33681034474cf50b283d1923db8129f75e1cca78c8614dfe3ef53a1c4",
-  "entryDigest": "sha256:026981bb0b25c065f74a5ddb079c32cc630b6a6f060f41308d282a94d35f545b",
+  "digest": "sha256:284e2a696f65d56de67d89a7fa7ef31abc6966474f08cd71c42576b6b65618bc",
+  "entryDigest": "sha256:1a0679510bcc8cd57c8d2b6d19b3a24a76d450214d0c101955b0181b9abaadf3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/Timeline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimelineProps",
-        "version": "0.61.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -313,7 +313,7 @@
         "declarationPath": "packages/components-vue/dist/Timeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimelineProps",
-        "version": "0.54.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

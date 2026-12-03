@@ -126,7 +126,7 @@ describe("DiagramZone — collapsed renders the atomic card (§6.2)", () => {
     expect(container.querySelector(".st-diagramCard-toggle button")).toBeNull();
   });
 
-  it("subtitle overflow refuses the zone: data-zone-refused, original text in the diagnostic", () => { assertOwnerZoneRetention(false, true); });
+  it("grows the folded zone to keep a long subtitle visible", () => { assertOwnerZoneRetention(false, true); });
 
   it("item 6: one positioning wrapper carries x/y in collapsed AND expanded states (cycle at 700, 426.5625)", async () => {
     const props = { ...baseProps(), measure: defaultCardMeasure };
@@ -238,21 +238,18 @@ describe("DiagramZone — expanded paints frame, header, rule, children", () => 
     expect(header.subtitle[0]?.x).toBe(16);
   });
 
-  it("expanded subtitle measure comes from the layout: min(width, 460) − 26", () => {
-    const props = baseProps({ collapsed: false, width: 492, height: 400, x: 0, y: 0 });
+  it("measures a long standalone subtitle across the unfolded frame", () => {
+    const props = baseProps({ collapsed: false, subtitle: "Publication et contrôle des accès aux référentiels communs. ".repeat(3), width: 492, height: 400, x: 0, y: 0 });
     const layout = layoutZone(props, defaultCardMeasure);
     const header = layout.header;
     if (header === undefined) throw new Error("fixture-error");
-    // 492 → capped at 460 → 460 − 16 − 10 = 434, the same rule as
-    // layoutZone / renderZoneSvg (single geometry source).
-    expect(header.subtitleWidth).toBe(434);
-    // A wider frame keeps the 460 px cap (GCP at 1860 wraps at 434 too).
-    const wide = layoutZone(baseProps({ collapsed: false, width: 1860, height: 400, x: 0, y: 0 }), defaultCardMeasure);
-    expect(wide.header?.subtitleWidth).toBe(434);
+    expect(header.subtitleWidth).toBe(466);
+    const wide = layoutZone({ ...props, width: 1860 }, defaultCardMeasure);
+    expect(wide.header?.subtitleWidth).toBe(1834);
     // The Svelte header consumes the layout value, no local arithmetic.
     const { container } = render(DiagramZone, { props: { ...props, measure: defaultCardMeasure } });
     const subtitleBox = container.querySelector(".st-diagramZoneHeader-subtitle") as HTMLElement | null;
-    expect(subtitleBox?.getAttribute("style") ?? "").toMatch(/width:\s*434px/);
+    expect(subtitleBox?.getAttribute("style") ?? "").toMatch(/width:\s*466px/);
   });
 
   it("header text width reserves the icon/toggle room only when present (kit rule)", () => {
@@ -364,7 +361,6 @@ describe("DiagramZone — expanded paints frame, header, rule, children", () => 
     }
   });
 
-  it("J4 long word in the subtitle: neededPx > allocatedPx and the zone is refused with the original text", () => { assertOwnerZoneRetention(false, false); });
 
   it("no subtitle: rule sits 4 px under the header block", () => {
     const props = baseProps({ collapsed: false, width: 492, x: 0, y: 0, subtitle: undefined });
@@ -602,7 +598,7 @@ describe("DiagramZone — expanded paints frame, header, rule, children", () => 
       expect(s2Hover.length, theme).toBe(3);
       for (let mode = 0; mode < 3; mode += 1) {
         expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface1`).not.toBe(s1[mode]);
-        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover collision on surface2`).toBe(s2[mode]);
+        expect(v1Hover[mode], `${theme} mode ${mode} v1 hover vs surface2`).not.toBe(s2[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface1`).not.toBe(s1[mode]);
         expect(s2Hover[mode], `${theme} mode ${mode} surface2 hover vs surface2`).not.toBe(s2[mode]);
       }
@@ -774,9 +770,7 @@ describe("DiagramZone — expanded vertical overflow (item 9)", () => {
     };
   }
 
-  it("no height: the Svelte frame auto-sizes to header + content + footer (281.59375), no refusal", () => { assertOwnerZoneRetention(false, false); });
-
-  it("explicit undersized height 200: refused with data-zone-refused=frame and the diagnostic", () => { assertOwnerZoneRetention(false, false); });
+  it("grows an unfolded frame to keep a long subtitle visible", () => { assertOwnerZoneRetention(false, false); });
 
   it("the Svelte expanded header row applies the model's headerBlockHeight (item 10)", () => {
     const props = baseProps({ collapsed: false, width: 492, height: 400, x: 0, y: 0 });
@@ -796,7 +790,8 @@ function assertOwnerZoneRetention(unknown: boolean, collapsed: boolean) {
  const result=ownerZoneSvg(props);expect(result.kind).toBe('rendered');if(result.kind!=='rendered')throw new Error('content refused');
  const view=render(DiagramZone,{props});expect(view.container.querySelector('[data-zone-refused]')).toBeNull();expect(view.container.querySelector('[data-diagram-icon]')).not.toBeNull();
  expect(view.container.textContent?.replace(/\s+/g,'')).toContain(props.subtitle.replace(/\s+/g,''));
- if(collapsed) expect(result.layout.box.height).toBe(200); else expect(result.layout.box.height).toBeGreaterThanOrEqual(200);
- expect(result.diagnostics.some(d=>d.reason==='truncated')).toBe(true);
+ expect(result.layout.box.height).toBeGreaterThan(200);
+ const lines = collapsed ? result.layout.card?.body : result.layout.header?.subtitle;
+ expect(lines?.map(line => line.text).join(' ')).toBe(props.subtitle.trim());
  if(unknown){expect(result.diagnostics.some(d=>d.code==='card-icon-missing')).toBe(true);expect(view.container.querySelector('[data-diagram-icon="unknown"]')).not.toBeNull();}
 }
