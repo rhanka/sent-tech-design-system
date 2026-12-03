@@ -1,15 +1,22 @@
 # Changelog
 
-## Unreleased — Fold click perf (Diagram Canvas 0.23.0, Svelte 0.64.0, Vue 0.57.0-next.0)
+## Unreleased — Fold click perf (Diagram Canvas 0.25.0, Svelte 0.64.0, Vue 0.57.0-next.0)
 
-- `@sentropic/diagram-canvas` (`0.22.0` → `0.23.0`):
+- `@sentropic/diagram-canvas` (`0.24.0` → `0.25.0`):
   - Prune impossible label detours before constructing routes while preserving candidate order. Reuse route searches during conflict repair when the routing grid, preceding routes and remaining dock stubs match.
   - Bound the south-U-only tail of the outer gutter loop in `layoutMeasured` (`src/layout/measured.ts`): once gutter widening has converged (no gutter request or release), at most 4 further full place+route+label passes run for pending south-U headroom, then the current pass is kept. The 24-round cap and the gutter-driven rounds are unchanged. No existing layout suite (dc2a, r7, process, dataflow, h2) needs more than 1 such pass, so every golden and snapshot is unchanged.
   - Tests: new `gutter-rounds.test.ts` pins the loop rule (`continueGutterRounds`: gutter-driven rounds unchanged up to the 24-round cap, at most 4 south-U-only passes); new `fold-click-scene.ts` synthetic fixture (10 containers, 60 cards, 39 links: 29 labelled flows + 10 dashed/arrow structural links, no client content) and `fold-click-perf.test.ts`, run in the serialised `cache-performance` fork: the cold `folded -> components` preset click (4 of 10 containers open) stays under 1000 ms in Node (measured medians 585-652 ms), the folded state under 600 ms, and a fold state laid out twice is identical (precondition of the host memo).
-- `@sentropic/design-system-svelte` (`0.63.0` → `0.64.0`) & `@sentropic/design-system-vue` (`0.56.0-next.0` → `0.57.0-next.0`), pins `@sentropic/diagram-canvas@0.23.0`:
+- `@sentropic/design-system-svelte` (`0.63.0` → `0.64.0`) & `@sentropic/design-system-vue` (`0.56.0-next.0` → `0.57.0-next.0`), pins `@sentropic/diagram-canvas@0.25.0`:
   - `DiagramSceneFigure` computes new fold layouts in a browser worker and keeps the current frame interactive while the worker runs. A separate idle worker warms optional `foldPresets` and visible one-click states in a shared, bounded result cache. The host supplies exact line measurements to preserve the scene geometry and resets the cache when layout inputs change. Vue retains keyboard focus when the numbered scene replaces the active fold toggle.
   - Tests: `DiagramSceneFigure.foldPerf.test.ts` in both hosts (preset click = exactly one engine run; revisits = zero engine runs, layout side `layoutScene` + `resolveSceneAtPaintZoom` under 50 ms at the median, measured 3-18 ms per click). The Svelte one lives in `src/` (outside the packaged `src/lib`) and, like the other host tests that import canvas fixtures, is excluded from `tsconfig.json` and type-checked through `tsconfig.parity.json`. The DC-2b mounted contract now asserts that 480 fold toggles leave the shared layout cache untouched (no hits, no misses) instead of 480 cache hits. Version guards (`MenuCascade.test.ts`, `frame-layer.browser.test.mjs`) follow the new versions.
-- Align workspace pins (`apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`, `elements` — the last two move their `diagram-canvas` pin only, no version bump), `package-lock.json`, and component-index artifacts. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `diagram-canvas-v0.23.0`, `svelte-v0.64.0`, `vue-v0.57.0-next.0`.
+- Align workspace pins (`apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`, `elements` — the last two move their `diagram-canvas` pin only, no version bump), `package-lock.json`, and component-index artifacts. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `diagram-canvas-v0.25.0`, the existing `elements-v0.13.0` and `diagram-codecs-v0.6.0` versions, `svelte-v0.64.0`, and `vue-v0.57.0-next.0`.
+
+## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+- Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
+- Export `diagram-view-schema@5` and its SHA-256 digest, including link style defaults and relation presentation overrides such as labels. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Validate `@5` connector overrides on relation occurrences and preserve explicit stroke weights during folding and unfolding.
+- Pin Diagram Canvas `0.24.0` and the docs workspace to `@sentropic/diagram-core@0.16.0`, and move all active workspace consumers to Canvas `0.24.0`.
 
 ## Unreleased — Complete container cards and depth contrast
 

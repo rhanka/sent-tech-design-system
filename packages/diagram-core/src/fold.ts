@@ -215,7 +215,7 @@ function stampGroups(
  * The only folded projection (§4.4.3). Pure: recomputed from the retained
  * source on every transition, never patched from a previous projection.
  * Relation records of hidden/internal occurrences stay retained with source
- * geometry; `strokeStyle` override presence is preserved byte-for-byte;
+ * geometry; connector overrides are preserved byte-for-byte;
  * `summaryLabels` definitions carry through unchanged; `revision` is retained.
  */
 /**
@@ -245,8 +245,10 @@ export function projectRelationOccurrences(
         ...(occurrence.waypoints === undefined
           ? {}
           : { waypoints: occurrence.waypoints.map((point) => ({ ...point })) }),
+        ...(occurrence.strokeWeight === undefined ? {} : { strokeWeight: occurrence.strokeWeight }),
         ...(occurrence.strokeStyle === undefined ? {} : { strokeStyle: occurrence.strokeStyle }),
         ...(occurrence.arrowhead === undefined ? {} : { arrowhead: occurrence.arrowhead }),
+        ...(occurrence.startArrowhead === undefined ? {} : { startArrowhead: occurrence.startArrowhead }),
         ...(occurrence.emphasis === undefined ? {} : { emphasis: occurrence.emphasis }),
       };
       continue;
@@ -280,8 +282,10 @@ export function projectRelationOccurrences(
       ...(occurrence.waypoints === undefined
         ? {}
         : { waypoints: occurrence.waypoints.map((point) => ({ ...point })) }),
+      ...(occurrence.strokeWeight === undefined ? {} : { strokeWeight: occurrence.strokeWeight }),
       ...(occurrence.strokeStyle === undefined ? {} : { strokeStyle: occurrence.strokeStyle }),
       ...(occurrence.arrowhead === undefined ? {} : { arrowhead: occurrence.arrowhead }),
+      ...(occurrence.startArrowhead === undefined ? {} : { startArrowhead: occurrence.startArrowhead }),
       ...(occurrence.emphasis === undefined ? {} : { emphasis: occurrence.emphasis }),
     };
   }
