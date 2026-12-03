@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:4711987c7bbebbd013e5f599333269ed330f8198f7954ca56b18b4baa3c470d5",
-  "entryDigest": "sha256:f7b57904f8cf364f4d77be42fda6fa500fd101e1bdca134d42f9542ec9d343f4",
+  "digest": "sha256:fb712012c056ab12256cf2e504e8989b7a0d9cf66cb5d60e8c1ba175fc90cfb6",
+  "entryDigest": "sha256:802a27ff5577ba725146f4c99e6ac336dc0e0f0027e8ffbcb6f3fe38d2d25048",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -250,6 +250,13 @@
               "subtitle"
             ]
           },
+          "complete": {
+            "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
+            "enum": [
+              "subtitle",
+              "description"
+            ]
+          },
           "completeText": {
             "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
             "type": "boolean"
@@ -259,6 +266,10 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "description": "Width already reserved by scene placement for a complete folded card.",
+            "type": "number"
           },
           "footer": {
             "type": "string"
@@ -552,6 +563,13 @@
               "subtitle"
             ]
           },
+          "complete": {
+            "description": "Owner 02/12 — complete wrapper boxes: a folded CONTAINER card shows the\nkicker, the full title and the description, wrapped and never shortened\nwith `…`. The box widens (`COMPLETE_CARD_GEOMETRY`) then grows in height\nto hold them. Only `zoneCollapsedCardProps` sets it: component cards keep\nthe frozen box and the frozen slot allocations.",
+            "enum": [
+              "description",
+              "subtitle"
+            ]
+          },
           "completeText": {
             "description": "Wrap every populated slot and grow the card vertically for portrait layout.",
             "type": "boolean"
@@ -561,6 +579,10 @@
           },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "description": "Width already reserved by scene placement for a complete folded card.",
+            "type": "number"
           },
           "footer": {
             "type": "string"

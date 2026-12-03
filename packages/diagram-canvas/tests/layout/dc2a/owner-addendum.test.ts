@@ -52,7 +52,8 @@ describe('Owner addendum A1–A13',()=>{
    const rendered=project.kind==='zone'?renderZoneSvg({...project.props,autoSize:true}):renderCardSvg({...project.props,autoSize:true,height:node.rect.height},sceneCardMeasure(defaultCardMeasure));
    if(rendered.kind==='refused'){refused++;continue;}
    expect(rendered.svg).toContain('data-diagram-icon=');
-   if(node.kind==='card'||node.collapsed){expect(node.rect.width).toBe(460);expect(node.rect.height).toBe(200);expect(rendered.layout.box.width).toBe(460);expect(rendered.layout.box.height).toBe(200);}
+   if(node.kind==='card'){expect(node.rect.width).toBe(460);expect(node.rect.height).toBe(200);expect(rendered.layout.box.width).toBe(460);expect(rendered.layout.box.height).toBe(200);}
+   if(node.collapsed){expect(node.rect.width).toBeGreaterThanOrEqual(460);expect(node.rect.height).toBeGreaterThanOrEqual(200);}
    const card='collapsed' in rendered.layout?rendered.layout.card:rendered.layout;
    const header='header' in rendered.layout?rendered.layout.header:undefined;
    const lines=card!==undefined?[...card.kicker,...card.title,...card.body,...card.footerLines]:header===undefined?[]:[...header.kicker,...header.title,...header.subtitle,...header.footer];

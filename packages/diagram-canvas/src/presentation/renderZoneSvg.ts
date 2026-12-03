@@ -188,6 +188,19 @@ export function zoneContent(
       ),
     );
   }
+  // Owner 02/12 — complete wrapper boxes: the description, wrapped across the
+  // frame and placed by `layoutZone` above the header rule (never ellipsed),
+  // in the same ink as a card body line.
+  if (header.description.length > 0) {
+    parts.push(
+      textLines(
+        header.description.map((line) => ({ ...line, x: line.x - x, baseline: line.baseline - y })),
+        "st-diagramZone-description",
+        "var(--st-component-diagramZone-text, var(--st-semantic-text-primary))",
+        "",
+      ),
+    );
+  }
   // Header rule: same rule as the card footer rule (1 px, border-subtle,
   // same insets), 4 px under the subtitle or the header block (§6.2).
   parts.push(

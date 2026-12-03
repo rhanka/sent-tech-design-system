@@ -1,7 +1,7 @@
 {
   "anatomy": {
     "contractId": "diagram-anatomy/v1",
-    "digest": "sha256:fb5623c909f229de804ae482ced2072d28d83777fde68256cd698d2dbc5a10b4",
+    "digest": "sha256:d55c1c1d4e04460342eaa4ccc179d95974905403ab4956d5a8ebdcd17bc1b100",
     "path": "packages/diagram-canvas/contracts/diagram-anatomy.v1.json"
   },
   "category": "layout",
@@ -10,7 +10,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:6ff761ef5d15bfb3aac53427c80111ff43b55595ad91454cf48953d02e870963",
+      "digest": "sha256:37aa8481795b58fbab269f8aa75b6b959859686305d339f58641cd98f1e2fcec",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramCard.svelte",
@@ -18,7 +18,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:0d740412d0e6e26094ede9ef73d4ef14ac4e8872a981215a12a996464313803d",
+      "digest": "sha256:b82e5009699048e2ddb14abe8c9493a04b5e2ef5cf43a341be17f1208b3f7a79",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramCard.vue",
@@ -29,7 +29,7 @@
     "en": "Atomic 460×200 diagram card: accent bar, 70 px icon, kicker, title, body lines, rule and footer, faithful to the hrpn kit.",
     "fr": "Carte atomique de diagramme 460×200 : barre d’accent, icône 70 px, kicker, titre, lignes de corps, filet et pied, fidèle au kit hrpn."
   },
-  "digest": "sha256:f7b57904f8cf364f4d77be42fda6fa500fd101e1bdca134d42f9542ec9d343f4",
+  "digest": "sha256:802a27ff5577ba725146f4c99e6ac336dc0e0f0027e8ffbcb6f3fe38d2d25048",
   "displayName": "DiagramCard",
   "format": "component-entry/v1",
   "frameworks": [
