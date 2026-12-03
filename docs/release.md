@@ -319,6 +319,17 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+`@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
+rendering and an accessible HTML table through `./diagram-render`. It uses
+the `diagramArchimate` tokens from themes `0.20.0` with inline SVG colour
+fallbacks. Exact workspace consumer pins move to canvas `0.17.0`.
+
+The `diagram-canvas-v0.17.0` tag uses `diagram-canvas-publish.yml` and requires
+`@sentropic/diagram-core@0.13.0` on the registry. Future tags for consumers
+that pin canvas `0.17.0` follow the successful canvas `post-publish-check`.
+
 ### `r7` Category Tones & Configurable Palette (Diagram Canvas 0.16.0, Elements 0.11.0, Svelte 0.59.0, Vue 0.52.0-next.0)
 
 Minor bumps for unified `r7` category coloring across cards, zones, and
@@ -343,13 +354,14 @@ contracts. Tag order after merge (each waiting for the previous
 The offline Focus kit and `dossier-mount` export embed the published
 `DiagramSceneFigure` from `@sentropic/design-system-svelte@0.60.0` with
 `@sentropic/design-system-review-core@0.2.0` and
-`@sentropic/diagram-canvas@0.16.0`. Vue 0.60.0-next.0 pins Elements
+`@sentropic/diagram-canvas@0.17.0`. Vue 0.60.0-next.0 pins Elements
 0.14.0 as an exact optional peer. The Docs app, Vue dataviz adapter
 and generated component index follow the new Vue version. The
 package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
 and CSS, excluding individual dossier content and SVG fallbacks.
 
-After merge, publish in this order, waiting for each post-publish check:
+After merge and the successful `diagram-canvas-v0.17.0` post-publish check,
+publish in this order, waiting for each post-publish check:
 
 1. `elements-v0.14.0` (`elements-publish.yml`).
 2. `vue-v0.60.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
