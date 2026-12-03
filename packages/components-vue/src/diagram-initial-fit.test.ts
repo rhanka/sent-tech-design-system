@@ -4,6 +4,7 @@ import { tick } from 'svelte';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createLayoutCache } from '@sentropic/diagram-canvas';
+import { cardLineMeasurer, defaultCardMeasure, lineBoxHeight, CARD_GEOMETRY } from '@sentropic/diagram-canvas/diagramCardModel';
 import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
 import VueScene from './DiagramSceneFigure.vue';
 import { erdFixture } from '../../diagram-canvas/tests/host-support/erdFixture.js';
@@ -79,6 +80,31 @@ function geometry(element: Element) {
 }
 const undo: (() => void)[] = [];
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete (document as Partial<Document>).fonts; for (const step of undo.splice(0)) step(); });
+
+it.each(hosts)('should paint the same two footer lines and height as the layout in $name', async host => {
+  const input = smallInput();
+  const occurrence = 'occurrence:e.control';
+  const entry = input.presentation.entities[occurrence]!;
+  const footer = '@sentropic/engram · src/scrap/import.ts';
+  const defaultLines = cardLineMeasurer(defaultCardMeasure);
+  const view = await host.mount({ ...input, presentation: { ...input.presentation, entities: {
+    ...input.presentation.entities, [occurrence]: { ...entry, text: { ...entry.text, footer } },
+  } }, measureLines: (request: Parameters<typeof defaultLines>[0]) => request.role === 'footer'
+    ? { lines: [request.text], width: request.text.length * 19, height: 31.1875, overflow: false }
+    : defaultLines(request) });
+  try {
+    const node = view.element.querySelector<HTMLElement>(`[data-scene-occurrence="${occurrence}"]`)!;
+    const card = node.querySelector<HTMLElement>('.st-diagramCard')!;
+    const lines = [...card.querySelectorAll('.st-diagramCard-footerLine')].map(line => line.textContent);
+    expect(lines).toEqual(['@sentropic/engram ·', 'src/scrap/import.ts']);
+    expect(rect(node).height).toBe(CARD_GEOMETRY.height + lineBoxHeight(CARD_GEOMETRY.footer.size));
+    expect(card.style.height).toBe(node.style.height);
+    expect(card.title).toContain(footer);
+    expect(card.getAttribute('aria-label')).toContain(footer);
+  } finally {
+    view.dispose();
+  }
+});
 
 it('should publish numbered-flow content size once per change in world dimensions', async () => {
   const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);

@@ -226,8 +226,11 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const nodes = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')];
         const cards = [...view.element.querySelectorAll<HTMLElement>('.st-diagramCard')];
         for (const card of cards) {
-          expect(parseFloat(card.style.height)).toBe(200);
-          expect(rect(card.closest<HTMLElement>('[data-scene-occurrence]')!).width).toBe(460);
+          const box = rect(card.closest<HTMLElement>('[data-scene-occurrence]')!);
+          const height = card.querySelectorAll('.st-diagramCard-footerLine').length === 2 ? 231.1875 : 200;
+          expect(parseFloat(card.style.height)).toBe(height);
+          expect(box.height).toBe(height);
+          expect(box.width).toBe(460);
           const description = card.querySelector('[hidden]')!.textContent!;
           expect(card.getAttribute('title')).toBe(description);
           expect(card.getAttribute('aria-describedby')).toBe(card.querySelector('[hidden]')!.id);

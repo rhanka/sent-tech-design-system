@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Accordion.svelte",
-      "version": "0.61.0"
+      "version": "0.67.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Accordion.vue",
-      "version": "0.54.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "List of collapsible panels.",
     "fr": "Liste de panneaux pliables."
   },
-  "digest": "sha256:ac50e4cfcf554101a05ce02cad0323c4398e5288ca0a7bd496974bfa3cc90dfb",
+  "digest": "sha256:1d650693c37fcd872affe57536c37a1a72ff310d31d5794a5ce7abfa28f7c4cd",
   "displayName": "Accordion",
   "format": "component-entry/v1",
   "frameworks": [

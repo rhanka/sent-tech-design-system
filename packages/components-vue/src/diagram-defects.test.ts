@@ -69,8 +69,13 @@ for (const host of hosts) describe(`${host.name} diagram defect regressions`, ()
     const after = results.at(-1)!;
     if (before.status !== 'laid-out' || after.status !== 'laid-out') throw new Error('layout refused');
     expect(after.measurements).not.toEqual(before.measurements);
-    const visible = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')].map(node => node.dataset['sceneOccurrence']!);
-    for(const id of visible)expect(after.view.entityOccurrences[id]!.geometry.height).toBe(200);
+    const visible = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')];
+    for (const node of visible) {
+      const card = node.querySelector<HTMLElement>('.st-diagramCard')!;
+      const height = card.querySelectorAll('.st-diagramCard-footerLine').length === 2 ? 231.1875 : 200;
+      expect(after.view.entityOccurrences[node.dataset['sceneOccurrence']!]!.geometry.height).toBe(height);
+      expect(parseFloat(card.style.height)).toBe(height);
+    }
     expect(view.element.querySelectorAll('[data-card-refused], [data-zone-refused]')).toHaveLength(0);
     window.dispatchEvent(new Event('resize')); await view.flush();
     expect(results).toHaveLength(2);

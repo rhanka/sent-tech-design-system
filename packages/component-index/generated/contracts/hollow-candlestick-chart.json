@@ -1,8 +1,8 @@
 {
   "componentId": "hollow-candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:9531ed34afaafad74230811217e459154dddf8b443473ae0a612f43baacdd426",
-  "entryDigest": "sha256:91e2236b83459351a80a2170fae4227f86789d7c4d63a3fe9fe82a4ab88f0b15",
+  "digest": "sha256:d373829164dc47d8a66f42d505afe7c62b3c8b68653e29b4e70038c930bf6d5a",
+  "entryDigest": "sha256:8f0b90cddb682b4bfada56ff7838493319dc32f57fb14e1295a95b937257046c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/HollowCandlestickChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HollowCandlestickChartProps",
-        "version": "0.61.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/HollowCandlestickChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HollowCandlestickChartProps",
-        "version": "0.54.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

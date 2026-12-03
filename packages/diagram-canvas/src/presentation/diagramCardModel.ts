@@ -798,6 +798,20 @@ export function cardLineMeasurer(
   }, { version: (measure as { readonly version?: string }).version ?? DEFAULT_CARD_MEASURER_VERSION });
 }
 
+/** Use the scene's line metrics, optionally retaining an existing measurer for other slots. */
+export function cardMeasureFromLines(
+  measure: (request: CardMeasureRequest & { folded: boolean }) => CardLineLayout,
+  folded: boolean,
+  otherSlots?: CardLineMeasure,
+): CardLineMeasure {
+  return (text, role, availableWidth, allocatedLines) => {
+    if (role !== "footer" && otherSlots !== undefined) return otherSlots(text, role, availableWidth, allocatedLines);
+    const layout = measure({ text, role, availableWidth, allocatedLines, folded });
+    return { lines: layout.lines, lineWidths: layout.lines.map(() => layout.width),
+      tooWide: layout.width > availableWidth || (role === "footer" && layout.overflow) };
+  };
+}
+
 export interface LaidOutLine {
   readonly text: string;
   /** Anchor x: start edge for `"start"`, centre for `"middle"` (align variant). */
@@ -902,6 +916,39 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
   return lines;
 }
 
+const CARD_FOOTER_MAX_LINES = 2;
+
+/** Wrap a package name at a separator when both lines fit, then try a character break. */
+function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
+  const fits = ({ lines, tooWide, lineWidths }: CardMeasuredText) =>
+    lines.length <= 1 && !tooWide && (lineWidths?.[0] ?? 0) <= width;
+  const singleLine = (line: string) => measure(line, "footer", width, 1);
+  const original = singleLine(text);
+  if (fits(original)) return { lines: original.lines, overflow: false };
+
+  const source = text.trim();
+  const split = (offset: number) => [source.slice(0, offset).trimEnd(), source.slice(offset).trimStart()] as const;
+  let offset = 0;
+  let preferred = 0;
+  for (const char of source) {
+    const next = offset + char.length;
+    const [first, second] = split(next);
+    if (!fits(singleLine(first))) break;
+    offset = next;
+    if ((char === "/" || char === "·") && fits(singleLine(second))) preferred = next;
+  }
+  const [first, second] = split(preferred || offset);
+  if (fits(singleLine(second))) return { lines: [first, second], overflow: false };
+
+  let last = "";
+  for (const char of second) {
+    const candidate = last + char;
+    if (!fits(singleLine(candidate.trimEnd() + "…"))) break;
+    last = candidate;
+  }
+  return { lines: [first, last.trimEnd() + "…"], overflow: true };
+}
+
 /** Full, untruncated text for tooltips, assistive technology and fallbacks. */
 export function cardFullText(props: { entityId?: string; title: string; body: readonly string[]; kicker?: string | undefined; footer?: string | undefined }): string {
   return [props.kicker, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
@@ -988,6 +1035,18 @@ function layoutCardAt(
   }
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
+  const footerWidth = contentRight - g.headerInset;
+  const footer = props.footer === undefined ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
+  const footerHeight = lineBoxHeight(g.footer.size);
+  // Grow down by one line box, keeping the header, body and rule in place.
+  const extraFooterLines = Math.max(0, (footer?.lines.length ?? 0) - g.allocatedLines.footer);
+  const height = g.height + extraFooterLines * footerHeight;
+  if (footer?.overflow && props.footer !== undefined) {
+    diagnostics.push({ code: "card-overflow", slot: "footer", entityId: props.entityId,
+      neededPx: (CARD_FOOTER_MAX_LINES + 1) * footerHeight, allocatedPx: CARD_FOOTER_MAX_LINES * footerHeight,
+      text: props.footer, severity: "info", reason: "truncated",
+      hiddenLength: Math.max(1, props.footer.length - footer.lines.join("").slice(0, -1).length) });
+  }
   // Reserve one body line when content is present; the title still has a
   // maximum of two lines. This keeps every populated card readable at 200.
   const footerReserve = props.footer === undefined ? g.borderWidth + g.padding
@@ -1042,16 +1101,14 @@ function layoutCardAt(
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const footerHeight = lineBoxHeight(g.footer.size);
-  const footerBottom = g.height - g.borderWidth - g.footerBottomInset;
+  const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
   // above the footer block (§5.4). No footer: no rule (DH-04).
   let footerLines: LaidOutLine[] = [];
   let ruleY: number | undefined;
-  if (props.footer !== undefined) {
-    const footerWidth = contentRight - g.headerInset;
-    const footerTexts = fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer);
+  if (footer !== undefined) {
+    const footerTexts = footer.lines;
     const footerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
     const footerLineX = footerAnchor === "middle" ? g.headerInset + footerWidth / 2 : g.headerInset;
     const footerBlockHeight = footerTexts.length * footerHeight;
@@ -1126,7 +1183,7 @@ function layoutCardAt(
 
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
-    box: { width: g.width, height: g.height },
+    box: { width: g.width, height },
     contentTop,
     contentRight,
     ...(iconBox === undefined ? {} : { iconBox }),
