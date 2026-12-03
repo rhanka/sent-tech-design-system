@@ -702,6 +702,8 @@ export function routeEdges(input: {
   readonly reservedPairRoutes?: ReadonlyMap<string, readonly (readonly Vec2[])[]>;
   /** Stop at the first obstructed route and keep containment hard for a trial detour. */
   readonly requireComplete?: boolean;
+  /** Shared grid-cell budget for optional trials at paint time. */
+  readonly trialBudget?: { remainingCells: number };
   readonly repairMemo?: ReturnType<typeof createRouteRepairMemo>;
 }): RouteOutcome {
   const { rects, requests, clearance } = input;
@@ -799,10 +801,19 @@ export function routeEdges(input: {
   for (const y of input.lanes?.ys ?? []) yValues.push(y);
   const xs = [...new Set(xValues)].sort((a, b) => a - b);
   const ys = [...new Set(yValues)].sort((a, b) => a - b);
-  const xIndex = new Map(xs.map((value, index) => [value, index]));
-  const yIndex = new Map(ys.map((value, index) => [value, index]));
   const nx = xs.length;
   const ny = ys.length;
+  const { trialBudget } = input;
+  if (trialBudget !== undefined) {
+    const cells = nx * ny * requests.length;
+    if (cells > trialBudget.remainingCells) {
+      trialBudget.remainingCells = 0;
+      return { routes: new Map(), obstructed: requests.map(request => request.id), escaped: [] };
+    }
+    trialBudget.remainingCells -= cells;
+  }
+  const xIndex = new Map(xs.map((value, index) => [value, index]));
+  const yIndex = new Map(ys.map((value, index) => [value, index]));
   const repairMemo = input.requireComplete || input.reservedPairRoutes !== undefined ? undefined : input.repairMemo;
   const gridKey = repairMemo === undefined ? undefined : JSON.stringify([xs, ys]);
   let grid = gridKey === undefined ? undefined : repairMemo!.grids.get(gridKey);

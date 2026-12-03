@@ -33,6 +33,10 @@ function connectorInk(connector: LabelConnector) {
 
 type ConnectorInk = ReturnType<typeof connectorInk>;
 
+// Bound optional paint-time routing across the scene. A label can still be
+// attached with a leader when another grid search would delay the redraw.
+const LABEL_DETOUR_GRID_CELLS = 5000;
+
 function elbowInset({ connector, halfStroke }: ConnectorInk): number {
   // At the midpoint a quadratic elbow cuts a quarter of its radius into
   // the corner, on top of the shaft thickness.
@@ -128,15 +132,17 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
     return distance(points[0]!, points[1]!) < inset || distance(points.at(-2)!, points.at(-1)!) < inset;
   });
+  const trialBudget = { remainingCells: LABEL_DETOUR_GRID_CELLS };
   for (const reserveCorner of [!tightDocks, tightDocks]) {
     for (const label of pending) {
+      if (trialBudget.remainingCells === 0) break;
       if (placed.has(label.occurrence)) continue;
       const route = routes.get(label.occurrence);
       if (route === undefined || route.connector.fixed || route.connector.combCarrier !== undefined) continue;
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
       const others = [...routes.values()].filter(other => other !== route);
       const clearance = (reserveCorner ? elbowInset(route) : route.halfStroke) + 1e-6;
-      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, limit, nominalFrame);
+      const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, trialBudget, limit, nominalFrame);
       if (replacement === undefined) continue;
       routes.set(label.occurrence, replacement.route);
       rerouted.set(label.occurrence, replacement.route.connector);
@@ -285,7 +291,7 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
 function routeThroughPill(
   label: { readonly box: Rect }, route: ConnectorInk, others: readonly ConnectorInk[],
   shapes: readonly Rect[], taken: readonly Rect[], margin: number, routeSpacing: number, clearance: number,
-  limit?: Rect, nominalFrame?: Rect,
+  trialBudget: { remainingCells: number }, limit?: Rect, nominalFrame?: Rect,
 ): { readonly route: ConnectorInk; readonly box: Rect } | undefined {
   const ink = others.flatMap(other => otherConnectorInk(route, other));
   const heads = others.flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
@@ -359,12 +365,13 @@ function routeThroughPill(
       const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
       const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
       for (const forward of [sign, -sign]) {
+        if (trialBudget.remainingCells === 0) return undefined;
         const exit = { x: axis.x * forward, y: axis.y * forward };
         const entry = { x: -exit.x, y: -exit.y };
         const dock = (dir: Vec2) => ({ x: centre.x + dir.x * extent, y: centre.y + dir.y * extent });
         const outcome = routeEdges({
           rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
-          requireComplete: true,
+          requireComplete: true, trialBudget,
           requests: [
             { id: firstId, pairKey: "", start, startExit, startStubLength, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
             { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
