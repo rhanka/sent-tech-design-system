@@ -3,7 +3,13 @@
 ## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0)
 
 - `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.12.0` to `0.14.0` for Focus dossier diagrams. The Docs app, Vue dataviz adapter and generated component index use the new Vue minor.
-- Publish Elements before Vue so the new peer is available on npm.
+- After Diagram Canvas 0.17.0 is available on npm, publish Elements before Vue so the new peer is available.
+
+## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+- Add `measureArchimateBox`, `renderArchimateNodeSvg`, and `renderArchimateTable` to the `./diagram-render` export.
+- Render all 61 ArchiMate 3.2 concepts with shared type marks, expanded and collapsed boxes, layer colour tokens, and standalone SVG fallbacks.
+- Cover both themes and junction operators with 124 SVG snapshots. Align exact workspace consumer pins and the release guide with `@sentropic/diagram-canvas@0.17.0`.
 
 ## Unreleased — review-core 0.2.1 (agent script-asset export)
 
