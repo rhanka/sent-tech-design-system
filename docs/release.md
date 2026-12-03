@@ -319,13 +319,24 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
-### `r7` on-link labels (Diagram Canvas 0.17.0)
+### `r7` on-link labels (Diagram Canvas 0.18.0)
 
-`@sentropic/diagram-canvas@0.17.0` centres `r7` link labels on their own tracks
+`@sentropic/diagram-canvas@0.18.0` centres `r7` link labels on their own tracks
 in the live figures and `renderSceneSvg` (`REQ-R7-33`). It uses
-`@sentropic/diagram-core@0.13.0`. Svelte and Vue pin canvas `0.17.0`.
-When releasing, wait for `diagram-canvas-v0.17.0` to pass `post-publish-check`
+`@sentropic/diagram-core@0.13.0`. Workspace consumers pin canvas `0.18.0`.
+When releasing, wait for `diagram-canvas-v0.18.0` to pass `post-publish-check`
 before tagging either host. [Governance comparison](link-labels-on-line/)
+
+### ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+`@sentropic/diagram-canvas@0.17.0` exposes headless measurement, SVG element
+rendering and an accessible HTML table through `./diagram-render`. It uses
+the `diagramArchimate` tokens from themes `0.20.0` with inline SVG colour
+fallbacks. Exact workspace consumer pins move to canvas `0.17.0`.
+
+The `diagram-canvas-v0.17.0` tag uses `diagram-canvas-publish.yml` and requires
+`@sentropic/diagram-core@0.13.0` on the registry. Future tags for consumers
+that pin canvas `0.17.0` follow the successful canvas `post-publish-check`.
 
 ### `r7` Category Tones & Configurable Palette (Diagram Canvas 0.16.0, Elements 0.11.0, Svelte 0.59.0, Vue 0.52.0-next.0)
 
