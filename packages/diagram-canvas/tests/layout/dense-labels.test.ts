@@ -8,6 +8,7 @@ import { distanceToSegment } from "../../src/geometry.js";
 import { routesConflict } from "../../src/layout/route.js";
 import { layoutScene, resolveScene } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
+import { parseConnectorPath } from "../../src/presentation/connectorPath.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 
 function denseChannel(anatomy: "v1" | "v2", linkCount: number) {
@@ -78,26 +79,64 @@ it.each(["v1", "v2"] as const)("should comb a saturated labelled channel without
   }
 });
 
-it("should render every laid-out label in a saturated v2 channel", () => {
-  const input = denseChannel("v2", 14);
+const denseOccurrences = Array.from({ length: 14 }, (_, index) => occurrenceRef(`r.r${index}`)).sort();
+
+function expectCentredSvgPills(svg: string) {
+  const paths = new Map([...svg.matchAll(/<path data-scene-edge="([^"]+)"[^>]* d="([^"]+)"/g)]
+    .map(([, id, path]) => [id, parseConnectorPath(path!)]));
+  const pills = [...svg.matchAll(/<g data-scene-label="([^"]+)" transform="translate\((\S+) (\S+)\)"[^>]*><rect width="([^"]+)" height="([^"]+)" rx="/g)];
+  for (const [, id, x, y, width, height] of pills) {
+    const points = paths.get(id!)!;
+    const box = { x: Number(x), y: Number(y), width: Number(width), height: Number(height) };
+    const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    expect(points.slice(1).some((point, index) =>
+      distanceToSegment(centre, points[index]!, point) < 1e-6), id).toBe(true);
+    for (const [otherId, other] of paths) {
+      if (otherId === id) continue;
+      for (const [index, b] of other.slice(1).entries()) {
+        const a = other[index]!;
+        expect(rectsIntersect(box, { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+          width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }), `${id} clears ${otherId}`).toBe(false);
+      }
+    }
+  }
+  expect(pills.map(match => match[1]).sort()).toEqual(denseOccurrences);
+  expect(svg).not.toContain("data-scene-leader=");
+}
+
+it("should lay out all fourteen labels in a saturated v2 channel", () => {
+  const input = { ...denseChannel("v2", 14), targetWidth: 1280 };
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
-  const occurrences = Object.keys(result.labelBoxes ?? {}).sort();
-  expect(occurrences).toHaveLength(10);
-  expect(occurrences).toEqual(expect.arrayContaining([occurrenceRef("r.r0"), occurrenceRef("r.r1")]));
+  expect(Object.keys(result.labelBoxes ?? {}).sort()).toEqual(denseOccurrences);
+  expect(result.warnings.filter(warning => warning.code === "label-unplaced" || warning.code === "route-obstructed")).toEqual([]);
+});
 
-  const { scene, svg } = renderSceneSvg({ ...input, targetWidth: 1280 });
+it("should centre the SVG pills on the painted paths of their own links", () => {
+  const { scene, svg } = renderSceneSvg({ ...denseChannel("v2", 14), targetWidth: 1280 });
+  expectCentredSvgPills(svg);
+  for (const [index, label] of scene.labels.entries()) {
+    for (const node of scene.nodes) expect(rectsIntersect(label.box, node.rect)).toBe(false);
+    for (const other of scene.labels.slice(index + 1)) expect(rectsIntersect(label.box, other.box)).toBe(false);
+  }
+});
+
+it("should keep all fourteen label identifiers in the shared scene and SVG at 390 px", () => {
+  const input = { ...denseChannel("v2", 14), targetWidth: 390 };
+  const result = layoutScene(input);
+  if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
+  const { scene, svg } = renderSceneSvg(input);
+  expectCentredSvgPills(svg);
   for (const rendered of [resolveScene(result, input), scene]) {
-    expect(rendered.labels.map(label => label.occurrence).sort()).toEqual(occurrences);
+    expect(rendered.labels.map(label => label.occurrence).sort()).toEqual(denseOccurrences);
     for (const [index, label] of rendered.labels.entries()) {
       const { points } = rendered.edges.find(edge => edge.occurrence === label.occurrence)!;
       const { x, y, width, height } = label.box;
-      const anchor = label.leader?.[0] ?? { x: x + width / 2, y: y + height / 2 };
+      const centre = { x: x + width / 2, y: y + height / 2 };
       expect(points.slice(1).some((point, i) =>
-        distanceToSegment(anchor, points[i]!, point) < 1e-6), label.occurrence).toBe(true);
+        distanceToSegment(centre, points[i]!, point) < 1e-6), label.occurrence).toBe(true);
       for (const node of rendered.nodes) expect(rectsIntersect(label.box, node.rect)).toBe(false);
       for (const other of rendered.labels.slice(index + 1)) expect(rectsIntersect(label.box, other.box)).toBe(false);
     }
   }
-  expect([...svg.matchAll(/<g data-scene-label="([^"]+)"/g)].map(match => match[1]).sort()).toEqual(occurrences);
 });

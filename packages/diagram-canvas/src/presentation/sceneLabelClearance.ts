@@ -1,6 +1,6 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { normaliseRect, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
-import { edgeLabelCandidates, labelBoxOnSegment, pad, placePackedLabel } from '../layout/labels.js';
+import { pad, placePackedLabel } from '../layout/labels.js';
 import type { SceneEdgeHead } from '../layout/connectorHead.js';
 import { routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
@@ -50,8 +50,8 @@ function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): Rect[] {
   return [...strokes, ...other.corners].map(box => pad(box, other.halfStroke));
 }
 
-/** Pack centred pills on existing routes, then try a detour when the route
- * is crowded. Parallel channels with room to grow can use leaders for overflow. */
+/** Pack centred pills on existing routes, then reserve straight runs for
+ * pills that need more room. */
 export function placeSceneLinkLabels<T extends { readonly occurrence: string; readonly box: Rect; readonly leader?: readonly Vec2[] }>(
   labels: readonly T[], connectors: readonly LabelConnector[], shapes: readonly Rect[],
   margin: number, pillPadding: number,
@@ -64,13 +64,13 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   const taken: Rect[] = [];
   const placed = new Map<string, Omit<T, "leader"> & { readonly leader?: readonly Vec2[]; readonly onRoute?: true }>();
   const rerouted = new Map<string, LabelConnector>();
-  const place = (label: T, route: ConnectorInk, others: readonly ConnectorInk[], room?: Rect) => {
+  const place = (label: T, route: ConnectorInk, others: readonly ConnectorInk[], room?: Rect, occupied = taken) => {
     const entry = { id: label.occurrence, route: route.painted, size: label.box, centered: true,
       ...(room === undefined ? {} : { limit: room }) };
     const otherInk = others.flatMap(other => otherConnectorInk(route, other));
     const heads = [route, ...others].flatMap(({ connector }) => connector.head === undefined ? [] : [connector.head.box]);
-    return placePackedLabel(entry, [...shapes, ...heads, ...otherInk], taken, margin)
-      ?? placePackedLabel(entry, [...shapes, ...heads, ...otherInk.map(box => pad(box, margin))], taken, 0);
+    return placePackedLabel(entry, [...shapes, ...heads, ...otherInk], occupied, margin)
+      ?? placePackedLabel(entry, [...shapes, ...heads, ...otherInk.map(box => pad(box, margin))], occupied, 0);
   };
   const keep = (label: T, box: Rect) => {
     const { leader: _leader, ...rest } = label;
@@ -84,6 +84,41 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const placement = place(label, route, others, limit)
       ?? (limit === undefined ? undefined : place(label, route, others));
     if (placement !== undefined) keep(label, placement.box);
+  }
+  if (placed.size < pending.length) {
+    for (const bank of parallelLabelBanks(pending, routes)) {
+      if (bank.every(({ label }) => placed.has(label.occurrence))) continue;
+      const ids = new Set(bank.map(({ label }) => label.occurrence));
+      const others = [...routes.values()].filter(({ connector }) => !ids.has(connector.occurrence));
+      const previousBoxes = new Set(bank.map(({ label }) => placed.get(label.occurrence)?.box));
+      const occupied = taken.filter(box => !previousBoxes.has(box));
+      const blockers = [...shapes, ...occupied.map(box => pad(box, margin))];
+      const replacements = spreadParallelRoutes(bank, margin, routeSpacing);
+      if (replacements === undefined) continue;
+      const placements: Rect[] = [];
+      for (const [index, route] of replacements.entries()) {
+        const label = bank[index]!.label;
+        const { connector, strokes, corners, halfStroke } = route;
+        const bounds = rectFromPoints(connector.points)!;
+        if (limit !== undefined && (bounds.x < limit.x || bounds.x + bounds.width > limit.x + limit.width)) break;
+        const neighbours = [...others, ...replacements.filter(other => other !== route)];
+        if (neighbours.some(other => routesConflict(connector.points, other.connector.points))) break;
+        if (blockers.some(box => strokes.some(stroke => rectsIntersect(box, stroke))
+          || corners.some(corner => rectsIntersect(box, pad(corner, halfStroke))))) break;
+        const placement = place(label, route, neighbours, undefined, [...occupied, ...placements]);
+        if (placement === undefined || (limit !== undefined && (placement.box.x < limit.x
+          || placement.box.x + placement.box.width > limit.x + limit.width))) break;
+        placements.push(placement.box);
+      }
+      if (placements.length !== bank.length) continue;
+      taken.splice(0, taken.length, ...occupied);
+      for (const [index, { label }] of bank.entries()) {
+        const route = replacements[index]!;
+        routes.set(label.occurrence, route);
+        rerouted.set(label.occurrence, route.connector);
+        keep(label, placements[index]!);
+      }
+    }
   }
   // If a dock already turns in a narrow track, try the tighter grid first.
   // Every detour is checked against the actual rounded paint in either grid.
@@ -109,37 +144,93 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       keep(label, replacement.box);
     }
   }
-  // Parallel routes can enclose one another, leaving no room for a detour.
-  // Give those labels an exterior slot when the scene can grow to fit it.
-  const overflow = limit !== undefined || nominalFrame !== undefined ? [] : pending.filter(label => {
-    if (placed.has(label.occurrence)) return false;
-    const connector = routes.get(label.occurrence)?.connector;
-    return connector?.pairKey !== undefined && connector.within === undefined && connector.combCarrier === undefined
-      && connectors.some(other => other.pairKey === connector.pairKey && other.occurrence !== connector.occurrence);
-  });
-  if (overflow.length > 0) {
-    const obstacles = [...shapes, ...[...routes.values()].flatMap(({ strokes, corners, halfStroke, connector }) => [
-      ...[...strokes, ...corners].map(box => pad(box, halfStroke)),
-      ...(connector.head === undefined ? [] : [connector.head.box]),
-    ])];
-    for (const label of overflow) {
-      const route = routes.get(label.occurrence)!.painted;
-      if (route.length < 2) continue;
-      const segment = edgeLabelCandidates(route).find(index => {
-        const a = route[index]!, b = route[index + 1]!;
-        return a.x === b.x || a.y === b.y;
-      });
-      const anchor = segment === undefined ? route[0]! : labelBoxOnSegment(route, segment, label.box).centre;
-      const { box } = clearSceneLabels([label], [], [...obstacles, ...taken], margin)[0]!;
-      const end = {
-        x: Math.max(box.x, Math.min(anchor.x, box.x + box.width)),
-        y: Math.max(box.y, Math.min(anchor.y, box.y + box.height)),
-      };
-      taken.push(box);
-      placed.set(label.occurrence, { ...label, box, leader: [anchor, end] });
-    }
-  }
   return { labels: pills.flatMap(label => placed.get(label.occurrence) ?? []), rerouted };
+}
+
+interface ParallelLabelRoute<T> {
+  readonly label: T;
+  readonly route: ConnectorInk;
+  readonly start: Vec2;
+  readonly end: Vec2;
+  readonly lane: number;
+  readonly verticalExit: boolean;
+  readonly direction: number;
+}
+
+function parallelLabelBanks<T extends { readonly occurrence: string }>(labels: readonly T[], routes: ReadonlyMap<string, ConnectorInk>) {
+  const banks = new Map<string, ParallelLabelRoute<T>[]>();
+  for (const label of labels) {
+    const route = routes.get(label.occurrence);
+    if (route === undefined) continue;
+    const { pairKey, combCarrier, fixed, within, points } = route.connector;
+    if (pairKey === undefined || combCarrier !== undefined || fixed || within !== undefined) continue;
+    const elbow = simplifyElbowPoints(points);
+    if (elbow.length !== 4) continue;
+    const [start, first, second, end] = elbow as [Vec2, Vec2, Vec2, Vec2];
+    const verticalExit = start.x === first.x && second.x === end.x && first.y === second.y;
+    const horizontalExit = start.y === first.y && second.y === end.y && first.x === second.x;
+    if (!verticalExit && !horizontalExit) continue;
+    const outward = verticalExit ? first.y - start.y : first.x - start.x;
+    const arrival = verticalExit ? second.y - end.y : second.x - end.x;
+    if (outward * arrival <= 0) continue;
+    const direction = Math.sign(outward);
+    const key = `${pairKey}|${verticalExit}|${direction}`;
+    const bank = banks.get(key) ?? [];
+    bank.push({ label, route, start, end, lane: direction * (verticalExit ? first.y : first.x), verticalExit, direction });
+    banks.set(key, bank);
+  }
+  return [...banks.values()].filter(bank => bank.length > 1).map(bank => bank.sort((a, b) => a.lane - b.lane));
+}
+
+/** Fan the outer U routes out first, leaving room for the inner ones to
+ * widen without crossing them. Every pill gets its own straight run. */
+function spreadParallelRoutes<T extends { readonly box: Rect }>(
+  bank: readonly ParallelLabelRoute<T>[], margin: number, routeSpacing: number,
+): ConnectorInk[] | undefined {
+  const { verticalExit, direction, start, end } = bank[0]!;
+  const across = (point: Vec2) => verticalExit ? point.x : point.y;
+  const outward = (point: Vec2) => direction * (verticalExit ? point.y : point.x);
+  const point = (across: number, outward: number): Vec2 =>
+    verticalExit ? { x: across, y: direction * outward } : { x: direction * outward, y: across };
+  const centre = (across(start) + across(end)) / 2;
+  const radius = Math.max(...bank.map(({ route }) => route.connector.cornerRadius));
+  const halfStroke = Math.max(...bank.map(({ route }) => route.halfStroke));
+  const pitch = Math.max(routeSpacing, 2 * halfStroke + margin);
+  const headRoom = Math.max(...bank.map(({ route }) => route.connector.head?.lengthWorld ?? 0));
+  const firstTurn = Math.max(...bank.flatMap(({ start, end }) => [outward(start), outward(end)]))
+    + headRoom + radius + pitch;
+  const span = Math.max(...bank.map(({ label }) => verticalExit ? label.box.width : label.box.height));
+  // A pill may cover its own bends. The next outer track must clear it.
+  const halfSpan = span / 2 + halfStroke + margin - pitch;
+  let leftTrack = centre - halfSpan;
+  let rightTrack = centre + halfSpan;
+  let lane = firstTurn + pitch * (bank.length - 1) + radius;
+  let leftDock = Infinity, rightDock = -Infinity;
+  const routes: ConnectorInk[] = [];
+  for (const [index, { label, route, start, end }] of bank.entries()) {
+    const fromLeft = across(start) < across(end);
+    const left = fromLeft ? start : end;
+    const right = fromLeft ? end : start;
+    if (across(left) >= leftDock || across(right) <= rightDock) return undefined;
+    leftDock = across(left);
+    rightDock = across(right);
+    leftTrack = Math.min(leftDock, leftTrack);
+    rightTrack = Math.max(rightDock, rightTrack);
+    const turn = firstTurn + pitch * (bank.length - 1 - index);
+    const half = (verticalExit ? label.box.height : label.box.width) / 2;
+    lane += half + margin + halfStroke;
+    const join = [left, point(leftDock, turn), point(leftTrack, turn), point(leftTrack, lane),
+      point(rightTrack, lane), point(rightTrack, turn), point(rightDock, turn), right];
+    const points = simplifyElbowPoints(fromLeft ? join : join.reverse());
+    const { head: previousHead, ...connector } = route.connector;
+    const head = connector.resolveHead?.(points);
+    if (previousHead !== undefined && head === undefined) return undefined;
+    routes.push(connectorInk({ ...connector, points, ...(head === undefined ? {} : { head }) }));
+    lane += half + margin + halfStroke;
+    leftTrack -= pitch;
+    rightTrack += pitch;
+  }
+  return routes;
 }
 
 /** Reserve a clear slot as a router obstacle and dock two route legs on
