@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MediaContent.svelte",
-      "version": "0.62.0"
+      "version": "0.64.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MediaContent.vue",
-      "version": "0.55.0-next.0"
+      "version": "0.57.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Media wrapper with caption, title, and related metadata.",
     "fr": "Conteneur de média avec légende, titre et métadonnées associées."
   },
-  "digest": "sha256:343265cc955f506da52eda31e9fdc879c85dad0f065501a0988e58289800b7ec",
+  "digest": "sha256:37fe04fd57448d90e17c7892c34b654393265f6f3e1cf6f7552f9d2804e79fa6",
   "displayName": "MediaContent",
   "format": "component-entry/v1",
   "frameworks": [

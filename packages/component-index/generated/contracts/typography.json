@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:57e9fcb0689d87937cefbd28d1f79cd0c346dd1a5215fb1a4854705ea278958e",
-  "entryDigest": "sha256:661bb229accbe921dd1cf52817f3b0f85f8cebb46d37c086e9caaf74dcad35d8",
+  "digest": "sha256:65383fd6d3ca1c344266576102c4ecee79e4cafc979bd8e9754941f2382be4da",
+  "entryDigest": "sha256:d5ebc4f9d2e66be00b0b14fbd2c984370a2e1cd071307f4b08197d90cdd79968",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -258,7 +258,7 @@
         "declarationPath": "packages/components-svelte/dist/Typography.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TypographyProps",
-        "version": "0.62.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -339,7 +339,7 @@
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",
-        "version": "0.55.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

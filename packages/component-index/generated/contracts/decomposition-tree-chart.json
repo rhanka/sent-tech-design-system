@@ -1,8 +1,8 @@
 {
   "componentId": "decomposition-tree-chart",
   "contractSource": "derived",
-  "digest": "sha256:a0da147a7a786194661e49bea673ff8bfc9c23a69e10fed58af0b55690586d26",
-  "entryDigest": "sha256:dac63d3639da2aa016008d2ce6e3ada9ced63161aa46dfb1506368a1e53d1308",
+  "digest": "sha256:ea48d4e823d031638e5a9ca032acc5370ee165fa28799e25fda97dbc45e325b2",
+  "entryDigest": "sha256:e7d561017e9f8494495b1f1dcd65a6832835e6437716add0a8caa61f45039a9b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -320,7 +320,7 @@
         "declarationPath": "packages/components-svelte/dist/DecompositionTreeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DecompositionTreeChartProps",
-        "version": "0.62.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -427,7 +427,7 @@
         "declarationPath": "packages/components-vue/dist/DecompositionTreeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecompositionTreeChartProps",
-        "version": "0.55.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

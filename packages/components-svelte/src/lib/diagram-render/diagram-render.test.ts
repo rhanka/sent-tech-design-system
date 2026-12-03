@@ -97,7 +97,7 @@ describe("item 2 — renderZoneSvg aggregates descendant diagnostics with entity
     card: { entityId: "entity:child-w", title: "W".repeat(50), body: [] },
   };
 
-  it("a child title of 50 W reports overflow inside the zone, with the child entity id, and refuses", () => { assertOwnerSvgRetention('nested'); });
+  it("reports leaf overflow with the child entity id inside a growing zone", () => { assertOwnerSvgRetention('nested'); });
 
   it("a nested zone's descendant overflow is aggregated too", () => { assertOwnerSvgRetention('nested'); });
 
@@ -120,9 +120,9 @@ describe("item 2 — renderZoneSvg aggregates descendant diagnostics with entity
 describe("item 3 — overflow = refusal: explicit refused results, original text preserved", () => {
   it("renderCardSvgFromPresentation wraps the refused result", () => { assertOwnerSvgRetention('card'); });
 
-  it("renderZoneSvgFromPresentation wraps the refused result", () => { assertOwnerSvgRetention('zone'); });
+  it("keeps the whole subtitle when the zone grows", () => { assertOwnerSvgRetention('zone'); });
 
-  it("a refused result never contains a normal card or zone SVG", () => { assertOwnerSvgRetention('zone'); });
+  it("renders the grown zone SVG without a truncation diagnostic", () => { assertOwnerSvgRetention('zone'); });
 });
 
 describe("item 8 — cardLineMeasurer through diagram-render, empty input clamped at 0", () => {
@@ -319,7 +319,7 @@ describe("item 9 — expanded-zone vertical overflow: auto height covers header+
     }
   });
 
-  it("explicit undersized height 200: zone-overflow on the frame slot, refused with no svg", () => { assertOwnerSvgRetention('zone'); });
+  it("grows an undersized frame to retain the full subtitle", () => { assertOwnerSvgRetention('zone'); });
 
   it("a fitting explicit height is accepted (no frame diagnostic)", () => {
     const props: DiagramZoneProps = { ...reviewerZone(), height: 400 };
@@ -389,7 +389,7 @@ describe("pass 3 item 9 — nested automatic heights use each child's computed l
     }
   });
 
-  it("an explicitly smaller parent (300) refuses with zone-overflow on the frame slot", () => { assertOwnerSvgRetention('nested'); });
+  it("grows a smaller parent to keep the full subtitle and child", () => { assertOwnerSvgRetention('nested'); });
 
   it("nesting is recursive: a grandchild zone sizes its parent, which sizes the grandparent", () => {
     const grandchild: ZoneChildSpec = { kind: "zone", x: 16, y: 40, zone: autoChildZone() };
@@ -579,6 +579,22 @@ function assertOwnerSvgRetention(kind: 'card'|'zone'|'nested') {
  const cardResult=renderCardSvg(card);expect(cardResult.kind).toBe('rendered');if(cardResult.kind!=='rendered')throw new Error('card refused');
  expect(cardResult.layout.bodyBottom).toBeLessThanOrEqual(cardResult.layout.bodyArea.bottom);expect(cardResult.layout.box).toEqual({width:460,height:200});
  if(kind==='card')expect(cardResult.svg.replace(/<[^>]+>/g,'').replace(/\s+/g,'')).toContain(content.replace(/\s+/g,''));
- else { const result=renderZoneSvg({entityId:'retained-zone',title:'Zone',subtitle:content,footer:'Footer',collapsed:false,height:200},{children:kind==='nested'?[{kind:'card',x:16,y:250,card}]:[]});expect(result.kind).toBe('rendered');if(result.kind!=='rendered')throw new Error('zone refused');expect(result.layout.box.height).toBeGreaterThanOrEqual(200);
- expect(result.diagnostics.some(d=>d.reason==='truncated')).toBe(true);if(kind==='nested'){expect(result.svg.replace(/<[^>]+>/g,'').replace(/\s+/g,'')).toContain(content.replace(/\s+/g,''));expect(result.layout.box.height).toBeGreaterThan(250+cardResult.layout.box.height);} }
+ else {
+  const height = 200;
+  const result = renderZoneSvg(
+    { entityId: 'retained-zone', title: 'Zone', subtitle: content, footer: 'Footer', collapsed: false, height },
+    { children: kind === 'nested' ? [{ kind: 'card', x: 16, y: 250, card }] : [] },
+  );
+  if (result.kind !== 'rendered') throw new Error('zone refused');
+  expect(result.layout.box.height).toBeGreaterThan(height);
+  const subtitle = result.layout.header?.subtitle.map(line => line.text).join(' ');
+  expect(subtitle).toBe(content.trim());
+  expect(result.diagnostics.filter(d => d.entityId === 'retained-zone')).toEqual([]);
+  if (kind === 'nested') {
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({
+      entityId: card.entityId, code: 'card-overflow', reason: 'truncated',
+    }));
+    expect(result.layout.box.height).toBeGreaterThan(250 + cardResult.layout.box.height);
+  }
+ }
 }

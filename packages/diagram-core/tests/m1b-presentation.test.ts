@@ -35,7 +35,7 @@ import { text } from "../src/index.js";
 
 const CONTRACT_DIGEST = "74dadb9c31fff7653ca31692d8db3cfea782baea8d9268a3c20982ea8ab0aeae";
 const SCHEMA_DIGEST = "f13d595793e17e1e4740c9203b19d8381fc55b90e37121d61f5037cb79f0281a";
-const GENERIC2_DIGEST = "cb103606707577720eba48570c0e49aadd209d8e51a9a0bc2c725b7434f79283";
+const GENERIC2_DIGEST = "dfb08e3109af4da1bc3e6c71859eaa7a686745e078726d920da660f629bf19bc";
 
 describe("M1-b contract artifact", () => {
   it("ships diagram-presentation@1 with the Engram-governed contentDigest", async () => {

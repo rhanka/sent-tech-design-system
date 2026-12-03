@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:b62e5b47abfb6720e4844553e9858f52c9b3ace9dfe8691747d6deed26df500d",
-  "entryDigest": "sha256:3568a35fcce7c4e79d90d72c86ef6301e77bb5ae8c9c83464a1515d7b4a726e1",
+  "digest": "sha256:83b1e91f87ba7742e79e3241a8a6027188dc330b8a4e311f876a895462cc6d45",
+  "entryDigest": "sha256:d12e8d2049903220c7f36102dae7055dd4b0bfe812c324c5dab9efba958774cb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1555,6 +1555,10 @@
           "HeaderMeasurement": {
             "additionalProperties": false,
             "properties": {
+              "description": {
+                "$ref": "#/$defs/LineLayout",
+                "description": "Owner 02/12 (DS-DEFECTS D1): a container header's description — its\n`body` then `detail` slots — wrapped under the title and never shortened."
+              },
               "height": {
                 "type": "number"
               },
@@ -5249,7 +5253,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.62.0"
+        "version": "0.64.0"
       },
       "status": "partial",
       "unresolved": [
@@ -7355,6 +7359,10 @@
           "HeaderMeasurement": {
             "additionalProperties": false,
             "properties": {
+              "description": {
+                "$ref": "#/$defs/LineLayout",
+                "description": "Owner 02/12 (DS-DEFECTS D1): a container header's description — its\n`body` then `detail` slots — wrapped under the title and never shortened."
+              },
               "height": {
                 "type": "number"
               },
@@ -11104,7 +11112,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.55.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "partial",
       "unresolved": [

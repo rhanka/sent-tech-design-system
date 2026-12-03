@@ -1,8 +1,8 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:f68046cc4c635cf608fd9ee4c1b6ab14f55da3f350f4a95fea3172db6d4da1fa",
-  "entryDigest": "sha256:799abbc65880a77e727c121ad04386154ee26716b254861a1924483948b5ce10",
+  "digest": "sha256:2adb9028075d6d349cf6ed1f6c80f5ac4b19f97c4b583c68bc614200d235a883",
+  "entryDigest": "sha256:8015d4593b2adaa5b7a434baf98f4607f3ed8102b1df20c93e794a7d83a4cddc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/Textarea.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TextareaProps",
-        "version": "0.62.0"
+        "version": "0.64.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -334,7 +334,7 @@
         "declarationPath": "packages/components-vue/dist/Textarea.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TextareaProps",
-        "version": "0.55.0-next.0"
+        "version": "0.57.0-next.0"
       },
       "status": "partial",
       "unresolved": [

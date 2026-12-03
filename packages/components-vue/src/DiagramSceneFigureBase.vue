@@ -46,7 +46,7 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token,
+const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, token,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -77,7 +77,7 @@ const layoutKeys = computed(() => [
         props.legend,
         strings.value.legend,
         props.legendLabels,
-        props.palette,
+        JSON.stringify(props.palette ?? null),
 ]);
 
 const layoutInput = computed<SceneLayoutInput>(() => ({
@@ -100,7 +100,8 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
 }));
 
-const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, r7Mode, () => props.foldPresets ?? []);
+// Returning to a fold restores its original orientation and camera fit.
+const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, true, () => props.foldPresets ?? []);
 const layoutResult = computed(() => layoutPass.value.result);
 // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
 // cutouts at the actual paint zoom (same helper as the static SVG target),
@@ -270,7 +271,7 @@ function zonePropsOf(node: SceneNodeModel) {
     const projected = projectZoneProps(node.presentation, {
       containerPadding: effectiveMetrics.value.containerPadding, entityId: node.entity, collapsed: node.collapsed,
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
-        ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
+        width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
     return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: rect.height } : undefined;
 }

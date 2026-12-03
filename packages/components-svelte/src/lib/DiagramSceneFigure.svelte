@@ -375,11 +375,12 @@
   });
   const layoutPass = $derived.by(() => {
     void layoutRevision;
-    return liveLayout.read(layoutInput, layoutKeys, r7Mode);
+    // Returning to a fold restores its original orientation and camera fit.
+    return liveLayout.read(layoutInput, layoutKeys, true);
   });
   const layoutResult = $derived(layoutPass.result);
   $effect(() => {
-    if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, r7Mode);
+    if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
   let viewWidth = $state<number>();
@@ -1307,7 +1308,7 @@
       entityId: node.entity,
       collapsed: node.collapsed,
       ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
-      ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
+      width: rect.width,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
     return projected.kind === "zone"

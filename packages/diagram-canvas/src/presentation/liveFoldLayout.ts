@@ -184,7 +184,7 @@ export function createLiveFoldLayout(
     }
   }
 
-  function read(input: SceneLayoutInput, keys: readonly unknown[], r7: boolean): { result: LayoutResult; pending: boolean } {
+  function read(input: SceneLayoutInput, keys: readonly unknown[], reuseFoldSeed: boolean): { result: LayoutResult; pending: boolean } {
     if (input.measureLines !== measurer || input.measureLines.version !== measureVersion) {
       measurer = input.measureLines;
       measureVersion = measurer.version;
@@ -222,11 +222,11 @@ export function createLiveFoldLayout(
         foreground = undefined;
       }
     }
-    const previousOrientation = r7 && seeds.has(key) ? seeds.get(key) : wantedSeed;
+    const previousOrientation = reuseFoldSeed && seeds.has(key) ? seeds.get(key) : wantedSeed;
     const fold = { collapsed: input.collapsed, ...(previousOrientation === undefined ? {} : { previousOrientation }) };
     const warmKey = key + seedKey(previousOrientation);
-    // First visits in r7 pin the seed. In v1 each incoming orientation can have its own layout.
-    const cacheKey = r7 ? key : warmKey;
+    // When restoring a previously visited fold, keep the seed used on its first visit.
+    const cacheKey = reuseFoldSeed ? key : warmKey;
     let result = (currentKey === cacheKey ? current : undefined) ?? results.get(cacheKey) ?? results.get(warmKey);
     if (result === undefined) {
       if (!enabled || current === undefined) {
@@ -241,7 +241,7 @@ export function createLiveFoldLayout(
             background = undefined;
           }
           foreground = send(foreground, input, fold, next => {
-            if (r7 && !seeds.has(key)) seeds.set(key, previousOrientation);
+            if (reuseFoldSeed && !seeds.has(key)) seeds.set(key, previousOrientation);
             remember(cacheKey, next);
             changed();
           }, () => {
@@ -257,8 +257,8 @@ export function createLiveFoldLayout(
       }
     }
     // Keep the first visit's orientation seed after its result is evicted.
-    if (r7 && !seeds.has(key)) seeds.set(key, previousOrientation);
-    if (r7) results.delete(warmKey);
+    if (reuseFoldSeed && !seeds.has(key)) seeds.set(key, previousOrientation);
+    if (reuseFoldSeed) results.delete(warmKey);
     if (result.status === "laid-out" || results.has(cacheKey)) {
       remember(cacheKey, result);
       currentKey = cacheKey;
@@ -270,7 +270,7 @@ export function createLiveFoldLayout(
     return { result, pending: false };
   }
 
-  function prewarm(input: SceneLayoutInput, presets: readonly (readonly SceneOccurrenceRef[])[], r7: boolean) {
+  function prewarm(input: SceneLayoutInput, presets: readonly (readonly SceneOccurrenceRef[])[], reuseFoldSeed: boolean) {
     if (!enabled || current?.status !== "laid-out" || foreground?.id !== undefined || cancelWarm !== undefined) return;
     const { entityOccurrences, groups } = current.view;
     const collapsed = new Set(input.collapsed);
@@ -284,8 +284,8 @@ export function createLiveFoldLayout(
     const queue = new Map<string, FoldInput>();
     for (const state of candidates) {
       const key = foldKey(state);
-      if (key === wanted || (r7 && results.has(key))) continue;
-      const previousOrientation = r7 && seeds.has(key) ? seeds.get(key) : orientations;
+      if (key === wanted || (reuseFoldSeed && results.has(key))) continue;
+      const previousOrientation = reuseFoldSeed && seeds.has(key) ? seeds.get(key) : orientations;
       const cacheKey = key + seedKey(previousOrientation);
       if (!results.has(cacheKey)) queue.set(cacheKey, {
         collapsed: state, ...(previousOrientation === undefined ? {} : { previousOrientation }),

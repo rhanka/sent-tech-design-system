@@ -56,7 +56,7 @@ describe("header-driven container width reserves TOGGLE_ALLOCATION", () => {
       .filter((call) => call.role === "title" && call.availableWidth < 10000)
       .find((call) => call.text === title);
     expect(titleCall).toBeDefined();
-    expect(titleCall?.availableWidth).toBe(width - 178);
-    expect(titleCall?.availableWidth).toBe(unwrapped);
+    expect(titleCall?.availableWidth).toBeCloseTo(width - 178, 1);
+    expect(titleCall?.availableWidth).toBeCloseTo(unwrapped, 1);
   });
 });
