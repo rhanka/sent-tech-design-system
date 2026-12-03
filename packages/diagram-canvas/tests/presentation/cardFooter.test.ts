@@ -52,9 +52,9 @@ describe("card package footer", () => {
     expect(layout.footerLines.map(line => line.text).join("")).toBe(footer);
   });
 
-  it("should keep a labelled caption in the original one-line slot", () => {
+  it.each([undefined, "v2"] as const)("should keep a legacy caption in one line with anatomy %s", anatomy => {
     const footer = "repo: sentropic · @sentropic/cluster-mesh";
-    const layout = layoutCard({ ...card, footer }, measure);
+    const layout = layoutCard({ ...card, footer, ...(anatomy === undefined ? {} : { anatomy }) }, measure);
     expect(layout.box.height).toBe(CARD_GEOMETRY.height);
     expect(layout.footerLines).toHaveLength(1);
     expect(layout.diagnostics).toMatchObject([{ slot: "footer", reason: "truncated", text: footer }]);
