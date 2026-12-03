@@ -1317,9 +1317,9 @@ describe("DiagramSceneFigure transition", () => {
     for (const key of ["x", "y", "width", "height"] as const) expect(actual[key]).toBeCloseTo(expected[key], 6);
   };
 
-  it("T-1 / T-2 / AC-18 interpolates from the previous to the new rectangles over the transitionDuration token, then lands on the layout output", async () => {
+  it("T-1 / T-2 / AC-18 interpolates from the previous to the new rectangles over the configured duration, then lands on the layout output", async () => {
     vi.useFakeTimers();
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const before = modelOf(WIDE).model;
     const after = modelOf(WIDE, ["a"]).model;
@@ -1356,10 +1356,9 @@ describe("DiagramSceneFigure transition", () => {
     }
   });
 
-  it("T-2 the duration follows the token value, not a host literal", async () => {
+  it("T-2 an explicit duration overrides the theme duration", async () => {
     vi.useFakeTimers();
-    setToken("--st-component-diagramScene-transitionDuration", "1000ms");
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 1000 });
     await tick();
     await fireEvent.click(view.toggle("a"));
     await tick();
@@ -1395,7 +1394,7 @@ describe("DiagramSceneFigure transition", () => {
 
   it("T-4 a toggle during a transition retargets from the displayed rectangles to the newest geometry", async () => {
     vi.useFakeTimers();
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const unfolded = modelOf(WIDE).model;
     const rectIn = (id: string): Rect => unfolded.nodes.find((node) => node.occurrence === occurrence(id))!.rect;
@@ -1411,7 +1410,7 @@ describe("DiagramSceneFigure transition", () => {
     await tick();
     expectRect(view.rectOf("a"), displayed);
     expect(view.viewport.getAttribute("aria-busy")).toBe("true");
-    // A full token duration from the retarget, then the unfolded layout exactly.
+    // A full transition duration from the retarget, then the unfolded layout exactly.
     await vi.advanceTimersByTimeAsync(200);
     await tick();
     expect(view.viewport.getAttribute("aria-busy")).toBe("true");

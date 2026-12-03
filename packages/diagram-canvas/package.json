@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-canvas",
-  "version": "0.24.0",
+  "version": "0.25.0",
   "description": "Headless diagram scenes, layout, hit testing and pure presentation models/SVG helpers. No DOM or framework.",
   "publishConfig": {
     "access": "public"
@@ -60,6 +60,14 @@
     "./focus-bridge": {
       "types": "./dist/focus-bridge.d.ts",
       "import": "./dist/focus-bridge.js"
+    },
+    "./liveFoldLayout": {
+      "types": "./dist/presentation/liveFoldLayout.d.ts",
+      "import": "./dist/presentation/liveFoldLayout.js"
+    },
+    "./sceneLayoutWorker": {
+      "types": "./dist/presentation/sceneLayoutWorker.d.ts",
+      "import": "./dist/presentation/sceneLayoutWorker.js"
     }
   },
   "types": "./dist/index.d.ts",

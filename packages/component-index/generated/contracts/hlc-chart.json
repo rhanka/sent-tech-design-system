@@ -1,8 +1,8 @@
 {
   "componentId": "hlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:c3bf5ddea24fdffa0c090c317bef4fee88adc6793fe1ac9c177130e896618b21",
-  "entryDigest": "sha256:0c14721f32f51aebd35306b8da69cb75c1b46609522e276b68acdcb676aadfd7",
+  "digest": "sha256:bdfa22c2b3572d7d4957d580645790f130097fd6707cd4c00e02365deb81168a",
+  "entryDigest": "sha256:751e8ca03624767712e494e1cc51108bb7c5eae47f88d0698b4611a7530f3d73",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-svelte/dist/HLCChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HLCChartProps",
-        "version": "0.66.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -298,7 +298,7 @@
         "declarationPath": "packages/components-vue/dist/HLCChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HLCChartProps",
-        "version": "0.59.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

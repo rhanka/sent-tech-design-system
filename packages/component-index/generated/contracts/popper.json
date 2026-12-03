@@ -1,8 +1,8 @@
 {
   "componentId": "popper",
   "contractSource": "derived",
-  "digest": "sha256:778051ff8f6e7adc01048141571929e377b9627c07df166e81c900ffe51e078a",
-  "entryDigest": "sha256:571b310965c9fecbad41c0e20f1a0b16b54e4249c643ae4e6cd87f6ead887aee",
+  "digest": "sha256:8477201688d789bfc0c60374a6ac6e97a135f1b1f17f5259af4979f238a0038e",
+  "entryDigest": "sha256:4cf33b9e6f9bd841e68c198613a690537ade313ee6c6232c9d9304c1b56c63bc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-svelte/dist/Popper.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopperProps",
-        "version": "0.66.0"
+        "version": "0.67.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -534,7 +534,7 @@
         "declarationPath": "packages/components-vue/dist/Popper.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PopperProps",
-        "version": "0.59.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

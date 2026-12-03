@@ -1,8 +1,8 @@
 {
   "componentId": "number-input",
   "contractSource": "derived",
-  "digest": "sha256:7106abdbde48745053476906cf5b0dc66b0260615796b5e31dd36ac04b747f52",
-  "entryDigest": "sha256:7c4518239bd4a88cef195d7f868781a30112920cf2f1358299132f23f881d218",
+  "digest": "sha256:aa6a102b5fe06bfbf9e89951997c9458aa9a5768423eb2a734b1bfab95b4ffb7",
+  "entryDigest": "sha256:86677e23795beef4a39eb6a870f8d0ba6425ed42fead4b3e07e778476dc647ef",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -310,7 +310,7 @@
         "declarationPath": "packages/components-svelte/dist/NumberInput.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NumberInputProps",
-        "version": "0.66.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -489,7 +489,7 @@
         "declarationPath": "packages/components-vue/dist/NumberInput.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NumberInputProps",
-        "version": "0.59.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [

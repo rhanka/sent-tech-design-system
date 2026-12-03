@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:690c22fbf1354489ba489b646ea1d4e5651785c7d3a2aa9053a6e8c30a9fda69",
-  "entryDigest": "sha256:e8a78f8f3249e1837954a3847736fa00aa7dd96642f73c835140714b785d6659",
+  "digest": "sha256:a7766898a434cd1c935ac940aeae7c1f9afdcbdd1d452239b4bda7868d393c1a",
+  "entryDigest": "sha256:99dd28a890aaf4563729028c6540bdea3eb1dd5c05dc82fcb6d2c550fb4967af",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -201,7 +201,7 @@
         "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScopePanelProps",
-        "version": "0.66.0"
+        "version": "0.67.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -398,7 +398,7 @@
         "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScopePanelProps",
-        "version": "0.59.0-next.0"
+        "version": "0.60.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
