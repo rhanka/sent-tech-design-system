@@ -1,8 +1,8 @@
 {
   "componentId": "checkbox-group",
   "contractSource": "derived",
-  "digest": "sha256:fcc5aa1e3234d51e50677b489ae1157f5b5fbff5f30840831b36edccb2742df9",
-  "entryDigest": "sha256:dcdd2cf519a29a86f7850324bf798b069ded9542c6e2548db6e9b9750a75062d",
+  "digest": "sha256:8fe0faa407a699ba4b3b9009d8e84442eab195592cb20ab597a4aee18be2590a",
+  "entryDigest": "sha256:77e1b86e532c57b24faa22c84a51ca1a2b17fabf421c0c8b15e3104b4cc9741c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -375,7 +375,7 @@
         "declarationPath": "packages/components-svelte/dist/CheckboxGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CheckboxGroupProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

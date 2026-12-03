@@ -1,8 +1,8 @@
 {
   "componentId": "multi-select",
   "contractSource": "derived",
-  "digest": "sha256:b4908c5c95ff435cb11d8df585fc8f1bda02bfe53a48975b8c3ec844d576002d",
-  "entryDigest": "sha256:b0015daead44870d855ea72bfc9b1f2b64dc156b3eec04764b689e16bd1f1a35",
+  "digest": "sha256:cdbb5844da2edff1a3adc3b3a2cf0cb2f2175a4ea4f9b7bd238055067f487f36",
+  "entryDigest": "sha256:6996bcbda8574d709349fe221e8603d269f370aeee5c5940d7ab14597cfeae7a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -431,7 +431,7 @@
         "declarationPath": "packages/components-svelte/dist/MultiSelect.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MultiSelectProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

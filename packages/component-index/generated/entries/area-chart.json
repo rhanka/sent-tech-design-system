@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AreaChart.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Area chart to visualize temporal or numeric data.",
     "fr": "Graphique d’aire pour visualiser des données temporelles ou numériques."
   },
-  "digest": "sha256:300ff68d0a4bb82ff4275eaf40a72ed40c3b0b6bba52a9ada44223ff768e2438",
+  "digest": "sha256:f1ff72ae3b1851d7550e708f4b8a9ef244a893d8b150512b68a353e89ec93c6d",
   "displayName": "AreaChart",
   "format": "component-entry/v1",
   "frameworks": [

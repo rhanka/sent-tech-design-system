@@ -1,8 +1,8 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:84157dcb8be2dd1c3cb08f5147019361f0da08eb114047932e17eb019ab9fd92",
-  "entryDigest": "sha256:befa07c955fa81193e78dc8f8ee0335e8a526626f3c4576f8fad035ae13817e7",
+  "digest": "sha256:6c5db6fe0c9f77d6096070d35549975dc8f95cdc93b9ed05274c54932d056876",
+  "entryDigest": "sha256:bc11ff9a4f50edcdf3c3f514a8f763f3514318912d40f800fdd0b95c451b9c3b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1708,7 +1708,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/RichTextEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RichTextEditorProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],

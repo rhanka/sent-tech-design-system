@@ -382,7 +382,8 @@ test("K1b: every contract and the contract index validate their v1 schemas", () 
   const paths = contractPaths();
   // V8 adds the two editors and LockPresenceBadge to the reviewed population.
   // The portfolio pane lane adds AgentRow and ScopePanel.
-  assert.equal(paths.length, 218, `the reviewed population is 218 contracts, found ${paths.length}`);
+  // The timeline components add StatusMatrixTimeline and SwimlaneTimeline.
+  assert.equal(paths.length, 220, `the reviewed population is 220 contracts, found ${paths.length}`);
   for (const path of paths) {
     const document = JSON.parse(readFileSync(path, "utf8"));
     assert.equal(

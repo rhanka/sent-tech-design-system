@@ -1,8 +1,8 @@
 {
   "componentId": "field-card",
   "contractSource": "derived",
-  "digest": "sha256:18eed6e0930c3f2ee697c35d9c1d926bd3ae0d26e9f35ca84afafc1349f72ac7",
-  "entryDigest": "sha256:29df9da8e05dd307db43b6f60772a110496d550fd0911f3ba50814912d20573f",
+  "digest": "sha256:5ba50be57f4112431700e6d5f3611daf4fe63b686f9adbfd2daf046d5dee3771",
+  "entryDigest": "sha256:4eb025a1a66338e78a8149768ea1c19fee600757b38aaae551d09dbb8d380a08",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -214,7 +214,7 @@
         "declarationPath": "packages/components-svelte/dist/FieldCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FieldCardProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

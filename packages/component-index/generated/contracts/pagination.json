@@ -1,8 +1,8 @@
 {
   "componentId": "pagination",
   "contractSource": "derived",
-  "digest": "sha256:5891f691722e11e8fa45e1f774d602da44ef539f40592f125281e6f8cf0820f9",
-  "entryDigest": "sha256:c680bcb8282ee66c4c9f6ce85d34243639b06385552accc79b8253a01625ad9b",
+  "digest": "sha256:ca2bed9e13a146b173813c632488f6da3daf3ab065db5159040f18241e55c8f9",
+  "entryDigest": "sha256:493d0f0c9274a9ec2ac5708f31808c604f0677386708e37db47ee33463d15fa1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -182,7 +182,7 @@
         "declarationPath": "packages/components-svelte/dist/Pagination.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PaginationProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ProgressIndicator.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step sequence with complete/current/upcoming status.",
     "fr": "Suite d’étapes avec statut complete/current/upcoming."
   },
-  "digest": "sha256:d81f67ac14c4cc069d7d2b3bf1a39328c2726bb1b23ab8f22ee70c2375cf9bc5",
+  "digest": "sha256:adb433d1e578a2f9572d08b0250b998f802cfbbec88b9a8bc414b26073f79894",
   "displayName": "ProgressIndicator",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "collapsible",
   "contractSource": "derived",
-  "digest": "sha256:a55aba570c5b1e158646fd194494418a7f1abc4fdb1c9b9a75faae48a66f2393",
-  "entryDigest": "sha256:00e1d2aa9c3e40a294d7de0de469bd05a72074b036dbd1be3f9cf5ca44b115e2",
+  "digest": "sha256:b38702db5df643698808c5de45f1ff763ece1512ab2e998aaf9a1eb7a1a15dca",
+  "entryDigest": "sha256:0a92168d6020dc1de8dfe81c4b2dac58d6266eb2dff9e18de7a971cc46f2f9fe",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -199,7 +199,7 @@
         "declarationPath": "packages/components-svelte/dist/Collapsible.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CollapsibleProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

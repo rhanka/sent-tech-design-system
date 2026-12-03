@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/MessageActions.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Message action row with icon buttons and optional overflow.",
     "fr": "Rangée d’actions d’un message avec boutons icône et overflow optionnel."
   },
-  "digest": "sha256:c3e2b357bfc2f00fc41c20531827d6d1c16630f069d7ab50a48f479f3ae19951",
+  "digest": "sha256:a3b5ddfcb6cc5c06dbd232ebefc2875fedb7f9333b3b4ee7d08d33be39f8701a",
   "displayName": "MessageActions",
   "format": "component-entry/v1",
   "frameworks": [

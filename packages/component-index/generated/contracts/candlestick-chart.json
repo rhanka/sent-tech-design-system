@@ -1,8 +1,8 @@
 {
   "componentId": "candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:c40fd7526d599369f33330c1114ae0f531850dde7ba4193dd50bdc9e87831896",
-  "entryDigest": "sha256:80e3127b20d07dd58d018473782cf07d261e6491f9aeec640bd49a0659a6fd2a",
+  "digest": "sha256:e31c95c717bdd25ab6ebad27bc1b45787a7de7b83aa21ed90823d99d2e4b0387",
+  "entryDigest": "sha256:4e27afe69a6c043f79e0f27d972183299c691c74b39eac958ea57041a73b5cee",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -955,7 +955,7 @@
         "declarationPath": "packages/components-svelte/dist/CandlestickChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CandlestickChartProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],

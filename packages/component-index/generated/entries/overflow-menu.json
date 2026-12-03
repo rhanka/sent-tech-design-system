@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/OverflowMenu.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Secondary actions menu accessible through a compact trigger.",
     "fr": "Menu d’actions secondaires accessibles via un déclencheur compact."
   },
-  "digest": "sha256:e9395e5e9a4ef9144c9907fac2f7d4fa6bd4e16a042649f28960a8cb736ec7ac",
+  "digest": "sha256:0b22816acaad3a05f959b11cb2ea7ce55209a767d902d10e028bfc335b872b85",
   "displayName": "OverflowMenu",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,0 +1,481 @@
+{
+  "componentId": "swimlane-timeline",
+  "contractSource": "derived",
+  "digest": "sha256:21a4999b97a2042f19c6397d3373746d4e13f8eed9aea9982a7fa699eef0c53b",
+  "entryDigest": "sha256:76061206fb59ae45d145f836b84ea7541397d4f77e2537d6e9f3eb9323031871",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"SwimlaneTimeline\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/SwimlaneTimeline.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "SwimlaneTimelineProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"SwimlaneTimeline\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/SwimlaneTimeline.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "SwimlaneTimelineProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "TimelineEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "lane": {
+                "type": "string"
+              },
+              "moment": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "none",
+                  "validated",
+                  "rejected",
+                  "rule",
+                  "partial"
+                ]
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lane",
+              "moment"
+            ],
+            "type": "object"
+          },
+          "TimelineLane": {
+            "additionalProperties": false,
+            "properties": {
+              "badge": {
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "enum": [
+                      "neutral",
+                      "info",
+                      "success",
+                      "warning",
+                      "error"
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "type": "object"
+              },
+              "href": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              },
+              "validated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "TimelineMoment": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "description": "ISO date (`2026-10-16`).",
+                "type": "string"
+              },
+              "description": {
+                "description": "Optional secondary text; used as the mark's accessible description.",
+                "type": "string"
+              },
+              "id": {
+                "description": "Stable identifier; the in-page anchor.",
+                "type": "string"
+              },
+              "label": {
+                "description": "One-line label (cell title, card caption, axis text).",
+                "type": "string"
+              },
+              "month": {
+                "description": "Optional explicit month label; derived from `date` when absent.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Printed moment number, used for the badge and the aria labels.",
+                "type": "number"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "id",
+              "label",
+              "number"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "description": "Figcaption printed above the lanes.",
+            "type": "string"
+          },
+          "class": {
+            "description": "Extra CSS class on the root figure.",
+            "type": "string"
+          },
+          "entries": {
+            "description": "Lane/moment pairs; a missing pair leaves a gap in the lane.",
+            "items": {
+              "$ref": "#/$defs/TimelineEntry"
+            },
+            "type": "array"
+          },
+          "label": {
+            "description": "Accessible name of the figure.",
+            "type": "string"
+          },
+          "lanes": {
+            "description": "Lanes (components), printed top to bottom in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineLane"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "description": "Cell text locale (`formatTimelineDate`, aria labels, gap sentences).",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "moments": {
+            "description": "Shared time axis: every lane prints these moments, in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineMoment"
+            },
+            "type": "array"
+          },
+          "showGaps": {
+            "description": "Explicit \"nothing on this component between …\" gap labels.",
+            "type": "boolean"
+          },
+          "variant": {
+            "description": "`timeline` scrolls sideways; `stacked` wraps two cards per row.",
+            "enum": [
+              "timeline",
+              "stacked"
+            ]
+          }
+        },
+        "required": [
+          "lanes",
+          "moments"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:d3ff6c6c7cba9ca2171f7ed7a3be74623bf9162834db0d59a4cbd23e4cdbfdcd",
+        "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "SwimlaneTimelineProps",
+        "version": "0.66.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "$defs": {
+          "TimelineEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "lane": {
+                "type": "string"
+              },
+              "moment": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "none",
+                  "validated",
+                  "rejected",
+                  "rule",
+                  "partial"
+                ]
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lane",
+              "moment"
+            ],
+            "type": "object"
+          },
+          "TimelineLane": {
+            "additionalProperties": false,
+            "properties": {
+              "badge": {
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "enum": [
+                      "neutral",
+                      "info",
+                      "success",
+                      "warning",
+                      "error"
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "type": "object"
+              },
+              "href": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              },
+              "validated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "TimelineMoment": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "description": "ISO date (`2026-10-16`).",
+                "type": "string"
+              },
+              "description": {
+                "description": "Optional secondary text; used as the mark's accessible description.",
+                "type": "string"
+              },
+              "id": {
+                "description": "Stable identifier; the in-page anchor.",
+                "type": "string"
+              },
+              "label": {
+                "description": "One-line label (cell title, card caption, axis text).",
+                "type": "string"
+              },
+              "month": {
+                "description": "Optional explicit month label; derived from `date` when absent.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Printed moment number, used for the badge and the aria labels.",
+                "type": "number"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "id",
+              "label",
+              "number"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "description": "Figcaption printed above the lanes.",
+            "type": "string"
+          },
+          "class": {
+            "description": "Extra CSS class on the root figure.",
+            "type": "string"
+          },
+          "entries": {
+            "description": "Lane/moment pairs; a missing pair leaves a gap in the lane.",
+            "items": {
+              "$ref": "#/$defs/TimelineEntry"
+            },
+            "type": "array"
+          },
+          "label": {
+            "description": "Accessible name of the figure.",
+            "type": "string"
+          },
+          "lanes": {
+            "description": "Lanes (components), printed top to bottom in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineLane"
+            },
+            "type": "array"
+          },
+          "locale": {
+            "description": "Cell text locale (`formatTimelineDate`, aria labels, gap sentences).",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "moments": {
+            "description": "Shared time axis: every lane prints these moments, in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineMoment"
+            },
+            "type": "array"
+          },
+          "showGaps": {
+            "description": "Explicit \"nothing on this component between …\" gap labels.",
+            "type": "boolean"
+          },
+          "variant": {
+            "description": "`timeline` scrolls sideways; `stacked` wraps two cards per row.",
+            "enum": [
+              "timeline",
+              "stacked"
+            ]
+          }
+        },
+        "required": [
+          "lanes",
+          "moments"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:f8269c8aa88970d45a7c291ba5c8ed37e3568f26517694d76e6044270d6ec411",
+        "declarationPath": "packages/components-vue/dist/SwimlaneTimeline.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "SwimlaneTimelineProps",
+        "version": "0.60.0-next.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    }
+  },
+  "producerId": "sentropic-ds"
+}

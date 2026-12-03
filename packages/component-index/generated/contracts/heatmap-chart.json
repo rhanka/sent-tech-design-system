@@ -1,8 +1,8 @@
 {
   "componentId": "heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:c4f3b562f5053e4626704946b3e0862afc1ee8aedc4a7fc1810ac345b7227052",
-  "entryDigest": "sha256:b2aa556fc29ac2b5e77737b80cac5c6ee55ec10b3cee63a8fbabe188ef37bceb",
+  "digest": "sha256:cfb495326a5c333d4d9e9aa7b6791b32f451b911f750da29342d3dc57211e43a",
+  "entryDigest": "sha256:b1f69f1c28f49b17a127e139ea73f76e38f52a5f0f97229bd51bef1744005e2b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -274,7 +274,7 @@
         "declarationPath": "packages/components-svelte/dist/HeatmapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeatmapChartProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

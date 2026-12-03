@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DataImage.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Data-driven image controlled by props/state (src, alt, object-fit, sizing, radius).",
     "fr": "Image pilotée par props/état (src, alt, object-fit, dimensions, rayon)."
   },
-  "digest": "sha256:6bf559761e4b7b3ec74b5d11b2167d9601437215ca88f4a46c625713a354f8d1",
+  "digest": "sha256:99f0fdd2a6cc8fc5ae10538fbcb9cba495ca9a866bbe5ca189b2586b663c569e",
   "displayName": "DataImage",
   "format": "component-entry/v1",
   "frameworks": [

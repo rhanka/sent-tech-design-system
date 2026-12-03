@@ -1,8 +1,8 @@
 {
   "componentId": "web-frame",
   "contractSource": "derived",
-  "digest": "sha256:21a147e19ae6bcb1dd7b19fa5c57b08bd622ce3b70d1e05a50315b084160122a",
-  "entryDigest": "sha256:1b16fec32b8137348b3149b6a44114b3a328dc80d7563644d459d62514ffb83e",
+  "digest": "sha256:2a8320c8af8fcea78154ff42005bd6b8fc2afc3148273bc13e0ea920ce675add",
+  "entryDigest": "sha256:210cf7f3c59654d3147b48bcc4ceb58726e1a35a77112a4c71b7d7d3322f6645",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -230,7 +230,7 @@
         "declarationPath": "packages/dataviz-svelte/dist/lib/WebFrame.svelte.d.ts",
         "package": "@sentropic/dataviz-svelte",
         "propsType": "WebFrameProps",
-        "version": "0.5.1"
+        "version": "0.6.0"
       },
       "status": "complete",
       "unresolved": [],

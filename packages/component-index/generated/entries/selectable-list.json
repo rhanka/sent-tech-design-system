@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SelectableList.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Accessible listbox driving its rows: single or multiple selection, keyboard navigation.",
     "fr": "Listbox accessible pilotant ses rangées : sélection unique ou multiple, navigation clavier."
   },
-  "digest": "sha256:2e830638a6e37bea2d6acb4a57d89ba532fe923b7f54bf4fb23f8ba2a2d0f1b6",
+  "digest": "sha256:7aadd45aba81b18fee0f3e335262e54f2572659333188d9c025389a108c05bed",
   "displayName": "SelectableList",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:204aa0a7bebf6e1a9077490d5184d3d545a856c53684b4084edc19a059842edb",
-  "entryDigest": "sha256:7a761ba9394f71c20601faa6ed160b1c6940ddcda1fc1f54129f0e3bd3ba77d5",
+  "digest": "sha256:e1e279a6788a91359fb2904242f67df1d21a4c177d1f1024b1e5eb5970e2cdf2",
+  "entryDigest": "sha256:04e93f72f69af9f6cbfd0bb894306a5b1231e157efa624a5e370557ea6257e0c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -142,7 +142,7 @@
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

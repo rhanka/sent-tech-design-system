@@ -1,8 +1,8 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:069df17a7f4b43e14a8445b150002ec639c3fdb3604089fb80c92c5597e80b43",
-  "entryDigest": "sha256:4944962d7d26f62621d0996efbcecc2ae7336e6b5f2b81c55f91d06d95bae960",
+  "digest": "sha256:d4a554eb15269fd9ffb08799d125f0661f559b33914de61abc54581a7b216b5c",
+  "entryDigest": "sha256:77aba42e248b00a2b8243f0e9a8088e67628f3427bf9c34333954816be8f42fc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -187,7 +187,7 @@
         "declarationPath": "packages/components-svelte/dist/MessageStatusBadge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "MessageStatusBadgeProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "partial",
       "unresolved": [],

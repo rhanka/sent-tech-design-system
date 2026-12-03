@@ -14,7 +14,7 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 - `@sentropic/design-system-theme-latex`
 - `@sentropic/design-system-codemirror`
 - `@sentropic/graph` (tag `graph-v<version>`)
-- `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (tag `dataviz-v<version>`, lockstep except an ahead Vue prerelease; Vue-only prereleases use `dataviz-vue-v<version>`)
+- `@sentropic/dataviz-core`, `@sentropic/dataviz-svelte`, `@sentropic/dataviz-react`, `@sentropic/dataviz-vue`, `@sentropic/dataviz-angular` (family tag `dataviz-v<version>`, independent adapter tags `dataviz-svelte-v<version>` and `dataviz-vue-v<version>`)
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
 - `@sentropic/design-system-elements` (tag `elements-v<version>`)
@@ -89,7 +89,7 @@ Plus, for the review-core package:
 
 The packages are scoped and public. Keep `publishConfig.access = "public"` in each publishable workspace.
 
-Both Dataviz tag forms use `dataviz-publish.yml`, preserving its npm Trusted Publisher identity. For example, `dataviz-vue-v0.6.0-next.0` validates and publishes only Vue under `next`, with its exact stable `dataviz-core@0.5.0` dependency. A `dataviz-v0.5.x` release validates the core/Svelte/React/Angular lockstep and omits Vue while Vue is on a higher prerelease line; an unrelated stable Vue version or a behind prerelease still fails. Matching Vue versions join the family release. The publish and post-publish checks use the same guarded package selection. Prereleases use their first identifier as dist-tag (`next`, `beta`, `rc`); `latest` is rejected for prereleases. Every selected package retains its npm-existence guard, and Vue additionally requires the registry-only packed closure check before publication.
+All Dataviz tags use `dataviz-publish.yml`, preserving its npm Trusted Publisher identity. The independent Svelte tag publishes only Svelte against its exact core pin. The independent Vue tag publishes only Vue against its exact core pin and requires a prerelease. A family release omits Svelte on a higher major or minor line and Vue on a higher prerelease line. The selected packages must match the tag exactly. The publish and post-publish checks use the same guarded package selection. Prereleases use their first identifier as dist-tag (`next`, `beta`, `rc`). The guard rejects `latest` for prereleases. Every selected package retains its npm-existence guard, and Vue additionally requires the registry-only packed closure check before publication.
 
 Before the first release, confirm the npm `@sentropic` scope is owned by the publishing account or organization.
 
@@ -164,7 +164,7 @@ Internal dependencies must match the same version:
 - `@sentropic/design-system-themes` depends on `@sentropic/design-system-tokens`.
 - `@sentropic/design-system-svelte` depends on `@sentropic/design-system-themes`.
 
-The graph and dataviz families follow the same rule on their own tags. `graph` has its own line: for `graph-v0.3.0`, `packages/graph/package.json` must contain `"version": "0.3.0"`. The five `dataviz-*` move in lockstep: for `dataviz-v0.5.0`, all five manifests must contain `"version": "0.5.0"`, and every internal `@sentropic/dataviz-*` dependency between them must be the exact same version. The existing DS packages keep their own lines.
+Graph and Dataviz use their own tags. A `graph-v0.3.0` tag requires version `0.3.0` in `packages/graph/package.json`. A `dataviz-v0.5.0` tag requires version `0.5.0` and exact internal Dataviz pins in every selected manifest. The Dataviz release guard applies the independent adapter rules above.
 
 ## Publish
 
@@ -365,25 +365,25 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
-### Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.9.0-next.0)
+### Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.8.0-next.0)
 
 The offline Focus kit and `dossier-mount` export embed the published
-`DiagramSceneFigure` from `@sentropic/design-system-svelte@0.63.0` with
+`DiagramSceneFigure` from `@sentropic/design-system-svelte@0.66.0` with
 `@sentropic/design-system-review-core@0.2.1` and
 `@sentropic/diagram-canvas@0.24.0`. Vue 0.60.0-next.0 pins Elements
 0.14.0 as an exact optional peer. The Docs app and generated component index
-follow the new Vue version. Dataviz Vue 0.9.0-next.0 pins Vue 0.60.0-next.0
+follow the new Vue version. Dataviz Vue 0.8.0-next.0 pins Vue 0.60.0-next.0
 and keeps its exact Dataviz Core 0.5.1 dependency. The
 package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
 and CSS, excluding individual dossier content and SVG fallbacks.
 
 After merge, wait for the `review-core-v0.2.1`, `diagram-canvas-v0.24.0`
-and `svelte-v0.63.0` post-publish checks. Then publish in this order,
+and `svelte-v0.66.0` post-publish checks. Then publish in this order,
 waiting for each post-publish check:
 
 1. `elements-v0.14.0` (`elements-publish.yml`).
 2. `vue-v0.60.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
-3. `dataviz-vue-v0.9.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
+3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
 ### Elements 0.12.0 (workflow family guard)
 
@@ -617,6 +617,25 @@ green):
 2. `svelte-v0.61.0` (`svelte-publish.yml`, refuses while the exact pinned
    core `0.2.1` is absent from the registry)
 3. `vue-v0.54.0-next.0` (`vue-publish.yml`)
+
+### Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
+
+Release `StatusMatrixTimeline` and `SwimlaneTimeline` in the Svelte and Vue
+packages. Vue includes both components in `styles.css` and exposes their styles
+separately under `@sentropic/design-system-vue/timelines.css`. After merge,
+verify that the exact runtime dependencies are on npm,
+including Diagram Canvas `0.24.0` (pinned to Diagram Core `0.16.0`),
+Elements `0.13.0`, themes `0.21.0` and Dataviz Core `0.5.1`.
+Wait for each component release's post-publish check before tagging its adapter.
+
+| Component release | Dependent adapter release |
+| --- | --- |
+| `svelte-v0.66.0` (`latest`) | `dataviz-svelte-v0.6.0` (`latest`) |
+| `vue-v0.59.0-next.0` (`next`) | `dataviz-vue-v0.7.0-next.0` (`next`) |
+
+Use the independent Dataviz tags for these adapter updates. The private
+artifact shell (`0.2.0`), docs (`0.11.0`) and component index (`0.3.0`) need
+no npm tags.
 
 ### Review-core 0.2.0 (Pages pinned-comments bridge PR 1)
 

@@ -1,8 +1,8 @@
 {
   "componentId": "dataviz-score-card",
   "contractSource": "derived",
-  "digest": "sha256:48b10f47bc9dbe68c0743311a01a486c8a4fe8ccab8115d76b76a58e1b530439",
-  "entryDigest": "sha256:59f847832817b996443d985af2a0ffe9535dfa61f5267b05eba5c63884f0cf2d",
+  "digest": "sha256:6e9afa426511472e9451fd0846741de1c3e493b927fc0045f3a9edf143fe8d92",
+  "entryDigest": "sha256:9a25c4febe1ae4d0a1fb7438549fe5f5b6c322ff6a5a7b36a24ad5e9c3a5c486",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/ScoreCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScoreCardProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

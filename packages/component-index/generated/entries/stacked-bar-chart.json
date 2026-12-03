@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StackedBarChart.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Stacked bar chart (series), legend, per-segment tooltip.",
     "fr": "Barres empilées (séries), légende, tooltip par segment."
   },
-  "digest": "sha256:23a49ab2aec7a2a50e70c95ac392221747e91ce8614a2e2fe2d16326a00cdde6",
+  "digest": "sha256:d665070dbd998cf50d9590e543b4eba322c6079f3d99fec9ddb2114a6f5fc255",
   "displayName": "StackedBarChart",
   "format": "component-entry/v1",
   "frameworks": [
