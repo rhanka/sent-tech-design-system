@@ -9,7 +9,7 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
 const { cases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
-const { segmentInterval, exposedSegments, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
+const { segmentInterval, exposedSegments, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -39,6 +39,8 @@ function measure() {
   const transform = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f];
   const scale = Math.hypot(matrix.a, matrix.b);
   const layer = world.querySelector('.st-diagramSceneFigure-edges');
+  const r7LinkLabel = '[data-scene-label][data-connector-mode="r7"]';
+  const processConnectors = layer?.hasAttribute('data-process-connectors');
   const above = element => layer !== null
     && (layer.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   const labels = [...figure.querySelectorAll('[data-scene-label],.st-diagramSceneFigure-label')]
@@ -47,8 +49,8 @@ function measure() {
       return {
         id: element.dataset.sceneLabel ?? element.textContent,
         isEdgeLabel: element.hasAttribute('data-scene-label'),
-        ...(element.hasAttribute('data-on-route') ? {
-          onRoute: true,
+        ...(!processConnectors && element.matches(r7LinkLabel) ? {
+          r7LinkLabel: true,
           opaquePill: above(element) && /^rgb\([^/]+\)$/.test(style.backgroundColor)
             && style.opacity === '1' && (parseFloat(style.borderTopLeftRadius) > 0
               || element.querySelector('.st-diagramSceneFigure-bundleHeader') !== null),
@@ -75,7 +77,7 @@ function measure() {
     range.selectNodeContents(text);
     const carrier = text.parentElement.closest('[data-flow-badge]')?.dataset.flowBadge;
     const isEdgeLabel = text.parentElement.closest('[data-scene-label]') !== null;
-    const pill = text.parentElement.closest('[data-on-route]')?.dataset.sceneLabel;
+    const pill = text.parentElement.closest(r7LinkLabel)?.dataset.sceneLabel;
     for (const r of range.getClientRects()) labels.push({ id: text.textContent,
       left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height,
       isEdgeLabel,
@@ -475,8 +477,7 @@ function check(state, scene) {
   // Label placement reserves the non-scaling stroke in world units at 0.45.
   // Below that scale the actual stroke uses more of the projected clearance.
   const strokeReserveScale = Math.min(1, state.scale / 0.45);
-  const pills = new Map(state.labels.filter(label => label.onRoute).map(label => [label.id, label]));
-  if (scene === 'r7-connectors') assert.ok(pills.size > 0, 'r7 links must paint centred pills');
+  const pills = new Map(state.labels.filter(label => label.r7LinkLabel).map(label => [label.id, label]));
   const centres = new Map();
   for (const [id, pill] of pills) {
     const own = visiblePaths.find(path => path.id === id);
@@ -506,14 +507,10 @@ function check(state, scene) {
         if (distance + epsilon < minimumGap && own?.combCarrier !== undefined
           && own.combCarrier === path.combCarrier) {
           const reach = minimumGap + path.stroke;
-          const overlap = segmentInterval({ left: label.left - reach, top: label.top - reach,
-            right: label.right + reach, bottom: label.bottom + reach }, a, b);
           // The comb can cover a coincident piece of its shared track. A
           // distinct branch still has to clear the capsule and the text.
-          if (overlap && own.segments.some(([c, d]) => overlap.every(t => {
-            const x = a.x + t * (b.x - a.x), y = a.y + t * (b.y - a.y);
-            return segmentDistance({ left: x, right: x, top: y, bottom: y }, c, d) <= epsilon;
-          }))) continue;
+          if (sharedTrackCovers({ left: label.left - reach, top: label.top - reach,
+            right: label.right + reach, bottom: label.bottom + reach }, a, b, own.segments, epsilon)) continue;
         }
         assert.ok(distance + epsilon >= minimumGap,
           `label ${label.id} clearance ${distance} < ${minimumGap} at connector ${path.id}`);

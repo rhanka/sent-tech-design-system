@@ -563,6 +563,8 @@ export function routeEdges(input: {
   readonly priority?: ReadonlySet<RelationRef>;
   /** Pre-reserved orthogonal routes (e.g. comb trunks & branches) that plain routes stay `routeSpacing` clear of. */
   readonly reservedRoutes?: readonly (readonly Vec2[])[];
+  /** Existing routes that new requests for the same pair cannot cross or share. */
+  readonly reservedPairRoutes?: ReadonlyMap<string, readonly (readonly Vec2[])[]>;
 }): RouteOutcome {
   const { rects, requests, clearance } = input;
   const routeSpacing = input.routeSpacing !== undefined && input.routeSpacing > 0 ? input.routeSpacing : 0;
@@ -774,7 +776,7 @@ export function routeEdges(input: {
   // Full simplified routes per unordered pair, dock to dock, joins included:
   // the L-R9 bans (shared segment, transversal crossing) are enforced against
   // these, and reserved through them.
-  const pairFull = new Map<string, (readonly Vec2[])[]>();
+  const pairFull = new Map([...(input.reservedPairRoutes ?? [])].map(([pair, routes]) => [pair, [...routes]]));
   // Cross-pair spacing state (active only when `useSpacing` is true).
   const fixedH: { readonly y: number; readonly lo: number; readonly hi: number }[] = [];
   const fixedV: { readonly x: number; readonly lo: number; readonly hi: number }[] = [];
