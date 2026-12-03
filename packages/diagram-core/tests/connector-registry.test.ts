@@ -131,7 +131,6 @@ function sampleView(
 describe("DE-2 closed connector registries", () => {
   it("exposes closed, deeply frozen dash, arrowhead and emphasis registries", () => {
     expect(STROKE_STYLES).toEqual(["solid", "dashed", "dotted"]);
-    expect(ARROWHEAD_KINDS).toEqual(["arrow", "none"]);
     expect(LINK_EMPHASIS_KINDS).toEqual(["default", "emphasis"]);
 
     expect(Object.isFrozen(DASH_PATTERN_REGISTRY)).toBe(true);
@@ -151,7 +150,7 @@ describe("DE-2 closed connector registries", () => {
     expect(LINK_EMPHASIS_REGISTRY.emphasis).toEqual({ emphasis: "emphasis", strokeToken: "linkEmphasisStroke", widthToken: "linkEmphasisStrokeWidth", changesDash: false });
   });
 
-  it("resolves valid registry words and rejects unknown words, N2-reserved heads, or raw geometry", () => {
+  it("resolves valid registry words and rejects unknown words or raw geometry", () => {
     expect(resolveDashPattern(undefined)).toEqual(DASH_PATTERN_REGISTRY.solid);
     expect(resolveDashPattern("dashed")).toEqual(DASH_PATTERN_REGISTRY.dashed);
     expect(resolveDashPattern("dotted")).toEqual(DASH_PATTERN_REGISTRY.dotted);
@@ -162,7 +161,6 @@ describe("DE-2 closed connector registries", () => {
     expect(resolveArrowhead(undefined)).toEqual(ARROWHEAD_REGISTRY.arrow);
     expect(resolveArrowhead("arrow")).toEqual(ARROWHEAD_REGISTRY.arrow);
     expect(resolveArrowhead("none")).toEqual(ARROWHEAD_REGISTRY.none);
-    // D-5 open: additional heads are reserved for N2 and refused in @4.
     expect(resolveArrowhead("filled-triangle")).toBeUndefined();
     expect(resolveArrowhead("open-triangle")).toBeUndefined();
     expect(resolveArrowhead("M0 0L10 5L0 10Z")).toBeUndefined();
@@ -187,6 +185,32 @@ describe("DE-2 closed connector registries", () => {
   });
 });
 
+describe("AN-L2 ArchiMate marker registry", () => {
+  const markers = [
+    ["arrow", "triangle", "stroke", false],
+    ["none", "none", "none", false],
+    ["arrow-open", "chevron", "none", true],
+    ["arrow-open-sm", "chevron", "none", true],
+    ["arrow-half-open", "barb", "none", true],
+    ["triangle-hollow", "triangle", "background", true],
+    ["diamond-filled", "diamond", "stroke", false],
+    ["diamond-hollow", "diamond", "background", true],
+    ["dot-filled", "circle", "stroke", false],
+  ] as const;
+
+  it("should expose exactly the closed ArchiMate marker vocabulary", () => {
+    expect(ARROWHEAD_KINDS).toEqual(markers.map(([kind]) => kind));
+    expect(Object.keys(ARROWHEAD_REGISTRY)).toEqual(ARROWHEAD_KINDS);
+  });
+
+  it.each(markers)("should resolve the %s marker descriptor", (kind, shape, fill, outlined) => {
+    const descriptor = resolveArrowhead(kind);
+    expect(isArrowheadKind(kind)).toBe(true);
+    expect(descriptor).toEqual({ kind, canonicalKind: kind, shape, fill, outlined });
+    expect(Object.isFrozen(descriptor)).toBe(true);
+  });
+});
+
 describe("DE-2 view validation and fold projection", () => {
   for (const withDiagramPresentation of [false, true]) {
     it(`accepts all valid connector words (withDiagramPresentation=${withDiagramPresentation})`, () => {
@@ -199,7 +223,7 @@ describe("DE-2 view validation and fold projection", () => {
       expect(validateView(view, doc, options())).toEqual([]);
     });
 
-    it(`refuses raw geometry, N2-reserved arrowheads, and unknown connector words (withDiagramPresentation=${withDiagramPresentation})`, () => {
+    it(`refuses raw geometry and unknown connector words (withDiagramPresentation=${withDiagramPresentation})`, () => {
       const doc = sampleDocument();
       const view = sampleView(doc, {
         withDiagramPresentation,
@@ -277,6 +301,7 @@ describe("DE-2 view validation and fold projection", () => {
     const text = serialiseView(projected);
     expect(text).not.toContain("strokeStyle");
     expect(text).not.toContain("arrowhead");
+    expect(text).not.toContain("startArrowhead");
     expect(text).not.toContain("emphasis");
   });
 
@@ -312,6 +337,57 @@ describe("DE-2 view validation and fold projection", () => {
       "relationOccurrences.occurrence:r.internal.emphasis",
       "relationOccurrences.occurrence:r.internal.strokeStyle",
       "summaryLabels.sum:zone.strokeStyle",
+    ]);
+  });
+});
+
+describe("AN-L2 relation occurrence markers", () => {
+  it.each([false, true])("should validate closed words at both ends (diagram presentation: %s)", (withDiagramPresentation) => {
+    const doc = sampleDocument();
+    const valid = sampleView(doc, {
+      withDiagramPresentation,
+      cross: { strokeStyle: "dotted", startArrowhead: "arrow-open-sm", arrowhead: "none" },
+    });
+    expect(validateView(valid, doc, options())).toEqual([]);
+
+    const invalid = sampleView(doc, {
+      withDiagramPresentation,
+      cross: { startArrowhead: "M0 0L10 5L0 10Z", arrowhead: "cardinality" },
+    });
+    expect(validateView(invalid, doc, options()).map((d) => d.path).sort()).toEqual([
+      "relationOccurrences.occurrence:r.cross.arrowhead",
+      "relationOccurrences.occurrence:r.cross.startArrowhead",
+    ]);
+  });
+
+  it("should preserve both endpoint markers on retained and projected occurrences when folding", () => {
+    const doc = sampleDocument();
+    const internal = { startArrowhead: "dot-filled", arrowhead: "arrow" } as const;
+    const cross = { startArrowhead: "none", arrowhead: "triangle-hollow" } as const;
+    const source = sampleView(doc, { internal, cross });
+    const folded = projectView(doc, source, [occurrenceRef("zone")]);
+    expect(validateView(folded, doc, options())).toEqual([]);
+    expect(folded.relationOccurrences["occurrence:r.internal"]).toMatchObject(internal);
+    expect(folded.relationOccurrences["occurrence:r.cross"]).toMatchObject(cross);
+    expect(serialiseView(projectView(doc, source, []))).toBe(serialiseView(source));
+  });
+
+  it("should preserve the frozen presentation @1 refusal for both endpoint markers", () => {
+    const doc = sampleDocument();
+    const view = sampleView(doc, {
+      withDiagramPresentation: true,
+      cross: { startArrowhead: "diamond-filled", arrowhead: "none" },
+    });
+    const v1 = {
+      ...view,
+      presentation: {
+        ...view.presentation,
+        diagram: { ...view.presentation.diagram!, contractPin: DIAGRAM_PRESENTATION_CONTRACT_PIN },
+      },
+    };
+    expect(validateView(v1, doc, options()).map((d) => d.path).sort()).toEqual([
+      "relationOccurrences.occurrence:r.cross.arrowhead",
+      "relationOccurrences.occurrence:r.cross.startArrowhead",
     ]);
   });
 });
