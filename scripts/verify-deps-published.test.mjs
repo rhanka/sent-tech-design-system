@@ -208,8 +208,11 @@ test('the live Focus Elements peer ships in a new Vue minor with aligned consume
   const manifest = (path) => JSON.parse(read(`${path}/package.json`));
   const vue = manifest('packages/components-vue');
   const elements = manifest('packages/elements');
+  const lock = JSON.parse(read('package-lock.json')).packages;
   if (elements.version === '0.14.0') {
     assert.equal(vue.peerDependencies[elements.name], elements.version);
+    assert.equal(lock['packages/components-vue'].peerDependencies[elements.name], elements.version);
+    assert.equal(lock['packages/components-vue'].version, vue.version);
     const [major, minor] = vue.version.split('.').map(Number);
     assert.ok(major > 0 || minor > 54, 'the new exact peer requires a new Vue minor');
     assert.ok(read('CHANGELOG.md').includes(`Vue ${vue.version}`));
@@ -221,5 +224,7 @@ test('the live Focus Elements peer ships in a new Vue minor with aligned consume
   for (const consumer of ['apps/docs', 'packages/dataviz-vue']) {
     const { dependencies, peerDependencies } = manifest(consumer);
     assert.equal(dependencies?.[vue.name] ?? peerDependencies?.[vue.name], vue.version, consumer);
+    assert.equal(lock[consumer].dependencies?.[vue.name] ?? lock[consumer].peerDependencies?.[vue.name],
+      vue.version, `${consumer} lockfile`);
   }
 });
