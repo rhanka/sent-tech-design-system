@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:f8b0f529c767750d5e85211f6ec30659027d3f774ab4e732ba54f0e3fa016f70",
-  "entryDigest": "sha256:cbd2ca2ad9ba3617d6f3ebf80046f3939684368440a94d593c092065f162f4be",
+  "digest": "sha256:3b5679aa90923a99d9d31cc28ad973d11eadaf78d8341a6981663af75ee142fd",
+  "entryDigest": "sha256:e290156af483dfcb2e7f1a9a6755593d0ca53ab3be045f8bb32c5a09bb054824",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1549,6 +1549,10 @@
           "HeaderMeasurement": {
             "additionalProperties": false,
             "properties": {
+              "description": {
+                "$ref": "#/$defs/LineLayout",
+                "description": "Owner 02/12 (DS-DEFECTS D1): a container header's description — its\n`body` then `detail` slots — wrapped under the title and never shortened."
+              },
               "height": {
                 "type": "number"
               },
@@ -7323,6 +7327,10 @@
           "HeaderMeasurement": {
             "additionalProperties": false,
             "properties": {
+              "description": {
+                "$ref": "#/$defs/LineLayout",
+                "description": "Owner 02/12 (DS-DEFECTS D1): a container header's description — its\n`body` then `detail` slots — wrapped under the title and never shortened."
+              },
               "height": {
                 "type": "number"
               },

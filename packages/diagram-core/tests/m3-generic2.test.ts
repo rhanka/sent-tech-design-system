@@ -73,8 +73,14 @@ describe("generic@2 declaration shape", () => {
     expect(byId.get("container")?.container).toBe(true);
     expect(byId.get("legend")?.container).toBe(true);
     expect(byId.get("legend-key")?.container).toBeUndefined();
-    // No container carries the removed collapsed attribute.
-    expect(byId.get("container")?.attributes.map((schema) => schema.name)).toEqual(["name", "category"]);
+    // No container carries the removed collapsed attribute; the complete
+    // wrapper boxes (owner 02/12) add the optional kicker and description.
+    expect(byId.get("container")?.attributes.map((schema) => schema.name)).toEqual([
+      "name",
+      "kicker",
+      "description",
+      "category",
+    ]);
     expect(byId.get("legend-key")?.attributes.find((schema) => schema.name === "category")).toMatchObject({
       kind: "text",
       required: true,
