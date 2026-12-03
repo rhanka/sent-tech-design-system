@@ -1,8 +1,8 @@
 {
   "componentId": "bell-curve-chart",
   "contractSource": "derived",
-  "digest": "sha256:9123605f124ac6bfa59c5e053b83bde0df8db21be5ea79bb3a8b68b19b76967f",
-  "entryDigest": "sha256:02e3a3e78c814a04535ca50f595e56e402501578a4dd6dcb730fe7c7063430e6",
+  "digest": "sha256:85b7ce5737ea159081c03001ad3379ce38421a399d6aa92b80d55de157414cec",
+  "entryDigest": "sha256:6f75023171277d437e16cf6af2ba295f438b419a1fa51508f52558f8a50f6735",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -199,7 +199,7 @@
         "declarationPath": "packages/components-svelte/dist/BellCurveChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BellCurveChartProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PackedBubblesChart.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Packed bubbles whose area is proportional to value.",
     "fr": "Bulles tassées dont l'aire est proportionnelle à la valeur."
   },
-  "digest": "sha256:02a62df285fa3f865e6fdbc31a8f58575b6f14bd0be118fa54a154d877fb1b0b",
+  "digest": "sha256:3638f9f55d87712b35243ff7333f8c172583cab8550b9d9acee023cc411bf397",
   "displayName": "PackedBubblesChart",
   "format": "component-entry/v1",
   "frameworks": [

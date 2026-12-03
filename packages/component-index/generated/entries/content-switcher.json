@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ContentSwitcher.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Segmented switcher between multiple views.",
     "fr": "Bascule segmentée entre plusieurs vues."
   },
-  "digest": "sha256:24ef5697358f21b2ea9f64430bac6e368d3a7240f3df816849af0c95a3e938e7",
+  "digest": "sha256:702e6ef23c8cf83c8398fd1ce327083344e1361d53fd78f4806193afa4da299e",
   "displayName": "ContentSwitcher",
   "format": "component-entry/v1",
   "frameworks": [

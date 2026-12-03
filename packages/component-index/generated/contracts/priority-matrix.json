@@ -1,8 +1,8 @@
 {
   "componentId": "priority-matrix",
   "contractSource": "derived",
-  "digest": "sha256:65835d1e68afc2de856d51ad1ad2bb992edcab6854387a9ce505eee94c6a8efa",
-  "entryDigest": "sha256:adcf0f301ad93f4ec1f1d11600ad3aa22154ce4b2ab1537052b2b7294d7cca6c",
+  "digest": "sha256:a0611f4572654608281e88778daf14f17746b984e7703710bafd47638f100edc",
+  "entryDigest": "sha256:0d60a6732f012deccfabd9304a9606b5110b774f7f6a73928d04ffa05482e370",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-svelte/dist/PriorityMatrix.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PriorityMatrixProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

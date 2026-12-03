@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/rich-text-editor/RichTextEditor.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -24,7 +24,7 @@
     "en": "Structured document editor with capture, Markdown profiles, and collaboration.",
     "fr": "Éditeur de documents structurés, avec capture, profils Markdown et collaboration."
   },
-  "digest": "sha256:befa07c955fa81193e78dc8f8ee0335e8a526626f3c4576f8fad035ae13817e7",
+  "digest": "sha256:bc11ff9a4f50edcdf3c3f514a8f763f3514318912d40f800fdd0b95c451b9c3b",
   "displayName": "RichTextEditor",
   "format": "component-entry/v1",
   "frameworks": [

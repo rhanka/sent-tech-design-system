@@ -1,8 +1,8 @@
 {
   "componentId": "skip-link",
   "contractSource": "derived",
-  "digest": "sha256:fd246b6f7503c35c4b965060ea47fe3b2156ea4b629c2f7ce819035a1e79c64e",
-  "entryDigest": "sha256:d211e64688eed39f1cedbee1b82fa09d5fef0ae02b0dbfc5a874f6727d47eeb8",
+  "digest": "sha256:62325eb6659a66f814aafa8cdad752b2841b5d9880e9eff911f903b15170f190",
+  "entryDigest": "sha256:45948cde832afaac750e94f3586e947b862e69be15ed0314e73c5b136b5688a7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -112,7 +112,7 @@
         "declarationPath": "packages/components-svelte/dist/SkipLink.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SkipLinkProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

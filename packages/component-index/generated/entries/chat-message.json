@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ChatMessage.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Visual chat message bubble with role and status.",
     "fr": "Bulle de message visuelle avec rôles et statut."
   },
-  "digest": "sha256:db06db28525d229b10d1a26d59f605052b0107a76333f8d552411f2934dd6480",
+  "digest": "sha256:b84368940293cd646d038dd57db85e2f7f565a5ffbd42c607432ce5af81e08e1",
   "displayName": "ChatMessage",
   "format": "component-entry/v1",
   "frameworks": [

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SelectableRow.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Full-width selectable row: tinted surface + accented text, leading/trailing slots.",
     "fr": "Rangée sélectionnable pleine largeur : surface teintée + texte accentué, slots leading/trailing."
   },
-  "digest": "sha256:d775e20b9bbf2ddf76ae6c396033bd71d0ac2165a9089b43b9e6f67cc8cde21c",
+  "digest": "sha256:77011686b3fc5413d5cd899f21c47aa3bbea7c3d7b7febc4a842a43af0594892",
   "displayName": "SelectableRow",
   "format": "component-entry/v1",
   "frameworks": [

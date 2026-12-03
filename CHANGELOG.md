@@ -1,10 +1,18 @@
 # Changelog
 
-## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.9.0-next.0)
+## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.60.0-next.0, Dataviz Vue 0.8.0-next.0)
 
 - `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.14.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
-- `@sentropic/dataviz-vue` moves from `0.6.0-next.0` to `0.9.0-next.0` to publish its exact Vue `0.60.0-next.0` dependency. The Docs app pins the new adapter version.
-- After Svelte 0.63.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
+- `@sentropic/dataviz-vue` moves from `0.7.0-next.0` to `0.8.0-next.0` to publish its exact Vue `0.60.0-next.0` dependency. The Docs app pins the new adapter version.
+- After Svelte 0.66.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
+
+## Unreleased — Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
+
+- Add `StatusMatrixTimeline` and `SwimlaneTimeline` to the Svelte and Vue packages. Both take the same ordered moments, lanes and entries and link to the corresponding moment details.
+- The matrix uses native table headers for lanes, months and moments, with five distinct status marks. The swimlane aligns cards to a shared axis on wide screens and stacks lanes with two cards per row in narrow containers.
+- Size the swimlane to its available width in flex layouts. Add an icon disclosure for the matrix legend and expose moment descriptions on status marks.
+- Add bilingual examples, workspace tests, and generated component-index entries and contracts. The docs and private component index move to `0.11.0` and `0.3.0`, respectively.
+- Release Dataviz Svelte `0.6.0` and Dataviz Vue `0.7.0-next.0` with the new exact component pins and Dataviz Core `0.5.1`. Bump the private artifact shell to `0.2.0` and sync the docs and lockfile.
 
 ## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
 

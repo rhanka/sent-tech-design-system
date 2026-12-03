@@ -1,8 +1,8 @@
 {
   "componentId": "skeleton-text",
   "contractSource": "derived",
-  "digest": "sha256:980d27658a5cf5f334e2809f1aa0d1c373eb522cf78d310e12fb23e85e9bf917",
-  "entryDigest": "sha256:fda2e33bdd246b2ad10deac92efa777f56cf1241d786304103306d9f4340c40b",
+  "digest": "sha256:4eb859a0ef5310f8206bb259c31fc260caf307cf4d600f411b6bb6543c81a7b8",
+  "entryDigest": "sha256:2b4333eb5cd67df9df773e5688f305d1fd6854af31e192ef4a7cfa9c4892c42d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -147,7 +147,7 @@
         "declarationPath": "packages/components-svelte/dist/SkeletonText.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SkeletonTextProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

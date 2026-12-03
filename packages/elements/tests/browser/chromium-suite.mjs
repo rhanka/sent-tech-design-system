@@ -2585,8 +2585,8 @@ for (const [url, fixture, offline] of [
     readFileSync(new URL("../package.json", import.meta.resolve("@sentropic/design-system-svelte")), "utf8"),
   );
   assert(
-    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.63.0" &&
-      installedSvelte.version === "0.63.0" &&
+    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.66.0" &&
+      installedSvelte.version === "0.66.0" &&
       installedSvelte.dependencies["@sentropic/design-system-review-core"] === reviewCoreVersion,
     "Focus pins the published live figure host and its review-core version",
     JSON.stringify({ dep: elementsPkg.dependencies["@sentropic/design-system-svelte"], installed: installedSvelte.version, nestedCore: installedSvelte.dependencies["@sentropic/design-system-review-core"] }),

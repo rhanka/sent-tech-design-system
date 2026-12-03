@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Switch.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "On/off switch.",
     "fr": "Bascule on/off."
   },
-  "digest": "sha256:fd758ef1eab5fa6397ed5ca4bbe8d307460a6b708ebf1982649338c6c7d82c66",
+  "digest": "sha256:641922ea6eee92376673ad2a761b99a23f6383c02532b374a6f1eb91265ef18a",
   "displayName": "Switch",
   "format": "component-entry/v1",
   "frameworks": [

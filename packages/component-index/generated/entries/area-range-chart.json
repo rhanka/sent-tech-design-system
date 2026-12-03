@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/AreaRangeChart.svelte",
-      "version": "0.63.0"
+      "version": "0.66.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Filled band between a low and a high series along an X axis (e.g. daily temperature range, stock min/max).",
     "fr": "Bande remplie entre une série basse et une série haute le long d'un axe X (ex. fourchette de température jour par jour, min/max boursier)."
   },
-  "digest": "sha256:5ba92c2bf2c816e49fc1556f157ff87069b57ec34df9a60da704862fbe85aeb3",
+  "digest": "sha256:7dbfa016ed777cb3610405b80321b13519c5d6e3478838d273fa52a362856276",
   "displayName": "AreaRangeChart",
   "format": "component-entry/v1",
   "frameworks": [

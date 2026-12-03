@@ -1,8 +1,8 @@
 {
   "componentId": "slide-indicator",
   "contractSource": "derived",
-  "digest": "sha256:c8ec821e2645087494d8a07bde2878faf8668e560a89818b6a2f67c77926277a",
-  "entryDigest": "sha256:a5895babc759772d636cdac24d066753025aef6f9388249bb3fd5937128eeb48",
+  "digest": "sha256:69c5515343dbf014629c4def6f7bc8520d9c528cffa183aa711bbfe746d30a7d",
+  "entryDigest": "sha256:fce5ef20b9a0ce01bcaa2e97af7e28bf6962987570f9e78d25feba44d26c15a3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -206,7 +206,7 @@
         "declarationPath": "packages/components-svelte/dist/SlideIndicator.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SlideIndicatorProps",
-        "version": "0.63.0"
+        "version": "0.66.0"
       },
       "status": "complete",
       "unresolved": [],

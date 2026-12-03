@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/dataviz-svelte",
       "path": "packages/dataviz-svelte/src/lib/WebFrame.svelte",
-      "version": "0.5.1"
+      "version": "0.6.0"
     },
     {
       "channel": "source",
@@ -32,7 +32,7 @@
     "en": "Hardened embedded web frame (sandbox, title, lazy loading).",
     "fr": "Cadre web intégré et durci (sandbox, titre, chargement paresseux)."
   },
-  "digest": "sha256:1b16fec32b8137348b3149b6a44114b3a328dc80d7563644d459d62514ffb83e",
+  "digest": "sha256:210cf7f3c59654d3147b48bcc4ceb58726e1a35a77112a4c71b7d7d3322f6645",
   "displayName": "WebFrame",
   "format": "component-entry/v1",
   "frameworks": [
