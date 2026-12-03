@@ -36,9 +36,9 @@
   "dsRevision": {
     "note": "Current implementation file hashes after the @5 connector presentation update. The @1 through @4 canonical schemas and presentation pins remain unchanged.",
     "files": {
-      "packages/diagram-core/src/view.ts": "6e5a06476d9e79fb3392b643bb77fa63fd4ff9651e4123f9ece520ea2d23d713",
-      "packages/diagram-core/src/fold.ts": "87d19279422625dbc645ac25b910d7df8a8693b5a88ba82519e1b22572679ba5",
-      "packages/diagram-core/src/validate.ts": "f02947217ff66711e1a6cd5803b852567e495b62ef6541dffacb4d12bffac3a9"
+      "packages/diagram-core/src/view.ts": "3051c1cde1d7562027a2eccc9bc142714d6bf3cf7dcc3a30117c45caab90948e",
+      "packages/diagram-core/src/fold.ts": "1f457d090dbbe8fdec5b2c808089595f4adc6b874cb1ad6b39aecef758016f3a",
+      "packages/diagram-core/src/validate.ts": "9bec37426c15988f96adcd1218801124a884c8d74428ff9b4bca0dfa9274d80c"
     }
   },
   "presentation": {
