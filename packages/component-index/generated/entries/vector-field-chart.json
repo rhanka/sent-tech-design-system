@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/VectorFieldChart.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vector field: grid of arrows whose length encodes magnitude and orientation encodes direction.",
     "fr": "Champ de vecteurs : grille de flèches dont la longueur encode la magnitude et l'orientation la direction."
   },
-  "digest": "sha256:160205e007565fdeda4159bbee4201144b3fd2cc448e50adeea8fc451ea63348",
+  "digest": "sha256:38eb46df522ceffedcaf623d9e1217b772c3dfb69f26c3b606156b3656fd0c4f",
   "displayName": "VectorFieldChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -147,6 +147,15 @@ function measure() {
       pullbackWorld,
     };
   });
+  const leaders = [...figure.querySelectorAll('[data-scene-leader]')].map(element => {
+    const ctm = element.getScreenCTM();
+    const length = element.getTotalLength();
+    const pointAt = distance => {
+      const { x, y } = element.getPointAtLength(distance).matrixTransform(ctm);
+      return { x, y };
+    };
+    return { id: element.dataset.sceneLeader, start: pointAt(0), end: pointAt(length) };
+  });
   const heads = [...figure.querySelectorAll('[data-connector-part="head"]')].map(element => {
     const r = box(element);
     return {
@@ -265,7 +274,7 @@ function measure() {
       }),
     },
     relations: window.__relations ?? null,
-    labels, paths, heads, occluders };
+    labels, paths, leaders, heads, occluders };
 }
 
 async function settle(page) {
@@ -478,10 +487,20 @@ function check(state, scene) {
   // Below that scale the actual stroke uses more of the projected clearance.
   const strokeReserveScale = Math.min(1, state.scale / 0.45);
   const pills = new Map(state.labels.filter(label => label.r7LinkLabel).map(label => [label.id, label]));
+  const leaders = new Map(state.leaders.map(leader => [leader.id, leader]));
   const centres = new Map();
   for (const [id, pill] of pills) {
     const own = visiblePaths.find(path => path.id === id);
     assert.ok(own && pill.opaquePill, `label ${id} must paint an opaque pill above its connector`);
+    const leader = leaders.get(id);
+    if (leader !== undefined) {
+      const { x, y } = leader.start;
+      assert.ok(own.segments.some(([a, b]) =>
+        segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
+      `label ${id} leader must start on its own visible connector`);
+      assert.ok(segmentDistance(pill, leader.end, leader.end) <= epsilon, `label ${id} leader must reach its pill`);
+      continue;
+    }
     const x = (pill.left + pill.right) / 2, y = (pill.top + pill.bottom) / 2;
     assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
       && segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),

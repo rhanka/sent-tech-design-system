@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
   import { Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/svelte";
@@ -56,10 +57,10 @@
     type SceneLayoutCache,
     DEFAULT_SCENE_TARGET_WIDTH,
     displayedRects,
+    foldTransitionMs,
     layoutScene,
     linkLegendBoxStyle,
     linkLegendSwatchGeometry,
-    parseDurationMs,
     parseEasing,
     parseScale,
     rectsOf,
@@ -80,7 +81,7 @@
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
-    type SceneOrientations,
+    type SceneLayoutInput,
     type ScenePresentation,
     type SceneView,
   } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -106,7 +107,8 @@
    * orientation record back so a level keeps its orientation inside the
    * hysteresis band (O-4), reclamps the zoom into the new range, then
    * moves every box from its displayed to its new rectangle over the
-   * `diagramScene.transitionDuration` token with the
+   * `cameraTransitionMs` override or the `diagramScene.transitionDuration`
+   * token capped at 100 ms, with the
    * `foundation.motion.easing` token. Under `prefers-reduced-motion:
    * reduce`, read at toggle time, the new geometry applies at once. A
    * toggle during a transition retargets from the displayed rectangles.
@@ -218,6 +220,10 @@
     onLayout?: (result: LayoutResult) => void;
     onCameraChange?: (camera: DiagramSceneCamera) => void;
     layoutCache?: SceneLayoutCache;
+    /** Additional collapsed sets to precompute when idle, in priority order. */
+    foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
+    /** Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable. */
+    cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }
@@ -261,6 +267,8 @@
     onLayout,
     onCameraChange,
     layoutCache,
+    foldPresets = [],
+    cameraTransitionMs,
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
     flows,
@@ -298,84 +306,81 @@
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
 
-  // O-4: the orientation record last emitted, fed back to the next layout
-  // call. Deliberately not reactive state: it is an input of the next pass,
-  // never a reason to run one. A different document starts with no record.
-  // Returning to a previously visited fold state with the same layout inputs
-  // reuses its initial orientation seed so folding back restores the frame.
-  let previousOrientation: SceneOrientations | undefined;
-  let orientationDocument: string | undefined;
-  let orientationInputTuple: readonly unknown[] | undefined;
-  const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
+  const layoutKeys = $derived([
+    semanticDocument,
+    semanticDocument.revision,
+    view,
+    presentation,
+    JSON.stringify(hints ?? null),
+    JSON.stringify(effectiveMetrics),
+    JSON.stringify(rowPack ?? null),
+    targetWidth,
+    lineMeasurer,
+    lineMeasurer.version,
+    JSON.stringify(flowOptions),
+    JSON.stringify(flowTokens),
+    iconBindings,
+    strictIcons,
+    depthParityStart,
+    registry,
+    resolveGlyph,
+    bindings,
+    legend,
+    strings.legend,
+    legendLabels,
+    palette,
+  ]);
 
-  const layoutResult = $derived.by<LayoutResult>(() => {
-    if (orientationDocument !== semanticDocument.documentId) {
-      orientationDocument = semanticDocument.documentId;
-      previousOrientation = undefined;
-      orientationInputTuple = undefined;
-      orientationSeedByFold.clear();
-    }
-    const nextInputs: readonly unknown[] = [
-      semanticDocument,
-      semanticDocument.revision,
-      view,
-      presentation,
-      JSON.stringify(hints ?? null),
-      JSON.stringify(effectiveMetrics),
-      JSON.stringify(rowPack ?? null),
-      targetWidth,
-      lineMeasurer,
-      lineMeasurer.version,
-      JSON.stringify(flowOptions),
-      JSON.stringify(flowTokens),
-      iconBindings,
-      strictIcons,
-      depthParityStart,
-    ];
-    const sameNonFoldInputs =
-      orientationInputTuple !== undefined &&
-      orientationInputTuple.length === nextInputs.length &&
-      nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-    if (!sameNonFoldInputs) {
-      orientationInputTuple = nextInputs;
-      orientationSeedByFold.clear();
-    }
-    const foldKey = [...collapsedNow].sort().join("\0");
-    const orientationSeed = orientationSeedByFold.has(foldKey)
-      ? orientationSeedByFold.get(foldKey)
-      : previousOrientation;
-    if (!orientationSeedByFold.has(foldKey)) {
-      orientationSeedByFold.set(foldKey, orientationSeed);
-    }
-    const result = layoutScene({
-      cache: layoutCache ?? ownedCache,
-      document: semanticDocument,
-      ...(view === undefined ? {} : { view }),
-      registry,
-      flows: flowOptions,
-      flowTokens,
-      ...(bindings === undefined ? {} : { bindings }),
-      presentation,
-      ...(iconBindings === undefined ? {} : { iconBindings }),
-      strictIcons,
-      ...(depthParityStart === undefined ? {} : { depthParityStart }),
-      resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
-      measureLines: lineMeasurer,
-      collapsed: collapsedNow,
-      ...(hints === undefined ? {} : { hints }),
-      ...(legend === undefined ? {} : { legend }),
-      ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
-      ...(legendLabels === undefined ? {} : { legendLabels }),
-      ...(palette === undefined ? {} : { palette }),
-      metrics: effectiveMetrics,
-      ...(rowPack === undefined ? {} : { rowPack }),
-      ...(targetWidth === undefined ? {} : { targetWidth }),
-      ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-    });
-    if (result.status === "laid-out" && result.orientations !== undefined) {
-      previousOrientation = result.orientations;
-    }
-    return result;
+  const layoutInput = $derived<SceneLayoutInput>({
+    cache: layoutCache ?? ownedCache,
+    document: semanticDocument,
+    ...(view === undefined ? {} : { view }),
+    registry,
+    flows: flowOptions,
+    flowTokens,
+    ...(bindings === undefined ? {} : { bindings }),
+    presentation,
+    ...(iconBindings === undefined ? {} : { iconBindings }),
+    strictIcons,
+    ...(depthParityStart === undefined ? {} : { depthParityStart }),
+    resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
+    measureLines: lineMeasurer,
+    collapsed: collapsedNow,
+    ...(hints === undefined ? {} : { hints }),
+    ...(legend === undefined ? {} : { legend }),
+    ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    ...(legendLabels === undefined ? {} : { legendLabels }),
+    ...(palette === undefined ? {} : { palette }),
+    metrics: effectiveMetrics,
+    ...(rowPack === undefined ? {} : { rowPack }),
+    ...(targetWidth === undefined ? {} : { targetWidth }),
+  });
+
+  let layoutRevision = $state(0);
+  const liveLayout = createLiveFoldLayout(
+    layoutScene,
+    () => new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" }) as unknown as ReturnType<Parameters<typeof createLiveFoldLayout>[1]>,
+    (run, continuation) => {
+      const idle = continuation ? undefined : window.requestIdleCallback?.(run, { timeout: 500 });
+      if (idle !== undefined) return () => window.cancelIdleCallback(idle);
+      const timer = setTimeout(run, continuation ? 0 : 40);
+      return () => clearTimeout(timer);
+    },
+    () => { layoutRevision += 1; },
+    data => $state.snapshot(data) as typeof data,
+  );
+  $effect(() => {
+    if (typeof Worker !== "undefined") untrack(() => liveLayout.start());
+    return () => liveLayout.dispose();
+  });
+  const layoutPass = $derived.by(() => {
+    void layoutRevision;
+    // Returning to a fold restores its original orientation and camera fit.
+    return liveLayout.read(layoutInput, layoutKeys, true);
+  });
+  const layoutResult = $derived(layoutPass.result);
+  $effect(() => {
+    if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
   });
 
   let viewWidth = $state<number>();
@@ -1223,7 +1228,7 @@
       }
       // T-3: the reduced-motion preference is read at toggle time.
       const reduced = typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
-      duration = reduced ? 0 : parseDurationMs(tokenValue(TOKEN_TRANSITION_DURATION));
+      duration = reduced ? 0 : foldTransitionMs(cameraTransitionMs, tokenValue(TOKEN_TRANSITION_DURATION));
       if (duration <= 0) {
         settle();
         return;
@@ -1254,22 +1259,29 @@
   const rectOf = (node: SceneNodeModel): Rect => displayed.get(node.occurrence) ?? node.rect;
   const entering = (node: SceneNodeModel): boolean => origin !== undefined && !origin.has(node.occurrence);
 
-  function toggleFold(node: SceneNodeModel): void {
-    const next = node.collapsed
-      ? collapsedNow.filter((id) => id !== node.occurrence)
-      : [...collapsedNow, node.occurrence];
-    if (collapsed === undefined) foldState = next;
-    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !node.collapsed });
-    // The toggle button is re-created by the fold: give the focus back to it.
-    const element = viewportEl;
-    if (element === undefined) return;
-    void tick().then(() => {
-      for (const candidate of element.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
-        if (candidate.dataset["sceneOccurrence"] !== node.occurrence) continue;
+  let pendingFoldFocus = $state<SceneOccurrenceRef>();
+  $effect(() => {
+    if (layoutPass.pending || pendingFoldFocus === undefined) return;
+    const occurrence = pendingFoldFocus;
+    pendingFoldFocus = undefined;
+    // The effect runs after the settled layout has replaced the toggle in the DOM.
+    untrack(() => {
+      for (const candidate of viewportEl?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? []) {
+        if (candidate.dataset["sceneOccurrence"] !== occurrence) continue;
         candidate.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
         return;
       }
     });
+  });
+
+  function toggleFold(node: SceneNodeModel): void {
+    const wasCollapsed = collapsedNow.includes(node.occurrence);
+    const next = wasCollapsed
+      ? collapsedNow.filter((id) => id !== node.occurrence)
+      : [...collapsedNow, node.occurrence];
+    pendingFoldFocus = node.occurrence;
+    if (collapsed === undefined) foldState = next;
+    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
@@ -1357,6 +1369,7 @@
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
   data-fullscreen={fullscreenMode}
+  data-scene-layout-pending={layoutPass.pending ? "" : undefined}
   data-scene-refused={layoutResult.status === "refused" ? layoutResult.refusals[0]?.code : undefined}
   onkeydown={onFigureKeydown}
 >
@@ -1418,7 +1431,7 @@
       tabindex="0"
       aria-label={strings.viewport}
       aria-keyshortcuts={flowSteps.length > 0 ? "+ - 0 [ ] Escape" : "+ - 0"}
-      aria-busy={animating}
+      aria-busy={animating || layoutPass.pending}
       data-pans={placement.overflowX || placement.overflowY ? "true" : "false"}
       style={viewportStyle}
       onkeydown={onKeydown}
@@ -1570,7 +1583,7 @@
               {#each scene.labels as edgeLabel (edgeLabel.occurrence)}
                 {#if edgeLabel.leader}
                   {#if scene.r7Connectors && !edgeLabel.erd}
-                    <path class="st-diagramSceneFigure-edge" data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
+                    <path class="st-diagramSceneFigure-edge" data-scene-leader={edgeLabel.occurrence} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
                     <polyline class="st-diagramSceneFigure-edge" points={pointsOf(edgeLabel.leader)} />
                   {/if}
@@ -1837,6 +1850,9 @@
   .st-diagramSceneFigure-viewport:focus-visible {
     box-shadow: inset 0 0 0 var(--st-component-diagramCard-borderWidth) var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
     outline: none;
+  }
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
   }
   .st-diagramSceneFigure-extent {
     min-height: 100%;

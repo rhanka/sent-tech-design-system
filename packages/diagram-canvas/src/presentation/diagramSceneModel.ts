@@ -1639,6 +1639,12 @@ export function parseDurationMs(value: string | undefined): number {
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
 }
 
+/** A consumer can override the capped theme duration or disable animation with zero. */
+export function foldTransitionMs(override: number | undefined, token: string | undefined): number {
+  if (override !== undefined && Number.isFinite(override)) return Math.max(0, override);
+  return Math.min(100, parseDurationMs(token));
+}
+
 /** A unitless number token value; `undefined` when absent or unreadable. */
 export function parseScale(value: string | undefined): number | undefined {
   if (value === undefined || value.trim() === "") return undefined;

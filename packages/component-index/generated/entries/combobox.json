@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Combobox.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Autocomplete text field with selection from a list.",
     "fr": "Champ texte autocomplété avec sélection dans une liste."
   },
-  "digest": "sha256:cecf8dd32f9a84ee777d801ffa6d1faec0810f060ba2be8027ec7ee9faf60a12",
+  "digest": "sha256:30d2583e7d1f22cbe387f04b1e35c3d0233331ef1b0a291c175d033eeeccef3d",
   "displayName": "Combobox",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Container.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Centered container with bounded max width (sm…full).",
     "fr": "Conteneur centré à largeur maximale bornée (sm…full)."
   },
-  "digest": "sha256:f9f0616f74534c40fc7f1c0dc27e867b48d2e8adaa37a01fea35b60901ba0c3a",
+  "digest": "sha256:ff0ad5a05135c13fbcce64d62ce0f25a35d8b8afa5fe9fc783ca867fa916d873",
   "displayName": "Container",
   "format": "component-entry/v1",
   "frameworks": [

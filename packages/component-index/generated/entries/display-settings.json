@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DisplaySettings.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Display preferences controls (font size, contrast, line spacing, motion).",
     "fr": "Préférences d’affichage (taille de texte, contraste, interligne, animations)."
   },
-  "digest": "sha256:09a03c93653cc9015302f8dca03b66da5c7645d796b97e46208707d56f2e6fed",
+  "digest": "sha256:4e46c238288689683f3fd1b479e17ea642eaa5eef477831c61cf73f3ecfc55f9",
   "displayName": "DisplaySettings",
   "format": "component-entry/v1",
   "frameworks": [

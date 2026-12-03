@@ -341,8 +341,7 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
         expect(ratio, `${item.name}:ratio=${ratio.toFixed(4)}`).toBeLessThanOrEqual(ASPECT_16_9_TARGET * 1.05);
       }
 
-      // Pills cover their own link (including the shared trunk of a comb).
-      // Other connectors and expanded-zone headers keep the 4-unit clearance.
+      // Verify the connection to the visible shaft and clearance for the pill.
       const visiblePaths = paths.map((p) => ({
         ...p,
         segments: p.points.slice(1).flatMap((pt, i) => exposedSegments(p.points[i]!, pt, occluders, p.stroke)),
@@ -350,19 +349,22 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
       const clearanceDefects: string[] = [];
       for (const lbl of resolved.labels) {
         const own = visiblePaths.find((path) => path.id === lbl.occurrence)!;
-        const cx = lbl.box.x + lbl.box.width / 2;
-        const cy = lbl.box.y + lbl.box.height / 2;
-        expect(own.segments.some(([a, b]) => segmentDistance({ left: cx, right: cx, top: cy, bottom: cy }, a, b) <= TOL),
-          `${item.name}:${lbl.occurrence} centred on the connector`).toBe(true);
-        const comb = laid.combGroups?.find((group) => group.carrier === lbl.occurrence);
+        const { x, y } = lbl.leader?.[0] ?? { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
+        expect(own.segments.some(([a, b]) => segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= TOL),
+          `${item.name}:${lbl.occurrence} attached to the connector`).toBe(true);
+        const comb = lbl.leader === undefined ? laid.combGroups?.find((group) => group.carrier === lbl.occurrence) : undefined;
         const box = {
           left: lbl.box.x,
           top: lbl.box.y,
           right: lbl.box.x + lbl.box.width,
           bottom: lbl.box.y + lbl.box.height,
         };
+        const leaderEnd = lbl.leader?.at(-1);
+        if (leaderEnd !== undefined) {
+          expect(segmentDistance(box, leaderEnd, leaderEnd), `${item.name}:${lbl.occurrence} leader reaches the pill`).toBeLessThanOrEqual(TOL);
+        }
         for (const p of visiblePaths) {
-          if (p.id === lbl.occurrence) continue;
+          if (p.id === lbl.occurrence && lbl.leader === undefined) continue;
           for (const [a, b] of p.segments) {
             const dist = segmentDistance(box, a, b) - p.stroke;
             if (dist + TOL < 4) {
