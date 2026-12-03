@@ -59,14 +59,7 @@ export const generic2Profile: Profile = {
       container: true,
       attributes: [
         { name: "name", kind: "text", required: true, maxLength: 200 },
-        /**
-         * Owner 02/12, complete wrapper boxes: a container is a box like any
-         * other, so it carries the card's own text slots as domain data —
-         * a one-line kicker above the full title and a one-line description
-         * under it, in the folded card and in the unfolded frame alike.
-         * Both are optional: containers authored before this lot keep
-         * validating unchanged.
-         */
+        // Optional header text for both folded cards and unfolded frames.
         { name: "kicker", kind: "text", maxLength: 60 },
         { name: "description", kind: "text", maxLength: 300 },
         keyCategory("category", false),
