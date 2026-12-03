@@ -917,6 +917,8 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
 }
 
 const CARD_FOOTER_MAX_LINES = 2;
+// Existing captions such as “repo: …” and “propriétaire: …” use the frozen slot.
+const LABELLED_FOOTER = /^\s*[\p{L}][\p{L}\p{N} -]*:\s/u;
 
 /** Wrap a package name at a separator when both lines fit, then try a character break. */
 function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
@@ -1036,7 +1038,8 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
-  const footer = props.footer === undefined ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
+  const footer = props.footer === undefined || LABELLED_FOOTER.test(props.footer)
+    ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
   // Grow down by one line box, keeping the header, body and rule in place.
   const extraFooterLines = Math.max(0, (footer?.lines.length ?? 0) - g.allocatedLines.footer);
@@ -1107,8 +1110,8 @@ function layoutCardAt(
   // above the footer block (§5.4). No footer: no rule (DH-04).
   let footerLines: LaidOutLine[] = [];
   let ruleY: number | undefined;
-  if (footer !== undefined) {
-    const footerTexts = footer.lines;
+  if (props.footer !== undefined) {
+    const footerTexts = footer?.lines ?? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer);
     const footerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
     const footerLineX = footerAnchor === "middle" ? g.headerInset + footerWidth / 2 : g.headerInset;
     const footerBlockHeight = footerTexts.length * footerHeight;
