@@ -6,38 +6,47 @@
  * committed markup, so a geometry or paint change has to be approved on disk.
  *
  * The renderer paints state primitives with `var(--st-*, fallback)`. Each
- * reference resolves those tokens from the committed light and dark token
- * sources, so the file shows the colours the browser paints in that mode
- * while the markup under test keeps its single theme-agnostic shape.
+ * reference resolves those tokens so the file shows the colours the browser
+ * paints in that mode, while the markup under test keeps its single
+ * theme-agnostic shape.
+ *
+ * The values are copied from `packages/tokens/src` rather than imported:
+ * that package is outside this one's `rootDir`, and its `dist` needs a build
+ * before it can be imported at all. `lifecycle.test.ts` asserts the copies
+ * below still equal the token sources, so a token change fails there instead
+ * of silently drifting.
  */
-import { foundation } from "../../../tokens/src/foundation.js";
-import { semantic } from "../../../tokens/src/semantic.js";
-import { semanticDark } from "../../../tokens/src/semantic.dark.js";
 
-const SLATE_ALIASES: Readonly<Record<string, string>> = {
-  "foundation.color.slate[0]": foundation.color.slate[0],
-  "foundation.color.slate[10]": foundation.color.slate[10],
-  "foundation.color.slate[20]": foundation.color.slate[20],
-  "foundation.color.slate[60]": foundation.color.slate[60],
-  "foundation.color.slate[80]": foundation.color.slate[80],
-  "foundation.color.slate[90]": foundation.color.slate[90],
-};
+/** `foundation.color.slate[*]`, `semantic.ts` and `semantic.dark.ts`, verbatim. */
+export const TOKEN_SOURCES = {
+  "foundation.color.slate[0]": "#ffffff",
+  "foundation.color.slate[10]": "#f8fafc",
+  "foundation.color.slate[20]": "#e2e8f0",
+  "foundation.color.slate[60]": "#475569",
+  "foundation.color.slate[90]": "#0f172a",
+  "semantic.border.strong": "#94a3b8",
+  "semanticDark.text.primary": "oklch(96% 0.005 250)",
+  "semanticDark.text.secondary": "oklch(78% 0.012 250)",
+  "semanticDark.surface.raised": "oklch(21% 0.015 250)",
+  "semanticDark.border.strong": "oklch(42% 0.016 250)",
+  "semanticDark.border.subtle": "oklch(28% 0.014 250)",
+} as const;
 
 /** Light and dark values of every token the state scene paints with. */
 const TOKENS: Readonly<Record<"light" | "dark", Readonly<Record<string, string>>>> = {
   light: {
-    "semantic-text-primary": SLATE_ALIASES["foundation.color.slate[90]"]!,
-    "semantic-text-secondary": SLATE_ALIASES["foundation.color.slate[60]"]!,
-    "semantic-surface-raised": SLATE_ALIASES["foundation.color.slate[0]"]!,
-    "semantic-border-strong": semantic.border.strong,
-    "semantic-border-subtle": SLATE_ALIASES["foundation.color.slate[20]"]!,
+    "semantic-text-primary": TOKEN_SOURCES["foundation.color.slate[90]"],
+    "semantic-text-secondary": TOKEN_SOURCES["foundation.color.slate[60]"],
+    "semantic-surface-raised": TOKEN_SOURCES["foundation.color.slate[0]"],
+    "semantic-border-strong": TOKEN_SOURCES["semantic.border.strong"],
+    "semantic-border-subtle": TOKEN_SOURCES["foundation.color.slate[20]"],
   },
   dark: {
-    "semantic-text-primary": semanticDark.text.primary,
-    "semantic-text-secondary": semanticDark.text.secondary,
-    "semantic-surface-raised": semanticDark.surface.raised,
-    "semantic-border-strong": semanticDark.border.strong,
-    "semantic-border-subtle": semanticDark.border.subtle,
+    "semantic-text-primary": TOKEN_SOURCES["semanticDark.text.primary"],
+    "semantic-text-secondary": TOKEN_SOURCES["semanticDark.text.secondary"],
+    "semantic-surface-raised": TOKEN_SOURCES["semanticDark.surface.raised"],
+    "semantic-border-strong": TOKEN_SOURCES["semanticDark.border.strong"],
+    "semantic-border-subtle": TOKEN_SOURCES["semanticDark.border.subtle"],
   },
 };
 
