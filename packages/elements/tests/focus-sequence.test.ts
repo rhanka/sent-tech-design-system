@@ -78,7 +78,7 @@ describe("Focus dossier sequence@1", () => {
   });
 
   it("paints the time-space matrix instead of component cards", () => {
-    const prep = prepareDossierDiagram("seq", "Checkout", sequenceScene());
+    const prep = prepareDossierDiagram("seq", "Checkout", sequenceScene() as unknown as Parameters<typeof prepareDossierDiagram>[2]);
     expect(prep.expanded.svg).toContain('class="st-diagramSequence"');
     expect(prep.expanded.svg).toContain("data-sequence-lifeline=");
     expect(prep.expanded.svg).toContain("data-sequence-message=");

@@ -791,3 +791,13 @@ describe("sequence@1 text never leaves its box", () => {
     expect(geometry.rows.every((row) => row.lines.length === 1)).toBe(true);
   });
 });
+
+describe("sequence@1 static target", () => {
+  it("returns the scene model with the drawing as its bounds, like every other profile", () => {
+    const document = referenceSequence();
+    const geometry = sequenceGeometry(document, sequenceMeasure());
+    const drawing = render(document, 1440);
+    expect(drawing.scene.bounds).toStrictEqual({ x: 0, y: 0, width: geometry.width, height: geometry.height });
+    expect(drawing.svg).toContain(`viewBox="0 0 ${geometry.width} ${geometry.height}"`);
+  });
+});

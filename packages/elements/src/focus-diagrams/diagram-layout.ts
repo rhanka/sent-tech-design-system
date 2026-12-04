@@ -274,7 +274,7 @@ export function drawDossierDiagram(
   }
   // A sequence paints a self-contained time-space matrix: there is no card to
   // overflow, so the card-overflow sweep below does not apply.
-  if (isSequenceScene(layout.document) || drawing.scene === undefined) {
+  if (isSequenceScene(layout.document)) {
     const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
     return { ...drawing, diagnostics: warnings };
   }
@@ -305,7 +305,7 @@ export function prepareDossierDiagram(
   const baseLayout = dossierDiagramLayout(scene);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
-  if (expanded.scene?.r7Connectors) {
+  if (expanded.scene.r7Connectors) {
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
       const description = form === "container" ? "subtitle" : "body";
