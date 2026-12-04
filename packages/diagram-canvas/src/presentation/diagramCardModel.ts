@@ -967,7 +967,10 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
   return lines;
 }
 
-/** Wrap a package name at a separator when both lines fit, then try a character break. */
+/** Wrap a package name at a separator when both lines fit, then try a character break.
+ *  Shared by cards and by unfolded zones, so a caption reads the same folded or
+ *  not: a marked historical caption is the only case that keeps the one-line
+ *  allocation. */
 function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): readonly string[] {
   const fits = ({ lines, tooWide, lineWidths }: CardMeasuredText) =>
     lines.length <= 1 && !tooWide && (lineWidths?.[0] ?? 0) <= width;
@@ -1957,12 +1960,18 @@ export function layoutZone(
   // wrapped as measured, pinned bottom-up at the frame bottom like the
   // card, with its own rule ruleMargin above the footer block. Measured
   // before the default height so an auto-sized frame reserves the footer.
+  // Owner 03/12: the unfolded footer follows the same two-line wrapping as
+  // the card and the folded frame; only an explicitly marked historical
+  // caption keeps the frozen one-line allocation and truncates.
   const footerHeight = lineBoxHeight(g.footer.size);
   const footerX = x + g.contentInsetInline;
   const footerWidth = x + width - g.contentInsetInline - footerX;
   const footerMeasured =
     props.footer === undefined ? undefined : measure(props.footer, "footer", footerWidth, g.allocatedLines.footer);
-  const footerTexts = fitSlot(props.footer ?? "", "footer", footerWidth, g.allocatedLines.footer);
+  const footerTexts = props.footer === undefined ? []
+    : props.legacyFooterCaption === true
+      ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
+      : wrapCardFooter(props.footer, footerWidth, measure);
   const footerBlockHeight = footerTexts.length * footerHeight;
 
   // Frame height (review pass 2, item 9; pass 3, item 9): the supplied box,
