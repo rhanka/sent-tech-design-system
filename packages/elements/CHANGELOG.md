@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.1
+
+- Update DOMPurify to `^3.5.1` to address
+  [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) and
+  [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
+
 ## 0.15.0
 
 - Project evaluation evidence into a dataflow scene and complete provenance tables with `buildEvalLineage`.
