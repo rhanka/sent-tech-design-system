@@ -8,7 +8,7 @@ import { useDiagramSceneViewport } from './useDiagramSceneViewport.js';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } from 'vue';
 import { createLayoutCache, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
-import { renderSequenceSvg, renderSequenceTable, sequenceGeometry } from '@sentropic/diagram-canvas';
+import { renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
@@ -117,10 +117,12 @@ const isProcessDocument = computed(() => props.document.profileRefs.length === 1
 // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
 // from the shared geometry, so the Vue host and renderSceneSvg stay identical.
 const isSequenceDocument = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
-const sequenceGeometryModel = computed(() => isSequenceDocument.value ? sequenceGeometry(props.document) : undefined);
+const sequenceGeometryModel = computed(() => isSequenceDocument.value
+  ? sequenceGeometry(props.document, (request) => ({ width: measureLines.value(request).width }))
+  : undefined);
 const sequenceSvg = computed(() => sequenceGeometryModel.value === undefined
     ? ''
-    : renderSequenceSvg(props.document, sequenceGeometryModel.value, { measureLines: measureLines.value }));
+    : renderSequenceSvg(props.document, sequenceGeometryModel.value));
 const sequenceTable = computed(() => sequenceGeometryModel.value === undefined
     ? ''
     : renderSequenceTable(props.document, sequenceGeometryModel.value));
@@ -351,7 +353,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
         @keydown="onKeydown" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerEnd" @pointercancel="onPointerEnd">
         <div class="st-diagramSceneFigure-extent" :style="`width:${placement.contentWidth}px;height:${placement.contentHeight}px`">
           <div class="st-diagramSceneFigure-world" :style="worldStyle">
-            <div v-if="isSequenceDocument && sequenceSvg !== ''" class="st-diagramSceneFigure-sequence" data-sequence-scene="" v-html="sequenceSvg" />
+            <div v-if="isSequenceDocument && sequenceSvg !== '' && sequenceGeometryModel !== undefined" class="st-diagramSceneFigure-sequence" data-sequence-scene="" :data-sequence-width="sequenceGeometryModel.width" :data-sequence-height="sequenceGeometryModel.height" :style="sequenceSceneStyle(sequenceGeometryModel)" v-html="sequenceSvg" />
             <template v-else-if="scene !== undefined">
               <template v-for="layer in paintLayers" :key="layer.plane">
               <svg v-if="layer.plane === 'connectors'" class="st-diagramSceneFigure-edges" :data-process-connectors="scene.processConnectors ? '' : undefined" aria-hidden="true" :style="animating ? `opacity:${eased}` : undefined">
@@ -587,8 +589,11 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     min-width: 0;
     width: 100%;
   }
-  .st-diagramSceneFigure-sequence { position: absolute; inset: 0; }
-  .st-diagramSceneFigure-sequence > svg { display: block; width: 100%; height: 100%; }
+  /* The sequence layer is a positioned block inside the absolute world: its
+     own width/height come from the geometry, so the drawing surface is never
+     the 0 × 0 of an `inset: 0` box with no sized ancestor. */
+  .st-diagramSceneFigure-sequence { position: relative; display: block; }
+  .st-diagramSceneFigure-sequence > svg { display: block; }
   .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramSceneFigure-viewport {
     /* The fit box: its height comes from the camera (inline). It scrolls

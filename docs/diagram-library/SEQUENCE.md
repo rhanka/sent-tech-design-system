@@ -144,15 +144,26 @@ with the two store messages inside an `alt` frame.
 
 ## Painting rules
 
+- **Strokes**: a call is solid, whether `sync` or `async`; only a `return` is
+  dashed (`6 4`). There is no dotted family.
 - **Two marker families**, mirroring the r7 connector registry: a filled head for
-  `sync` on a solid stroke, an open chevron for `async` (fine dots) and `return`
-  (long dashes).
+  `sync` and `self`, an open chevron for `async` and `return`.
+- **Columns** come from the rank after sorting by `order`, then by entity id:
+  two participants that share an `order` still get one column each.
+- **Text is measured, then boxed**: a participant name wraps inside its header
+  and the header grows with its line count (every header keeps its own height,
+  messages start under the tallest); a message label wraps at the label width
+  and its row grows with it. Nothing is truncated and nothing leaves the
+  viewBox, including the label of a self message on the last lifeline.
 - **Activations** are narrow bars on the receiving lifeline, opened by
-  `activate: true` on a message.
-- **Frames** are rectangles drawn behind the messages, with a tab and the
-  `KIND [label]` tag; the rect bounds exactly the rows whose `fragment`
-  reference names it.
-- **Self messages** loop east of their own lifeline and never cross another row.
+  `activate: true` on a message, painted under the strokes.
+- **Frames** are rectangles drawn behind the messages, with a header band and
+  the `KIND [label]` tag painted last. The rect spans the columns of its
+  lifelines and bounds exactly the rows whose `fragment` reference names it:
+  the row that opens a frame leaves room for the band, and the row after it
+  starts below the frame.
+- **Self messages** loop east of their own lifeline, end on a head pointing back
+  at it, and never cross another row.
 - **Zero crossings by construction**: every message is one horizontal segment on
   its own `y`, so no route can cross a lifeline at a message row.
 
@@ -176,7 +187,10 @@ read top to bottom, it is not panned sideways.
 ```
 
 Both hosts detect `profileRefs[0] === "sequence@1"` and paint the self-contained
-SVG instead of the card plane, and both expose the chronological table as a
+SVG instead of the card plane, in a layer sized from the geometry
+(`sequenceSceneStyle`). The camera frames the whole drawing at reading size
+(never enlarged, scaled down on a narrow column) and the figure takes the
+drawing's height instead of the card-scene aspect ratio, and both expose the chronological table as a
 visually hidden fallback for assistive technology. `renderSceneSvg` returns the
 same bytes for offline exports, and Focus dossiers accept `sequence@1` in a
 diagram section with no extension and no ports.
@@ -184,10 +198,17 @@ diagram section with no extension and no ports.
 ## Tests
 
 - `packages/diagram-canvas/tests/presentation/sequence.test.ts` — geometry
-  (column order, monotonic rows, unique `y`, zero crossings), alt frame bounds,
-  dashed returns, activation count, determinism, a golden SVG digest, and the
-  16:9 / 9:16 two-up rule.
+  (column order and ties, monotonic rows, unique `y`, zero crossings), header
+  and row growth for long text (a 200-character name included), frame bounds
+  and header bands, the three strokes and two marker families, the camera
+  bounds, determinism, and the 16:9 / 9:16 two-up rule. The approved references
+  live in `tests/fixtures/sequence/`: the geometry, the unthemed SVG and its
+  digest, and the SVG resolved against the light and the dark token sets.
+  `SEQUENCE_APPROVE=1` rewrites them; read the diff before committing it.
+- `packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs` —
+  Chrome witness, run by the `diagram first paint` job: both hosts, at 1440 px
+  and 390 px, show the whole drawing inside the figure frame.
 - `packages/elements/tests/focus-sequence.test.ts` — Focus allowlist, extension
   refusal, matrix paint and wide/narrow variants.
 - `DiagramSceneFigure.sequence.test.ts` (Svelte) and `sequence-parity.test.ts`
-  (Vue) — host paint and table fallback.
+  (Vue) — host paint, layer size and table fallback.

@@ -54,6 +54,28 @@ describe("DiagramSceneFigure sequence@1 host — Vue", () => {
     wrapper.unmount();
   });
 
+  it("should give the sequence layer and its SVG the drawing size, never a percentage of an unsized parent", async () => {
+    // P1 regression: the layer was `position:absolute; inset:0` inside the
+    // absolute, auto-sized world, and the SVG was 100% of it: a 0 × 0 surface.
+    // Chrome confirms the used size in tests/browser/sequence-host.browser.test.mjs.
+    const wrapper = mount(VueFigure, { props, attachTo: document.body });
+    await nextTick();
+    const container = wrapper.element as HTMLElement;
+    const layer = container.querySelector<HTMLElement>("[data-sequence-scene]")!;
+    const svg = layer.querySelector("svg.st-diagramSequence")!;
+    const [, , viewWidth, viewHeight] = svg.getAttribute("viewBox")!.split(" ").map(Number);
+    expect(viewWidth).toBeGreaterThan(0);
+    expect(viewHeight).toBeGreaterThan(0);
+    expect(layer.style.width).toBe(`${viewWidth}px`);
+    expect(layer.style.height).toBe(`${viewHeight}px`);
+    expect(layer.style.inset).toBe("");
+    expect(Number(svg.getAttribute("width"))).toBe(Math.ceil(viewWidth!));
+    expect(Number(svg.getAttribute("height"))).toBe(Math.ceil(viewHeight!));
+    // Two lifelines one column apart: the drawing is at least two headers wide.
+    expect(viewWidth).toBeGreaterThanOrEqual(2 * 168);
+    wrapper.unmount();
+  });
+
   it("should keep the chronological table fallback reachable", async () => {
     const wrapper = mount(VueFigure, { props, attachTo: document.body });
     await nextTick();

@@ -51,13 +51,11 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   // sequence@1 paints its own time-space matrix: lifelines, message rows,
   // activations and frames are geometry, not routed connectors.
   if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
-    const geometry=sequenceGeometry(input.document);
-    // Same resolved measurer the layout used, so wrapped header/label lines
-    // never disagree with the boxes the layout sized.
+    // Same resolved measurer the layout used, so a wrapped header or label
+    // never disagrees with the box the layout sized from it.
     const lines=measuredInput.measureLines;
-    const svg=renderSequenceSvg(input.document,geometry,lines===undefined?{}:{
-      measureLines:(request)=>lines(request),
-    });
+    const geometry=sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
+    const svg=renderSequenceSvg(input.document,geometry);
     return {svg,result};
   }
   const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1');

@@ -12,8 +12,20 @@ import {
   type ViewDocument,
 } from "@sentropic/diagram-core";
 import { refusedLayout, type LayoutOptions, type LayoutResult } from "./types.js";
+import type { LineMeasurer } from "./measure.js";
+import type { TextRole } from "./types.js";
+import { EDGE_LABEL_GEOMETRY } from "../presentation/diagramCardModel.js";
 import type { Rect, Vec2 } from "../transform.js";
 export type { Vec2 };
+
+/** Text measurer the layout and the SVG renderer share (see `measure.ts`). */
+export type SequenceTextMeasure = (request: {
+  readonly text: string;
+  readonly role: TextRole;
+  readonly availableWidth: number;
+  readonly allocatedLines: number;
+  readonly folded: boolean;
+}) => { readonly width: number };
 
 /** Numeric mirrors of `component.diagramSequence`; verified against the token source. */
 export const SEQUENCE_GEOMETRY = {
@@ -34,12 +46,36 @@ export const SEQUENCE_GEOMETRY = {
   labelWidth: 220,
 } as const;
 
+/**
+ * Text metrics of the diagram, mirrored by the renderer's font variables so
+ * the layout can size a header or a row from the lines it actually paints.
+ */
+export const SEQUENCE_TEXT = {
+  /** Inline padding of a participant header, on both sides. */
+  headerPadding: 16,
+  /** Advance ratio of the header's 600 weight over the measured 400 weight. */
+  headerWeightScale: 1.06,
+  headerFontSize: 14,
+  labelFontSize: 12,
+  lineHeight: 14,
+  /** Last baseline to the header's bottom edge. */
+  headerBottomPadding: 6,
+  /** Distance between a row's line and the top of its row band. */
+  labelGap: 6,
+} as const;
+
+const HEADER_ROLE: TextRole = "edge-label";
+
 /** One lifeline column: its header box and the x its messages travel along. */
 export interface SequenceColumn {
   readonly entity: EntityRef;
   readonly order: number;
+  /** Column rank after the horizontal sort: two participants never share one. */
+  readonly rank: number;
   readonly header: Rect;
   readonly axisX: number;
+  /** Name lines painted in the header; the header is tall enough for all of them. */
+  readonly lines: readonly string[];
 }
 
 export type SequenceMessageKind = "sync" | "async" | "return" | "self";
@@ -56,6 +92,8 @@ export interface SequenceMessageRow {
   readonly fromX: number;
   readonly toX: number;
   readonly self: boolean;
+  /** Label lines painted above the row; the row is tall enough for all of them. */
+  readonly lines: readonly string[];
   /** Activation bar painted on the receiving lifeline, when `activate` is set. */
   readonly activation?: { readonly x: number; readonly y: number; readonly height: number };
 }
@@ -106,28 +144,121 @@ const byCodeUnit = (left: string, right: string): number => (left < right ? -1 :
 
 const MESSAGE_KINDS = new Set<string>(["sync", "async", "return", "self"]);
 
+/** Wide enough that the injected measurer never wraps the probed line. */
+const UNWRAPPED = 1_000_000;
+
+/**
+ * Natural width of one unwrapped line at `fontSize`. The injected measurer
+ * answers for the edge-label role, at the edge-label size: the whole string is
+ * measured on one unwrapped line (real glyph advances, not a per-character
+ * average) and scaled to the painted size — advances are linear in the font
+ * size.
+ */
+export function sequenceTextWidth(value: string, fontSize: number, measure?: SequenceTextMeasure): number {
+  if (value === "") return 0;
+  if (measure === undefined) return Array.from(value).length * fontSize * 0.58;
+  const line = measure({ text: value, role: HEADER_ROLE, availableWidth: UNWRAPPED, allocatedLines: 1, folded: false });
+  return (line.width * fontSize) / EDGE_LABEL_GEOMETRY.size;
+}
+
+/**
+ * Greedy wrap on whole words, then on single characters, never truncating
+ * mid-grapheme. Shared by the layout (which sizes the box) and the renderer
+ * (which paints the same lines), so a wrapped name never disagrees with the
+ * header that holds it.
+ */
+export function wrapSequenceText(
+  text: string,
+  width: number,
+  fontSize: number,
+  measure?: SequenceTextMeasure,
+): readonly string[] {
+  const naturalWidth = (value: string): number => sequenceTextWidth(value, fontSize, measure);
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/).filter((entry) => entry !== "")) {
+    const candidate = line === "" ? word : `${line} ${word}`;
+    if (naturalWidth(candidate) <= width) {
+      line = candidate;
+      continue;
+    }
+    if (line !== "") lines.push(line);
+    line = "";
+    for (const character of word) {
+      if (line !== "" && naturalWidth(line + character) > width) {
+        lines.push(line);
+        line = "";
+      }
+      line += character;
+    }
+  }
+  if (line !== "" || lines.length === 0) lines.push(line);
+  return lines;
+}
+
+/** Header height from the line count: one line keeps the nominal header height. */
+const headerHeightFor = (lineCount: number): number =>
+  Math.max(
+    SEQUENCE_GEOMETRY.headerHeight,
+    lineCount * SEQUENCE_TEXT.lineHeight + SEQUENCE_TEXT.headerBottomPadding + SEQUENCE_TEXT.headerFontSize / 2,
+  );
+
+/** Row height from the label line count: one line keeps the nominal row height. */
+const rowHeightFor = (lineCount: number): number =>
+  Math.max(
+    SEQUENCE_GEOMETRY.rowHeight,
+    (lineCount - 1) * SEQUENCE_TEXT.lineHeight + SEQUENCE_TEXT.labelGap + SEQUENCE_TEXT.lineHeight / 2,
+  );
+
+/** How far a row's label reaches above its stroke: every line box plus the gap. */
+const rowBand = (row: SequenceMessageRow): number =>
+  row.lines.length * SEQUENCE_TEXT.lineHeight + SEQUENCE_TEXT.labelGap;
+
+/** Lowest y a row paints: its stroke, or the bottom of its self loop. */
+const rowBottom = (row: SequenceMessageRow): number => row.y + (row.self ? selfLoopDrop(row) : 0);
+
+/** Gap kept between a frame edge and the nearest stroke it does not own. */
+const FRAME_CLEARANCE = 4;
+
 /**
  * Pure `sequence@1` geometry: horizontal lifeline columns from participant
  * headers, monotonically increasing message rows from the authored `step`,
  * activation bars and alt/loop frames. Zero crossings by construction — no
  * routing is involved, every message is one segment between two lifelines.
+ *
+ * Columns come from the rank after the sort, never from the authored `order`
+ * alone: two participants may share an `order`, and a shared column would turn
+ * their message into a zero-length segment. Header and row heights come from
+ * the measured text, so a long name widens nothing and clips nothing.
  */
-export function sequenceGeometry(document: SemanticDocument): SequenceGeometry {
+export function sequenceGeometry(
+  document: SemanticDocument,
+  measure?: SequenceTextMeasure,
+): SequenceGeometry {
   const t = SEQUENCE_GEOMETRY;
   const participants = Object.values(document.entities)
     .filter((entity) => entity.profile === SEQUENCE_PROFILE_ID && entity.type === "participant")
     .sort((a, b) => (indexOf(a, "order") ?? 0) - (indexOf(b, "order") ?? 0) || byCodeUnit(a.id, b.id));
-  const columns: SequenceColumn[] = participants.map((entity, fallback) => {
-    const order = indexOf(entity, "order") ?? fallback;
-    const x = order * (t.headerWidth + t.columnGap);
+  const columns: SequenceColumn[] = participants.map((entity, rank) => {
+    const order = indexOf(entity, "order") ?? rank;
+    const x = rank * (t.headerWidth + t.columnGap);
+    const lines = wrapSequenceText(
+      textOf(entity, "name") ?? "",
+      (t.headerWidth - SEQUENCE_TEXT.headerPadding) / SEQUENCE_TEXT.headerWeightScale,
+      SEQUENCE_TEXT.headerFontSize,
+      measure,
+    );
     return {
       entity: entity.id,
       order,
-      header: { x, y: 0, width: t.headerWidth, height: t.headerHeight },
+      rank,
+      header: { x, y: 0, width: t.headerWidth, height: headerHeightFor(lines.length) },
       axisX: x + t.headerWidth / 2,
+      lines,
     };
   });
   const columnOf = new Map(columns.map((column) => [column.entity, column]));
+  const readyY = Math.max(t.headerHeight, ...columns.map((column) => column.header.height));
 
   const authored = Object.values(document.relations)
     .filter((relation) => relation.profile === SEQUENCE_PROFILE_ID && relation.type === "message")
@@ -151,14 +282,30 @@ export function sequenceGeometry(document: SemanticDocument): SequenceGeometry {
 
   const rows: SequenceMessageRow[] = [];
   const fragmentOf = new Map<string, string | undefined>();
-  let cursor = t.headerHeight + t.topGap;
+  let cursor = readyY + t.topGap;
+  let previous: SequenceMessageRow | undefined;
   for (const message of authored) {
     const source = columnOf.get(message.from as EntityRef);
     const target = columnOf.get(message.to as EntityRef);
     if (source === undefined || target === undefined) continue;
-    const rowY = cursor + t.rowHeight / 2;
+    // A row that opens a frame leaves room for the frame's header band between
+    // its own label and whatever is painted above: the participant headers, the
+    // previous stroke, or the frame the previous row closed.
+    const previousFragment = previous === undefined ? undefined : fragmentOf.get(previous.relation);
+    if (message.fragment !== undefined && message.fragment !== previousFragment) {
+      const floor =
+        previous === undefined
+          ? readyY + t.topGap / 2
+          : rowBottom(previous) + (previousFragment === undefined ? 0 : t.fragmentPadding / 2) + FRAME_CLEARANCE;
+      cursor = Math.max(cursor, floor + t.fragmentHeaderHeight);
+    }
     const self = source.entity === target.entity;
-    rows.push({
+    const lines = message.label === "" ? [] : wrapSequenceText(message.label, t.labelWidth, SEQUENCE_TEXT.labelFontSize, measure);
+    // The row band holds the label (last baseline above the stroke) and the
+    // stroke itself; a self call also holds its loop below the stroke.
+    const bandHeight = rowHeightFor(lines.length);
+    const rowY = cursor + SEQUENCE_TEXT.labelGap + lines.length * SEQUENCE_TEXT.lineHeight + (self ? bandHeight / 3 : 0);
+    const row: SequenceMessageRow = {
       relation: message.relation,
       step: message.step,
       kind: message.kind,
@@ -169,49 +316,85 @@ export function sequenceGeometry(document: SemanticDocument): SequenceGeometry {
       fromX: source.axisX,
       toX: target.axisX,
       self,
-      ...(message.activate ? { activation: { x: target.axisX - t.activationWidth / 2, y: rowY, height: t.rowHeight } } : {}),
-    });
+      lines,
+      ...(message.activate ? { activation: { x: target.axisX - t.activationWidth / 2, y: rowY, height: bandHeight } } : {}),
+    };
+    rows.push(row);
+    previous = row;
     fragmentOf.set(message.relation, message.fragment);
-    cursor += t.rowHeight + (self ? t.selfGap : 0);
+    // The next band starts below everything this row paints: its stroke (which
+    // a tall wrapped label pushes past the nominal band), its self loop, and
+    // the bottom edge of a frame it may close.
+    cursor = Math.max(cursor + bandHeight + (self ? t.selfGap : 0), rowBottom(row) + SEQUENCE_TEXT.lineHeight);
   }
-  const bottomY = Math.max(cursor, t.headerHeight + t.rowHeight) + t.bottomGap;
+  const bottomY = Math.max(cursor, readyY + t.rowHeight) + t.bottomGap;
+
+  // A self call writes its label east of its loop, past its own lifeline.
+  const selfLabelRight = (row: SequenceMessageRow): number =>
+    row.fromX + t.columnGap / 2 + SEQUENCE_TEXT.labelGap
+    + Math.max(0, ...row.lines.map((line) => sequenceTextWidth(line, SEQUENCE_TEXT.labelFontSize, measure)));
 
   const frames: SequenceFrame[] = [];
   for (const entity of Object.values(document.entities)) {
     if (entity.profile !== SEQUENCE_PROFILE_ID || entity.type !== "fragment") continue;
     const owned = rows.filter((row) => fragmentOf.get(row.relation) === entity.id);
     if (owned.length === 0) continue;
-    const top = Math.min(...owned.map((row) => row.y)) - t.rowHeight / 2;
-    const bottom = Math.max(...owned.map((row) => row.y)) + t.rowHeight / 2;
-    const left = Math.max(0, Math.min(...owned.flatMap((row) => [row.fromX, row.toX])) - t.fragmentPadding);
-    const right = Math.max(...owned.flatMap((row) => [row.fromX, row.toX])) + t.fragmentPadding;
+    // The header band sits above the first owned label and the bottom edge
+    // just under the last owned stroke, so the frame never swallows a row that
+    // does not name it. Horizontally it spans the columns of its lifelines,
+    // inset from the header edges, which keeps its tag clear of the lifeline.
+    const top = Math.min(...owned.map((row) => row.y - rowBand(row))) - t.fragmentHeaderHeight;
+    const bottom = Math.max(...owned.map(rowBottom)) + t.fragmentPadding / 2;
+    const reach = t.headerWidth / 2 - t.fragmentPadding / 2;
+    const left = Math.min(...owned.flatMap((row) => [row.fromX, row.toX])) - reach;
+    const right = Math.max(
+      Math.max(...owned.flatMap((row) => [row.fromX, row.toX])) + reach,
+      ...owned.filter((row) => row.self).map((row) => selfLabelRight(row) + t.fragmentPadding / 2),
+    );
     frames.push({
       key: entity.id,
       kind: enumOf(entity, "kind") ?? "alt",
       label: textOf(entity, "label") ?? "",
-      rect: {
-        x: left,
-        y: Math.max(t.headerHeight + t.topGap / 2, top - t.fragmentHeaderHeight),
-        width: right - left,
-        height: bottom + t.fragmentHeaderHeight + t.fragmentPadding / 2 - Math.max(t.headerHeight + t.topGap / 2, top - t.fragmentHeaderHeight),
-      },
+      rect: { x: left, y: top, width: right - left, height: bottom - top },
     });
   }
 
+  // On the last lifeline a self label, or the frame that holds it, would leave
+  // the viewBox: the drawing widens to hold both.
   const width =
     columns.length === 0
       ? t.headerWidth
-      : Math.max(...columns.map((column) => column.header.x + column.header.width));
+      : Math.max(
+          ...columns.map((column) => column.header.x + column.header.width),
+          ...rows.filter((row) => row.self).map(selfLabelRight),
+          ...frames.map((frame) => frame.rect.x + frame.rect.width),
+        );
   return { columns, rows, frames, width, height: bottomY, bottomY };
 }
+
+/**
+ * Bridge the card measurer to the narrow shape the sequence geometry reads.
+ * The figure hosts inject `cardLineMeasurer()`, so the layout and the painted
+ * SVG measure the same glyph advances.
+ */
+const sequenceMeasureOf = (
+  measure: ((request: Parameters<LineMeasurer>[0]) => { readonly width: number }) | undefined,
+): SequenceTextMeasure | undefined =>
+  measure === undefined ? undefined : (request) => ({ width: measure(request).width });
 
 /**
  * `sequence@1` layout: one deterministic pass, no packing and no routing.
  * Columns come from participant headers, rows from the authored `step`, and
  * the fit width is the drawing width, so the host scales the whole
  * time-space matrix into its column instead of panning it.
+ *
+ * The injected `measureLines` is a layout input, not a renderer detail: it is
+ * what makes the header and row heights match the text the host will paint.
  */
-export function layoutSequence(document: SemanticDocument, options: LayoutOptions): LayoutResult {
+export function layoutSequence(
+  document: SemanticDocument,
+  options: LayoutOptions & { readonly measureLines?: LineMeasurer },
+): LayoutResult {
   const diagnostics = validateDocument(document, {
     registry: options.registry,
     ...(options.bindings === undefined ? {} : { bindings: options.bindings }),
@@ -225,7 +408,7 @@ export function layoutSequence(document: SemanticDocument, options: LayoutOption
   if (!Number.isFinite(options.targetWidth) || options.targetWidth <= 0) {
     return refusedLayout([{ code: "target-width-invalid", path: "targetWidth", message: "Positive finite width required" }]);
   }
-  const geometry = sequenceGeometry(document);
+  const geometry = sequenceGeometry(document, sequenceMeasureOf(options.measureLines));
   const entityOccurrences: Record<string, ViewDocument["entityOccurrences"][string]> = {};
   for (const box of [
     ...geometry.columns.map((column) => ({ entity: column.entity, rect: column.header })),
@@ -279,10 +462,13 @@ export const sequenceMessagePoints = (row: SequenceMessageRow): readonly Vec2[] 
     ? [
         { x: row.fromX, y: row.y },
         { x: row.fromX + SEQUENCE_GEOMETRY.columnGap / 2, y: row.y },
-        { x: row.fromX + SEQUENCE_GEOMETRY.columnGap / 2, y: row.y + SEQUENCE_GEOMETRY.rowHeight / 3 },
-        { x: row.fromX, y: row.y + SEQUENCE_GEOMETRY.rowHeight / 3 },
+        { x: row.fromX + SEQUENCE_GEOMETRY.columnGap / 2, y: row.y + selfLoopDrop(row) },
+        { x: row.fromX, y: row.y + selfLoopDrop(row) },
       ]
     : [
         { x: row.fromX, y: row.y },
         { x: row.toX, y: row.y },
       ];
+
+/** Drop of a self-message loop: a third of its own row band, never a fixed row. */
+export const selfLoopDrop = (row: SequenceMessageRow): number => rowHeightFor(row.lines.length) / 3;
