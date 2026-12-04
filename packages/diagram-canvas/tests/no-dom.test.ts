@@ -192,7 +192,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("uses the next minors after PR 383 and aligns the portrait release metadata", () => {
+  it("aligns the portrait release versions and workspace pins", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
@@ -200,7 +200,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.26.0", "diagram-canvas"],
       ["packages/components-svelte", "0.68.0", "svelte"],
-      ["packages/components-vue", "0.61.0-next.0", "vue"],
+      ["packages/components-vue", "0.62.0-next.0", "vue"],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag] of releases) {
