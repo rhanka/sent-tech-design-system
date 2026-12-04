@@ -1,8 +1,8 @@
 {
   "componentId": "dashboard-grid",
   "contractSource": "derived",
-  "digest": "sha256:8ebaab2d620dfbe7f0c0f95d456da7b32010ebad0a02c7fc815e14bbaeda8662",
-  "entryDigest": "sha256:063de1bc3b0fb0862b8ce255daef41e528aa2be4b696dab88ad4427586ac19cd",
+  "digest": "sha256:a8f28ed5fab735b4b303a40e2d37c1b60df81931f4a77098088486e23f14453a",
+  "entryDigest": "sha256:ab8d01ef9da041ff30b8a01f75daba39b64e1de3be3f2c68a1c0a430efbeef76",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -434,7 +434,7 @@
         "declarationPath": "packages/components-vue/dist/DashboardGrid.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DashboardGridProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

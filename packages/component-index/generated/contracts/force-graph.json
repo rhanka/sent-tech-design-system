@@ -1,8 +1,8 @@
 {
   "componentId": "force-graph",
   "contractSource": "derived",
-  "digest": "sha256:f7b95a9fe5ef931be8ad16cdf2fa471e7a8a62aa41104ef4e96bd271d7a284ba",
-  "entryDigest": "sha256:8b1eda95656a611559f1ed03b573f68d73856aa38cf0e683d2fd3597afd1741b",
+  "digest": "sha256:3b8ede1163ce533441956f13183ad1fe6116e4196c207604167596ceb7d04e6e",
+  "entryDigest": "sha256:f2630e25df26a4a0c678f46a19da0aeb1f14f05a53940f179866772f717b76e6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1425,7 +1425,7 @@
         "declarationPath": "packages/components-vue/dist/ForceGraph.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ForceGraphProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

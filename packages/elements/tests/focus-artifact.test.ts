@@ -91,7 +91,7 @@ it.each([
   expect(controls).toHaveLength(actions);
   if (actions > 0) {
     expect(node.textContent).toContain("Identify every existing rendering path.");
-    expect(node.querySelector('[data-anchor-id="diagram-1"] svg')?.textContent).toContain("h2a");
+    expect(node.querySelector('[data-anchor-id="diagram-1"] .st-diagramSceneFigure-world')?.textContent).toContain("h2a");
     const ownerLabels = Array.from(owner.querySelectorAll(".focus-option > strong"), (label) => label.textContent);
     expect(Array.from(controls, (control) => control.querySelector(".st-dossier__optionLabel")?.textContent))
       .toEqual(ownerLabels);
