@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SunburstChart.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Radial hierarchy for exploring nested contributions.",
     "fr": "Hiérarchie radiale pour explorer les contributions imbriquées."
   },
-  "digest": "sha256:211fb57773da0a95bb78d0e5ffb36c306ba4e0d0aed4e642df1ad12f86b4f350",
+  "digest": "sha256:3a07059b4a76ee605dfc7f4678208b690fb6b7388fdebb8dafdfadd963e9a96b",
   "displayName": "SunburstChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PanelSection.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "One PanelStack section: collapsible header and scroll-owning body.",
     "fr": "Section d'un PanelStack : en-tête repliable et corps propriétaire du défilement."
   },
-  "digest": "sha256:57edcdb816ac8e9065c5f298a9bcc9dde732baf74101cea47ecae51fe55f4834",
+  "digest": "sha256:4cbcdff4a62394fd6e3c58892f5ce66267b18a4147dc302e17c589f54978a554",
   "displayName": "PanelSection",
   "format": "component-entry/v1",
   "frameworks": [

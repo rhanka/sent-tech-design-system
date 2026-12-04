@@ -1,8 +1,8 @@
 {
   "componentId": "polygon-chart",
   "contractSource": "derived",
-  "digest": "sha256:5e84e00ef96ab5119150b529801e9aa330bad2cdb14bb4cee56fc7fb978d9818",
-  "entryDigest": "sha256:80def7f7afad70c263806bf4e2629ceeb643299b4e9765b4295078f3a6b3b5e2",
+  "digest": "sha256:c614095fb65b39e18ee89eec469dcbf79265bfd00adc37757b0708eb78d3dcc0",
+  "entryDigest": "sha256:7fc193eafad0479c9cab21688c29679e45e6e6cadc3ab6dcd9b19eb42baec186",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/PolygonChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PolygonChartProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

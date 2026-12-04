@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SkeletonText.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Placeholder text lines while loading.",
     "fr": "Placeholder lignes de texte en chargement."
   },
-  "digest": "sha256:8285e00d3dec1004d77c971761891508c886eb6ddeea85f46b7ccf421135af00",
+  "digest": "sha256:f41aec16602f9bbef94f0a91ea309a8084f2b86c085657ae66559f45c4a8d49d",
   "displayName": "SkeletonText",
   "format": "component-entry/v1",
   "frameworks": [

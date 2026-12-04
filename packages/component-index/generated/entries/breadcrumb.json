@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Breadcrumb.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Semantic breadcrumb trail.",
     "fr": "Fil d’Ariane sémantique."
   },
-  "digest": "sha256:ec47d087dc1aedbbe65343a6305dc36a9b1e0b89ae9978a765199ebf754459f7",
+  "digest": "sha256:117aa3c3a1d9447b6b69cb93e78d633551015a7894ffe3103132337f6d2c9f53",
   "displayName": "Breadcrumb",
   "format": "component-entry/v1",
   "frameworks": [

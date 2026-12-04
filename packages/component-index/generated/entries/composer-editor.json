@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/rich-text-editor/ComposerEditor.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     }
   ],
   "description": {
     "en": "Controlled text composer with capture that waits for IME composition.",
     "fr": "Surface de rédaction à valeur texte contrôlée et capture compatible avec la composition IME."
   },
-  "digest": "sha256:ffa72b89b0573e181836f552a95ecf73115e9c3f4fceeb69e3fca62fe514978f",
+  "digest": "sha256:f6150894a73d8eeeca2ff3a87b77c6934f34074200e73d28ff791929d5598f3c",
   "displayName": "ComposerEditor",
   "format": "component-entry/v1",
   "frameworks": [

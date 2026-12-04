@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/HeikinAshiChart.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Heikin-Ashi candlesticks: OHLC smoothed by successive averages to surface the trend.",
     "fr": "Chandeliers Heikin-Ashi : OHLC lissé par moyennes successives pour faire ressortir la tendance."
   },
-  "digest": "sha256:30256c40cd892fcea6f3ab679d7b05d016146fe16183841935adf9fb4f41290f",
+  "digest": "sha256:85e44cec741fbbbb86cd6a807c6ed9fa31df3fa456a968c366aff410f9f83c78",
   "displayName": "HeikinAshiChart",
   "format": "component-entry/v1",
   "frameworks": [

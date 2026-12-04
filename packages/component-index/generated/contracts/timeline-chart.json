@@ -1,8 +1,8 @@
 {
   "componentId": "timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:45d2e1e728b2e543a484b37cbe59512c7f5d0c1e2f4a936962dbf475a3289395",
-  "entryDigest": "sha256:eeffeb2dcab00edf5f7c27df1bb4d530056e587e74b6e7d8ba887124a787b105",
+  "digest": "sha256:509b45a76eee23c60fe3759a74c5a9f60a41d09f7c176e2abf783be51655e5cb",
+  "entryDigest": "sha256:c074021647787746f428d86a514532ed52931b27cb477c4fff8864c2e9f5de63",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-vue/dist/TimelineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimelineChartProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
