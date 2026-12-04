@@ -24,149 +24,47 @@
   white-space: pre-wrap;
 }
 
-.st-dossier__diagramViewport {
-  overflow: auto;
-  touch-action: pinch-zoom;
+.st-dossier__diagramFallback {
+  display: none;
 }
 
-.st-dossier__diagramViewport > svg {
-  display: block;
-  width: auto;
+.st-dossier__diagramNoScript img,
+.st-dossier__diagramFallback {
   max-width: 100%;
   height: auto;
 }
 
-/* Dense expanded scenes keep their native (floor-scale) width and scroll
-   horizontally instead of being CSS-shrunk a second time, which would break
-   the fixed stroke ratio. `Tout voir` stays the opt-in whole-scene fit. */
-.st-dossier__diagramViewport > svg[data-pans="true"] {
-  max-width: none;
-}
-
-.st-dossier__diagramViewport :is(.st-diagramCard-kicker, .st-diagramZone-kicker) {
-  text-transform: uppercase;
-}
-
-.st-dossier__diagramControls {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--st-spacing-2);
-  align-items: center;
-}
-
-.st-dossier__diagramControls > button {
-  margin-block: var(--st-spacing-2);
-  font: inherit;
-  cursor: pointer;
-}
-
-/* `Tout voir`: the whole scene fits the column with no scroll, never
-   enlarged past its natural size: `width: auto` keeps the SVG at its natural
-   width (only shrinking to fit via `max-width: 100%`), `max-height: 70vh`
-   bounds a tall scene while `height: auto` keeps the aspect ratio. Pinch
-   zoom keeps working (`touch-action: pinch-zoom` on the viewport); no
-   transition or animation is applied, so reduced motion needs no override. */
-.st-dossier__diagramViewport[data-view-all="true"] {
-  overflow: hidden;
-}
-
-.st-dossier__diagramViewport[data-view-all="true"] > svg {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 70vh;
-}
-
-/* `Plein écran`: the whole scene fills the screen, still with no scroll and
-   never enlarged — the SVG keeps `width: auto` / `height: auto` with
-   `max-width: 100%` / `max-height: 100%` so it only shrinks to fit, keeping
-   its aspect ratio. The fullscreen box has a definite height (`100dvh`,
-   with the `100vh` fallback) and the viewport is a flex child of it, so the
-   viewport height is definite and `max-height: 100%` truly bounds a tall
-   scene instead of resolving against an auto height. */
-.st-dossier__diagramDrawing:fullscreen {
-  background: var(--st-semantic-surface-default, #ffffff);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
-  width: 100vw;
-  padding: var(--st-spacing-4);
-}
-
-.st-dossier__diagramDrawing:fullscreen .st-dossier__diagramViewport {
-  overflow: hidden;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.st-dossier__diagramDrawing:fullscreen .st-dossier__diagramViewport > svg {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 100%;
-}
-
-.st-dossier__diagramDrawing[data-fullscreen="true"] {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  overflow: hidden;
-  background: var(--st-semantic-surface-default, #ffffff);
-  padding: var(--st-spacing-4);
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-}
-
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-dossier__diagramViewport {
-  overflow: hidden;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-dossier__diagramViewport > svg {
-  width: auto;
-  max-width: 100%;
-  height: auto;
-  max-height: 100%;
-}
-
-:where(.st-dossier__diagramDrawing:has(.st-diagramErdCard):not([data-st-theme], [data-st-theme] *)) {
-  --st-component-diagramErd-fontFamily: ui-monospace, monospace;
-  --st-component-diagramErd-fontSize: 18px;
-  --st-component-diagramErd-titleFontSize: 24px;
-  --st-component-diagramErd-strokeWidth: 1.5px;
-}
-
-:where(.st-diagramErdCard) {
-  color: var(--st-semantic-text-primary, #172033);
-  font-family: var(--st-component-diagramErd-fontFamily, ui-monospace, monospace);
-  fill: currentColor;
-}
-
-.st-diagramProcessTable,
-.st-diagramDataFlowTable,
-.st-diagramErdTable {
-  margin-block-start: var(--st-spacing-2);
+.st-dossier__diagramLive :is(.st-diagramProcessTable, .st-diagramDataFlowTable, .st-diagramErdTable) {
   overflow-x: auto;
   max-width: 100%;
 }
 
-.st-dossier__diagramDrawing:fullscreen .st-diagramProcessTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramProcessTable,
-.st-dossier__diagramDrawing:fullscreen .st-diagramDataFlowTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramDataFlowTable,
-.st-dossier__diagramDrawing:fullscreen .st-diagramErdTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramErdTable {
-  display: none;
+/* The camera sizes the extent. Keep the transformed drawing from adding
+   scrollable space when the whole scene fits inside that extent. */
+.st-dossier__diagramLive .st-diagramSceneFigure-viewport[data-pans="false"] > .st-diagramSceneFigure-extent {
+  overflow: clip;
+}
+
+@media (max-width: 900px) {
+  .st-dossier__diagramLive .st-diagramSceneFigure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .st-dossier__diagramLive .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
+}
+
+@media print {
+  .st-dossier__diagramLive {
+    display: none;
+  }
+
+  .st-dossier__diagramFallback {
+    display: block;
+    break-inside: avoid;
+  }
 }
 
 .st-dossier__readability {
