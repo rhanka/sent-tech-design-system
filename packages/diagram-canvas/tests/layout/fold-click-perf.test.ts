@@ -1,10 +1,12 @@
+import { threadCpuUsage } from "node:process";
+
 import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
 import { layoutScene } from "../../src/presentation/diagramSceneModel.js";
 import { pinnedMeasurer } from "./dc2a/scenes.js";
 import { buildFoldClickScene, COMPONENTS, FOLDED } from "./fold-click-scene.js";
-import { layoutSynthetic, syntheticFoldStates } from "./synthetic-fold-scene.js";
+import { layoutSynthetic, medianOf, syntheticFoldStates } from "./synthetic-fold-scene.js";
 
 /**
  * Cold preset-click budget on the synthetic congested scene (10 containers,
@@ -41,22 +43,31 @@ const base = (): Omit<Parameters<typeof layoutScene>[0], "collapsed"> => {
   };
 };
 
-const medianOf = (times: readonly number[]): number => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)]!;
-
 describe("fold-click performance (synthetic scene)", () => {
-  it("keeps every state of the 23-container scene within the cold layout budget", () => {
-    // Each state runs once without a layout cache in the serial performance
-    // fork. Keep CI headroom while catching the wide-grid multi-second regression.
+  it("keeps every state of the 23-container scene within the cold layout CPU budget", () => {
+    // Each state runs without a layout cache. The synchronous layout's thread
+    // CPU time excludes runner descheduling. The browser fold-click suite
+    // separately measures click-to-feedback and click-to-geometry wall time.
     const budgetMs = 4000;
-    const timings = syntheticFoldStates().map(({ label, collapsed }) => {
+    const states = syntheticFoldStates();
+    expect(states).toHaveLength(45);
+    const timings = states.map(({ label, collapsed }) => {
       const start = performance.now();
+      const cpuStart = threadCpuUsage();
       const result = layoutSynthetic(collapsed);
+      const { user, system } = threadCpuUsage(cpuStart);
+      const cpuMs = (user + system) / 1000;
+      const wallMs = performance.now() - start;
       expect(result.status, label).toBe("laid-out");
-      return { label, elapsed: performance.now() - start };
+      return { label, cpuMs, wallMs };
     });
-    const slowest = [...timings].sort((a, b) => b.elapsed - a.elapsed)[0]!;
-    console.info(`45 cold fold layouts: max ${slowest.elapsed.toFixed(0)} ms (${slowest.label}), median ${medianOf(timings.map(({ elapsed }) => elapsed)).toFixed(0)} ms`);
-    expect(slowest.elapsed, slowest.label).toBeLessThan(budgetMs);
+    const slowest = [...timings].sort((a, b) => b.cpuMs - a.cpuMs)[0]!;
+    console.info(
+      `45 cold fold layouts: max CPU ${slowest.cpuMs.toFixed(0)} ms (${slowest.label}), `
+        + `median CPU ${medianOf(timings.map(({ cpuMs }) => cpuMs)).toFixed(0)} ms, `
+        + `max wall ${Math.max(...timings.map(({ wallMs }) => wallMs)).toFixed(0)} ms`,
+    );
+    expect(slowest.cpuMs, slowest.label).toBeLessThan(budgetMs);
   }, 180_000);
 
   it("runs the folded state and the preset click inside the documented budgets", () => {

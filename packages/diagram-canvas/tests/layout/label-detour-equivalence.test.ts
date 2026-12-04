@@ -5,17 +5,17 @@
  * prefix or suffix already fails a per-segment conjunct of `clear`, before
  * building them; `labelDetourReference` (tests/layout/label-detour-reference.ts)
  * is the pre-F1 enumeration, kept verbatim as the oracle. This test runs both
- * on every `labelDetour` call the layout engine makes for every one of the 45
- * fold states of the synthetic congested scene — the same states the fold-click
- * budget is measured on — and asserts identical output for each call.
+ * on requests produced by the synthetic congested scene and asserts identical
+ * output for each compared call. Verify uses presets and individual toggles
+ * with a fixed allowance for exhaustive oracle work. The opt-in sweep compares
+ * every call on all 45 states measured by the fold-click budget test.
  *
  * The engine is driven through `layoutScene`, with `labelDetour` wrapped by a
  * module mock that forwards to the shipped implementation and to the reference
  * and records any difference. That is deliberate: the interesting calls are the
  * ones the engine actually makes (wide grids, `allowLoop`, `routeSpacing` > 0,
  * `borderClearance` > 0, `passableZones`, `within`, cramped sections), and a
- * hand-built request would only replay the cases we thought of. The differential
- * runs 45 full layouts across five worker batches, with a test per fold state.
+ * hand-built request would only replay the cases we thought of.
  */
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -31,6 +31,11 @@ interface DetourCall {
 }
 
 const calls: DetourCall[] = [];
+const batch = process.env["SENTROPIC_FOLD_EQUALITY_BATCH"] ?? "";
+const fullEquality = batch !== "";
+const candidateBudgetPerState = 250_000;
+let remainingCandidates = candidateBudgetPerState;
+let deferredCalls = 0;
 
 vi.mock("../../src/layout/route.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/layout/route.js")>();
@@ -38,6 +43,17 @@ vi.mock("../../src/layout/route.js", async (importOriginal) => {
     ...actual,
     labelDetour: (input: Parameters<typeof actual.labelDetour>[0]) => {
       const shipped = actual.labelDetour(input);
+      if (!fullEquality) {
+        // The reference tries 1 + 2x candidates per y, plus up to x(x−1)
+        // loop candidates. Charge the upper bound before running the oracle.
+        const x = input.xs.length;
+        const candidates = input.ys.length * (1 + 2 * x + (input.allowLoop ? x * (x - 1) : 0));
+        if (candidates > remainingCandidates) {
+          deferredCalls += 1;
+          return shipped;
+        }
+        remainingCandidates -= candidates;
+      }
       const reference = labelDetourReference(input);
       const identical = JSON.stringify(shipped) === JSON.stringify(reference);
       calls.push({
@@ -52,21 +68,27 @@ vi.mock("../../src/layout/route.js", async (importOriginal) => {
   };
 });
 
-
 describe("labelDetour F1 pruning — equivalence with the pre-F1 enumeration", () => {
   const allStates = syntheticFoldStates();
-  const batch = Number(process.env["SENTROPIC_FOLD_EQUALITY_BATCH"] ?? "0");
-  const from = batch * 9;
-  const states = allStates.slice(from, from + 9);
+  const from = Number(batch) * 9;
+  const verifyLabels = [
+    "folded", "components", "unfolded",
+    "click occurrence:e.n063", "click occurrence:e.n055",
+    "click occurrence:e.n063+occurrence:e.n055",
+  ];
+  const states = fullEquality
+    ? allStates.slice(from, from + 9)
+    : allStates.filter(({ label }) => verifyLabels.includes(label));
   const budget: number[] = [];
   let loopCalls = 0;
   let totalCalls = 0;
 
   expect(allStates).toHaveLength(45);
-  expect(states).toHaveLength(9);
+  expect(states).toHaveLength(fullEquality ? 9 : verifyLabels.length);
 
   beforeEach(() => {
     calls.length = 0;
+    remainingCandidates = candidateBudgetPerState;
   });
 
   it.each(states)("returns the reference routes in $label", (state) => {
@@ -83,15 +105,19 @@ describe("labelDetour F1 pruning — equivalence with the pre-F1 enumeration", (
     }
     loopCalls += calls.filter((call) => call.allowLoop).length;
     totalCalls += calls.length;
-  }, 600_000);
+  }, fullEquality ? 600_000 : 30_000);
 
   afterAll(() => {
     console.info(
-      `labelDetour equivalence: states ${from + 1}–${from + states.length}, ${totalCalls} calls (${loopCalls} with allowLoop), `
+      `labelDetour equivalence: ${fullEquality ? `states ${from + 1}–${from + states.length}` : "Verify sample"}, `
+        + `${totalCalls} compared calls (${loopCalls} with allowLoop), ${deferredCalls} deferred calls, `
         + `worst state ${Math.max(...budget).toFixed(0)} ms, median ${medianOf(budget).toFixed(0)} ms`,
     );
     // The wide-grid loop fallback (the PR 356 regression) must be exercised,
     // otherwise this equivalence proves nothing about the code F1 prunes.
-    if (batch === 0 && budget.length === states.length) expect(loopCalls).toBeGreaterThan(0);
+    if ((!fullEquality || batch === "0") && budget.length === states.length) {
+      expect(loopCalls).toBeGreaterThan(0);
+      expect(totalCalls).toBeGreaterThan(loopCalls);
+    }
   });
 });
