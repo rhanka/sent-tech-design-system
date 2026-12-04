@@ -7,6 +7,9 @@
 - Add the three lifecycle primitives to `./diagram-render`: a 16 px solid disc for `initial`, a 20 px bullseye for `final`, a pill for `normal` and a titled dashed frame for `composite`, plus `renderStateTable`, an accessible From / Event-Guard / Action / To fallback. Every paint is a semantic token with a light fallback, so light and dark approved references guard the geometry.
 - `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. Elements `0.15.0` pins the new canvas.
 - Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the approved light and dark references, live-host coverage in Svelte and Vue, and a docs example on neutral data.
+## Unreleased — WebGL r7 primitive parity
+
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
 
 ## Unreleased — Evaluation score provenance (Elements 0.15.0)
 
