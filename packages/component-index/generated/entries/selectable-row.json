@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SelectableRow.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Full-width selectable row: tinted surface + accented text, leading/trailing slots.",
     "fr": "Rangée sélectionnable pleine largeur : surface teintée + texte accentué, slots leading/trailing."
   },
-  "digest": "sha256:8afdb70acf5651ace62abb1c50e131dd79f25fe0e04e2e9c4f75289b3fd79a96",
+  "digest": "sha256:c2ec0866ed8ad55fe0f54caeb68a9b113d40eea285eb2f234126b9fe63628d1e",
   "displayName": "SelectableRow",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tooltip.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Contextual hint on hover/focus.",
     "fr": "Info contextuelle au survol/focus."
   },
-  "digest": "sha256:e3886b187c9b597b2bcf98c90abd3b41e3b7f523c48399b6a9b961e00c2c18cc",
+  "digest": "sha256:546133a6a9f7122126e64ee4b9d638f8e8cfd31b362eb97bb2e64e9fe5ad6a61",
   "displayName": "Tooltip",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,7 +1,7 @@
 // Worker S/M/L rows for production mode. Drives the built kit worker with
 // the versioned v1 request ({v:1,id,op:"compile",request}) against the real
-// dist modules, three independent fresh contexts with empty preview storage
-// each. Cold is controller time from worker creation through lazy engine
+// dist modules in independent fresh contexts with empty preview storage.
+// Cold is controller time from worker creation through lazy engine
 // load to the first verified usable reply. Hot is the median of 20 distinct
 // admitted edits in that warm worker. A verified cache hit must return the
 // same bytes and digest with zero worker recompilation: identical-key
@@ -249,13 +249,13 @@ export async function measureSizes({ baseDistDir, distDir, profileId, runs = 3, 
   let baseCompilerInvocations = 0;
   let baseVerbatimCompilations = 0;
   for (const size of sizes) {
-    // Interleaved candidate/base runs in one browser session: adjacent
-    // measurements share the runner, browser, fixture, pin and timing
-    // boundary, so temporal machine noise spreads evenly instead of
-    // biasing a whole sequential side.
+    // Alternate which side goes first in each pair so browser warmup and
+    // scheduling effects do not consistently favor the same side.
     const buckets = new Map(sides.map((side) => [side.key, []]));
+    const reversedSides = [...sides].reverse();
     for (let run = 0; run < runs; run += 1) {
-      for (const side of sides) {
+      const orderedSides = run % 2 === 0 ? sides : reversedSides;
+      for (const side of orderedSides) {
         buckets.get(side.key).push(await runOnce(size.source, servers.get(side.key).origin));
       }
     }

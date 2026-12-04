@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ChatThread.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Scrollable message list with auto-scroll and empty-state.",
     "fr": "Liste de messages scrollable avec auto-scroll et état vide."
   },
-  "digest": "sha256:f00fda5e7f5579a82939bcde3d65ea451c91f6df918f87836ae785cb7c2a90e9",
+  "digest": "sha256:967dfc12f1588d5d903638852a88365f1f14745a2170d5307af7657d17c7b841",
   "displayName": "ChatThread",
   "format": "component-entry/v1",
   "frameworks": [

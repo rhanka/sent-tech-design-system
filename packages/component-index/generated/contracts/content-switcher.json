@@ -1,8 +1,8 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:6d416a568ad683311b0e1ef6dcdbf6343c86af3d09911458691b8adfd10f7201",
-  "entryDigest": "sha256:93f81ec1324b0ecfc8dec7f71bab1c6f33b8f78e7273f900c53b58bfdbb084cc",
+  "digest": "sha256:6376a80792090c587187173157248c39af442ca7d4343be34aba06702496f382",
+  "entryDigest": "sha256:19acfaedf6fdf9690b226928ebf83976c32fb783b37301a8282bdd195abe3cc1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -370,7 +370,7 @@
         "declarationPath": "packages/components-vue/dist/ContentSwitcher.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContentSwitcherProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

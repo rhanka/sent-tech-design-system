@@ -1,7 +1,7 @@
 import { entityRef, occurrenceRef } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import {
-  CARD_GEOMETRY, CARD_GEOMETRY_V2, defaultCardMeasure, layoutCard, lineBoxHeight, sceneCardMeasure,
+  CARD_GEOMETRY, CARD_GEOMETRY_V2, defaultCardMeasure, layoutCard, lineBoxHeight, projectCardProps, sceneCardMeasure,
 } from "../../src/presentation/diagramCardModel.js";
 import { renderCardSvg } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -52,65 +52,44 @@ describe("card package footer", () => {
     expect(layout.footerLines.map(line => line.text).join("")).toBe(footer);
   });
 
-  it.each([undefined, "v2"] as const)("should keep a legacy caption in one line with anatomy %s", anatomy => {
-    const footer = "repo: sentropic · @sentropic/cluster-mesh";
-    const layout = layoutCard({ ...card, footer, ...(anatomy === undefined ? {} : { anatomy }) }, measure);
-    expect(layout.box.height).toBe(CARD_GEOMETRY.height);
-    expect(layout.footerLines).toHaveLength(1);
-    expect(layout.diagnostics).toMatchObject([{ slot: "footer", reason: "truncated", text: footer }]);
-  });
-
-  it("should wrap a repo label followed by a package path in a 434 px footer", () => {
-    const footer = "repo: @sentropic/engram/memory-substrate";
-    const layout = layoutCard({ ...card, footer }, measure);
-
-    expect(layout.footerLines.map(line => line.text)).toEqual(["repo: @sentropic/engram/", "memory-substrate"]);
-    expect(layout.box.height).toBe(CARD_GEOMETRY.height + lineHeight);
-    expect(layout.diagnostics).toEqual([]);
-  });
-
-  it("should wrap a repo label followed by an unscoped package name at a hyphen", () => {
-    const footer = "repo: engram-memory-substrate";
-    const layout = layoutCard({ ...card, footer }, measure);
-
-    expect(layout.footerLines.map(line => line.text)).toEqual(["repo: engram-", "memory-substrate"]);
-    expect(layout.box.height).toBe(CARD_GEOMETRY.height + lineHeight);
-    expect(layout.diagnostics).toEqual([]);
-  });
-
   it.each([
-    ["repo: engram-memory-substrate · src/index.ts", "repo: engram-", "memory-substrate · src/index.ts"],
-    ["repo: engram-memory-substrate · src/Makefile", "repo: engram-memory-", "substrate · src/Makefile"],
-    ["repo: engram-memory-substrate · import", "repo: engram-", "memory-substrate · import"],
-  ])("should show %s in full across two footer lines", (footer, first, second) => {
-    const { layout } = renderCardSvg({ ...card, footer }, measure);
+    { footer: "repo: engram-memory-substrate", lines: ["repo: engram-", "memory-substrate"] },
+    { footer: "repo: engram-memory-substrate · src/index.ts", lines: ["repo: engram-", "memory-substrate · src/index.ts"] },
+    { footer: "repo: engram-memory-substrate · src/Makefile", lines: ["repo: engram-memory-", "substrate · src/Makefile"] },
+    { footer: "repo: @sentropic/engram/memory-substrate", lines: ["repo: @sentropic/engram/", "memory-substrate"] },
+    { footer: "repo: sentropic · @sentropic/cluster-mesh", lines: ["repo: sentropic ·…"], legacyFooterCaption: true },
+  ])("should render $footer within a 434 px footer", ({ footer, lines, legacyFooterCaption }) => {
+    const presentation = { form: "card" as const, text: { title: card.title, footer }, ...(legacyFooterCaption ? { legacyFooterCaption } : {}) };
+    const projected = projectCardProps(presentation, card);
+    if (projected.kind !== "card") throw new Error("card refused");
+    const { layout } = renderCardSvg(projected.props, measure);
 
-    expect(layout.footerLines.map(line => line.text)).toEqual([first, second]);
-    expect(layout.box.height).toBe(CARD_GEOMETRY.height + lineHeight);
-    expect(layout.diagnostics).toEqual([]);
+    expect(layout.contentRight - CARD_GEOMETRY.headerInset).toBe(width);
+    expect(layout.footerLines.map(line => line.text)).toEqual(lines);
+    expect(layout.box.height).toBe(CARD_GEOMETRY.height + (lines.length - 1) * lineHeight);
+    expect(layout.diagnostics).toMatchObject(legacyFooterCaption ? [{ slot: "footer", reason: "truncated", text: footer }] : []);
+
+    if (legacyFooterCaption) {
+      const unmarked = layoutCard({ ...card, footer }, measure);
+      expect(unmarked.footerLines.map(line => line.text)).toEqual(["repo: sentropic · @sentropic/", "cluster-mesh"]);
+    }
   });
 
-  it("should report the measured height of a footer that needs seven lines", () => {
-    const footer = "@scope/" + "m".repeat(100);
+  it("should wrap the same package path when the label changes", () => {
+    const footer = "paquet: engram-memory-substrate · src/Makefile";
     const layout = layoutCard({ ...card, footer }, measure);
-
-    expect(measure(footer, "footer", width, 2).lines).toHaveLength(7);
-    expect(layout.diagnostics).toMatchObject([{
-      slot: "footer", reason: "truncated", neededPx: 7 * lineHeight, allocatedPx: 2 * lineHeight,
-    }]);
+    expect(layout.footerLines.map(line => line.text)).toEqual(["paquet: engram-memory-", "substrate · src/Makefile"]);
   });
 
-  it("should ellipsize only the second line when three lines are needed and expose the full footer", () => {
-    const footer = "@sentropic/" + "m".repeat(32);
-    expect(measure(footer, "footer", width, 2).lines).toHaveLength(3);
+  it("should grow past two lines and keep the full package name visible and accessible", () => {
+    const footer = "@scope/" + "m".repeat(100);
     const rendered = renderCardSvg({ ...card, footer }, measure);
     if (rendered.kind !== "rendered") throw new Error("card refused");
     const lines = rendered.layout.footerLines.map(line => line.text);
-    expect(lines).toHaveLength(2);
-    expect(lines[0]).not.toContain("…");
-    expect(lines[1]).toMatch(/…$/u);
-    expect(footer.startsWith(lines.join("").slice(0, -1))).toBe(true);
-    expect(rendered.diagnostics).toMatchObject([{ slot: "footer", reason: "truncated", text: footer }]);
+    expect(lines).toHaveLength(7);
+    expect(lines.join("")).toBe(footer);
+    expect(rendered.layout.box.height).toBe(CARD_GEOMETRY.height + 6 * lineHeight);
+    expect(rendered.diagnostics).toEqual([]);
     expect(rendered.svg).toContain(`<title>Import\nRead existing records\n${footer}</title>`);
     expect(rendered.svg).toContain(`aria-description="Import\nRead existing records\n${footer}"`);
   });

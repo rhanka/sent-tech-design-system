@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/NavActionStack.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Action stack with hierarchy encoded in the type (a single primary) and an isolated destructive danger zone.",
     "fr": "Pile d'actions avec hiérarchie encodée dans le type (une seule primaire) et zone sensible destructrice isolée."
   },
-  "digest": "sha256:751b803c145c4e3f13b684b6f31d421f834a3ece3c2ebb6c322640fbebf0c25f",
+  "digest": "sha256:4e98acda08e4043146439554ccc642ac2bb508125b09100b97c128f94167c2c8",
   "displayName": "NavActionStack",
   "format": "component-entry/v1",
   "frameworks": [

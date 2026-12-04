@@ -1,8 +1,8 @@
 {
   "componentId": "container",
   "contractSource": "derived",
-  "digest": "sha256:40af544c0c69724d7e2701a39e3166ba6e8d9d5bc4f36f5dbdac3c2018825d3f",
-  "entryDigest": "sha256:765f256997852341288c13e33978b153ab52fdb68cbfc31837fbdf2e549536a1",
+  "digest": "sha256:d9ac712d7020741cdb2772f72fe5443f96923e560c815631ba4b5532993f5eb4",
+  "entryDigest": "sha256:b39df53e17ae8321a2e714df509377fc89d74e42b3faec6c38f4b9d72726afcf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -202,7 +202,7 @@
         "declarationPath": "packages/components-vue/dist/Container.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContainerProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

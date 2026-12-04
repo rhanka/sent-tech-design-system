@@ -85,7 +85,7 @@ export function measureSceneBox(
   const innerWidth = layout.box.width - 2 * (containerPadding ?? zoneGeo.contentInsetInline);
   const footerWidth = card === undefined ? innerWidth
     : card.contentRight - effectiveCardGeometry.headerInset;
-  const cardFooter: LineLayout | undefined = card?.footerLines.length === 2 ? {
+  const cardFooter: LineLayout | undefined = card !== undefined && card.footerLines.length > 1 ? {
     lines: card.footerLines.map(line => line.text),
     width: Math.max(...card.footerLines.map(line => measure({ text: line.text, role: "footer",
       availableWidth: footerWidth, allocatedLines: 1, folded: collapsed }).width)),

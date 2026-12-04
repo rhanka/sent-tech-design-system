@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Notification.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline/actionable notification with info/success/warning/error tones.",
     "fr": "Notification inline/actionable avec tonalités info/success/warning/error."
   },
-  "digest": "sha256:9a55727f872627b18b7b9ca064aa28cdded813f7ae059dc186d876f6b1a291e0",
+  "digest": "sha256:5054dd133905c267503d2a58a63452207facdf880f5033d3dee3b7fadfaea2ec",
   "displayName": "Notification",
   "format": "component-entry/v1",
   "frameworks": [

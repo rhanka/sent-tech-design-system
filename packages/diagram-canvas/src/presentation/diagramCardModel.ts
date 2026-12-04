@@ -197,9 +197,14 @@ export function baselineOf(top: number, size: number): number {
   return top + (size === 24 ? 22 : size);
 }
 
+export interface LegacyFooterCaption {
+  /** Preserve the historical one-line allocation for this caption. */
+  readonly legacyFooterCaption?: boolean;
+}
+
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
-export interface CardPresentationInput {
+export interface CardPresentationInput extends LegacyFooterCaption {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -255,7 +260,7 @@ export interface DiagramCardTonePaint {
   readonly zoneBorder?: string;
 }
 
-export interface DiagramCardProps {
+export interface DiagramCardProps extends LegacyFooterCaption {
   /** Wrap every populated slot and grow the card vertically for portrait layout. */
   readonly completeText?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
@@ -374,7 +379,7 @@ export function projectCardProps(
       ...(detailCount === 0 ? {} : { detailCount }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
-        : { footer: presentation.text.footer }),
+        : { footer: presentation.text.footer, ...(presentation.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}) }),
       ...(icon === undefined ? {} : { icon }),
       ...(icon === undefined || opts.resolveGlyph === undefined
         ? {}
@@ -962,57 +967,13 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
   return lines;
 }
 
-const CARD_FOOTER_MAX_LINES = 2;
-// Keep the historical metadata captions in the frozen one-line slot.
-const METADATA_CAPTION = /^\s*(?!repo:)[\p{L}][\p{L}\p{N} -]*:\s+[^/\s]+\s+\S/u;
-// Match legacy repository captions by their full text so new paths and labels can wrap.
-const LEGACY_REPOSITORY_CAPTIONS = new Set([
-  "repo: GenAiR libs",
-  "repo: cluster-mesh · auth",
-  "repo: cluster-mesh · mcp-registry",
-  "repo: cluster-mesh · tenancy",
-  "repo: design-system · diagram-core",
-  "repo: ds (cible)",
-  "repo: ds (cible) · canvas (cible)",
-  "repo: ds · ds-svelte",
-  "repo: engram (cible)",
-  "repo: engram · @sentropic/engram",
-  "repo: engram · app-context@1",
-  "repo: engram · pkg-engram",
-  "repo: h2a (cible) · pkg-h2a (cible)",
-  "repo: h2a · @sentropic/focus",
-  "repo: h2a · @sentropic/h2a",
-  "repo: h2a · @sentropic/track",
-  "repo: h2a · pkg-h2a",
-  "repo: h2a · pkg-track",
-  "repo: immo (cible) · radar-api (cible)",
-  "repo: immo · radar-api",
-  "repo: radar-immobilier · .track",
-  "repo: radar-immobilier · api",
-  "repo: radar-immobilier · docs/spec",
-  "repo: radar-immobilier · root",
-  "repo: radar-immobilier · ui",
-  "repo: sentropic (cible)",
-  "repo: sentropic (cible) · api (cible)",
-  "repo: sentropic (cible) · k8s (cible)",
-  "repo: sentropic (cible) · sync (cible)",
-  "repo: sentropic (retiré) · api (retiré)",
-  "repo: sentropic (retiré) · k8s (retiré)",
-  "repo: sentropic · @sentropic/cluster-mesh",
-  "repo: sentropic · api",
-  "repo: sentropic · artifacts (cible)",
-  "repo: sentropic · harness",
-  "repo: sentropic · k8s",
-  "repo: sentropic · pkg-mesh (cible)",
-]);
-
 /** Wrap a package name at a separator when both lines fit, then try a character break. */
-function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
+function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): readonly string[] {
   const fits = ({ lines, tooWide, lineWidths }: CardMeasuredText) =>
     lines.length <= 1 && !tooWide && (lineWidths?.[0] ?? 0) <= width;
   const singleLine = (line: string) => measure(line, "footer", width, 1);
   const original = singleLine(text);
-  if (fits(original)) return { lines: original.lines, overflow: false };
+  if (fits(original)) return original.lines;
 
   const source = text.trim();
   const split = (offset: number) => [source.slice(0, offset).trimEnd(), source.slice(offset).trimStart()] as const;
@@ -1028,15 +989,8 @@ function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
     if (char === "-" && hyphen === 0 && fits(singleLine(second))) hyphen = next;
   }
   const [first, second] = split(preferred || hyphen || offset);
-  if (fits(singleLine(second))) return { lines: [first, second], overflow: false };
-
-  let last = "";
-  for (const char of second) {
-    const candidate = last + char;
-    if (!fits(singleLine(candidate.trimEnd() + "…"))) break;
-    last = candidate;
-  }
-  return { lines: [first, last.trimEnd() + "…"], overflow: true };
+  if (first !== "" && second !== "" && fits(singleLine(second))) return [first, second];
+  return wrapCompleteSlot(text, "footer", width, measure);
 }
 
 /** Full, untruncated text for tooltips, assistive technology and fallbacks. */
@@ -1240,21 +1194,13 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
-  const legacyCaption = props.footer !== undefined
-    && (LEGACY_REPOSITORY_CAPTIONS.has(props.footer.trim()) || METADATA_CAPTION.test(props.footer));
-  const footer = props.footer === undefined || props.completeText || legacyCaption
-    ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
+  const footerTexts = props.footer === undefined ? []
+    : props.legacyFooterCaption === true && !props.completeText
+      ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
+      : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
-  // Grow down by one line box, keeping the header, body and rule in place.
-  const extraFooterLines = Math.max(0, (footer?.lines.length ?? 0) - g.allocatedLines.footer);
-  if (footer?.overflow && props.footer !== undefined) {
-    const measured = measure(props.footer, "footer", footerWidth, Number.MAX_SAFE_INTEGER);
-    const neededLines = Math.max(CARD_FOOTER_MAX_LINES + 1, measured.lines.length);
-    diagnostics.push({ code: "card-overflow", slot: "footer", entityId: props.entityId,
-      neededPx: neededLines * footerHeight, allocatedPx: CARD_FOOTER_MAX_LINES * footerHeight,
-      text: props.footer, severity: "info", reason: "truncated",
-      hiddenLength: Math.max(1, props.footer.length - footer.lines.join("").slice(0, -1).length) });
-  }
+  // Grow by the additional line boxes while keeping the rule in place.
+  const extraFooterLines = Math.max(0, footerTexts.length - g.allocatedLines.footer);
   // Reserve one body line when content is present; the title still has a
   // maximum of two lines. This keeps every populated card readable at 200.
   const footerReserve = props.footer === undefined ? g.borderWidth + g.padding
@@ -1307,11 +1253,10 @@ function layoutCardAt(
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
   const completeBody = props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
-  const footerTexts = props.footer === undefined ? [] : footer?.lines ?? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer);
   const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
     + (props.footer === undefined
       ? g.borderWidth + g.padding
-      : footerReserve + Math.max(0, footerTexts.length - 1) * footerHeight);
+      : footerReserve + extraFooterLines * footerHeight);
   const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
@@ -1595,7 +1540,7 @@ export interface DiagramZoneToggle {
   readonly onToggle?: () => void;
 }
 
-export interface DiagramZoneProps {
+export interface DiagramZoneProps extends LegacyFooterCaption {
   /** Wrap every populated slot for portrait layout. */
   readonly completeText?: boolean;
   readonly containerPadding?: number;
@@ -1682,6 +1627,7 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
     title: props.title,
     body,
     ...(props.footer === undefined ? {} : { footer: props.footer }),
+    ...(props.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}),
     ...(props.icon === undefined ? {} : { icon: props.icon }),
     ...(props.iconGlyph === undefined ? {} : { iconGlyph: props.iconGlyph }),
     ...(props.tone === undefined ? {} : { tone: props.tone }),
@@ -2106,7 +2052,7 @@ export function layoutZone(
 }
 
 /** Presentation-shaped zone input (structural subset of `EntityPresentation`). */
-export interface ZonePresentationInput {
+export interface ZonePresentationInput extends LegacyFooterCaption {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -2215,7 +2161,7 @@ export function projectZoneProps(
       ...(description === undefined ? {} : { description }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
-        : { footer: presentation.text.footer }),
+        : { footer: presentation.text.footer, ...(presentation.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}) }),
       ...(icon === undefined ? {} : { icon }),
       ...(icon === undefined || opts.resolveGlyph === undefined
         ? {}

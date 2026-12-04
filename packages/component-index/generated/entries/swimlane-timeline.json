@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SwimlaneTimeline.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     }
   ],
   "description": {
     "en": "Decision timeline by component, with a shared time axis and stacked cards on phones.",
     "fr": "Frise de décisions par composant, avec un axe temporel partagé et des cartes empilées sur téléphone."
   },
-  "digest": "sha256:f6e37833f53d7f1e508e795c83861e744c3b9f812344f27f02a7e4403fe73fd9",
+  "digest": "sha256:cbb4463fabbc902537084dbf9aa0c70b4bd8c0e017446149c85fb7b2d4e1bb26",
   "displayName": "SwimlaneTimeline",
   "format": "component-entry/v1",
   "frameworks": [

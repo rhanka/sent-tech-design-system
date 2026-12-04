@@ -1696,7 +1696,7 @@ describe("control review regressions", () => {
     const lock = JSON.parse(readFileSync(join(here, "../../../package-lock.json"), "utf8"));
     expect(canvas.version).toBe("0.27.0");
     expect(svelte.version).toBe("0.69.0");
-    expect(vue.version).toBe("0.62.0-next.0");
+    expect(vue.version).toBe("0.63.0-next.0");
     expect(vue.publishConfig.tag).toBe("next");
     expect(lock.packages["packages/diagram-canvas"].version).toBe(canvas.version);
     for (const [workspace, manifest] of [["components-svelte", svelte], ["components-vue", vue]]) {
