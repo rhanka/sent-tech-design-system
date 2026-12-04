@@ -14,12 +14,13 @@ import {
   text,
   validateDocument,
   validateView,
+  type AttributeValue,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { layoutMeasured } from "../../src/layout/measured.js";
 import { LIFECYCLE_GEOMETRY } from "../../src/layout/lifecycle.js";
 import { lifecycleSvg } from "./lifecycleSvg.js";
-import { resolveThemeTokens } from "./lifecycleReferences.js";
+import { resolveThemeTokens, TOKEN_SOURCES } from "./lifecycleReferences.js";
 
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -66,7 +67,7 @@ const STATES: readonly StateSpec[] = [
   ["done", "Closed", "final"],
 ];
 
-type EdgeSpec = readonly [from: string, to: string, attributes: Record<string, unknown>];
+type EdgeSpec = readonly [from: string, to: string, attributes: Readonly<Record<string, AttributeValue>>];
 
 /** A five-state machine: initial → queued → active → done, retry through a composite region. */
 function machineDocument(edges?: readonly EdgeSpec[]): SemanticDocument {
@@ -258,6 +259,9 @@ describe("layout/lifecycle.ts — state@1 geometry", () => {
       `State ${index}`,
       index === 0 ? "initial" : index === 5 ? "final" : "normal",
     ] as const);
+    // Two parallel transitions carry a long guard: their labels are the widest
+    // of the column, so they are the ones that used to collide.
+    const guarded = { event: text("resume the interrupted publication run"), guard: text("the previous attempt timed out") };
     const base = createDocument({ documentId: documentRef("lifecycle-phone-labels"), profileRefs: [STATE_PROFILE_ID] });
     const document: SemanticDocument = {
       ...base,
@@ -275,9 +279,7 @@ describe("layout/lifecycle.ts — state@1 geometry", () => {
             { role: "source", target: entityRef(from!) },
             { role: "target", target: entityRef(to!) },
           ],
-          attributes: from === "s1"
-            ? { event: text("guarded fan out"), guard: text(`guard from ${to}`) }
-            : { event: text("step") },
+          attributes: from === "s1" ? guarded : { event: text("step") },
         },
       ])),
     };
@@ -295,6 +297,67 @@ describe("layout/lifecycle.ts — state@1 geometry", () => {
         expect(`${boxes[i]!.id} vs ${boxes[j]!.id}: ${String(overlaps)}`).toBe(`${boxes[i]!.id} vs ${boxes[j]!.id}: false`);
       }
     }
+  });
+
+  it("routes and labels a rank-skipping transition beside the states it passes in TB", () => {
+    // Eight states stack at 390 px, so a shortcut from the second to the sixth
+    // runs down a vertical lane past three states. That lane, and the guard it
+    // carries, must stay clear of every box it passes.
+    const states: readonly StateSpec[] = Array.from({ length: 8 }, (_, index) => [
+      `s${index}`,
+      `State ${index}`,
+      index === 0 ? "initial" : index === 7 ? "final" : "normal",
+    ] as const);
+    const base = createDocument({ documentId: documentRef("lifecycle-skip-tb"), profileRefs: [STATE_PROFILE_ID] });
+    const document: SemanticDocument = {
+      ...base,
+      entities: Object.fromEntries(states.map(([id, name, kind]) => [
+        `entity:${id}`,
+        { id: entityRef(id), profile: STATE_PROFILE_ID, type: "state", attributes: { name: text(name), kind: enumeration(kind) } },
+      ])),
+      relations: Object.fromEntries([
+        ...states.slice(0, -1).map(([from], index) => [from, states[index + 1]![0], {}] as const),
+        ["s1", "s5", { event: text("fast track"), guard: text("auto approve") }] as const,
+      ].map(([from, to, attributes]) => [
+        `relation:${from}.${to}`,
+        {
+          id: relationRef(`${from}.${to}`), profile: STATE_PROFILE_ID, type: "transition",
+          endpoints: [{ role: "source", target: entityRef(from) }, { role: "target", target: entityRef(to) }],
+          attributes,
+        },
+      ])),
+    };
+    const result = layoutOf(document, 390);
+    expect(result.fit.direction).toBe("top-to-bottom");
+    const route = result.view.relationOccurrences["occurrence:r.s1.s5"]!.waypoints!;
+    // Exit, lane exit, one waypoint per passed rank, lane dock, dock.
+    expect(route).toHaveLength(6);
+    const lane = route[1]!.x;
+    const passed = ["s2", "s3", "s4"].map((id) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry);
+    for (const box of passed) {
+      // Every passed state sits entirely on the state side of the vertical lane.
+      expect(lane).toBeGreaterThan(box.x + box.width);
+    }
+    for (let index = 0; index + 1 < route.length; index += 1) {
+      const from = route[index]!;
+      const to = route[index + 1]!;
+      for (const box of passed) {
+        const overlaps =
+          Math.max(from.x, to.x) > box.x + 1 &&
+          Math.min(from.x, to.x) < box.x + box.width - 1 &&
+          Math.max(from.y, to.y) > box.y + 1 &&
+          Math.min(from.y, to.y) < box.y + box.height - 1;
+        expect(overlaps).toBe(false);
+      }
+    }
+    const label = result.labelBoxes!["occurrence:r.s1.s5"];
+    expect(label).toBeDefined();
+    // The guard is painted on the lane it belongs to, outside the state column
+    // and across the ranks the transition passes.
+    expect(label!.x).toBeGreaterThanOrEqual(lane);
+    for (const box of passed) expect(label!.x).toBeGreaterThan(box.x + box.width);
+    expect(label!.y).toBeLessThan(passed[2]!.y + passed[2]!.height);
+    expect(label!.y + label!.height).toBeGreaterThan(passed[0]!.y);
   });
 
   it("switches to top-to-bottom once the machine is wider than the target column", () => {
@@ -405,5 +468,23 @@ describe("presentation/lifecycle.ts — state@1 SVG", () => {
     expect(approved.svg).not.toBe(
       (JSON.parse(readFileSync(new URL("./__references__/lifecycle-light.json", import.meta.url), "utf8")) as { svg: string }).svg,
     );
+  });
+
+  it("resolves the reference tokens from the committed token sources", () => {
+    // The reference module copies these values because the tokens package is
+    // outside this package's rootDir. A token skin change must fail here
+    // rather than leave the approved references painting last month's colours.
+    const source = (path: string): string => readFileSync(new URL(path, import.meta.url), "utf8");
+    const foundation = source("../../../tokens/src/foundation.ts");
+    const light = source("../../../tokens/src/semantic.ts");
+    const dark = source("../../../tokens/src/semantic.dark.ts");
+    for (const [name, value] of Object.entries(TOKEN_SOURCES)) {
+      const file = name.startsWith("semanticDark.")
+        ? dark
+        : name.startsWith("semantic.")
+          ? light
+          : foundation;
+      expect(file, `${name} is not ${value} in its token source`).toContain(`"${value}"`);
+    }
   });
 });

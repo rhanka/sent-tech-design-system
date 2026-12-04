@@ -56,6 +56,7 @@ describe("state@1 documentation example", () => {
     const options = (targetWidth: number) => ({
       registry: allProfilesRegistry,
       bindings: shippedExecutorBindings,
+      measureText: (value: string) => ({ width: value.length * 7.5, height: 18 }),
       measureLines: cardLineMeasurer(),
       targetWidth,
     });
@@ -66,7 +67,22 @@ describe("state@1 documentation example", () => {
     if (wide.status !== "laid-out" || narrow.status !== "laid-out") return;
     expect(wide.fit.phone).toBe(false);
     expect(narrow.fit.phone).toBe(true);
-    expect(narrow.fit.height).toBeGreaterThan(narrow.fit.width);
+    // Rule P-R1: the example reads left-to-right once the column holds its
+    // ranked width, and stacks top-to-bottom under it. The example is wider
+    // than the 640 px Focus column, so the column and the phone both read it
+    // as a stack, and only a roomy canvas reads it as a row at scale 1.
+    const roomy = layoutLifecycle(stateExampleDocument(), options(1440));
+    expect(roomy.status).toBe("laid-out");
+    if (roomy.status !== "laid-out") return;
+    expect(roomy.fit.direction).toBe("left-to-right");
+    expect(roomy.fit.zoom).toBe(1);
+    expect(wide.fit.width).toBeLessThanOrEqual(640);
+    expect(wide.fit.direction).toBe("top-to-bottom");
+    expect(narrow.fit.direction).toBe("top-to-bottom");
+    // The phone variant is one column: no two states share a row, and the
+    // column is read top-to-bottom.
+    const origins = [...new Set(Object.values(narrow.view.entityOccurrences).map((entry) => entry.geometry.y))];
+    expect(origins.length).toBe(Object.keys(narrow.view.entityOccurrences).length);
   });
 
   it("documents the machine in the accessible transition table", () => {

@@ -183,6 +183,17 @@ interface RankedStates {
 }
 
 /**
+ * A slot a rank reserves for a transition that passes it: in TB the lane of a
+ * skipping transition and the band that carries its label, keyed by the
+ * transition id it belongs to.
+ */
+interface SpineEntry {
+  readonly width: number;
+  readonly height: number;
+  readonly label: string;
+}
+
+/**
  * Break transition cycles by depth-first search from the `initial` state, the
  * same rule `process@1` uses: a back or retry edge that closes a cycle is kept
  * as a labelled back-edge corridor instead of distorting the forward ranking.
@@ -367,24 +378,41 @@ function placeStates(
   // comes back across the same rank pair), so size the gap for the sum of the
   // labels it has to stack, not for the tallest one.
   const gapLabelHeight = new Map<number, number>();
-  // In TB the labels of one gap march along the cross axis, one after the
-  // other; their total width is cross-axis room, which a gap cannot give.
-  const gapLabelWidth = new Map<number, number>();
+  // In TB a transition's label shares one band with the label of the
+  // transitions it runs beside, so the band is as tall as the tallest of them.
+  const skipBand = new Map<string, number>();
   for (const edge of [...ranked.forward, ...spanOne].sort((a, b) => byCodeUnit(a.id, b.id))) {
     const [from, to] = ranksOf(edge);
     const slot = Math.min(from, to);
     if (slot + 1 >= rankCount) continue;
     const measured = measureTransitionLabel(edge, 2, measureLines);
-    // The gap stacks label heights in LR (a vertical gap) and label widths in
-    // TB (a horizontal gap).
-    const alongFootprint = lr ? measured.height : measured.width;
-    if (alongFootprint === 0) continue;
+    if (measured.height === 0) continue;
     const stacked = (gapLabelHeight.get(slot) ?? 0) + (gapLabelHeight.has(slot) ? LABEL_STACK_GAP : 0);
-    gapLabelHeight.set(slot, stacked + alongFootprint);
-    if (!lr) gapLabelWidth.set(slot, (gapLabelWidth.get(slot) ?? 0) + measured.width + LABEL_STACK_GAP);
+    gapLabelHeight.set(slot, stacked + measured.height);
   }
   for (const [slot, labelsHeight] of gapLabelHeight) {
     rankGaps[slot] = Math.max(rankGaps[slot]!, Math.ceil(labelsHeight + 22));
+  }
+  // A gap labels its transitions on the flow axis in both directions, and a
+  // transition that skips a rank is labelled on the lane that carries it. TB
+  // reads both in one centred band, so the gap or lane is kept tall enough to
+  // hold the tallest of them: two lines of text do not fit a bare `rankGap`.
+  const gapBand: number[] = Array.from({ length: Math.max(0, rankCount - 1) }, () => 0);
+  for (const edge of [...ranked.forward, ...spanOne]) {
+    const [from, to] = ranksOf(edge);
+    const measured = measureTransitionLabel(edge, 2, measureLines);
+    if (measured.height === 0) continue;
+    if (Math.abs(from - to) === 1) {
+      const slot = Math.min(from, to);
+      gapBand[slot] = Math.max(gapBand[slot]!, gapLabelHeight.get(slot) ?? measured.height);
+    }
+    if (!lr) skipBand.set(edge.id, Math.max(skipBand.get(edge.id) ?? 0, measured.height));
+  }
+  for (let slot = 0; slot < gapBand.length; slot += 1) {
+    if (gapBand[slot] === 0) continue;
+    // The band sits below the label the gap already stacks at its top.
+    const stacked = ranked.ranks[slot]!.length === 1 && gapLabelHeight.has(slot) ? gapLabelHeight.get(slot)! : 0;
+    rankGaps[slot] = Math.max(rankGaps[slot]!, Math.ceil(stacked + LABEL_STACK_GAP + gapBand[slot]! + 4));
   }
 
   const alongPos: number[] = [];
@@ -411,10 +439,6 @@ function placeStates(
   const topLane = g.selfLoopGap + back.length * g.selfLoopStep + Math.max(0, ...ranked.ranks.flat()
     .filter((key) => !ranked.dummies.has(key))
     .map((key) => labelLane(boxes.get(key as EntityRef)!)));
-  // In TB a gap's labels march along the cross axis, so the widest stack of
-  // any gap widens the cross extent: without that room two labels of the same
-  // gap would overlap.
-  const widestGapLabels = Math.max(0, ...gapLabelWidth.values());
   // The low side hosts the self-transition arcs; every label stacked there
   // needs its own band below the first arc, or two arcs collide.
   const selfLabelHeights = selfLoops
@@ -442,17 +466,39 @@ function placeStates(
   }
   const totalBottomLane = Math.max(bottomLane, skipDepth);
 
+  // In TB the cross axis points right, so a transition that skips a rank runs
+  // on a vertical lane: it reserves that lane as an entry of its own in a rank
+  // it passes, wide enough for the lane and the band that carries its guard.
+  const spine = ranked.ranks.map((rank) => [...rank] as (string | SpineEntry)[]);
+  if (!lr) {
+    for (const [edgeId, band] of [...skipBand].sort((a, b) => byCodeUnit(a[0], b[0]))) {
+      // The lowest rank the transition passes holds its lane: the first rank
+      // that reserved a dummy for it.
+      const holder = spine
+        .map((entries, index) => ({ entries, index }))
+        .find(({ entries }) => entries.some((entry) => typeof entry === "string" && entry.startsWith(`~${edgeId}~`)));
+      const index = holder?.entries.findIndex((entry) => typeof entry === "string" && entry.startsWith(`~${edgeId}~`)) ?? -1;
+      if (holder === undefined || index < 0) continue;
+      holder.entries[index] = { width: 20 + LABEL_STACK_GAP + band, height: 20, label: edgeId };
+    }
+  }
+
   const stateRects = new Map<EntityRef, Rect>();
+  const labelSlots = new Map<string, { readonly along: number; readonly cross: number }>();
   for (let rank = 0; rank < rankCount; rank += 1) {
     let cursor = (mainCrossExtent - crossSize[rank]!) / 2 + topLane;
-    for (const key of ranked.ranks[rank]!) {
-      const size = ranked.dummies.has(key) ? { width: 20, height: 20 } : boxes.get(key as EntityRef)!;
+    for (const entry of spine[rank]!) {
+      const size = typeof entry === "string"
+        ? ranked.dummies.has(entry) ? { width: 20, height: 20 } : boxes.get(entry as EntityRef)!
+        : entry;
+      const key = typeof entry === "string" ? entry : entry.label;
       const alongOffset = (alongSize[rank]! - alongOf(size)) / 2;
       // A dummy reserves a rank slot so a skipping transition routes beside
       // the states of the ranks it passes; its rect is not a state box.
       stateRects.set(key as EntityRef, lr
         ? { x: alongPos[rank]! + alongOffset, y: cursor, width: size.width, height: size.height }
         : { x: cursor, y: alongPos[rank]! + alongOffset, width: size.width, height: size.height });
+      labelSlots.set(key, { along: alongPos[rank]!, cross: cursor });
       cursor += crossOf(size) + g.siblingGap;
     }
   }
@@ -500,6 +546,12 @@ function placeStates(
         }
       }
       lane += g.skipLaneStep;
+      // TB runs the lane down the band its own slot reserved, right of the
+      // state boxes, so the guard it carries has room beside it.
+      if (!lr) {
+        const slot = labelSlots.get(edge.id);
+        if (slot !== undefined) lane = slot.cross + g.skipLaneStep;
+      }
       const exit = lr
         ? { x: source.x + source.width / 2, y: source.y + source.height }
         : { x: source.x + source.width, y: source.y + source.height / 2 };
@@ -537,18 +589,18 @@ function placeStates(
   }
 
   // One gap label budget: labels entering the same rank stack from the top of
-  // the gap, so two transitions onto one state never overlap.
+  // the gap, so two transitions onto one state never overlap. In TB the gap
+  // also reads its transitions on the flow axis in one centred band, which the
+  // gap reserves below the labels it already stacks at its top.
   const stacks = new Map<number, number>();
-  // In TB the labels of one gap sit side by side on the cross axis, starting
-  // left of the widened column and marching right, one plausible lane each.
-  const tbStacks = new Map<number, number>();
+  const bandTops = new Map<number, number>();
   for (const { edge, rank } of [...gapLabels].sort((a, b) => a.rank - b.rank || byCodeUnit(a.edge.id, b.edge.id))) {
     const measured = measureInto(edge, 2);
     if (measured.lines.length === 0) continue;
-    const mid = alongPos[rank]! + alongSize[rank]! + rankGaps[rank]! / 2;
     const top = stacks.get(rank) ?? 0;
     stacks.set(rank, top + measured.height + 4);
     if (lr) {
+      const mid = alongPos[rank]! + alongSize[rank]! + rankGaps[rank]! / 2;
       labels.push({
         relation: edge.id,
         text: edge.label!,
@@ -557,19 +609,29 @@ function placeStates(
       });
       continue;
     }
-    const crossTop = topLane + (mainCrossExtent - widestGapLabels) / 2;
-    const offset = tbStacks.get(rank) ?? 0;
-    tbStacks.set(rank, offset + measured.width + LABEL_STACK_GAP);
+    // TB: the labels of one gap take successive heights inside its band, so
+    // they never share an ordinate, and they are centred on the cross axis so
+    // no cross-axis widening is needed beyond the lane of a skipping route.
+    const stacked = ranked.ranks[rank]!.length === 1 ? gapLabelHeight.get(rank) ?? 0 : 0;
+    const bandTop = alongPos[rank]! + alongSize[rank]! + stacked + LABEL_STACK_GAP;
+    const alongTop = bandTops.get(rank) ?? bandTop;
+    bandTops.set(rank, alongTop + measured.height + LABEL_STACK_GAP);
     labels.push({
       relation: edge.id,
       text: edge.label!,
       lines: measured.lines,
-      box: { x: crossTop + offset, y: mid - measured.height / 2, width: measured.width, height: measured.height },
+      box: {
+        x: (mainCrossExtent - measured.width) / 2,
+        y: alongTop,
+        width: measured.width,
+        height: measured.height,
+      },
     });
   }
 
   // A transition that skips a rank shares its guard with a long route: the LR
-  // lane is labelled under it, the TB lane to the right of it.
+  // lane is labelled under it, the TB lane is labelled in the band the rank
+  // reserved for it, on its own ordinate.
   for (const edge of ranked.forward) {
     const route = waypoints.get(edge.id);
     if (route === undefined) continue;
@@ -579,21 +641,42 @@ function placeStates(
     const source = stateRects.get(edge.from);
     const target = stateRects.get(edge.to);
     if (source === undefined || target === undefined) continue;
-    const lane = route[1]!.y;
-    const midAlong = (route[0]!.x + route[route.length - 1]!.x) / 2;
+    const slot = labelSlots.get(edge.id);
+    if (lr) {
+      const lane = route[1]!.y;
+      const midAlong = (route[0]!.x + route[route.length - 1]!.x) / 2;
+      labels.push({
+        relation: edge.id,
+        text: edge.label!,
+        lines: measured.lines,
+        box: { x: midAlong - measured.width / 2, y: lane + 2, width: measured.width, height: measured.height },
+      });
+      continue;
+    }
+    // TB: the lane runs down the cross axis, and the label sits on the lane's
+    // right, inside the band reserved for it.
+    const lane = route[1]!.x;
+    if (slot === undefined) continue;
     labels.push({
       relation: edge.id,
       text: edge.label!,
       lines: measured.lines,
-      box: lr
-        ? { x: midAlong - measured.width / 2, y: lane + 2, width: measured.width, height: measured.height }
-        : { x: lane + 2, y: midAlong - measured.height / 2, width: measured.width, height: measured.height },
-    });  }
+      box: {
+        x: lane + 2,
+        y: slot.along + (alongSize[ranksOf(edge)[1]]! - measured.height) / 2,
+        width: measured.width,
+        height: measured.height,
+      },
+    });
+  }
 
   // Back edges run one corridor lane each, on the cross-axis high side, so a
   // retry always arcs above the forward path. A gap spanning one rank already
   // hosts their label; longer ones label their own lane.
   const backSorted = [...back].sort((a, b) => ranksOf(b)[1] - ranksOf(a)[1] || byCodeUnit(a.id, b.id));
+  // The lanes climb outward from the first corridor lane: a TB label on the
+  // high side starts past the outermost one and marches right.
+  const corridorRight = Math.max(0, backSorted.length - 1) * g.selfLoopStep;
   backSorted.forEach((edge, index) => {
     const source = stateRects.get(edge.from);
     const target = stateRects.get(edge.to);
@@ -629,9 +712,10 @@ function placeStates(
       lines: measured.lines,
       box: lr
         ? { x: midAlong - measured.width / 2, y: lane - measured.height - 2, width: measured.width, height: measured.height }
-        // A TB corridor label sits just left of its lane, on the widened
-        // cross extent reserved for the gap labels.
-        : { x: lane - measured.width - 2, y: midAlong - measured.height / 2, width: measured.width, height: measured.height },
+        // A TB corridor label sits right of its lane, clear of the corridor
+        // itself and of every lane stacked outside it, so the retries that
+        // share the high side never print over each other.
+        : { x: corridorRight + 2, y: midAlong - measured.height / 2, width: measured.width, height: measured.height },
     });
   });
 
@@ -666,8 +750,7 @@ function placeStates(
 
   // The cross-axis span carries the state stack plus its corridor and arc lanes;
   // the along-axis span only ever carries states and their gaps.
-  const crossSpan = mainCrossExtent + topLane + totalBottomLane +
-    (lr ? 0 : widestGapLabels);
+  const crossSpan = mainCrossExtent + topLane + totalBottomLane;
   return {
     stateRects,
     waypoints,
