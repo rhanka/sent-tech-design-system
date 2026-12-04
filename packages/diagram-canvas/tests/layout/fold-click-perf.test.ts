@@ -203,12 +203,14 @@ describe("fold-click performance (governance scene)", () => {
  *   Chromium by `tests/browser/fold-click.browser.test.mjs`, which reported
  *   1489 ms for the cold first open and 1185 ms for the full open.
  * - The full open (all 11 containers) does not hold the 100 ms median target:
- *   it costs 630-810 ms of engine work, and its very first run in a fresh
- *   process reached 1088 ms once against the 1 s ceiling. The engine
+ *   it costs 625-823 ms of engine work, and its very first run in a fresh
+ *   process reached 1088 ms against the 1 s ceiling. The browser witness sees
+ *   the same wall in Chromium: on its 23-container stress scene the full open
+ *   measures 669-1136 ms, over the 1 s ceiling on both hosts. The engine
  *   re-serialises and SHA-256s the document and the options on every call that
  *   misses its cache (`src/layout/cache.ts`, `layoutFingerprint`): a CPU
  *   profile attributes ~75% of a click to that hashing, not to placement.
- *   Opening any single folded container stays at 116-214 ms and does hold the
+ *   Opening any single folded container stays at 114-214 ms and does hold the
  *   ceiling on every run.
  */
 const COLD_FIRST_RENDER_MS = 1489;
