@@ -239,6 +239,8 @@ test("swimlane fills the preview and changes layout in both documentation tabs",
         ? route.continue()
         : route.abort());
       await page.goto(url, { waitUntil: "load" });
+      // The router removes the default framework parameter after hydration.
+      await page.waitForURL(url => !url.searchParams.has("framework"));
       const preview = page.locator(".tex__render").filter({ has: page.locator("figure.st-swimlaneTimeline") });
       const figure = preview.locator("figure.st-swimlaneTimeline");
       for (const framework of ["Svelte", "Vue"]) {
