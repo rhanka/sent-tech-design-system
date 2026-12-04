@@ -82,7 +82,7 @@ import {
 } from "../index.js";
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
-import { LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
+import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
 import {
   resolveCategoryTokenToPaint,
   resolveDirectDiagramTone,
@@ -1013,6 +1013,10 @@ export function resolveSceneAtZoom(
       }
     }
   }
+  const placeLinkLabels = r7Connectors && !isFlowDoc;
+  const unplacedLabelIds = new Set(placeLinkLabels
+    ? result.warnings.flatMap(warning => warning.code === "label-unplaced" ? warning.refs : [])
+    : []);
   for (const id of Object.keys(view.relationOccurrences).sort(byCodeUnit)) {
     if (!visibleEdges.has(id)) continue;
     const occurrence = view.relationOccurrences[id]!;
@@ -1054,7 +1058,7 @@ export function resolveSceneAtZoom(
       ...(isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
-    if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined) continue;
+    if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
       ? ['fromRole','toRole'].map(role => erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
       : edgeLabelOf(input.document, occurrence.relation));
@@ -1079,6 +1083,13 @@ export function resolveSceneAtZoom(
   const placements = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
     ? placeEdgeLabels(entries, blockers, margin)
     : new Map(Object.entries(result.labelBoxes).map(([id, box]) => [id, { box }]));
+  // A missed layout slot still needs a measured pill for paint-time placement.
+  // Layout warnings identify misses without reviving intentionally shared labels.
+  for (const entry of entries) {
+    if (!unplacedLabelIds.has(entry.id) || placements.has(entry.id)) continue;
+    const seed = edgeLabelPlacement(entry.route, entry.size);
+    if (seed !== undefined) placements.set(entry.id, seed);
+  }
   // A label is the label of a drawn connector: a placement whose relation has
   // no route in this scene is dropped, so a label never paints without a line.
   const labelled = new Set(entries.map((entry) => entry.id));
@@ -1208,7 +1219,7 @@ export function resolveSceneAtZoom(
   const clearLimit = result.fit.phone ? bounds : undefined;
   const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
   let linkLabels: SceneLabelPlacement | undefined;
-  if (r7Connectors && !isFlowDoc && labels.length > 0) {
+  if (placeLinkLabels && labels.length > 0) {
     const connectors = edges.map(edge => {
       const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
         view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
@@ -1235,7 +1246,7 @@ export function resolveSceneAtZoom(
       : connectors.filter(connector => labelled.has(connector.occurrence)).map(connector => connector.pairKey);
     // In portrait, leave ordinary shafts in place. Parallel labelled links
     // benefit from placing their tracks together before resorting to leaders.
-    if (labelled === undefined || new Set(labelledPairs).size < labelledPairs.length) {
+    if (labelled === undefined || unplacedLabelIds.size > 0 || new Set(labelledPairs).size < labelledPairs.length) {
       const shapes = [...labelBlockers, ...connectorCutouts];
       const placementOptions = {
         ...(clearLimit === undefined ? {} : { limit: clearLimit }),

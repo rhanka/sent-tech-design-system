@@ -149,8 +149,10 @@ it("should keep all fourteen label identifiers in the shared scene and SVG at 39
   }
 });
 
-it.each([8, 10])("should keep all %i link labels attached to their own paths at 390 px", linkCount => {
-  const input = { ...denseChannel("v2", linkCount), targetWidth: 390 };
+it.each([
+  [8, 390], [10, 390], [14, 1280], [14, 390], [18, 390],
+])("should keep all %i link labels attached to their own paths at %i px", (linkCount, targetWidth) => {
+  const input = { ...denseChannel("v2", linkCount), targetWidth };
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
   const { scene, svg } = renderSceneSvg(input);
