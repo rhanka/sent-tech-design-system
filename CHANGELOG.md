@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — Diagram Canvas CI stability
+
+- Check the cold layout CPU budget for all 45 fold states of the 23-container governance fixture. The browser suite keeps its wall-time limits of 100 ms for feedback and under 1 s for final geometry.
+- Verify routing equivalence on three presets, two single toggles and one double toggle with a fixed candidate budget per state. Compare every request across all 45 states with `SENTROPIC_FOLD_EQUALITY_FULL=1 npm --workspace @sentropic/diagram-canvas test -- tests/layout/label-detour-equivalence.test.ts` from the repository root after building the workspace dependencies.
+
 ## Unreleased — WebGL r7 primitive parity
 
 - `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
