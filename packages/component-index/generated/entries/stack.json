@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Stack.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical stack with uniform gap (Flex column shorthand).",
     "fr": "Empilement vertical avec gap homogène (raccourci Flex column)."
   },
-  "digest": "sha256:748901a57209000f974e4f44d82ab9e754d8a917b8f582386da748d07aa5ce0a",
+  "digest": "sha256:bed21e58550205a73d7e20734ca0e79aff8039177ff5d2abf2d56f19615d1e35",
   "displayName": "Stack",
   "format": "component-entry/v1",
   "frameworks": [

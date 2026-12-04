@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/RenkoChart.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Renko bricks: from a price series, stacks fixed-size bricks (boxSize) while ignoring regular time.",
     "fr": "Briques Renko : à partir d'une série de prix, empile des briques d'une taille fixe (boxSize) en ignorant le temps régulier."
   },
-  "digest": "sha256:fde4c5bc79d77826ed7508ac63c0a3f127c3eba4e19fcd6e6766736b23c44e8f",
+  "digest": "sha256:91f82eece34ed6463b64ecb7c0646808d733a4f267ec17f4df51dcb4bd9b1466",
   "displayName": "RenkoChart",
   "format": "component-entry/v1",
   "frameworks": [

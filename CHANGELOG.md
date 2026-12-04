@@ -3,12 +3,23 @@
 ## Unreleased — On-link labels (Diagram Canvas 0.27.0)
 
 - `@sentropic/diagram-canvas` (`0.26.0` → `0.27.0`) centres `r7` link labels on a clear segment of their own connector. Dense parallel routes can spread to make more room. When a pill cannot fit on the path, a leader attaches it to its connector (`REQ-R7-33`).
-- Svelte `0.69.0` and Vue `0.62.0-next.0` share label placement with `renderSceneSvg`. Elements `0.14.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+- Svelte `0.69.0` and Vue `0.63.0-next.0` share label placement with `renderSceneSvg`. Elements `0.16.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+
+## Unreleased — Evaluation score provenance (Elements 0.15.0)
+
+- Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
+- Add a portable Focus dossier and report, provenance tables, and an acceptance bar and D4 table recipe for Svelte, React, Vue and Angular hosts. Use Diagram Canvas 0.26.0.
+
+## Unreleased — Live Focus dossier diagrams (Elements 0.15.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.15.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
+- `@sentropic/dataviz-vue` moves from `0.7.0-next.0` to `0.8.0-next.0` to publish its exact Vue `0.62.0-next.0` dependency. The Docs app pins the new adapter version.
+- After Svelte 0.68.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
 
 ## Unreleased — Two-card portrait diagrams
 
 - `@sentropic/diagram-canvas@0.26.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
-- `@sentropic/design-system-svelte@0.68.0` and `@sentropic/design-system-vue@0.61.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+- `@sentropic/design-system-svelte@0.68.0` and `@sentropic/design-system-vue@0.62.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
 
 ## Unreleased — Fold click perf (Diagram Canvas 0.25.0, Svelte 0.67.0, Vue 0.60.0-next.0)
 

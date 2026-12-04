@@ -1080,15 +1080,19 @@ export function resolveSceneAtZoom(
     const box = item.kind === "edge" ? item.bounds : item.rect;
     bounds = bounds === undefined ? box : rectUnion(bounds, box);
   }
-  const placements = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
+  let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
     ? placeEdgeLabels(entries, blockers, margin)
     : new Map(Object.entries(result.labelBoxes).map(([id, box]) => [id, { box }]));
   // A missed layout slot still needs a measured pill for paint-time placement.
   // Layout warnings identify misses without reviving intentionally shared labels.
-  for (const entry of entries) {
-    if (!unplacedLabelIds.has(entry.id) || placements.has(entry.id)) continue;
-    const seed = edgeLabelPlacement(entry.route, entry.size);
-    if (seed !== undefined) placements.set(entry.id, seed);
+  if (unplacedLabelIds.size > 0) {
+    const placementsWithFallbacks = new Map(placements);
+    for (const entry of entries) {
+      if (!unplacedLabelIds.has(entry.id) || placements.get(entry.id) !== undefined) continue;
+      const seed = edgeLabelPlacement(entry.route, entry.size);
+      if (seed !== undefined) placementsWithFallbacks.set(entry.id, seed);
+    }
+    placements = placementsWithFallbacks;
   }
   // A label is the label of a drawn connector: a placement whose relation has
   // no route in this scene is dropped, so a label never paints without a line.

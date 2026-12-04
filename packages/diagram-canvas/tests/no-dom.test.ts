@@ -192,7 +192,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("uses the next minors after the portrait release and aligns the on-link label release metadata", () => {
+  it("uses the next minors after the base release and aligns the on-link label release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
@@ -200,8 +200,8 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
       ["packages/components-svelte", "0.69.0", "svelte"],
-      ["packages/components-vue", "0.62.0-next.0", "vue"],
-      ["packages/elements", "0.14.0", "elements"],
+      ["packages/components-vue", "0.63.0-next.0", "vue"],
+      ["packages/elements", "0.16.0", "elements"],
       ["packages/diagram-codecs", "0.7.0", "diagram-codecs"],
     ] as const;
     const [canvas, svelte, vue, elements] = releases.map(([, version]) => version);

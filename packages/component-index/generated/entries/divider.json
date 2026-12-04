@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Divider.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Horizontal/vertical separator, optionally with a label.",
     "fr": "Séparateur horizontal/vertical, optionnellement avec libellé."
   },
-  "digest": "sha256:361d2a641fd17ffff5bf2a19bdb5e130eeade8b355baf358661b5ad7517bd20a",
+  "digest": "sha256:d857e81b9ce8801cc1862750add79c3d78c43df2aa788ceb85c70491a5825db9",
   "displayName": "Divider",
   "format": "component-entry/v1",
   "frameworks": [

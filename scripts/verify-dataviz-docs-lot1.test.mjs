@@ -230,7 +230,7 @@ test("swimlane fills the preview and changes layout in both documentation tabs",
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   t.after(() => server.close());
   const origin = `http://127.0.0.1:${server.address().port}`;
-  const url = `${origin}/components/swimlane-timeline?framework=svelte`;
+  const url = `${origin}/components/swimlane-timeline`;
 
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
@@ -238,7 +238,9 @@ test("swimlane fills the preview and changes layout in both documentation tabs",
       await page.route("**/*", route => new URL(route.request().url()).origin === origin
         ? route.continue()
         : route.abort());
-      await page.goto(url, { waitUntil: "load" });
+      await page.goto(`${url}?framework=svelte`, { waitUntil: "load" });
+      // The router removes the default framework after hydration, when the tabs can respond.
+      await page.waitForURL(url);
       const preview = page.locator(".tex__render").filter({ has: page.locator("figure.st-swimlaneTimeline") });
       const figure = preview.locator("figure.st-swimlaneTimeline");
       for (const framework of ["Svelte", "Vue"]) {

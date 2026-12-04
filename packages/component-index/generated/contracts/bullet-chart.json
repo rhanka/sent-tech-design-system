@@ -1,8 +1,8 @@
 {
   "componentId": "bullet-chart",
   "contractSource": "derived",
-  "digest": "sha256:29802b40c9192042aa5984f13cb4a9d2df8b96702fd963cfb5fbaec059eb565a",
-  "entryDigest": "sha256:c707a9f5eb48e8427ad5428c4651b27638f0ac1bdbc79c72625db63715b5b01c",
+  "digest": "sha256:491ca181744f3a1cb17c2173a3a3378a8decf5c294ee7e413b5c0b8a6352d925",
+  "entryDigest": "sha256:da08bc6d910b5841617d932f8b74b112a36ab13229bf829f5b737034edf71f9d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -330,7 +330,7 @@
         "declarationPath": "packages/components-vue/dist/BulletChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BulletChartProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "col",
   "contractSource": "derived",
-  "digest": "sha256:cc9bd04855e5ee797edfeb55fe732eb1eb25cb2cb26bbc54d9d2270cbd4ec5a4",
-  "entryDigest": "sha256:531ea6a9dc3d03de2317ee75446747105c9c84871257da334e2164674670d590",
+  "digest": "sha256:ee855862f7d6ad4a540fb0d3b804498448aa9605071d0b160d20351cf8cd884d",
+  "entryDigest": "sha256:79fe396e96cdf6dc4bf53f8cbb56f0d4c35273e5f69f020fa3092d0908f07221",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -332,7 +332,7 @@
         "declarationPath": "packages/components-vue/dist/Col.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

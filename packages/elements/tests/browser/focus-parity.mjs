@@ -146,6 +146,27 @@ export async function compareFocusMount(doc, ownerHtml, diagramOptions) {
     details.prepend(summary, description, ...contents);
     rendered.remove();
   }
+  for (const { id, title } of doc.annexes ?? []) {
+    const details = expected.querySelector(`details[data-anchor-id="${CSS.escape(id)}"]`);
+    for (const table of details.querySelectorAll("table")) {
+      const region = expected.ownerDocument.createElement("div");
+      region.setAttribute("role", "region");
+      region.setAttribute("aria-label", title);
+      region.tabIndex = 0;
+      table.replaceWith(region);
+      region.append(table);
+      table.createCaption().textContent = title;
+      for (const heading of table.tHead.rows[0].cells) heading.scope = "col";
+      for (const row of table.tBodies[0].rows) {
+        const cell = row.cells[0];
+        if (!cell) continue;
+        const header = expected.ownerDocument.createElement("th");
+        header.scope = "row";
+        header.append(...cell.childNodes);
+        cell.replaceWith(header);
+      }
+    }
+  }
 
   // A stylesheet has no rendered tree. Traverse every content node, including
   // closed disclosures, and also compare the visible text in the live page.
