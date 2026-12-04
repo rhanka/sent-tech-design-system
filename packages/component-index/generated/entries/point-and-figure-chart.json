@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PointAndFigureChart.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Point & Figure: columns of X (up) and O (down) following the price movement (boxSize + reversal).",
     "fr": "Point & Figure : colonnes de X (hausse) et de O (baisse) selon le mouvement de prix (boxSize + reversal)."
   },
-  "digest": "sha256:5f5270a5c2963c0aafdbd292fa243edc1059f21c43d18a17aaf59d01bcfe1f20",
+  "digest": "sha256:7502aa5af1c8d0548cfce0dd04574b04c7d8ea7ac1d2972f42edc369a32ccac9",
   "displayName": "PointAndFigureChart",
   "format": "component-entry/v1",
   "frameworks": [

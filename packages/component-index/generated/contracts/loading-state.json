@@ -1,8 +1,8 @@
 {
   "componentId": "loading-state",
   "contractSource": "derived",
-  "digest": "sha256:c0fda193f44db5d80581a8e62b4fe30c124cfe90055776f1b2915d6b84a696a1",
-  "entryDigest": "sha256:ae6afb8815817e4dcaadbc2dc129dc68aa752d01d7b80daf31dcd7dccff748b7",
+  "digest": "sha256:068d8aed1a15830d5c1280254f95634aea722cdf09147ac12f662584a1e64219",
+  "entryDigest": "sha256:585e97e1c15070636f8b34c2e820c6ced0d16758ae97ddd4e899fafd4531adc0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-vue/dist/LoadingState.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LoadingStateProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -7,7 +7,6 @@
 // on the layer DOM (pins, orphan list, composer) unless stated otherwise.
 import { afterEach, expect, it, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { join } from "node:path";
 import { tick } from "svelte";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { createAnchorFromElement, decodeAnchor, resolveAnchor } from "@sentropic/design-system-review-core";
@@ -221,17 +220,12 @@ it("hover frames the anchored block container for h1, p, li and table leaves", a
   }
 });
 
-it("hover qualification records svelte 0.43.2 (plan names 0.43.0/0.43.1) with nested review-core 0.1.0", () => {
-  // Qualification note: the plan names Svelte 0.43.0/0.43.1; the kit pins
-  // 0.43.2 (published later, identical closest("[data-commentable]") primary
-  // hover path, and still pinning review-core 0.1.0 transitively so the 0.1.1
-  // alias remains load-bearing).
-  expect((elementsPkg.dependencies as Record<string, string>)["@sentropic/design-system-svelte"]).toBe("0.43.2");
-  const installedSvelte = JSON.parse(
-    readFileSync(join(process.cwd(), "node_modules/@sentropic/design-system-svelte/package.json"), "utf8"),
-  ) as { version: string; dependencies: Record<string, string> };
-  expect(installedSvelte.version).toBe("0.43.2");
-  expect(installedSvelte.dependencies["@sentropic/design-system-review-core"]).toBe("0.1.0");
+it("uses the published figure host and its matching review-core pin", () => {
+  const pkg = elementsPkg.dependencies as Record<string, string>;
+  const installed = JSON.parse(readFileSync(new URL("../package.json", import.meta.resolve("@sentropic/design-system-svelte")), "utf8"));
+  expect(pkg["@sentropic/design-system-svelte"]).toBe("0.69.0");
+  expect(installed.version).toBe(pkg["@sentropic/design-system-svelte"]);
+  expect(installed.dependencies["@sentropic/design-system-review-core"]).toBe(pkg["@sentropic/design-system-review-core"]);
 });
 
 it("pastilles, markdown links, downloads and summaries pass through clicks and never carry anchors on snapshot renderer", async () => {

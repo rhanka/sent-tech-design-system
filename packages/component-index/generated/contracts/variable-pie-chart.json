@@ -1,8 +1,8 @@
 {
   "componentId": "variable-pie-chart",
   "contractSource": "derived",
-  "digest": "sha256:dd2d0709be9b1df6783afb37b1836559992fab835abf4c4dd9b7f56034754c2e",
-  "entryDigest": "sha256:ed7ecad797de70973f93cd9a8a57efc5fb96dfd08e4b0deef9c190c442ca2e84",
+  "digest": "sha256:3ef18a5a98bb068e7105045a1814076ea9d1966eff7174a8538936f611ed61ff",
+  "entryDigest": "sha256:6203a8402d6a440eeef6bc2b7f5b0ec16d245642855fdced1d21ebfb6b4936fc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -330,7 +330,7 @@
         "declarationPath": "packages/components-vue/dist/VariablePieChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VariablePieChartProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

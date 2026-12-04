@@ -1,8 +1,8 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:ed075b6ce13a990edc7d97f65e6d0d0e2a11a34cdf68236e1eafa068f5137563",
-  "entryDigest": "sha256:2699d1efb2982a185b07cb519846e65ece3831346cba783374c2f71bed7f2353",
+  "digest": "sha256:1a1502a898a33899aec3f799c8f1dc8af41c29523fdf4a1b0c8718329228cd2a",
+  "entryDigest": "sha256:9d1c98bf86a5aa5ea5e9051ff963e6f1d2ee14c094a2a177f7618b133e9bfc80",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -263,7 +263,7 @@
         "declarationPath": "packages/components-vue/dist/LabelledIconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LabelledIconButtonProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [
