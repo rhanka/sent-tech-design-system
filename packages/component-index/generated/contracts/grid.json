@@ -1,8 +1,8 @@
 {
   "componentId": "grid",
   "contractSource": "derived",
-  "digest": "sha256:6eef8f3253f17be3066accfbc716ad97a5314e10c06df144533dea78c65c9c2f",
-  "entryDigest": "sha256:4aef45b379efe001c5d53f51488a6abe72b832551cda6c2bdc3606c29e4cf84c",
+  "digest": "sha256:3601ee258fb843c52557416efa8da961206f2c79393fc3ea2dbe89de03df974a",
+  "entryDigest": "sha256:0d4da0a772f41794ed3e2d1f51eb1aa9b961583e9968fe1827b093b797258233",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-svelte/dist/Grid.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GridProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -196,7 +196,7 @@
         "declarationPath": "packages/components-vue/dist/Grid.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GridProps",
-        "version": "0.60.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

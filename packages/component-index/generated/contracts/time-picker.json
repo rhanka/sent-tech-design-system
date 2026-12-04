@@ -1,8 +1,8 @@
 {
   "componentId": "time-picker",
   "contractSource": "derived",
-  "digest": "sha256:b842a6f3d39396abe91290a68ae15b0d8bd65ce75870a8dce230ab487e690712",
-  "entryDigest": "sha256:ef76d662ab7322cb94cd6f4083e6efe838df8fe5f7a0162195eae94d275e18a3",
+  "digest": "sha256:ecefb57424ecce28e456991fd370761504ab9676aa6c01aaaa79cd5c58ce8947",
+  "entryDigest": "sha256:f0873fb88aedf08b9b99665011e2fc51d6a1f0077d84bbdde5350eb8ded9ce42",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-svelte/dist/TimePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimePickerProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -343,7 +343,7 @@
         "declarationPath": "packages/components-vue/dist/TimePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimePickerProps",
-        "version": "0.60.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

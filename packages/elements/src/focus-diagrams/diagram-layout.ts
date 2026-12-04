@@ -247,7 +247,7 @@ export function dossierDiagramLayout(scene: SceneDocument) {
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
     ...(hints === undefined ? {} : { hints }),
-    ...(presExt?.legend === undefined ? {} : { legend: presExt.legend }),
+    legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
     ...(presExt?.palette === undefined ? {} : { palette: presExt.palette }),
@@ -297,6 +297,17 @@ export function prepareDossierDiagram(
   const baseLayout = dossierDiagramLayout(scene);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
+  if (expanded.scene.r7Connectors) {
+    for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
+      if (form !== "card" && form !== "container") continue;
+      const description = form === "container" ? "subtitle" : "body";
+      const missing = (["kicker", "title", description] as const).filter((field) => !text[field]?.trim());
+      if (missing.length > 0) {
+        throw new DossierDiagramError(sectionId, "diagram-layout-refused",
+          `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
+      }
+    }
+  }
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
   // Narrow phone column (defect A F1/F4): 380 px zones keep two-line titles,
