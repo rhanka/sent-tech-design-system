@@ -196,7 +196,8 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     // Each package is checked against the release that actually ships it: the
-    // canvas moves with the lifecycle lot, the two hosts with the portrait one.
+    // canvas and Elements move with the lifecycle lot, and Vue follows them
+    // because its exact Elements peer moved. Svelte ships with the portrait lot.
     // A section opens on its own heading and runs to the next heading of the
     // same level, so a heading matching `title` anywhere in its text is found.
     const sections = (file: string, level: string): readonly string[] =>
@@ -207,10 +208,11 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // name it; the two documents title the same release differently.
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/elements", "0.16.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
       ["packages/components-svelte", "0.68.0", "svelte", "Two-card portrait diagrams", "Two-card portrait diagrams"],
-      ["packages/components-vue", "0.62.0-next.0", "vue", "Two-card portrait diagrams", "Two-card portrait diagrams"],
+      ["packages/components-vue", "0.63.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
     ] as const;
-    const [canvas, svelte, vue] = releases.map(([, version]) => version);
+    const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
