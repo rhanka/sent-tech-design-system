@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Documented evaluation lineage (Elements 0.17.0)
+
+- Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+
 ## Unreleased — Evaluation score provenance (Elements 0.16.0)
 
 - Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
