@@ -446,7 +446,7 @@
         "source",
         "element"
       ],
-      "digest": "sha256:c3f69c0c5509beb22bc44d49fa598759e9a1d43f1f45dd0b3329d88cfc74cac3",
+      "digest": "sha256:1da9db19dfad0293ef2ff66c68b9ac1571055a0172d165a1e65e360f90ecf431",
       "frameworks": [
         "svelte",
         "react",
@@ -5968,6 +5968,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:3afa28e61693110e9587c5edd7bd00580011e3d5de35da68ce0dea7931ce9595",
-  "sourceCommit": "9440383e5696ebe7bf536077c608894306d53a4f"
+  "registryRevision": "sha256:e243a23aec12703aced06cab56777d497f7473271034fbac8c967affc85e637b",
+  "sourceCommit": "9a1daef4c52f6480ed36175cf0aa95b32d6a5bcd"
 }
