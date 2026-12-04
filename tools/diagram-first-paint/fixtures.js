@@ -14,6 +14,7 @@ import {
 } from '../../packages/diagram-canvas/test-support/h2ReferenceFixtures.ts';
 import { nestedZoneFixture } from '../../packages/diagram-canvas/test-support/nestedZoneFixture.ts';
 import { r7AuthoredLegendFixture } from '../../packages/diagram-canvas/test-support/r7AuthoredLegendFixture.ts';
+import { r7CategoryToneFixture } from '../../packages/diagram-canvas/test-support/r7CategoryToneFixture.ts';
 import { r7ConnectorsFixture } from '../../packages/diagram-canvas/test-support/r7ConnectorsFixture.ts';
 import { stackedZonesWidenedFixture } from '../../packages/diagram-canvas/test-support/stackedZonesWidenedFixture.ts';
 
@@ -84,6 +85,9 @@ export function fixture(name) {
   }
   if (name === 'r7-authored-legend') {
     return { ...common, ...r7AuthoredLegendFixture(false) };
+  }
+  if (name === 'r7-category-tone') {
+    return { ...common, ...r7CategoryToneFixture({ folded: false }) };
   }
   if (name === 'r7-nested-styles') {
     return { ...common, ...r7NestedStylesFixture() };

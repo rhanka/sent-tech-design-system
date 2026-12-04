@@ -173,7 +173,6 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
       },
     };
     const containerPrep = prepareDossierDiagram("diagram-container", "Container", containerScene as unknown as SceneDocument);
-    expect(containerPrep.layout.containers).toEqual(["occurrence:e.group"]);
     expect(containerPrep.folded.svg).not.toContain("Child");
     expect(containerPrep.expanded.svg).toContain("Child");
 
@@ -188,8 +187,8 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
     const mounted = mountDossier(host);
     try {
       mounted.render(doc, { views: frozenViews, manifest });
-      expect(host.querySelector('[data-anchor-id="diagram-flowchart"] svg')?.textContent).toContain("Next");
-      expect(host.querySelector('[data-anchor-id="diagram-container"] svg')?.textContent).toContain("Child");
+      expect(host.querySelector('[data-anchor-id="diagram-flowchart"] .st-diagramSceneFigure-world')?.textContent).toContain("Next");
+      expect(host.querySelector('[data-anchor-id="diagram-container"] .st-diagramSceneFigure-world')?.textContent).toContain("Child");
     } finally {
       mounted.destroy();
       host.remove();

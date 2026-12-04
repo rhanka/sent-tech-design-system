@@ -1,8 +1,8 @@
 {
   "componentId": "timeline",
   "contractSource": "derived",
-  "digest": "sha256:843c4d7337834c94d7e68806167c5d147c36461a7708b17c3af5ae19a3092d18",
-  "entryDigest": "sha256:52f9874a3dd540e52bfab3c62ecb90247feed0ed5ca0aa1a6acb70d4928fdc95",
+  "digest": "sha256:3a6954e4a8a956709126dd773d930660f9642256661768b70175a36bc84bc544",
+  "entryDigest": "sha256:ad3708542b2a392ddb1485fa6ab853bfdbb0e30b84675112d77352c9231b5726",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -195,10 +195,10 @@
               "tone": {
                 "description": "Ton de la pastille (mappé sur les tokens de statut DS, défaut \"neutral\").",
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "neutral",
                   "danger"
                 ]
               }
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/Timeline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimelineProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -269,10 +269,10 @@
               },
               "tone": {
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "neutral",
                   "danger"
                 ]
               }
@@ -313,7 +313,7 @@
         "declarationPath": "packages/components-vue/dist/Timeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimelineProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,5 +1,396 @@
 # Changelog
 
+## Unreleased — WebGL r7 connectors (GL-3)
+
+- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+
+## Unreleased — WebGL r7 primitive parity
+
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
+
+## Unreleased — Evaluation score provenance (Elements 0.15.0)
+
+- Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
+- Add a portable Focus dossier and report, provenance tables, and an acceptance bar and D4 table recipe for Svelte, React, Vue and Angular hosts. Use Diagram Canvas 0.26.0.
+
+## Unreleased — Live Focus dossier diagrams (Elements 0.15.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.15.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
+- `@sentropic/dataviz-vue` moves from `0.7.0-next.0` to `0.8.0-next.0` to publish its exact Vue `0.62.0-next.0` dependency. The Docs app pins the new adapter version.
+- After Svelte 0.68.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
+
+## Unreleased — Two-card portrait diagrams
+
+- `@sentropic/diagram-canvas@0.26.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
+- `@sentropic/design-system-svelte@0.68.0` and `@sentropic/design-system-vue@0.62.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+
+## Unreleased — Fold click perf (Diagram Canvas 0.25.0, Svelte 0.67.0, Vue 0.60.0-next.0)
+
+- `@sentropic/diagram-canvas` (`0.24.0` → `0.25.0`):
+  - Prune impossible label detours before constructing routes while preserving candidate order. Reuse route searches during conflict repair when the routing grid, preceding routes and remaining dock stubs match.
+  - Bound the south-U-only tail of the outer gutter loop in `layoutMeasured` (`src/layout/measured.ts`): once gutter widening has converged (no gutter request or release), at most 4 further full place+route+label passes run for pending south-U headroom, then the current pass is kept. The 24-round cap and the gutter-driven rounds are unchanged. No existing layout suite (dc2a, r7, process, dataflow, h2) needs more than 1 such pass, so every golden and snapshot is unchanged.
+  - Tests: new `gutter-rounds.test.ts` pins the loop rule (`continueGutterRounds`: gutter-driven rounds unchanged up to the 24-round cap, at most 4 south-U-only passes); new `fold-click-scene.ts` synthetic fixture (10 containers, 60 cards, 39 links: 29 labelled flows + 10 dashed/arrow structural links, no client content) and `fold-click-perf.test.ts`, run in the serialised `cache-performance` fork: the cold `folded -> components` preset click (4 of 10 containers open) stays under 1000 ms in Node (measured medians 585-652 ms), the folded state under 600 ms, and a fold state laid out twice is identical (precondition of the host memo).
+- `@sentropic/design-system-svelte` (`0.66.0` → `0.67.0`) & `@sentropic/design-system-vue` (`0.59.0-next.0` → `0.60.0-next.0`), pins `@sentropic/diagram-canvas@0.25.0`:
+  - `DiagramSceneFigure` computes new fold layouts in a browser worker and keeps the current frame interactive while the worker runs. A separate idle worker warms optional `foldPresets` and visible one-click states in a shared, bounded result cache. The host supplies exact line measurements to preserve the scene geometry and resets the cache when layout inputs change. Vue retains keyboard focus when the numbered scene replaces the active fold toggle.
+  - Tests: `DiagramSceneFigure.foldPerf.test.ts` in both hosts (preset click = exactly one engine run; revisits = zero engine runs, layout side `layoutScene` + `resolveSceneAtPaintZoom` under 50 ms at the median, measured 3-18 ms per click). The Svelte one lives in `src/` (outside the packaged `src/lib`) and, like the other host tests that import canvas fixtures, is excluded from `tsconfig.json` and type-checked through `tsconfig.parity.json`. The DC-2b mounted contract now asserts that 480 fold toggles leave the shared layout cache untouched (no hits, no misses) instead of 480 cache hits. Version guards (`MenuCascade.test.ts`, `frame-layer.browser.test.mjs`) follow the new versions.
+- Align workspace pins (`apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`, `elements` — the last two move their `diagram-canvas` pin only, no version bump), `package-lock.json`, and component-index artifacts. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `diagram-canvas-v0.25.0`, the existing `elements-v0.13.0` and `diagram-codecs-v0.6.0` versions, `svelte-v0.67.0`, and `vue-v0.60.0-next.0`.
+
+## Unreleased — Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
+
+- Add `StatusMatrixTimeline` and `SwimlaneTimeline` to the Svelte and Vue packages. Both take the same ordered moments, lanes and entries and link to the corresponding moment details.
+- The matrix uses native table headers for lanes, months and moments, with five distinct status marks. The swimlane aligns cards to a shared axis on wide screens and stacks lanes with two cards per row in narrow containers.
+- Size the swimlane to its available width in flex layouts. Add an icon disclosure for the matrix legend and expose moment descriptions on status marks.
+- Add bilingual examples, workspace tests, and generated component-index entries and contracts. The docs and private component index move to `0.11.0` and `0.3.0`, respectively.
+- Release Dataviz Svelte `0.6.0` and Dataviz Vue `0.7.0-next.0` with the new exact component pins and Dataviz Core `0.5.1`. Bump the private artifact shell to `0.2.0` and sync the docs and lockfile.
+
+## Unreleased — ArchiMate connector registry (Diagram Core 0.16.0, Diagram Canvas 0.24.0)
+
+- Add the eight ArchiMate marker shapes to the closed connector registry, including the existing filled arrow. Relation occurrences can set an optional `startArrowhead` alongside the target `arrowhead`.
+- Export `diagram-view-schema@5` and its SHA-256 digest, including link style defaults and relation presentation overrides such as labels. The exact pins for `@1` through `@4` retain their canonical bytes.
+- Validate `@5` connector overrides on relation occurrences and preserve explicit stroke weights during folding and unfolding.
+- Pin Diagram Canvas `0.24.0` and the docs workspace to `@sentropic/diagram-core@0.16.0`, and move all active workspace consumers to Canvas `0.24.0`.
+
+## Unreleased — Complete container cards and depth contrast
+
+- `@sentropic/diagram-core` `0.15.0` adds optional `generic@2` container attributes `kicker` (60 characters) and `description` (300 characters). Existing scene documents keep schema version `1.1` and retain their own container subtype schemas for these attributes. Presentations pinned to the published `generic@2` digest continue to use that declaration.
+- `@sentropic/diagram-canvas` `0.22.0`, Svelte `0.63.0` and Vue `0.56.0-next.0` keep the kicker, full title and description visible in both container states. The width adjusts to fit a two-line title and a single-line description where space permits. Longer copy wraps, and layout reserves its full height. `text.body` and `text.detail` feed the description, and existing `text.subtitle` descriptions use the available frame width.
+- Tokens and themes `0.21.0` increase adjacent container fill contrast to at least `1.18:1` in both Sent Tech modes using the existing depth surfaces. Elements `0.13.0` and diagram-codecs `0.6.0` adopt the new canvas pin. [Light and dark previews](docs/container-complete-cards/)
+
+## Unreleased — ArchiMate element notation (Diagram Canvas 0.17.0, AN-L4)
+
+- Add `measureArchimateBox`, `renderArchimateNodeSvg`, and `renderArchimateTable` to the `./diagram-render` export.
+- Render all 61 ArchiMate 3.2 concepts with shared type marks, expanded and collapsed boxes, layer colour tokens, and standalone SVG fallbacks.
+- Cover both themes and junction operators with 124 SVG snapshots. Align exact workspace consumer pins and the release guide with `@sentropic/diagram-canvas@0.17.0`.
+
+## Unreleased — review-core 0.2.1 (agent script-asset export)
+
+- `@sentropic/design-system-review-core` (`0.2.0` → `0.2.1`):
+  - Expose the browser agent as a script asset, not an ESM import: `./agent` resolves through the `default` condition (no `import` condition) to the self-contained IIFE `dist/agent.js` (22,753 bytes / 7,344 bytes gzip, global `StReviewAgent`, no network requests of its own), with `./agent.js` as the same asset path; `types` still describes the `StReviewAgent` global shape. Importing the bundle yields no named exports, and a second start would duplicate the agent.
+  - Document the loading contract in the README: serve the file from the content origin and load it with `<script defer src>` carrying the response CSP nonce — never `import` it (the child CSP forbids an inline starter, so loading IS the start signal, exactly once per frame).
+  - Tests: new `agent-asset` suite asserts the exports map (no `import` condition on `./agent`, `./agent.js` asset path) and the once-only self-start (single window/document-guarded call in source, single guarded start plus zero ESM exports in the bundle).
+- Tag `review-core-v0.2.1` on the merged default-branch commit (publish before `svelte-v0.61.0`, which pins the exact core version).
+
+## Unreleased — Combobox selection callbacks (Svelte 0.61.0, Vue 0.54.0-next.0)
+
+- `@sentropic/design-system-svelte` (`0.60.0` → `0.61.0`, pins exact `@sentropic/design-system-review-core@0.2.1`):
+  - Fix `ComboboxProps`: also omit `onselect` from the inherited `HTMLInputAttributes`, so `onselect={(value: string) => …}` no longer collides with the native `EventHandler<Event>` select type under `svelte-check`.
+  - Fix `selectOption`: notify `onselect`/`onchange` with the full option (`(value, option)`) BEFORE writing the input value, so consumers whose options derive from the input (server search) still see the selection. The value argument stays first for compatibility.
+  - Tests: new `ComboboxServerSearch` suite (type-checked fixture: single-string `onselect` handler; behaviour: options recomputed from the input, callback receives the full option while the typed query is still current, input then shows the label) plus the `frame-layer` browser pin updates.
+- `@sentropic/design-system-vue` (`0.53.0-next.0` → `0.54.0-next.0`): mirror the ordering fix only (no typing defect there — Vue uses emits, not inherited input attributes): `select`/`change` now carry the full option as second emit argument, emitted before the input is overwritten. Behaviour tests cover mouse and keyboard selection.
+- Align workspace consumer pins (`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs`), `package-lock.json`, component-index artifacts, and `docs/release.md`. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `review-core-v0.2.1`, `svelte-v0.61.0`, `vue-v0.54.0-next.0`.
+
+## Unreleased — Live-host `r7` stroke ratio (`rapport fixe + défilement`)
+
+- `@sentropic/design-system-svelte` (`0.59.0` → `0.60.0`) & `@sentropic/design-system-vue` (`0.52.0-next.0` → `0.53.0-next.0`):
+  - Paint `r7` connector shafts, leaders and legend swatches in world units on the live hosts (`vector-effect: none` on `data-connector-mode="r7"`, no `non-scaling-stroke` on `r7` paint), so the validated `3.5/2` resting and `5/2` emphasis ratios hold in every zoom/fit state, collapsed and expanded; heads resolve at the paint zoom through the shared `resolveSceneAtPaintZoom` helper (the numbered-flows Vue host now uses it too); the `0.30` readability floor keeps native scale with scroll instead of shrinking further.
+  - `v1` and flow/process connectors keep their screen-constant paint (`REQ-R7-28`).
+  - Tests: live-vs-static ratio parity across zooms, Svelte/Vue parity, no `non-scaling-stroke` on `r7` shafts; themed live-host captures at 390/1280, collapsed/expanded (`docs/live-host-stroke-ratio/`).
+- Align workspace consumer pins (`artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs`), `package-lock.json`. No `diagram-canvas` change (slot `0.17.0` not consumed).
+## Unreleased — Diagram `r7` Category Tones & Configurable Palette
+
+- `@sentropic/design-system-tokens` & `@sentropic/design-system-themes` (no version bump, `0.20.0`):
+  - Add `diagramTone` component tokens across `category1..category8`, `primary`, `info`, `success`, `warning`, and `error` (`accent`, `border`, `zoneSurface`, `zoneBorder`) in both light and dark modes (secondary text keeps the theme base contrast within `0.15`, never below `3`), and regenerate compiled theme CSS files.
+- `@sentropic/diagram-canvas` (`0.15.0` → `0.16.0`):
+  - Add `categoryTone` (`./categoryTone` subpath) mapping category tokens and `palette` overrides uniformly across legend swatches, card accents/borders, and zone surfaces/frames (expanded and folded) while preserving `REQ-R7-28` neutrality on `v1` and legacy tones.
+  - Add view-level `palette` support (`category` -> slot, token, or CSS color) in `SceneLayoutInput` / `resolveScene`.
+  - Emit `diagramTone` CSS defaults in the `r7` `svg:root` style branch of `renderSceneSvg`, coexisting with the fixed world-unit stroke rapport (no `vector-effect` on `r7` shafts, leaders, and swatches) and the narrow-restack paint (`data-pans`, west shift).
+- `@sentropic/diagram-codecs` (`0.4.0` → `0.5.0`):
+  - Align `@sentropic/diagram-canvas` dependency pin (`0.16.0`).
+- `@sentropic/design-system-elements` (`0.10.0` → `0.11.0`):
+  - Validate and forward view-level `palette` in `diagram-presentation@2` extension payloads for Focus diagrams and static `renderDossierDiagramSvg` exports.
+- `@sentropic/design-system-svelte` (`0.58.0` → `0.59.0`) & `@sentropic/design-system-vue` (`0.51.0-next.0` → `0.52.0-next.0`):
+  - Paint category `tonePaint` / direct category tones on `DiagramCard`, `DiagramZone` (expanded and folded), `DiagramFlowNode`, and `diagram-render` SVG helpers, and forward `palette` in `DiagramSceneFigure`.
+- Align workspace consumer pins (`theme-devmtl`, `dataviz-svelte`, `dataviz-vue`, `artifact-shell`, `apps/docs`), `package-lock.json`, component-index artifacts, provenance digests, third-party notices, and `docs/release.md`.
+
+## Unreleased — Elements 0.12.0 (workflow family guard)
+
+- `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`, after the
+  category-tone lot, consuming `@sentropic/diagram-canvas@0.16.0`):
+  - Refuse a `process@1` (or untyped `flowchart` rendered as workflow)
+    diagram whose nodes denote components, with a message naming the
+    architecture profile to use (`generic@2` + `diagram-presentation@2`
+    with r7 component cards and named call arrows). Refusal threshold is
+    explicit and tested: a strict majority of node labels match the
+    deterministic French and English component vocabulary (with plurals
+    including `bases de donnees`, `files`, `queues`, `caches`, `journals`),
+    or any relation label is a call verb; an empty `name` falls back to
+    `label`. Existing workflow fixtures stay accepted.
+  - Document the family rule in `skill/SKILL.md` with the decision table
+    (components and calls -> architecture, steps by actors -> `process@1`
+    workflow, states -> lifecycle when shipped) and one good and one bad
+    example. The author declares the diagram family; no unvalidated
+    simplified box diagram is accepted.
+  - Bump `@sentropic/design-system-elements` to `0.12.0`, align the
+    `@sentropic/design-system-vue` peer pin, `package-lock.json`,
+    `README.md`, and `docs/release.md`.
+## Unreleased — Svelte 0.58.0 (Pages pinned-comments bridge PR 2)
+
+- `@sentropic/design-system-svelte` (`0.56.0` → `0.58.0`, reserving `0.57.0`
+  for the narrow+stroke lot) with an exact
+  `@sentropic/design-system-review-core@0.2.0` dependency:
+  - Add the virtual frame source for `CommentLayer` (`anchorSource`, plus
+    the `frame` snippet and the `createReviewFrameSource` adapter):
+    mutually exclusive with the DOM root, block-level element anchors only
+    (legacy text/region anchors stay list-only via the shared admission
+    rules), and a read-only picking guard (`canComment`, default `true`).
+    The layer joins watched handles to its own threads, clusters by full
+    section key in stable parent order, and reuses `CommentPin`,
+    `layoutPins`, the panel, composer, authorship, and mode toggle. The
+    remote path has no synthetic `HTMLElement`, cross-frame `Range`, or
+    parent Highlight registration; `reveal` scrolls the child, focus
+    returns to the activating pin on panel close, and threads keep
+    open/resolved visual and accessible states.
+  - Strict-CSP overlay: pins are focusable `CommentPin` buttons inside SVG
+    `foreignObject` slots positioned with numeric `x`/`y`/`width`/`height`
+    attributes (clamped in frame); hover/flash are SVG rects; the cluster
+    popover, capture control, and composer live in shell flow. No `style`
+    attribute, runtime `<style>` tag, or CSSOM mutation anywhere in the
+    layer/composer/panel/authorship subtree on this path, so the layer
+    works under a parent CSP of `script-src 'self'; style-src 'self'` with
+    no `unsafe-inline` (CSP3 checks `style-src-attr`/`style-src-elem` CSS
+    text only, never SVG geometry attributes; presentation comes from
+    external classes allowed by `'self'`). Actor colours move from a
+    per-actor inline custom property to a finite 8-tone external palette
+    (visible behaviour change), and the dead avatar-group inline variable
+    is removed. The existing root/slot entry points and their tests are
+    unchanged.
+  - Tests: `comment-frame-source` unit coverage against the real
+    `ReviewFrameHost` (chunking, admission, over-budget, capture/cancel,
+    reveal, flush), jsdom coverage for coordinates, clustering,
+    read-only guard, capture-to-create, keyboard activation, and zero
+    `style` attributes, plus a two-origin Chromium witness under the
+    actual parent CSP (installed 0.58.0/0.2.0 archives in SSR and client
+    builds with one effective core, pins within 2 CSS px, two picks in
+    one section, keyboard activation, open/resolved, clipping, desktop
+    and compact layout, zero violations).
+- Align `artifact-shell`, `dataviz-svelte`, and `apps/docs` pins on
+  `@sentropic/design-system-svelte@0.58.0`, `package-lock.json`,
+  `docs/release.md`, and `component-index` artifacts.
+- Tags `review-core-v0.2.0` then `svelte-v0.58.0` on the merged
+  default-branch commit, after `svelte-v0.57.0` (narrow+stroke) is
+  published: the svelte publish refuses while the exact pinned core
+  `0.2.0` is absent from the registry.
+
+## Unreleased — narrow restack + fixed stroke ratio (Diagram Canvas 0.15.0, Elements 0.10.0, Svelte 0.57.0, Vue 0.51.0-next.0)
+
+- `@sentropic/diagram-canvas` (`0.14.0` → `0.15.0`):
+  - Narrow phone restack (F1/F2): composed staged grids with more than one
+    stage column re-solve single-column below the phone width (folded inputs
+    included); process@1 TB fan-outs wider than the target stack lanes/chains.
+  - Western detour bound (F3): below the phone width the painted scene shifts
+    so the viewBox western edge sits at `xmin >= -2`; wide keeps authored
+    coordinates.
+  - Fixed stroke rapport (defect B): r7 shafts, leaders and legend swatches are
+    world-unit geometry (no `vector-effect`), `3.5/2` resting and `5/2`
+    emphasis hold folded, expanded, narrow and wide; heads, clearances and
+    cutouts are sized at the paint zoom; a scene the readability floor cannot
+    fit keeps its native width with `data-pans` so the page scrolls it.
+  - v1 and flow paint pinned (`REQ-R7-28`).
+- `@sentropic/design-system-elements` (`0.9.0` → `0.10.0`):
+  - Dossier page takes the full available width; the `~72ch` reading measure
+    applies to prose blocks only, diagrams/tables/options/answer use full width.
+  - Dense expanded diagrams keep native width and scroll horizontally
+    (`svg[data-pans]`), `Tout voir` stays the opt-in fit.
+  - Pins `@sentropic/diagram-canvas@0.15.0`.
+- `@sentropic/design-system-svelte` (`0.56.0` → `0.57.0`) and
+  `@sentropic/design-system-vue` (`0.50.0-next.0` → `0.51.0-next.0`):
+  cascade only, pinning `@sentropic/diagram-canvas@0.15.0`
+  (Vue also peers `@sentropic/design-system-elements@0.10.0`).
+- Align `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`,
+  `apps/docs`, `package-lock.json`, component-index artifacts, and
+  `docs/release.md`. Tag order after merge (each waiting for the previous
+  `post-publish-check` to turn green): `diagram-canvas-v0.15.0`,
+  `elements-v0.10.0`, `svelte-v0.57.0`, `vue-v0.51.0-next.0`. No tag in this lane.
+
+## Unreleased — review-core 0.2.0 (Pages pinned-comments bridge PR 1)
+
+- `@sentropic/design-system-review-core` (`0.1.2` → `0.2.0`):
+  - Add the cross-origin frame bridge (block-level anchors only): the
+    browser agent as a separately loadable asset (`./agent`,
+    `dist/agent.js`, 22,630 bytes / 7,334 bytes gzip, self-contained IIFE,
+    no network requests of its own), the typed parent port controller
+    (`ReviewFrameHost`), and the shared DOM resolver plus validators
+    (`resolveBlockTarget`, `captureBlockAnchor`, `measureBlockRect`).
+    The agent learns the expected parent origin and bound release from the
+    handshake (`hello`/`ready`/`bind`/`ack` on `stp.review/1`), never from
+    inline configuration. The element codec is reused unchanged.
+  - Port contract `watch`/`arm`/`cancel`/`reveal` and
+    `geometry`/`picked`, with the agreed budgets (32 KiB per message,
+    8 watch keys or 64 geometry entries per message, 128 active keys,
+    30 geometry messages/s with a burst of 4, one outstanding handshake per
+    frame with a 3 s timeout and one retry). No DOM or port setup happens
+    at library import, so SSR imports stay side-effect free; no
+    compile-kit dependency.
+  - Parent-side edition guard: anchors whose `v` differs from the session
+    release resolve to their stable block only through `aid`; `sel`-only
+    locators stay unattached and legacy text/region anchors stay list-only
+    (fine `pos` selections and legacy location requests are deferred).
+    Stable-id validation is codec-aligned (length-only, exact equality,
+    never selector interpolation).
+  - Residual risk, stated explicitly: any script in the child realm can
+    forge geometry and picks (it sees the handshake and can race the
+    port); the parent trusts anchors and rects for pin placement only,
+    never content, and a human composer confirmation stays the only
+    integrity barrier before a row is created — no auto-submit path may
+    ever be added.
+  - Tests: unit coverage for validators, limits, the version guard, and
+    duplicate/missing ids, plus a real-browser two-origin Playwright
+    witness (sandboxed cross-origin iframe, handshake, watch/arm/pick/
+    reveal, flood closes the port, wrong origin refused, pin within
+    2 CSS px of the independent measurement).
+- Tag `review-core-v0.2.0` on the merged default-branch commit (publish
+  before `svelte`, which pins the exact core version).
+
+## Unreleased — EG0 fixture swap (Diagram Core 0.13.0)
+
+- `@sentropic/diagram-core` (`0.12.0` → `0.13.0`):
+  - Replace the synthetic M1 stand-in under `fixtures/archimate-m1/` with the
+    real Engram EG0 corpus (`engram:archimate-m1-corpus/1`, digest
+    `df455dd3b51e44990b2d899a400a4d974474a7f2e09e364130af801d3287b251`),
+    mirrored byte for byte from `rhanka/engram` commit
+    `708ed51e88769f6423492cc3e36f5949e4e98ca1`
+    (`tests/fixtures/pinned-sources/archimate-m1/{manifest,valid,refused}.json`).
+  - The M1.1 loader reads past the corpus schema 2.0 major (preserved for
+    inspection; this build writes 1.1) and judges shape, pins, and relations;
+    tampered bytes still refuse at the raw-hash gate before parsing.
+  - Align `@sentropic/diagram-canvas` and `apps/docs` pins on
+    `@sentropic/diagram-core@0.13.0`, `package-lock.json`, and
+    `docs/release.md`. No tag (publish train runs after merge).
+- `@sentropic/design-system-skills` (no version bump): the `./author-diagram`
+  leaf reports `eg0: "engram-eg0"` against the real corpus.
+
+## Unreleased — Svelte 0.56.0 & Vue 0.50.0-next.0 (portfolio pane)
+
+- `@sentropic/design-system-svelte` (`0.55.0` → `0.56.0`) and
+  `@sentropic/design-system-vue` (`0.48.0-next.0` → `0.50.0-next.0`):
+  - Add `AgentRow` (compact one-line agent row: `StatusDot`, declared `role`
+    defaulting to `agent`, ellipsed `name`, folded-children `childCount`
+    badge, bubbled `Bloquante`/`Attendue` decision badge, pin marker,
+    chevron toggle separate from the name button, keyboard accessible, light
+    and dark) with the `mostSevereDecision` helper (red over yellow).
+  - Add `ScopePanel` (bottom Décisions/Tracking tabs filtered by the selected
+    portfolio/workspace/agent scope, CONTROLLED `scope` and `activeTab`
+    props with change events, empty state distinct from `Indisponible`, per
+    decision direct answer or full dossier), composing `Tabs`, `Badge`, and
+    `EmptyState`.
+  - Harden `Tabs` (Svelte) with opt-in `controlled` parity with Vue:
+    `activeValue` stays the initial tab by default (existing consumers keep
+    clicking), and only wins over internal state when the parent opts in
+    with `controlled` (ScopePanel), so controlled parents keep the drawer
+    on the same tab.
+  - Add `agent-row` and `scope-panel` docs pages, catalog entries, and
+    component-index artifacts (svelte source-of-truth, vue match).
+  - Bump `@sentropic/design-system-svelte` to `0.56.0` and
+    `@sentropic/design-system-vue` to `0.50.0-next.0`, align the
+    `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, and docs pins,
+    `package-lock.json`, `docs/release.md`, and component-index artifacts.
+  - Fix the pane API contract in parity (Svelte/Vue): `AgentRow` third action
+    `Ouvrir la conversation` (opt-in, named per agent, keyboard reachable)
+    and `expanded` sync (`bindable` Svelte, `update:expanded` Vue);
+    `ScopePanel` rows-per-tab input, `answer`/`open-dossier` intents with
+    named actions, and post-answer focus (same scope list, next pending
+    decision or the `Décisions` heading, content-tracked both sides);
+    `Drawer` `contained` mode bounding panel and backdrop inside a
+    positioned parent (default `fixed` unchanged, `REQ-R7-28`); contracts
+    documented on the DS site pages.
+
+## Unreleased — Engram pivot M1 part 1 (fixture, placement, authoring skill, ArchiMate notation, first paint)
+
+- `@sentropic/diagram-core` (`0.11.0` → `0.12.0`):
+  - M1.1: synthetic neutral accepted/refused ArchiMate fixture pair plus
+    raw-byte manifest under `fixtures/archimate-m1/` (stand-in for the
+    unpublished Engram EG0 artifact, TODO), with the packed `./fixtures/archimate-m1/*`
+    subpaths and a hash-before-parse loader comparing G0/native pins via
+    `familyPinForProfile` and `bindingRowFor`.
+  - M1.2: `ds:diagram-placement/1` locks with a compare-and-swap view-head
+    manifest (`project-view-manifest.ts`); foreign-view and unknown-occurrence
+    locks refuse.
+- `@sentropic/diagram-canvas` (`0.13.0` → `0.14.0`, pins `@sentropic/diagram-core@0.12.0`):
+  - M1.4a: ArchiMate notation slice (`archimate-symbols.ts`, standard
+    silhouettes, upper-left icons, base layer hues pinned in the specimen)
+    painted without the decorative duotone diamond in the static SVG
+    renderer; strokes reuse published icon/text tokens (exact hues arrive
+    with the R4a token set).
+  - M1.4b: `projectArchimateM1Scene` first-paint helper mapping the authored
+    scheduling graph to scene cards; unknown symbols report their ref and
+    emit no card (diagnostic only).
+- `@sentropic/design-system-skills` (`0.3.2` → `0.4.0`):
+  - M1.3: dependency-free `./author-diagram` leaf answering the scheduling
+    question through the fixture port (unknown pins refuse, other families
+    stay drafts); `design diagram` CLI command gated by the
+    loader-equivalent SHA-256 check (an altered `valid.json` is refused).
+    Deviation: no `@sentropic/diagram-core` dependency, respecting the
+    layering guard and `skills-publish.yml` — raw-byte hash verification
+    stays in the diagram-core M1.1 loader, mirrored host-side by the CLI
+    and Docs hosts per the leaf port contract.
+- `@sentropic/design-system-svelte` (`0.54.0` → `0.55.0`, pins `@sentropic/diagram-canvas@0.14.0`):
+  - M1.4a: `DiagramCardHeader` paints the ArchiMate standard mark without the
+    diamond. Demo route-local in docs (`components/diagram-scheduling`), no
+    barrel or catalogue change.
+- Cascade pins without version bumps (`elements`, `components-vue`,
+  `diagram-codecs`, `artifact-shell`, `dataviz-svelte`, `apps/docs`),
+  `package-lock.json`, `docs/release.md` aligned. No tag (publish train
+  runs after merge, base first: core, canvas, skills, svelte).
+
+## Unreleased — process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
+
+- `@sentropic/diagram-core` (`0.10.0` → `0.11.0`):
+  - Keep the `dataflow@1` profile from `origin/main` (`stage`, `node` with
+    `source | transform | store | sink | document` kinds, `flow` with
+    `label | payload | frequency` and `stream | batch | reference` kinds,
+    `inStage` tree containment) executing `diagram-notation@1` through a
+    `flow-node` / `data` (`data | document`) notation block, registered in
+    `m3ProfileRegistry`, `allProfilesRegistry` and `shippedExecutorBindings`
+    (`scoped-constraints@1`). `DIAGRAM_NOTATION_PIN` unchanged.
+  - Allow an optional `category` key on `process@1` steps for role colours from
+    the category palette.
+- `@sentropic/diagram-canvas` (`0.12.0` → `0.13.0`, pins
+  `@sentropic/diagram-core@0.11.0`):
+  - Keep the `dataflow@1` flow path from `origin/main` through `layout/process.ts`
+    (DFS cycle-break, global step ranking, barycentre stage bands, `P-R1`
+    orientation, dashed `reference` flows) and dedicated shapes in
+    `renderProcessBoxSvg`: cylinder with top rim (`store`), folded-corner
+    rect (`document`), mirrored parallelograms (`source` / `sink`), rounded
+    rect (`transform`) — no component-card chrome, shared colour model.
+  - Add `renderDataFlowTable` (`Stage | Source | Flow / Payload | Target`)
+    re-exported from `focus-bridge`, enable `r7` thin labelled arrows with
+    an automatic link legend for `dataflow@1` scenes, and keep `v1` bytes
+    unchanged (`REQ-R7-28`).
+  - Stage lanes for laned `process@1` flows: one horizontal band per declared
+    stage, steps ranked inside their lane, lanes stacked along the flow, with
+    few crossings.
+  - Centred step cards without icon, with step number and category tint, sized
+    to their text.
+  - Role colours assigned by first-seen order onto the category slots (sharing
+    one assignment across `renderSceneSvg`, Svelte and Vue, so two roles never
+    share a colour); the configurable category palette wins when present.
+  - Thin `2.5px` `r7` arrows with pill edge labels and a role legend from the
+    category palette, shared by `renderSceneSvg`, Svelte and Vue.
+  - Add synthetic 6-step and 14-step fixtures across 5 stages.
+- `@sentropic/design-system-svelte` (`0.53.0` → `0.54.0`) and
+  `@sentropic/design-system-vue` (`0.47.0-next.0` → `0.48.0-next.0`, `next`
+  dist-tag, optional `elements@0.9.0` peer pin aligned):
+  - Render `dataflow@1` nodes through the shared flow paint path at 1:1
+    (`isFlowScene`) with the lineage table fallback and no card chrome.
+  - Render `process@1` stage lanes, pill labels, thin process edges and the
+    role legend.
+  - Align the `@sentropic/diagram-canvas@0.13.0` pin.
+- `@sentropic/design-system-elements` (`0.8.0` → `0.9.0`, pins
+  `@sentropic/diagram-canvas@0.13.0`):
+  - Admit inline `dataflow@1` scenes in Focus dossiers (no ports, no
+    extensions, no Mermaid parser), lay them out at
+    `FOCUS_PROCESS_TARGET_WIDTH = 640` with the flow fast path, and mount
+    the `renderDataFlowTable` lineage fallback under the SVG.
+  - Carry the `renderDossierDiagramSvg` export unchanged.
+- Fixtures and captures: synthetic ETL lineage in `docs/dataflow-l4d/`
+  (`before` as `generic@1` cards, `after` as `dataflow@1`, at 390 and 1280 px)
+  and synthetic process lanes in `docs/process-stage-lanes/` (`before`/`after`
+  at 390 and 1280 px).
+- Align downstream pins without version bumps (not published in this train):
+  `@sentropic/diagram-canvas@0.13.0` in codecs, `@sentropic/design-system-vue@0.48.0-next.0`
+  in dataviz-vue, `@sentropic/design-system-svelte@0.54.0` in `artifact-shell`,
+  dataviz-svelte and `apps/docs` (plus `@sentropic/design-system-vue@0.48.0-next.0`
+  in `apps/docs`), `package-lock.json`, and `docs/release.md`.
 ## Unreleased — Diagram `dataflow@1` profile with document and store shapes (Archify lot 4, L4d)
 
 - `@sentropic/diagram-core` (`0.9.0` → `0.10.0`):

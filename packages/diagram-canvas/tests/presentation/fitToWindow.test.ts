@@ -71,7 +71,7 @@ describe("fit-to-window host framing (DE-2 ask 9)", () => {
     expect(main).toContain("fitToWindow");
     expect(main).toContain("r7-");
     // REQ-R7-18 / REQ-R7-30: unfold refit check must execute BEFORE any Ajuster click.
-    const unfoldCheckIdx = browser.indexOf("check(unfolded, scene);");
+    const unfoldCheckIdx = browser.indexOf("check(unfolded, scene, viewport.width);");
     const unfoldParityIdx = browser.indexOf("equalGeometry(parityGeometry(unfolded), current");
     const refitClickIdx = browser.indexOf("await refit.click();");
     expect(unfoldCheckIdx).toBeGreaterThan(-1);

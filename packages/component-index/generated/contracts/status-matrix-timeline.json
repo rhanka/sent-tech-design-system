@@ -1,0 +1,475 @@
+{
+  "componentId": "status-matrix-timeline",
+  "contractSource": "derived",
+  "digest": "sha256:36fff3361fdda6da6a995aec7096385eea68565a9d92f35262ff06e1b37be6ce",
+  "entryDigest": "sha256:5377affeeceb5511c9df24832762a100f3a04b1c78bf332f2b927a0be0af8a11",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"StatusMatrixTimeline\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/StatusMatrixTimeline.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "StatusMatrixTimelineProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"StatusMatrixTimeline\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/StatusMatrixTimeline.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "StatusMatrixTimelineProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "$defs": {
+          "TimelineEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "lane": {
+                "type": "string"
+              },
+              "moment": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "none",
+                  "validated",
+                  "rejected",
+                  "rule",
+                  "partial"
+                ]
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lane",
+              "moment"
+            ],
+            "type": "object"
+          },
+          "TimelineLane": {
+            "additionalProperties": false,
+            "properties": {
+              "badge": {
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "enum": [
+                      "neutral",
+                      "info",
+                      "success",
+                      "warning",
+                      "error"
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "type": "object"
+              },
+              "href": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              },
+              "validated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "TimelineMoment": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "description": "ISO date (`2026-10-16`).",
+                "type": "string"
+              },
+              "description": {
+                "description": "Optional secondary text; used as the mark's accessible description.",
+                "type": "string"
+              },
+              "id": {
+                "description": "Stable identifier; the in-page anchor.",
+                "type": "string"
+              },
+              "label": {
+                "description": "One-line label (cell title, card caption, axis text).",
+                "type": "string"
+              },
+              "month": {
+                "description": "Optional explicit month label; derived from `date` when absent.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Printed moment number, used for the badge and the aria labels.",
+                "type": "number"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "id",
+              "label",
+              "number"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "description": "Caption printed above the grid (title of the figure).",
+            "type": "string"
+          },
+          "class": {
+            "description": "Extra CSS class on the root figure.",
+            "type": "string"
+          },
+          "entries": {
+            "description": "Lane/moment pairs; a missing pair prints an empty slot.",
+            "items": {
+              "$ref": "#/$defs/TimelineEntry"
+            },
+            "type": "array"
+          },
+          "label": {
+            "description": "Accessible name of the figure; a generic label is used by default.",
+            "type": "string"
+          },
+          "lanes": {
+            "description": "Lanes (components); one row each, printed in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineLane"
+            },
+            "type": "array"
+          },
+          "legend": {
+            "description": "Show the status legend under the grid, or use \"icon\" for a closed disclosure.",
+            "enum": [
+              false,
+              true,
+              "icon"
+            ]
+          },
+          "locale": {
+            "description": "Cell text locale, used by the dates and the aria labels.",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "moments": {
+            "description": "Moments, in the dossier chronology; the columns print in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineMoment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lanes",
+          "moments"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:d3ff6c6c7cba9ca2171f7ed7a3be74623bf9162834db0d59a4cbd23e4cdbfdcd",
+        "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "StatusMatrixTimelineProps",
+        "version": "0.69.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "$defs": {
+          "TimelineEntry": {
+            "additionalProperties": false,
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "href": {
+                "type": "string"
+              },
+              "lane": {
+                "type": "string"
+              },
+              "moment": {
+                "type": "string"
+              },
+              "status": {
+                "enum": [
+                  "none",
+                  "validated",
+                  "rejected",
+                  "rule",
+                  "partial"
+                ]
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "lane",
+              "moment"
+            ],
+            "type": "object"
+          },
+          "TimelineLane": {
+            "additionalProperties": false,
+            "properties": {
+              "badge": {
+                "additionalProperties": false,
+                "properties": {
+                  "label": {
+                    "type": "string"
+                  },
+                  "tone": {
+                    "enum": [
+                      "neutral",
+                      "info",
+                      "success",
+                      "warning",
+                      "error"
+                    ]
+                  }
+                },
+                "required": [
+                  "label",
+                  "tone"
+                ],
+                "type": "object"
+              },
+              "href": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              },
+              "validated": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "id",
+              "name"
+            ],
+            "type": "object"
+          },
+          "TimelineMoment": {
+            "additionalProperties": false,
+            "properties": {
+              "date": {
+                "description": "ISO date (`2026-10-16`).",
+                "type": "string"
+              },
+              "description": {
+                "description": "Optional secondary text; used as the mark's accessible description.",
+                "type": "string"
+              },
+              "id": {
+                "description": "Stable identifier; the in-page anchor.",
+                "type": "string"
+              },
+              "label": {
+                "description": "One-line label (cell title, card caption, axis text).",
+                "type": "string"
+              },
+              "month": {
+                "description": "Optional explicit month label; derived from `date` when absent.",
+                "type": "string"
+              },
+              "number": {
+                "description": "Printed moment number, used for the badge and the aria labels.",
+                "type": "number"
+              },
+              "thumbnail": {
+                "type": "string"
+              },
+              "thumbnailAlt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "id",
+              "label",
+              "number"
+            ],
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "properties": {
+          "caption": {
+            "description": "Caption printed above the grid (title of the figure).",
+            "type": "string"
+          },
+          "class": {
+            "description": "Extra CSS class on the root figure.",
+            "type": "string"
+          },
+          "entries": {
+            "description": "Lane/moment pairs; a missing pair prints an empty slot.",
+            "items": {
+              "$ref": "#/$defs/TimelineEntry"
+            },
+            "type": "array"
+          },
+          "label": {
+            "description": "Accessible name of the figure; a generic label is used by default.",
+            "type": "string"
+          },
+          "lanes": {
+            "description": "Lanes (components); one row each, printed in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineLane"
+            },
+            "type": "array"
+          },
+          "legend": {
+            "description": "Show the status legend under the grid, or use \"icon\" for a closed disclosure.",
+            "enum": [
+              false,
+              true,
+              "icon"
+            ]
+          },
+          "locale": {
+            "description": "Cell text locale, used by the dates and the aria labels.",
+            "enum": [
+              "fr",
+              "en"
+            ]
+          },
+          "moments": {
+            "description": "Moments, in the dossier chronology; the columns print in this order.",
+            "items": {
+              "$ref": "#/$defs/TimelineMoment"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "lanes",
+          "moments"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:ae56aaf7aa8a874e805c55f2ae2df5a9c9d3f784360b22da8b0679928a39f48f",
+        "declarationPath": "packages/components-vue/dist/StatusMatrixTimeline.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "StatusMatrixTimelineProps",
+        "version": "0.63.0-next.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    }
+  },
+  "producerId": "sentropic-ds"
+}

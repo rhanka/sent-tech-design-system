@@ -12,11 +12,11 @@ export async function packedRegistry(packages) {
       const path = decodeURIComponent(new URL(request.url, 'http://localhost').pathname.slice(1));
       const name = path.replace(/^tarballs\//, '');
       const packed = packages.get(name);
+      if (!path.startsWith('tarballs/')) requests.add(name);
       if (packed && path.startsWith('tarballs/')) {
         response.setHeader('content-type', 'application/octet-stream');
         response.end(readFileSync(fileURLToPath(packed.url)));
       } else if (packed) {
-        requests.add(name);
         const { manifest, url } = packed;
         const integrity = 'sha512-' + createHash('sha512').update(readFileSync(fileURLToPath(url))).digest('base64');
         response.setHeader('content-type', 'application/json');

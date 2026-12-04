@@ -1,0 +1,7 @@
+/* Private pack extras (L1b preview). Pack-local classes for the facade and
+   Elements renderers. DS component classes (st-button, st-badge, st-kpiCard,
+   st-dataTable, ...) come from the vendored ds-styles.css, copied verbatim
+   from packages/components-react/src/styles.css. */
+.st-bar-chart, .st-time-series-chart, .st-bpmn, .st-dossier { display: block; padding: 8px; }
+.st-element--refused { color: #b3261e; }
+.st-bpmn--loading { opacity: 0.6; }

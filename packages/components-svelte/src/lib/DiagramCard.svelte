@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
   import { anatomyCardGeometry, lineBoxHeight, resolveDiagramAlign } from "./diagramCardModel.js";
   const descriptionId = $props.id();
   import DiagramCardHeader from "./DiagramCardHeader.svelte";
@@ -46,6 +47,7 @@
   let {
     entityId,
     autoSize,
+    completeText,
     height,
     kicker,
     title,
@@ -55,12 +57,15 @@
     icon,
     iconGlyph,
     tone,
+    tonePaint,
     proposed,
     toggle,
     align,
     bodyMode,
     anatomy,
     surface,
+    complete,
+    foldedWidth,
     measure = defaultCardMeasure,
     onSelect,
     onDiagnostic,
@@ -70,6 +75,7 @@
     layoutCard(
       {
         entityId,
+        ...(completeText ? { completeText: true } : {}),
         ...(autoSize === undefined ? {} : { autoSize }),
         ...(height === undefined ? {} : { height }),
         ...(kicker === undefined ? {} : { kicker }),
@@ -80,11 +86,14 @@
         ...(icon === undefined ? {} : { icon }),
         ...(iconGlyph === undefined ? {} : { iconGlyph }),
         ...(tone === undefined ? {} : { tone }),
+        ...(tonePaint === undefined ? {} : { tonePaint }),
         ...(proposed === undefined ? {} : { proposed }),
         ...(toggle === undefined ? {} : { toggle }),
         ...(align === undefined ? {} : { align }),
         ...(bodyMode === undefined ? {} : { bodyMode }),
         ...(anatomy === undefined ? {} : { anatomy }),
+        ...(complete === undefined ? {} : { complete }),
+        ...(foldedWidth === undefined ? {} : { foldedWidth }),
       },
       measure,
     ),
@@ -93,6 +102,7 @@
   const effectiveAnatomy = $derived(layout.anatomyFallback ?? anatomy);
   const effectiveAlign = $derived(resolveDiagramAlign(effectiveAnatomy, align));
   const cardGeometry = $derived(anatomyCardGeometry(effectiveAnatomy));
+  const widthStyle = $derived(layout.box.width === cardGeometry.width ? "" : `;width:${layout.box.width}px`);
 
   /**
    * Owner addendum 1: a folded zone keeps its depth background. Only
@@ -110,6 +120,12 @@
             ? ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))"
             : ""
         }`,
+  );
+  const resolvedTonePaint = $derived(tonePaint ?? resolveDirectDiagramTone(tone));
+  const toneStyle = $derived(
+    resolvedTonePaint === undefined
+      ? ""
+      : `;border-color:${resolvedTonePaint.border};border-left-color:${resolvedTonePaint.accent}`,
   );
 
   const overflowSlot = $derived(
@@ -140,8 +156,8 @@
   data-tone={tone}
   data-proposed={proposed === true ? "true" : undefined}
   style={effectiveAnatomy === "v2"
-    ? `height:${layout.box.height}px;--st-component-diagramCard-width:var(--st-component-diagramCardCompact-width, 352px);--st-component-diagramCard-padding:var(--st-component-diagramCardCompact-padding, 6px);--st-component-diagramCard-accentWidth:var(--st-component-diagramCardCompact-accentWidth, 6px);--st-component-diagramCard-iconSize:var(--st-component-diagramCardCompact-iconSize, 52px);--st-component-diagramCard-iconTextGap:var(--st-component-diagramCardCompact-iconTextGap, 4px)${surfaceStyle}`
-    : `height:${layout.box.height}px${surfaceStyle}`}
+    ? `height:${layout.box.height}px;--st-component-diagramCard-width:var(--st-component-diagramCardCompact-width, 352px);--st-component-diagramCard-padding:var(--st-component-diagramCardCompact-padding, 6px);--st-component-diagramCard-accentWidth:var(--st-component-diagramCardCompact-accentWidth, 6px);--st-component-diagramCard-iconSize:var(--st-component-diagramCardCompact-iconSize, 52px);--st-component-diagramCard-iconTextGap:var(--st-component-diagramCardCompact-iconTextGap, 4px)${surfaceStyle}${toneStyle}${widthStyle}`
+    : `height:${layout.box.height}px${surfaceStyle}${toneStyle}${widthStyle}`}
   data-card-overflow={overflowSlot}
   data-card-icon-unknown={unknownIcon ? "" : undefined}
   role="group"

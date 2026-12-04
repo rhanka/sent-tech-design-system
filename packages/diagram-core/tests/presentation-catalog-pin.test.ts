@@ -20,6 +20,11 @@ const ADAPTER_SHA = "488d8499b8f4e624af56d0c4f4c07496cc09863ec1e65e9f522c6fc05a4
 const ADAPTER_ID = "ds:rhanka/sent-tech-design-system/packages/diagram-core/src/presentation-validate.ts";
 const ADAPTER_REF = `${ADAPTER_ID}@${COMMIT}#sha256=${ADAPTER_SHA}`;
 const adapterPin: core.PresentationPin = { id: ADAPTER_ID, version: COMMIT, contentDigest: ADAPTER_SHA };
+const publishedGeneric2Pin: core.PresentationPin = {
+  id: "generic",
+  version: "2.0.0",
+  contentDigest: "cb103606707577720eba48570c0e49aadd209d8e51a9a0bc2c725b7434f79283",
+};
 
 function packagedCatalog() {
   // Optional fields let these assertions run on the base commit as RED tests.
@@ -154,6 +159,79 @@ describe("qualified packaged presentation catalog", () => {
     expect(output.contractPin).toEqual(input.contractPin);
     expect(output.presentationDigest).toBe(core.sha256Hex(core.canonicalBytes(input.sourceView.presentation.diagram)));
     expect(core.canonicalBytes(input)).toBe(before);
+  });
+
+  it.each([
+    ["without", []],
+    ["with", [publishedGeneric2Pin]],
+  ] as const)("should read a published generic@2 presentation %s a category pin", (_label, semanticCategoryPins) => {
+    const input: core.ApplyPresentationInput = {
+      ...applyInput(),
+      familyPins: [publishedGeneric2Pin],
+      semanticCategoryPins,
+    };
+    const output = core.applyPresentation(input, scopedOptions([core.generic2Profile]));
+    expect(output).toMatchObject({ outcome: "ok", familyPins: [publishedGeneric2Pin], diagnostics: [] });
+  });
+
+  it("should read a container refinement that declared its own kicker before the profile added it", () => {
+    const base = applyInput();
+    const input: core.ApplyPresentationInput = {
+      ...base,
+      familyPins: [publishedGeneric2Pin],
+      semanticDocument: {
+        ...base.semanticDocument,
+        typeDefinitions: {
+          "annotated-container": {
+            id: "annotated-container",
+            profile: "generic@2",
+            baseType: "container",
+            attributes: [{ name: "kicker", kind: "text", maxLength: 100 }],
+          },
+        },
+      },
+    };
+    const options = scopedOptions([core.generic2Profile]);
+    for (const familyPins of [input.familyPins, base.familyPins]) {
+      expect(core.applyPresentation({ ...input, familyPins }, options)).toMatchObject({
+        outcome: "ok",
+        familyPins,
+        diagnostics: [],
+      });
+    }
+  });
+
+  it("should apply a published generic@2 pin with the shipped registry and bindings", () => {
+    const beforeUpgrade: core.ApplyPresentationInput = {
+      ...applyInput(),
+      familyPins: [publishedGeneric2Pin],
+      semanticCategoryPins: [publishedGeneric2Pin],
+    };
+    // Round-trip the old pins and document as persisted data.
+    const input = JSON.parse(core.canonicalBytes(beforeUpgrade)) as core.ApplyPresentationInput;
+    const options = { registry: core.m3ProfileRegistry, bindings: core.shippedExecutorBindings };
+    expect(core.applyPresentation(input, options)).toEqual({
+      outcome: "ok",
+      view: input.sourceView,
+      familyPins: [publishedGeneric2Pin],
+      contractPin: input.contractPin,
+      presentationDigest: core.presentationDigestOf(input.sourceView.presentation.diagram!),
+      diagnostics: [],
+    });
+    expect(core.applyPresentation(applyInput(), options).outcome).toBe("ok");
+  });
+
+  it("should refuse a current category pin paired with the published family pin", () => {
+    const base = applyInput();
+    const input: core.ApplyPresentationInput = {
+      ...base,
+      familyPins: [publishedGeneric2Pin],
+      semanticCategoryPins: base.familyPins,
+    };
+    expect(core.applyPresentation(input, scopedOptions([core.generic2Profile]))).toMatchObject({
+      outcome: "refused",
+      diagnostics: [{ details: { check: "presentation-pin-mismatch" } }],
+    });
   });
 
   it.each([

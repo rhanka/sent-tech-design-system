@@ -57,21 +57,28 @@ function companionManifest(doc: unknown, views: unknown) {
   };
 }
 
-it("renders the authoritative scene and replots it when a container folds or expands", () => {
+it("renders the authoritative scene and replots it when a container folds or expands", async () => {
   const { host, rendered } = mount();
   rendered.render(dossier("unsupported source", { scene }));
   const figure = host.querySelector('[data-anchor-id="diagram-1"]')!;
-  const drawing = () => figure.querySelector("svg")!;
-  expect(drawing().textContent).toContain("Child");
+  const drawing = figure.querySelector(".st-diagramSceneFigure-world")!;
+  const group = '[data-scene-occurrence="occurrence:e.group"]';
+  const geometry = () => drawing.querySelector<HTMLElement>(group)!.style.height;
+  const expandedHeight = geometry();
+  expect(drawing.textContent).toContain("Child");
   expect(figure.textContent).not.toContain("unsupported source");
-  const expanded = drawing();
-  const toggle = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
-  toggle.click();
-  expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  expect(drawing()).not.toBe(expanded);
-  expect(drawing().textContent).not.toContain("Child");
-  toggle.click();
-  expect(drawing().textContent).toContain("Child");
+
+  const toggle = () => figure.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+  toggle().click();
+  await tick();
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  expect(geometry()).not.toBe(expandedHeight);
+  expect(drawing.textContent).not.toContain("Child");
+  toggle().click();
+  await tick();
+  expect(toggle().getAttribute("aria-expanded")).toBe("true");
+  expect(geometry()).toBe(expandedHeight);
+  expect(drawing.textContent).toContain("Child");
 });
 
 it.each([
@@ -90,7 +97,7 @@ it.each([
     expect(canonicalJson(buildDossierViews(JSON.parse(original), kit))).toBe(canonicalJson(views));
     const { host, rendered } = mount();
     rendered.render(doc, { views, manifest: companionManifest(doc, views) });
-    expect(host.querySelector('[data-anchor-id="diagram-1"] svg')?.textContent).toContain(label);
+    expect(host.querySelector('[data-anchor-id="diagram-1"] .st-diagramSceneFigure-world')?.textContent).toContain(label);
     expect(host.textContent).not.toContain(source);
     expect(JSON.stringify(doc)).toBe(original);
   },
@@ -134,25 +141,31 @@ it("reports all text overflow diagnostics before returning a companion or mounti
   expect(rendered.reviewRoot).toBeNull();
 });
 
-it("preserves all overflow diagnostics across container and child nodes", () => {
+it("keeps the full container title and still reports a long child title", () => {
   const longGroup = "G".repeat(180);
   const longChild = "C".repeat(180);
   const overflow = structuredClone(scene);
   overflow.entities["entity:group"].attributes.name.value = longGroup;
+  const { host, rendered } = mount();
+  const containerDoc = dossier(flowchart, { scene: structuredClone(overflow) });
+  rendered.render(containerDoc);
+  const titleLines = [...host.querySelectorAll(".st-diagramZone-header .st-diagramCard-title")]
+    .map((line) => line.textContent);
+  expect(titleLines.join("")).toBe(longGroup);
+
   overflow.entities["entity:child"].attributes.name.value = longChild;
   const doc = dossier(flowchart, { scene: overflow });
   const refused = expect.objectContaining({
     code: "diagram-layout-refused",
     sectionId: "diagram-1",
     diagnostics: expect.arrayContaining([
-      expect.objectContaining({ code: "zone-overflow", slot: "title", text: longGroup }),
       expect.objectContaining({ code: "card-overflow", slot: "title", text: longChild }),
     ]),
   });
   expect(() => buildDossierViews(doc, kit)).toThrow(refused);
-  const { rendered } = mount();
-  expect(() => rendered.render(doc)).toThrow(refused);
-  expect(rendered.reviewRoot).toBeNull();
+  const failed = mount().rendered;
+  expect(() => failed.render(doc)).toThrow(refused);
+  expect(failed.reviewRoot).toBeNull();
 });
 
 it.each(["ecosystem:overview", "ecosystem:models", "ecosystem:knowledge", "ecosystem:interfaces"])(
@@ -166,7 +179,7 @@ it.each(["ecosystem:overview", "ecosystem:models", "ecosystem:knowledge", "ecosy
     expect(JSON.stringify(doc)).toBe(original);
     const { host, rendered } = mount();
     rendered.render(doc, { views: first, manifest: companionManifest(doc, first) });
-    expect(host.querySelector('[data-anchor-id="diagram-1"] svg')).not.toBeNull();
+    expect(host.querySelector('[data-anchor-id="diagram-1"] .st-diagramSceneFigure-world')).not.toBeNull();
     expect(host.querySelector('[data-anchor-id="diagram-1"] pre')).toBeNull();
   },
 );
@@ -262,7 +275,7 @@ it("refuses stale view geometry and missing diagram entries without replacing th
   expect(rendered.reviewRoot).toBe(liveRoot);
 });
 
-it("keeps container fold/expand interactive in review mode without opening a comment composer", async () => {
+it("opens comments from the drawing and keeps its controls interactive in review mode", async () => {
   const host = document.body.appendChild(document.createElement("main"));
   const handle = createFixtureCommentsAdapter({ caller: { userId: "user-alice" } });
   const rendered = mountDossier(host, {
@@ -278,22 +291,32 @@ it("keeps container fold/expand interactive in review mode without opening a com
   rendered.render(dossier("ignored source", { scene }));
   await tick();
   const figure = host.querySelector('[data-anchor-id="diagram-1"]')!;
-  const toggle = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
-  expect(toggle.hasAttribute("data-review-passthrough")).toBe(true);
+  const toggle = () => figure.querySelector<HTMLButtonElement>("button[aria-expanded]")!;
+  expect(toggle().hasAttribute("data-review-passthrough")).toBe(true);
   const click = new MouseEvent("click", { bubbles: true, cancelable: true });
-  expect(toggle.dispatchEvent(click)).toBe(true);
+  expect(toggle().dispatchEvent(click)).toBe(true);
   expect(click.defaultPrevented).toBe(false);
   await tick();
-  expect(toggle.getAttribute("aria-expanded")).toBe("false");
-  expect(figure.querySelector("svg")?.textContent).not.toContain("Child");
+  expect(toggle().getAttribute("aria-expanded")).toBe("false");
+  expect(figure.querySelector(".st-diagramSceneFigure-world")?.textContent).not.toContain("Child");
   expect(document.querySelector(".st-review-composer__textarea")).toBeNull();
-  toggle.click();
+  toggle().click();
   await tick();
-  expect(toggle.getAttribute("aria-expanded")).toBe("true");
-  expect(figure.querySelector("svg")?.textContent).toContain("Child");
+  expect(toggle().getAttribute("aria-expanded")).toBe("true");
+  expect(figure.querySelector(".st-diagramSceneFigure-world")?.textContent).toContain("Child");
+  const viewAll = figure.querySelector<HTMLButtonElement>('button[aria-pressed].st-diagramSceneFigure-viewAll')!;
+  viewAll.click();
+  await tick();
+  expect(viewAll.getAttribute("aria-pressed")).toBe("true");
+  expect(document.querySelector(".st-review-composer__textarea")).toBeNull();
+
+  const drawing = figure.querySelector<HTMLElement>(".st-diagramSceneFigure-world [data-scene-occurrence]")!;
+  drawing.click();
+  await tick();
+  expect(document.querySelector(".st-review-composer__textarea")).not.toBeNull();
 });
 
-it("renders 5-step Mermaid and inline process@1 flows as simple boxes at scale >= 0.9 with <=3 LR else TB, straight visible links, no icon, no + button, and a step table", () => {
+it("renders 5-step Mermaid and inline process@1 flows as simple boxes with <=3 LR else TB, straight visible links, no icon, no + button, and a step table", () => {
   const threeStep = [
     "flowchart LR",
     's1["Intake"]',
@@ -319,8 +342,6 @@ it("renders 5-step Mermaid and inline process@1 flows as simple boxes at scale >
   const views3 = buildDossierViews(doc3, kit)!;
   const mount3 = mount();
   mount3.rendered.render(doc3, { views: views3, manifest: companionManifest(doc3, views3) });
-  const svg3 = mount3.host.querySelector('[data-anchor-id="diagram-1"] svg')!;
-  expect(Number(svg3.getAttribute("data-display-scale"))).toBeGreaterThanOrEqual(0.9);
   const view3Occs = Object.values((views3.diagrams["diagram-1"]!.views.expanded as { entityOccurrences: Record<string, { geometry: { x: number; y: number } }> }).entityOccurrences);
   expect(view3Occs.every((occ) => occ.geometry.y === view3Occs[0]!.geometry.y)).toBe(true);
 
@@ -329,14 +350,12 @@ it("renders 5-step Mermaid and inline process@1 flows as simple boxes at scale >
   const mount5 = mount();
   mount5.rendered.render(doc5, { views: views5, manifest: companionManifest(doc5, views5) });
   const figure5 = mount5.host.querySelector('[data-anchor-id="diagram-1"]')!;
-  const svg5 = figure5.querySelector("svg")!;
-  expect(Number(svg5.getAttribute("data-display-scale"))).toBeGreaterThanOrEqual(0.9);
-  expect(Number(svg5.getAttribute("data-viewport-width"))).toBe(640);
+  const drawing5 = figure5.querySelector(".st-diagramSceneFigure-world")!;
   const view5Occs = Object.values((views5.diagrams["diagram-1"]!.views.expanded as { entityOccurrences: Record<string, { geometry: { x: number; y: number } }> }).entityOccurrences);
   expect(new Set(view5Occs.map((occ) => occ.geometry.y)).size).toBe(5);
-  expect(svg5.querySelectorAll("[data-scene-edge]")).toHaveLength(4);
-  expect(svg5.querySelectorAll('[data-connector-mode="r7"]')).toHaveLength(4);
-  expect(svg5.innerHTML).not.toContain("st-diagramCard-icon");
+  expect(drawing5.querySelectorAll("[data-scene-edge]")).toHaveLength(4);
+  expect(drawing5.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(4);
+  expect(drawing5.innerHTML).not.toContain("st-diagramCard-icon");
   expect(figure5.querySelector("[data-toggle]")).toBeNull();
   expect(figure5.querySelector("button[aria-expanded]")).toBeNull();
   const buttonTexts = [...figure5.querySelectorAll("button")].map((b) => b.textContent?.trim() ?? "");
@@ -368,34 +387,27 @@ it("renders 5-step Mermaid and inline process@1 flows as simple boxes at scale >
   const mountInline = mount();
   mountInline.rendered.render(dossier("ignored", { scene: inlineProcess }));
   const inlineFigure = mountInline.host.querySelector('[data-anchor-id="diagram-1"]')!;
-  expect(inlineFigure.querySelector("svg")?.querySelectorAll('[data-process-variant="decision"]')).toHaveLength(1);
+  expect(inlineFigure.querySelector(".st-diagramSceneFigure-world")?.querySelectorAll('[data-process-variant="decision"]')).toHaveLength(1);
   expect(inlineFigure.querySelector("details.st-diagramProcessTable")).not.toBeNull();
 });
 
-it("matches the live Focus reader expanded and folded states via renderDossierDiagramSvg", () => {
+it("keeps an independent expanded SVG for printing after the live figure folds", async () => {
   const { host, rendered } = mount();
-  rendered.render(dossier("unsupported source", { scene }));
+  const doc = dossier("unsupported source", { scene });
+  rendered.render(doc);
   const figure = host.querySelector('[data-anchor-id="diagram-1"]')!;
-  const toggle = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
-  const liveExpanded = figure.querySelector("svg")!;
-  toggle.click();
-  const liveFolded = figure.querySelector("svg")!;
+  const print = figure.querySelector<HTMLImageElement>('img[data-st-diagram-print="diagram-1"]')!;
+  const { expandedSvg, foldedSvg } = renderDossierDiagramSvg({ id: "diagram-1", alt: print.alt, scene });
+  expect(expandedSvg).not.toBe(foldedSvg);
+  expect(decodeURIComponent(print.src.slice("data:image/svg+xml,".length))).toBe(expandedSvg);
 
-  const staticSvg = renderDossierDiagramSvg({ id: "diagram-1", alt: "Shared rendering overview", scene });
-  expect(staticSvg.foldedSvg).not.toBe(staticSvg.expandedSvg);
-  for (const [liveSvg, expectedSvg] of [
-    [liveExpanded, staticSvg.expandedSvg],
-    [liveFolded, staticSvg.foldedSvg],
-  ] as const) {
-    const attr = (name: string) => new RegExp(`\\b${name}="([^"]+)"`).exec(expectedSvg)?.[1];
-    expect(liveSvg.getAttribute("viewBox")).toBe(attr("viewBox"));
-    expect(liveSvg.getAttribute("width")).toBe(attr("width"));
-    expect(liveSvg.getAttribute("height")).toBe(attr("height"));
-    expect(liveSvg.getAttribute("data-viewport-width")).toBe(attr("data-viewport-width"));
-    expect(liveSvg.getAttribute("data-display-scale")).toBe(attr("data-display-scale"));
-  }
-  expect(liveExpanded.textContent).toContain("Child");
-  expect(staticSvg.expandedSvg).toContain("Child");
-  expect(liveFolded.textContent).not.toContain("Child");
-  expect(staticSvg.foldedSvg).not.toContain("Child");
+  figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!.click();
+  await tick();
+  expect(figure.querySelector(".st-diagramSceneFigure-world")?.textContent).not.toContain("Child");
+  expect(decodeURIComponent(print.src.slice("data:image/svg+xml,".length))).toContain("Child");
+
+  rendered.render(doc);
+  expect(figure.isConnected).toBe(false);
+  await vi.waitFor(() => expect(figure.querySelector(".st-diagramSceneFigure")).toBeNull());
+  expect(host.querySelectorAll(".st-diagramSceneFigure")).toHaveLength(1);
 });

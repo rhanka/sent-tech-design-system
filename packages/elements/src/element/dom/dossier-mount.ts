@@ -1,13 +1,14 @@
 import { baseDigest } from "@sentropic/focus/editing";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import { renderMarkdown } from "../markdown/minimal-markdown.js";
-import { createDossierDiagram } from "./engines/dossier-diagrams.js";
+import { createDossierDiagram, type DossierDiagramLive } from "./engines/dossier-diagrams.js";
 import { validateDossierViews } from "../../focus-diagrams/dossier-views.js";
 import { connectDossier, renderDossierContent, renderMarkdownToSafeHtml } from "./engines/focus-renderer.js";
 import { renderFocusSnapshot } from "./engines/focus-snapshot.js";
 import { dispatchIntent } from "./intents.js";
 import { mountDossierReview } from "./dossier-review-mount.js";
 import type { DossierReviewMount, DossierReviewOptions } from "./dossier-review-mount.js";
+import type { EvalLineageProjection } from "../../focus-diagrams/eval-lineage.js";
 
 export { mountDossierReview };
 export type { DossierReviewMount, DossierReviewOptions, DossierReviewMode } from "./dossier-review-mount.js";
@@ -27,6 +28,8 @@ export interface DossierMount {
 export interface DossierRenderOptions {
   readonly views?: unknown;
   readonly manifest?: unknown;
+  /** Optional interactive provenance, keyed by Focus diagram section ID. */
+  readonly lineage?: ReadonlyMap<string, EvalLineageProjection>;
 }
 
 export interface DossierReadyDetail {
@@ -36,6 +39,7 @@ export interface DossierReadyDetail {
 /** Mount in the host's light DOM. Load the dossier stylesheet in the host page. */
 export function mountDossier(host: HTMLElement, options?: DossierMountOptions): DossierMount {
   let rendered: ReturnType<typeof renderDossierContent> | undefined;
+  let diagrams = new Map<string, DossierDiagramLive>();
   let review: DossierReviewMount | null = null;
   let destroyed = false;
   const view = host.ownerDocument.defaultView;
@@ -77,6 +81,8 @@ export function mountDossier(host: HTMLElement, options?: DossierMountOptions): 
   function clear(): void {
     const previous = rendered;
     rendered = undefined;
+    for (const diagram of diagrams.values()) diagram.destroy();
+    diagrams.clear();
     previous?.destroy();
   }
 
@@ -100,15 +106,19 @@ export function mountDossier(host: HTMLElement, options?: DossierMountOptions): 
       }
       const diagramSections = sections.filter((section) => section.kind === "diagram");
       const views = validateDossierViews(document, renderOptions?.manifest, renderOptions?.views, new Set(diagramSections.map(({ id }) => id)));
-      const diagrams = new Map(diagramSections.map((section) =>
-        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id))]));
-      const snapshot = renderFocusSnapshot(validated, (source) => renderMarkdownToSafeHtml(renderMarkdown(source, true), true), diagrams);
+      const language = host.closest("[lang]")?.getAttribute("lang") ?? host.ownerDocument.documentElement.lang;
+      const figures = new Map(diagramSections.map((section) =>
+        [section.id, createDossierDiagram(host.ownerDocument, section, views.get(section.id), renderOptions?.lineage?.get(section.id), language)]));
+      const drawings = new Map([...figures].map(([id, figure]) => [id, figure.root]));
+      const snapshot = renderFocusSnapshot(validated, (source) => renderMarkdownToSafeHtml(renderMarkdown(source, true), true), drawings);
       const dispatch = (id: string) => dispatchIntent(host, "choose-option", id);
       clear();
+      diagrams = figures;
       const current = snapshot === undefined
-        ? renderDossierContent(host, validated, dispatch, "light", diagrams)
+        ? renderDossierContent(host, validated, dispatch, "light", drawings)
         : connectDossier(host, snapshot, dispatch);
       rendered = current;
+      for (const diagram of diagrams.values()) diagram.connect();
       // Mount or refresh the review layer only after validation and DOM
       // replacement succeed so a rejected document neither leaks a layer nor
       // overwrites the live layer's artifactVersion.

@@ -1,8 +1,8 @@
 {
   "componentId": "nav-item",
   "contractSource": "derived",
-  "digest": "sha256:0f2ee6bfe2af7e8e770ae3c1707e5d7f537906f333ddcd5d6fc01643583609ac",
-  "entryDigest": "sha256:1a4db34dac22f2fb8b05a58c695cd6fd6525dcbd506afa14e7aa69b9c27d293e",
+  "digest": "sha256:23295f5b90dc121bb30b27dc8cbe0083621faad31efb3f1b29bd8f98954c9a0f",
+  "entryDigest": "sha256:b61f3865019eca8c7640b9ddc042b7f387715e8e668507c9b88c3b58bebe2717",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -277,11 +277,11 @@
               "tone": {
                 "description": "Ton sémantique → rendu par StatusDot (un point). Ignoré si `color`.",
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error",
-                  "neutral"
+                  "error"
                 ]
               }
             },
@@ -329,11 +329,11 @@
           "status": {
             "description": "Ton sémantique de la rangée.",
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           },
           "swatch": {
@@ -368,7 +368,7 @@
         "declarationPath": "packages/components-svelte/dist/NavItem.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavItemProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -421,11 +421,11 @@
               "tone": {
                 "description": "Ton sémantique → rendu par StatusDot (un point). Ignoré si `color`.",
                 "enum": [
+                  "neutral",
                   "info",
                   "success",
                   "warning",
-                  "error",
-                  "neutral"
+                  "error"
                 ]
               }
             },
@@ -473,11 +473,11 @@
           "status": {
             "description": "Ton sémantique de la rangée.",
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           },
           "swatch": {
@@ -512,7 +512,7 @@
         "declarationPath": "packages/components-vue/dist/NavItem.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NavItemProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

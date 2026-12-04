@@ -14,6 +14,8 @@
     kicker: readonly LaidOutLine[];
     title: readonly LaidOutLine[];
     subtitle: readonly LaidOutLine[];
+    description?: readonly LaidOutLine[];
+    descriptionWidth?: number;
     iconName?: string;
     iconGlyph?: DiagramGlyphPaths;
     /** Pictogram box edge; defaults to the v1 `70` (v2: `52`). */
@@ -27,8 +29,6 @@
      * row is exactly as tall as `layoutZone` computed.
      */
     headerBlockHeight: number;
-    /** Subtitle measure: the layout's `subtitleWidth` —
-     *  `min(width, 460) − 26`, the single geometry source. */
     subtitleWidth: number;
     toggle?: { collapsed: boolean; label: string; onToggle?: () => void };
     /**
@@ -43,6 +43,8 @@
     kicker,
     title,
     subtitle,
+    description = [],
+    descriptionWidth,
     iconName,
     iconGlyph,
     iconSize,
@@ -77,6 +79,13 @@
       {/each}
     </div>
   {/if}
+  {#if description.length > 0}
+    <div class="st-diagramZoneHeader-description" style={`width:${descriptionWidth}px`}>
+      {#each description as line, index (index)}
+        <span class="st-diagramZone-description" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+      {/each}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -86,12 +95,14 @@
     min-width: 0;
     flex: 0 0 auto;
   }
-  .st-diagramZoneHeader-subtitle {
+  .st-diagramZoneHeader-subtitle,
+  .st-diagramZoneHeader-description {
     /* subtitleGap aliases the card gap (§6.4). */
     margin-top: var(--st-component-diagramZone-subtitleGap, var(--st-component-diagramCard-gap, 6px));
     min-width: 0;
   }
-  .st-diagramZone-subtitle {
+  .st-diagramZone-subtitle,
+  .st-diagramZone-description {
     display: block;
     min-width: 0;
     font-size: var(--st-component-diagramZone-subtitleFontSize, 24px);

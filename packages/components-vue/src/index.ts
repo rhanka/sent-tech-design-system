@@ -310,6 +310,26 @@ export { default as ColorScaleBar } from "./ColorScaleBar.vue";
 export type { ColorScaleBarProps, ColorScaleBarOrientation } from "./ColorScaleBar.vue";
 export { default as Timeline } from "./Timeline.vue";
 export type { TimelineProps, TimelineItem, TimelineTone, TimelineOrientation } from "./Timeline.vue";
+export { default as StatusMatrixTimeline } from "./StatusMatrixTimeline.vue";
+export type {
+  StatusMatrixTimelineProps,
+  StatusMatrixTimelineStatus,
+  StatusMatrixTimelineMoment,
+  StatusMatrixTimelineLane,
+  StatusMatrixTimelineEntry,
+  StatusMatrixTimelineLocale,
+} from "./StatusMatrixTimeline.vue";
+export { default as SwimlaneTimeline } from "./SwimlaneTimeline.vue";
+export type {
+  SwimlaneTimelineProps,
+  SwimlaneTimelineStatus,
+  SwimlaneTimelineMoment,
+  SwimlaneTimelineLane,
+  SwimlaneTimelineEntry,
+  SwimlaneTimelineLocale,
+  SwimlaneTimelineVariant,
+} from "./SwimlaneTimeline.vue";
+export type { TimelineEntry, TimelineLane, TimelineLocale, TimelineMarkStatus, TimelineMoment } from "./timelineStatus.js";
 export { default as RibbonChart } from "./RibbonChart.vue";
 export type {
   RibbonChartProps,
@@ -646,6 +666,21 @@ export type {
   NavSectionProps,
   NavSectionHeadingLevel,
 } from './NavSection.vue';
+export { default as AgentRow } from './AgentRow.vue';
+export type { AgentRowProps, AgentRowStatus } from './AgentRow.vue';
+export type { AgentRowDecision } from './agent-row-decision.js';
+export { mostSevereDecision } from './agent-row-decision.js';
+export { default as ScopePanel } from './ScopePanel.vue';
+export type {
+  ScopeKind,
+  ScopeRef,
+  ScopeTab,
+  ScopeDecisionSeverity,
+  ScopeDecision,
+  ScopeTrackingItem,
+  ScopeSourceState,
+  ScopePanelProps,
+} from './ScopePanel.vue';
 export { default as ListReportPage } from "./ListReportPage.vue";
 export type {
   ListReportPageProps,

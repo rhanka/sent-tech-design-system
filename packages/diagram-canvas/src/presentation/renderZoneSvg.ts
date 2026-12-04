@@ -33,6 +33,10 @@ import {
   type ZoneLayout,
   type ZonePresentationInput,
 } from "./diagramCardModel.js";
+import {
+  resolveDirectDiagramTone,
+  type DiagramTonePaint,
+} from "./categoryTone.js";
 import { getDiagramGlyph } from "./registry.js";
 import { iconGroupFor, renderCardContent, toggleGlyph } from "./renderCardSvg.js";
 
@@ -134,12 +138,20 @@ export function zoneContent(
   // (owner criterion 5); the dash pattern is the kit's `4 5`.
   // Owner addendum 1: an explicitly threaded depth paints the resolved
   // depth surface; without depth the frame keeps its resting surface.
-  const surfaceFill =
+  const defaultSurfaceFill =
     props.depth === undefined && props.depthParityStart === undefined
       ? "var(--st-component-diagramZone-surface, var(--st-semantic-surface-raised))"
       : `var(--st-component-diagramZone-${layout.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`;
+  const tonePaint: DiagramTonePaint | undefined =
+    props.tonePaint !== undefined
+      ? (props.tonePaint as DiagramTonePaint)
+      : resolveDirectDiagramTone(props.tone);
+  const surfaceFill = tonePaint?.zoneSurface ?? defaultSurfaceFill;
+  const borderStroke =
+    tonePaint?.zoneBorder ??
+    "var(--st-component-diagramZone-border, var(--st-semantic-border-strong))";
   parts.push(
-    `<rect class="st-diagramZone-frame" x="0" y="0" width="${width}" height="${height}" rx="${g.radius}" fill="${surfaceFill}" stroke="var(--st-component-diagramZone-border, var(--st-semantic-border-strong))" stroke-width="${g.borderWidth}"${props.proposed === true ? ` stroke-dasharray="var(--st-component-diagramZone-proposedDashArray, 4 5)"` : ""}/>`,
+    `<rect class="st-diagramZone-frame" x="0" y="0" width="${width}" height="${height}" rx="${g.radius}" fill="${escapeXml(surfaceFill)}" stroke="${escapeXml(borderStroke)}" stroke-width="${g.borderWidth}"${props.proposed === true ? ` stroke-dasharray="var(--st-component-diagramZone-proposedDashArray, 4 5)"` : ""}/>`,
   );
   if (header.iconBox !== undefined) {
     parts.push(
@@ -171,6 +183,19 @@ export function zoneContent(
       textLines(
         header.subtitle.map((line) => ({ ...line, x: line.x - x, baseline: line.baseline - y })),
         "st-diagramZone-subtitle",
+        "var(--st-component-diagramZone-text, var(--st-semantic-text-primary))",
+        "",
+      ),
+    );
+  }
+  // Owner 02/12 — complete wrapper boxes: the description, wrapped across the
+  // frame and placed by `layoutZone` above the header rule (never ellipsed),
+  // in the same ink as a card body line.
+  if (header.description.length > 0) {
+    parts.push(
+      textLines(
+        header.description.map((line) => ({ ...line, x: line.x - x, baseline: line.baseline - y })),
+        "st-diagramZone-description",
         "var(--st-component-diagramZone-text, var(--st-semantic-text-primary))",
         "",
       ),

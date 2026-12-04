@@ -18,9 +18,8 @@ export default defineConfig({
   // `svelte` to its server entry and mounting is refused.
   resolve: {
     conditions: ["browser"],
-    // CommentLayer imports review-core too. Its nested 0.1.0 dependency must
-    // land on the pinned 0.1.1 entry the elements package ships (mirrors
-    // scripts/build-dossier.mjs) or B5-2 would reattach a removed B onto C.
+    // Resolve CommentLayer and the dossier through the same pinned review-core
+    // entry, as the bundle does, so anchor recovery uses the same implementation.
     alias: [{ find: /^@sentropic\/design-system-review-core$/, replacement: reviewCoreEntry }],
     dedupe: ["@sentropic/design-system-review-core"],
   },

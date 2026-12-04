@@ -1,5 +1,84 @@
 # Changelog
 
+## 0.15.1
+
+- Update DOMPurify to `^3.5.1` to address
+  [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) and
+  [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
+
+## 0.15.0
+
+- Project evaluation evidence into a dataflow scene and complete provenance tables with `buildEvalLineage`.
+- Explore keyed dataflow provenance in the portable Focus dossier mount.
+- Add a synthetic offline dossier and report with an acceptance bar, exact D4 counts, and readable table fallbacks.
+
+### Live Focus dossier diagrams
+
+- Mount the published Svelte `DiagramSceneFigure` in every Focus dossier
+  diagram section. Container clicks update the layout in place with the
+  figure's own zoom, framing and fullscreen controls.
+- Bundle the figure and its styles with the offline Focus kit. Use expanded
+  SVG for printing and for standalone pages opened with JavaScript disabled.
+  Keep the DOM-free expanded and folded SVG export.
+- Show a link legend only when requested. Require a non-empty kicker and
+  description on r7 cards and containers. In review mode, clicking the
+  drawing opens a comment and the diagram controls stay interactive.
+- Pin Svelte `0.68.0` and its matching review-core `0.2.1` with Diagram Canvas `0.26.0`. Align the Vue
+  optional peer and Elements CDN examples with `0.15.0`.
+- Enforce a Focus kit budget of 1,280 KiB raw and 320 KiB gzip across its
+  HTML shell, JavaScript and stylesheet.
+
+## 0.12.0
+
+Workflow family guard in Focus dossiers: a `process@1` (or untyped
+`flowchart` rendered as workflow) scene whose nodes denote components is
+refused with a message naming the architecture profile to use, consuming
+`@sentropic/diagram-canvas@0.16.0`.
+
+### Added
+
+- Family rule in the rendering skill (`skill/SKILL.md`): components and
+  calls map to an architecture view (`generic@2` + `diagram-presentation@2`
+  with r7 component cards and named call arrows), steps by actors map to
+  `process@1`, states map to lifecycle when shipped, with one good and one
+  bad example. The author declares the diagram family; no unvalidated
+  simplified box diagram is accepted.
+- `checkWorkflowFamilyGuard` in the Focus diagram-source validation
+  (`resolveDossierScene` and `readDossierScene`). Deterministic French and
+  English component vocabulary (`WORKFLOW_COMPONENT_TERMS`, with plurals
+  including `bases de donnees`, `files`, `queues`, `caches`, `journals`) and
+  call verbs (`WORKFLOW_CALL_VERBS`, e.g. appelle/calls, lit/reads,
+  ecrit/writes, renvoie/returns), matched case- and accent-insensitively on
+  whole words. Refusal threshold is explicit: a strict majority of node
+  labels match the vocabulary, or any relation label is a call verb;
+  existing workflow fixtures stay accepted.
+- Empty `name` text falls back to `label` in the guard text lookup, so a
+  labelled component node with an empty name is still refused.
+- Exported `WORKFLOW_COMPONENT_TERMS` and `WORKFLOW_CALL_VERBS` from the
+  diagram-source module for tests and tooling.
+
+### Changed
+
+- Updated `@sentropic/design-system-elements` CDN pin (`README.md`) and
+  workspace optional peer pin (`@sentropic/design-system-vue`) to `0.12.0`.
+
+## 0.11.0
+
+Focus `r7` category colouring support, consuming `@sentropic/diagram-canvas@0.16.0`
+and updating the bundled browser runtime (`dist/browser/elements.js`).
+
+### Added
+
+- Validate and forward optional view-level `palette` mappings (`category` ->
+  palette slot, token, or CSS color) on `sentropic:diagram-presentation` (`v2`)
+  extension payloads so Focus legends, cards, zones, and `renderDossierDiagramSvg`
+  exports render matching category tints.
+
+### Changed
+
+- Updated `@sentropic/diagram-canvas` dependency pin to `0.16.0` and CDN pin in
+  `README.md` to `0.11.0`.
+
 ## 0.8.0
 
 `dataflow@1` qualitative pipeline / lineage diagrams in Focus dossiers

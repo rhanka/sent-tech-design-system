@@ -1,0 +1,24 @@
+{
+  "$schema": "compile-bench-tenant-manifest/1",
+  "kit": "0.1.0",
+  "fixtures": [
+    {
+      "name": "badge",
+      "profileId": "preact-htm.v1",
+      "file": "sml/ok-badge.mjs",
+      "expect": { "selector": ".st-badge--info" }
+    },
+    {
+      "name": "kpicard",
+      "profileId": "preact-htm.v1",
+      "file": "sml/ok-kpicard.mjs",
+      "expect": { "selector": ".st-kpiCard__number", "text": "42" }
+    },
+    {
+      "name": "datatable",
+      "profileId": "preact-htm.v1",
+      "file": "sml/ok-datatable.mjs",
+      "expect": { "selector": ".st-dataTable" }
+    }
+  ]
+}

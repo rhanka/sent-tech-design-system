@@ -120,6 +120,11 @@ const generic2FoldScene = {
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
       align: "center",
+      entities: {
+        "entity:zone": { text: { kicker: "Group", subtitle: "Core services" } },
+        "entity:api": { text: { kicker: "Service", body: "Receives requests" } },
+        "entity:db": { text: { kicker: "Storage", body: "Keeps records" } },
+      },
       relations: {
         "relation:api.db": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
       },
@@ -174,6 +179,11 @@ const generic2FlatScene = {
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
       align: "center",
+      entities: {
+        "entity:edge": { text: { kicker: "Ingress", body: "Routes traffic" } },
+        "entity:svc": { text: { kicker: "Service", body: "Processes requests" } },
+        "entity:store": { text: { kicker: "Storage", body: "Keeps records" } },
+      },
       relations: {
         "relation:edge.api.svc": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
         "relation:edge.svc.store": { strokeStyle: "dashed", arrowhead: "arrow" },
@@ -232,6 +242,12 @@ const archimateFoldScene = {
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
       align: "center",
+      entities: {
+        "entity:platform": { text: { kicker: "Group", subtitle: "Entry services" } },
+        "entity:gw": { text: { kicker: "Component", body: "Receives traffic" } },
+        "entity:svc": { text: { kicker: "Service", body: "Checks access" } },
+        "entity:data": { text: { kicker: "Data", body: "Stores sessions" } },
+      },
       relations: {
         "relation:gw.svc": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
         "relation:svc.data": { strokeStyle: "dotted", arrowhead: "arrow" },
@@ -316,6 +332,10 @@ const archimateFlatScene = {
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
       align: "center",
+      entities: {
+        "entity:gw": { text: { kicker: "Component", body: "Receives traffic" } },
+        "entity:svc": { text: { kicker: "Service", body: "Checks access" } },
+      },
     }),
   ],
   entities: {

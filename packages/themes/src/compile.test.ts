@@ -71,6 +71,9 @@ describe("compileTheme", () => {
       expect(diskCss, `${id}.css linkStrokeWidth`).toContain("--st-component-diagramScene-linkStrokeWidth: 3.5px;");
       expect(diskCss, `${id}.css linkRelatedStrokeWidth`).toContain("--st-component-diagramScene-linkRelatedStrokeWidth: 3.5px;");
       expect(diskCss, `${id}.css linkPrimaryStrokeWidth`).toContain("--st-component-diagramScene-linkPrimaryStrokeWidth: 3.5px;");
+      expect(diskCss, `${id}.css diagramTone category1 accent`).toContain("--st-component-diagramTone-category1-accent: #4E79A7;");
+      expect(diskCss, `${id}.css dark diagramTone category1 accent`).toContain("--st-component-diagramTone-category1-accent: oklch(60% 0.08 242);");
+      expect(diskCss, `${id}.css diagramTone category1 zoneSurface`).toContain("--st-component-diagramTone-category1-zoneSurface:");
       expect(diskCss, `${id}.css archimate businessFill`).toContain("--st-component-diagramArchimate-businessFill:");
       expect(diskCss, `${id}.css archimate nodeWidth`).toContain("--st-component-diagramArchimate-nodeWidth: 260px;");
     }
@@ -123,7 +126,7 @@ describe("compileThemeWithModes", () => {
     expect(css).toContain("--st-component-diagramCardCompact-width: 352px;");
     expect(css).toContain("--st-component-diagramCardCompact-bodyInsetFromBar: 10px;");
     expect(css).toContain("--st-component-diagramZone-surface1: #ffffff;");
-    expect(css).toContain("--st-component-diagramZone-surface2: #f6f6f6;");
+    expect(css).toContain("--st-component-diagramZone-surface2: #ececec;");
     expect(css).toContain("--st-component-button-secondaryHoverBackground: #e5e7eb;");
     expect(css).toContain("--st-component-diagramScene-controlIconSize: var(--st-component-button-anatomy-density-sm-fontSize);");
     expect(css).toContain("--st-component-diagramScene-controlGap: var(--st-spacing-1);");

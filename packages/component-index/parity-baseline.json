@@ -208,6 +208,12 @@
       "vue": "match",
       "angular": "match"
     },
+    "app-shell": {
+      "svelte": "source-of-truth",
+      "react": "match",
+      "vue": "match",
+      "angular": "match"
+    },
     "footer": {
       "svelte": "source-of-truth",
       "react": "match",
@@ -273,6 +279,18 @@
       "react": "match",
       "vue": "match",
       "angular": "match"
+    },
+    "agent-row": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
+    },
+    "scope-panel": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
     },
     "drawer": {
       "svelte": "source-of-truth",
@@ -1317,6 +1335,18 @@
       "react": "missing",
       "vue": "match",
       "angular": "missing"
+    },
+    "status-matrix-timeline": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
+    },
+    "swimlane-timeline": {
+      "svelte": "source-of-truth",
+      "react": "missing",
+      "vue": "match",
+      "angular": "missing"
     }
   },
   "gaps": [
@@ -1391,6 +1421,26 @@
       "reason": "Svelte and Vue implementations are available; React and Angular counterparts remain outside this port."
     },
     {
+      "componentId": "agent-row",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "Svelte and Vue implementations are available (portfolio pane lane); React and Angular counterparts remain outside this port."
+    },
+    {
+      "componentId": "scope-panel",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "Svelte and Vue implementations are available (portfolio pane lane); React and Angular counterparts remain outside this port."
+    },
+    {
       "componentId": "rich-text-editor",
       "parity": {
         "svelte": "source-of-truth",
@@ -1439,6 +1489,26 @@
         "angular": "missing"
       },
       "reason": "Svelte-first site marketing primitive (owner decision 2026-11-06): value-exported only from @sentropic/design-system-svelte (lib/Section.svelte); React/Vue/Angular ports are follow-up track items."
+    },
+    {
+      "componentId": "status-matrix-timeline",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "The decision timelines ship in Svelte and Vue."
+    },
+    {
+      "componentId": "swimlane-timeline",
+      "parity": {
+        "svelte": "source-of-truth",
+        "react": "missing",
+        "vue": "match",
+        "angular": "missing"
+      },
+      "reason": "The decision timelines ship in Svelte and Vue."
     }
   ],
   "barrelOnly": {
@@ -1484,6 +1554,7 @@
       "ThreadPanel",
       "UtilityPanel",
       "Wizard",
+      "actorColorTone",
       "buildSubmitPayload",
       "clearAllSurveyStorage",
       "clearPendingSubmission",
@@ -1491,6 +1562,7 @@
       "composeAbsolute",
       "computeSubMenuPosition",
       "createLayoutCache",
+      "createReviewFrameSource",
       "deriveInitials",
       "edgeDashArray",
       "formatAnchorLabel",
@@ -1514,6 +1586,7 @@
       "isValidSurveyEmail",
       "loadPendingSubmission",
       "loadSurveyDraft",
+      "mostSevereDecision",
       "nodeShapePath",
       "parseCommentBody",
       "parseCommentRefs",
@@ -1608,6 +1681,7 @@
       "identityInitial",
       "joinPlacement",
       "justifyValue",
+      "mostSevereDecision",
       "nodeShapePath",
       "offsetMargin",
       "parsePresetMs",

@@ -1,0 +1,196 @@
+{
+  "componentId": "hero",
+  "contractSource": "derived",
+  "digest": "sha256:c56bb5079a8d9bedb6da07278d09b7dc936cf19cb6f833559f719b3f8b2eff0c",
+  "entryDigest": "sha256:e427875d571392891f6a624bf194a555c76d224ed28e0ff50eee8bb5c6158289",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"Hero\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/Hero.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "HeroProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"Hero\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/Hero.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "HeroProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "passthrough": {
+        "base": "HTMLAttributes<HTMLElement>",
+        "omitted": [
+          "class",
+          "title"
+        ]
+      },
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "align": {
+            "description": "Alignement du texte. Défaut `center` (full) / `start` (compact).",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "as": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "contentWidth": {
+            "description": "Largeur du contenu `children` (grille de cartes…). Défaut `xl`.",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "full",
+              "xl"
+            ]
+          },
+          "headingLevel": {
+            "description": "Niveau du titre. Défaut 1.",
+            "enum": [
+              2,
+              1
+            ]
+          },
+          "image": {
+            "description": "Image de fond plein bord (URL). Décorative : rendue en `<img alt=\"\">`.",
+            "type": "string"
+          },
+          "overlay": {
+            "description": "Voile dégradé tokenisé au-dessus de l'image. Défaut `true`.",
+            "type": "boolean"
+          },
+          "scrollCue": {
+            "description": "Indicateur de défilement (souris) en bas du bandeau. Défaut `false`.",
+            "type": "boolean"
+          },
+          "scrollCueHref": {
+            "description": "Cible du défilement (ex. `#services`). Présente ⇒ l'indicateur est un lien.",
+            "type": "string"
+          },
+          "scrollCueLabel": {
+            "description": "Nom accessible de l'indicateur quand c'est un lien.",
+            "type": "string"
+          },
+          "size": {
+            "enum": [
+              "full",
+              "compact"
+            ]
+          },
+          "subtitle": {
+            "description": "Sous-titre sous le titre.",
+            "type": "string"
+          },
+          "title": {
+            "description": "Titre (h1 par défaut).",
+            "type": "string"
+          },
+          "width": {
+            "description": "Largeur du bloc titre/sous-titre/actions. Défaut `lg`.",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "full",
+              "xl"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "actions"
+        },
+        {
+          "name": "children"
+        },
+        {
+          "name": "leading"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:d534f84a35672c657b3f0fe3c0cb7196ed32b7da806f55373c83d7a4d75a4b80",
+        "declarationPath": "packages/components-svelte/dist/Hero.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "HeroProps",
+        "version": "0.69.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"Hero\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationPath": "packages/components-vue/dist/Hero.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "HeroProps",
+        "version": "0.63.0-next.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-vue/src/index.ts), not a declaration"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

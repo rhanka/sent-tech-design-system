@@ -1,8 +1,8 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:18dc699e7465aaf1834ecf6d5aa901eb7b35c794033c034e45767c826873bd39",
-  "entryDigest": "sha256:75335be25abbf0665d16a24da5fa6eba7637bc6bd6410a9cf28158ab7ff6cc66",
+  "digest": "sha256:14c8a371228dc6c891e895e326fb2e085039f322ef6b4ac0f26855e4c2512758",
+  "entryDigest": "sha256:595d36fce3ee35f98f2ff1cbd654af9564e000fefa99ed212475aeb4259778b6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -138,26 +138,30 @@
             "type": "string"
           },
           "shape": {
-            "description": "Badge shape — `\"pill\"` (default) is the current render (radius 999px, width\ngrows with content). `\"circle\"` renders an equal-sided round bubble\n(`min-width === min-height`, equal inline/block padding, tabular-nums) — best\nfor ≤2-digit counts. 3+ digit content degrades GRACEFULLY to a rounded-rect\n(never clipped), so consumer counts reaching the 1000s stay legible.\nMirrors `Avatar`'s `shape`. Additive: with `shape` unset the badge renders\nbyte-identically to before.",
+            "description": "Badge shape — `\"pill\"` (default) is the current render (radius 999px, width\ngrows with content). `\"circle\"` renders an equal-sided round bubble\n(`min-width === min-height`, equal inline/block padding, tabular-nums) — best\nfor ≤2-digit counts. 3+ digit content degrades GRACEFULLY to a rounded-rect\n(never clipped), so consumer counts reaching the 1000s stay legible.\nMirrors `Avatar`'s `shape`. Additive: with `shape` unset the badge renders\nbyte-identically to before. `\"square\"` (additive) is an equal-sided tile\nwith the large radius (2.5rem, 3rem at `size=\"lg\"`), meant for an icon chip.",
             "enum": [
               "circle",
+              "square",
               "pill"
             ]
           },
           "size": {
-            "description": "Density — `\"md\"` (default) is the current render. `\"sm\"` shrinks the\nfont-size (the rail-bubble scale). Additive: with `size` unset the badge\nrenders byte-identically to before.",
+            "description": "Density — `\"md\"` (default) is the current render. `\"sm\"` shrinks the\nfont-size (the rail-bubble scale). Additive: with `size` unset the badge\nrenders byte-identically to before. `\"lg\"` (additive) is the icon-chip\nscale: a `circle` or `square` badge becomes a 3rem tile for a 24px Icon.",
             "enum": [
               "sm",
-              "md"
+              "md",
+              "lg"
             ]
           },
           "tone": {
+            "description": "`\"brand\"` (additive) is the marketing icon-chip tone: brand gradient\nbackground (`--st-component-badge-brandBackground`, falling back to\n`--st-semantic-gradient-accent` then `action-primary`) with inverse text;\na nested Icon follows the text colour.",
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
               "error",
-              "neutral"
+              "brand"
             ]
           }
         },
@@ -170,11 +174,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9da7ad30c25f270e5c03529a529e00ccd2c3a65a3c10ffadadb440609e98a4e8",
+        "declarationDigest": "sha256:c6383a5388ea466bb5e46fea2b62fb43c2ecb1731ed61ce9bf7e8b1c2f6c9f1f",
         "declarationPath": "packages/components-svelte/dist/Badge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BadgeProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -207,11 +211,11 @@
           },
           "tone": {
             "enum": [
+              "neutral",
               "info",
               "success",
               "warning",
-              "error",
-              "neutral"
+              "error"
             ]
           }
         },
@@ -228,7 +232,7 @@
         "declarationPath": "packages/components-vue/dist/Badge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BadgeProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

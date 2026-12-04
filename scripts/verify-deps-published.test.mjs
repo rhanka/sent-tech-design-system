@@ -60,10 +60,10 @@ test("collectSentropicDeps reads every exact @sentropic/* pin of the svelte mani
   // must stay an exact pin — a range would drop out of the gate in silence.
   assert.equal(byName.get("@sentropic/diagram-canvas"), canvasManifest.version);
   // Review kit: svelte pins review-core at its exact version so svelte-publish
-  // fails closed while review-core is not yet on npm. The pin stays at 0.1.0
-  // while the workspace is at 0.1.2 (DS-7); the next svelte release moves the pin.
-  assert.equal(byName.get("@sentropic/design-system-review-core"), "0.1.0");
-  assert.equal(reviewCoreManifest.version, "0.1.2");
+  // fails closed while review-core is not yet on npm. The agent-asset patch
+  // moves the pin to the exact 0.2.1 with the workspace.
+  assert.equal(byName.get("@sentropic/design-system-review-core"), "0.2.1");
+  assert.equal(reviewCoreManifest.version, "0.2.1");
   // sorted, and ranges/tags are ignored (only exact versions are gated)
   const names = deps.map((d) => d.name);
   assert.deepEqual(names, [...names].sort((a, b) => a.localeCompare(b)));
@@ -201,4 +201,30 @@ test('runtime gate checks all dependencies and peers, including optional externa
   assert.equal(verifyRuntimeDeps(deps, (_, version) => version === '^3.5' ? '3.5.45' : version).length, 0);
   for (const missing of deps) assert.equal(verifyRuntimeDeps(deps, (name, version) => name === missing.name ? null : version === '^3.5' ? '3.5.45' : version).length, 1);
   assert.equal(verifyRuntimeDeps([{ name: 'external', version: '1.2.3' }], () => '1.2.4').length, 1);
+});
+
+test('the live Focus Elements peer ships in a new Vue minor with aligned consumers', () => {
+  const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+  const manifest = (path) => JSON.parse(read(`${path}/package.json`));
+  const vue = manifest('packages/components-vue');
+  const elements = manifest('packages/elements');
+  const lock = JSON.parse(read('package-lock.json')).packages;
+  if (elements.version === '0.15.0') {
+    assert.equal(vue.peerDependencies[elements.name], elements.version);
+    assert.equal(lock['packages/components-vue'].peerDependencies[elements.name], elements.version);
+    assert.equal(lock['packages/components-vue'].version, vue.version);
+    const [major, minor] = vue.version.split('.').map(Number);
+    assert.ok(major > 0 || minor > 54, 'the new exact peer requires a new Vue minor');
+    assert.ok(read('CHANGELOG.md').includes(`Vue ${vue.version}`));
+    const release = read('docs/release.md');
+    const elementsTag = release.indexOf('`elements-v0.15.0`');
+    assert.ok(elementsTag >= 0 && release.indexOf(`\`vue-v${vue.version}\``) > elementsTag,
+      'Elements must be published before Vue');
+  }
+  for (const consumer of ['apps/docs', 'packages/dataviz-vue']) {
+    const { dependencies, peerDependencies } = manifest(consumer);
+    assert.equal(dependencies?.[vue.name] ?? peerDependencies?.[vue.name], vue.version, consumer);
+    assert.equal(lock[consumer].dependencies?.[vue.name] ?? lock[consumer].peerDependencies?.[vue.name],
+      vue.version, `${consumer} lockfile`);
+  }
 });

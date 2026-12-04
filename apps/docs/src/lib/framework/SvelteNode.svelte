@@ -188,6 +188,8 @@
     HeikinAshiChart,
     TimelineChart,
     GanttChart,
+    StatusMatrixTimeline,
+    SwimlaneTimeline,
     StreamgraphChart,
     CalendarHeatmapChart,
     BumpChart,
@@ -210,7 +212,9 @@
     Icon,
     PanelStack,
     PanelSection,
-    TimeRangePicker
+    TimeRangePicker,
+    AgentRow,
+    ScopePanel
   } from "@sentropic/design-system-svelte";
   import Self from "./SvelteNode.svelte";
   import { createRawSnippet, type Component, type Snippet } from "svelte";
@@ -495,6 +499,8 @@
     HeikinAshiChart,
     TimelineChart,
     GanttChart,
+    StatusMatrixTimeline,
+    SwimlaneTimeline,
     StreamgraphChart,
     CalendarHeatmapChart,
     BumpChart,
@@ -517,7 +523,9 @@
     Icon,
     PanelStack,
     PanelSection,
-    TimeRangePicker
+    TimeRangePicker,
+    AgentRow,
+    ScopePanel
   } as unknown as Record<ComponentName, Component<Record<string, unknown>>>;
 
   let { node }: { node: NodeSpec } = $props();

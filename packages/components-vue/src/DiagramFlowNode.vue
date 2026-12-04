@@ -6,24 +6,33 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import { projectCardProps, projectZoneProps, type DiagramGlyphPaths, type CardLineMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import { connectorDashPaint, linkLegendSwatchGeometry, type SceneNodeModel } from '@sentropic/diagram-canvas/diagramSceneModel';
-const props = defineProps<{ node: SceneNodeModel; measure: CardLineMeasure; containerPadding?: number; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
+const props = defineProps<{ node: SceneNodeModel; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
 const context = computed(() => ({ entityId: props.node.entity, ...(props.resolveGlyph === undefined ? {} : { resolveGlyph: props.resolveGlyph }) }));
-const card = computed(() => props.node.kind === 'card' ? projectCardProps(props.node.presentation, context.value) : undefined);
+const card = computed(() => {
+  if (props.node.kind !== 'card') return undefined;
+  const projected = projectCardProps(props.node.presentation, context.value);
+  return projected.kind === 'card'
+    ? { ...projected, props: { ...projected.props, ...(props.node.tone === undefined ? {} : { tone: props.node.tone }), ...(props.node.tonePaint === undefined ? {} : { tonePaint: props.node.tonePaint }) } }
+    : projected;
+});
 const zone = computed(() => {
   const node = props.node;
   if (node.kind !== 'zone') return undefined;
   const title = node.presentation?.text.title ?? '';
-  return projectZoneProps(node.presentation, { ...context.value, containerPadding: props.containerPadding, collapsed: node.collapsed,
+  const projected = projectZoneProps(node.presentation, { ...context.value, containerPadding: props.containerPadding, collapsed: node.collapsed,
     ...(props.hideToggle ? {} : { toggleLabel: node.collapsed ? props.expand(title) : props.collapse(title) }),
-    ...(node.collapsed ? {} : { width: node.rect.width, height: node.rect.height }) });
+    width: node.rect.width, height: node.rect.height });
+  return projected.kind === 'zone'
+    ? { ...projected, props: { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }) } }
+    : projected;
 });
 </script>
 <template>
   <DiagramErdNode v-if="node.kind === 'erd' && node.erd" :node="node" :expand="expand" :collapse="collapse" :toggle="toggle" />
   <DiagramProcessNode v-else-if="node.kind === 'process' && node.processBox" :node="node" />
-  <DiagramCard v-else-if="card?.kind === 'card'" v-bind="card.props" :measure="measure" @select="select" />
+  <DiagramCard v-else-if="card?.kind === 'card'" v-bind="card.props" :complete-text="completeText" :measure="measure" @select="select" />
   <template v-else-if="zone?.kind === 'zone'">
-    <DiagramZone v-bind="zone.props" :measure="measure" @select="select" @toggle="toggle" />
+    <DiagramZone v-bind="zone.props" :complete-text="completeText" :measure="measure" @select="select" @toggle="toggle" />
     <div
       v-if="node.combinedLegend !== undefined"
       class="st-diagramSceneFigure-authoredCombined"
@@ -40,7 +49,7 @@ const zone = computed(() => {
           :data-edge-emphasis="row.entry.emphasis"
         >
           <svg class="st-diagramSceneFigure-legendSwatch" :viewBox="row.swatch.viewBox" aria-hidden="true">
-            <path :data-legend-swatch="row.entry.key" :d="row.swatch.linePath" fill="none" :stroke="row.swatch.stroke" :stroke-width="row.swatch.strokeWidth" :stroke-dasharray="row.swatch.dashArray" :style="connectorDashPaint(row.entry.strokeStyle)" vector-effect="non-scaling-stroke" />
+            <path :data-legend-swatch="row.entry.key" :d="row.swatch.linePath" fill="none" :stroke="row.swatch.stroke" :stroke-width="row.swatch.strokeWidth" :stroke-dasharray="row.swatch.dashArray" :style="connectorDashPaint(row.entry.strokeStyle)" />
             <path v-if="row.swatch.arrowPath !== undefined" :d="row.swatch.arrowPath" :fill="row.swatch.arrowFill" :stroke="row.swatch.arrowStroke" :stroke-width="row.swatch.arrowStrokeWidth" />
           </svg>
           <span class="st-diagramSceneFigure-legendLabel">{{ row.entry.label }}</span>

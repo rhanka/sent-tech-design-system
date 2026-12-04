@@ -1323,6 +1323,23 @@ describe("Vue behavioral parity — batch 3", () => {
     it("has name Drawer", () => {
       expect(Drawer.name).toBe("Drawer");
     });
+
+    it("keeps the default backdrop uncontained (viewport-fixed)", () => {
+      const wrapper = mount(Drawer, { props: { open: true } });
+      expect(
+        wrapper.find(".st-drawer__backdrop--contained").exists(),
+      ).toBe(false);
+    });
+
+    it("constrains the backdrop inside a positioned parent when contained", async () => {
+      const wrapper = mount(Drawer, {
+        props: { open: true, contained: true },
+      });
+      const backdrop = wrapper.find(".st-drawer__backdrop");
+      expect(backdrop.classes()).toContain("st-drawer__backdrop--contained");
+      await backdrop.trigger("click");
+      expect(wrapper.emitted("close")).toBeTruthy();
+    });
   });
 
   // --- Dropdown ---
@@ -2634,6 +2651,31 @@ describe("Vue behavioral parity — batch 4", () => {
 
     it("has name Combobox", () => {
       expect(Combobox.name).toBe("Combobox");
+    });
+
+    it("emits select and change with the full option", async () => {
+      const options = [
+        { value: "a", label: "Option A" },
+        { value: "b", label: "Option B" },
+      ];
+      const wrapper = mount(Combobox, { props: { options } });
+      await wrapper.find("input").trigger("focus");
+      await wrapper.findAll(".st-combobox__option")[0].trigger("mousedown");
+      expect(wrapper.emitted("select")).toEqual([["a", options[0]]]);
+      expect(wrapper.emitted("change")).toEqual([["a", options[0]]]);
+    });
+
+    it("selects from input-derived options and reports the full option", async () => {
+      const wrapper = mount(Combobox, {
+        props: { options: [{ value: "fi", label: "Finlande" }] },
+      });
+      const input = wrapper.find("input");
+      await input.trigger("focus");
+      await input.setValue("fin");
+      await input.trigger("keydown", { key: "ArrowDown" });
+      await input.trigger("keydown", { key: "Enter" });
+      expect(wrapper.emitted("select")).toEqual([["fi", { value: "fi", label: "Finlande" }]]);
+      expect((input.element as HTMLInputElement).value).toBe("Finlande");
     });
   });
 

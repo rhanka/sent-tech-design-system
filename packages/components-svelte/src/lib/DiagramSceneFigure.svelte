@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
   import { Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/svelte";
@@ -10,7 +11,10 @@
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
+    NARROW_FIT_ASPECT,
+    isNarrowLayoutWidth,
     isR7ConnectorPresentation,
+    resolveMinReadableScale,
     zoomReadout,
     type LayoutHints,
     type LayoutMetrics,
@@ -56,14 +60,14 @@
     type SceneLayoutCache,
     DEFAULT_SCENE_TARGET_WIDTH,
     displayedRects,
+    foldTransitionMs,
     layoutScene,
     linkLegendBoxStyle,
     linkLegendSwatchGeometry,
-    parseDurationMs,
     parseEasing,
     parseScale,
     rectsOf,
-    resolveScene,
+    resolveSceneAtPaintZoom,
     resolveZoom,
     sameRects,
     scaleEdgeLabelMeasurer,
@@ -80,7 +84,7 @@
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
-    type SceneOrientations,
+    type SceneLayoutInput,
     type ScenePresentation,
     type SceneView,
   } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -106,7 +110,8 @@
    * orientation record back so a level keeps its orientation inside the
    * hysteresis band (O-4), reclamps the zoom into the new range, then
    * moves every box from its displayed to its new rectangle over the
-   * `diagramScene.transitionDuration` token with the
+   * `cameraTransitionMs` override or the `diagramScene.transitionDuration`
+   * token capped at 100 ms, with the
    * `foundation.motion.easing` token. Under `prefers-reduced-motion:
    * reduce`, read at toggle time, the new geometry applies at once. A
    * toggle during a transition retargets from the displayed rectangles.
@@ -206,6 +211,8 @@
     legend?: LinkLegendAnchor;
     /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
     legendLabels?: Readonly<Record<string, string>>;
+    /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
+    palette?: Readonly<Record<string, string>>;
     resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined;
     onFoldChange?: (
       collapsed: readonly SceneOccurrenceRef[],
@@ -216,6 +223,10 @@
     onLayout?: (result: LayoutResult) => void;
     onCameraChange?: (camera: DiagramSceneCamera) => void;
     layoutCache?: SceneLayoutCache;
+    /** Additional collapsed sets to precompute when idle, in priority order. */
+    foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
+    /** Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable. */
+    cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }
@@ -253,11 +264,14 @@
     depthParityStart,
     legend,
     legendLabels,
+    palette,
     onFoldChange,
     onSelect,
     onLayout,
     onCameraChange,
     layoutCache,
+    foldPresets = [],
+    cameraTransitionMs,
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
     flows,
@@ -289,106 +303,110 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
+  // Responsive card packing leaves authored compositions on their nominal layout.
+  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
+    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
+  let maxDisplayScale = $state<number>();
+  let minReadableScale = $state<number>();
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
+  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
 
-  // O-4: the orientation record last emitted, fed back to the next layout
-  // call. Deliberately not reactive state: it is an input of the next pass,
-  // never a reason to run one. A different document starts with no record.
-  // On r7 scenes only, returning to a previously visited fold state within the
-  // same non-fold input revision reuses the orientation seed recorded on its
-  // first visit so unfolding restores initial geometry; any revision, hint,
-  // metric, or measurer change resets that map, and legacy scenes keep main O-4.
-  let previousOrientation: SceneOrientations | undefined;
-  let orientationDocument: string | undefined;
-  let orientationInputTuple: readonly unknown[] | undefined;
-  const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
+  const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
+  const portraitScale = $derived(narrow && hints?.composition === undefined
+    ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
+    : undefined);
 
-  const layoutResult = $derived.by<LayoutResult>(() => {
-    if (orientationDocument !== semanticDocument.documentId) {
-      orientationDocument = semanticDocument.documentId;
-      previousOrientation = undefined;
-      orientationInputTuple = undefined;
-      orientationSeedByFold.clear();
-    }
-    let orientationSeed: SceneOrientations | undefined = previousOrientation;
-    if (r7Mode) {
-      const nextInputs: readonly unknown[] = [
-        semanticDocument,
-        semanticDocument.revision,
-        view,
-        presentation,
-        JSON.stringify(hints ?? null),
-        JSON.stringify(effectiveMetrics),
-        JSON.stringify(rowPack ?? null),
-        targetWidth,
-        lineMeasurer,
-        lineMeasurer.version,
-        JSON.stringify(flowOptions),
-        JSON.stringify(flowTokens),
-        iconBindings,
-        strictIcons,
-        depthParityStart,
-      ];
-      const sameNonFoldInputs =
-        orientationInputTuple !== undefined &&
-        orientationInputTuple.length === nextInputs.length &&
-        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-      if (!sameNonFoldInputs) {
-        orientationInputTuple = nextInputs;
-        orientationSeedByFold.clear();
-      }
-      const foldKey = [...collapsedNow].sort().join("\0");
-      orientationSeed = orientationSeedByFold.has(foldKey)
-        ? orientationSeedByFold.get(foldKey)
-        : previousOrientation;
-      if (!orientationSeedByFold.has(foldKey)) {
-        orientationSeedByFold.set(foldKey, orientationSeed);
-      }
-    } else if (orientationSeedByFold.size > 0 || orientationInputTuple !== undefined) {
-      orientationInputTuple = undefined;
-      orientationSeedByFold.clear();
-    }
-    const result = layoutScene({
-      cache: layoutCache ?? ownedCache,
-      document: semanticDocument,
-      ...(view === undefined ? {} : { view }),
-      registry,
-      flows: flowOptions,
-      flowTokens,
-      ...(bindings === undefined ? {} : { bindings }),
-      presentation,
-      ...(iconBindings === undefined ? {} : { iconBindings }),
-      strictIcons,
-      ...(depthParityStart === undefined ? {} : { depthParityStart }),
-      resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
-      measureLines: lineMeasurer,
-      collapsed: collapsedNow,
-      ...(hints === undefined ? {} : { hints }),
-      ...(legend === undefined ? {} : { legend }),
-      ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
-      ...(legendLabels === undefined ? {} : { legendLabels }),
-      metrics: effectiveMetrics,
-      ...(rowPack === undefined ? {} : { rowPack }),
-      ...(targetWidth === undefined ? {} : { targetWidth }),
-      ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-    });
-    if (result.status === "laid-out" && result.orientations !== undefined) {
-      previousOrientation = result.orientations;
-    }
-    return result;
+  const layoutKeys = $derived([
+    semanticDocument,
+    semanticDocument.revision,
+    view,
+    presentation,
+    JSON.stringify(hints ?? null),
+    JSON.stringify(effectiveMetrics),
+    JSON.stringify(rowPack ?? null),
+    layoutWidth,
+    portraitScale,
+    lineMeasurer,
+    lineMeasurer.version,
+    JSON.stringify(flowOptions),
+    JSON.stringify(flowTokens),
+    iconBindings,
+    strictIcons,
+    depthParityStart,
+    registry,
+    resolveGlyph,
+    bindings,
+    legend,
+    strings.legend,
+    legendLabels,
+    palette,
+  ]);
+
+  const layoutInput = $derived<SceneLayoutInput>({
+    cache: layoutCache ?? ownedCache,
+    document: semanticDocument,
+    ...(view === undefined ? {} : { view }),
+    registry,
+    flows: flowOptions,
+    flowTokens,
+    ...(bindings === undefined ? {} : { bindings }),
+    presentation,
+    ...(iconBindings === undefined ? {} : { iconBindings }),
+    strictIcons,
+    ...(depthParityStart === undefined ? {} : { depthParityStart }),
+    resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
+    measureLines: lineMeasurer,
+    collapsed: collapsedNow,
+    ...(hints === undefined ? {} : { hints }),
+    ...(legend === undefined ? {} : { legend }),
+    ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    ...(legendLabels === undefined ? {} : { legendLabels }),
+    ...(palette === undefined ? {} : { palette }),
+    metrics: effectiveMetrics,
+    ...(rowPack === undefined ? {} : { rowPack }),
+    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+    ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
+
+  let layoutRevision = $state(0);
+  const liveLayout = createLiveFoldLayout(
+    layoutScene,
+    () => new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" }) as unknown as ReturnType<Parameters<typeof createLiveFoldLayout>[1]>,
+    (run, continuation) => {
+      const idle = continuation ? undefined : window.requestIdleCallback?.(run, { timeout: 500 });
+      if (idle !== undefined) return () => window.cancelIdleCallback(idle);
+      const timer = setTimeout(run, continuation ? 0 : 40);
+      return () => clearTimeout(timer);
+    },
+    () => { layoutRevision += 1; },
+    data => $state.snapshot(data) as typeof data,
+  );
+  $effect(() => {
+    if (typeof Worker !== "undefined") untrack(() => liveLayout.start());
+    return () => liveLayout.dispose();
+  });
+  const layoutPass = $derived.by(() => {
+    void layoutRevision;
+    // Returning to a fold restores its original orientation and camera fit.
+    return liveLayout.read(layoutInput, layoutKeys, true);
+  });
+  const layoutResult = $derived(layoutPass.result);
+  $effect(() => {
+    if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
+  });
+
+  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
   let measuredFrameHeight = $state<number>();
   let controlsHeight = $state(0);
   let scrollbarHeight = $state(0);
-  let maxDisplayScale = $state<number>();
-  let minReadableScale = $state<number>();
   let viewAll = $state(false);
   let nativeFullscreen = $state(false);
   let fallbackFullscreen = $state(false);
@@ -405,13 +423,12 @@
           : undefined
       : undefined,
   );
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
-  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
+    ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
@@ -419,9 +436,13 @@
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
 
+  // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
+  // cutouts at the actual paint zoom (same helper as the static SVG target),
+  // so live and static paint the same world-unit geometry. v1 and flow
+  // scenes keep the reference sizing.
   const scene = $derived<SceneModel | undefined>(
     layoutResult.status === "laid-out"
-      ? resolveScene(layoutResult, {
+      ? resolveSceneAtPaintZoom(layoutResult, {
           document: semanticDocument,
           ...(view === undefined ? {} : { view }),
           presentation,
@@ -431,11 +452,12 @@
       ...(legend === undefined ? {} : { legend }),
       ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
       ...(legendLabels === undefined ? {} : { legendLabels }),
+      ...(palette === undefined ? {} : { palette }),
       resolveGlyph,
           measureLines: lineMeasurer,
           flows: flowOptions,
           metrics: effectiveMetrics,
-        }, fitToWindow ? sceneFitInput : undefined)
+        }, { ...sceneFitInput }, isFlowScene)
       : undefined,
   );
   const sceneRects = $derived<ReadonlyMap<string, Rect>>(scene === undefined ? new Map() : rectsOf(scene));
@@ -1222,7 +1244,7 @@
       }
       // T-3: the reduced-motion preference is read at toggle time.
       const reduced = typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
-      duration = reduced ? 0 : parseDurationMs(tokenValue(TOKEN_TRANSITION_DURATION));
+      duration = reduced ? 0 : foldTransitionMs(cameraTransitionMs, tokenValue(TOKEN_TRANSITION_DURATION));
       if (duration <= 0) {
         settle();
         return;
@@ -1253,22 +1275,29 @@
   const rectOf = (node: SceneNodeModel): Rect => displayed.get(node.occurrence) ?? node.rect;
   const entering = (node: SceneNodeModel): boolean => origin !== undefined && !origin.has(node.occurrence);
 
-  function toggleFold(node: SceneNodeModel): void {
-    const next = node.collapsed
-      ? collapsedNow.filter((id) => id !== node.occurrence)
-      : [...collapsedNow, node.occurrence];
-    if (collapsed === undefined) foldState = next;
-    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !node.collapsed });
-    // The toggle button is re-created by the fold: give the focus back to it.
-    const element = viewportEl;
-    if (element === undefined) return;
-    void tick().then(() => {
-      for (const candidate of element.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
-        if (candidate.dataset["sceneOccurrence"] !== node.occurrence) continue;
+  let pendingFoldFocus = $state<SceneOccurrenceRef>();
+  $effect(() => {
+    if (layoutPass.pending || pendingFoldFocus === undefined) return;
+    const occurrence = pendingFoldFocus;
+    pendingFoldFocus = undefined;
+    // The effect runs after the settled layout has replaced the toggle in the DOM.
+    untrack(() => {
+      for (const candidate of viewportEl?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? []) {
+        if (candidate.dataset["sceneOccurrence"] !== occurrence) continue;
         candidate.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
         return;
       }
     });
+  });
+
+  function toggleFold(node: SceneNodeModel): void {
+    const wasCollapsed = collapsedNow.includes(node.occurrence);
+    const next = wasCollapsed
+      ? collapsedNow.filter((id) => id !== node.occurrence)
+      : [...collapsedNow, node.occurrence];
+    pendingFoldFocus = node.occurrence;
+    if (collapsed === undefined) foldState = next;
+    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
@@ -1276,7 +1305,16 @@
       entityId: node.entity,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
-    return projected.kind === "card" ? { ...projected.props, autoSize: true, height: node.rect.height } : undefined;
+    return projected.kind === "card"
+      ? {
+          ...projected.props,
+          ...(node.tone === undefined ? {} : { tone: node.tone }),
+          ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
+          autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
+          height: node.rect.height,
+        }
+      : undefined;
   };
 
   const zonePropsOf = (node: SceneNodeModel, rect: Rect) => {
@@ -1287,10 +1325,19 @@
       entityId: node.entity,
       collapsed: node.collapsed,
       ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.expand(zoneTitle) : strings.collapse(zoneTitle) }),
-      ...(node.collapsed ? {} : { width: rect.width, height: rect.height }),
+      width: rect.width,
       ...(resolveGlyph === undefined ? {} : { resolveGlyph }),
     });
-    return projected.kind === "zone" ? { ...projected.props, autoSize: true, height: rect.height } : undefined;
+    return projected.kind === "zone"
+      ? {
+          ...projected.props,
+          ...(node.tone === undefined ? {} : { tone: node.tone }),
+          ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
+          autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
+          height: rect.height,
+        }
+      : undefined;
   };
 
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
@@ -1323,7 +1370,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${portrait ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1336,10 +1383,12 @@
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
   aria-label={label ?? title}
   data-zoom={zoom}
+  data-layout-target={portrait ? "narrow" : undefined}
   data-zoom-readout={readout}
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
   data-fullscreen={fullscreenMode}
+  data-scene-layout-pending={layoutPass.pending ? "" : undefined}
   data-scene-refused={layoutResult.status === "refused" ? layoutResult.refusals[0]?.code : undefined}
   onkeydown={onFigureKeydown}
 >
@@ -1401,7 +1450,7 @@
       tabindex="0"
       aria-label={strings.viewport}
       aria-keyshortcuts={flowSteps.length > 0 ? "+ - 0 [ ] Escape" : "+ - 0"}
-      aria-busy={animating}
+      aria-busy={animating || layoutPass.pending}
       data-pans={placement.overflowX || placement.overflowY ? "true" : "false"}
       style={viewportStyle}
       onkeydown={onKeydown}
@@ -1472,7 +1521,6 @@
                                 stroke-width={swatch.strokeWidth}
                                 stroke-dasharray={swatch.dashArray}
                                 style={connectorDashPaint(entry.strokeStyle)}
-                                vector-effect="non-scaling-stroke"
                               />
                               {#if swatch.arrowPath !== undefined}
                                 <path
@@ -1554,9 +1602,9 @@
               {#each scene.labels as edgeLabel (edgeLabel.occurrence)}
                 {#if edgeLabel.leader}
                   {#if scene.r7Connectors && !edgeLabel.erd}
-                    <path class="st-diagramSceneFigure-edge" data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
+                    <path class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
-                    <polyline class="st-diagramSceneFigure-edge" points={pointsOf(edgeLabel.leader)} />
+                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
                   {/if}
                 {/if}
               {/each}
@@ -1578,7 +1626,8 @@
                 data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
-                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${animating ? `;opacity:${eased}` : ""}`}
+                data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}
+                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
               >
                 {#if edgeLabel.bundle !== undefined}
                   <strong class="st-diagramSceneFigure-bundleHeader">{edgeLabel.bundle.header}</strong>
@@ -1621,7 +1670,6 @@
                           stroke-width={swatch.strokeWidth}
                           stroke-dasharray={swatch.dashArray}
                           style={connectorDashPaint(entry.strokeStyle)}
-                          vector-effect="non-scaling-stroke"
                         />
                         {#if swatch.arrowPath !== undefined}
                           <path
@@ -1646,6 +1694,29 @@
                         {/if}
                       </svg>
                       <span class="st-diagramSceneFigure-legendLabel">{mark.label}</span>
+                    </li>
+                  {/each}
+                </ul>
+              </aside>
+            {/if}
+            {#if scene.processLegend !== undefined}
+              <aside
+                class="st-diagramSceneFigure-legend"
+                role="region"
+                aria-label={scene.processLegend.title}
+                data-scene-legend=""
+                data-legend-anchor={scene.processLegend.anchor}
+                data-process-legend=""
+                style={`left:${scene.processLegend.rect.x}px;top:${scene.processLegend.rect.y}px;width:${scene.processLegend.rect.width}px;height:${scene.processLegend.rect.height}px`}
+              >
+                <div class="st-diagramSceneFigure-legendTitle">{scene.processLegend.title}</div>
+                <ul class="st-diagramSceneFigure-legendList">
+                  {#each scene.processLegend.entries as entry (entry.category)}
+                    <li class="st-diagramSceneFigure-legendItem" data-process-role={entry.category}>
+                      <svg class="st-diagramSceneFigure-legendSwatch" viewBox={`0 0 ${scene.processLegend.swatchWidth} ${scene.processLegend.swatchHeight}`} aria-hidden="true">
+                        <rect x="0" y="0" width={scene.processLegend.swatchWidth} height={scene.processLegend.swatchHeight} rx="4" fill={entry.fill} stroke={entry.stroke} stroke-width="1.5" />
+                      </svg>
+                      <span class="st-diagramSceneFigure-legendLabel">{entry.label}</span>
                     </li>
                   {/each}
                 </ul>
@@ -1699,6 +1770,13 @@
     grid-template-columns: minmax(0, 1fr) auto;
     margin: 0;
     min-width: 0;
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
   }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
@@ -1755,6 +1833,12 @@
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
   .st-diagramSceneFigure--fullscreenFallback {
     position: fixed;
     z-index: var(--st-component-diagramScene-fullscreenZIndex, var(--st-component-overlay-zIndex, 90));
@@ -1797,6 +1881,9 @@
   .st-diagramSceneFigure-viewport:focus-visible {
     box-shadow: inset 0 0 0 var(--st-component-diagramCard-borderWidth) var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
     outline: none;
+  }
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
   }
   .st-diagramSceneFigure-extent {
     min-height: 100%;
@@ -1842,6 +1929,7 @@
   .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
     stroke: var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a));
     stroke-width: var(--st-diagram-link-stroke-width, var(--st-component-diagramScene-linkStrokeWidth, 3.5px));
+    vector-effect: none;
   }
   .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-arrowhead="none"] {
     stroke-width: var(--st-diagram-link-related-stroke-width, var(--st-component-diagramScene-linkRelatedStrokeWidth, 3.5px));
@@ -1849,6 +1937,12 @@
   .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"] {
     stroke: var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong));
     stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+    vector-effect: non-scaling-stroke;
+  }
+  .st-diagramSceneFigure-edges[data-process-connectors] .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
+    stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));
+    stroke-width: var(--st-component-diagramScene-processStrokeWidth, 2.5px);
+    vector-effect: non-scaling-stroke;
   }
   .st-diagramSceneFigure-edge[data-connector-mode="r7"][data-edge-emphasis="emphasis"] {
     stroke: var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive));

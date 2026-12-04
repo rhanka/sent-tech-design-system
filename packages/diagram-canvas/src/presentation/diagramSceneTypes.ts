@@ -77,6 +77,8 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     legend?: LinkLegendAnchor;
     /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
     legendLabels?: Readonly<Record<string, string>>;
+    /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
+    palette?: Readonly<Record<string, string>>;
     /** Layout line measurer. Defaults to the bridge over `measure`. */
     measureLines?: LineMeasurer;
     /** Controlled fold state: collapsed occurrence ids. */
@@ -100,6 +102,10 @@ import type { SceneDocument, SceneView, ScenePresentation, SceneOccurrenceRef, S
     onLayout?: (result: LayoutResult) => void;
     onCameraChange?: (camera: DiagramSceneCamera) => void;
     layoutCache?: SceneLayoutCache;
+    /** Additional collapsed sets to precompute when idle, in priority order. */
+    foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
+    /** Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable. */
+    cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }
