@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { createServer } from "node:http";
 import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -7,7 +8,33 @@ import { build } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import puppeteer from "puppeteer-core";
 import { buildPreview } from "../../examples/eval-lineage/build.mjs";
-import { barEnvelope, decisionDocument, reportDocument, tableReportDocument, projection, tables } from "../../examples/eval-lineage/fixture.mjs";
+import { buildDocumentedEvalLineage, evalLineageRelationTable } from "@sentropic/design-system-elements";
+import { barEnvelope, decisionDocument, lineageInput, reportDocument, tableReportDocument, projection, tables } from "../../examples/eval-lineage/fixture.mjs";
+
+const proof = Buffer.from("Vérification B utilise Référence v2.\nLa relecture prévoit d’utiliser Référence v2.\n");
+const documentedSources = decisionDocument.sources.map((source) => source.id === "reference-manifest" ? {
+  ...source, mediaType: "text/plain", data: proof.toString("base64"),
+  size: proof.length, sha256: createHash("sha256").update(proof).digest("hex"),
+} : source);
+const documentedLineage = buildDocumentedEvalLineage({
+  ...lineageInput,
+  edges: [{
+    from: "reference", to: "verify", relation: "uses", evidenceId: "reference-manifest", revision: "record-r1",
+    relationshipLabel: "used-for-measurement", status: "observed",
+    sourceLocator: { sourceId: "reference-manifest", locator: { kind: "lines", start: 1, end: 1 } },
+  }, {
+    from: "reference", to: "replay", relation: "uses", evidenceId: "reference-manifest", revision: "record-r2",
+    relationshipLabel: "used-for-measurement", status: "planned",
+    sourceLocator: { sourceId: "reference-manifest", locator: { kind: "lines", start: 2, end: 2 } },
+  }],
+}, { sources: documentedSources });
+const documentedTable = evalLineageRelationTable(documentedLineage);
+const documentedDoc = {
+  ...decisionDocument,
+  sections: decisionDocument.sections.map((section) => section.id === "lineage" ? { ...section, scene: documentedLineage.scene } : section),
+  annexes: decisionDocument.annexes.map((annex) => annex.id === "annex:relationships" ? { ...annex, blocks: [documentedTable] } : annex),
+  sources: documentedSources,
+};
 
 const root = fileURLToPath(new URL("./eval-lineage/", import.meta.url));
 const browserDist = fileURLToPath(new URL("../../dist/browser/", import.meta.url));
@@ -43,18 +70,19 @@ try {
     build: { outDir: work, target: "es2022" },
   });
   const payload = JSON.stringify({ doc: decisionDocument, lineage: projection, barEnvelope });
+  const documentedPayload = JSON.stringify({ doc: documentedDoc, lineage: documentedLineage, barEnvelope });
   const html = (await readFile(join(work, "index.html"), "utf8"))
     .replace("</title>", '</title><script type="module" src="/elements/elements.js"></script>');
   const mimes = { ".js": "text/javascript", ".css": "text/css" };
   server = createServer(async (request, response) => {
-    const path = new URL(request.url, "http://127.0.0.1").pathname;
+    const { pathname: path, searchParams } = new URL(request.url, "http://127.0.0.1");
     try {
       if (path === "/") {
         response.setHeader("content-type", "text/html; charset=utf-8");
         response.end(html);
       } else if (path === "/payload.json") {
         response.setHeader("content-type", "application/json");
-        response.end(payload);
+        response.end(searchParams.has("documented") ? documentedPayload : payload);
       } else if (path === "/kit.css") {
         response.setHeader("content-type", "text/css");
         response.end(await readFile(kitCss));
@@ -253,6 +281,22 @@ try {
   assert.match(forced.readout, /Score vérifié/);
   await media.send("Emulation.setEmulatedMedia", { features: [] });
   await media.detach();
+
+  await page.setViewport({ width: 1280, height: 720, deviceScaleFactor: 1 });
+  for (const framework of ["svelte", "react", "vue", "angular"]) {
+    await page.goto(`${hostname}/?framework=${framework}&theme=light&documented`);
+    const legend = ".st-diagramDataFlowTable[open] tbody tr";
+    await page.waitForSelector(legend, { visible: true });
+    assert.match(await page.$eval(legend, (row) => row.textContent), /Référence v2.*used for measurement · observed.*Vérification B/);
+    const cells = await page.$$eval('[data-anchor-id="annex:relationships"] tbody tr', (rows) =>
+      rows.map((row) => [...row.cells].map((cell) => cell.textContent)));
+    assert.deepEqual(cells, documentedTable.rows);
+    const reference = documentedLineage.nodeRows.findIndex(({ id }) => id === "reference");
+    await page.click(`[data-lineage-node="${reference}"]`);
+    const readout = await page.$eval('[role="status"]', (node) => node.textContent);
+    assert.match(readout, /observed/);
+    assert.doesNotMatch(readout, /planned/);
+  }
 
   for (const [name, doc] of [["décision", decisionDocument], ["rapport", reportDocument]]) {
     const offline = join(work, `${name}.html`);
