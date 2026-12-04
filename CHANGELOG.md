@@ -6,6 +6,11 @@
 - Run the Chromium fold-click witness in Verify: the diagram-canvas shard sets up Chrome and runs `tests/browser/fold-click.browser.test.mjs` for both live hosts, instead of the numbers being reported by hand outside CI.
 - Verify routing equivalence on three presets, two single toggles and one double toggle with a fixed candidate budget per state. Compare every request across all 45 states with `SENTROPIC_FOLD_EQUALITY_FULL=1 npm --workspace @sentropic/diagram-canvas test -- tests/layout/label-detour-equivalence.test.ts` from the repository root after building the workspace dependencies.
 
+## Unreleased — Documented evaluation lineage (Elements 0.18.0)
+
+- Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+- `@sentropic/design-system-elements` moves from `0.17.0` to `0.18.0` (next free minor above the `0.17.0` published from `origin/main`); `@sentropic/design-system-vue` follows its exact optional peer pin.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
