@@ -33,8 +33,9 @@ interface DetourCall {
 const calls: DetourCall[] = [];
 const batch = process.env["SENTROPIC_FOLD_EQUALITY_BATCH"] ?? "";
 const fullEquality = batch !== "";
-const candidateBudgetPerState = 250_000;
-let remainingCandidates = candidateBudgetPerState;
+// Reserve capacity for the cubic loop fallback independently of regular calls.
+const candidateBudgetPerState = { regular: 250_000, loop: 1_500_000 };
+let remainingCandidates = { ...candidateBudgetPerState };
 let deferredCalls = 0;
 
 vi.mock("../../src/layout/route.js", async (importOriginal) => {
@@ -47,12 +48,13 @@ vi.mock("../../src/layout/route.js", async (importOriginal) => {
         // The reference tries 1 + 2x candidates per y, plus up to x(x−1)
         // loop candidates. Charge the upper bound before running the oracle.
         const x = input.xs.length;
+        const kind = input.allowLoop ? "loop" : "regular";
         const candidates = input.ys.length * (1 + 2 * x + (input.allowLoop ? x * (x - 1) : 0));
-        if (candidates > remainingCandidates) {
+        if (candidates > remainingCandidates[kind]) {
           deferredCalls += 1;
           return shipped;
         }
-        remainingCandidates -= candidates;
+        remainingCandidates[kind] -= candidates;
       }
       const reference = labelDetourReference(input);
       const identical = JSON.stringify(shipped) === JSON.stringify(reference);
@@ -88,7 +90,7 @@ describe("labelDetour F1 pruning — equivalence with the pre-F1 enumeration", (
 
   beforeEach(() => {
     calls.length = 0;
-    remainingCandidates = candidateBudgetPerState;
+    remainingCandidates = { ...candidateBudgetPerState };
   });
 
   it.each(states)("returns the reference routes in $label", (state) => {
