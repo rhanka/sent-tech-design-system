@@ -2,7 +2,7 @@ import { entityRef, occurrenceRef } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import {
   CARD_GEOMETRY, CARD_GEOMETRY_V2, defaultCardMeasure, layoutCard, layoutZone, lineBoxHeight, projectCardProps,
-  projectZoneProps, sceneCardMeasure,
+  projectZoneProps, sceneCardMeasure, type ZonePresentationInput,
 } from "../../src/presentation/diagramCardModel.js";
 import { renderCardSvg } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -78,9 +78,9 @@ describe("card package footer", () => {
 
   it("should wrap an unfolded zone footer exactly like the folded one at 466 px", () => {
     const footer = "repo: engram-memory-substrate · src/Makefile";
-    const zone = { form: "container" as const, text: { title: "Zone", footer } };
+    const zone: ZonePresentationInput = { form: "container", text: { title: "Zone", footer } };
     // A tall frame so the unfolded footer is placed, not clipped by the floor.
-    const zoneLayout = (collapsed: boolean, presentation = zone) => {
+    const zoneLayout = (collapsed: boolean, presentation: ZonePresentationInput = zone) => {
       const projected = projectZoneProps(presentation, { entityId: "zone", collapsed, width: 466, ...(collapsed ? {} : { height: 400 }) });
       if (projected.kind !== "zone") throw new Error("zone refused");
       return layoutZone(projected.props, measure);
