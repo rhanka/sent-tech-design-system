@@ -8,8 +8,10 @@ import { createApp, h } from "vue";
 import { mountDossier } from "@sentropic/design-system-elements/dossier-mount";
 import SvelteHost from "./SvelteHost.svelte";
 
-const { doc, lineage, barEnvelope } = await fetch("/payload.json").then((response) => response.json());
-const { framework, theme } = Object.fromEntries(new URLSearchParams(location.search));
+const params = new URLSearchParams(location.search);
+const { doc, lineage, barEnvelope } = await fetch(params.has("documented") ? "/payload.json?documented" : "/payload.json")
+  .then((response) => response.json());
+const { framework, theme } = Object.fromEntries(params);
 const element = document.querySelector("eval-host");
 const intents = [];
 window.intents = intents;

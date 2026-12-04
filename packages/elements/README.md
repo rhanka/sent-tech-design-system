@@ -237,6 +237,12 @@ For Focus `erd@1` diagrams parsed from Mermaid `erDiagram`:
   composite primary keys (multiple `PK` fields on one entity) are not supported
   by `erd@1` and are explicitly refused (`erd-multiple-pk`).
 
+### Documented evaluation lineage
+
+Call `buildDocumentedEvalLineage(input, { sources: dossier.sources })` with a revision, typed relationship label, status, and frozen-source line locator on each edge. The builder rejects missing sources and citations outside the source's 1-based inclusive line range.
+
+Use the resulting scene in the diagram and add `evalLineageRelationTable(projection)` to its provenance annex. Pass the projection to `mountDossier` to open the keyed legend beside the diagram. Planned relationships and comparisons appear in the annex.
+
 ### `st-bpmn-canvas` (`BpmnCanvas`)
 
 The catalogue contract records no interactive callbacks for this component;
@@ -291,7 +297,7 @@ pinned — never a range, never `latest` (the version segment is bumped with
 each release):
 
 ```
-https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.15.0/dist/browser/
+https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.17.0/dist/browser/
 ```
 
 Load the entry with its integrity hash (the sha384 from
@@ -299,7 +305,7 @@ Load the entry with its integrity hash (the sha384 from
 
 ```html
 <script type="module"
-  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.15.0/dist/browser/elements.js"
+  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.17.0/dist/browser/elements.js"
   integrity="sha384-<hash from dist/browser/sri.json>"
   crossorigin="anonymous"></script>
 ```

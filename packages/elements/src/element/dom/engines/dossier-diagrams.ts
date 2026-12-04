@@ -2,7 +2,7 @@ import { mount, unmount } from "svelte";
 import { DEFAULT_SCENE_TARGET_WIDTH } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
-import { renderDataFlowTable, renderErdTable, renderProcessTable, renderStateTable } from "@sentropic/diagram-canvas/focus-bridge";
+import { renderDataFlowTable } from "@sentropic/diagram-canvas/focus-bridge";
 import type { DiagramNode } from "@sentropic/focus";
 import { diagramFallbackUrl } from "../../../focus-diagrams/diagram-svg.js";
 import { prepareDossierDiagramFromViews, type DiagramCompanion } from "../../../focus-diagrams/dossier-views.js";
@@ -99,6 +99,7 @@ export function createDossierDiagram(
     },
   };
 }
+
 let nextScene = 0;
 
 function sceneSvg(owner: Document, source: string, prefix: string): SVGSVGElement {
@@ -250,23 +251,13 @@ function createLineageDiagram(
   drawing.append(controls, viewport);
   attachViewAll(owner, drawing, viewport, controls, viewport.id);
   attachLineageNavigation(drawing, viewport, expanded.result.view, lineage, language);
-  const tableHtml = scene.profileRefs.includes("process@1")
-    ? renderProcessTable(scene)
-    : scene.profileRefs.includes("dataflow@1")
-      ? renderDataFlowTable(scene)
-      : scene.profileRefs.includes("state@1")
-        ? renderStateTable(scene)
-        : scene.profileRefs.includes("erd@1")
-          ? renderErdTable(scene)
-          : undefined;
-  if (tableHtml !== undefined) {
-    const tableTemplate = owner.createElement("template");
-    tableTemplate.innerHTML = tableHtml;
-    const table = tableTemplate.content.firstElementChild;
-    if (table !== null) {
-      table.querySelector("summary")?.setAttribute("data-review-passthrough", "");
-      drawing.append(table);
-    }
+  const tableTemplate = owner.createElement("template");
+  tableTemplate.innerHTML = renderDataFlowTable(scene);
+  const table = tableTemplate.content.firstElementChild;
+  if (table !== null) {
+    if (lineage.edgeRows.some(({ documentation }) => documentation)) table.setAttribute("open", "");
+    table.querySelector("summary")?.setAttribute("data-review-passthrough", "");
+    drawing.append(table);
   }
   return { root: drawing, connect() {}, destroy() {} };
 }
