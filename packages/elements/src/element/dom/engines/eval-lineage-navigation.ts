@@ -51,7 +51,8 @@ export function attachLineageNavigation(
       readout.textContent = instructions;
       return;
     }
-    const incident = lineage.edgeRows.filter(({ from, to }) => from === row.id || to === row.id);
+    const incident = lineage.edgeRows.filter(({ from, to, documentation, sceneRelationId }) =>
+      (from === row.id || to === row.id) && (documentation === undefined || sceneRelationId !== null));
     const node = marks.get(index);
     if (node !== undefined) highlighted.push(node);
     for (const { sceneRelationId } of incident) {
