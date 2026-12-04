@@ -56,7 +56,10 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const lines=measuredInput.measureLines;
     const geometry=sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
     const svg=renderSequenceSvg(input.document,geometry);
-    return {svg,result};
+    // The scene model stays part of the result for every profile: its bounds
+    // are the drawing, which is what a host camera frames.
+    const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
+    return {svg,result,scene};
   }
   const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1');
   const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}:viewport;

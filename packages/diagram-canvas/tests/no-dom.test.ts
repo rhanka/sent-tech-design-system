@@ -192,11 +192,11 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the portrait release versions and workspace pins", () => {
+  it("aligns the sequence release versions and workspace pins", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
-    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-card portrait diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Sequence diagrams[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Sequence diagrams[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
       ["packages/components-svelte", "0.69.0", "svelte"],
