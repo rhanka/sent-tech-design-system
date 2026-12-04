@@ -15,9 +15,9 @@
  * ones the engine actually makes (wide grids, `allowLoop`, `routeSpacing` > 0,
  * `borderClearance` > 0, `passableZones`, `within`, cramped sections), and a
  * hand-built request would only replay the cases we thought of. The differential
- * runs 45 full layouts across five worker batches.
+ * runs 45 full layouts across five worker batches, with a test per fold state.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { labelDetourReference } from "./label-detour-reference.js";
 import { layoutSynthetic, medianOf, syntheticFoldStates } from "./synthetic-fold-scene.js";
@@ -31,7 +31,6 @@ interface DetourCall {
 }
 
 const calls: DetourCall[] = [];
-let mismatches = 0;
 
 vi.mock("../../src/layout/route.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../src/layout/route.js")>();
@@ -48,7 +47,6 @@ vi.mock("../../src/layout/route.js", async (importOriginal) => {
         reference,
         identical,
       });
-      if (!identical) mismatches += 1;
       return shipped;
     },
   };
@@ -56,47 +54,44 @@ vi.mock("../../src/layout/route.js", async (importOriginal) => {
 
 
 describe("labelDetour F1 pruning — equivalence with the pre-F1 enumeration", () => {
+  const allStates = syntheticFoldStates();
+  const batch = Number(process.env["SENTROPIC_FOLD_EQUALITY_BATCH"] ?? "0");
+  const from = batch * 9;
+  const states = allStates.slice(from, from + 9);
+  const budget: number[] = [];
+  let loopCalls = 0;
+  let totalCalls = 0;
+
+  expect(allStates).toHaveLength(45);
+  expect(states).toHaveLength(9);
+
   beforeEach(() => {
     calls.length = 0;
-    mismatches = 0;
   });
 
-  it("returns the same route as the reference on every call in this fold batch", () => {
-    const allStates = syntheticFoldStates();
-    expect(allStates).toHaveLength(45);
-    const batch = Number(process.env["SENTROPIC_FOLD_EQUALITY_BATCH"] ?? "0");
-    const from = batch * 9;
-    const states = allStates.slice(from, from + 9);
-    expect(states).toHaveLength(9);
-    const budget: number[] = [];
-    let loopCalls = 0;
-    let totalCalls = 0;
-    for (const state of states) {
-      calls.length = 0;
-      const started = performance.now();
-      const result = layoutSynthetic(state.collapsed);
-      const elapsed = performance.now() - started;
-      expect(result.status).toBe("laid-out");
-      // A difference surfaces here rather than at the end: the offending call
-      // carries the request shape (grid, allowLoop) that broke the proof.
-      const first = calls.find((call) => !call.identical);
-      if (first !== undefined) {
-        throw new Error(
-          `labelDetour(F1) != labelDetour(reference) on ${state.label} (grid ${first.grid}, allowLoop ${first.allowLoop})\n`
-            + `shipped:   ${JSON.stringify(first.shipped)}\nreference: ${JSON.stringify(first.reference)}`,
-        );
-      }
-      loopCalls += calls.filter((call) => call.allowLoop).length;
-      totalCalls += calls.length;
-      budget.push(elapsed);
+  it.each(states)("returns the reference routes in $label", (state) => {
+    const started = performance.now();
+    const result = layoutSynthetic(state.collapsed);
+    budget.push(performance.now() - started);
+    expect(result.status).toBe("laid-out");
+    const first = calls.find((call) => !call.identical);
+    if (first !== undefined) {
+      throw new Error(
+        `labelDetour(F1) != labelDetour(reference) on ${state.label} (grid ${first.grid}, allowLoop ${first.allowLoop})\n`
+          + `shipped:   ${JSON.stringify(first.shipped)}\nreference: ${JSON.stringify(first.reference)}`,
+      );
     }
+    loopCalls += calls.filter((call) => call.allowLoop).length;
+    totalCalls += calls.length;
+  }, 600_000);
+
+  afterAll(() => {
     console.info(
       `labelDetour equivalence: states ${from + 1}–${from + states.length}, ${totalCalls} calls (${loopCalls} with allowLoop), `
-        + `0 mismatches; worst state ${Math.max(...budget).toFixed(0)} ms, median ${medianOf(budget).toFixed(0)} ms`,
+        + `worst state ${Math.max(...budget).toFixed(0)} ms, median ${medianOf(budget).toFixed(0)} ms`,
     );
-    expect(mismatches).toBe(0);
     // The wide-grid loop fallback (the PR 356 regression) must be exercised,
     // otherwise this equivalence proves nothing about the code F1 prunes.
-    if (batch === 0) expect(loopCalls).toBeGreaterThan(0);
-  }, 600_000);
+    if (batch === 0 && budget.length === states.length) expect(loopCalls).toBeGreaterThan(0);
+  });
 });
