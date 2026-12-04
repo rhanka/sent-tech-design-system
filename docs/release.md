@@ -385,7 +385,7 @@ waiting for each post-publish check:
 
 ### Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
 
-Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.15.0 is available before publishing `vue-v0.63.0-next.0`. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
+Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.17.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.17.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
 
 ### Elements 0.12.0 (workflow family guard)
 
