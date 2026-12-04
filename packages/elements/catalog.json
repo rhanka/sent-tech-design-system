@@ -1590,7 +1590,7 @@
                   "items": {
                     "additionalProperties": false,
                     "properties": {
-                      "evidenceId": {"type":"string"},
+                      "evidenceId": {"pattern":"\\S","type":"string"},
                       "id": {
                         "description": "Stable identifier, unique within the chart.",
                         "maxLength": 64,
@@ -1621,7 +1621,7 @@
                         "required": ["denominator","numerator","value"],
                         "type": "object"
                       },
-                      "runId": {"type":"string"},
+                      "runId": {"pattern":"\\S","type":"string"},
                       "sliceId": {"type":"string"},
                       "trial": {
                         "additionalProperties": false,

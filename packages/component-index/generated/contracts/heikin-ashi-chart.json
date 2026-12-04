@@ -1,8 +1,8 @@
 {
   "componentId": "heikin-ashi-chart",
   "contractSource": "derived",
-  "digest": "sha256:846914185169c9717e5e22dcf139a1c133ddc5d3e92424f687ecda5e8a8bfe68",
-  "entryDigest": "sha256:323c4863183b20d188828a7575848ba3c6a04a4535cf163f3cfed115a07ee1b3",
+  "digest": "sha256:49278471e238438fac41c88065d29e59598b088f57c6bb60190958c30b48e4e7",
+  "entryDigest": "sha256:30256c40cd892fcea6f3ab679d7b05d016146fe16183841935adf9fb4f41290f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/HeikinAshiChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeikinAshiChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

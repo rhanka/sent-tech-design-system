@@ -35,7 +35,9 @@ interface EvalObservation {
   id: BenchId;
   label: BenchLabel;
   sliceId: string;
+  /** @pattern \S */
   runId: string;
+  /** @pattern \S */
   evidenceId: string;
   precision: Ratio;
   recall: Ratio;

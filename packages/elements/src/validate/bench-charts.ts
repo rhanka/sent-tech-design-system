@@ -64,6 +64,12 @@ export function validatePrecisionRecall({ points, groups, isoF1, effortPreset }:
       const path = `${base}/observations/${index}`;
       if (!sliceIds.has(observation.sliceId)) diagnostics.push(semanticError(`${path}/sliceId`, "unknown slice"));
       if (!efforts.has(observation.trial.effort)) diagnostics.push(semanticError(`${path}/trial/effort`, "unknown effort"));
+      for (const metric of ["precision", "recall"] as const) {
+        const { denominator, value } = observation[metric];
+        if (denominator === 0 && value !== null) {
+          diagnostics.push(semanticError(`${path}/${metric}/value`, "rate must be null when its denominator is zero"));
+        }
+      }
       const match = plotted.get(observation.id);
       if (observation.precision.value === null || observation.recall.value === null) {
         if (match) diagnostics.push(semanticError(`/root/points/${match.index}`, "point requires two defined rates"));

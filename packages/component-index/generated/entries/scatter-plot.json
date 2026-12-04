@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ScatterPlot.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Scatter plot (two numeric axes), tooltip and accessible value list.",
     "fr": "Nuage de points (deux axes numériques), tooltip et liste de valeurs accessible."
   },
-  "digest": "sha256:50e3cbcac65df64ad384c4a8febcef8d42e626bee98dc1d0801432f4abc8f85f",
+  "digest": "sha256:e89f5b19b94b8bcde29a8effcefb30b046dac86ebd84c209a05c53f508d99207",
   "displayName": "ScatterPlot",
   "format": "component-entry/v1",
   "frameworks": [

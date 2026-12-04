@@ -158,6 +158,12 @@ const r7FoldScene = {
   extensions: [
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
+      entities: {
+        "entity:zone": { text: { kicker: "Group", subtitle: "Core services" } },
+        "entity:core": { text: { kicker: "Service", body: "Receives requests" } },
+        "entity:deep": { text: { kicker: "Worker", body: "Runs jobs" } },
+        "entity:plain": { text: { kicker: "Ingress", body: "Routes traffic" } },
+      },
       relations: {
         "relation:core.edge": { strokeStyle: "solid", arrowhead: "arrow" },
         "relation:core.deep": { strokeStyle: "solid", arrowhead: "none", emphasis: "emphasis" },

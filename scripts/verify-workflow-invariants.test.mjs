@@ -209,6 +209,14 @@ test("verify.yml keeps the repository guards wired to scripts/run-script-guards.
   );
 });
 
+test("the Elements browser job compares evaluation lineage against the committed screenshots", () => {
+  const { strippedText } = scanWorkflow(readWorkflow("verify.yml"));
+  const browserSuite = strippedText.split("\n  elements-browser-suite:\n")[1]?.split(/\n  [\w-]+:\n/)[0];
+  assert.match(browserSuite, /^\s+run: node packages\/elements\/tests\/browser\/eval-lineage\.mjs --verify-goldens\s*$/m);
+  const filters = pullRequestPathFilters(strippedText).map(globToRegExp);
+  assert.ok(filters.some((pattern) => pattern.test("docs/eval-lineage/360x640-light.png")));
+});
+
 // --- 3. every publish workflow is Trusted Publishing (OIDC); a token secret,
 // when it appears, is declared three times over ---------------------------
 //
