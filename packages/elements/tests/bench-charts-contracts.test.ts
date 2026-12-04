@@ -3,6 +3,9 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { formatPrecisionRecallChartMarkdown, precisionRecallEffortSegments, precisionRecallRows } from "../src/bench-charts/precision-recall.js";
+import type { PrecisionRecallEffortPreset } from "../src/contracts/precision-recall-chart.js";
+
 import catalog from "../catalog.json";
 import envelopeSchema from "../envelope.json";
 import { a2uiCommonTypes } from "../src/generated/a2ui-common-types.js";
@@ -73,7 +76,7 @@ describe("Bench charts schemas and bounds (including P2-3)", () => {
   it("PrecisionRecallChart schema carries typed item bounds, @minItems on isoF1 & groups, and closed objects", () => {
     const props = componentLocalProps("PrecisionRecallChart");
     expect(props.label).toMatchObject({ type: "string", minLength: 1, maxLength: 80 });
-    expect(props.points).toMatchObject({ type: "array", minItems: 1, maxItems: 200 });
+    expect(props.points).toMatchObject({ type: "array", maxItems: 200 });
     expect(props.groups).toMatchObject({ type: "array", minItems: 0, maxItems: 8 });
     expect(props.isoF1).toMatchObject({
       type: "array",
@@ -127,10 +130,78 @@ describe("Bench charts schemas and bounds (including P2-3)", () => {
   });
 });
 
+const effortOrder = ["low", "medium", "high", "maximum"];
+const baseline = {
+  id: "base", benchmark: "benchmark", protocol: "protocol", reference: "reference",
+  split: "tuning", unit: "record", policy: "policy", positiveDefinition: "positive",
+  corpusRevision: "corpus-a", oracleRevision: "oracle-a", refusalRule: "refusal-a", expectedUnits: 100,
+} satisfies PrecisionRecallEffortPreset["slices"][number];
+const zero = { value: 0, numerator: 0, denominator: 2 };
+const trials = effortOrder.map((effort) => ({
+  id: effort, label: effort, sliceId: "base", runId: "run", evidenceId: "evidence",
+  precision: zero, recall: zero, trial: { modelVersion: "system-a", effort, role: "single" as const },
+}));
+const missing = { ...trials[1]!, precision: { value: null, numerator: 0, denominator: 0, missingReason: "No predictions" } };
+const preset = { effortOrder, slices: [baseline], observations: [...trials].reverse() };
+const points = trials.map(({ id, label }) => ({ id, label, precision: 0, recall: 0 }));
+const root = { id: "root", component: "PrecisionRecallChart", label: "Benchmark", points, effortPreset: preset };
+
+it("orders complete segments and cuts on any isolated scope change", () => {
+  expect(precisionRecallEffortSegments(preset)).toEqual([["low", "medium", "high", "maximum"]]);
+  for (const change of [
+    { refusalRule: "refusal-b" }, { oracleRevision: "oracle-b" }, { corpusRevision: "corpus-b" },
+  ]) {
+    const variant = { ...baseline, ...change, id: "variant" };
+    const observations = preset.observations.map((row) =>
+      ["high", "maximum"].includes(row.id) ? { ...row, sliceId: variant.id } : row);
+    expect(precisionRecallEffortSegments({ ...preset, slices: [baseline, variant], observations }))
+      .toEqual([["low", "medium"], ["high", "maximum"]]);
+  }
+});
+
+it("keeps gaps, missing metadata, ambiguous replicates, missing rates and cascades out of segments", () => {
+  const [low, medium, high, maximum] = trials;
+  const cascade = { ...medium!, id: "cascade", trial: { ...medium!.trial, role: "cascade" as const } };
+  const replicate = { ...medium!, id: "replicate" };
+  for (const middle of [[], [missing], [cascade], [medium!, replicate]]) {
+    expect(precisionRecallEffortSegments({ ...preset, observations: [low!, ...middle, high!, maximum!] }))
+      .toEqual([["high", "maximum"]]);
+  }
+  expect(precisionRecallEffortSegments({ ...preset, slices: [{ id: "base" }] })).toEqual([]);
+  expect(precisionRecallEffortSegments({ ...preset, observations: [...trials, cascade] }))
+    .toEqual([["low", "medium", "high", "maximum"]]);
+
+  const table = { ...root, points: points.map((point) =>
+    point.id === "medium" ? { ...point, id: cascade.id } : point),
+    effortPreset: { ...preset, observations: [low!, missing, cascade, high!, maximum!] } };
+  expect(precisionRecallRows(table).map(({ id, precision }) => [id, precision]))
+    .toEqual([["low", 0], ["medium", null], ["cascade", 0], ["high", 0], ["maximum", 0]]);
+  expect(formatPrecisionRecallChartMarkdown(table)).toContain("No predictions");
+});
+
 describe.each([
   ["Node", () => createEnvelopeValidator(options)],
   ["browser", () => createEnvelopeValidator({ ...options, structure: createInterpreterStructure(options) })],
 ] as const)("%s bench chart validation", (_name, makeValidator) => {
+  it("validates trial linkage, required versions and closed rows", () => {
+    const validator = makeValidator();
+    const validate = (overrides: object, contract = "1.1") =>
+      validator.validate({ contract, root: { ...root, ...overrides } }).map(({ path }) => path);
+    expect(validate({})).toEqual([]);
+    expect(validate({}, "1.0")).toContain("/root/effortPreset");
+    expect(validate({ points: [], effortPreset: { ...preset, observations: [missing] } })).toEqual([]);
+    expect(validate({ points: [{ ...points[0], precision: 0.5 }, ...points.slice(1)] })).toContain("/root/points/0");
+    expect(validate({ points: points.slice(1) })).toContain("/root/effortPreset/observations/3");
+    expect(validate({ effortPreset: { ...preset, observations: [{ ...trials[0], sliceId: "absent", extra: 1 }] } }))
+      .toContain("/root/effortPreset/observations/0/extra");
+    expect(validate({ effortPreset: { ...preset, observations: [{ ...trials[0], sliceId: "absent" }] } }))
+      .toContain("/root/effortPreset/observations/0/sliceId");
+    expect(validate({ effortPreset: { ...preset, effortOrder: [...effortOrder, "low"], slices: [baseline, baseline],
+      observations: [...trials, trials[0]] } })).toEqual(expect.arrayContaining([
+      "/root/effortPreset/effortOrder/4", "/root/effortPreset/slices/1/id", "/root/effortPreset/observations/4/id",
+    ]));
+  });
+
   it("accepts all minimal, typical, maximal, and worst-case fixtures", () => {
     const validator = makeValidator();
     for (const files of Object.values(FIXTURE_SETS)) {

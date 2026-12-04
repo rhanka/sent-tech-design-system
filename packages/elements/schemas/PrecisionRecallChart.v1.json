@@ -42,6 +42,85 @@
               ],
               "type": "string"
             },
+            "effortPreset": {
+              "additionalProperties": false,
+              "properties": {
+                "effortOrder": {"items":{"type":"string"},"type":"array"},
+                "observations": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "evidenceId": {"type":"string"},
+                      "id": {
+                        "description": "Stable identifier, unique within the chart.",
+                        "maxLength": 64,
+                        "minLength": 1,
+                        "pattern": "^[A-Za-z0-9._:-]+$",
+                        "type": "string"
+                      },
+                      "label": {"description":"Human-readable name.","maxLength":80,"minLength":1,"type":"string"},
+                      "precision": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "denominator": {"type":["null","number"]},
+                          "missingReason": {"type":"string"},
+                          "numerator": {"type":["null","number"]},
+                          "value": {"anyOf":[{"description":"A proportion.","maximum":1,"minimum":0,"type":"number"},{"type":"null"}]}
+                        },
+                        "required": ["denominator","numerator","value"],
+                        "type": "object"
+                      },
+                      "recall": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "denominator": {"type":["null","number"]},
+                          "missingReason": {"type":"string"},
+                          "numerator": {"type":["null","number"]},
+                          "value": {"anyOf":[{"description":"A proportion.","maximum":1,"minimum":0,"type":"number"},{"type":"null"}]}
+                        },
+                        "required": ["denominator","numerator","value"],
+                        "type": "object"
+                      },
+                      "runId": {"type":"string"},
+                      "sliceId": {"type":"string"},
+                      "trial": {
+                        "additionalProperties": false,
+                        "properties": {"effort":{"type":"string"},"modelVersion":{"type":"string"},"role":{"enum":["cascade","single"],"type":"string"}},
+                        "required": ["effort","modelVersion","role"],
+                        "type": "object"
+                      }
+                    },
+                    "required": ["evidenceId","id","label","precision","recall","runId","sliceId","trial"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "slices": {
+                  "items": {
+                    "additionalProperties": false,
+                    "properties": {
+                      "benchmark": {"type":"string"},
+                      "corpusRevision": {"type":"string"},
+                      "expectedUnits": {"type":"number"},
+                      "id": {"type":"string"},
+                      "oracleRevision": {"type":"string"},
+                      "policy": {"type":"string"},
+                      "positiveDefinition": {"type":"string"},
+                      "protocol": {"type":"string"},
+                      "reference": {"type":"string"},
+                      "refusalRule": {"type":"string"},
+                      "split": {"enum":["all","blind","pilot","tuning"],"type":"string"},
+                      "unit": {"type":"string"}
+                    },
+                    "required": ["id"],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": ["effortOrder","observations","slices"],
+              "type": "object"
+            },
             "groups": {
               "description": "Optional groups for categorical tone assignment.",
               "items": {
@@ -137,7 +216,6 @@
                 "type": "object"
               },
               "maxItems": 200,
-              "minItems": 1,
               "type": "array"
             }
           },
@@ -152,7 +230,7 @@
       "type": "object",
       "unevaluatedProperties": false,
       "x-sentropic": {
-        "contract": "1.0",
+        "contract": "1.1",
         "element": "st-precision-recall-chart",
         "engine": "core",
         "events": [],
@@ -213,6 +291,16 @@
   },
   "$id": "https://design-system.sent-tech.ca/catalogs/elements/v1/components/PrecisionRecallChart.json",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "allOf": [
+    {"properties":{"contract":{"pattern":"^0*1\\.0*[01]$"}}},
+    {
+      "anyOf": [
+        {"properties":{"root":{"properties":{"points":{"minItems":1}}}}},
+        {"properties":{"root":{"required":["effortPreset"]}}}
+      ]
+    },
+    {"not":{"properties":{"contract":{"pattern":"^0*1\\.0+$"},"root":{"required":["effortPreset"]}}}}
+  ],
   "description": "The envelope schema specialised to one component (§5.2): the §4.2 render envelope (optional catalogId, contract, optional mode, root) whose root is the PrecisionRecallChart component object; its component part ($defs.component) is equivalent, after canonical sorting, to catalog.json#/components/PrecisionRecallChart. Requires the A2UI common types under https://a2ui.org/specification/v0_9_1/common_types.json.",
   "properties": {
     "catalogId": {
