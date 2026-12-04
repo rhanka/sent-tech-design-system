@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Transcription.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Collapsible transcript panel with timestamps and speaker labels.",
     "fr": "Bloc repliable de transcription audio/vidéo avec horodatage et intervenant."
   },
-  "digest": "sha256:6734ec0be07d41246dd57c6603bd26fe4191d93ca9435258fec63d10bf526a89",
+  "digest": "sha256:46dcd846a593c6d0a0275aa65f833f4f3810db624fbeeaa2073eaaa9dbb16bf2",
   "displayName": "Transcription",
   "format": "component-entry/v1",
   "frameworks": [

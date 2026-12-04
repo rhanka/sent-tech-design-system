@@ -1,8 +1,8 @@
 {
   "componentId": "vector-field-chart",
   "contractSource": "derived",
-  "digest": "sha256:8d56ef9109d79ec0f5bb6b0de65d7fa06bdbe3d4d85cf27063a51ade506167b2",
-  "entryDigest": "sha256:dd76bb860f0247706b0f46fb4494bfab6f3a206fec9b656bd3eb79b3dd59e573",
+  "digest": "sha256:3bb8561fada2084da9f7207d2177e518787eb072ef04ce80fdf5273b014359dd",
+  "entryDigest": "sha256:48caa1418bbbafdfeb17070774cc2e762aa922882327b1d976b48cacb47cba4a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -313,7 +313,7 @@
         "declarationPath": "packages/components-vue/dist/VectorFieldChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VectorFieldChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

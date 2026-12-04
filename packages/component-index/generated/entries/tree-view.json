@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TreeView.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Tree view: expand/collapse, selection, keyboard navigation (arrows).",
     "fr": "Arborescence : expand/collapse, sélection, navigation clavier (flèches)."
   },
-  "digest": "sha256:6c082d4b6545a1a003a37fc18c697c2de5aadbd3a8326105737be03d6de84088",
+  "digest": "sha256:723aa81dc1fb7e2b18905f88c4f898ed3a51a8b6c2b6874894396c43c51b6abc",
   "displayName": "TreeView",
   "format": "component-entry/v1",
   "frameworks": [

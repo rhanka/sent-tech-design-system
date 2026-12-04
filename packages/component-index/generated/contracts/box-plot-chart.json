@@ -1,8 +1,8 @@
 {
   "componentId": "box-plot-chart",
   "contractSource": "derived",
-  "digest": "sha256:3bad08d862159a029b42459d2d6637106022f27086307020cfc4ae20a379afe5",
-  "entryDigest": "sha256:bae0dcd616425502e96f203e8fba825cf00a398bb2989d2825636605a9007862",
+  "digest": "sha256:f1d11ebc8d2d13ed2cb13e9049385a2991c86bcdb00b725a6c738c253f75727d",
+  "entryDigest": "sha256:9b8c8365c20c659f2d3edcfa86b0cf8b5d7524e7d7bb6dfe8c573121b777ed11",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -402,7 +402,7 @@
         "declarationPath": "packages/components-vue/dist/BoxPlotChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BoxPlotChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

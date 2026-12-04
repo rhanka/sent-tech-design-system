@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Avatar.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Identity badge: colored initials or photo, multiple sizes.",
     "fr": "Vignette d'identité : initiales colorées ou photo, plusieurs tailles."
   },
-  "digest": "sha256:9a85fb1d4c948fb5efa485dc726eab9cb274321f2d732a86d5298729f4f266db",
+  "digest": "sha256:35fd25574437af36b9defbd241075bcca93c24008e2369799149c1ecb2936eeb",
   "displayName": "Avatar",
   "format": "component-entry/v1",
   "frameworks": [

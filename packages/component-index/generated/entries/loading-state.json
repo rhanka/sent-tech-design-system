@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/LoadingState.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Full loading indicator or skeleton.",
     "fr": "Indicateur de chargement plein ou skeleton."
   },
-  "digest": "sha256:81a6bfad43448ee6cff34a92133dd54a6276a8a08e7fc23c65f4c2af58186d28",
+  "digest": "sha256:ae6afb8815817e4dcaadbc2dc129dc68aa752d01d7b80daf31dcd7dccff748b7",
   "displayName": "LoadingState",
   "format": "component-entry/v1",
   "frameworks": [

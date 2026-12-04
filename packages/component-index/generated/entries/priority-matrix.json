@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PriorityMatrix.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "2×2 priority matrix (complexity/value) with tinted quadrants and overlap-free label placement.",
     "fr": "Matrice de priorisation 2×2 (complexité/valeur), quadrants teintés et étiquettes placées sans chevauchement."
   },
-  "digest": "sha256:07dcd5013662dbcade9aed9d2d694501cf97cec2cce9929c85767128a4ce8758",
+  "digest": "sha256:234b668e3cdd9f426818f368c9ec407343be6d4cb29187a946ecc7d598af140f",
   "displayName": "PriorityMatrix",
   "format": "component-entry/v1",
   "frameworks": [

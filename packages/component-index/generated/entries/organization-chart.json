@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/OrganizationChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hierarchical org chart: one box per node laid out by level, children centred under the parent, with orthogonal connectors.",
     "fr": "Organigramme hiérarchique : une boîte par nœud disposée par niveau, enfants centrés sous le parent, connecteurs orthogonaux."
   },
-  "digest": "sha256:419078c412dd75b45538e1fa665bf2dc882021a2115f1005f83715c2841cb5f7",
+  "digest": "sha256:e8cdd7156a15000dbc3245615da956037f11f5dd846e326f5a6994be6b9f537f",
   "displayName": "OrganizationChart",
   "format": "component-entry/v1",
   "frameworks": [

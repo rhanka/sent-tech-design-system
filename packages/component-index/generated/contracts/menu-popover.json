@@ -1,8 +1,8 @@
 {
   "componentId": "menu-popover",
   "contractSource": "derived",
-  "digest": "sha256:64ce4a72361ba4b0c6a953c6639ac860632baa79b5259fc7f8b3c5f87314bed6",
-  "entryDigest": "sha256:3e5118a2299974379cb80dc634aaff311ce8acf3f9b0bd8eed68d343cd6db1d3",
+  "digest": "sha256:724322a8cef5800a4557b317a257e6017fb7811ad7b5cc3312c9871118cc2965",
+  "entryDigest": "sha256:2b696206e50c435255ce7e3706609f1590c228dffa6f7631e9b484d11ae76039",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -930,7 +930,7 @@
         "declarationPath": "packages/components-vue/dist/MenuPopover.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuPopoverProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

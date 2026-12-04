@@ -1,8 +1,8 @@
 {
   "componentId": "panel-section",
   "contractSource": "derived",
-  "digest": "sha256:a07da34cd7dcf5e40ab59dbe563948a2fd16fee9e016d744d8d38bbf3e93b460",
-  "entryDigest": "sha256:86181362e2fa054d31adf52527584f853ea17192f81d423570a1d3ad875e8813",
+  "digest": "sha256:22acbaa854b63b9500173f430b731229247f7e3733651b0f827dc43920aff57e",
+  "entryDigest": "sha256:331a69608df72735688b61d095a5f67e940ee782da31eaccbc8f231ce417aab2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -203,7 +203,7 @@
         "declarationPath": "packages/components-vue/dist/PanelSection.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PanelSectionProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

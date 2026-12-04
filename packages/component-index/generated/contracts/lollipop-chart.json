@@ -1,8 +1,8 @@
 {
   "componentId": "lollipop-chart",
   "contractSource": "derived",
-  "digest": "sha256:a0146f4aa7f0b856cf907acec03eaa58f3a09f251986c49e65eb47056d14d3db",
-  "entryDigest": "sha256:2337d51482018670ff3d2a8633e8fac7a3d3a77d32086c40cf326e5c57029ad0",
+  "digest": "sha256:9bb7458afa443eb351d41d57a279b55985448574425d5fb91120cb780140361d",
+  "entryDigest": "sha256:d1b21646e30b9e209996ff556a8832896f45a1886db8936e31f6c7d903e6ee2e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -389,7 +389,7 @@
         "declarationPath": "packages/components-vue/dist/LollipopChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LollipopChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BumpChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Rankings over time: rising and falling rank lines.",
     "fr": "Classements dans le temps : lignes qui montent et descendent."
   },
-  "digest": "sha256:b72c42f192913ff04017c84981832a6b14546198639d495999a14a18b5c29cee",
+  "digest": "sha256:c5b2271e3a83069e5e7129672e2aeb2caf04a381fcb0164d18f3f2426e6dae5a",
   "displayName": "BumpChart",
   "format": "component-entry/v1",
   "frameworks": [

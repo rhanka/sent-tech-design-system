@@ -1,8 +1,8 @@
 {
   "componentId": "step-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:ee30b7225474061788f36f1770b4d0fd68cff6a34b01269dc3a4a883ea8c985a",
-  "entryDigest": "sha256:4067b1582fff9d2d87ff32677dffe3fb886353c17e6a6c4fe21e40b21ffdf1fa",
+  "digest": "sha256:9615616cd12c1e014f957f60699d4fb0997941580f5e2df8b28e2e6f8eee30bd",
+  "entryDigest": "sha256:2a9fe42361840f7118e47461edea0db14d624b0ff4f99d26812812af4a06e291",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-vue/dist/StepLineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StepLineChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

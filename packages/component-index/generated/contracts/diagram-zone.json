@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:0a478f2bab17e0970d9e540a03a7c6280ce47968631f356614f5e369545e356d",
-  "entryDigest": "sha256:93534a0bc8b9957294b4ca86bf88bd52b0e8fabf1ad1df13b84b38c0aab6859b",
+  "digest": "sha256:cf616559d030f145f2f90fd73abe3ccf868b61e964531896c33df6b3071accca",
+  "entryDigest": "sha256:610afdca5c0370d57f434dbacf5207573fda5999763c54f61519b53284bdb97d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -238,6 +238,10 @@
             "type": "boolean"
           },
           "collapsed": {
+            "type": "boolean"
+          },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
             "type": "boolean"
           },
           "containerPadding": {
@@ -585,6 +589,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -677,7 +685,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

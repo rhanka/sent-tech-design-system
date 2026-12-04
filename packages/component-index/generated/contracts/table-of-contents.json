@@ -1,8 +1,8 @@
 {
   "componentId": "table-of-contents",
   "contractSource": "derived",
-  "digest": "sha256:0958a9498442ff23aa19b41ca55c487b98460258c62d0f9fa7794b1baef963ad",
-  "entryDigest": "sha256:4dccd17aec7a279761b7571e4eef540412d0a5905ae8c437988a366cc18fed8d",
+  "digest": "sha256:51608cceae04386f6be322a6f66a7032a1a342f315386edac197e75dea98f2cb",
+  "entryDigest": "sha256:09a9e24eb0e206b1fd7e4f7688c7b02d8b0e8783bf4282a82b5a6696d1b86c75",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -271,7 +271,7 @@
         "declarationPath": "packages/components-vue/dist/TableOfContents.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TableOfContentsProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

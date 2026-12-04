@@ -1,8 +1,8 @@
 {
   "componentId": "geo-chart",
   "contractSource": "derived",
-  "digest": "sha256:197acb847ce25fbf65c6a2418be58ccfb337a9a8e359a2caaed365be6d561c15",
-  "entryDigest": "sha256:7103ffd0b9aac1e9c610484bd9336b05d3a7e3b8c4a434e92d7375236b6850e4",
+  "digest": "sha256:a1173c0b0186ee38749b38d3d9385b46e448d7d39de708a76d0d36949f99383b",
+  "entryDigest": "sha256:a9f18c4a2bfcb08cac43cd6ab63c660528440860cfbd89c1c456b90fd243eb52",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -2493,7 +2493,7 @@
         "declarationPath": "packages/components-vue/dist/GeoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GeoChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
