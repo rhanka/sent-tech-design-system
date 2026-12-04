@@ -12,6 +12,10 @@ import { buildDocumentedEvalLineage, evalLineageRelationTable } from "@sentropic
 import { barEnvelope, decisionDocument, lineageInput, reportDocument, tableReportDocument, projection, tables } from "../../examples/eval-lineage/fixture.mjs";
 
 const proof = Buffer.from("Vérification B utilise Référence v2.\nLa relecture prévoit d’utiliser Référence v2.\n");
+const documentedSources = decisionDocument.sources.map((source) => source.id === "reference-manifest" ? {
+  ...source, mediaType: "text/plain", data: proof.toString("base64"),
+  size: proof.length, sha256: createHash("sha256").update(proof).digest("hex"),
+} : source);
 const documentedLineage = buildDocumentedEvalLineage({
   ...lineageInput,
   edges: [{
@@ -23,16 +27,13 @@ const documentedLineage = buildDocumentedEvalLineage({
     relationshipLabel: "used-for-measurement", status: "planned",
     sourceLocator: { sourceId: "reference-manifest", locator: { kind: "lines", start: 2, end: 2 } },
   }],
-});
+}, { sources: documentedSources });
 const documentedTable = evalLineageRelationTable(documentedLineage);
 const documentedDoc = {
   ...decisionDocument,
   sections: decisionDocument.sections.map((section) => section.id === "lineage" ? { ...section, scene: documentedLineage.scene } : section),
   annexes: decisionDocument.annexes.map((annex) => annex.id === "annex:relationships" ? { ...annex, blocks: [documentedTable] } : annex),
-  sources: decisionDocument.sources.map((source) => source.id === "reference-manifest" ? {
-    ...source, mediaType: "text/plain", data: proof.toString("base64"),
-    size: proof.length, sha256: createHash("sha256").update(proof).digest("hex"),
-  } : source),
+  sources: documentedSources,
 };
 
 const root = fileURLToPath(new URL("./eval-lineage/", import.meta.url));

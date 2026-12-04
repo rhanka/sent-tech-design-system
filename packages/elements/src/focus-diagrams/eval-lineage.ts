@@ -1,5 +1,5 @@
 import type { SceneDocument } from "@sentropic/diagram-canvas/focus-bridge";
-import type { EvidenceCitation } from "@sentropic/focus";
+import type { EvidenceCitation, EvidenceSource } from "@sentropic/focus";
 import { markdownCell, renderBoundedMarkdownTable } from "../bench-charts/common.js";
 
 export type LineageKind = "protocol" | "reference" | "route" | "prompt" | "run" | "cached-output" | "result";
@@ -126,10 +126,31 @@ export function buildEvalLineage(
   return projectEvalLineage(input, documentKey);
 }
 
-/** Project a recipe in which every relationship cites a frozen source. */
+function sourceLineCount(source: EvidenceSource, path: string): number {
+  if (!/^text\/[a-z0-9.+-]+$/.test(source.mediaType)
+    && !["application/json", "application/yaml", "application/x-yaml", "application/x-ndjson"].includes(source.mediaType)) {
+    throw new Error(`${path} must cite a text source: "${source.id}"`);
+  }
+  try {
+    const bytes = Uint8Array.from(atob(source.data), (character) => character.charCodeAt(0));
+    const content = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    // Match Focus line locators: CRLF is one separator and trailing empty lines count.
+    return content.split(/\r\n|\n|\r/).length;
+  } catch {
+    throw new Error(`${path} cannot decode frozen source "${source.id}" as UTF-8`);
+  }
+}
+
+/** Project a recipe backed by the frozen sources embedded in its Focus dossier. */
 export function buildDocumentedEvalLineage(
-  input: DocumentedEvalLineage, { documentKey = "eval-lineage" }: { readonly documentKey?: string } = {},
+  input: DocumentedEvalLineage,
+  { documentKey = "eval-lineage", sources }: {
+    readonly documentKey?: string;
+    readonly sources: readonly EvidenceSource[];
+  },
 ): EvalLineageProjection {
+  const sourcesById = new Map(sources.map((source) => [source.id, source]));
+  const lineCounts = new Map<string, number>();
   return projectEvalLineage(input, documentKey, (edge, path) => {
     const { revision, relationshipLabel, status, sourceLocator } = edge;
     requireText(revision, `${path}.revision`);
@@ -145,6 +166,18 @@ export function buildDocumentedEvalLineage(
       throw new Error(`${path}.sourceLocator must identify a positive inclusive line range`);
     }
     const { kind, start, end } = locator;
+    const source = sourcesById.get(sourceId);
+    if (source === undefined) {
+      throw new Error(`${path}.sourceLocator: source "${sourceId}" not found in the dossier`);
+    }
+    let lineCount = lineCounts.get(sourceId);
+    if (lineCount === undefined) {
+      lineCount = sourceLineCount(source, `${path}.sourceLocator`);
+      lineCounts.set(sourceId, lineCount);
+    }
+    if (end > lineCount) {
+      throw new Error(`${path}.sourceLocator ends at line ${end}, beyond source "${sourceId}" (${lineCount} lines)`);
+    }
     return { revision, relationshipLabel, status, sourceLocator: { sourceId, locator: { kind, start, end } } };
   });
 }

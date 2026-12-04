@@ -239,7 +239,7 @@ For Focus `erd@1` diagrams parsed from Mermaid `erDiagram`:
 
 ### Documented evaluation lineage
 
-Call `buildDocumentedEvalLineage` with a revision, typed relationship label, status, and frozen-source line locator on each edge. Supply the matching source in the Focus dossier. Line numbers are 1-based and inclusive.
+Call `buildDocumentedEvalLineage(input, { sources: dossier.sources })` with a revision, typed relationship label, status, and frozen-source line locator on each edge. The builder rejects missing sources and citations outside the source's 1-based inclusive line range.
 
 Use the resulting scene in the diagram and add `evalLineageRelationTable(projection)` to its provenance annex. Pass the projection to `mountDossier` to open the keyed legend beside the diagram. Planned relationships and comparisons appear in the annex.
 
