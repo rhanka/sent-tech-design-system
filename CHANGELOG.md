@@ -4,6 +4,10 @@
 
 - Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
 
+## Unreleased — WebGL r7 connectors (GL-3)
+
+- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+
 ## Unreleased — WebGL r7 primitive parity
 
 - `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.

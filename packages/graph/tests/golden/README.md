@@ -81,3 +81,12 @@ Failed parity checks write SVG, WebGL and difference PNGs to
   pkg-config files (`xi.pc`, `x11.pc`), which are absent. `@napi-rs/canvas`
   installs from a prebuilt binary and works. For Phase 0 (no WebGL backend yet)
   the napi Canvas2D smoke path fully covers the smoke proof.
+
+### GL-3 r7 connector primitives
+
+The lab fixture supplies the SVG paint, including its dash styles and fitted
+zoom. The isolated probes measure the frame, shaft and head from readback at
+native WebGL resolution. The SVG is supersampled to calibrate fractional
+coverage. Pixels differing by more than 12/255 must touch a reference contour,
+with a 3% budget below 0.75 device px per world unit and 1% elsewhere. The measured
+SwiftShader maxima were 2.56% and 0.95%. The cut-out must have zero connector ink.
