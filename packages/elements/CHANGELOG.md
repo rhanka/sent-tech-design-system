@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0
+
+- Render `state@1` lifecycle diagrams in Focus dossiers through `diagramType: "state"`, laid out left-to-right while the machine fits the target column and top-to-bottom otherwise.
+- Pin `@sentropic/diagram-canvas` `0.27.0`.
+
 ## 0.17.0
 
 - Add `buildDocumentedEvalLineage` and `evalLineageRelationTable` for relations with a record revision, typed label, status, and a line citation in the frozen source.
