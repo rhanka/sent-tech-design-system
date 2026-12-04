@@ -47,14 +47,14 @@
       "element": "st-bar-chart",
       "package": "@sentropic/design-system-elements",
       "path": "packages/elements/schemas/BarChart.v1.json",
-      "version": "0.16.0"
+      "version": "0.17.0"
     }
   ],
   "description": {
     "en": "Bar chart (vertical or horizontal) with categorical tones.",
     "fr": "Graphique en barres (vertical ou horizontal) avec tons catégoriels."
   },
-  "digest": "sha256:27963188154a06e40fec8ad824d4ae988d367f7884d9f6f5073c6a834dd0cc37",
+  "digest": "sha256:544d5cabeb5c676f6102c07ece3f8d59d45e37922d6b027b0a2a77a1977f00f8",
   "displayName": "BarChart",
   "format": "component-entry/v1",
   "frameworks": [

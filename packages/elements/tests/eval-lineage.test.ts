@@ -1,6 +1,10 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { shippedSceneBindings, shippedSceneRegistry, validateSceneDocument } from "@sentropic/diagram-canvas/focus-bridge";
-import { buildEvalLineage, formatEvalLineageMarkdown, type EvalLineage } from "../src/focus-diagrams/eval-lineage.js";
+import { renderDataFlowTable, shippedSceneBindings, shippedSceneRegistry, validateSceneDocument } from "@sentropic/diagram-canvas/focus-bridge";
+import {
+  buildDocumentedEvalLineage, buildEvalLineage, evalLineageRelationTable, formatEvalLineageMarkdown,
+  type DocumentedEvalLineage, type DocumentedLineageEdge, type EvalLineage,
+} from "../src/focus-diagrams/eval-lineage.js";
 import { prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 
 const input = {
@@ -94,5 +98,92 @@ describe("evaluation provenance", () => {
     expect(markdown).toContain("full provenance annex");
     expect(projection.nodeRows).toHaveLength(nodes.length);
     expect(new Set(projection.nodeRows.map(({ entityId }) => entityId)).size).toBe(nodes.length);
+  });
+});
+
+const documentedEdge = {
+  ...input.edges[3],
+  revision: "record-r2",
+  relationshipLabel: "used-for-measurement",
+  status: "observed",
+  sourceLocator: { sourceId: "frozen-manifest", locator: { kind: "lines", start: 2, end: 4 } },
+} as const satisfies DocumentedLineageEdge;
+const documentedInput = { ...input, edges: [documentedEdge] } satisfies DocumentedEvalLineage;
+const sourceBytes = Buffer.from("Header\r\nEvidence starts here\r\nMore evidence\r\nFinal line");
+const dossier = {
+  sources: [{
+    id: "frozen-manifest",
+    title: "Frozen manifest",
+    origin: { uri: "https://example.invalid/frozen-manifest" },
+    mediaType: "text/plain",
+    encoding: "base64",
+    data: sourceBytes.toString("base64"),
+    size: sourceBytes.length,
+    sha256: createHash("sha256").update(sourceBytes).digest("hex"),
+  }],
+} as const;
+
+describe("documented filiation", () => {
+  it("rejects an observed relationship whose source is missing from the dossier", () => {
+    expect(() => buildDocumentedEvalLineage(documentedInput, { sources: [] }))
+      .toThrow(/edges\[0\]\.sourceLocator.*frozen-manifest.*not found/);
+  });
+
+  it("rejects an observed relationship whose citation extends beyond the frozen source", () => {
+    const edge = {
+      ...documentedEdge,
+      sourceLocator: { ...documentedEdge.sourceLocator, locator: { kind: "lines", start: 2, end: 5 } },
+    } as const;
+    expect(() => buildDocumentedEvalLineage({ ...documentedInput, edges: [edge] }, dossier))
+      .toThrow(/edges\[0\]\.sourceLocator.*beyond.*4 lines/);
+  });
+
+  it("keeps the compatible relationship key and displays the proof and status", () => {
+    const legacy = buildEvalLineage({ ...input, edges: [input.edges[3]] });
+    const projection = buildDocumentedEvalLineage(documentedInput, dossier);
+    const sceneRelationId = projection.edgeRows[0]?.sceneRelationId ?? "";
+    expect(sceneRelationId).toBe(legacy.edgeRows[0]?.sceneRelationId);
+    expect(legacy.edgeRows[0]?.documentation).toBeUndefined();
+    expect(evalLineageRelationTable(legacy).rows[0]).toEqual(["Consigne (prompt)", "used by", "Vérification (verify)", "run-c"]);
+    expect(projection.scene.relations[sceneRelationId]?.attributes.label).toEqual({
+      kind: "text", value: "used for measurement · observed",
+    });
+    expect(renderDataFlowTable(projection.scene)).toContain("used for measurement · observed");
+    expect(evalLineageRelationTable(projection).rows).toEqual([[
+      "Consigne (prompt)", "used for measurement · observed", "Vérification (verify)", "run-c",
+      "record-r2", "used-for-measurement", "observed", "frozen-manifest#L2-L4",
+    ]]);
+  });
+
+  it("preserves planned and symmetric relations as rows without adding ancestry", () => {
+    const comparison = { ...documentedEdge, ...input.edges[5], relationshipLabel: "compared-with" } as const;
+    const planned = {
+      ...documentedEdge, from: "verify", to: "prompt", relation: "revises",
+      relationshipLabel: "rewritten-as", status: "planned",
+    } as const;
+    const projection = buildDocumentedEvalLineage({ ...documentedInput, edges: [planned, comparison, documentedEdge] }, dossier);
+    expect(Object.keys(projection.scene.relations)).toHaveLength(1);
+    expect(projection.edgeRows.filter(({ sceneRelationId }) => sceneRelationId === null)).toMatchObject([
+      { from: "baseline", to: "result", documentation: { relationshipLabel: "compared-with" } },
+      { from: "verify", to: "prompt", documentation: { status: "planned" } },
+    ]);
+    expect(projection.nodeRows.find(({ id }) => id === "prompt")?.upstreamIds).toEqual([]);
+    expect(projection.nodeRows.find(({ id }) => id === "verify")?.upstreamIds).toEqual(["prompt"]);
+    expect(() => buildDocumentedEvalLineage({ ...documentedInput, edges: [documentedEdge, { ...planned, status: "documented" }] }, dossier))
+      .toThrow(/derivation cycle/);
+  });
+
+  it.each([
+    [{ from: "absent" }, "from"],
+    [{ evidenceId: "" }, "evidenceId"],
+    [{ revision: " " }, "revision"],
+    [{ relationshipLabel: undefined }, "relationshipLabel"],
+    [{ relationshipLabel: "relabelled-as" }, "relationshipLabel"],
+    [{ status: undefined }, "status"],
+    [{ sourceLocator: undefined }, "sourceLocator"],
+    [{ sourceLocator: { ...documentedEdge.sourceLocator, locator: { kind: "lines", start: 3, end: 2 } } }, "sourceLocator"],
+  ])("rejects invalid relation metadata %j", (override, field) => {
+    const edge = { ...documentedEdge, ...override } as DocumentedLineageEdge;
+    expect(() => buildDocumentedEvalLineage({ ...documentedInput, edges: [edge] }, dossier)).toThrow(`edges[0].${field}`);
   });
 });
