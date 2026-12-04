@@ -217,6 +217,60 @@ function serveBuild() {
   });
 }
 
+test("swimlane fills the preview and changes layout in both documentation tabs", { timeout: 90000 }, async (t) => {
+  if (!process.env.TIMELINE_CHROMIUM_PATH) {
+    t.skip("set TIMELINE_CHROMIUM_PATH to run the built timeline documentation in Chromium");
+    return;
+  }
+  assert.equal(builtSiteMissing(), null);
+  const { chromium } = createRequire(join(DOCS, "package.json"))("playwright-core");
+  const browser = await chromium.launch({ executablePath: process.env.TIMELINE_CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const server = serveBuild();
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  const url = `${origin}/components/swimlane-timeline?framework=svelte`;
+
+  for (const width of [1440, 390]) {
+    const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+    try {
+      await page.route("**/*", route => new URL(route.request().url()).origin === origin
+        ? route.continue()
+        : route.abort());
+      await page.goto(url, { waitUntil: "load" });
+      const preview = page.locator(".tex__render").filter({ has: page.locator("figure.st-swimlaneTimeline") });
+      const figure = preview.locator("figure.st-swimlaneTimeline");
+      for (const framework of ["Svelte", "Vue"]) {
+        const tab = page.locator(".tex__tabs").getByRole("tab", { name: framework, exact: true });
+        if (framework === "Vue") {
+          await tab.click();
+          await page.waitForURL(url => url.searchParams.get("framework") === "vue");
+          await page.locator(".tex__render[data-v-app] figure.st-swimlaneTimeline").waitFor({ state: "attached" });
+        }
+        await figure.waitFor({ state: "attached" });
+        assert.equal(await tab.getAttribute("aria-selected"), "true");
+        const size = await figure.evaluate(root => ({
+          figure: root.getBoundingClientRect().width,
+          host: root.closest(".tex__render").getBoundingClientRect().width,
+          axis: getComputedStyle(root.querySelector(".st-swimlaneTimeline__axis")).display,
+          columns: getComputedStyle(root.querySelector(".st-swimlaneTimeline__cards")).gridTemplateColumns,
+        }));
+        assert.ok(size.figure >= 250 && Math.abs(size.figure - size.host) <= 1,
+          `${framework} at ${width}px: figure ${size.figure}px in ${size.host}px preview`);
+        if (width === 1440) {
+          assert.notEqual(size.axis, "none", `${framework} hides the desktop axis`);
+        } else {
+          assert.equal(size.axis, "none");
+          assert.equal(size.columns.split(" ").length, 2, `${framework} must stack two cards per row`);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+});
+
 // slug -> framework -> expected live text (string), live selector
 // ([sel, attr?, value?]), or null (the demo mounts but renders nothing by
 // design: the wrapper must appear and the stage must stay empty).

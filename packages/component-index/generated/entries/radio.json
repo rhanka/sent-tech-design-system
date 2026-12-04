@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Radio.svelte",
-      "version": "0.63.0"
+      "version": "0.68.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Radio.vue",
-      "version": "0.56.0-next.0"
+      "version": "0.61.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Radio button grouped via `name`.",
     "fr": "Bouton radio groupé via `name`."
   },
-  "digest": "sha256:3e1e50e3a10ba9675df73a2c37bb4372fc8fc65798b5acb3b043294db3e60e80",
+  "digest": "sha256:c34c59d7924e29115f499dd75d5a7e87e615722c0ac5ffebaab8599768ca1706",
   "displayName": "Radio",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "kpi-card",
   "contractSource": "derived",
-  "digest": "sha256:a0c68dd3ee3f10c2db414ccba3345db54c0128b1646a7ed483c7939116839e01",
-  "entryDigest": "sha256:4dd0caa76e9f1cd0feaf97221a633e94fd5e1ab875d1ee0d98d9b39ea204d695",
+  "digest": "sha256:4c54ef69b35f2b805fb27ddf0ac2f32e2126385eea0d94242254a840764f6e21",
+  "entryDigest": "sha256:e5992e8e13e507ab20c580715333f632f43c671ba4aef03462258feba0d9d39f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -422,7 +422,7 @@
         "declarationPath": "packages/components-svelte/dist/KpiCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "KpiCardProps",
-        "version": "0.63.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -557,7 +557,7 @@
         "declarationPath": "packages/components-vue/dist/KpiCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "KpiCardProps",
-        "version": "0.56.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

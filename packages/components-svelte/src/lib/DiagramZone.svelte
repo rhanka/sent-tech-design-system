@@ -54,6 +54,7 @@
     entityId,
     containerPadding,
     autoSize,
+    completeText,
     kicker,
     title,
     subtitle,
@@ -84,6 +85,7 @@
 
   const zoneProps = $derived({
     entityId,
+    ...(completeText ? { completeText: true } : {}),
     ...(containerPadding === undefined ? {} : { containerPadding }),
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),

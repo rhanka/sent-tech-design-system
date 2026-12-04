@@ -1,8 +1,8 @@
 {
   "componentId": "language-toggle",
   "contractSource": "derived",
-  "digest": "sha256:3af732638de8d7b085a12e4b066338a905fc2a6e24ead64cdcac13eca1a75ab1",
-  "entryDigest": "sha256:0aa0d9bbd4c1e0dea182a58316d00f6360219da278f339e1e17b66e441faa82f",
+  "digest": "sha256:a8cabe7b91569d52c24845c408f4ff29a4e59eb7662a949439f9def58ddc866c",
+  "entryDigest": "sha256:69cbe2549aa386e88ee4e9c25bef5664066a81ffc8d600722dcedb727fbfd69d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-svelte/dist/LanguageToggle.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LanguageToggleProps",
-        "version": "0.63.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -294,7 +294,7 @@
         "declarationPath": "packages/components-vue/dist/LanguageToggle.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LanguageToggleProps",
-        "version": "0.56.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

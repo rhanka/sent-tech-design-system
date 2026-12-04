@@ -73,7 +73,7 @@ jobs:
       - run: npm ci
       - name: Build diagram dependencies
         run: node scripts/ensure-theme-dists.mjs --workspaces="@sentropic/design-system-svelte,@sentropic/design-system-vue"
-      - name: Diagram first paint (52 real DOM cases, no skips)
+      - name: Diagram first paint (real DOM cases, no skips)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           DIAGRAM_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint
@@ -407,3 +407,16 @@ jobs:
       - name: Dataviz docs lot gate (over the built site)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
         run: node --test scripts/verify-dataviz-docs-lot1.test.mjs
+
+      - name: Set up Chrome for the timeline documentation
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        id: setup-chrome-timeline
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Verify swimlane layout in the documentation
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        env:
+          TIMELINE_CHROMIUM_PATH: ${{ steps.setup-chrome-timeline.outputs.chrome-path }}
+        run: node --test --test-name-pattern='swimlane fills the preview' scripts/verify-dataviz-docs-lot1.test.mjs
