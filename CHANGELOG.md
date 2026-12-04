@@ -8,7 +8,7 @@
   `fitToWindow: true`, `legend: "right"`, `depthParityStart: 0`) is consumed
   via spread, and `dossierLayoutComposition` carries the recommended
   `ds-layout-hints@2` composition words (`aspect: "free"` with a TODO tied to
-  `fix/aspect-reserve-gutters` — today the 16:9 slack lands inside the
+  `fix/aspect-reserve-gutters` (PR #409) — today the 16:9 slack lands inside the
   stage-column widths — plus `fanIn`/`fanOut: "separate"`; the `legend` word
   stays undeclared so it lowers to `"host"` and follows the figure prop).
   Tests: `DiagramSceneFigure.dossierPreset.test.ts` asserts the preset values

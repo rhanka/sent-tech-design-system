@@ -65,7 +65,7 @@ export interface DossierLayoutComposition {
 }
 
 export const dossierLayoutComposition: DossierLayoutComposition = Object.freeze({
-  // TODO(aspect-reserve-gutters): switch to "16:9" once fix/aspect-reserve-gutters
+  // TODO(aspect-reserve-gutters): switch to "16:9" once fix/aspect-reserve-gutters (PR #409)
   // moves the 16:9 reserve into the outer gutters — today the aspect slack is
   // added inside the stage-column widths, leaving voids in stretched zones.
   aspect: "free",

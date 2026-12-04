@@ -14,7 +14,7 @@ active:
 1. **Composition aspect** — `ds-layout-hints@2`'s `aspect` word. Off by
    default: the default is `"free"`, and `"16:9"` only applies when the view
    declares `mode: "stage-columns"` with that word. Until
-   `fix/aspect-reserve-gutters` lands (today the 16:9 slack σ is added inside
+   `fix/aspect-reserve-gutters` (PR #409) lands (today the 16:9 slack σ is added inside
    the stage-column widths, leaving voids inside stretched zones —
    `packages/diagram-canvas/src/layout/compose.ts:1049-1053`), the recommended
    dossier value is **`"free"`**.
@@ -164,4 +164,4 @@ The authored layout vocabulary of a view declaration — order, never geometry
 | Two-line card footer (long package names) | PR #393 open — today the footer has one reserved line (`allocatedLines.footer: 1`). | `diagramCardModel.ts:87,111` |
 | Link labels centred on the line | PR #391 open. | — |
 | Corner legend | PR #386 open — meanwhile `right` (default), `bottom` or `free-cell`. | `linkLegend.ts:33` |
-| 16:9 reserve in outer gutters | Branch `fix/aspect-reserve-gutters` in progress: today σ is added inside stage-column widths (voids in stretched zones); `aspect-unreached` warning when 16:9 is not reached. Until then: `aspect: "free"`. | `compose.ts:1049-1053`; `plan.ts:32-37`; `measured.ts:4882-4891` |
+| 16:9 reserve in outer gutters | Branch `fix/aspect-reserve-gutters` (PR #409) in progress: today σ is added inside stage-column widths (voids in stretched zones); `aspect-unreached` warning when 16:9 is not reached. Until then: `aspect: "free"`. | `compose.ts:1049-1053`; `plan.ts:32-37`; `measured.ts:4882-4891` |
