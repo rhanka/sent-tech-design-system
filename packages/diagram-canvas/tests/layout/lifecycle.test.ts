@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
 import {
   allProfilesRegistry,
   createDocument,
@@ -17,6 +18,8 @@ import {
 } from "@sentropic/diagram-core";
 import { layoutMeasured } from "../../src/layout/measured.js";
 import { LIFECYCLE_GEOMETRY } from "../../src/layout/lifecycle.js";
+import { lifecycleSvg } from "./lifecycleSvg.js";
+import { resolveThemeTokens } from "./lifecycleReferences.js";
 
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -199,6 +202,101 @@ describe("layout/lifecycle.ts — state@1 geometry", () => {
     expect(serialiseView(layoutOf(document).view)).toBe(serialiseView(layoutOf(document).view));
   });
 
+  it("labels a transition that skips a rank with its guard, on the connector it draws", () => {
+    // A -> B -> C plus a guarded shortcut A -> C: the shortcut skips rank B, so
+    // it has no shared gap to stack its label in. It must still be labelled.
+    const document = machineDocument([
+      ["start", "queued", {}],
+      ["queued", "active", { event: text("claim") }],
+      ["start", "active", { event: text("fast track"), guard: text("auto approve") }],
+    ]);
+    const result = layoutOf(document);
+    const shortcut = result.view.relationOccurrences["occurrence:r.start.active"]!;
+    expect(shortcut.waypoints!.length).toBeGreaterThan(2);
+    const label = result.labelBoxes!["occurrence:r.start.active"];
+    expect(label).toBeDefined();
+    // The label is a real box, clear of the states it sits between.
+    expect(label!.width).toBeGreaterThan(0);
+    expect(label!.height).toBeGreaterThan(0);
+    const { svg } = render(document);
+    expect(svg).toContain("fast track [auto approve]");
+  });
+
+  it("routes a transition that skips a rank clear of the states it passes", () => {
+    // Three normal states of equal size: a straight A -> C chord would cut
+    // through B, so the shortcut detours below every state it crosses.
+    const document = machineDocument([
+      ["start", "queued", {}],
+      ["queued", "active", {}],
+      ["start", "active", { event: text("skip") }],
+    ]);
+    const result = layoutOf(document, 1440);
+    expect(result.fit.direction).toBe("left-to-right");
+    const boxes = Object.values(result.view.entityOccurrences).map((occurrence) => occurrence.geometry);
+    const route = result.view.relationOccurrences["occurrence:r.start.active"]!.waypoints!;
+    expect(route.length).toBeGreaterThanOrEqual(4);
+    for (let index = 0; index + 1 < route.length; index += 1) {
+      const from = route[index]!;
+      const to = route[index + 1]!;
+      for (const box of boxes) {
+        const overlaps =
+          Math.max(from.x, to.x) > box.x + 1 &&
+          Math.min(from.x, to.x) < box.x + box.width - 1 &&
+          Math.max(from.y, to.y) > box.y + 1 &&
+          Math.min(from.y, to.y) < box.y + box.height - 1;
+        expect(overlaps).toBe(false);
+      }
+    }
+  });
+
+  it("disjoins two parallel transition labels in one gap at 390 px", () => {
+    // Stacked (top-to-bottom) at phone width, two transition labels entering
+    // the same gap must not overlap: this is where they used to share an
+    // ordinate and march sideways into each other.
+    const states: readonly StateSpec[] = Array.from({ length: 6 }, (_, index) => [
+      `s${index}`,
+      `State ${index}`,
+      index === 0 ? "initial" : index === 5 ? "final" : "normal",
+    ] as const);
+    const base = createDocument({ documentId: documentRef("lifecycle-phone-labels"), profileRefs: [STATE_PROFILE_ID] });
+    const document: SemanticDocument = {
+      ...base,
+      entities: Object.fromEntries(states.map(([id, name, kind]) => [
+        `entity:${id}`,
+        { id: entityRef(id), profile: STATE_PROFILE_ID, type: "state", attributes: { name: text(name), kind: enumeration(kind) } },
+      ])),
+      relations: Object.fromEntries([
+        ["s0", "s1"], ["s1", "s2"], ["s1", "s3"], ["s2", "s4"], ["s3", "s4"], ["s4", "s5"],
+      ].map(([from, to]) => [
+        `relation:${from}.${to}`,
+        {
+          id: relationRef(`${from}.${to}`), profile: STATE_PROFILE_ID, type: "transition",
+          endpoints: [
+            { role: "source", target: entityRef(from!) },
+            { role: "target", target: entityRef(to!) },
+          ],
+          attributes: from === "s1"
+            ? { event: text("guarded fan out"), guard: text(`guard from ${to}`) }
+            : { event: text("step") },
+        },
+      ])),
+    };
+    const result = layoutOf(document, 390);
+    expect(result.fit.direction).toBe("top-to-bottom");
+    const boxes = Object.entries(result.labelBoxes!).map(([id, box]) => ({ id, box: box! }));
+    expect(boxes.length).toBeGreaterThanOrEqual(2);
+    for (let i = 0; i < boxes.length; i += 1) {
+      for (let j = i + 1; j < boxes.length; j += 1) {
+        const a = boxes[i]!.box;
+        const b = boxes[j]!.box;
+        const overlaps =
+          Math.max(a.x, b.x) < Math.min(a.x + a.width, b.x + b.width) &&
+          Math.max(a.y, b.y) < Math.min(a.y + a.height, b.y + b.height);
+        expect(`${boxes[i]!.id} vs ${boxes[j]!.id}: ${String(overlaps)}`).toBe(`${boxes[i]!.id} vs ${boxes[j]!.id}: false`);
+      }
+    }
+  });
+
   it("switches to top-to-bottom once the machine is wider than the target column", () => {
     const states: readonly StateSpec[] = Array.from({ length: 9 }, (_, index) => [
       `s${index}`,
@@ -283,7 +381,29 @@ describe("presentation/lifecycle.ts — state@1 SVG", () => {
     ]) {
       expect(svg).toContain(token);
     }
-    // Deterministic bytes: the dark theme reuses this exact markup.
-    expect(render(document).svg).toBe(svg);
+  });
+
+  // A golden comparing two renders of the same run cannot fail: a
+  // deterministic regression moves both sides together. The approved
+  // references are committed markup, one per mode, so a geometry or paint
+  // change has to be accepted on disk.
+  it("matches the approved light reference, so the committed geometry is checked", () => {
+    const approved = JSON.parse(
+      readFileSync(new URL("./__references__/lifecycle-light.json", import.meta.url), "utf8"),
+    ) as { readonly mode: string; readonly svg: string };
+    expect(approved.mode).toBe("light");
+    expect(resolveThemeTokens(lifecycleSvg(machineDocument()), "light")).toBe(approved.svg);
+  });
+
+  it("matches the approved dark reference, so the dark fork is checked too", () => {
+    const approved = JSON.parse(
+      readFileSync(new URL("./__references__/lifecycle-dark.json", import.meta.url), "utf8"),
+    ) as { readonly mode: string; readonly svg: string };
+    expect(approved.mode).toBe("dark");
+    expect(resolveThemeTokens(lifecycleSvg(machineDocument()), "dark")).toBe(approved.svg);
+    // The two references are a real fork, not one file copied twice.
+    expect(approved.svg).not.toBe(
+      (JSON.parse(readFileSync(new URL("./__references__/lifecycle-light.json", import.meta.url), "utf8")) as { svg: string }).svg,
+    );
   });
 });
