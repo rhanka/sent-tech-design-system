@@ -78,11 +78,14 @@ describe("card package footer", () => {
     expect(layout.diagnostics).toEqual([]);
   });
 
-  it("should show the full repository and file path across two footer lines", () => {
-    const footer = "repo: engram-memory-substrate · src/index.ts";
+  it.each([
+    ["repo: engram-memory-substrate · src/index.ts", "repo: engram-", "memory-substrate · src/index.ts"],
+    ["repo: engram-memory-substrate · src/Makefile", "repo: engram-memory-", "substrate · src/Makefile"],
+    ["repo: engram-memory-substrate · import", "repo: engram-", "memory-substrate · import"],
+  ])("should show %s in full across two footer lines", (footer, first, second) => {
     const { layout } = renderCardSvg({ ...card, footer }, measure);
 
-    expect(layout.footerLines.map(line => line.text)).toEqual(["repo: engram-", "memory-substrate · src/index.ts"]);
+    expect(layout.footerLines.map(line => line.text)).toEqual([first, second]);
     expect(layout.box.height).toBe(CARD_GEOMETRY.height + lineHeight);
     expect(layout.diagnostics).toEqual([]);
   });

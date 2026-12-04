@@ -949,9 +949,48 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
 }
 
 const CARD_FOOTER_MAX_LINES = 2;
-// Legacy captions with trailing metadata keep the frozen slot.
-const METADATA_CAPTION = /^\s*[\p{L}][\p{L}\p{N} -]*:\s+[^/\s]+\s+\S/u;
-const REPOSITORY_FILE_FOOTER = /^\s*repo:\s+\S+\s+·\s+(?:[^/\s]+\/)*[^/\s]*\.[\p{L}\p{N}]+\s*$/u;
+// Keep the historical metadata captions in the frozen one-line slot.
+const METADATA_CAPTION = /^\s*(?!repo:)[\p{L}][\p{L}\p{N} -]*:\s+[^/\s]+\s+\S/u;
+// Match legacy repository captions by their full text so new paths and labels can wrap.
+const LEGACY_REPOSITORY_CAPTIONS = new Set([
+  "repo: GenAiR libs",
+  "repo: cluster-mesh · auth",
+  "repo: cluster-mesh · mcp-registry",
+  "repo: cluster-mesh · tenancy",
+  "repo: design-system · diagram-core",
+  "repo: ds (cible)",
+  "repo: ds (cible) · canvas (cible)",
+  "repo: ds · ds-svelte",
+  "repo: engram (cible)",
+  "repo: engram · @sentropic/engram",
+  "repo: engram · app-context@1",
+  "repo: engram · pkg-engram",
+  "repo: h2a (cible) · pkg-h2a (cible)",
+  "repo: h2a · @sentropic/focus",
+  "repo: h2a · @sentropic/h2a",
+  "repo: h2a · @sentropic/track",
+  "repo: h2a · pkg-h2a",
+  "repo: h2a · pkg-track",
+  "repo: immo (cible) · radar-api (cible)",
+  "repo: immo · radar-api",
+  "repo: radar-immobilier · .track",
+  "repo: radar-immobilier · api",
+  "repo: radar-immobilier · docs/spec",
+  "repo: radar-immobilier · root",
+  "repo: radar-immobilier · ui",
+  "repo: sentropic (cible)",
+  "repo: sentropic (cible) · api (cible)",
+  "repo: sentropic (cible) · k8s (cible)",
+  "repo: sentropic (cible) · sync (cible)",
+  "repo: sentropic (retiré) · api (retiré)",
+  "repo: sentropic (retiré) · k8s (retiré)",
+  "repo: sentropic · @sentropic/cluster-mesh",
+  "repo: sentropic · api",
+  "repo: sentropic · artifacts (cible)",
+  "repo: sentropic · harness",
+  "repo: sentropic · k8s",
+  "repo: sentropic · pkg-mesh (cible)",
+]);
 
 /** Wrap a package name at a separator when both lines fit, then try a character break. */
 function wrapCardFooter(text: string, width: number, measure: CardLineMeasure) {
@@ -1186,8 +1225,8 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
-  const legacyCaption = props.footer !== undefined && METADATA_CAPTION.test(props.footer)
-    && !REPOSITORY_FILE_FOOTER.test(props.footer);
+  const legacyCaption = props.footer !== undefined
+    && (LEGACY_REPOSITORY_CAPTIONS.has(props.footer.trim()) || METADATA_CAPTION.test(props.footer));
   const footer = props.footer === undefined || legacyCaption
     ? undefined : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
