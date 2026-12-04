@@ -1,8 +1,8 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:61ff321c882f2173b4071b158e47a0f2cdfebc27939031b3bf9ba2a101f2dcf1",
-  "entryDigest": "sha256:bd6c358c584d4bf14fcc3305b3f6fba219714b07e4f4ba61be16ede4b55c3ca0",
+  "digest": "sha256:00a4e341ae7328f0203fcf34d9e18865c54f2df8f030b7700a8bbecdb710bde5",
+  "entryDigest": "sha256:03a99b84329c83b7c8785358d8e23c1c6935cf902746a4de01501217564acde1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -190,7 +190,7 @@
         "declarationPath": "packages/components-svelte/dist/Popover.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PopoverProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

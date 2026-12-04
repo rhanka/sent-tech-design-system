@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Rating.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Star rating, read-only or interactive, with half-stars.",
     "fr": "Note par étoiles, lecture seule ou interactive, demi-étoiles."
   },
-  "digest": "sha256:8c86cc8236b7065f1860f6fad8251f7becf1b846ad76e612b3f68953e4b3fe43",
+  "digest": "sha256:a7fa726bc1c824d74e22fd1770bddc75059dc6eac36cf2e33b9c6d4df11808b1",
   "displayName": "Rating",
   "format": "component-entry/v1",
   "frameworks": [

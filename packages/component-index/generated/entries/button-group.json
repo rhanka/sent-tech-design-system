@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/ButtonGroup.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Groups buttons, either attached as segments or spaced.",
     "fr": "Regroupe des boutons, en segments joints ou espacés."
   },
-  "digest": "sha256:1d8b3b9b4fde6a9e623b7c20e6fd6d7c941ac0ab94de4b17d2e43adefc5091f6",
+  "digest": "sha256:81f128bacf73548d21b179debc0c3b6eb3bc49ac296079ed1547e3287099dbfd",
   "displayName": "ButtonGroup",
   "format": "component-entry/v1",
   "frameworks": [

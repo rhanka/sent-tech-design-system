@@ -1,8 +1,8 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:e2405b2497da7ff93591858655549c279001739b3e305be421bd237666c5933c",
-  "entryDigest": "sha256:9dcc178d32fc05ec627f7edaa5e3d4d905dd48ecd5e40c84b167b4f703a35c7f",
+  "digest": "sha256:fbed8c0f8ce84f38342085c0c793db7543e36a3315a4db82ee9315b08b19b00b",
+  "entryDigest": "sha256:1fe3cb1b343f6d3a7e08b90c17360f843bc9b4b435afacc27da37a2186d956a1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -418,7 +418,7 @@
         "declarationPath": "packages/components-svelte/dist/FileUploader.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FileUploaderProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [

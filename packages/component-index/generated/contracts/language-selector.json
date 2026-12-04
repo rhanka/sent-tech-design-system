@@ -1,8 +1,8 @@
 {
   "componentId": "language-selector",
   "contractSource": "derived",
-  "digest": "sha256:3de968727bc496b3dc30028488482ceff87001b93b23896bf76b994e5f06b13d",
-  "entryDigest": "sha256:96153888afd898ad49c4d1c0ca10f9e11bc1e8a867e5fcb542c542481c907bb3",
+  "digest": "sha256:34a8826828be96a656f2ed13bc60079077cf9fd5aa710ba2ffe05f2b146384f9",
+  "entryDigest": "sha256:3fea7386773367c91768f3f8c358cba012b375b1f3dc110e7aa0a7e2c8b6282e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/LanguageSelector.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LanguageSelectorProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

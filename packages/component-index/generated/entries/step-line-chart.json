@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StepLineChart.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Step line chart: the value stays flat until the next threshold.",
     "fr": "Courbe en paliers : la valeur reste stable jusqu'au prochain seuil."
   },
-  "digest": "sha256:bc34fedbd4b4501684d15b8b24dc620d2b4ed8288534310a01e59ee9b834a082",
+  "digest": "sha256:2a9fe42361840f7118e47461edea0db14d624b0ff4f99d26812812af4a06e291",
   "displayName": "StepLineChart",
   "format": "component-entry/v1",
   "frameworks": [

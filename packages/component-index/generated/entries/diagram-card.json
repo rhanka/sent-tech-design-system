@@ -14,7 +14,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramCard.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -29,7 +29,7 @@
     "en": "Atomic 460×200 diagram card: accent bar, 70 px icon, kicker, title, body lines, rule and footer, faithful to the hrpn kit.",
     "fr": "Carte atomique de diagramme 460×200 : barre d’accent, icône 70 px, kicker, titre, lignes de corps, filet et pied, fidèle au kit hrpn."
   },
-  "digest": "sha256:77b1ebe9c0e10a37d59ffc396cc805a915cb8fcb8530f9f92033a2365ceb7ac6",
+  "digest": "sha256:65ca1a3338c58dd8aab369195601bb56b2c71724d57c504720f3e5ee83c83f20",
   "displayName": "DiagramCard",
   "format": "component-entry/v1",
   "frameworks": [

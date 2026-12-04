@@ -581,6 +581,22 @@ The live diagram figures select the portrait target at figure widths up to 480 C
 
 After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` after Canvas 0.26.0 is published, then follow the [Focus release order](#live-focus-dossier-diagrams-and-evaluation-provenance-elements-0150-vue-0620-next0-dataviz-vue-080-next0) for `vue-v0.62.0-next.0` and its Elements peer. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
 
+### Dossier diagram preset (Svelte 0.69.0)
+
+Minor bump of `@sentropic/design-system-svelte` (`0.68.0` → `0.69.0`) shipping
+the « dossier » preset: `dossierDiagramPreset` (fit-to-window, right
+link-style legend, default depth parity) spread onto `DiagramSceneFigure`, and
+`dossierLayoutComposition`, the recommended `ds-layout-hints@2` composition
+words (`aspect: "free"` until `fix/aspect-reserve-gutters` moves the 16:9
+reserve into the outer gutters; `fanIn`/`fanOut` separate; the `legend` word
+undeclared so it lowers to `"host"`). New scoped test
+`DiagramSceneFigure.dossierPreset.test.ts` and the English option reference
+`docs/diagram-dossier-preset.md`. Exact consumer pins (`apps/docs`,
+`elements`, `artifact-shell`, `dataviz-svelte`), the lockfile, the
+component-index artifacts and the frame-layer browser version guard follow
+`0.69.0`. Tag order after merge: `svelte-v0.69.0` (`svelte-publish.yml`),
+after the `svelte-v0.68.0` post-publish checks; no other package changes.
+
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 
 Minor bumps extending the owner `r7` rule (« rapport fixe + défilement ») to the live Svelte and Vue diagram hosts: `r7` shafts, leaders and legend swatches paint in world units (no `non-scaling-stroke` on `r7` paint), keeping the `3.5/2` resting and `5/2` emphasis ratios across zoom/fit states, collapsed and expanded groups; heads resolve at the paint zoom through the shared `resolveSceneAtPaintZoom` helper; the `0.30` readability floor holds native scale with scroll instead of shrinking further. `v1` / flow / process paths keep their current paint (`REQ-R7-28`). `svelte` `0.59.0` → `0.60.0`, `vue` `0.52.0-next.0` → `0.53.0-next.0` (pins `@sentropic/diagram-canvas@0.16.0` and `@sentropic/design-system-elements@0.12.0` after the family-guard lot; no `diagram-canvas` change, slot `0.17.0` not consumed). Align `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `apps/docs`, `package-lock.json`. Tag order after merge (each waiting for the previous `post-publish-check` to turn green):

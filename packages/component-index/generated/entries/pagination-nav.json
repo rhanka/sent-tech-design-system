@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/PaginationNav.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Extended pagination with numbered pages and ellipses.",
     "fr": "Pagination étendue avec page numérotée et ellipses."
   },
-  "digest": "sha256:539cbe5f7b0e3c6ad2e023dfd00f11283381dc01c9e82c0b96b4af4a3adf2c0e",
+  "digest": "sha256:6409415494088da5b5fdd2f2227832a50d29fbfe629cf73440874709d92cb8e5",
   "displayName": "PaginationNav",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased — Dossier diagram preset (Svelte 0.69.0)
+
+- `@sentropic/design-system-svelte` (`0.68.0` → `0.69.0`): add the « dossier »
+  preset so a decision dossier mounts `DiagramSceneFigure` with no custom
+  layout or label-alignment code. `dossierDiagramPreset` (frozen prop bundle:
+  `fitToWindow: true`, `legend: "right"`, `depthParityStart: 0`) is consumed
+  via spread, and `dossierLayoutComposition` carries the recommended
+  `ds-layout-hints@2` composition words (`aspect: "free"` with a TODO tied to
+  `fix/aspect-reserve-gutters` — today the 16:9 slack lands inside the
+  stage-column widths — plus `fanIn`/`fanOut: "separate"`; the `legend` word
+  stays undeclared so it lowers to `"host"` and follows the figure prop).
+  Tests: `DiagramSceneFigure.dossierPreset.test.ts` asserts the preset values
+  and that a `stage-columns` governance scene renders through the preset with
+  no layout refusal. Add the English option reference
+  `docs/diagram-dossier-preset.md` (props, Elements export, `@1`/`@2`
+  vocabularies, automatic behaviour, open PRs).
+- Align the exact `@sentropic/design-system-svelte` pins in `apps/docs`,
+  `elements`, `artifact-shell` and `dataviz-svelte`, regenerate
+  `package-lock.json` and the component-index artifacts (parity baseline and
+  entries), and move the frame-layer browser version guard to `0.69.0`.
+
 ## Unreleased — Documented evaluation lineage (Elements 0.16.0)
 
 - Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.

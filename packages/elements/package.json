@@ -79,7 +79,7 @@
     "@sentropic/bpmn-canvas": "0.3.0",
     "@sentropic/dataviz-core": "0.5.1",
     "@sentropic/design-system-review-core": "0.2.1",
-    "@sentropic/design-system-svelte": "0.68.0",
+    "@sentropic/design-system-svelte": "0.69.0",
     "@sentropic/diagram-canvas": "0.26.0",
     "@sentropic/focus": "0.6.0",
     "ajv": "8.20.0",

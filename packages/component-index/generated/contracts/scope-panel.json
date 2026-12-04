@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:47a299e2ea909ae579bf4e224981328267e681270f4a8f2b0a20145772ce15e6",
-  "entryDigest": "sha256:784cc81895e20481bcd0c9f4af3a438e422a675a368c4a067bcbffca79d17ff4",
+  "digest": "sha256:71fd15905ee052fe30b6465a64b378312ce73bde8168ec3ae4c9a6986211e4eb",
+  "entryDigest": "sha256:98a3cc3f65ef3e95bbd8b07f06d48ade0357739592efef4c5dbd7f827e80642b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -201,7 +201,7 @@
         "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScopePanelProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

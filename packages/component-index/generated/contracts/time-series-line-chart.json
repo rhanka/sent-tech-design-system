@@ -1,7 +1,7 @@
 {
   "componentId": "time-series-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:a27969f80e6fcaef071d9c1cc0cd2444b0d3fe5007fc1c8b5ac4a7121fe8443a",
+  "digest": "sha256:e46be2e54fe96f2561857e6cfc24536a57c88654efe62fa90369dcc7de403014",
   "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
   "format": "component-contract/v1",
   "frameworks": {
@@ -410,11 +410,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0fef0f1328920f2ce22ab569343b340321be7ad5c3260b971e792f9318bab07b",
+        "declarationDigest": "sha256:ae283729dcc9d4a8bff791aa192e661e93e517baa02278ad758de48e525b31d2",
         "declarationPath": "packages/components-svelte/dist/TimeSeriesLineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimeSeriesLineChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "none",
       "unresolved": [],

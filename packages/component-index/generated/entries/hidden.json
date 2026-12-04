@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Hidden.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hides its content above/below a breakpoint.",
     "fr": "Masque son contenu au-dessus/en-dessous d'un breakpoint."
   },
-  "digest": "sha256:68ceb0df59f75aba6dafa098a3ecbf221f33adba2a3cf3267cedc57274e8e674",
+  "digest": "sha256:b3e3c62c7a867341a894a90b1d27422bb39669f9add3943faa6754fa1d6821ab",
   "displayName": "Hidden",
   "format": "component-entry/v1",
   "frameworks": [
