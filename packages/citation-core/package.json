@@ -1,0 +1,38 @@
+{
+  "name": "@sentropic/design-system-citation-core",
+  "version": "0.1.0",
+  "description": "Framework-neutral core for the cited-source viewer and the citation validator: frozen seam types, verbatim quote matching with its normalized fallback, and Markdown source rendering with the cited quote marked. Pure TypeScript, zero runtime dependencies.",
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "directory": "packages/citation-core"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "!dist/**/*.map",
+    "LICENSE",
+    "TRANSPLANT.sha256"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "check": "tsc -p tsconfig.check.json",
+    "test": "vitest run"
+  },
+  "dependencies": {},
+  "peerDependencies": {},
+  "devDependencies": {}
+}
