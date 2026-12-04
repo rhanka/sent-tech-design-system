@@ -11,13 +11,17 @@ import { buildPreview } from "../../examples/eval-lineage/build.mjs";
 import { buildDocumentedEvalLineage, evalLineageRelationTable } from "@sentropic/design-system-elements";
 import { barEnvelope, decisionDocument, lineageInput, reportDocument, tableReportDocument, projection, tables } from "../../examples/eval-lineage/fixture.mjs";
 
-const proof = Buffer.from("Vérification B utilise Référence v2.\n");
+const proof = Buffer.from("Vérification B utilise Référence v2.\nLa relecture prévoit d’utiliser Référence v2.\n");
 const documentedLineage = buildDocumentedEvalLineage({
   ...lineageInput,
   edges: [{
     from: "reference", to: "verify", relation: "uses", evidenceId: "reference-manifest", revision: "record-r1",
     relationshipLabel: "used-for-measurement", status: "observed",
     sourceLocator: { sourceId: "reference-manifest", locator: { kind: "lines", start: 1, end: 1 } },
+  }, {
+    from: "reference", to: "replay", relation: "uses", evidenceId: "reference-manifest", revision: "record-r2",
+    relationshipLabel: "used-for-measurement", status: "planned",
+    sourceLocator: { sourceId: "reference-manifest", locator: { kind: "lines", start: 2, end: 2 } },
   }],
 });
 const documentedTable = evalLineageRelationTable(documentedLineage);
@@ -283,9 +287,14 @@ try {
     const legend = ".st-diagramDataFlowTable[open] tbody tr";
     await page.waitForSelector(legend, { visible: true });
     assert.match(await page.$eval(legend, (row) => row.textContent), /Référence v2.*used for measurement · observed.*Vérification B/);
-    const cells = await page.$eval('[data-anchor-id="annex:relationships"] tbody tr', (row) =>
-      [...row.cells].map((cell) => cell.textContent));
-    assert.deepEqual(cells, documentedTable.rows[0]);
+    const cells = await page.$$eval('[data-anchor-id="annex:relationships"] tbody tr', (rows) =>
+      rows.map((row) => [...row.cells].map((cell) => cell.textContent)));
+    assert.deepEqual(cells, documentedTable.rows);
+    const reference = documentedLineage.nodeRows.findIndex(({ id }) => id === "reference");
+    await page.click(`[data-lineage-node="${reference}"]`);
+    const readout = await page.$eval('[role="status"]', (node) => node.textContent);
+    assert.match(readout, /observed/);
+    assert.doesNotMatch(readout, /planned/);
   }
 
   for (const [name, doc] of [["décision", decisionDocument], ["rapport", reportDocument]]) {
