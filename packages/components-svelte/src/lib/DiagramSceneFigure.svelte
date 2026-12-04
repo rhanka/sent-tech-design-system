@@ -1964,7 +1964,9 @@
     position: absolute;
     white-space: nowrap;
   }
-  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"] {
+  /* Fitted-overview label sizing: r7 connectors and ERD role labels (12 px floor). */
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"],
+  .st-diagramSceneFigure-edgeLabel[data-erd-label] {
     font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px))));
     --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, 22px));
     line-height: var(--st-diagram-edge-label-line-height);

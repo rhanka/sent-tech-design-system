@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — ERD card quality (erd@1)
+
+- `@sentropic/diagram-canvas@0.27.0` and `@sentropic/design-system-tokens@0.22.0` restyle erd@1 table cards per the owner rule: square corners (`radius 0`), no top accent bar, and a thick accent border on the left edge matching r7 cards. The header band keeps the title, PK/FK/UK chips, right-aligned field types, and zebra rows; an anonymised fixture reproduces the reported model shape.
+- `@sentropic/diagram-canvas@0.27.0` removes the empty key gutter: PK/FK/UK badges render only on rows that have them, so field names start flush at the card padding on unkeyed rows.
+- `@sentropic/diagram-canvas@0.27.0` draws self-referencing relations as an orthogonal loop on the card side, anchored beside the key badges for keyed tables, with crow's-foot cardinalities.
+- `@sentropic/diagram-canvas@0.27.0` floors ERD relation labels at 12 CSS px under `fitToWindow` (measured at 1280 and 390 px), so role labels stay readable instead of shrinking to 8–10 px.
+- `@sentropic/design-system-svelte@0.69.0` and `@sentropic/design-system-vue@0.63.0-next.0` apply the same ERD label sizing rule in the Svelte and Vue figures, with a parity test asserting identical rule sets.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
