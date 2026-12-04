@@ -56,6 +56,7 @@ import { fileURLToPath } from "node:url";
 import ts from "typescript";
 
 import { collectViolations as collectLicensingViolations } from "./verify-publishable-licensing.mjs";
+import { verifyPackedCitationCore } from "./verify-citation-core-consumer.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const tmp = mkdtempSync(join(tmpdir(), "sent-tech-pack-"));
@@ -119,6 +120,7 @@ const datavizReactManifest = readJson("packages/dataviz-react/package.json");
 const datavizVueManifest = readJson("packages/dataviz-vue/package.json");
 const datavizAngularManifest = readJson("packages/dataviz-angular/package.json");
 const reviewCoreName = "@sentropic/design-system-review-core";
+const citationCoreName = "@sentropic/design-system-citation-core";
 
 // LAZY, and that is load-bearing. In CI this script runs per shard, and a shard
 // builds only its own workspaces — so a package outside the selection has no
@@ -246,6 +248,15 @@ const packages = [
     // SPEC-r6 DS-7: framework-neutral zero-dependency review core.
     requiredFiles: ["dist/index.js", "dist/index.d.ts", "dist/adapter.d.ts", "dist/fixture-adapter.js"],
     absentPatterns: ["\\.map$", "\\.srchash$", "\\.test\\."],
+  },
+  {
+    name: citationCoreName,
+    // DESIGN cited-viewer lot 01a: framework-neutral, zero runtime dependency.
+    // TRANSPLANT.sha256 rides in the tarball on purpose - the register is the
+    // provenance of three of its five source files, and a consumer inspecting
+    // the copy is entitled to it.
+    requiredFiles: ["dist/index.js", "dist/index.d.ts", "TRANSPLANT.sha256"],
+    absentPatterns: ["\\.map$", "\\.srchash$", "\\.spec\\."],
   },
   {
     name: "@sentropic/design-system-elements",
@@ -462,6 +473,11 @@ const deepVerify = {
   // until release (ETARGET otherwise) — so that tarball is packed locally;
   // the walk pulls its own local closure (incl. review-core) with it.
   [reviewCoreName]: { closure: [], peers: [] },
+  // DESIGN cited-viewer lot 01a: dependency-free by construction, so the
+  // install is genuine with nothing beside it — but the claim of the lot is a
+  // CLEAN consumer, not a deep import, so its gate installs the tarball into a
+  // project with no workspace in reach (below).
+  [citationCoreName]: { closure: [], peers: [] },
   "@sentropic/design-system-elements": { closure: ["@sentropic/dataviz-core", "@sentropic/design-system-svelte"], peers: [] },
   "@sentropic/design-system-react": {
     closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
@@ -824,6 +840,14 @@ try {
       deepTargets.map((pkg) => pkg.name),
     );
     run("node", [verifyPath], { cwd: installDir });
+
+    // DESIGN cited-viewer lot 01a, "Done when: a clean consumer imports the
+    // packed tarball". The deep import above runs beside the other tarballs of
+    // this selection; this runs the tarball ALONE, in its own throwaway
+    // project, which is the property a consumer actually has.
+    if (deepTargets.some((pkg) => pkg.name === citationCoreName)) {
+      verifyPackedCitationCore(tarballCache.get(citationCoreName));
+    }
 
     if (deepTargets.some((pkg) => pkg.name === "@sentropic/design-system-svelte")) {
       const reviewFixture = join(root, "scripts", "fixtures", "review-consumer");

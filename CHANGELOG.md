@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Documented evaluation lineage (Elements 0.16.0)
+
+- Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
@@ -9,7 +13,7 @@
 - Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
 - Apply the same wrapping to the unfolded container footer, so a zone shows the whole package name whether it is folded or open.
 - Keep one-line card geometry for captions explicitly marked as historical. Grow cards to show the complete package name when it takes more than two lines, preserving row alignment.
-- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin.
+- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.17.0.
 
 ## Unreleased — WebGL r7 primitive parity
 
