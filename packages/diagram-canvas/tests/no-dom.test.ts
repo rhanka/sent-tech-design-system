@@ -192,22 +192,35 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the portrait release versions and workspace pins", () => {
+  it("aligns the released versions and workspace pins", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
-    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-card portrait diagrams[\s\S]*?(?=^### )/m)?.[0];
+    // Each package is checked against the release that actually ships it: the
+    // canvas stays with the portrait lot, while Svelte and Vue move with the
+    // site marketing one. A section opens on its own heading and runs to the
+    // next heading of the same level, so a heading matching `title` anywhere
+    // in its text is found.
+    const sections = (file: string, level: string): readonly string[] =>
+      readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
+    const section = (file: string, level: string, title: string): string | undefined =>
+      sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
+    // A row carries the CHANGELOG heading and the release-guide heading that
+    // name it; the two documents title the same release differently.
     const releases = [
-      ["packages/diagram-canvas", "0.26.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.68.0", "svelte"],
-      ["packages/components-vue", "0.62.0-next.0", "vue"],
+      ["packages/diagram-canvas", "0.26.0", "diagram-canvas", "Two-card portrait diagrams", "Two-card portrait diagrams"],
+      ["packages/components-svelte", "0.69.0", "svelte", "Site marketing primitives", "Site marketing primitives"],
+      ["packages/components-vue", "0.63.0-next.0", "vue", "Site marketing primitives", "Site marketing primitives"],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
-    for (const [path, version, tag] of releases) {
+    for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
       expect(entries[path].version, path).toBe(version);
+      const changelog = section("CHANGELOG.md", "##", changelogTitle);
+      expect(changelog, `${path} has no CHANGELOG section titled ${changelogTitle}`).toBeDefined();
       expect(changelog).toContain(version);
+      const guide = section("docs/release.md", "###", guideTitle);
+      expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
       expect(guide).toContain(`${tag}-v${version}`);
     }
     const pins = [
