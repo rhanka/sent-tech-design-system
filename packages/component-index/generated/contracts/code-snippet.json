@@ -1,8 +1,8 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:9a247b6a9b39acc90781f74617206467a3b6151c9d8c4b3de92591957d50ce0f",
-  "entryDigest": "sha256:22444f1fbda46b4b1c14b313a8a62db53d8ac42d841ebb5096541fc4a45f4960",
+  "digest": "sha256:f7c9b4564529cb54c19176d9b0985b103807f7afd319c315bfa12525300d6167",
+  "entryDigest": "sha256:80f94145e5199f9b2e23baf7108eca9c46ec4d377e26eecf480b158a198caf0c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -151,7 +151,7 @@
         "declarationPath": "packages/components-svelte/dist/CodeSnippet.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CodeSnippetProps",
-        "version": "0.63.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -202,7 +202,7 @@
         "declarationPath": "packages/components-vue/dist/CodeSnippet.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CodeSnippetProps",
-        "version": "0.56.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

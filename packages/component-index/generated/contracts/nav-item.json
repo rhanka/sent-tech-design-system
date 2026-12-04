@@ -1,8 +1,8 @@
 {
   "componentId": "nav-item",
   "contractSource": "derived",
-  "digest": "sha256:13e18395ecc07f6e948ec8a9c8705f8ef6cfe2c3028d5a7b78d3b76827febb7b",
-  "entryDigest": "sha256:1dda10141ab19591081ab7d8f2da887f4bedbe3e68ec98a7be5f2c4b0fa029ef",
+  "digest": "sha256:1c73a8205f1d64f54ee3b2ee33221d500adccad70d491d7ab0904d41d4440a45",
+  "entryDigest": "sha256:1e45de77a81b678006624107ac0c6f0d9dc5fd2bbfa1dbf1b471527b980dc381",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -368,7 +368,7 @@
         "declarationPath": "packages/components-svelte/dist/NavItem.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NavItemProps",
-        "version": "0.63.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -512,7 +512,7 @@
         "declarationPath": "packages/components-vue/dist/NavItem.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NavItemProps",
-        "version": "0.56.0-next.0"
+        "version": "0.61.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -60,7 +60,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
     async ({ width, height, pans }) => {
       const frameWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
       vi.stubGlobal('innerHeight', height);
-      const view = await host.mount(probeInput('ontology', true));
+      const view = await host.mount({ ...probeInput('ontology', true), targetWidth: 1440 });
       const viewport = view.element.querySelector<HTMLElement>('.st-diagramSceneFigure-viewport')!;
       const world = viewport.querySelector<HTMLElement>('.st-diagramSceneFigure-world')!;
       const extent = viewport.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
@@ -119,7 +119,8 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
             truncatedLeaves++;
           }
         }
-        if (!folded) expect(truncatedLeaves).toBeGreaterThan(0);
+        if (size.width === 340) expect(truncatedLeaves).toBe(0);
+        else if (!folded) expect(truncatedLeaves).toBeGreaterThan(0);
         view.dispose();
       });
       it(`should clear painted ${name}/${folded} zone rules at ${size.width} (second probe rules)`, async () => {
@@ -202,7 +203,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const viewport = view.element.querySelector<HTMLElement>('.st-diagramSceneFigure-viewport')!;
         const height = parseFloat(viewport.style.height);
         // Probe union, in diagram units; jsdom has no layout. Read mounted geometry
-        // and reserve the non-scaling stroke in screen pixels independently.
+        // and add the camera's one-pixel paint inset on each side.
         const boxes = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence],[data-scene-label]')].map(rect);
         // Routes are part of the probe's union too, including segments that
         // lie outside the node bbox. Markers dock inside endpoint cards.
@@ -213,8 +214,8 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const top = Math.min(...boxes.map(r => r.y));
         const right = Math.max(...boxes.map(r => r.x + r.width));
         const bottom = Math.max(...boxes.map(r => r.y + r.height));
-        const overflowX = (right - left) * zoom > size.width + .5;
-        const overflowY = (bottom - top) * zoom > height + .5;
+        const overflowX = (right - left) * zoom + 2 > size.width + .5;
+        const overflowY = (bottom - top) * zoom + 2 > height + .5;
         expect(viewport.dataset.pans).toBe(String(overflowX || overflowY));
         if (overflowX || overflowY) expect(zoom).toBe(.30);
         const extent = view.element.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
@@ -235,7 +236,13 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
           const node = card.closest<HTMLElement>('[data-scene-occurrence]')!;
           const box = rect(node);
           if (node.dataset.sceneKind === 'card') {
-            expect(parseFloat(card.style.height)).toBe(CARD_GEOMETRY.height);
+            expect(parseFloat(card.style.height)).toBe(box.height);
+            if (size.width === 340) {
+              expect(box.height).toBeGreaterThanOrEqual(CARD_GEOMETRY.height);
+              expect(card.dataset.cardOverflow).toBeUndefined();
+            } else {
+              expect(box.height).toBe(CARD_GEOMETRY.height);
+            }
             expect(box.width).toBe(CARD_GEOMETRY.width);
             fixedCards++;
           } else {
