@@ -1,8 +1,8 @@
 {
   "componentId": "tooltip",
   "contractSource": "derived",
-  "digest": "sha256:9cd8aea52a9a90346912af28bf060059adcb7925234eb58a115b9f1fdde3bc10",
-  "entryDigest": "sha256:4e59e9c581860e6a1bf9bc2e7aa5f3d38d092d9b49c0b44284946a0e7c437feb",
+  "digest": "sha256:6c6c56d63871112ff47188ab66c457e3b99925a98d80e373cc62f449cb38412f",
+  "entryDigest": "sha256:546133a6a9f7122126e64ee4b9d638f8e8cfd31b362eb97bb2e64e9fe5ad6a61",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -145,7 +145,7 @@
         "declarationPath": "packages/components-svelte/dist/Tooltip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TooltipProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -197,7 +197,7 @@
         "declarationPath": "packages/components-vue/dist/Tooltip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TooltipProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

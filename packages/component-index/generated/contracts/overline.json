@@ -1,8 +1,8 @@
 {
   "componentId": "overline",
   "contractSource": "derived",
-  "digest": "sha256:aa4bbe0629f5bd5dc4abf846468e5730ba4d1aff076ef51de96b44677a7df456",
-  "entryDigest": "sha256:216e606df5bbf3840c7210e184c6e37f5b397421d8474aede89cebd7d0d3b50b",
+  "digest": "sha256:301c8f89a45d04bc1ca57b7829384d5c93b89e377155c9685781473f37e21edf",
+  "entryDigest": "sha256:27f1e41d79bcd11fbf163ebf81bbb803ade8631be0d3e5f5878873fbba49de4f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -136,7 +136,7 @@
         "declarationPath": "packages/components-svelte/dist/Overline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OverlineProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -178,7 +178,7 @@
         "declarationPath": "packages/components-vue/dist/Overline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OverlineProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

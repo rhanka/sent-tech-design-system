@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
   import { lineBoxHeight } from "./diagramCardModel.js";
   const descriptionId = $props.id();
   import type { Snippet } from "svelte";
@@ -53,13 +54,16 @@
     entityId,
     containerPadding,
     autoSize,
+    completeText,
     kicker,
     title,
     subtitle,
+    description,
     footer,
     icon,
     iconGlyph,
     tone,
+    tonePaint,
     proposed,
     collapsed,
     toggleLabel,
@@ -71,6 +75,7 @@
     y = 0,
     width,
     height,
+    foldedWidth,
     measure = defaultCardMeasure,
     onToggle,
     onSelect,
@@ -80,15 +85,18 @@
 
   const zoneProps = $derived({
     entityId,
+    ...(completeText ? { completeText: true } : {}),
     ...(containerPadding === undefined ? {} : { containerPadding }),
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
+    ...(description === undefined ? {} : { description }),
     ...(footer === undefined ? {} : { footer }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
     ...(tone === undefined ? {} : { tone }),
+    ...(tonePaint === undefined ? {} : { tonePaint }),
     ...(proposed === undefined ? {} : { proposed }),
     collapsed,
     ...(toggleLabel === undefined ? {} : { toggleLabel }),
@@ -100,6 +108,7 @@
     y,
     ...(width === undefined ? {} : { width }),
     ...(height === undefined ? {} : { height }),
+    ...(foldedWidth === undefined ? {} : { foldedWidth }),
   });
 
   // Children geometry is host layout data (§6.1): the Svelte zone paints
@@ -116,10 +125,13 @@
    * nested child zones keep their own surface); without depth the frame
    * keeps its resting surface, byte-identical.
    */
+  const resolvedTonePaint = $derived(tonePaint ?? resolveDirectDiagramTone(tone));
   const surfaceStyle = $derived(
-    zoneProps.depth === undefined && zoneProps.depthParityStart === undefined
-      ? ""
-      : `;background:var(--st-component-diagramZone-${layout.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`,
+    resolvedTonePaint !== undefined
+      ? `;background:${resolvedTonePaint.zoneSurface ?? ""};border-color:${resolvedTonePaint.zoneBorder ?? resolvedTonePaint.border}`
+      : zoneProps.depth === undefined && zoneProps.depthParityStart === undefined
+        ? ""
+        : `;background:var(--st-component-diagramZone-${layout.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`,
   );
 
   const cardProps = $derived(
@@ -148,10 +160,6 @@
 
 
   const header = $derived(layout.header);
-  // Expanded subtitle measure: the layout's own `subtitleWidth`
-  // (min(width, 460) − 26) — the single geometry source shared with
-  // `renderZoneSvg`, no local arithmetic here.
-  const subtitleWidth = $derived(header?.subtitleWidth ?? 0);
 
   // Review pass 4 (blocking): the expanded frame positions its header,
   // rules, content and footer from the shared layout (`layout.header` /
@@ -247,12 +255,12 @@
       data-tone={tone}
       data-proposed={proposed === true ? "true" : undefined}
       role="group"
-      title={zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed })}
+      title={zoneFullText(zoneProps)}
       aria-label={title}
       aria-describedby={descriptionId}
       onclick={() => onSelect?.({ entityId })}
     >
-      <span id={descriptionId} hidden>{zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed })}</span>
+      <span id={descriptionId} hidden>{zoneFullText(zoneProps)}</span>
       {#if header !== undefined}
         <!-- Every part below is absolutely positioned from the shared
              layout's inline offsets (review pass 4): the CSS border is
@@ -262,13 +270,15 @@
             kicker={header.kicker}
             title={header.title}
             subtitle={header.subtitle}
+            description={header.description}
             iconName={layout.icon.name}
             iconGlyph={layout.icon.glyph}
             iconSize={header.iconBox?.size}
             headerInset={zoneGeometry.headerInset}
             headerTextWidth={header.headerTextWidth}
             headerBlockHeight={header.headerBlockHeight}
-            subtitleWidth={subtitleWidth}
+            subtitleWidth={header.subtitleWidth}
+            descriptionWidth={header.descriptionWidth}
             toggle={toggleLabel === undefined
               ? undefined
               : {

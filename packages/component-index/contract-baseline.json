@@ -15,6 +15,38 @@
     "status": "partial"
    }
   },
+  "agent-row": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "partial"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
+  "scope-panel": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"ScopePanel\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "partial"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"ScopePanel\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
   "alert": {
    "svelte": {
     "status": "complete"
@@ -3490,6 +3522,38 @@
     "slots": [],
     "events": [],
     "bindable": []
+   }
+  },
+  "status-matrix-timeline": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"StatusMatrixTimeline\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "complete"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"StatusMatrixTimeline\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
+  "swimlane-timeline": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"SwimlaneTimeline\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "complete"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"SwimlaneTimeline\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
    }
   }
  }

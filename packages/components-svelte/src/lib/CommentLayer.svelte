@@ -10,6 +10,11 @@
     ThreadFilter,
     ThreadReadState,
   } from "@sentropic/design-system-review-core";
+  import type {
+    CommentLayerFrameSource,
+    FrameSourceGeometry,
+    FrameSourcePick,
+  } from "./comment-frame-source.js";
 
   export type ReviewMode = "view" | "review";
 
@@ -70,6 +75,27 @@
     children?: Snippet;
     /** Optional custom composer slot `{ anchor, sectionKey, error, submit, cancel }`. */
     composer?: Snippet<[CommentLayerComposerContext]>;
+    /**
+     * Virtual frame source (cross-origin child bridge). Mutually exclusive
+     * with `rootEl`/`children`: when set, the layer joins watched handles to
+     * its threads and positions pins from child viewport geometry instead of
+     * resolving anchors against a local DOM root. The frame path uses SVG
+     * geometry attributes and external classes only — no inline styles — so
+     * it runs under a parent CSP of `script-src 'self'; style-src 'self'`.
+     */
+    anchorSource?: CommentLayerFrameSource | null;
+    /**
+     * Shell-provided frame rendered inside the layer's clipped wrapper
+     * (normally the visible document iframe). Fills the wrapper content box
+     * in external CSS so one SVG user unit equals one child CSS pixel.
+     */
+    frame?: Snippet;
+    /**
+     * Whether the current user may capture new picks. Read-only reviewers
+     * open either state with capture disabled. Defaults to `true` (existing
+     * consumers keep picking).
+     */
+    canComment?: boolean;
   };
 </script>
 
@@ -79,6 +105,7 @@
     countUnreadComments,
     createAnchorFromElement,
     createAnchorFromSelection,
+    decodeAnchor,
     groupCommentsIntoThreads,
     isUnread,
     layoutPins,
@@ -179,12 +206,21 @@
     onReanchor,
     children,
     composer,
+    anchorSource = null,
+    frame,
+    canComment = true,
     ...rest
   }: CommentLayerProps = $props();
+
+  const isFrameMode = $derived(anchorSource != null);
+  // The shell frame renders as soon as the snippet is provided so the
+  // iframe loads (and the handshake starts) before the source is bound.
+  const showFrame = $derived(anchorSource != null || frame !== undefined);
 
   let layerEl: HTMLElement | undefined = $state();
   let slotHostEl: HTMLElement | undefined = $state();
   let overlayEl: HTMLElement | undefined = $state();
+  let frameWrapperEl: HTMLElement | undefined = $state();
   let panelHostEl: HTMLElement | undefined = $state();
   let clusterPopoverEl: HTMLElement | undefined = $state();
   let selectionTriggerEl: HTMLElement | undefined = $state();
@@ -217,6 +253,43 @@
   const effectivePanelOpen = $derived(
     panelOpen !== undefined ? panelOpen : mode === "review" && hasPanelCallbacks && !panelDismissed,
   );
+
+  // Virtual frame path: pins are focusable buttons inside SVG `foreignObject`
+  // slots positioned with numeric geometry attributes (CSP-safe under
+  // `style-src 'self'`). Popover, capture control and composer live in shell
+  // flow — never absolutely positioned.
+  const FRAME_PIN_SLOT_WIDTH = 32;
+  const FRAME_PIN_SLOT_HEIGHT = 28;
+
+  interface FramePinEntry {
+    thread: ReviewThread;
+    handle: number;
+    box: OverlayBox;
+    /** Parent order of the thread (stable keyboard order). */
+    order: number;
+  }
+
+  interface FramePinCluster {
+    id: string;
+    entries: FramePinEntry[];
+    box: OverlayBox;
+    x: number;
+    y: number;
+    primaryIndex: number;
+    totalComments: number;
+    unreadCount: number;
+    allResolved: boolean;
+    anyActive: boolean;
+    ariaLabel: string;
+  }
+
+  let frameGeometry = $state<FrameSourceGeometry[]>([]);
+  let frameHandles = $state(new Map<string, number>());
+  let frameDroppedThreadIds = $state(new Set<string>());
+  let frameSize = $state({ width: 0, height: 0 });
+  let frameArmed = $state(false);
+  let frameCaptureStale = $state(false);
+  let frameInvoker: HTMLElement | null = null;
 
   let prevMode: ReviewMode = untrack(() => mode);
   let prevOrphanIds = new Set<string>();
@@ -439,9 +512,129 @@
     openClusterId ? clusters.find((cluster) => cluster.id === openClusterId) ?? null : null,
   );
 
+  // ---- Virtual frame path (block-level anchors only) ----
+  const frameGeometryByHandle = $derived.by(() => {
+    const map = new Map<number, FrameSourceGeometry>();
+    for (const entry of frameGeometry) {
+      map.set(entry.handle, entry);
+    }
+    return map;
+  });
+
+  const framePartition = $derived.by<{ attached: ReviewThread[]; orphaned: ReviewThread[] }>(
+    () => {
+      const attached: ReviewThread[] = [];
+      const orphaned: ReviewThread[] = [];
+      if (!isFrameMode) return { attached, orphaned };
+      const geometry = frameGeometryByHandle;
+      for (const thread of threads) {
+        if (
+          thread.anchor === null ||
+          thread.anchor.t !== "element" ||
+          thread.sectionKey === undefined
+        ) {
+          orphaned.push(thread);
+          continue;
+        }
+        const handle = frameHandles.get(thread.threadId);
+        if (handle === undefined || frameDroppedThreadIds.has(thread.threadId)) {
+          orphaned.push(thread);
+          continue;
+        }
+        const entry = geometry.get(handle);
+        if (entry === undefined) {
+          attached.push(thread);
+          continue;
+        }
+        if (entry.state === "missing") {
+          orphaned.push(thread);
+          continue;
+        }
+        attached.push(thread);
+      }
+      return { attached, orphaned };
+    },
+  );
+
+  const framePins = $derived.by<FramePinCluster[]>(() => {
+    if (!isFrameMode) return [];
+    const geometry = frameGeometryByHandle;
+    const groups = new Map<string, FramePinEntry[]>();
+    const order: string[] = [];
+    threads.forEach((thread, threadIndex) => {
+      const handle = frameHandles.get(thread.threadId);
+      if (handle === undefined) return;
+      const entry = geometry.get(handle);
+      if (entry === undefined || entry.state !== "visible" || entry.rect === undefined) return;
+      const key = thread.sectionKey ?? thread.threadId;
+      const item: FramePinEntry = {
+        thread,
+        handle,
+        box: {
+          top: entry.rect.y,
+          left: entry.rect.x,
+          width: entry.rect.width,
+          height: entry.rect.height,
+        },
+        order: threadIndex,
+      };
+      const list = groups.get(key);
+      if (list) {
+        list.push(item);
+      } else {
+        groups.set(key, [item]);
+        order.push(key);
+      }
+    });
+    const maxX = Math.max(0, frameSize.width - FRAME_PIN_SLOT_WIDTH);
+    const maxY = Math.max(0, frameSize.height - FRAME_PIN_SLOT_HEIGHT);
+    const clamp = (value: number, min: number, max: number) =>
+      Math.min(max, Math.max(min, value));
+    return order.map((key) => {
+      const items = groups.get(key)!;
+      const first = items[0]!;
+      const totalComments = items.reduce((sum, item) => sum + item.thread.comments.length, 0);
+      const unreadCount = items.reduce(
+        (sum, item) => sum + countUnreadComments(item.thread, currentUser, readState),
+        0,
+      );
+      const allResolved = items.every((item) => item.thread.state === "closed");
+      const anyActive = items.some((item) => item.thread.threadId === effectiveActiveThreadId);
+      const isCluster = items.length > 1;
+      const excerpt = formatAnchorLabel(first.thread.anchor, 60);
+      const ariaLabel = isCluster
+        ? `${items.length} threads clustered, ${totalComments} comments${unreadCount > 0 ? `, ${unreadCount} unread` : ""}, on '${excerpt}'`
+        : formatPinAriaLabel({
+            index: first.order + 1,
+            count: totalComments,
+            unreadCount,
+            resolved: allResolved,
+            excerpt,
+          });
+      return {
+        id: items.map((item) => item.thread.threadId).join("+"),
+        entries: items,
+        box: first.box,
+        // Anchor the whole button at the target's right edge, clamped in frame.
+        x: clamp(first.box.left + first.box.width - FRAME_PIN_SLOT_WIDTH / 2, 0, maxX),
+        y: clamp(first.box.top - FRAME_PIN_SLOT_HEIGHT / 4, 0, maxY),
+        primaryIndex: first.order + 1,
+        totalComments,
+        unreadCount,
+        allResolved,
+        anyActive,
+        ariaLabel,
+      };
+    });
+  });
+
+  const openFrameCluster = $derived(
+    openClusterId ? (framePins.find((pin) => pin.id === openClusterId) ?? null) : null,
+  );
+
   // Notify host of orphan partition changes and politely announce newly orphaned threads.
   $effect(() => {
-    const orphans = resolution.orphaned;
+    const orphans = isFrameMode ? framePartition.orphaned : resolution.orphaned;
     onOrphansChange?.(orphans);
 
     const nextIds = new Set(orphans.map((t) => t.threadId));
@@ -460,9 +653,145 @@
     prevOrphanIds = nextIds;
   });
 
+  // Virtual frame effects: watch join, wrapper measurement, armed-capture Escape.
+  $effect(() => {
+    const source = anchorSource;
+    if (source == null) return;
+    const list = threads;
+    void artifactVersion;
+    const entries: Array<{ handle: number; sectionKey: string }> = [];
+    const threadIds: string[] = [];
+    for (const thread of list) {
+      if (
+        thread.anchor === null ||
+        thread.anchor.t !== "element" ||
+        thread.sectionKey === undefined
+      ) {
+        continue;
+      }
+      threadIds.push(thread.threadId);
+      entries.push({ handle: threadIds.length - 1, sectionKey: thread.sectionKey });
+    }
+    const admission = source.setWatch(entries);
+    const accepted = new Set(admission.accepted.map((entry) => entry.handle));
+    const nextHandles = new Map<string, number>();
+    threadIds.forEach((threadId, handle) => {
+      if (accepted.has(handle)) nextHandles.set(threadId, handle);
+    });
+    frameHandles = nextHandles;
+    frameDroppedThreadIds = new Set(threadIds.filter((threadId) => !nextHandles.has(threadId)));
+    return source.subscribeGeometry((geometry) => {
+      frameGeometry = geometry;
+    });
+  });
+
+  $effect(() => {
+    const node = frameWrapperEl;
+    const source = anchorSource;
+    if (node === undefined || source == null) return;
+    const measure = () => {
+      const size = untrack(() => frameSize);
+      const width = node.clientWidth;
+      const height = node.clientHeight;
+      if (width !== size.width || height !== size.height) {
+        frameSize = { width, height };
+      }
+    };
+    measure();
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    observer?.observe(node);
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  });
+
+  $effect(() => {
+    if (!isFrameMode || mode !== "review" || !frameArmed) return;
+    const scope =
+      frameWrapperEl?.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+    if (scope === null) return;
+    const onKeydown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        cancelFrameCapture();
+      }
+    };
+    scope.addEventListener("keydown", onKeydown);
+    return () => scope.removeEventListener("keydown", onKeydown);
+  });
+
+  async function startFrameCapture(invoker: HTMLElement | null) {
+    const source = anchorSource;
+    if (source == null || !canComment || mode !== "review" || frameArmed) return;
+    frameCaptureStale = false;
+    frameArmed = true;
+    frameInvoker = invoker;
+    const pick = await source.capture(artifactVersion);
+    frameArmed = false;
+    if (pick === null) return;
+    const payload = decodeAnchor(pick.sectionKey);
+    if (payload === null) {
+      frameCaptureStale = true;
+      return;
+    }
+    openClusterId = null;
+    openComposerForAnchor(payload, invoker, 0, 0);
+  }
+
+  function cancelFrameCapture() {
+    anchorSource?.cancelCapture();
+    frameArmed = false;
+  }
+
+  function activateFrameThread(
+    thread: ReviewThread,
+    handle: number,
+    box: OverlayBox,
+    invoker: HTMLElement | null,
+  ) {
+    openClusterId = null;
+    handleSelectThread(thread.threadId);
+    onMarkRead?.(thread.threadId);
+    anchorSource?.reveal(handle);
+    frameInvoker = invoker;
+    flashBox = box;
+    if (flashTimer !== undefined) clearTimeout(flashTimer);
+    flashTimer = setTimeout(() => {
+      flashBox = null;
+      flashTimer = undefined;
+    }, 900);
+  }
+
+  function handleFrameClusterActivate(cluster: FramePinCluster, event?: MouseEvent) {
+    if (cluster.entries.length === 1) {
+      const item = cluster.entries[0]!;
+      activateFrameThread(
+        item.thread,
+        item.handle,
+        item.box,
+        (event?.currentTarget as HTMLElement | null) ?? null,
+      );
+      return;
+    }
+    if (openClusterId === cluster.id) {
+      openClusterId = null;
+    } else {
+      clusterInvoker = (event?.currentTarget as HTMLElement | null) ?? null;
+      openClusterId = cluster.id;
+    }
+  }
+
   // Guard review -> view exit when an unsaved draft is open.
   $effect(() => {
     const current = mode;
+    if (isFrameMode && current !== "review") {
+      anchorSource?.cancelCapture();
+      frameArmed = false;
+    }
     if (prevMode === "review" && current === "view") {
       if (composerSession !== null && draftBody.trim().length > 0) {
         const active = typeof document !== "undefined" ? document.activeElement : null;
@@ -583,9 +912,11 @@
   });
 
   // Picking listeners (click, hover/focus outline, 150ms text selection settle, Alt+Shift+C).
+  // Skipped in frame mode (capture runs through the port) and for read-only
+  // reviewers (`canComment === false` opens pins with capture disabled).
   $effect(() => {
     const root = effectiveRoot;
-    if (mode !== "review" || !root) {
+    if (mode !== "review" || !root || !canComment || isFrameMode) {
       hoverBox = null;
       return;
     }
@@ -1124,6 +1455,12 @@
     if (panelOpen === undefined) {
       panelDismissed = true;
     }
+    // Virtual frame path: return focus to the activating pin or shell button.
+    if (isFrameMode && frameInvoker?.isConnected === true) {
+      const target = frameInvoker;
+      frameInvoker = null;
+      target.focus();
+    }
     onPanelClose?.();
   }
 
@@ -1182,12 +1519,182 @@
 </script>
 
 <div {...rest} bind:this={layerEl} class={classes} data-review-mode={mode} tabindex="-1">
-  {#if children}
+  {#snippet composerBody(session: NonNullable<typeof composerSession>)}
+    {#if composer}
+      {@render composer({
+        anchor: session.anchor,
+        sectionKey: session.sectionKey,
+        error: session.error,
+        submit: handleComposerSubmit,
+        cancel: handleComposerCancel,
+      })}
+    {:else}
+      <CommentComposer
+        author={currentUser}
+        initialBody={draftBody}
+        quotePreview={formatAnchorLabel(session.anchor, 140)}
+        anchorError={session.error}
+        autofocus={true}
+        trapFocus={true}
+        onSubmit={handleComposerSubmit}
+        onCancel={handleComposerCancel}
+        onDraftChange={(next) => {
+          draftBody = next;
+        }}
+      />
+    {/if}
+  {/snippet}
+
+  {#snippet transientState()}
+    {#if confirmDiscardOpen}
+      <div
+        bind:this={confirmDialogEl}
+        class="st-review-layer__confirm"
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Discard unsaved comment draft"
+        tabindex="-1"
+      >
+        <p class="st-review-layer__confirm-text">
+          You have an unsaved comment draft. Discard it and exit review mode?
+        </p>
+        <div class="st-review-layer__confirm-actions">
+          <Button type="button" variant="secondary" size="sm" onclick={handleKeepEditing}>
+            Keep editing
+          </Button>
+          <Button type="button" variant="danger" size="sm" onclick={handleDiscardDraft}>
+            Discard draft
+          </Button>
+        </div>
+      </div>
+    {/if}
+
+    <div class="st-review-layer__sr-live" aria-live="polite" aria-atomic="true">
+      {liveAnnouncement}
+    </div>
+  {/snippet}
+
+  {#if children && !showFrame}
     <div bind:this={slotHostEl} class="st-review-layer__content">
       {@render children()}
     </div>
   {/if}
 
+  {#if showFrame}
+    <div bind:this={frameWrapperEl} class="st-review-layer__frame" data-review-frame="true">
+      {#if frame}
+        {@render frame()}
+      {/if}
+      {#if mode === "review"}
+        <svg
+          class="st-review-layer__frame-svg"
+          width={frameSize.width}
+          height={frameSize.height}
+          role="group"
+          aria-label="Comment pins"
+        >
+          {#if flashBox}
+            <rect
+              class="st-review-layer__flash-rect"
+              x={flashBox.left}
+              y={flashBox.top}
+              width={flashBox.width}
+              height={flashBox.height}
+              rx="6"
+              aria-hidden="true"
+            />
+          {/if}
+          {#each framePins as pin (pin.id)}
+            <foreignObject
+              class="st-review-layer__pin-slot"
+              x={pin.x}
+              y={pin.y}
+              width={FRAME_PIN_SLOT_WIDTH}
+              height={FRAME_PIN_SLOT_HEIGHT}
+            >
+              <CommentPin
+                index={pin.primaryIndex}
+                count={pin.totalComments}
+                unread={pin.unreadCount > 0}
+                resolved={pin.allResolved}
+                active={pin.anyActive}
+                label={pin.ariaLabel}
+                variant={pin.entries.length > 1 ? "cluster" : "element"}
+                onclick={(event) => handleFrameClusterActivate(pin, event)}
+              />
+            </foreignObject>
+          {/each}
+        </svg>
+      {/if}
+    </div>
+    {#if mode === "review"}
+      <div class="st-review-layer__flow">
+        {#if canComment && anchorSource}
+          {#if frameArmed}
+            <div class="st-review-layer__capture" role="status">
+              <span class="st-review-layer__capture-text">
+                Choose a block in the document, or press Escape to cancel.
+              </span>
+              <Button type="button" variant="secondary" size="sm" onclick={cancelFrameCapture}>
+                Cancel
+              </Button>
+            </div>
+          {:else if !composerSession}
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onclick={(event) => startFrameCapture(event.currentTarget as HTMLElement | null)}
+            >
+              Add comment
+            </Button>
+          {/if}
+        {/if}
+        {#if openFrameCluster}
+          <div
+            bind:this={clusterPopoverEl}
+            class="st-review-layer__cluster-popover st-review-layer__cluster-popover--flow"
+            role="dialog"
+            aria-label="Clustered comment threads"
+            tabindex="-1"
+          >
+            <ul class="st-review-layer__cluster-list">
+              {#each openFrameCluster.entries as item (item.thread.threadId)}
+                {@const preview = item.thread.comments[0]?.body ?? ""}
+                {@const threadUnread = isUnread(item.thread, currentUser, readState)}
+                <li>
+                  <button
+                    type="button"
+                    class="st-review-layer__cluster-item"
+                    data-unread={threadUnread ? "true" : "false"}
+                    onclick={() => activateFrameThread(item.thread, item.handle, item.box, clusterInvoker)}
+                  >
+                    <span class="st-review-layer__cluster-index">#{item.order + 1}</span>
+                    <span class="st-review-layer__cluster-preview">{preview}</span>
+                  </button>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        {#if frameCaptureStale}
+          <p class="st-review-layer__capture-error" role="status">
+            This pick could not be attached. Choose another block.
+          </p>
+        {/if}
+        {#if composerSession}
+          <div
+            class="st-review-layer__composer st-review-layer__composer--flow"
+            role="dialog"
+            aria-label="Add comment"
+          >
+            {@render composerBody(composerSession)}
+          </div>
+        {/if}
+      </div>
+    {/if}
+    {@render transientState()}
+  {:else}
   <div
     bind:this={overlayEl}
     class="st-review-layer__overlay"
@@ -1324,66 +1831,20 @@
           style:top={`${composerSession.top}px`}
           style:left={`${composerSession.left}px`}
         >
-          {#if composer}
-            {@render composer({
-              anchor: composerSession.anchor,
-              sectionKey: composerSession.sectionKey,
-              error: composerSession.error,
-              submit: handleComposerSubmit,
-              cancel: handleComposerCancel,
-            })}
-          {:else}
-            <CommentComposer
-              author={currentUser}
-              initialBody={draftBody}
-              quotePreview={formatAnchorLabel(composerSession.anchor, 140)}
-              anchorError={composerSession.error}
-              autofocus={true}
-              trapFocus={true}
-              onSubmit={handleComposerSubmit}
-              onCancel={handleComposerCancel}
-              onDraftChange={(next) => {
-                draftBody = next;
-              }}
-            />
-          {/if}
+          {@render composerBody(composerSession)}
         </div>
       {/if}
     {/if}
 
-    {#if confirmDiscardOpen}
-      <div
-        bind:this={confirmDialogEl}
-        class="st-review-layer__confirm"
-        role="alertdialog"
-        aria-modal="true"
-        aria-label="Discard unsaved comment draft"
-        tabindex="-1"
-      >
-        <p class="st-review-layer__confirm-text">
-          You have an unsaved comment draft. Discard it and exit review mode?
-        </p>
-        <div class="st-review-layer__confirm-actions">
-          <Button type="button" variant="secondary" size="sm" onclick={handleKeepEditing}>
-            Keep editing
-          </Button>
-          <Button type="button" variant="danger" size="sm" onclick={handleDiscardDraft}>
-            Discard draft
-          </Button>
-        </div>
-      </div>
-    {/if}
-
-    <div class="st-review-layer__sr-live" aria-live="polite" aria-atomic="true">
-      {liveAnnouncement}
-    </div>
+    {@render transientState()}
   </div>
+  {/if}
 
   {#if panelMounted}
     <div bind:this={panelHostEl} class="st-review-layer__panel">
       <ThreadPanel
-        threads={resolution.resolved.map((entry) => entry.thread)}
-        orphaned={resolution.orphaned}
+        threads={isFrameMode ? framePartition.attached : resolution.resolved.map((entry) => entry.thread)}
+        orphaned={isFrameMode ? framePartition.orphaned : resolution.orphaned}
         {currentUser}
         activeThreadId={effectiveActiveThreadId}
         filter={panelFilter}
@@ -1421,6 +1882,101 @@
     position: absolute;
     top: 0;
     z-index: var(--st-component-review-layer-zIndex, 40);
+  }
+
+  /*
+   * Virtual frame path (strict parent CSP: `style-src 'self'`, no
+   * `unsafe-inline`). All geometry travels through SVG numeric attributes
+   * (`x`, `y`, `width`, `height`) — never `style` attributes, runtime
+   * `<style>` tags, or CSSOM mutations, which CSP3 checks as inline style
+   * (style-src-attr). Presentation comes only from these static classes,
+   * shipped in the external shell CSS allowed by `'self'`.
+   */
+  .st-review-layer__frame {
+    border: 0;
+    overflow: clip;
+    padding: 0;
+    position: relative;
+  }
+
+  .st-review-layer__frame > :global(iframe) {
+    background: transparent;
+    border: 0;
+    display: block;
+    padding: 0;
+    width: 100%;
+  }
+
+  .st-review-layer__frame-svg {
+    height: 100%;
+    left: 0;
+    overflow: visible;
+    pointer-events: none;
+    position: absolute;
+    top: 0;
+    width: 100%;
+  }
+
+  .st-review-layer__pin-slot {
+    overflow: visible;
+    pointer-events: auto;
+  }
+
+  .st-review-layer__pin-slot > :global(.st-review-pin) {
+    height: 100%;
+    width: 100%;
+  }
+
+  .st-review-layer__flash-rect {
+    fill: color-mix(
+      in srgb,
+      var(--st-component-review-flash, var(--st-semantic-feedback-info, #2563eb)) 18%,
+      transparent
+    );
+    pointer-events: none;
+    stroke: var(--st-semantic-border-interactive, #2563eb);
+    stroke-width: 2;
+  }
+
+  .st-review-layer__flow {
+    display: grid;
+    gap: var(--st-spacing-2, 0.5rem);
+    justify-items: start;
+    margin-top: var(--st-spacing-3, 0.75rem);
+  }
+
+  .st-review-layer__capture {
+    align-items: center;
+    background: var(--st-semantic-surface-raised, #ffffff);
+    border: 1px solid var(--st-semantic-border-subtle, #cbd5e1);
+    border-radius: var(--st-radius-md, 0.5rem);
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--st-spacing-2, 0.5rem);
+    padding: var(--st-spacing-2, 0.5rem) var(--st-spacing-3, 0.75rem);
+    pointer-events: auto;
+  }
+
+  .st-review-layer__capture-text {
+    color: var(--st-semantic-text-primary);
+    font-size: 0.8125rem;
+  }
+
+  .st-review-layer__capture-error {
+    color: var(--st-semantic-feedback-error, #b91c1c);
+    font-size: 0.8125rem;
+    margin: 0;
+  }
+
+  .st-review-layer__cluster-popover--flow {
+    max-width: min(24rem, 100%);
+    position: static;
+  }
+
+  .st-review-layer__composer--flow {
+    max-width: min(24rem, 100%);
+    min-width: min(18rem, 100%);
+    position: static;
   }
 
   .st-review-layer__hover-outline {

@@ -57,6 +57,19 @@ the normal `npm test` vitest job as a fast pre-filter, never the gate.
 
 ## Notes for the GL phases
 
+### r7 isolated primitives (GL-0)
+
+`r7-primitives.test.ts` compares an SVG frame and a title from `renderCardSvg`
+with direct WebGL2 readback. The SVG uses the r7 light theme's resolved title
+fill. WebGL draws the title through the graph text atlas at weight 700. In
+Chromium 159 with SwiftShader, at DPR 1, 1.25, 2, 3 and zoom 1 and 2, the largest
+per-channel delta was **1/255** for each fixture. The budgets allow zero pixels
+above 1/255 on the frame or 2/255 on the title (one extra level for rounding).
+The ink bounds must match at device-pixel resolution. The comparison rejects
+one-device-pixel shifts, a normal-weight title and a WebGL-only color change.
+Failed parity checks write SVG, WebGL and difference PNGs to
+`tests/golden/__out__/r7/`. Run with `npm run test:golden:webgl` in this package.
+
 - The harness already wires the WebGL branch: `__renderFixture({...,backend:"webgl"})`
   and `__readPixels` flips GL's bottom-left origin to top-left. The GL phases
   need **zero harness changes** to start diffing WebGL vs Canvas2D.
@@ -68,3 +81,12 @@ the normal `npm test` vitest job as a fast pre-filter, never the gate.
   pkg-config files (`xi.pc`, `x11.pc`), which are absent. `@napi-rs/canvas`
   installs from a prebuilt binary and works. For Phase 0 (no WebGL backend yet)
   the napi Canvas2D smoke path fully covers the smoke proof.
+
+### GL-3 r7 connector primitives
+
+The lab fixture supplies the SVG paint, including its dash styles and fitted
+zoom. The isolated probes measure the frame, shaft and head from readback at
+native WebGL resolution. The SVG is supersampled to calibrate fractional
+coverage. Pixels differing by more than 12/255 must touch a reference contour,
+with a 3% budget below 0.75 device px per world unit and 1% elsewhere. The measured
+SwiftShader maxima were 2.56% and 0.95%. The cut-out must have zero connector ink.

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:79fb0a3e101d194e2607ba7bafb1ef19cac26f1a23128cfa94645e04f7dd29af",
-  "entryDigest": "sha256:8a7499bcd03935e335ec96e07e6c96daf6df04688f48bd85a73e859c838c476e",
+  "digest": "sha256:540478efe0b50ea63ba343afd39fc719506d5d8a8a258ed35bfd415da07fd776",
+  "entryDigest": "sha256:45a914102c320aea25ff7df606db8e6f5012d90f18504e727ce5ce8361af78fe",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -108,6 +108,28 @@
       ],
       "props": {
         "$defs": {
+          "DiagramCardTonePaint": {
+            "additionalProperties": false,
+            "properties": {
+              "accent": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "zoneBorder": {
+                "type": "string"
+              },
+              "zoneSurface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accent",
+              "border"
+            ],
+            "type": "object"
+          },
           "DiagramGlyphPaths": {
             "additionalProperties": false,
             "properties": {
@@ -218,6 +240,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -232,8 +258,15 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "type": "number"
           },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
@@ -271,11 +304,14 @@
           "tone": {
             "type": "string"
           },
+          "tonePaint": {
+            "$ref": "#/$defs/DiagramCardTonePaint"
+          },
           "width": {
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
@@ -300,7 +336,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -421,6 +457,28 @@
       ],
       "props": {
         "$defs": {
+          "DiagramCardTonePaint": {
+            "additionalProperties": false,
+            "properties": {
+              "accent": {
+                "type": "string"
+              },
+              "border": {
+                "type": "string"
+              },
+              "zoneBorder": {
+                "type": "string"
+              },
+              "zoneSurface": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "accent",
+              "border"
+            ],
+            "type": "object"
+          },
           "DiagramGlyphPaths": {
             "additionalProperties": false,
             "properties": {
@@ -531,6 +589,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -545,8 +607,15 @@
               1
             ]
           },
+          "description": {
+            "description": "Owner 02/12, complete wrapper boxes (DS-DEFECTS D1): the description a\ncontainer paints in BOTH states — under the title (and subtitle) across\nthe whole unfolded frame, and as the centred body of the folded card.\nNever shortened: it wraps and the box reserves every line.\n`projectZoneProps` fills it from `text.body` / `text.detail`.",
+            "type": "string"
+          },
           "entityId": {
             "type": "string"
+          },
+          "foldedWidth": {
+            "type": "number"
           },
           "footer": {
             "description": "Zone footer, both states (§6.1): folding never changes the footer —\ncollapsed it pins the card rule, expanded it pins at the frame bottom.",
@@ -584,11 +653,14 @@
           "tone": {
             "type": "string"
           },
+          "tonePaint": {
+            "$ref": "#/$defs/DiagramCardTonePaint"
+          },
           "width": {
             "type": "number"
           },
           "x": {
-            "description": "Occurrence box supplied by the host layout (§6.1: the component paints\naround the box it is given). Collapsed, the box is the frozen\n460 × 200 card; expanded, `width`/`height` size the frame.",
+            "description": "Occurrence box supplied by the host layout. The expanded frame uses\n`width`/`height`. A folded scene card uses `foldedWidth` when allocated.",
             "type": "number"
           },
           "y": {
@@ -613,7 +685,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

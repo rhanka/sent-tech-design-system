@@ -172,6 +172,8 @@ export type ComponentName =
   | "NavActionStack"
   | "NavItem"
   | "NavSection"
+  | "AgentRow"
+  | "ScopePanel"
   | "Timeline"
   | "RibbonChart"
   | "AnomalySwimLaneChart"
@@ -224,6 +226,8 @@ export type ComponentName =
   | "PanelStack"
   | "PanelSection"
   | "TimeRangePicker"
+  | "StatusMatrixTimeline"
+  | "SwimlaneTimeline"
   | "Progress";
 
 export interface ComponentNodeSpec {

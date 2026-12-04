@@ -1,8 +1,15 @@
-export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-folded', 'ontology-unfolded', 'nested-zones', 'nested-zones-outside', 'three-cards', 'three-cards-compact', 'numbered-flows', 'numbered-flows-bundled', 'r7-connectors', 'r7-connectors-folded', 'r7-nested-styles', 'r7-authored-legend', 'h2-example-a', 'h2-example-b', 'h2-aspect-16-9', 'h2-stacked-zones'];
+export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-folded', 'ontology-unfolded', 'nested-zones', 'nested-zones-outside', 'three-cards', 'three-cards-compact', 'numbered-flows', 'numbered-flows-bundled', 'r7-connectors', 'r7-connectors-folded', 'r7-nested-styles', 'r7-authored-legend', 'r7-category-tone', 'h2-example-a', 'h2-example-b', 'h2-aspect-16-9', 'h2-stacked-zones'];
+
+export const viewportCases = [
+  { viewport: { width: 1440, height: 900 }, scenes: cases },
+  { viewport: { width: 390, height: 844 }, scenes: cases },
+  { viewport: { width: 414, height: 736 }, scenes: ['three-cards'] },
+  { viewport: { width: 432, height: 768 }, scenes: ['three-cards'] },
+];
 
 /** Expected canonical link-style legend entries for the r7 and H2 reference scenes (and their folded states). */
 export function expectedLegendStyles(name) {
-  if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded')) {
+  if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded') || name === 'r7-category-tone' || name.startsWith('r7-category-tone--folded')) {
     return [];
   }
   if (name === 'r7-connectors' || name === 'r7-nested-styles') {
@@ -30,8 +37,10 @@ export function expectedLegendStyles(name) {
 }
 
 /** Expected legend anchor for scenes asserting a link-style legend in first-paint. */
-export function expectedLegendAnchor(name) {
-  if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded')) return null;
+export function expectedLegendAnchor(name, viewportWidth) {
+  // The portrait packing leaves no interior pocket in this reference scene.
+  if (name === 'r7-nested-styles' && viewportWidth === 390) return 'right';
+  if (name === 'r7-authored-legend' || name.startsWith('r7-authored-legend--folded') || name === 'r7-category-tone' || name.startsWith('r7-category-tone--folded')) return null;
   if (name === 'h2-example-b--folded:occurrence:e.layer-b') return null;
   if (name === 'r7-nested-styles--folded:occurrence:e.zone-platform') return null;
   if (name === 'h2-example-a' || name.startsWith('h2-example-a--folded')) return 'free-cell';
@@ -45,6 +54,7 @@ export function expectedLegendAnchor(name) {
 /** Explicit non-legend `[data-scene-occurrence]` ids to fold/unfold per scene in browser.mjs. */
 export function foldTargets(name) {
   if (name === 'r7-authored-legend' || name === 'r7-connectors') return ['occurrence:e.zone-core'];
+  if (name === 'r7-category-tone') return ['occurrence:e.zone-routage', 'occurrence:e.zone-garde'];
   if (name === 'r7-nested-styles') return ['occurrence:e.zone-platform', 'occurrence:e.zone-core'];
   if (name === 'h2-example-a') return ['occurrence:e.tools'];
   if (name === 'h2-example-b') return ['occurrence:e.layer-a', 'occurrence:e.layer-b'];

@@ -1,8 +1,8 @@
 {
   "componentId": "combobox",
   "contractSource": "derived",
-  "digest": "sha256:bfc97e1de50593341da2a04f2771d9e372590d072e5ba5feb706161c1f8cccb8",
-  "entryDigest": "sha256:5a0ae832a43b7a6ca01679911ed6feb2fdd85cd6b1b2f1349442dda0d616b00e",
+  "digest": "sha256:13f62461b75f62e07e49e9fd89e8a45fdde3af8929e5a3defdf743f50936a486",
+  "entryDigest": "sha256:4c22fda65d84d88e66167c84fac1381b66e049d23fd5836501c9dded83068993",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -276,13 +276,31 @@
         {
           "name": "onchange",
           "payload": {
-            "type": "string"
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ComboboxOption"
+              }
+            ],
+            "type": "array"
           }
         },
         {
           "name": "onselect",
           "payload": {
-            "type": "string"
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ComboboxOption"
+              }
+            ],
+            "type": "array"
           }
         }
       ],
@@ -294,6 +312,7 @@
         "omitted": [
           "class",
           "onchange",
+          "onselect",
           "size",
           "type",
           "value"
@@ -381,11 +400,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:32ffb37476dc8163804c64fa4819a695fec803f2496ac7c6bfe752bdbcee8495",
+        "declarationDigest": "sha256:0c1e435b8a6d3234a687010f8f892768df60db6870c8201a68cec963f1e59fb7",
         "declarationPath": "packages/components-svelte/dist/Combobox.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComboboxProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -400,19 +419,46 @@
         {
           "name": "change",
           "payload": {
-            "type": "string"
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ComboboxOption"
+              }
+            ],
+            "type": "array"
           }
         },
         {
           "name": "onChange",
           "payload": {
-            "type": "string"
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ComboboxOption"
+              }
+            ],
+            "type": "array"
           }
         },
         {
           "name": "onSelect",
           "payload": {
-            "type": "string"
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ComboboxOption"
+              }
+            ],
+            "type": "array"
           }
         },
         {
@@ -430,7 +476,16 @@
         {
           "name": "select",
           "payload": {
-            "type": "string"
+            "items": false,
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/$defs/ComboboxOption"
+              }
+            ],
+            "type": "array"
           }
         },
         {
@@ -585,11 +640,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e85ccc32156079fa84061e56acf169de46adf1d944f31087d117a1d6f5a99fa5",
+        "declarationDigest": "sha256:f0f23dc4a4b90260f7b260a46f8f3d470b1c4fddb20054e4c5cb533e454ce7e5",
         "declarationPath": "packages/components-vue/dist/Combobox.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboboxProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

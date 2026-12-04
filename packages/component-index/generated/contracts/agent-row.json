@@ -1,0 +1,300 @@
+{
+  "componentId": "agent-row",
+  "contractSource": "derived",
+  "digest": "sha256:0f5ca307ee30442741130d4decdd4de26204965bb770ff87baacacfb7aea808e",
+  "entryDigest": "sha256:19775a337294fefa6a6e41e5c731bbe985915671bfdf17132388b6819aafdc4b",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/AgentRow.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "AgentRowProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"AgentRow\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/AgentRow.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "AgentRowProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [
+        "expanded"
+      ],
+      "dropped": [],
+      "events": [
+        {
+          "name": "onActivate"
+        },
+        {
+          "name": "onOpenConversation"
+        },
+        {
+          "name": "onToggle",
+          "payload": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "childCount": {
+            "description": "Compact folded-children counter, shown only when greater than zero.",
+            "type": "number"
+          },
+          "class": {
+            "type": "string"
+          },
+          "decision": {
+            "description": "Most severe decision to surface on this line (bubbled from children when folded).",
+            "enum": [
+              "blocking",
+              "awaiting",
+              null
+            ]
+          },
+          "disabled": {
+            "description": "Non-interactive when true.",
+            "type": "boolean"
+          },
+          "expanded": {
+            "description": "Fold state. The chevron toggles it locally (bindable).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Session title (ellipsed when long, never drops the role).",
+            "type": "string"
+          },
+          "openConversationLabel": {
+            "description": "Accessible name of the conversation action. Defaults to\n`Ouvrir la conversation ${name}`; include the agent name when overriding\nso sibling rows stay distinguishable.",
+            "type": "string"
+          },
+          "pinned": {
+            "description": "Pin marker for automatic resume.",
+            "type": "boolean"
+          },
+          "role": {
+            "description": "Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`.",
+            "type": "string"
+          },
+          "selected": {
+            "description": "Selected state of the name button (owned by the parent tree).",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Agent liveness tone (StatusDot).",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:847e78a6a9596dd25e087d3fe1ca5f2cf7ccdd3bc7b972c519b23c8496390762",
+        "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "AgentRowProps",
+        "version": "0.69.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [
+        "expanded"
+      ],
+      "dropped": [
+        {
+          "kind": "function",
+          "name": "onActivate",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "onOpenConversation",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
+        },
+        {
+          "kind": "function",
+          "name": "onToggle",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "(expanded: boolean) => void"
+        }
+      ],
+      "events": [
+        {
+          "name": "activate"
+        },
+        {
+          "name": "onActivate"
+        },
+        {
+          "name": "onOpenConversation"
+        },
+        {
+          "name": "onToggle",
+          "payload": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "onUpdate:expanded",
+          "payload": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "openConversation"
+        },
+        {
+          "name": "toggle",
+          "payload": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "update:expanded",
+          "payload": {
+            "type": "boolean"
+          }
+        }
+      ],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile).",
+        "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
+      ],
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "childCount": {
+            "description": "Compact folded-children counter, shown only when greater than zero.",
+            "type": "number"
+          },
+          "class": {
+            "type": "string"
+          },
+          "decision": {
+            "description": "Most severe decision to surface on this line (bubbled from children when folded).",
+            "enum": [
+              "blocking",
+              "awaiting",
+              null
+            ]
+          },
+          "disabled": {
+            "description": "Non-interactive when true.",
+            "type": "boolean"
+          },
+          "expanded": {
+            "description": "Fold state. The chevron toggles it locally; syncs via `update:expanded` (v-model:expanded).",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Session title (ellipsed when long, never drops the role).",
+            "type": "string"
+          },
+          "openConversationLabel": {
+            "description": "Accessible name of the conversation action. Defaults to\n`Ouvrir la conversation ${name}`; include the agent name when overriding\nso sibling rows stay distinguishable.",
+            "type": "string"
+          },
+          "pinned": {
+            "description": "Pin marker for automatic resume.",
+            "type": "boolean"
+          },
+          "role": {
+            "description": "Declared role (`conductor`, `builder`, `archi`, `reviewer`…). Defaults to `agent`.",
+            "type": "string"
+          },
+          "selected": {
+            "description": "Selected state of the name button (owned by the parent tree).",
+            "type": "boolean"
+          },
+          "status": {
+            "description": "Agent liveness tone (StatusDot).",
+            "enum": [
+              "neutral",
+              "info",
+              "success",
+              "warning",
+              "error"
+            ]
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:2c42e16c8437be64314347c6b6199b7b8974308b9b40c95fb6562eab0b81c4e0",
+        "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "AgentRowProps",
+        "version": "0.63.0-next.0"
+      },
+      "status": "partial",
+      "unresolved": [],
+      "warnings": [
+        "event pair: emits \"activate\" and prop \"onActivate\" both listed verbatim",
+        "event pair: emits \"openConversation\" and prop \"onOpenConversation\" both listed verbatim",
+        "event pair: emits \"toggle\" and prop \"onToggle\" both listed verbatim",
+        "event pair: emits \"update:expanded\" and prop \"onUpdate:expanded\" both listed verbatim",
+        "two-way binding: prop \"expanded\" paired with emit \"update:expanded\""
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}

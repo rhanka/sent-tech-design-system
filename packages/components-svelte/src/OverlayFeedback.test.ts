@@ -74,6 +74,40 @@ describe("overlay and feedback components", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
+  it("keeps the default drawer backdrop uncontained (viewport-fixed)", () => {
+    const { container } = render(Drawer, {
+      props: { open: true, title: "Options", children: body }
+    });
+    const backdrop = container.querySelector(".st-drawer__backdrop");
+    expect(backdrop).toBeTruthy();
+    expect(
+      backdrop?.classList.contains("st-drawer__backdrop--contained")
+    ).toBe(false);
+  });
+
+  it("constrains drawer and backdrop inside a positioned parent when contained", async () => {
+    const onclose = vi.fn();
+    const { container } = render(Drawer, {
+      props: {
+        open: true,
+        title: "Options",
+        children: body,
+        contained: true,
+        onclose
+      }
+    });
+    await tick();
+    const backdrop = container.querySelector(".st-drawer__backdrop");
+    expect(
+      backdrop?.classList.contains("st-drawer__backdrop--contained")
+    ).toBe(true);
+    expect(screen.getByRole("dialog", { name: "Options" })).toBeTruthy();
+    if (backdrop) {
+      await fireEvent.click(backdrop);
+      expect(onclose).toHaveBeenCalledTimes(1);
+    }
+  });
+
   it("renders tooltip content with tooltip role", () => {
     render(Tooltip, { props: { content: "More context", children: trigger } });
     expect(screen.getByRole("tooltip").textContent).toContain("More context");

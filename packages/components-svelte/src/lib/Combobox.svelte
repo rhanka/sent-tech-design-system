@@ -12,7 +12,7 @@
 
   type ComboboxProps = Omit<
     HTMLInputAttributes,
-    "class" | "size" | "type" | "value" | "onchange"
+    "class" | "size" | "type" | "value" | "onchange" | "onselect"
   > & {
     label?: string;
     helperText?: string;
@@ -28,8 +28,8 @@
     toggleLabel?: string;
     listLabel?: string;
     class?: string;
-    onselect?: (value: string) => void;
-    onchange?: (value: string) => void;
+    onselect?: (value: string, option?: ComboboxOption) => void;
+    onchange?: (value: string, option?: ComboboxOption) => void;
   };
 
   let {
@@ -80,10 +80,12 @@
 
   function selectOption(option: ComboboxOption) {
     if (option.disabled) return;
+    // Notify before writing `value`: consumers whose options derive from
+    // the input (server search) still see the selected option in the list.
+    onselect?.(option.value, option);
+    onchange?.(option.value, option);
     value = option.label;
     close();
-    onselect?.(option.value);
-    onchange?.(option.value);
   }
 
   function onInput(event: Event) {

@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:c2b0ab1b90557d75be2344798e4f5a7a302bf388d295c8717c09baab15f8a64b",
-  "entryDigest": "sha256:0625a9296530206983dcc3c24543115c05456a1a0f16bf000a4ef3d612483f46",
+  "digest": "sha256:d98baeb2df98364762b1fb8a3670651e8260a3a3bb7192b4222a23a641557662",
+  "entryDigest": "sha256:df204b5d78f52e0e1572412afcf4a332cbc46d6aa576ac483ef1177bd5ecb300",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -115,6 +115,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -1549,6 +1555,10 @@
           "HeaderMeasurement": {
             "additionalProperties": false,
             "properties": {
+              "description": {
+                "$ref": "#/$defs/LineLayout",
+                "description": "Owner 02/12 (DS-DEFECTS D1): a container header's description — its\n`body` then `detail` slots — wrapped under the title and never shortened."
+              },
               "height": {
                 "type": "number"
               },
@@ -1680,7 +1690,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "carrier": {
@@ -1897,8 +1914,12 @@
               "height": {
                 "type": "number"
               },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -1910,7 +1931,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -2280,7 +2301,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "count": {
@@ -3030,10 +3058,20 @@
             "additionalProperties": false,
             "properties": {
               "arrowhead": {
-                "description": "Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).\nAbsent means default arrow and is preserved byte-for-byte.",
+                "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled",
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -3055,12 +3093,37 @@
               "relation": {
                 "type": "string"
               },
+              "startArrowhead": {
+                "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
+                ]
+              },
               "strokeStyle": {
-                "description": "Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
+                "description": "Dash-pattern word (`dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
                 "enum": [
                   "solid",
                   "dashed",
-                  "dotted"
+                  "dotted",
+                  "heavy-dashed",
+                  "double-rail"
+                ]
+              },
+              "strokeWeight": {
+                "description": "Explicit stroke weight override.",
+                "enum": [
+                  "default",
+                  "subtle",
+                  "strong",
+                  "heavy"
                 ]
               },
               "waypoints": {
@@ -3114,13 +3177,33 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "emphasis": {
                 "enum": [
                   "default",
                   "emphasis"
+                ]
+              },
+              "startArrowhead": {
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "strokeStyle": {
@@ -4655,6 +4738,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -4703,6 +4790,16 @@
               }
             },
             "type": "object"
+          },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
           },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
@@ -4770,6 +4867,14 @@
           },
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
+          },
+          "palette": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
+            "properties": {},
+            "type": "object"
           },
           "presentation": {
             "additionalProperties": false,
@@ -5089,6 +5194,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -5123,6 +5234,12 @@
           "reason": "primitive intersection constraints (including brands) are not represented in JSON",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "OccurrenceRef"
+        },
+        {
+          "name": "palette",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
         },
         {
           "name": "presentation.entities",
@@ -5205,11 +5322,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:069cc3605204f73a54aee77dbc291abdfc90918836d47afa295a5edad763e337",
+        "declarationDigest": "sha256:99ad1e2d778bc81c10638890c74fe677d706a6d16f77f0f3ff469ea0dfe9bfbe",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.53.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [
@@ -5436,6 +5553,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -7309,6 +7432,10 @@
           "HeaderMeasurement": {
             "additionalProperties": false,
             "properties": {
+              "description": {
+                "$ref": "#/$defs/LineLayout",
+                "description": "Owner 02/12 (DS-DEFECTS D1): a container header's description — its\n`body` then `detail` slots — wrapped under the title and never shortened."
+              },
               "height": {
                 "type": "number"
               },
@@ -7440,7 +7567,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "carrier": {
@@ -7657,8 +7791,12 @@
               "height": {
                 "type": "number"
               },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -7670,7 +7808,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -8040,7 +8178,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "count": {
@@ -8790,10 +8935,20 @@
             "additionalProperties": false,
             "properties": {
               "arrowhead": {
-                "description": "Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).\nAbsent means default arrow and is preserved byte-for-byte.",
+                "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled",
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -8815,12 +8970,37 @@
               "relation": {
                 "type": "string"
               },
+              "startArrowhead": {
+                "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
+                ]
+              },
               "strokeStyle": {
-                "description": "Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
+                "description": "Dash-pattern word (`dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
                 "enum": [
                   "solid",
                   "dashed",
-                  "dotted"
+                  "dotted",
+                  "heavy-dashed",
+                  "double-rail"
+                ]
+              },
+              "strokeWeight": {
+                "description": "Explicit stroke weight override.",
+                "enum": [
+                  "default",
+                  "subtle",
+                  "strong",
+                  "heavy"
                 ]
               },
               "waypoints": {
@@ -8874,13 +9054,33 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "emphasis": {
                 "enum": [
                   "default",
                   "emphasis"
+                ]
+              },
+              "startArrowhead": {
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "strokeStyle": {
@@ -10428,6 +10628,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -10476,6 +10680,16 @@
               }
             },
             "type": "object"
+          },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
           },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
@@ -10543,6 +10757,14 @@
           },
           "metrics": {
             "description": "Runtime token numbers for the engine (gaps, caps)."
+          },
+          "palette": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "View-level category palette overrides (`category` -> palette slot, token, or CSS colour).",
+            "properties": {},
+            "type": "object"
           },
           "presentation": {
             "additionalProperties": false,
@@ -10904,6 +11126,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -10938,6 +11166,12 @@
           "reason": "primitive intersection constraints (including brands) are not represented in JSON",
           "replacement": "{\"type\":\"string\"}",
           "sourceType": "OccurrenceRef"
+        },
+        {
+          "name": "palette",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "Readonly<Record<string, string>>"
         },
         {
           "name": "presentation.entities",
@@ -11024,7 +11258,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.47.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [

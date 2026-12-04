@@ -75,14 +75,16 @@ describe("h-cond golden scenes", () => {
       for (const card of cards) {
         const opts = { entityId: card.entity, resolveGlyph: () => ({ face: "" }) };
         const projected = card.kind === "zone"
-          ? projectZoneProps(card.presentation, { ...opts, collapsed: true, toggleLabel: "toggle" })
+          ? projectZoneProps(card.presentation, { ...opts, width: card.rect.width, collapsed: true, toggleLabel: "toggle" })
           : projectCardProps(card.presentation, opts);
         if (projected.kind === "label") throw new Error("fixture card needs a presentation");
         const props = projected.kind === "zone" ? zoneCollapsedCardProps(projected.props) : projected.props;
-        const measured = layoutCard({ ...props, autoSize: true, height: card.rect.height }, sceneCardMeasure(defaultCardMeasure));
+        const measured = layoutCard({ ...props, autoSize: true, height: card.rect.height, ...(result.fit.narrowCards ? { completeText: true } : {}) }, sceneCardMeasure(defaultCardMeasure));
         expect(measured.box.height, card.occurrence).toBeLessThanOrEqual(card.rect.height);
         expect(measured.bodyBottom, card.occurrence).toBeLessThanOrEqual(measured.bodyArea.bottom);
-        expect(measured.box).toEqual({width:460,height:200});
+        expect(measured.box).toEqual(card.kind === "zone" || result.fit.narrowCards
+          ? { width: card.rect.width, height: card.rect.height }
+          : { width: 460, height: 200 });
         for (const diagnostic of measured.diagnostics.filter(diagnostic => diagnostic.code === "card-overflow")) {
           expect(diagnostic.severity).toBe("info");expect(diagnostic.reason).toBe("truncated");expect(diagnostic.hiddenLength).toBeGreaterThan(0);
         }

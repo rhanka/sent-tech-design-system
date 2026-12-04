@@ -31,7 +31,7 @@ const packed = new Map();
 const editorPeer = name => name.startsWith('@tiptap/') || ['yjs', 'y-protocols'].includes(name);
 async function pack(name) {
   if (tarballs[name]) return;
-  const { dir, manifest } = manifests.get(name);
+  const { dir } = manifests.get(name);
   const output = JSON.parse(await npm(['pack', '--json', '--ignore-scripts', '--pack-destination', temp], join(root, 'packages', dir)));
   tarballs[name] = pathToFileURL(join(temp, output[0].filename)).href;
   const published = JSON.parse(await run('tar', ['-xOf', join(temp, output[0].filename), 'package/package.json']));
@@ -40,7 +40,9 @@ async function pack(name) {
   }
   assert.deepEqual(Object.keys(published.dependencies ?? {}).filter(editorPeer), [], `${name}: hard editor dependency`);
   packed.set(name, { manifest: published, url: tarballs[name] });
-  for (const dependency of Object.keys(manifest.dependencies ?? {})) if (manifests.has(dependency)) await pack(dependency);
+  for (const [dependency, version] of Object.entries(published.dependencies ?? {})) {
+    if (manifests.get(dependency)?.manifest.version === version) await pack(dependency);
+  }
 }
 let registry;
 try {

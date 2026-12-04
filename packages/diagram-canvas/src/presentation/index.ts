@@ -121,6 +121,17 @@ import type {
 
 export { renderCardSvg, renderCardSvgFromPresentation, projectCardProps };
 export { renderZoneSvg, renderZoneSvgFromPresentation, projectZoneProps, zoneContent };
+export {
+  DIAGRAM_TONE_DEFAULTS,
+  DIAGRAM_TONE_SLOTS,
+  diagramToneCssDefaults,
+  resolveCategoryTokenToPaint,
+  resolveDirectDiagramTone,
+  resolveSlotFromToken,
+  type DiagramTonePaint,
+  type DiagramToneSlot,
+  type DiagramToneSlotDefaults,
+} from "./categoryTone.js";
 /**
  * The canvas `LineMeasurer` bridge (diagram-canvas `MeasureRequest` shape):
  * pass `cardLineMeasurer()` straight as the injected measurer. Exported
@@ -150,3 +161,5 @@ export { ERD_GEOMETRY, measureErdCard, renderErdCardSvg, erdMarkerGeometry, rend
 export type { ErdCard, ErdRow, ErdMarker } from "./erd.js";
 export { PROCESS_BOX_GEOMETRY, measureProcessBox, renderDataFlowTable, renderProcessBoxSvg, renderProcessTable } from "./process.js";
 export type { ProcessBoxModel, ProcessBoxVariant } from "./process.js";
+export { measureArchimateBox, renderArchimateNodeSvg, renderArchimateTable } from "./archimate.js";
+export type { ArchimateBox, ArchimateBoxOptions } from "./archimate.js";

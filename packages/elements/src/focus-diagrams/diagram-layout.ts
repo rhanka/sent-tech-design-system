@@ -247,9 +247,10 @@ export function dossierDiagramLayout(scene: SceneDocument) {
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
     ...(hints === undefined ? {} : { hints }),
-    ...(presExt?.legend === undefined ? {} : { legend: presExt.legend }),
+    legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
+    ...(presExt?.palette === undefined ? {} : { palette: presExt.palette }),
     ...(presExt?.depthParityStart === undefined ? {} : { depthParityStart: presExt.depthParityStart }),
     ...(processScene ? { targetWidth: FOCUS_PROCESS_TARGET_WIDTH } : {}),
   };
@@ -296,11 +297,30 @@ export function prepareDossierDiagram(
   const baseLayout = dossierDiagramLayout(scene);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
+  if (expanded.scene.r7Connectors) {
+    for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
+      if (form !== "card" && form !== "container") continue;
+      const description = form === "container" ? "subtitle" : "body";
+      const missing = (["kicker", "title", description] as const).filter((field) => !text[field]?.trim());
+      if (missing.length > 0) {
+        throw new DossierDiagramError(sectionId, "diagram-layout-refused",
+          `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
+      }
+    }
+  }
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
-  if (diagnostics.length !== 0) {
+  // Narrow phone column (defect A F1/F4): 380 px zones keep two-line titles,
+  // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
+  // budget (0..395, viewBox 399). Labels that still find no segment stay
+  // unplaced rather than widening past 430 px; the viewBox governs.
+  const narrow = options?.targetWidth !== undefined && options.targetWidth <= 390;
+  const blocking = narrow
+    ? diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
+    : diagnostics;
+  if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
-      `The DS engine reported ${diagnostics.map(({ code }) => code).join(", ")}`, diagnostics);
+      `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);
   }
   return { layout, expanded, folded };
 }

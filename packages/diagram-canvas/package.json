@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/diagram-canvas",
-  "version": "0.12.0",
+  "version": "0.26.0",
   "description": "Headless diagram scenes, layout, hit testing and pure presentation models/SVG helpers. No DOM or framework.",
   "publishConfig": {
     "access": "public"
@@ -43,6 +43,10 @@
       "types": "./dist/presentation/renderZoneSvg.d.ts",
       "import": "./dist/presentation/renderZoneSvg.js"
     },
+    "./categoryTone": {
+      "types": "./dist/presentation/categoryTone.d.ts",
+      "import": "./dist/presentation/categoryTone.js"
+    },
     "./diagram-render": {
       "types": "./dist/presentation/index.d.ts",
       "import": "./dist/presentation/index.js"
@@ -56,13 +60,21 @@
     "./focus-bridge": {
       "types": "./dist/focus-bridge.d.ts",
       "import": "./dist/focus-bridge.js"
+    },
+    "./liveFoldLayout": {
+      "types": "./dist/presentation/liveFoldLayout.d.ts",
+      "import": "./dist/presentation/liveFoldLayout.js"
+    },
+    "./sceneLayoutWorker": {
+      "types": "./dist/presentation/sceneLayoutWorker.d.ts",
+      "import": "./dist/presentation/sceneLayoutWorker.js"
     }
   },
   "types": "./dist/index.d.ts",
   "main": "./dist/index.js",
   "sideEffects": false,
   "dependencies": {
-    "@sentropic/diagram-core": "0.10.0"
+    "@sentropic/diagram-core": "0.16.0"
   },
   "scripts": {
     "build": "node ../../scripts/sync-diagram-spacing.mjs && tsc -p tsconfig.json",

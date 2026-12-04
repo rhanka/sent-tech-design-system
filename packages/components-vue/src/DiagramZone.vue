@@ -1,5 +1,6 @@
 <script setup lang="ts">
-  import { lineBoxHeight } from "./diagramCardModel.js";
+import { lineBoxHeight } from "./diagramCardModel.js";
+import { resolveDirectDiagramTone } from "@sentropic/diagram-canvas/categoryTone";
 defineOptions({ name: 'DiagramZone' });
 import { computed, onMounted, watch, useId } from "vue";
 import DiagramCard from "./DiagramCard.vue";
@@ -40,11 +41,12 @@ export interface DiagramZoneProps extends DiagramZoneData {
     /** One call per zone diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: ZoneDiagnostic) => void;
 }
-const { autoSize = true, entityId, containerPadding, kicker, title, subtitle, footer, icon, iconGlyph, tone, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
+const { autoSize = true, completeText, entityId, containerPadding, kicker, title, subtitle, description, footer, icon, iconGlyph, tone, tonePaint, proposed, collapsed, toggleLabel, align, anatomy, depth, depthParityStart, x = 0, y = 0, width, height, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramZoneProps>();
 const zoneGeometry = computed(() => anatomyZoneGeometry(anatomy));
 const effectiveAlign = computed(() => resolveDiagramAlign(anatomy, align));
+const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
 /** Owner addendum 1: an explicitly threaded depth paints the resolved depth surface via non-inherited `background` so nested child zones never inherit it. */
-const surfaceStyle = computed(() => zoneProps.value.depth === undefined && zoneProps.value.depthParityStart === undefined ? "" : `;background:var(--st-component-diagramZone-${layout.value.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.value.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`);
+const surfaceStyle = computed(() => resolvedTonePaint.value !== undefined ? `;background:${resolvedTonePaint.value.zoneSurface ?? ""};border-color:${resolvedTonePaint.value.zoneBorder ?? resolvedTonePaint.value.border}` : (zoneProps.value.depth === undefined && zoneProps.value.depthParityStart === undefined ? "" : `;background:var(--st-component-diagramZone-${layout.value.surface ?? "surface1"}, var(--st-semantic-surface-${(layout.value.surface ?? "surface1") === "surface1" ? "raised" : "subtle"}))`));
 const emit = defineEmits<{
     toggle: [
         event: {
@@ -71,15 +73,18 @@ const onSelect = (event: {
 const onDiagnostic = (event: ZoneDiagnostic) => emit('diagnostic', event);
 const zoneProps = computed(() => ({
     entityId,
+    ...(completeText ? { completeText: true } : {}),
     containerPadding,
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(kicker === undefined ? {} : { kicker }),
     title,
     ...(subtitle === undefined ? {} : { subtitle }),
+    ...(description === undefined ? {} : { description }),
     ...(footer === undefined ? {} : { footer }),
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
     ...(tone === undefined ? {} : { tone }),
+    ...(tonePaint === undefined ? {} : { tonePaint }),
     ...(proposed === undefined ? {} : { proposed }),
     collapsed,
     ...(toggleLabel === undefined ? {} : { toggleLabel }),
@@ -91,6 +96,7 @@ const zoneProps = computed(() => ({
     y,
     ...(width === undefined ? {} : { width }),
     ...(height === undefined ? {} : { height }),
+    ...(foldedWidth === undefined ? {} : { foldedWidth }),
 }));
 // Children geometry is host layout data (§6.1): the Svelte zone paints
 // around the supplied box, so the layout pass sees no child specs.
@@ -111,10 +117,6 @@ const unknownIcon = computed(() => layout.value.diagnostics.some((diagnostic) =>
 // (`firstOverflowDiagnostic`), so both renderers refuse together.
 
 const header = computed(() => layout.value.header);
-// Expanded subtitle measure: the layout's own `subtitleWidth`
-// (min(width, 460) − 26) — the single geometry source shared with
-// `renderZoneSvg`, no local arithmetic here.
-const subtitleWidth = computed(() => header.value?.subtitleWidth ?? 0);
 // Review pass 4 (blocking): the expanded frame positions its header,
 // rules, content and footer from the shared layout (`layout.header` /
 // `layout.box`) — never from an independent CSS stack of border +
@@ -172,12 +174,12 @@ defineSlots<{ "default"?: () => unknown }>();
     <DiagramCard v-bind="cardProps" :measure="measure" @select="onSelect"></DiagramCard>
   </template><template v-else>
 
-    <div :class="`st-diagramZone st-diagramZone--expanded${effectiveAlign === 'center' ? ' st-diagramZone--center' : ''}${proposed === true ? ' st-diagramZone--proposed' : ''}${anatomy === 'v2' ? ' st-diagramZone--v2' : ''}`" :style="`width:${layout.box.width}px;height:${layout.box.height}px${surfaceStyle}`" :data-tone="tone" :data-proposed="proposed === true ? 'true' : undefined" role="group" :title="zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed })" :aria-label="title" :aria-describedby="descriptionId" @click="() => onSelect?.({ entityId })">
-      <span :id="descriptionId" hidden>{{ zoneFullText({ entityId, kicker, title, subtitle, footer, collapsed }) }}</span>
+    <div :class="`st-diagramZone st-diagramZone--expanded${effectiveAlign === 'center' ? ' st-diagramZone--center' : ''}${proposed === true ? ' st-diagramZone--proposed' : ''}${anatomy === 'v2' ? ' st-diagramZone--v2' : ''}`" :style="`width:${layout.box.width}px;height:${layout.box.height}px${surfaceStyle}`" :data-tone="tone" :data-proposed="proposed === true ? 'true' : undefined" role="group" :title="zoneFullText(zoneProps)" :aria-label="title" :aria-describedby="descriptionId" @click="() => onSelect?.({ entityId })">
+      <span :id="descriptionId" hidden>{{ zoneFullText(zoneProps) }}</span>
     <template v-if="header !== undefined">
 
         <div class="st-diagramZone-header" :style="headerStyle">
-          <DiagramZoneHeader :kicker="header.kicker" :title="header.title" :subtitle="header.subtitle" :iconName="layout.icon.name" :iconGlyph="layout.icon.glyph" :iconSize="header.iconBox?.size" :headerInset="zoneGeometry.headerInset" :headerTextWidth="header.headerTextWidth" :headerBlockHeight="header.headerBlockHeight" :subtitleWidth="subtitleWidth" :toggle="toggleLabel === undefined
+          <DiagramZoneHeader :kicker="header.kicker" :title="header.title" :subtitle="header.subtitle" :description="header.description" :iconName="layout.icon.name" :iconGlyph="layout.icon.glyph" :iconSize="header.iconBox?.size" :headerInset="zoneGeometry.headerInset" :headerTextWidth="header.headerTextWidth" :headerBlockHeight="header.headerBlockHeight" :subtitleWidth="header.subtitleWidth" :descriptionWidth="header.descriptionWidth" :toggle="toggleLabel === undefined
               ? undefined
               : {
                   collapsed: false,

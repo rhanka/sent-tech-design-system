@@ -27,8 +27,8 @@ test('registry gate imports installed Classic and Vapor tarballs and fails close
     });
     const [{ filename }] = JSON.parse(stdout);
     packages.set(name, { manifest, url: pathToFileURL(join(temp, filename)).href });
-    for (const dependency of Object.keys(manifest.dependencies ?? {})) {
-      if (manifests.has(dependency)) await pack(dependency);
+    for (const [dependency, version] of Object.entries(manifest.dependencies ?? {})) {
+      if (manifests.get(dependency)?.manifest.version === version) await pack(dependency);
     }
   }
   let registry;

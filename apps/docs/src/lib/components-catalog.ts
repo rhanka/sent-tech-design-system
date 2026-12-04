@@ -564,6 +564,26 @@ export const COMPONENTS: ComponentEntry[] = [
       en: "Group header for a rail/drawer: small-caps label, count, section action, and a collapsible (disclosure) mode."
     }
   },
+  {
+    name: "AgentRow",
+    slug: "agent-row",
+    status: "documented",
+    category: "navigation",
+    description: {
+      fr: "Ligne agent compacte du volet : pastille d'état, rôle déclaré, nom ellipsé, compteur d'enfants, badge Bloquante/Attendue remonté, épingle et chevron séparé du bouton de nom.",
+      en: "Compact pane agent row: status dot, declared role, ellipsed name, child counter, bubbled Bloquante/Attendue badge, pin, and chevron separate from the name button."
+    }
+  },
+  {
+    name: "ScopePanel",
+    slug: "scope-panel",
+    status: "documented",
+    category: "navigation",
+    description: {
+      fr: "Panneau bas à onglets Décisions/Tracking filtré par périmètre (portefeuille, workspace ou agent), état CONTRÔLÉ, vide distinct d'Indisponible.",
+      en: "Bottom panel with Décisions/Tracking tabs filtered by scope (portfolio, workspace, or agent), CONTROLLED state, empty distinct from unavailable."
+    }
+  },
 
   // Overlays
   {
@@ -1353,6 +1373,26 @@ export const COMPONENTS: ComponentEntry[] = [
     description: {
       fr: "Liste verticale/horizontale d'événements datés : ligne de connexion, pastilles de statut, titre, méta (date) et description par item.",
       en: "Vertical/horizontal list of dated events: a connecting line, status dots, title, meta (date) and description per item."
+    }
+  },
+  {
+    name: "StatusMatrixTimeline",
+    slug: "status-matrix-timeline",
+    status: "documented",
+    category: "data",
+    description: {
+      fr: "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions.",
+      en: "Status matrix by component, with numbered moments grouped by month and links to decisions."
+    }
+  },
+  {
+    name: "SwimlaneTimeline",
+    slug: "swimlane-timeline",
+    status: "documented",
+    category: "data",
+    description: {
+      fr: "Frise de décisions par composant, avec un axe temporel partagé et des cartes empilées sur téléphone.",
+      en: "Decision timeline by component, with a shared time axis and stacked cards on phones."
     }
   },
   {
