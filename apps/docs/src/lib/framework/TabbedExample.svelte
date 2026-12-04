@@ -41,17 +41,23 @@
   let {
     nodes,
     title,
-    notes
+    notes,
+    frameworks
   }: {
     nodes: NodeSpec[];
     title?: string;
     notes?: Partial<Record<FrameworkId, string>>;
+    frameworks?: readonly FrameworkId[];
   } = $props();
 
   const fr = $derived(locale.value === "fr");
 
   // Onglet actif = état global unique (route-backed). Pas de copie locale.
-  const active = $derived(framework.value);
+  const options = $derived(frameworks ? FRAMEWORKS.filter((option) => frameworks.includes(option.id)) : FRAMEWORKS);
+  const active = $derived(options.some((option) => option.id === framework.value)
+    ? framework.value
+    : options[0]?.id ?? "svelte"
+  );
   const note = $derived(notes?.[active]);
 
   // Démo pilotée par store : le rendu Svelte passe par les adaptateurs
@@ -128,7 +134,7 @@
     <ContentSwitcher
       size="sm"
       label={fr ? "Framework" : "Framework"}
-      items={FRAMEWORKS.map((fw) => ({ value: fw.id, label: fw.label }))}
+      items={options.map((fw) => ({ value: fw.id, label: fw.label }))}
       value={active}
       onchange={(v) => (framework.value = v as FrameworkId)}
     />

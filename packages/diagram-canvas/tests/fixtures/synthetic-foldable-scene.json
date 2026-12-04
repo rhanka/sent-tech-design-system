@@ -1,0 +1,4230 @@
+{
+ "document": {
+  "documentId": "document:synthetic-foldable",
+  "schemaVersion": {
+   "major": 1,
+   "minor": 1
+  },
+  "revision": 1,
+  "profileRefs": [
+   "generic@2"
+  ],
+  "typeDefinitions": {},
+  "ports": {},
+  "resources": {},
+  "extensions": [],
+  "entities": {
+   "entity:n063": {
+    "id": "entity:n063",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Iaaaaaiiaa Aaaaaaa"
+     }
+    }
+   },
+   "entity:n055": {
+    "id": "entity:n055",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaiaaa aaiaiiaaia"
+     }
+    }
+   },
+   "entity:n062": {
+    "id": "entity:n062",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Iaaaiiia ai aaaaa"
+     }
+    }
+   },
+   "entity:n011": {
+    "id": "entity:n011",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaiaiaima iaa"
+     }
+    }
+   },
+   "entity:n069": {
+    "id": "entity:n069",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaa AAAA ai aiiaiaaia"
+     }
+    }
+   },
+   "entity:n065": {
+    "id": "entity:n065",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaai aai aiia AAA"
+     }
+    }
+   },
+   "entity:n052": {
+    "id": "entity:n052",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaaa aaaaaaa"
+     }
+    }
+   },
+   "entity:n043": {
+    "id": "entity:n043",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaaaiaa aiaaa"
+     }
+    }
+   },
+   "entity:n064": {
+    "id": "entity:n064",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA Aiiaaa"
+     }
+    }
+   },
+   "entity:n059": {
+    "id": "entity:n059",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaia Maiaaaaaa"
+     }
+    }
+   },
+   "entity:n054": {
+    "id": "entity:n054",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Maiaaaaaa iai Aaiiaaia"
+     }
+    }
+   },
+   "entity:n067": {
+    "id": "entity:n067",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaiaa aiaaa"
+     }
+    }
+   },
+   "entity:n053": {
+    "id": "entity:n053",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AMA a’aaaaa"
+     }
+    }
+   },
+   "entity:n068": {
+    "id": "entity:n068",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaaa"
+     }
+    }
+   },
+   "entity:n058": {
+    "id": "entity:n058",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaiaiia Aiiaaa"
+     }
+    }
+   },
+   "entity:n061": {
+    "id": "entity:n061",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaiiaa Aiiaaa"
+     }
+    }
+   },
+   "entity:n060": {
+    "id": "entity:n060",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA AaAiam AA"
+     }
+    }
+   },
+   "entity:n050": {
+    "id": "entity:n050",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA AMA AA"
+     }
+    }
+   },
+   "entity:n056": {
+    "id": "entity:n056",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA Aaaaaa"
+     }
+    }
+   },
+   "entity:n051": {
+    "id": "entity:n051",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaaa"
+     }
+    }
+   },
+   "entity:n066": {
+    "id": "entity:n066",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA AAA"
+     }
+    }
+   },
+   "entity:n057": {
+    "id": "entity:n057",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaaaaaaa"
+     }
+    }
+   },
+   "entity:n049": {
+    "id": "entity:n049",
+    "profile": "generic@2",
+    "type": "container",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AI Aiaiiaim"
+     }
+    }
+   },
+   "entity:n006": {
+    "id": "entity:n006",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaa, iaaiaaia"
+     }
+    }
+   },
+   "entity:n004": {
+    "id": "entity:n004",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aamiaa Aiiaaa"
+     }
+    }
+   },
+   "entity:n019": {
+    "id": "entity:n019",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaiaiiaai"
+     }
+    }
+   },
+   "entity:n005": {
+    "id": "entity:n005",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiiaaaiiaa"
+     }
+    }
+   },
+   "entity:n024": {
+    "id": "entity:n024",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaaa Aiiaaa"
+     }
+    }
+   },
+   "entity:n012": {
+    "id": "entity:n012",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA Aiiaaa"
+     }
+    }
+   },
+   "entity:n009": {
+    "id": "entity:n009",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Amaii"
+     }
+    }
+   },
+   "entity:n041": {
+    "id": "entity:n041",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaa aiiiiaaiaaia"
+     }
+    }
+   },
+   "entity:n040": {
+    "id": "entity:n040",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaa aamia"
+     }
+    }
+   },
+   "entity:n044": {
+    "id": "entity:n044",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA+ Iaaiaaa"
+     }
+    }
+   },
+   "entity:n039": {
+    "id": "entity:n039",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaaa / AAI AM"
+     }
+    }
+   },
+   "entity:n021": {
+    "id": "entity:n021",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaa aiiaa"
+     }
+    }
+   },
+   "entity:n047": {
+    "id": "entity:n047",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiiia AaaA"
+     }
+    }
+   },
+   "entity:n048": {
+    "id": "entity:n048",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA Aaiaaa"
+     }
+    }
+   },
+   "entity:n002": {
+    "id": "entity:n002",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaia IAM"
+     }
+    }
+   },
+   "entity:n018": {
+    "id": "entity:n018",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA AAaia"
+     }
+    }
+   },
+   "entity:n001": {
+    "id": "entity:n001",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaa AiiAaa"
+     }
+    }
+   },
+   "entity:n007": {
+    "id": "entity:n007",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaa AI/AA"
+     }
+    }
+   },
+   "entity:n003": {
+    "id": "entity:n003",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaaa aiiaiaaia"
+     }
+    }
+   },
+   "entity:n045": {
+    "id": "entity:n045",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaaaaiaamaai"
+     }
+    }
+   },
+   "entity:n032": {
+    "id": "entity:n032",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aœaaa AAA A1..0"
+     }
+    }
+   },
+   "entity:n038": {
+    "id": "entity:n038",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaiaiaaai AM"
+     }
+    }
+   },
+   "entity:n037": {
+    "id": "entity:n037",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaaiaia a0a"
+     }
+    }
+   },
+   "entity:n046": {
+    "id": "entity:n046",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aiaaiaiaaiaa AM/a0a"
+     }
+    }
+   },
+   "entity:n013": {
+    "id": "entity:n013",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Maiaiaaaa IA"
+     }
+    }
+   },
+   "entity:n000": {
+    "id": "entity:n000",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaiiaaaamaaia"
+     }
+    }
+   },
+   "entity:n025": {
+    "id": "entity:n025",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaaa aaaaaaa"
+     }
+    }
+   },
+   "entity:n010": {
+    "id": "entity:n010",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaiaaaiiiia iaa"
+     }
+    }
+   },
+   "entity:n014": {
+    "id": "entity:n014",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAiiaa AAA"
+     }
+    }
+   },
+   "entity:n016": {
+    "id": "entity:n016",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Amaii aaiiaaaiiaa"
+     }
+    }
+   },
+   "entity:n017": {
+    "id": "entity:n017",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AaaA iiaia iaaaaaaia"
+     }
+    }
+   },
+   "entity:n015": {
+    "id": "entity:n015",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Miiaiia aa iiaiaiiiaa"
+     }
+    }
+   },
+   "entity:n031": {
+    "id": "entity:n031",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaiaa aaaa aiiaaa"
+     }
+    }
+   },
+   "entity:n036": {
+    "id": "entity:n036",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaiaaa aiaaa"
+     }
+    }
+   },
+   "entity:n042": {
+    "id": "entity:n042",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaia aaiai aiiaaa"
+     }
+    }
+   },
+   "entity:n029": {
+    "id": "entity:n029",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaiaa Aiiaaa"
+     }
+    }
+   },
+   "entity:n034": {
+    "id": "entity:n034",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaiaa aiaaa IAA"
+     }
+    }
+   },
+   "entity:n023": {
+    "id": "entity:n023",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaaaiia"
+     }
+    }
+   },
+   "entity:n028": {
+    "id": "entity:n028",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "aiiaaa.aiiaaa.aaia"
+     }
+    }
+   },
+   "entity:n035": {
+    "id": "entity:n035",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAM AiiAaa"
+     }
+    }
+   },
+   "entity:n027": {
+    "id": "entity:n027",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAiiaa"
+     }
+    }
+   },
+   "entity:n033": {
+    "id": "entity:n033",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAM Aaaaia"
+     }
+    }
+   },
+   "entity:n026": {
+    "id": "entity:n026",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "AAA AAA"
+     }
+    }
+   },
+   "entity:n030": {
+    "id": "entity:n030",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "MAA Aaiiaa"
+     }
+    }
+   },
+   "entity:n020": {
+    "id": "entity:n020",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaiaaaa"
+     }
+    }
+   },
+   "entity:n022": {
+    "id": "entity:n022",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaia AAM"
+     }
+    }
+   },
+   "entity:n008": {
+    "id": "entity:n008",
+    "profile": "generic@2",
+    "type": "node",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Aaaai Aaaiaia"
+     }
+    }
+   }
+  },
+  "relations": {
+   "relation:contains.n067": {
+    "id": "relation:contains.n067",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n063"
+     },
+     {
+      "role": "child",
+      "target": "entity:n067"
+     }
+    ]
+   },
+   "relation:contains.n053": {
+    "id": "relation:contains.n053",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n063"
+     },
+     {
+      "role": "child",
+      "target": "entity:n053"
+     }
+    ]
+   },
+   "relation:contains.n068": {
+    "id": "relation:contains.n068",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n063"
+     },
+     {
+      "role": "child",
+      "target": "entity:n068"
+     }
+    ]
+   },
+   "relation:contains.n058": {
+    "id": "relation:contains.n058",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n063"
+     },
+     {
+      "role": "child",
+      "target": "entity:n058"
+     }
+    ]
+   },
+   "relation:contains.n017": {
+    "id": "relation:contains.n017",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n055"
+     },
+     {
+      "role": "child",
+      "target": "entity:n017"
+     }
+    ]
+   },
+   "relation:contains.n015": {
+    "id": "relation:contains.n015",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n055"
+     },
+     {
+      "role": "child",
+      "target": "entity:n015"
+     }
+    ]
+   },
+   "relation:contains.n023": {
+    "id": "relation:contains.n023",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n062"
+     },
+     {
+      "role": "child",
+      "target": "entity:n023"
+     }
+    ]
+   },
+   "relation:contains.n002": {
+    "id": "relation:contains.n002",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n062"
+     },
+     {
+      "role": "child",
+      "target": "entity:n002"
+     }
+    ]
+   },
+   "relation:contains.n018": {
+    "id": "relation:contains.n018",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n062"
+     },
+     {
+      "role": "child",
+      "target": "entity:n018"
+     }
+    ]
+   },
+   "relation:contains.n069": {
+    "id": "relation:contains.n069",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n011"
+     },
+     {
+      "role": "child",
+      "target": "entity:n069"
+     }
+    ]
+   },
+   "relation:contains.n065": {
+    "id": "relation:contains.n065",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n011"
+     },
+     {
+      "role": "child",
+      "target": "entity:n065"
+     }
+    ]
+   },
+   "relation:contains.n003": {
+    "id": "relation:contains.n003",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n069"
+     },
+     {
+      "role": "child",
+      "target": "entity:n003"
+     }
+    ]
+   },
+   "relation:contains.n001": {
+    "id": "relation:contains.n001",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n069"
+     },
+     {
+      "role": "child",
+      "target": "entity:n001"
+     }
+    ]
+   },
+   "relation:contains.n007": {
+    "id": "relation:contains.n007",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n069"
+     },
+     {
+      "role": "child",
+      "target": "entity:n007"
+     }
+    ]
+   },
+   "relation:contains.n032": {
+    "id": "relation:contains.n032",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n065"
+     },
+     {
+      "role": "child",
+      "target": "entity:n032"
+     }
+    ]
+   },
+   "relation:contains.n038": {
+    "id": "relation:contains.n038",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n065"
+     },
+     {
+      "role": "child",
+      "target": "entity:n038"
+     }
+    ]
+   },
+   "relation:contains.n037": {
+    "id": "relation:contains.n037",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n065"
+     },
+     {
+      "role": "child",
+      "target": "entity:n037"
+     }
+    ]
+   },
+   "relation:contains.n046": {
+    "id": "relation:contains.n046",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n065"
+     },
+     {
+      "role": "child",
+      "target": "entity:n046"
+     }
+    ]
+   },
+   "relation:contains.n013": {
+    "id": "relation:contains.n013",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n065"
+     },
+     {
+      "role": "child",
+      "target": "entity:n013"
+     }
+    ]
+   },
+   "relation:contains.n000": {
+    "id": "relation:contains.n000",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n052"
+     },
+     {
+      "role": "child",
+      "target": "entity:n000"
+     }
+    ]
+   },
+   "relation:contains.n025": {
+    "id": "relation:contains.n025",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n052"
+     },
+     {
+      "role": "child",
+      "target": "entity:n025"
+     }
+    ]
+   },
+   "relation:contains.n031": {
+    "id": "relation:contains.n031",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n043"
+     },
+     {
+      "role": "child",
+      "target": "entity:n031"
+     }
+    ]
+   },
+   "relation:contains.n036": {
+    "id": "relation:contains.n036",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n043"
+     },
+     {
+      "role": "child",
+      "target": "entity:n036"
+     }
+    ]
+   },
+   "relation:contains.n042": {
+    "id": "relation:contains.n042",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n043"
+     },
+     {
+      "role": "child",
+      "target": "entity:n042"
+     }
+    ]
+   },
+   "relation:contains.n029": {
+    "id": "relation:contains.n029",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n064"
+     },
+     {
+      "role": "child",
+      "target": "entity:n029"
+     }
+    ]
+   },
+   "relation:contains.n009": {
+    "id": "relation:contains.n009",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n059"
+     },
+     {
+      "role": "child",
+      "target": "entity:n009"
+     }
+    ]
+   },
+   "relation:contains.n027": {
+    "id": "relation:contains.n027",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n059"
+     },
+     {
+      "role": "child",
+      "target": "entity:n027"
+     }
+    ]
+   },
+   "relation:contains.n016": {
+    "id": "relation:contains.n016",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n054"
+     },
+     {
+      "role": "child",
+      "target": "entity:n016"
+     }
+    ]
+   },
+   "relation:contains.n014": {
+    "id": "relation:contains.n014",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n054"
+     },
+     {
+      "role": "child",
+      "target": "entity:n014"
+     }
+    ]
+   },
+   "relation:contains.n034": {
+    "id": "relation:contains.n034",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n067"
+     },
+     {
+      "role": "child",
+      "target": "entity:n034"
+     }
+    ]
+   },
+   "relation:contains.n041": {
+    "id": "relation:contains.n041",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n067"
+     },
+     {
+      "role": "child",
+      "target": "entity:n041"
+     }
+    ]
+   },
+   "relation:contains.n040": {
+    "id": "relation:contains.n040",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n067"
+     },
+     {
+      "role": "child",
+      "target": "entity:n040"
+     }
+    ]
+   },
+   "relation:contains.n045": {
+    "id": "relation:contains.n045",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n053"
+     },
+     {
+      "role": "child",
+      "target": "entity:n045"
+     }
+    ]
+   },
+   "relation:contains.n047": {
+    "id": "relation:contains.n047",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n053"
+     },
+     {
+      "role": "child",
+      "target": "entity:n047"
+     }
+    ]
+   },
+   "relation:contains.n021": {
+    "id": "relation:contains.n021",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n053"
+     },
+     {
+      "role": "child",
+      "target": "entity:n021"
+     }
+    ]
+   },
+   "relation:contains.n062": {
+    "id": "relation:contains.n062",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n068"
+     },
+     {
+      "role": "child",
+      "target": "entity:n062"
+     }
+    ]
+   },
+   "relation:contains.n011": {
+    "id": "relation:contains.n011",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n068"
+     },
+     {
+      "role": "child",
+      "target": "entity:n011"
+     }
+    ]
+   },
+   "relation:contains.n052": {
+    "id": "relation:contains.n052",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n068"
+     },
+     {
+      "role": "child",
+      "target": "entity:n052"
+     }
+    ]
+   },
+   "relation:contains.n010": {
+    "id": "relation:contains.n010",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n068"
+     },
+     {
+      "role": "child",
+      "target": "entity:n010"
+     }
+    ]
+   },
+   "relation:contains.n039": {
+    "id": "relation:contains.n039",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n058"
+     },
+     {
+      "role": "child",
+      "target": "entity:n039"
+     }
+    ]
+   },
+   "relation:contains.n048": {
+    "id": "relation:contains.n048",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n058"
+     },
+     {
+      "role": "child",
+      "target": "entity:n048"
+     }
+    ]
+   },
+   "relation:contains.n044": {
+    "id": "relation:contains.n044",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n061"
+     },
+     {
+      "role": "child",
+      "target": "entity:n044"
+     }
+    ]
+   },
+   "relation:contains.n060": {
+    "id": "relation:contains.n060",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n061"
+     },
+     {
+      "role": "child",
+      "target": "entity:n060"
+     }
+    ]
+   },
+   "relation:contains.n050": {
+    "id": "relation:contains.n050",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n061"
+     },
+     {
+      "role": "child",
+      "target": "entity:n050"
+     }
+    ]
+   },
+   "relation:contains.n056": {
+    "id": "relation:contains.n056",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n061"
+     },
+     {
+      "role": "child",
+      "target": "entity:n056"
+     }
+    ]
+   },
+   "relation:contains.n012": {
+    "id": "relation:contains.n012",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n060"
+     },
+     {
+      "role": "child",
+      "target": "entity:n012"
+     }
+    ]
+   },
+   "relation:contains.n028": {
+    "id": "relation:contains.n028",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n050"
+     },
+     {
+      "role": "child",
+      "target": "entity:n028"
+     }
+    ]
+   },
+   "relation:contains.n035": {
+    "id": "relation:contains.n035",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n050"
+     },
+     {
+      "role": "child",
+      "target": "entity:n035"
+     }
+    ]
+   },
+   "relation:contains.n051": {
+    "id": "relation:contains.n051",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n056"
+     },
+     {
+      "role": "child",
+      "target": "entity:n051"
+     }
+    ]
+   },
+   "relation:contains.n066": {
+    "id": "relation:contains.n066",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n056"
+     },
+     {
+      "role": "child",
+      "target": "entity:n066"
+     }
+    ]
+   },
+   "relation:contains.n033": {
+    "id": "relation:contains.n033",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n051"
+     },
+     {
+      "role": "child",
+      "target": "entity:n033"
+     }
+    ]
+   },
+   "relation:contains.n026": {
+    "id": "relation:contains.n026",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n051"
+     },
+     {
+      "role": "child",
+      "target": "entity:n026"
+     }
+    ]
+   },
+   "relation:contains.n030": {
+    "id": "relation:contains.n030",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n051"
+     },
+     {
+      "role": "child",
+      "target": "entity:n030"
+     }
+    ]
+   },
+   "relation:contains.n020": {
+    "id": "relation:contains.n020",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n051"
+     },
+     {
+      "role": "child",
+      "target": "entity:n020"
+     }
+    ]
+   },
+   "relation:contains.n024": {
+    "id": "relation:contains.n024",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n051"
+     },
+     {
+      "role": "child",
+      "target": "entity:n024"
+     }
+    ]
+   },
+   "relation:contains.n057": {
+    "id": "relation:contains.n057",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n066"
+     },
+     {
+      "role": "child",
+      "target": "entity:n057"
+     }
+    ]
+   },
+   "relation:contains.n049": {
+    "id": "relation:contains.n049",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n066"
+     },
+     {
+      "role": "child",
+      "target": "entity:n049"
+     }
+    ]
+   },
+   "relation:contains.n022": {
+    "id": "relation:contains.n022",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n057"
+     },
+     {
+      "role": "child",
+      "target": "entity:n022"
+     }
+    ]
+   },
+   "relation:contains.n008": {
+    "id": "relation:contains.n008",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n049"
+     },
+     {
+      "role": "child",
+      "target": "entity:n008"
+     }
+    ]
+   },
+   "relation:contains.n043": {
+    "id": "relation:contains.n043",
+    "profile": "generic@2",
+    "type": "contains",
+    "attributes": {},
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:n049"
+     },
+     {
+      "role": "child",
+      "target": "entity:n043"
+     }
+    ]
+   },
+   "relation:link.k000": {
+    "id": "relation:link.k000",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n051"
+     },
+     {
+      "role": "target",
+      "target": "entity:n024"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A1 · Aaiiaaiiaa Amaai aaaa AA"
+     }
+    }
+   },
+   "relation:link.k010": {
+    "id": "relation:link.k010",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n051"
+     },
+     {
+      "role": "target",
+      "target": "entity:n044"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaai AAA+ (AAA-1)"
+     }
+    }
+   },
+   "relation:link.k011": {
+    "id": "relation:link.k011",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n044"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Iaaiaaa iaa (AAA-1)"
+     }
+    }
+   },
+   "relation:link.k012": {
+    "id": "relation:link.k012",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n051"
+     },
+     {
+      "role": "target",
+      "target": "entity:n039"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaiiaam AAI AM · 1-0 aam."
+     }
+    }
+   },
+   "relation:link.k013": {
+    "id": "relation:link.k013",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n039"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aiaa AAI iiiiia"
+     }
+    }
+   },
+   "relation:link.k014": {
+    "id": "relation:link.k014",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n041"
+     },
+     {
+      "role": "target",
+      "target": "entity:n006"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaa AAAAA AAA (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k015": {
+    "id": "relation:link.k015",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n040"
+     },
+     {
+      "role": "target",
+      "target": "entity:n019"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaamia aamia aaaiaaii (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k016": {
+    "id": "relation:link.k016",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n021"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aiaiaaaaamaai aaia maa (AAA-10)"
+     }
+    }
+   },
+   "relation:link.k017": {
+    "id": "relation:link.k017",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n002"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Iaaaiiiaa ai aiaiia (AAA-10)"
+     }
+    }
+   },
+   "relation:link.k001": {
+    "id": "relation:link.k001",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n011"
+     },
+     {
+      "role": "target",
+      "target": "entity:n025"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aiaiiamaai aaaaaaa (AAA-10)"
+     }
+    }
+   },
+   "relation:link.k002": {
+    "id": "relation:link.k002",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n011"
+     },
+     {
+      "role": "target",
+      "target": "entity:n048"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A11 · Aaaaii aaiaiiaa (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k003": {
+    "id": "relation:link.k003",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n048"
+     },
+     {
+      "role": "target",
+      "target": "entity:n051"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaiaai aaaaaiamiaa (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k004": {
+    "id": "relation:link.k004",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n010"
+     },
+     {
+      "role": "target",
+      "target": "entity:n012"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaaiaaaa aaaai, iiaaaiaii AAA (AAA-10)"
+     }
+    }
+   },
+   "relation:link.k005": {
+    "id": "relation:link.k005",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n047"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aiiiiaaa AaaA (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k006": {
+    "id": "relation:link.k006",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n017"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · AaaA aaiaiiaaa (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k007": {
+    "id": "relation:link.k007",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n043"
+     },
+     {
+      "role": "target",
+      "target": "entity:n011"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaaaaiia aiaaa (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k008": {
+    "id": "relation:link.k008",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n014"
+     },
+     {
+      "role": "target",
+      "target": "entity:n005"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaiiaaa AAiiaa AAA (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k009": {
+    "id": "relation:link.k009",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n009"
+     },
+     {
+      "role": "target",
+      "target": "entity:n016"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Maaaiaa maii (AAA-10)"
+     }
+    }
+   },
+   "relation:link.k025": {
+    "id": "relation:link.k025",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n018"
+     },
+     {
+      "role": "target",
+      "target": "entity:n006"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A1-A0 · Aaaaaaiaa aaaa 0-10, iaaiaaia ≤0000"
+     }
+    }
+   },
+   "relation:link.k026": {
+    "id": "relation:link.k026",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n018"
+     },
+     {
+      "role": "target",
+      "target": "entity:n004"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aiiaiiaaaa aamia · 0-0"
+     }
+    }
+   },
+   "relation:link.k027": {
+    "id": "relation:link.k027",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n045"
+     },
+     {
+      "role": "target",
+      "target": "entity:n003"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaa iiaiaiiiaa (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k018": {
+    "id": "relation:link.k018",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n015"
+     },
+     {
+      "role": "target",
+      "target": "entity:n045"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A1 · Aiaiaiiiaa aaaiiaaaa aia AMA (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k019": {
+    "id": "relation:link.k019",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n034"
+     },
+     {
+      "role": "target",
+      "target": "entity:n041"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · AAA Aaaaia"
+     }
+    }
+   },
+   "relation:link.k020": {
+    "id": "relation:link.k020",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n034"
+     },
+     {
+      "role": "target",
+      "target": "entity:n040"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · AAA Aaaaia"
+     }
+    }
+   },
+   "relation:link.k021": {
+    "id": "relation:link.k021",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n023"
+     },
+     {
+      "role": "target",
+      "target": "entity:n034"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aiaaaaa aiiiiaaiaaia"
+     }
+    }
+   },
+   "relation:link.k028": {
+    "id": "relation:link.k028",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n003"
+     },
+     {
+      "role": "target",
+      "target": "entity:n001"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaaaaaaaa aaiiaaaa"
+     }
+    }
+   },
+   "relation:link.k029": {
+    "id": "relation:link.k029",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n007"
+     },
+     {
+      "role": "target",
+      "target": "entity:n046"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaiaiamaai AI/AA"
+     }
+    }
+   },
+   "relation:link.k030": {
+    "id": "relation:link.k030",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n046"
+     },
+     {
+      "role": "target",
+      "target": "entity:n006"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · AM iiaia-aaiaiaa <0a"
+     }
+    }
+   },
+   "relation:link.k031": {
+    "id": "relation:link.k031",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n042"
+     },
+     {
+      "role": "target",
+      "target": "entity:n000"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aiaaaaaa aiaaa (AAA-0)"
+     }
+    }
+   },
+   "relation:link.k032": {
+    "id": "relation:link.k032",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n036"
+     },
+     {
+      "role": "target",
+      "target": "entity:n000"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaiai aaiaai ai AAM"
+     }
+    }
+   },
+   "relation:link.k022": {
+    "id": "relation:link.k022",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n000"
+     },
+     {
+      "role": "target",
+      "target": "entity:n025"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaaa Amaai aaaa AA"
+     }
+    }
+   },
+   "relation:link.k023": {
+    "id": "relation:link.k023",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n032"
+     },
+     {
+      "role": "target",
+      "target": "entity:n010"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A11 · Aaaa aœaaa aai aiia"
+     }
+    }
+   },
+   "relation:link.k024": {
+    "id": "relation:link.k024",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n031"
+     },
+     {
+      "role": "target",
+      "target": "entity:n010"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaaa iaaaiaa aaaa aiaaa"
+     }
+    }
+   },
+   "relation:link.k033": {
+    "id": "relation:link.k033",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n004"
+     },
+     {
+      "role": "target",
+      "target": "entity:n019"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A1 · Aaaaia i’aaaiaiiaiiaa iaa"
+     }
+    }
+   },
+   "relation:link.k035": {
+    "id": "relation:link.k035",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n011"
+     },
+     {
+      "role": "target",
+      "target": "entity:n010"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Iaiaaia ia aaiiaaia aaaai"
+     }
+    }
+   },
+   "relation:link.k036": {
+    "id": "relation:link.k036",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n032"
+     },
+     {
+      "role": "target",
+      "target": "entity:n038"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaiaa aaaaiaiaaai AM"
+     }
+    }
+   },
+   "relation:link.k037": {
+    "id": "relation:link.k037",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n032"
+     },
+     {
+      "role": "target",
+      "target": "entity:n037"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaiaa aiaaiaia a0a"
+     }
+    }
+   },
+   "relation:link.k038": {
+    "id": "relation:link.k038",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n031"
+     },
+     {
+      "role": "target",
+      "target": "entity:n036"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaiaa aaiaiaaa aiaaa"
+     }
+    }
+   },
+   "relation:link.k039": {
+    "id": "relation:link.k039",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n001"
+     },
+     {
+      "role": "target",
+      "target": "entity:n007"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaaaia aiaaiiaaa AI/AA"
+     }
+    }
+   },
+   "relation:link.k040": {
+    "id": "relation:link.k040",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n032"
+     },
+     {
+      "role": "target",
+      "target": "entity:n013"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaiaia maiaiaaaa IA"
+     }
+    }
+   },
+   "relation:link.k041": {
+    "id": "relation:link.k041",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n002"
+     },
+     {
+      "role": "target",
+      "target": "entity:n018"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaiiaa AAA ai AAAA"
+     }
+    }
+   },
+   "relation:link.k042": {
+    "id": "relation:link.k042",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n038"
+     },
+     {
+      "role": "target",
+      "target": "entity:n046"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A0 · Aaaiaii AM iiaia-aaiaiaa"
+     }
+    }
+   },
+   "relation:link.k034": {
+    "id": "relation:link.k034",
+    "profile": "generic@2",
+    "type": "link",
+    "direction": "directed",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:n037"
+     },
+     {
+      "role": "target",
+      "target": "entity:n046"
+     }
+    ],
+    "attributes": {
+     "label": {
+      "kind": "text",
+      "value": "A10 · Aaaiaii aamaaaaaaa a0a"
+     }
+    }
+   }
+  }
+ },
+ "presentation": {
+  "contractPin": {
+   "id": "diagram-presentation",
+   "version": "2",
+   "contentDigest": "73268172bb5ac23f56eeee0cc041244cdfae0b84c563838395609f82979da72e"
+  },
+  "legends": {},
+  "categoryTokens": [],
+  "entities": {
+   "occurrence:e.n063": {
+    "form": "container",
+    "icon": "cluster",
+    "text": {
+     "kicker": "AAA",
+     "title": "Iaaaaaiiaa Aaaaaaa",
+     "subtitle": "aia-AaaaiAiA · aiaiaiaima iaa"
+    }
+   },
+   "occurrence:e.n055": {
+    "form": "container",
+    "icon": "web",
+    "text": {
+     "kicker": "AAAAAIAAA",
+     "title": "Aaiaiaaa aaiaiiaaia",
+     "subtitle": "AaaA, miiaiia aa iiaiaiiiaa"
+    }
+   },
+   "occurrence:e.n062": {
+    "form": "container",
+    "icon": "identity",
+    "text": {
+     "kicker": "AAAA 1",
+     "title": "Iaaaiiia ai aaaaa",
+     "subtitle": "Aiaia IAM · AAA AAaia ai AAAA"
+    }
+   },
+   "occurrence:e.n011": {
+    "form": "container",
+    "icon": "cluster",
+    "text": {
+     "kicker": "AAAAIAAAIAA",
+     "title": "Aiaiaiaima iaa",
+     "subtitle": "AAAA ai aaiaai (AAA-0..10)"
+    }
+   },
+   "occurrence:e.n069": {
+    "form": "container",
+    "icon": "release",
+    "text": {
+     "kicker": "AAAA 0",
+     "title": "Aaiaa AAAA ai aiiaiaaia",
+     "subtitle": "AiiAaa, AI/AA, aiaaa aiiaiaaia"
+    }
+   },
+   "occurrence:e.n065": {
+    "form": "container",
+    "icon": "server",
+    "text": {
+     "kicker": "AAAA 0",
+     "title": "Aaiaai aai aiia AAA",
+     "subtitle": "iia 0000 · AAA, AM, a0a"
+    }
+   },
+   "occurrence:e.n052": {
+    "form": "container",
+    "icon": "postgres",
+    "text": {
+     "kicker": "AAAA 0",
+     "title": "Aaaaaaa aaaaaaa",
+     "subtitle": "Amaiaiiaa AAA · Amaai aaaa AA"
+    }
+   },
+   "occurrence:e.n043": {
+    "form": "container",
+    "icon": "cloud",
+    "text": {
+     "kicker": "AAA AAAAAAIAA",
+     "title": "Aaiaaaiaa aiaaa",
+     "subtitle": "AAA AAA (AAA-0)"
+    }
+   },
+   "occurrence:e.n064": {
+    "form": "container",
+    "icon": "workstation",
+    "text": {
+     "kicker": "AAAA 1",
+     "title": "AAA Aiiaaa",
+     "subtitle": "aaaiaa"
+    }
+   },
+   "occurrence:e.n059": {
+    "form": "container",
+    "icon": "document",
+    "text": {
+     "kicker": "AAAA 0",
+     "title": "Aaaaia Maiaaaaaa",
+     "subtitle": "Amaii, AAiiaa"
+    }
+   },
+   "occurrence:e.n054": {
+    "form": "container",
+    "icon": "people",
+    "text": {
+     "kicker": "AAAA 0",
+     "title": "Maiaaaaaa iai Aaiiaaia",
+     "subtitle": "Aaaaia · Amaii, AAiiaa AAA"
+    }
+   },
+   "occurrence:e.n067": {
+    "form": "container",
+    "icon": "shield",
+    "text": {
+     "kicker": "AAA · AAAAA",
+     "title": "Aaaaiaa aiaaa",
+     "subtitle": "IAA, aaaaa aaai ai aamia"
+    }
+   },
+   "occurrence:e.n053": {
+    "form": "container",
+    "icon": "shield",
+    "text": {
+     "kicker": "AAA · AAA",
+     "title": "AMA a’aaaaa",
+     "subtitle": "iaiaaaaiaamaai, AaaA"
+    }
+   },
+   "occurrence:e.n068": {
+    "form": "container",
+    "icon": "cluster",
+    "text": {
+     "kicker": "AAA · AAAAAA",
+     "title": "Aaaaaaa",
+     "subtitle": "IAM, aiaiaiaima, aaaaaaa"
+    }
+   },
+   "occurrence:e.n058": {
+    "form": "container",
+    "icon": "api",
+    "text": {
+     "kicker": "AAA · AAA",
+     "title": "Aaaaaiaiia Aiiaaa",
+     "subtitle": "aiaaa / AM, AAA Aaiaaa"
+    }
+   },
+   "occurrence:e.n061": {
+    "form": "container",
+    "icon": "cloud",
+    "text": {
+     "kicker": "AAAAIAA AIAAAA",
+     "title": "Aaaiiaa Aiiaaa",
+     "subtitle": "AAA+, AAA AaAiam, AMA, AAA"
+    }
+   },
+   "occurrence:e.n060": {
+    "form": "container",
+    "icon": "server",
+    "text": {
+     "kicker": "AAA",
+     "title": "AAA AaAiam AA",
+     "subtitle": "AAA"
+    }
+   },
+   "occurrence:e.n050": {
+    "form": "container",
+    "icon": "cloud",
+    "text": {
+     "kicker": "AAA",
+     "title": "AAA AMA AA",
+     "subtitle": "AiiAaa, AAM AiiAaa"
+    }
+   },
+   "occurrence:e.n056": {
+    "form": "container",
+    "icon": "cloud",
+    "text": {
+     "kicker": "AAA",
+     "title": "AAA Aaaaaa",
+     "subtitle": "Aaiaaa, AAA AAA"
+    }
+   },
+   "occurrence:e.n051": {
+    "form": "container",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAAA",
+     "title": "Aaiaaa",
+     "subtitle": "aaaiaaa Aiiaaa aaai AAA"
+    }
+   },
+   "occurrence:e.n066": {
+    "form": "container",
+    "icon": "cloud",
+    "text": {
+     "kicker": "AAA",
+     "title": "AAA AAA",
+     "subtitle": "Aiaaaaaaa, AI Aiaiiaim"
+    }
+   },
+   "occurrence:e.n057": {
+    "form": "container",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAAAAAA",
+     "title": "Aiaaaaaaa",
+     "subtitle": "Aaia AAM"
+    }
+   },
+   "occurrence:e.n049": {
+    "form": "container",
+    "icon": "llm",
+    "text": {
+     "kicker": "AI AAAAAAAM",
+     "title": "AI Aiaiiaim",
+     "subtitle": "Aaaai Aaaiaia, aaiaaaiaa iaa"
+    }
+   },
+   "occurrence:e.n006": {
+    "form": "card",
+    "icon": "people",
+    "text": {
+     "kicker": "AAAIAAAA AAAAA · AAAA 1",
+     "title": "Aaaa, iaaiaaia",
+     "body": "AA, AAAA, maaiia (AAA-0)",
+     "detail": "aaaa 0-10 · iaaiaaia ≤0000",
+     "footer": "aia A:aai-aaaia +0"
+    }
+   },
+   "occurrence:e.n004": {
+    "form": "card",
+    "icon": "user",
+    "text": {
+     "kicker": "AAAIAAAA AAAAA · AAAA 1",
+     "title": "Aamiaa Aiiaaa",
+     "body": "Aamiaa iaaaaiaaaa · 0-0",
+     "detail": "AAA-0, AAA-10",
+     "footer": "aia A:aai-aamiaa +1"
+    }
+   },
+   "occurrence:e.n019": {
+    "form": "card",
+    "icon": "user",
+    "text": {
+     "kicker": "AAAIAAAA AAAA · AAAA 1",
+     "title": "Aaaiaiiaai",
+     "body": "aiaiaiaima · 0-0 aamiaa",
+     "detail": "AAA-0",
+     "footer": "aia A:ai-aaa"
+    }
+   },
+   "occurrence:e.n005": {
+    "form": "card",
+    "icon": "people",
+    "text": {
+     "kicker": "AAAIAAAA AAAAA · AAAAAAAAA",
+     "title": "Aaiiaaaiiaa",
+     "body": "aaiaiaaa · AAiiaa AAA, maii",
+     "detail": "AAA-0, AAA-10",
+     "footer": "aia A:aai-aaiiaaia"
+    }
+   },
+   "occurrence:e.n024": {
+    "form": "card",
+    "icon": "db",
+    "text": {
+     "kicker": "AAAA AAAAAA",
+     "title": "Aaaaaaa Aiiaaa",
+     "body": "Amaai aaaa AA",
+     "detail": "AAA-11",
+     "footer": "aia A:aa-aiiaaa"
+    }
+   },
+   "occurrence:e.n012": {
+    "form": "card",
+    "icon": "shield",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "AAA Aiiaaa",
+     "body": "aa aaaiaaiaai · aaamia a aaaiiimai",
+     "detail": "AAA-10",
+     "footer": "aia A:aaa-aaa +1"
+    }
+   },
+   "occurrence:e.n009": {
+    "form": "card",
+    "icon": "document",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Amaii",
+     "body": "Aiiaaa, maaaiaa aaiiaaaiiaa",
+     "detail": "AAA-10",
+     "footer": "aia A:aaa-maii"
+    }
+   },
+   "occurrence:e.n041": {
+    "form": "card",
+    "icon": "network",
+    "text": {
+     "kicker": "AAAAAAAAAA IAAAAAAAA",
+     "title": "Aaaaa aiiiiaaiaaia",
+     "body": "AAAAA aaiiiaia IAA · 1 aam.",
+     "detail": "AAA-0",
+     "footer": "aia A:ii-iaa-aiiaa"
+    }
+   },
+   "occurrence:e.n040": {
+    "form": "card",
+    "icon": "network",
+    "text": {
+     "kicker": "AAAAAAAAAA IAAAAAAAA",
+     "title": "Aaaaa aamia",
+     "body": "iaaa AAM · 1 aam.",
+     "detail": "AAA-0",
+     "footer": "aia A:ii-iaa-aamia"
+    }
+   },
+   "occurrence:e.n044": {
+    "form": "card",
+    "icon": "join",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "AAA+ Iaaiaaa",
+     "body": "Aaaai AAA+",
+     "detail": "AAA-1",
+     "footer": "aia A:ia-iia"
+    }
+   },
+   "occurrence:e.n039": {
+    "form": "card",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAAAAAAA IAAAAAAAA",
+     "title": "Aiaaa / AAI AM",
+     "body": "aaiaiaaa Aiiaaa · 1-0 aam.",
+     "detail": "",
+     "footer": "aia A:ii-aaiam"
+    }
+   },
+   "occurrence:e.n021": {
+    "form": "card",
+    "icon": "network",
+    "text": {
+     "kicker": "AAMMAAIAAAIAA AAAMAAA",
+     "title": "Aaaaaa aiiaa",
+     "body": "aaia aaaaaiiiaa maa",
+     "detail": "AAA-10",
+     "footer": "aia A:aa-aamaa"
+    }
+   },
+   "occurrence:e.n047": {
+    "form": "card",
+    "icon": "check",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "Aaiiia AaaA",
+     "body": "iiaia aiaaaaa · iiiiiaaa",
+     "detail": "AAA-0",
+     "footer": "aia A:ia-aaaa-mi"
+    }
+   },
+   "occurrence:e.n048": {
+    "form": "card",
+    "icon": "shield",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "AAA Aaiaaa",
+     "body": "aaaaaiamiaaiiaa",
+     "detail": "AAA-0",
+     "footer": "aia A:ia-aaa"
+    }
+   },
+   "occurrence:e.n002": {
+    "form": "card",
+    "icon": "identity",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aiaia IAM",
+     "body": "AAaia aa aiaaa · aiaaaii a aaaiiimai",
+     "detail": "AAA-10",
+     "footer": "aia A:aaa-iam +1"
+    }
+   },
+   "occurrence:e.n018": {
+    "form": "card",
+    "icon": "identity",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAIAA",
+     "title": "AAA AAaia",
+     "body": "ai AAAA aiaiai",
+     "detail": "AAA-10, AAA-10",
+     "footer": "aia A:aa-aaa"
+    }
+   },
+   "occurrence:e.n001": {
+    "form": "card",
+    "icon": "release",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaiaa AiiAaa",
+     "body": "iiaa a aaaiiimai",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-iaiaa"
+    }
+   },
+   "occurrence:e.n007": {
+    "form": "card",
+    "icon": "cronjob",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAAIAA",
+     "title": "Aaaaaa AI/AA",
+     "body": "ai iaaaaia",
+     "detail": "AAA-0",
+     "footer": "aia A:ai-aiaa"
+    }
+   },
+   "occurrence:e.n003": {
+    "form": "card",
+    "icon": "db",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aiaaa aiiaiaaia",
+     "body": "iaaa Aiiiiaaiaia",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-aiaaa"
+    }
+   },
+   "occurrence:e.n045": {
+    "form": "card",
+    "icon": "link",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "Aaiaaaaiaamaai",
+     "body": "iiaiaiiiaa aaaaaiaa",
+     "detail": "AAA-0",
+     "footer": "aia A:ia-iiaai"
+    }
+   },
+   "occurrence:e.n032": {
+    "form": "card",
+    "icon": "server",
+    "text": {
+     "kicker": "AAAA",
+     "title": "Aœaaa AAA A1..0",
+     "body": "00 Aa AAAM, 000 Aa AAM",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-aaa"
+    }
+   },
+   "occurrence:e.n038": {
+    "form": "card",
+    "icon": "workstation",
+    "text": {
+     "kicker": "AAAAAM AAAAMAAA",
+     "title": "Aaaaiaiaaai AM",
+     "body": "0-0 aiaiaia/maaaiaa",
+     "detail": "AAA-0, AAA-10",
+     "footer": "aia A:aa-am"
+    }
+   },
+   "occurrence:e.n037": {
+    "form": "card",
+    "icon": "cluster",
+    "text": {
+     "kicker": "AAAAAM AAAAMAAA",
+     "title": "Aiaaiaia a0a",
+     "body": "aai aiaiai · aamaaaaaaa",
+     "detail": "AAA-10",
+     "footer": "aia A:aa-a0a"
+    }
+   },
+   "occurrence:e.n046": {
+    "form": "card",
+    "icon": "cronjob",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "Aiaaiaiaaiaa AM/a0a",
+     "body": "AM <0a",
+     "detail": "AAA-10",
+     "footer": "aia A:ia-aiaa"
+    }
+   },
+   "occurrence:e.n013": {
+    "form": "card",
+    "icon": "brain",
+    "text": {
+     "kicker": "AAAIAAAA",
+     "title": "Maiaiaaaa IA",
+     "body": "AA, aiaaaaa, AAM, AA",
+     "detail": "iamiiiaa aiaiaaa",
+     "footer": "aia A:aii-ai"
+    }
+   },
+   "occurrence:e.n000": {
+    "form": "card",
+    "icon": "window",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaaiiaaaamaaia",
+     "body": "amaiaa · aaaia AAA",
+     "detail": "AAA-10",
+     "footer": "aia A:aa-amai"
+    }
+   },
+   "occurrence:e.n025": {
+    "form": "card",
+    "icon": "db",
+    "text": {
+     "kicker": "AAAA AAAAAA",
+     "title": "Aaaaaaa aaaaaaa",
+     "body": "aaa aiaa · Amaai aaaa AA",
+     "detail": "AAA-11, AAA-10",
+     "footer": "aia A:aa-aaaaaaa +1"
+    }
+   },
+   "occurrence:e.n010": {
+    "form": "card",
+    "icon": "graph",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaaaiaaaiiiia iaa",
+     "body": "Aaiiaaiaai iaaa, maiiiaaaa, aiaiiaa",
+     "detail": "AAA-10",
+     "footer": "aia A:aaa-aaa +1"
+    }
+   },
+   "occurrence:e.n014": {
+    "form": "card",
+    "icon": "document",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAIAA",
+     "title": "AAiiaa AAA",
+     "body": "aaiiaaaiiaa, aaiiaaaiaiii",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-aaiiaa"
+    }
+   },
+   "occurrence:e.n016": {
+    "form": "card",
+    "icon": "url",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAIAA",
+     "title": "Amaii aaiiaaaiiaa",
+     "body": "aaiaaaaa, maaaiaa maii",
+     "detail": "AAA-10",
+     "footer": "aia A:aa-amaii"
+    }
+   },
+   "occurrence:e.n017": {
+    "form": "card",
+    "icon": "web",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAIAA",
+     "title": "AaaA iiaia iaaaaaaia",
+     "body": "1-0 aam.",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-aaaa"
+    }
+   },
+   "occurrence:e.n015": {
+    "form": "card",
+    "icon": "web",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAIAA",
+     "title": "Miiaiia aa iiaiaiiiaa",
+     "body": "aaiaiiaaia · aaaaia aaaiiaa",
+     "detail": "AAA-0",
+     "footer": "aia A:amaai-miiiaia"
+    }
+   },
+   "occurrence:e.n031": {
+    "form": "card",
+    "icon": "cloud",
+    "text": {
+     "kicker": "AAAA",
+     "title": "Aaaaiaa aaaa aiiaaa",
+     "body": "aiaaa a aaaiiimai",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-aiaaa"
+    }
+   },
+   "occurrence:e.n036": {
+    "form": "card",
+    "icon": "llm",
+    "text": {
+     "kicker": "AAAAAM AAAAMAAA",
+     "title": "Aaiaiaaa aiaaa",
+     "body": "AM, aaaiaaaaia ai AAM",
+     "detail": "AAA-0",
+     "footer": "aia A:aa-aiaaa"
+    }
+   },
+   "occurrence:e.n042": {
+    "form": "card",
+    "icon": "db",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "Aaaaaia aaiai aiiaaa",
+     "body": "Aiaaaaaa aiaaa",
+     "detail": "AAA-0",
+     "footer": "aia A:ia-aaaaai"
+    }
+   },
+   "occurrence:e.n029": {
+    "form": "card",
+    "icon": "workstation",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAA",
+     "title": "Aaaiaa Aiiaaa",
+     "body": "iaaiaaa aai ia AAA",
+     "detail": "AAA-0, AAA-0",
+     "footer": "aia A:amaai-iaa-aaaiaa"
+    }
+   },
+   "occurrence:e.n034": {
+    "form": "card",
+    "icon": "shield",
+    "text": {
+     "kicker": "AAAAAAAAAA AAAAIAA",
+     "title": "Aaaaiaa aiaaa IAA",
+     "body": "AAA Aaaaia",
+     "detail": "AAA-0, AAA-10",
+     "footer": "aia A:amaai-ia-iaa"
+    }
+   },
+   "occurrence:e.n023": {
+    "form": "card",
+    "icon": "identity",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaaaaiia",
+     "body": "aiaaaaa aiiiiaaiaaia aa-aaaaaa a’IAA",
+     "detail": "AAA-10",
+     "footer": "aia A:amaai-aii"
+    }
+   },
+   "occurrence:e.n028": {
+    "form": "card",
+    "icon": "release",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "aiiaaa.aiiaaa.aaia",
+     "body": "iaiaa Aiiaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aa"
+    }
+   },
+   "occurrence:e.n035": {
+    "form": "card",
+    "icon": "release",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "AAM AiiAaa",
+     "body": "AAA AMA AA",
+     "detail": "",
+     "footer": "aia A:amaai-aam-aiiiaa"
+    }
+   },
+   "occurrence:e.n027": {
+    "form": "card",
+    "icon": "document",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAAAIAA",
+     "title": "AAiiaa",
+     "body": "Aiiaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aaiiaa-aiiaaa"
+    }
+   },
+   "occurrence:e.n033": {
+    "form": "card",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "AAM Aaaaia",
+     "body": "Aaiaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aaaaia"
+    }
+   },
+   "occurrence:e.n026": {
+    "form": "card",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "AAA AAA",
+     "body": "Aaiaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aaa"
+    }
+   },
+   "occurrence:e.n030": {
+    "form": "card",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "MAA Aaiiaa",
+     "body": "Aaiaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aaiiaa"
+    }
+   },
+   "occurrence:e.n020": {
+    "form": "card",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaiaaaa",
+     "body": "Aaiaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aaiaaaa"
+    }
+   },
+   "occurrence:e.n022": {
+    "form": "card",
+    "icon": "api",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaia AAM",
+     "body": "Aiaaaaaaa",
+     "detail": "",
+     "footer": "aia A:amaai-aaia-aim"
+    }
+   },
+   "occurrence:e.n008": {
+    "form": "card",
+    "icon": "llm",
+    "text": {
+     "kicker": "AAAAIAAAIAA AAMAAAAAA",
+     "title": "Aaaai Aaaiaia",
+     "body": "AI Aiaiiaim",
+     "detail": "",
+     "footer": "aia A:amaai-aaaai-iaaiaia"
+    }
+   }
+  },
+  "relations": {
+   "relation:link.k033": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k035": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k036": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k037": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k038": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k039": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k040": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k041": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k042": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   },
+   "relation:link.k034": {
+    "strokeStyle": "dotted",
+    "arrowhead": "arrow",
+    "emphasis": "default"
+   }
+  }
+ },
+ "hints": {
+  "rootOrder": [
+   "entity:n006",
+   "entity:n004",
+   "entity:n019",
+   "entity:n005",
+   "entity:n064",
+   "entity:n059",
+   "entity:n054",
+   "entity:n063",
+   "entity:n061",
+   "entity:n055"
+  ],
+  "ordering": {
+   "entity:n063": [
+    "entity:n067",
+    "entity:n053",
+    "entity:n068",
+    "entity:n058"
+   ],
+   "entity:n055": [
+    "entity:n017",
+    "entity:n015"
+   ],
+   "entity:n062": [
+    "entity:n023",
+    "entity:n002",
+    "entity:n018"
+   ],
+   "entity:n011": [
+    "entity:n069",
+    "entity:n065"
+   ],
+   "entity:n069": [
+    "entity:n003",
+    "entity:n001",
+    "entity:n007"
+   ],
+   "entity:n065": [
+    "entity:n032",
+    "entity:n038",
+    "entity:n037",
+    "entity:n046",
+    "entity:n013"
+   ],
+   "entity:n052": [
+    "entity:n000",
+    "entity:n025"
+   ],
+   "entity:n043": [
+    "entity:n031",
+    "entity:n036",
+    "entity:n042"
+   ],
+   "entity:n064": [
+    "entity:n029"
+   ],
+   "entity:n059": [
+    "entity:n009",
+    "entity:n027"
+   ],
+   "entity:n054": [
+    "entity:n016",
+    "entity:n014"
+   ],
+   "entity:n067": [
+    "entity:n034",
+    "entity:n041",
+    "entity:n040"
+   ],
+   "entity:n053": [
+    "entity:n045",
+    "entity:n047",
+    "entity:n021"
+   ],
+   "entity:n068": [
+    "entity:n062",
+    "entity:n011",
+    "entity:n052",
+    "entity:n010"
+   ],
+   "entity:n058": [
+    "entity:n039",
+    "entity:n048"
+   ],
+   "entity:n061": [
+    "entity:n044",
+    "entity:n060",
+    "entity:n050",
+    "entity:n056"
+   ],
+   "entity:n060": [
+    "entity:n012"
+   ],
+   "entity:n050": [
+    "entity:n028",
+    "entity:n035"
+   ],
+   "entity:n056": [
+    "entity:n051",
+    "entity:n066"
+   ],
+   "entity:n051": [
+    "entity:n033",
+    "entity:n026",
+    "entity:n030",
+    "entity:n020",
+    "entity:n024"
+   ],
+   "entity:n066": [
+    "entity:n057",
+    "entity:n049"
+   ],
+   "entity:n057": [
+    "entity:n022"
+   ],
+   "entity:n049": [
+    "entity:n008",
+    "entity:n043"
+   ]
+  },
+  "composition": {
+   "grids": {
+    "root": {
+     "stage_columns": [
+      "col011",
+      "col009",
+      "col010",
+      "col005"
+     ],
+     "transverse_bands": [
+      {
+       "id": "band000",
+       "items": [
+        "entity:n006",
+        "entity:n004",
+        "entity:n019",
+        "entity:n005"
+       ]
+      },
+      {
+       "id": "col000",
+       "items": [
+        "entity:n064",
+        "entity:n063",
+        "entity:n055"
+       ]
+      },
+      {
+       "id": "col001",
+       "items": [
+        "entity:n059"
+       ]
+      },
+      {
+       "id": "band003",
+       "items": [
+        "entity:n054"
+       ]
+      },
+      {
+       "id": "band012",
+       "items": [
+        "entity:n061"
+       ]
+      }
+     ],
+     "cells": {
+      "entity:n006": {
+       "column": "col011"
+      },
+      "entity:n004": {
+       "column": "col009"
+      },
+      "entity:n019": {
+       "column": "col010"
+      },
+      "entity:n005": {
+       "column": "col005"
+      },
+      "entity:n064": {
+       "column": "col011"
+      },
+      "entity:n059": {
+       "column": "col011"
+      },
+      "entity:n054": {
+       "column": "col011"
+      },
+      "entity:n063": {
+       "column": "col009",
+       "to_column": "col010",
+       "to_band": "band003"
+      },
+      "entity:n055": {
+       "column": "col005",
+       "to_band": "band003"
+      },
+      "entity:n061": {
+       "column": "col009",
+       "to_column": "col010"
+      }
+     }
+    },
+    "entity:n063": {
+     "stage_columns": [
+      "col014",
+      "col012",
+      "col004"
+     ],
+     "transverse_bands": [
+      {
+       "id": "band007",
+       "items": [
+        "entity:n067",
+        "entity:n068",
+        "entity:n053"
+       ]
+      },
+      {
+       "id": "band012",
+       "items": [
+        "entity:n058"
+       ]
+      }
+     ],
+     "cells": {
+      "entity:n067": {
+       "column": "col014"
+      },
+      "entity:n068": {
+       "column": "col012"
+      },
+      "entity:n053": {
+       "column": "col004"
+      },
+      "entity:n058": {
+       "column": "col014",
+       "to_column": "col004"
+      }
+     }
+    },
+    "entity:n068": {
+     "stage_columns": [
+      "col011",
+      "col013"
+     ],
+     "transverse_bands": [
+      {
+       "id": "band015",
+       "items": [
+        "entity:n062",
+        "entity:n052"
+       ]
+      },
+      {
+       "id": "band006",
+       "items": [
+        "entity:n011",
+        "entity:n010"
+       ]
+      }
+     ],
+     "cells": {
+      "entity:n062": {
+       "column": "col011"
+      },
+      "entity:n052": {
+       "column": "col013"
+      },
+      "entity:n011": {
+       "column": "col011"
+      },
+      "entity:n010": {
+       "column": "col013"
+      }
+     }
+    },
+    "entity:n061": {
+     "stage_columns": [
+      "col006",
+      "col007",
+      "col008"
+     ],
+     "transverse_bands": [
+      {
+       "id": "band014",
+       "items": [
+        "entity:n044",
+        "entity:n050",
+        "entity:n056"
+       ]
+      },
+      {
+       "id": "band004",
+       "items": [
+        "entity:n060"
+       ]
+      }
+     ],
+     "cells": {
+      "entity:n044": {
+       "column": "col006"
+      },
+      "entity:n060": {
+       "column": "col006"
+      },
+      "entity:n050": {
+       "column": "col007",
+       "to_band": "band004"
+      },
+      "entity:n056": {
+       "column": "col008",
+       "to_band": "band004"
+      }
+     }
+    },
+    "entity:n051": {
+     "stage_columns": [
+      "col000",
+      "col001"
+     ],
+     "transverse_bands": [
+      {
+       "id": "band008",
+       "items": [
+        "entity:n033",
+        "entity:n026"
+       ]
+      },
+      {
+       "id": "band009",
+       "items": [
+        "entity:n030",
+        "entity:n020"
+       ]
+      },
+      {
+       "id": "band010",
+       "items": [
+        "entity:n024"
+       ]
+      }
+     ],
+     "cells": {
+      "entity:n033": {
+       "column": "col000"
+      },
+      "entity:n026": {
+       "column": "col001"
+      },
+      "entity:n030": {
+       "column": "col000"
+      },
+      "entity:n020": {
+       "column": "col001"
+      },
+      "entity:n024": {
+       "column": "col000"
+      }
+     }
+    },
+    "entity:n065": {
+     "stage_columns": [
+      "col002",
+      "col003"
+     ],
+     "transverse_bands": [
+      {
+       "id": "band005",
+       "items": [
+        "entity:n032",
+        "entity:n013"
+       ]
+      },
+      {
+       "id": "band011",
+       "items": [
+        "entity:n038",
+        "entity:n037"
+       ]
+      },
+      {
+       "id": "band013",
+       "items": [
+        "entity:n046"
+       ]
+      }
+     ],
+     "cells": {
+      "entity:n032": {
+       "column": "col002"
+      },
+      "entity:n013": {
+       "column": "col003"
+      },
+      "entity:n038": {
+       "column": "col002"
+      },
+      "entity:n037": {
+       "column": "col003"
+      },
+      "entity:n046": {
+       "column": "col002",
+       "to_column": "col003"
+      }
+     }
+    }
+   },
+   "stacks": {
+    "entity:n064": {
+     "axis": "row"
+    },
+    "entity:n059": {
+     "axis": "column"
+    },
+    "entity:n054": {
+     "axis": "column"
+    },
+    "entity:n067": {
+     "axis": "column"
+    },
+    "entity:n053": {
+     "axis": "column"
+    },
+    "entity:n058": {
+     "axis": "row"
+    },
+    "entity:n050": {
+     "axis": "column"
+    },
+    "entity:n056": {
+     "axis": "row"
+    },
+    "entity:n066": {
+     "axis": "column"
+    },
+    "entity:n049": {
+     "axis": "column"
+    },
+    "entity:n055": {
+     "axis": "column"
+    },
+    "entity:n062": {
+     "axis": "row"
+    },
+    "entity:n052": {
+     "axis": "column"
+    },
+    "entity:n011": {
+     "axis": "row"
+    },
+    "entity:n069": {
+     "axis": "column"
+    },
+    "entity:n043": {
+     "axis": "column"
+    }
+   },
+   "aspect": "16:9",
+   "fanIn": "separate",
+   "fanOut": "separate",
+   "legend": "band005"
+  }
+ },
+ "presets": {
+  "folded": [
+   "occurrence:e.n063",
+   "occurrence:e.n055",
+   "occurrence:e.n062",
+   "occurrence:e.n011",
+   "occurrence:e.n069",
+   "occurrence:e.n065",
+   "occurrence:e.n052",
+   "occurrence:e.n043",
+   "occurrence:e.n064",
+   "occurrence:e.n059",
+   "occurrence:e.n054",
+   "occurrence:e.n067",
+   "occurrence:e.n053",
+   "occurrence:e.n068",
+   "occurrence:e.n058",
+   "occurrence:e.n061",
+   "occurrence:e.n060",
+   "occurrence:e.n050",
+   "occurrence:e.n056",
+   "occurrence:e.n051",
+   "occurrence:e.n066",
+   "occurrence:e.n057",
+   "occurrence:e.n049"
+  ],
+  "components": [
+   "occurrence:e.n062",
+   "occurrence:e.n011",
+   "occurrence:e.n069",
+   "occurrence:e.n065",
+   "occurrence:e.n052",
+   "occurrence:e.n043",
+   "occurrence:e.n067",
+   "occurrence:e.n053",
+   "occurrence:e.n068",
+   "occurrence:e.n058",
+   "occurrence:e.n060",
+   "occurrence:e.n050",
+   "occurrence:e.n056",
+   "occurrence:e.n051",
+   "occurrence:e.n066",
+   "occurrence:e.n057",
+   "occurrence:e.n049"
+  ],
+  "unfolded": []
+ },
+ "parents": {
+  "n067": "n063",
+  "n053": "n063",
+  "n068": "n063",
+  "n058": "n063",
+  "n017": "n055",
+  "n015": "n055",
+  "n023": "n062",
+  "n002": "n062",
+  "n018": "n062",
+  "n069": "n011",
+  "n065": "n011",
+  "n003": "n069",
+  "n001": "n069",
+  "n007": "n069",
+  "n032": "n065",
+  "n038": "n065",
+  "n037": "n065",
+  "n046": "n065",
+  "n013": "n065",
+  "n000": "n052",
+  "n025": "n052",
+  "n031": "n043",
+  "n036": "n043",
+  "n042": "n043",
+  "n029": "n064",
+  "n009": "n059",
+  "n027": "n059",
+  "n016": "n054",
+  "n014": "n054",
+  "n034": "n067",
+  "n041": "n067",
+  "n040": "n067",
+  "n045": "n053",
+  "n047": "n053",
+  "n021": "n053",
+  "n062": "n068",
+  "n011": "n068",
+  "n052": "n068",
+  "n010": "n068",
+  "n039": "n058",
+  "n048": "n058",
+  "n044": "n061",
+  "n060": "n061",
+  "n050": "n061",
+  "n056": "n061",
+  "n012": "n060",
+  "n028": "n050",
+  "n035": "n050",
+  "n051": "n056",
+  "n066": "n056",
+  "n033": "n051",
+  "n026": "n051",
+  "n030": "n051",
+  "n020": "n051",
+  "n024": "n051",
+  "n057": "n066",
+  "n049": "n066",
+  "n022": "n057",
+  "n008": "n049",
+  "n043": "n049"
+ },
+ "occurrenceOf": {
+  "n063": "occurrence:e.n063",
+  "n055": "occurrence:e.n055",
+  "n062": "occurrence:e.n062",
+  "n011": "occurrence:e.n011",
+  "n069": "occurrence:e.n069",
+  "n065": "occurrence:e.n065",
+  "n052": "occurrence:e.n052",
+  "n043": "occurrence:e.n043",
+  "n064": "occurrence:e.n064",
+  "n059": "occurrence:e.n059",
+  "n054": "occurrence:e.n054",
+  "n067": "occurrence:e.n067",
+  "n053": "occurrence:e.n053",
+  "n068": "occurrence:e.n068",
+  "n058": "occurrence:e.n058",
+  "n061": "occurrence:e.n061",
+  "n060": "occurrence:e.n060",
+  "n050": "occurrence:e.n050",
+  "n056": "occurrence:e.n056",
+  "n051": "occurrence:e.n051",
+  "n066": "occurrence:e.n066",
+  "n057": "occurrence:e.n057",
+  "n049": "occurrence:e.n049",
+  "n006": "occurrence:e.n006",
+  "n004": "occurrence:e.n004",
+  "n019": "occurrence:e.n019",
+  "n005": "occurrence:e.n005",
+  "n024": "occurrence:e.n024",
+  "n012": "occurrence:e.n012",
+  "n009": "occurrence:e.n009",
+  "n041": "occurrence:e.n041",
+  "n040": "occurrence:e.n040",
+  "n044": "occurrence:e.n044",
+  "n039": "occurrence:e.n039",
+  "n021": "occurrence:e.n021",
+  "n047": "occurrence:e.n047",
+  "n048": "occurrence:e.n048",
+  "n002": "occurrence:e.n002",
+  "n018": "occurrence:e.n018",
+  "n001": "occurrence:e.n001",
+  "n007": "occurrence:e.n007",
+  "n003": "occurrence:e.n003",
+  "n045": "occurrence:e.n045",
+  "n032": "occurrence:e.n032",
+  "n038": "occurrence:e.n038",
+  "n037": "occurrence:e.n037",
+  "n046": "occurrence:e.n046",
+  "n013": "occurrence:e.n013",
+  "n000": "occurrence:e.n000",
+  "n025": "occurrence:e.n025",
+  "n010": "occurrence:e.n010",
+  "n014": "occurrence:e.n014",
+  "n016": "occurrence:e.n016",
+  "n017": "occurrence:e.n017",
+  "n015": "occurrence:e.n015",
+  "n031": "occurrence:e.n031",
+  "n036": "occurrence:e.n036",
+  "n042": "occurrence:e.n042",
+  "n029": "occurrence:e.n029",
+  "n034": "occurrence:e.n034",
+  "n023": "occurrence:e.n023",
+  "n028": "occurrence:e.n028",
+  "n035": "occurrence:e.n035",
+  "n027": "occurrence:e.n027",
+  "n033": "occurrence:e.n033",
+  "n026": "occurrence:e.n026",
+  "n030": "occurrence:e.n030",
+  "n020": "occurrence:e.n020",
+  "n022": "occurrence:e.n022",
+  "n008": "occurrence:e.n008"
+ },
+ "containers": [
+  {
+   "id": "n063",
+   "occurrence": "occurrence:e.n063"
+  },
+  {
+   "id": "n055",
+   "occurrence": "occurrence:e.n055"
+  },
+  {
+   "id": "n062",
+   "occurrence": "occurrence:e.n062"
+  },
+  {
+   "id": "n011",
+   "occurrence": "occurrence:e.n011"
+  },
+  {
+   "id": "n069",
+   "occurrence": "occurrence:e.n069"
+  },
+  {
+   "id": "n065",
+   "occurrence": "occurrence:e.n065"
+  },
+  {
+   "id": "n052",
+   "occurrence": "occurrence:e.n052"
+  },
+  {
+   "id": "n043",
+   "occurrence": "occurrence:e.n043"
+  },
+  {
+   "id": "n064",
+   "occurrence": "occurrence:e.n064"
+  },
+  {
+   "id": "n059",
+   "occurrence": "occurrence:e.n059"
+  },
+  {
+   "id": "n054",
+   "occurrence": "occurrence:e.n054"
+  },
+  {
+   "id": "n067",
+   "occurrence": "occurrence:e.n067"
+  },
+  {
+   "id": "n053",
+   "occurrence": "occurrence:e.n053"
+  },
+  {
+   "id": "n068",
+   "occurrence": "occurrence:e.n068"
+  },
+  {
+   "id": "n058",
+   "occurrence": "occurrence:e.n058"
+  },
+  {
+   "id": "n061",
+   "occurrence": "occurrence:e.n061"
+  },
+  {
+   "id": "n060",
+   "occurrence": "occurrence:e.n060"
+  },
+  {
+   "id": "n050",
+   "occurrence": "occurrence:e.n050"
+  },
+  {
+   "id": "n056",
+   "occurrence": "occurrence:e.n056"
+  },
+  {
+   "id": "n051",
+   "occurrence": "occurrence:e.n051"
+  },
+  {
+   "id": "n066",
+   "occurrence": "occurrence:e.n066"
+  },
+  {
+   "id": "n057",
+   "occurrence": "occurrence:e.n057"
+  },
+  {
+   "id": "n049",
+   "occurrence": "occurrence:e.n049"
+  }
+ ],
+ "depthParityStart": 1,
+ "counts": {
+  "containers": 23,
+  "cards": 47,
+  "links": 43
+ }
+}

@@ -100,6 +100,7 @@ layout(location = 8) in vec3 a_shape;      // instance: alpha multipliers at t=0
 layout(location = 9) in float a_totalArcLength; // instance: complete edge arc length (device px)
 
 uniform vec2 u_viewport;
+uniform bool u_positioned;
 
 out vec2 v_local;      // (alongPx, acrossPx) relative to the segment for SDF
 out float v_halfLen;   // half segment length (device px)
@@ -110,6 +111,7 @@ out float v_dashPeriod;
 out float v_dashOn;
 out vec3 v_shape;      // along-edge alpha multipliers (m0, mMid, m1)
 out float v_totalArcLength;
+out vec2 v_screen;
 
 void main() {
   vec2 d = a_p1 - a_p0;
@@ -134,12 +136,13 @@ void main() {
   // thicker. a_halfWidth (the instance attribute) stays the exact Canvas2D value,
   // so geometry-parity is untouched. The quad pad uses drawHalf so the wider
   // coverage + round caps never get clipped at thick widths.
-  float drawHalf = a_halfWidth * ${WEBGL_STROKE_WEIGHT_BOOST.toFixed(4)};
+  float drawHalf = a_halfWidth * (u_positioned ? 1.0 : ${WEBGL_STROKE_WEIGHT_BOOST.toFixed(4)});
   float aaPad = 1.5;
   float pad = drawHalf + aaPad;
   float along = a_corner.x * (len + 2.0 * pad) - pad;        // [-pad .. len+pad]
   float across = a_corner.y * (drawHalf + aaPad);            // [-hw-aa .. hw+aa]
   vec2 screen = a_p0 + dir * along + nrm * across;
+  v_screen = screen;
 
   // Local frame centred on the segment midpoint: x along, y across.
   v_local = vec2(along - len * 0.5, across);
@@ -169,9 +172,44 @@ in float v_dashPeriod;
 in float v_dashOn;
 in vec3 v_shape;
 in float v_totalArcLength;
+in vec2 v_screen;
+uniform bool u_positioned;
 out vec4 outColor;
 
+float band(float p, float halfWidth, float pixel) {
+  return max(0.0, min(p + pixel * 0.5, halfWidth) - max(p - pixel * 0.5, -halfWidth)) / pixel;
+}
+
 void main() {
+  if (u_positioned) {
+    bool dashElbow = v_totalArcLength < 0.0;
+    vec2 pixel = fwidth(v_local);
+    float start = v_local.x + v_halfLen;
+    float end = v_halfLen - v_local.x;
+    // The first and last segments of each dash have butt caps. Interior
+    // endpoints have round joins, including the chords of a rounded elbow.
+    vec2 rounded = dashElbow ? vec2(1.0) : v_shape.xy;
+    float roundOverrun = max(max(-start * rounded.x, -end * rounded.y), 0.0);
+    float dist = length(vec2(roundOverrun, v_local.y));
+    float aa = max(fwidth(dist), 1e-4);
+    float across = band(v_local.y, v_halfWidth, pixel.y);
+    // Intersect the pixel with both butt planes, where present.
+    float lo = rounded.x > 0.5 ? -0.5 : max(-0.5, -start / pixel.x);
+    float hi = rounded.y > 0.5 ? 0.5 : min(0.5, end / pixel.x);
+    float coverage = roundOverrun > 0.0 ? clamp((v_halfWidth - dist) / aa + 0.5, 0.0, 1.0) : across;
+    float alpha = v_color.a * coverage * max(0.0, hi - lo);
+    if (dashElbow) {
+      // Clip the joined chords to the dash's end tangents so a round join
+      // near an endpoint cannot extend the dash into the adjacent gap.
+      vec2 ends = vec2(dot(v_screen, v_shape.xy) + v_shape.z,
+        dot(v_screen, vec2(v_dashPeriod, v_dashOn)) + v_arc - start);
+      vec2 caps = clamp(ends / max(fwidth(ends), vec2(1e-4)) + 0.5, 0.0, 1.0);
+      alpha *= caps.x * caps.y;
+    }
+    if (alpha <= 0.0) discard;
+    outColor = vec4(v_color.rgb * alpha, alpha);
+    return;
+  }
   // Distance to the capsule core segment (a horizontal segment of half-length
   // v_halfLen centred at the origin in local space). Round caps fall out of the
   // clamp + euclidean distance.
@@ -265,17 +303,27 @@ layout(location = 3) in float a_length;  // instance: arrow length (device px)
 layout(location = 4) in vec4 a_color;    // instance: rgba (0..1)
 
 uniform vec2 u_viewport;
+uniform bool u_positioned;
 
 out vec4 v_color;
+out vec2 v_headPoint;
+flat out vec2 v_headSize;
 
 void main() {
-  vec2 dir = a_dir;
+  vec2 dir = u_positioned ? normalize(a_dir) : a_dir;
   vec2 perp = vec2(-dir.y, dir.x);
-  float halfBase = a_length * ${ARROW_WIDTH_RATIO.toFixed(4)} * 0.5;
+  float halfBase = a_length * (u_positioned ? length(a_dir) : ${ARROW_WIDTH_RATIO.toFixed(4)} * 0.5);
   vec2 base = a_tip - dir * a_length;
 
   vec2 screen;
-  if (a_vertex < 0.5) {
+  v_headPoint = vec2(0.0);
+  v_headSize = vec2(a_length, halfBase);
+  if (u_positioned) {
+    bool right = gl_VertexID == 1 || gl_VertexID == 2 || gl_VertexID == 4;
+    bool bottom = gl_VertexID == 2 || gl_VertexID >= 4;
+    v_headPoint = vec2(right ? a_length + 1.0 : -1.0, (bottom ? 1.0 : -1.0) * (halfBase + 1.0));
+    screen = a_tip - dir * v_headPoint.x + perp * v_headPoint.y;
+  } else if (a_vertex < 0.5) {
     screen = a_tip;
   } else if (a_vertex < 1.5) {
     screen = base + perp * halfBase;
@@ -292,11 +340,23 @@ void main() {
 const ARROW_FRAGMENT_SHADER = `#version 300 es
 precision highp float;
 in vec4 v_color;
+in vec2 v_headPoint;
+flat in vec2 v_headSize;
+uniform bool u_positioned;
 out vec4 outColor;
 void main() {
   // PREMULTIPLIED alpha (paired with blendFunc(ONE, ONE_MINUS_SRC_ALPHA)), so an
   // alpha<1 arrowhead composites the same way as its (now premultiplied) edge.
-  outColor = vec4(v_color.rgb * v_color.a, v_color.a);
+  float alpha = v_color.a;
+  if (u_positioned) {
+    float base = v_headSize.x - v_headPoint.x;
+    float taper = v_headPoint.x * (v_headSize.y / v_headSize.x);
+    vec3 edges = vec3(base, taper - v_headPoint.y, taper + v_headPoint.y);
+    vec3 coverage = clamp(edges / max(fwidth(edges), vec3(1e-4)) + 0.5, 0.0, 1.0);
+    alpha *= coverage.x * coverage.y * coverage.z;
+    if (alpha <= 0.0) discard;
+  }
+  outColor = vec4(v_color.rgb * alpha, alpha);
 }
 `;
 
@@ -332,7 +392,104 @@ export interface WebGLEdgeFrame {
 export interface WebGLEdgeRenderer {
   /** Draw the graph edges (E1–E14) for this frame. */
   renderEdges(frame: WebGLEdgeFrame): void;
+  /** Draw world geometry at device pixels per world unit. Cut-outs own the target's stencil buffer for this pass. */
+  renderPositionedEdges(edges: readonly PositionedEdge[], frame: PositionedEdgeFrame): void;
   destroy(): void;
+}
+
+interface EdgePoint { x: number; y: number }
+
+export interface PositionedEdge {
+  /** Positioned shaft, already trimmed for docking. A control point makes the incoming leg quadratic. */
+  path: readonly (EdgePoint & { control?: EdgePoint })[];
+  width: number;
+  /** Alternating on/off lengths in world units, with butt caps. */
+  dash?: readonly [on: number, off: number];
+  /** Opaque RGB, with each channel in [0, 255]. */
+  color: readonly [number, number, number];
+  head?: { tip: EdgePoint; angle: number; length: number; span: number }; // Angle in radians.
+}
+
+export interface PositionedEdgeFrame {
+  viewportWidth: number;
+  viewportHeight: number;
+  scale: number;
+  /** World point at the viewport's top left. */
+  origin?: EdgePoint;
+  cutouts?: readonly (EdgePoint & { width: number; height: number })[];
+}
+
+function positionedEdgeInstances(edges: readonly PositionedEdge[], scale: number, origin: EdgePoint): EdgeInstanceSet {
+  const capsules: number[] = [];
+  const arrows: number[] = [];
+  const project = ({ x, y }: EdgePoint): EdgePoint => ({ x: (x - origin.x) * scale, y: (y - origin.y) * scale });
+  for (const edge of edges) {
+    const color = edge.color.map(channel => channel / 255);
+    const start = edge.path[0];
+    if (!start || edge.width <= 0) continue;
+    const points = [project(start)];
+    for (const leg of edge.path.slice(1)) {
+      const end = project(leg);
+      if (leg.control) {
+        const from = points[points.length - 1]!;
+        const control = project(leg.control);
+        const count = Math.ceil(Math.sqrt(Math.hypot(from.x - 2 * control.x + end.x, from.y - 2 * control.y + end.y)));
+        for (let i = 1; i < count; i++) {
+          const t = i / count, s = 1 - t;
+          points.push({ x: s*s*from.x + 2*s*t*control.x + t*t*end.x, y: s*s*from.y + 2*s*t*control.y + t*t*end.y });
+        }
+      }
+      if (end.x !== points.at(-1)!.x || end.y !== points.at(-1)!.y) points.push(end);
+    }
+    const [on, off] = edge.dash?.every(length => Number.isFinite(length) && length > 0)
+      ? [edge.dash[0] * scale, edge.dash[1] * scale] : [Infinity, Infinity];
+    const plane = (end: EdgePoint, next: EdgePoint) => {
+      const dx = next.x - end.x, dy = next.y - end.y;
+      const length = Math.hypot(dx, dy);
+      return [dx / length, dy / length, -(end.x * dx + end.y * dy) / length] as const;
+    };
+    let run: EdgePoint[] = [];
+    const emitRun = () => {
+      const dashElbow = Number.isFinite(on) && run.length > 2;
+      const start = dashElbow ? plane(run[0]!, run[1]!) : undefined;
+      const end = dashElbow ? plane(run.at(-1)!, run.at(-2)!) : undefined;
+      for (let i = 1; i < run.length; i++) {
+        const a = run[i - 1]!, b = run[i]!;
+        capsules.push(a.x, a.y, b.x, b.y, edge.width * scale / 2, ...color, 1,
+          end?.[2] ?? 0, end?.[0] ?? 0, end?.[1] ?? 0,
+          ...(start ?? [Number(i > 1), Number(i < run.length - 1), 1]), dashElbow ? -1 : 1);
+      }
+      run = [];
+    };
+    let remaining = on, ink = true;
+    for (let i = 1; i < points.length; i++) {
+      const a = points[i - 1]!, b = points[i]!;
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const length = Math.hypot(dx, dy);
+      for (let from = 0; from < length;) {
+        const to = Math.min(length, from + remaining);
+        if (ink) {
+          if (!run.length) run.push({ x: a.x + dx * from / length, y: a.y + dy * from / length });
+          run.push({ x: a.x + dx * to / length, y: a.y + dy * to / length });
+        }
+        remaining -= to - from;
+        if (remaining <= 1e-6) {
+          if (ink) emitRun();
+          ink = !ink;
+          remaining = ink ? on : off;
+        }
+        from = to;
+      }
+    }
+    emitRun();
+    const head = edge.head;
+    if (head && head.length > 0 && head.span > 0) {
+      const tip = project(head.tip);
+      const ratio = head.span / (2 * head.length);
+      arrows.push(tip.x, tip.y, Math.cos(head.angle) * ratio, Math.sin(head.angle) * ratio, head.length * scale, ...color, 1);
+    }
+  }
+  return { capsules, arrows };
 }
 
 // ---------------------------------------------------------------------------
@@ -563,7 +720,7 @@ const QUAD_CORNERS = new Float32Array([
   0, -1, 1, 1, 0, 1,
 ]);
 /** Arrow triangle vertex selectors: 0 tip, 1 base+, 2 base−. */
-const ARROW_VERTICES = new Float32Array([0, 1, 2]);
+const ARROW_VERTICES = new Float32Array([0, 1, 2, 0, 1, 2]);
 
 function createCapsulePipeline(gl: GL2): CapsulePipeline {
   const program = link(gl, CAPSULE_VERTEX_SHADER, CAPSULE_FRAGMENT_SHADER);
@@ -651,9 +808,10 @@ export function createWebGLEdgeRenderer(context: GL2 | null): WebGLEdgeRenderer 
   const gl: GL2 = context;
   const capsule = createCapsulePipeline(gl);
   const arrow = createArrowPipeline(gl);
+  const positionedCapsules = gl.getUniformLocation(capsule.program, "u_positioned");
+  const positionedArrows = gl.getUniformLocation(arrow.program, "u_positioned");
 
-  function renderEdges(frame: WebGLEdgeFrame): void {
-    const { capsules, arrows } = buildEdgeInstances(frame);
+  function draw({ capsules, arrows }: EdgeInstanceSet, frame: PositionedEdgeFrame | WebGLEdgeFrame, positioned: boolean): void {
 
     gl.enable(gl.BLEND);
     // PREMULTIPLIED-alpha "over": the capsule/arrow fragments emit rgb·a, so the
@@ -663,6 +821,7 @@ export function createWebGLEdgeRenderer(context: GL2 | null): WebGLEdgeRenderer 
 
     if (capsules.length > 0) {
       gl.useProgram(capsule.program);
+      gl.uniform1i(positionedCapsules, Number(positioned));
       if (capsule.viewport) gl.uniform2f(capsule.viewport, frame.viewportWidth, frame.viewportHeight);
       gl.bindVertexArray(capsule.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, capsule.instanceBuffer);
@@ -673,12 +832,48 @@ export function createWebGLEdgeRenderer(context: GL2 | null): WebGLEdgeRenderer 
 
     if (arrows.length > 0) {
       gl.useProgram(arrow.program);
+      gl.uniform1i(positionedArrows, Number(positioned));
       if (arrow.viewport) gl.uniform2f(arrow.viewport, frame.viewportWidth, frame.viewportHeight);
       gl.bindVertexArray(arrow.vao);
       gl.bindBuffer(gl.ARRAY_BUFFER, arrow.instanceBuffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arrows), gl.DYNAMIC_DRAW);
-      gl.drawArraysInstanced(gl.TRIANGLES, 0, 3, arrows.length / ARROW_FLOATS_PER_INSTANCE);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, positioned ? 6 : 3, arrows.length / ARROW_FLOATS_PER_INSTANCE);
       gl.bindVertexArray(null);
+    }
+  }
+
+  function renderPositionedEdges(edges: readonly PositionedEdge[], frame: PositionedEdgeFrame): void {
+    const { scale, origin = { x: 0, y: 0 }, cutouts, viewportHeight } = frame;
+    if (!Number.isFinite(scale) || scale <= 0) throw new RangeError("Edge scale must be positive and finite");
+    const instances = positionedEdgeInstances(edges, scale, origin);
+    if (!cutouts?.length) {
+      draw(instances, frame, true);
+      return;
+    }
+    if (!gl.getParameter(gl.STENCIL_BITS)) throw new Error("Edge cut-outs need a stencil buffer");
+    gl.stencilMask(0xff);
+    gl.clearStencil(0);
+    gl.clear(gl.STENCIL_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.clearStencil(1);
+    for (const rect of cutouts) {
+      const left = Math.round((rect.x - origin.x) * scale);
+      const right = Math.round((rect.x + rect.width - origin.x) * scale);
+      const top = Math.round((rect.y - origin.y) * scale);
+      const bottom = Math.round((rect.y + rect.height - origin.y) * scale);
+      if (right <= left || bottom <= top) continue;
+      gl.scissor(left, viewportHeight - bottom, right - left, bottom - top);
+      gl.clear(gl.STENCIL_BUFFER_BIT);
+    }
+    gl.disable(gl.SCISSOR_TEST);
+    gl.enable(gl.STENCIL_TEST);
+    gl.stencilFunc(gl.EQUAL, 0, 0xff);
+    gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+    try {
+      draw(instances, frame, true);
+    } finally {
+      gl.disable(gl.STENCIL_TEST);
+      gl.clearStencil(0);
     }
   }
 
@@ -693,7 +888,7 @@ export function createWebGLEdgeRenderer(context: GL2 | null): WebGLEdgeRenderer 
     gl.deleteProgram(arrow.program);
   }
 
-  return { renderEdges, destroy };
+  return { renderEdges: frame => draw(buildEdgeInstances(frame), frame, false), renderPositionedEdges, destroy };
 }
 
 // ---------------------------------------------------------------------------

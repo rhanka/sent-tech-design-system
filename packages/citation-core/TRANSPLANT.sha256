@@ -1,0 +1,33 @@
+# Transplant register — packages/citation-core (DESIGN cited-viewer §4, lot 01a)
+#
+# These files are byte-identical copies of the cited-source viewer published from
+# rhanka/sentropic, not code authored in this repository. §4's transplant rule
+# (owner question 3, accepted for lot 01) replaces line-by-line review with this
+# digest: scripts/citation-core-transplant.test.mjs recomputes every hash and
+# fails on any difference, and only authored lines count towards the lot's
+# 300-line budget.
+#
+# upstream-repo    rhanka/sentropic
+# upstream-dir     packages/cited-source-viewer
+# upstream-commit  97fe9f53e8079694e35771227c11544ce8658316
+# format           <sha256 of the file as committed here>  <local path>
+#
+b287b89e2f2dba1a49011f27e33e861918a37d293e316820aed8d8c6290645d0  src/types.ts
+25f892cbd6f1d3cf602555b4e2313ee99cdd2ade3e8406e9d4260b4fb3203e84  src/quoteMatch.ts
+3a24957b64200fd697af1a20473acd623b5225a57496fa86040b460d0f58d266  src/markdownSource.ts
+0be4b029fde45ce32a5194782641fffd9121de13458587122ce088bae9f769a6  tests/quote-match.spec.ts
+#
+# Not byte-identical, and deliberately not listed above — the two deviations:
+#
+# tests/purity.spec.ts  upstream asserted the viewER's ratified dependency
+#                       surface (`@sentropic/design-system-svelte`, `pdfjs-dist`,
+#                       `svelte`) and a floor of 8 source files. Both are false
+#                       of this package by construction (DESIGN §1.1: components
+#                       and the PDF engine go to citation-svelte in lot 01b; the
+#                       pure half has four files and no dependency). The two
+#                       assertions are the only edits, and they tighten rather
+#                       than relax: `toEqual([])` is an exact empty set.
+#                       Committed here as tests/purity-core.spec.ts.
+#
+# Only authored lines count against the lot's 300-line budget; the four files
+# above count as their four manifest lines.

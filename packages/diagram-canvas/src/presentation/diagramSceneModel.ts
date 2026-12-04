@@ -104,7 +104,7 @@ import {
   type LinkLegendAnchor,
   type SceneLinkLegend,
 } from "./linkLegend.js";
-import { clearSceneLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
@@ -131,7 +131,7 @@ export interface ProcessRoleLegend {
 import type { EntityPresentation } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, DiagramAnatomy } from "./diagramCardModel.js";
 
-import { DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
+import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { connectorStrokeWidth } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
@@ -429,6 +429,7 @@ export interface SceneLayoutInput {
   readonly flowTokens?: LayoutOptions["flowTokens"];
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
+  readonly minReadableScale?: number;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -468,6 +469,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -1206,13 +1208,23 @@ export function resolveSceneAtZoom(
   // placement (still covered by the union, as wide). Wide passes no limit.
   const narrowPhone = result.fit.phone;
   const clearLimit = narrowPhone ? bounds : undefined;
-  const clearedLabels = r7Connectors
+  const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
+    ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
+    : 0;
+  const clearedLabels = result.fit.narrowCards
+    ? attachPortraitLabels(labels, edges.map(edge => ({
+      occurrence: edge.occurrence,
+      points: edge.points,
+      paintPoints: edge.r7
+        ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+        : edge.points,
+      extraMargin: routeExtraMargin(edge),
+    })), allBlockers, paintClearance, cornerRadius, bounds)
+    : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance, cornerRadius,
-      edges.map(edge => edge.r7
-        ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
-        : 0),
+      edges.map(routeExtraMargin),
       clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
@@ -1220,6 +1232,9 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit);
+  if (result.fit.narrowCards) {
+    connectorCutouts.push(...clearedLabels.filter(label => label.leader === undefined).map(label => label.box));
+  }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
@@ -1479,6 +1494,7 @@ export function sceneTextRows(
 export interface SceneCameraInput {
   readonly bounds?: Rect;
   readonly viewWidth: number;
+  readonly portrait?: boolean;
   readonly windowHeight: number;
   readonly viewHeight?: number;
   readonly scrollbarHeight?: number;
@@ -1543,6 +1559,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     ...(input.bounds === undefined ? {} : { bounds: input.bounds }),
     viewWidth: input.viewWidth,
     windowHeight: input.windowHeight,
+    ...(input.portrait ? { portrait: true } : {}),
     ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
     ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
@@ -1609,6 +1626,12 @@ export function parseDurationMs(value: string | undefined): number {
   if (match === null) return 0;
   const amount = Number(match[1]) * (match[2] === "s" ? 1000 : 1);
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
+/** A consumer can override the capped theme duration or disable animation with zero. */
+export function foldTransitionMs(override: number | undefined, token: string | undefined): number {
+  if (override !== undefined && Number.isFinite(override)) return Math.max(0, override);
+  return Math.min(100, parseDurationMs(token));
 }
 
 /** A unitless number token value; `undefined` when absent or unreadable. */

@@ -548,6 +548,27 @@ export function renderNotices({ rootDir = root, lock, sources, scanners, upstrea
     }),
     ...renderBundled(rootDir, bundled, manifest.name),
   );
+  // The transplant register of DOCUMENTED IN-TREE COPIES (DESIGN cited-viewer
+  // §4): files copied byte-identical from a first-party upstream and verified
+  // by SHA-256 rather than by review. It is neither a registry dependency
+  // (§2) nor third-party code (§1), so it gets its own paragraph — and the
+  // counts are read from the register so the prose cannot drift from it.
+  if (existsSync(join(rootDir, dir, "TRANSPLANT.sha256"))) {
+    const credited = readFileSync(join(rootDir, dir, "TRANSPLANT.sha256"), "utf8")
+      .split("\n")
+      .filter((line) => /^[0-9a-f]{64} {2}\S+$/.test(line));
+    out.push(
+      "",
+      "Hors de ces deux sections, et déclaré dans le dépôt lui-même : " +
+        `**${credited.length} fichier(s) de ce paquet sont une copie à l'identique** ` +
+        "d'un paquet amont MIT du même propriétaire (`rhanka/sentropic`). " +
+        "Les fichiers, leur empreinte SHA-256 et les écarts assumés sont dans " +
+        "`TRANSPLANT.sha256`, vérifié à chaque exécution des tests par " +
+        "`scripts/citation-core-transplant.test.mjs` ; la notice MIT de l'amont est " +
+        "reproduite dans `LICENSE`.",
+      "",
+    );
+  }
   out.push(...renderInstalled(rootDir, closure));
 
   if (closure.unresolved.length > 0) {
