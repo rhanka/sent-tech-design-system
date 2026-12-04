@@ -39,3 +39,6 @@ tools/re-harness/bundles/
 
 # L1c bench runner: reproducible worker-rows intermediate (sample:l1b input)
 packages/compile-kit/reports/worker-rows.json
+
+# h2a session logs — never committed
+.h2a/

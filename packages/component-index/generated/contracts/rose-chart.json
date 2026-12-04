@@ -1,8 +1,8 @@
 {
   "componentId": "rose-chart",
   "contractSource": "derived",
-  "digest": "sha256:bbc8bd37d60e2206b7fb36d102881e190e068aab778a97439c9a918c7b56f380",
-  "entryDigest": "sha256:9b9528f06c219cdf146f9b2829ef05b3252d457b91cd70bdea3c455e32dd0cdb",
+  "digest": "sha256:9b5f21fa1cf6046239dea72abfc87acddca10b3fa0d6b28634afb1540b6fb397",
+  "entryDigest": "sha256:d43afda0cf3cf7ad5b31f6a6b942cd4052006a4ffe6ac64955a5131527bfb5d3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/RoseChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RoseChartProps",
-        "version": "0.63.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/RoseChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RoseChartProps",
-        "version": "0.56.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

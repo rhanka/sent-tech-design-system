@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.25.0");
+    expect(manifest.version).toBe("0.27.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -190,6 +190,44 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
+  });
+
+  it("aligns the portrait release versions and workspace pins", () => {
+    const root = join(packageDir, "..", "..");
+    const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-card portrait diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const releases = [
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
+      ["packages/components-svelte", "0.69.0", "svelte"],
+      ["packages/components-vue", "0.63.0-next.0", "vue"],
+    ] as const;
+    const [canvas, svelte, vue] = releases.map(([, version]) => version);
+    for (const [path, version, tag] of releases) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace.version, path).toBe(version);
+      expect(entries[path].version, path).toBe(version);
+      expect(changelog).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const pins = [
+      ["apps/docs", "dependencies", manifest.name, canvas],
+      ["apps/docs", "dependencies", "@sentropic/design-system-svelte", svelte],
+      ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
+      ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/components-svelte", "dependencies", manifest.name, canvas],
+      ["packages/components-vue", "dependencies", manifest.name, canvas],
+      ["packages/dataviz-svelte", "dependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
+      ["packages/diagram-codecs", "dependencies", manifest.name, canvas],
+      ["packages/elements", "dependencies", manifest.name, canvas],
+    ] as const;
+    for (const [path, field, dependency, version] of pins) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace[field]?.[dependency], path).toBe(version);
+      expect(entries[path][field]?.[dependency], path).toBe(version);
+    }
   });
 
   it("pins a public dependency at the exact version the workspace holds", () => {

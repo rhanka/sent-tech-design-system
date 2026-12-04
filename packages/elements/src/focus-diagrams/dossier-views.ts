@@ -1,8 +1,10 @@
+import type { DiagramNode } from "@sentropic/focus";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import { assertFocusDocument } from "@sentropic/focus/validate";
 import type { SceneDocument, SceneView } from "@sentropic/diagram-canvas/focus-bridge";
 import { prepareDossierDiagram } from "./diagram-layout.js";
-import { isRecord, resolveDossierScene } from "./diagram-source.js";
+import { DossierDiagramError, isRecord, readDossierScene, resolveDossierScene } from "./diagram-source.js";
+import { diagramTitle } from "./diagram-svg.js";
 
 export interface DossierDiagramViews {
   readonly scene: SceneDocument;
@@ -14,6 +16,28 @@ export interface DossierViews {
   readonly documentDigest: string;
   readonly rendererDigest: string;
   readonly diagrams: Readonly<Record<string, DossierDiagramViews>>;
+}
+
+export interface DiagramCompanion {
+  readonly scene: unknown;
+  readonly views: Record<string, unknown>;
+}
+
+export function prepareDossierDiagramFromViews(section: DiagramNode, derived?: DiagramCompanion) {
+  const sceneInput = section.scene ?? derived?.scene;
+  if (sceneInput === undefined) {
+    throw new DossierDiagramError(section.id, "diagram-views-invalid", "A scene or a views companion is required");
+  }
+  const scene = readDossierScene(section.id, sceneInput);
+  const title = diagramTitle(section);
+  const diagram = prepareDossierDiagram(section.id, title, scene);
+  const { expanded, folded } = diagram;
+  if (derived !== undefined &&
+      (canonicalJson(derived.scene) !== canonicalJson(scene) ||
+        canonicalJson(derived.views) !== canonicalJson({ expanded: expanded.result.view, folded: folded.result.view }))) {
+    throw new DossierDiagramError(section.id, "diagram-views-invalid", "The views companion does not match the scene");
+  }
+  return { ...diagram, title };
 }
 
 /** Prepare the companion before writing an artifact. Encode it with Focus canonicalJson. */
@@ -40,7 +64,7 @@ export function dossierManifestViews(manifest: unknown): Record<string, unknown>
 
 export function validateDossierViews(
   dossier: unknown, manifest: unknown, companion: unknown, sectionIds: ReadonlySet<string>,
-): ReadonlyMap<string, { readonly scene: unknown; readonly views: Record<string, unknown> }> {
+): ReadonlyMap<string, DiagramCompanion> {
   if (manifest === undefined && companion === undefined) return new Map();
   const entry = dossierManifestViews(manifest);
   if (!isRecord(manifest) || !isRecord(manifest.document) || manifest.document.digest !== baseDigest(dossier)) {

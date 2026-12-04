@@ -1,8 +1,8 @@
 {
   "componentId": "scatter-plot",
   "contractSource": "derived",
-  "digest": "sha256:a06f3d6458ded7862d13ca0a5dd6d1c21c832b5731975cf99d080762f1d809c7",
-  "entryDigest": "sha256:1b3b7b50c5667a9b183959c067eaec88008ddbeb4bd48d749572f67fee5a5c25",
+  "digest": "sha256:379e48c6d3a81fdf5d1f3a8889a437f1ecc2f2dfbe0a6f013a90ccaf1fa0c0bb",
+  "entryDigest": "sha256:e89f5b19b94b8bcde29a8effcefb30b046dac86ebd84c209a05c53f508d99207",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1120,7 +1120,7 @@
         "declarationPath": "packages/components-svelte/dist/ScatterPlot.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScatterPlotProps",
-        "version": "0.63.0"
+        "version": "0.68.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1504,7 +1504,7 @@
         "declarationPath": "packages/components-vue/dist/ScatterPlot.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScatterPlotProps",
-        "version": "0.56.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

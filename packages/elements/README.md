@@ -38,13 +38,39 @@ the listeners.
 For a single offline HTML file, use `assembleStandaloneDossier({ document })`
 from `@sentropic/design-system-elements/focus-kit` with the canonical JSON
 text. It embeds the document, stylesheet and module with a CSP based on the
-inline assets' hashes.
+inline assets' hashes. Include `manifest` and `views` when the dossier contains
+source-only diagrams resolved by `buildDossierViews`.
 
-### Static foldable diagrams without JavaScript
+### Interactive diagrams
 
-For static HTML pages without JavaScript, import `renderDossierDiagramSvg`
-from `@sentropic/design-system-elements/diagram-svg` (DOM-free, works in Node
-and the browser):
+Each diagram section mounts the published Svelte `DiagramSceneFigure`.
+Click a container to fold or unfold it and recalculate the layout. The
+single-file dossier embeds the figure, layout engine and styles for offline
+use, including an expanded SVG for browsers with JavaScript disabled. Print
+uses the expanded SVG regardless of the on-screen fold state.
+
+In r7 diagrams, add `text.kicker` and a description to each presentation
+entry. Use `text.body` for cards and `text.subtitle` for containers. To show
+a link-style legend, set `legend` in the `diagram-presentation@2` extension
+(for example, `"right"` places it at the upper right).
+
+For hosts with strict CSP, allow `data:` in `img-src` for the print image.
+The two inline SVG styles used by workflow and ERD cards can be allowed
+by hash. The single-file assembler sets this directive automatically.
+
+```text
+style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI=' 'sha256-b2eSLyLLcgD3hb+HwDPNeExGP0XZcgdOx3WcGPy2jas='
+```
+
+The build caps the three Focus kit files (HTML shell, JS and CSS) at
+1,280 KiB raw and 320 KiB gzip combined. It measures each file at gzip level 9.
+Dossier JSON, optional companions and their per-dossier fallback images add
+to the assembled file size.
+
+### SVG export
+
+For print, export or another static HTML host, use the DOM-free
+`renderDossierDiagramSvg` from `@sentropic/design-system-elements/diagram-svg`:
 
 ```ts
 import { renderDossierDiagramSvg } from "@sentropic/design-system-elements/diagram-svg";
@@ -67,7 +93,7 @@ the folded preview with the expanded SVG in a native HTML `<details>` disclosure
 ```
 
 Use `narrow.expandedSvg` / `narrow.foldedSvg` for viewports under 900 px wide
-and `wide.expandedSvg` / `wide.foldedSvg` for the reader's wide layout. When the
+and `wide.expandedSvg` / `wide.foldedSvg` for a wider static layout. When the
 scene has no container, `foldedSvg === expandedSvg`.
 
 ## Using the elements
@@ -211,6 +237,12 @@ For Focus `erd@1` diagrams parsed from Mermaid `erDiagram`:
   composite primary keys (multiple `PK` fields on one entity) are not supported
   by `erd@1` and are explicitly refused (`erd-multiple-pk`).
 
+### Documented evaluation lineage
+
+Call `buildDocumentedEvalLineage(input, { sources: dossier.sources })` with a revision, typed relationship label, status, and frozen-source line locator on each edge. The builder rejects missing sources and citations outside the source's 1-based inclusive line range.
+
+Use the resulting scene in the diagram and add `evalLineageRelationTable(projection)` to its provenance annex. Pass the projection to `mountDossier` to open the keyed legend beside the diagram. Planned relationships and comparisons appear in the annex.
+
 ### `st-bpmn-canvas` (`BpmnCanvas`)
 
 The catalogue contract records no interactive callbacks for this component;
@@ -265,7 +297,7 @@ pinned — never a range, never `latest` (the version segment is bumped with
 each release):
 
 ```
-https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.12.0/dist/browser/
+https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.17.0/dist/browser/
 ```
 
 Load the entry with its integrity hash (the sha384 from
@@ -273,7 +305,7 @@ Load the entry with its integrity hash (the sha384 from
 
 ```html
 <script type="module"
-  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.12.0/dist/browser/elements.js"
+  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.17.0/dist/browser/elements.js"
   integrity="sha384-<hash from dist/browser/sri.json>"
   crossorigin="anonymous"></script>
 ```
