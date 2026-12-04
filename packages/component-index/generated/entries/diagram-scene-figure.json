@@ -22,14 +22,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramSceneFigure.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     }
   ],
   "description": {
     "en": "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame and fold transition.",
     "fr": "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre et transition de repli."
   },
-  "digest": "sha256:37ca17ec458e07657004b8f6562d97e56b978adda326148c8dd1cb47fd43c06f",
+  "digest": "sha256:cac7d0d161c88362b5dbb79d61c1153af3f8f1544f39469cbb6e5b6a0b7907fe",
   "displayName": "DiagramSceneFigure",
   "format": "component-entry/v1",
   "frameworks": [

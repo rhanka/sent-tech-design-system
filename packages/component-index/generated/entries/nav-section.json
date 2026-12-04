@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/NavSection.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Group header for a rail/drawer: small-caps label, count, section action, and a collapsible (disclosure) mode.",
     "fr": "En-tête de groupe d'un rail/drawer : libellé small-caps, compteur, action de section et mode repliable (disclosure)."
   },
-  "digest": "sha256:bdc5274173cae9f1a12c879b87aa690afd9e37c3c548c3bcfdbcc08c8e6f4f12",
+  "digest": "sha256:5ceccc87db8d0d9297f9c8f498f660bd5fb5e83b8b8818a33f311c6fdf2a8de0",
   "displayName": "NavSection",
   "format": "component-entry/v1",
   "frameworks": [

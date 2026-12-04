@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/GaugeChart.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Semi-circular gauge with color thresholds, centered value and unit.",
     "fr": "Jauge semi-circulaire avec seuils colorés, valeur et unité centrées."
   },
-  "digest": "sha256:d55843aaf35fd3469785dda7037fdf884044476740dd035a2d3853b97e9b5feb",
+  "digest": "sha256:78595472228f3de2a1a5a0a4cabf768daaaf73dec6b93fe097bb5459034a21ca",
   "displayName": "GaugeChart",
   "format": "component-entry/v1",
   "frameworks": [

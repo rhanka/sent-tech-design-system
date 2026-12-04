@@ -1,8 +1,8 @@
 {
   "componentId": "chat-composer",
   "contractSource": "derived",
-  "digest": "sha256:c55420d32bf5dd2771ab8cdd9c20006b776c6fb948f129bc5060d5b5ef1ef2e6",
-  "entryDigest": "sha256:4f25f39b501671fafbaa33fd91b3f6fd442807933c8041ae6da1e44fb9e1ae83",
+  "digest": "sha256:94de4217b509324329dee689c575e4a33dd8cee425dff79718b3a1364c96eb1f",
+  "entryDigest": "sha256:7380b3f0e3f1dd95907ce40fe13f2c252f9d0c9ed6a18b8c7249d43682f52e9c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -345,7 +345,7 @@
         "declarationPath": "packages/components-vue/dist/ChatComposer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatComposerProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

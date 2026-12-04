@@ -200,7 +200,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
       ["packages/components-svelte", "0.69.0", "svelte"],
-      ["packages/components-vue", "0.62.0-next.0", "vue"],
+      ["packages/components-vue", "0.63.0-next.0", "vue"],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag] of releases) {

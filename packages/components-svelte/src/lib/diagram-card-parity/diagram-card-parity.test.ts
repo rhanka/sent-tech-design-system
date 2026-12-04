@@ -855,7 +855,7 @@ function parseCardDom(container: HTMLElement): ParsedCard {
 }
 
 function assertOwnerCardRetention(kind: 'long' | 'vertical' | 'unknown') {
-  const props = { entityId: 'owner-content', title: kind === 'vertical' ? 'Users and operators of the diagram' : 'Card', kicker:'K', body: kind === 'long' ? ['W'.repeat(500)] : ['Line one', 'Line two', 'Line three'], footer:'repo: sentropic · @sentropic/cluster-mesh', ...(kind === 'unknown' ? {icon:'unmapped'} : {}) };
+  const props = { entityId: 'owner-content', title: kind === 'vertical' ? 'Users and operators of the diagram' : 'Card', kicker:'K', body: kind === 'long' ? ['W'.repeat(500)] : ['Line one', 'Line two', 'Line three'], footer:'repo: sentropic · @sentropic/cluster-mesh', legacyFooterCaption: true, ...(kind === 'unknown' ? {icon:'unmapped'} : {}) };
   const result = ownerCardSvg(props);
   expect(result.kind).toBe('rendered');
   if(result.kind !== 'rendered') throw new Error('content refused');
