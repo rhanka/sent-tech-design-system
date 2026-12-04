@@ -587,7 +587,7 @@ Minor bump of `@sentropic/design-system-svelte` (`0.68.0` → `0.69.0`) shipping
 the « dossier » preset: `dossierDiagramPreset` (fit-to-window, right
 link-style legend, default depth parity) spread onto `DiagramSceneFigure`, and
 `dossierLayoutComposition`, the recommended `ds-layout-hints@2` composition
-words (`aspect: "free"` until `fix/aspect-reserve-gutters` moves the 16:9
+words (`aspect: "free"` until `fix/aspect-reserve-gutters` (PR #409) moves the 16:9
 reserve into the outer gutters; `fanIn`/`fanOut` separate; the `legend` word
 undeclared so it lowers to `"host"`). New scoped test
 `DiagramSceneFigure.dossierPreset.test.ts` and the English option reference
