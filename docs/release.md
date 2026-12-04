@@ -365,7 +365,9 @@ contracts. Tag order after merge (each waiting for the previous
 
 `@sentropic/diagram-core@0.17.0` adds the `state@1` profile and
 `@sentropic/diagram-canvas@0.27.0` lays it out and paints it. `@sentropic/design-system-elements@0.18.0`
-pins the new canvas, so the publish order is the usual one:
+pins the new canvas and raises the Focus kit gzip budget from 320 KiB to
+336 KiB (the lifecycle family adds about 8 KiB gzip; the raw budget is
+unchanged), so the publish order is the usual one:
 
 1. `diagram-core-v0.17.0` (`diagram-core-publish.yml`)
 2. `diagram-canvas-v0.27.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.17.0`)
