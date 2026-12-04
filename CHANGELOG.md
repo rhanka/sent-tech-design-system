@@ -6,9 +6,14 @@
 - Keep one-line card geometry for captions explicitly marked as historical. Grow cards to show the complete package name when it takes more than two lines, preserving row alignment.
 - Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin.
 
-## Unreleased — Live Focus dossier diagrams (Elements 0.14.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+## Unreleased — Evaluation score provenance (Elements 0.15.0)
 
-- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.14.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
+- Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
+- Add a portable Focus dossier and report, provenance tables, and an acceptance bar and D4 table recipe for Svelte, React, Vue and Angular hosts. Use Diagram Canvas 0.26.0.
+
+## Unreleased — Live Focus dossier diagrams (Elements 0.15.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.15.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
 - `@sentropic/dataviz-vue` moves from `0.7.0-next.0` to `0.8.0-next.0` to publish its exact Vue `0.62.0-next.0` dependency. The Docs app pins the new adapter version.
 - After Svelte 0.68.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
 
