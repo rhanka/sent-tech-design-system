@@ -494,6 +494,51 @@ async function verifyReviewCore() {
   console.log("OK @sentropic/design-system-review-core: DS-1 + DS-2 exports import verified");
 }
 
+// DESIGN cited-viewer lot 01a. The full clean-consumer run (tarball installed
+// alone into its own project) belongs to scripts/verify-citation-core-consumer.mjs
+// and is driven from smoke-pack.mjs — a multi-line fixture cannot live inside a
+// single SMOKE_ placeholder. Here: the installed entry imports, exposes exactly
+// the five runtime exports of the lot, and the seam types are type-only.
+async function verifyCitationCore() {
+  const name = "@sentropic/design-system-citation-core";
+  const mod = await import(name);
+  for (const exportName of [
+    "buildPageText",
+    "escapeHtml",
+    "findCitationInPage",
+    "normalizeForMatch",
+    "renderSourceHtml",
+  ]) {
+    if (typeof mod[exportName] !== "function") {
+      fail(name, "missing " + exportName + " export (or not a function)");
+      return;
+    }
+  }
+  const runtime = Object.keys(mod).sort();
+  if (runtime.length !== 5) {
+    fail(name, "the runtime surface is 5 pure functions, found " + runtime.join(", "));
+    return;
+  }
+  // The upstream contract mirror is type-only: an emitted value here would mean
+  // a `const`/`enum` crept into types.ts, i.e. the mirror stopped being a mirror.
+  for (const typeOnly of ["CitedSourceRef", "OntologyCitation", "SourcePayload"]) {
+    if (typeOnly in mod) {
+      fail(name, typeOnly + " is exported as a value; the seam mirror must stay type-only");
+      return;
+    }
+  }
+  // One real call, against an offset computed here: a wrong-but-plausible
+  // engine (normalized offsets, or a first-word hit) returns a different slice.
+  const sentence = "le conseil autorise la dérogation mineure";
+  const quote = "dérogation mineure";
+  const found = mod.findCitationInPage(sentence, quote);
+  if (!found || found.coverage !== 1 || sentence.slice(found.start, found.end) !== quote) {
+    fail(name, "findCitationInPage returned " + JSON.stringify(found));
+    return;
+  }
+  console.log("OK " + name + ": 5 pure exports import verified (types stay type-only)");
+}
+
 // Actually `import()`s the installed @sentropic/design-system-elements
 // tarball (its `dependencies` resolved from the registry in the throwaway
 // project — no monorepo, no workspace symlinks) and drives the real
@@ -809,6 +854,7 @@ const verifiers = {
   "@sentropic/diagram-codecs": verifyDiagramCodecs,
   "@sentropic/design-system-rich-text": verifyRichText,
   "@sentropic/design-system-review-core": verifyReviewCore,
+  "@sentropic/design-system-citation-core": verifyCitationCore,
   "@sentropic/design-system-elements": verifyElements,
   "@sentropic/dataviz-core": verifyDatavizCore,
   "@sentropic/dataviz-svelte": verifyDatavizSvelte,
