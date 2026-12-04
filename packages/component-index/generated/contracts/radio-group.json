@@ -1,8 +1,8 @@
 {
   "componentId": "radio-group",
   "contractSource": "derived",
-  "digest": "sha256:a18b88eb705754c7cd4aa261b608b216d0387321da14f9d5963cd366032b339d",
-  "entryDigest": "sha256:67f8b6798cc8389cd6271efaffc834f3de44c196c46f2244b3892de4f833a7b0",
+  "digest": "sha256:93036316940765bbe20241c7e90da20e2fe8afb65020f401019223a62d87c402",
+  "entryDigest": "sha256:3120a4289539d565902653644c24e807384043b1b1d9c79937733ba48d543632",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -440,7 +440,7 @@
         "declarationPath": "packages/components-vue/dist/RadioGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadioGroupProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

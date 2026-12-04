@@ -1,8 +1,8 @@
 {
   "componentId": "histogram-chart",
   "contractSource": "derived",
-  "digest": "sha256:449b822afafcfdca874a2d247543c121eeb29ce2e4015fa76ba06e525056f96c",
-  "entryDigest": "sha256:89a0e9eb3ca6c5e086729b7834111c3f3d5a299fd42b2a8d4655ff2651c88d17",
+  "digest": "sha256:65e86dbe892b865ef8ea89a6cb46361a2baa95b45b19165e227e1f76d2a090cb",
+  "entryDigest": "sha256:fcd90c1dd7f9db0fbb375de0dfd2c4a5177232ae973e93423cc4a74bbab086b7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -360,7 +360,7 @@
         "declarationPath": "packages/components-vue/dist/HistogramChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HistogramChartProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

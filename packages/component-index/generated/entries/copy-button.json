@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/CopyButton.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Button dedicated to copying a value to the clipboard.",
     "fr": "Bouton dédié à la copie d’une valeur dans le presse-papier."
   },
-  "digest": "sha256:4a0f946800ed60d301591c0df356c6040f9423bd8e96b7e53d178f84b0269044",
+  "digest": "sha256:f4e46c946b36e66b1b7d0164dcd7af312eb60e63e7ef9c6c94f15cdb20528f81",
   "displayName": "CopyButton",
   "format": "component-entry/v1",
   "frameworks": [

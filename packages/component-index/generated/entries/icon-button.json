@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/IconButton.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact 32-36 px icon-only button, mandatory aria-label, Lucide.",
     "fr": "Bouton icône compact 32-36 px, aria-label obligatoire, Lucide."
   },
-  "digest": "sha256:33e87b2e9c98df7f7124687dd0a2b63c74715b812a1c98bd3b3bdc0acced58c8",
+  "digest": "sha256:7682ceb947cbd2a737e7aed20429926fd39683ed05311e5f89ccf35754ff1839",
   "displayName": "IconButton",
   "format": "component-entry/v1",
   "frameworks": [

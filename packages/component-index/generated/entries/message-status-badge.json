@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MessageStatusBadge.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Message status badge mapped to pending/processing/completed/failed.",
     "fr": "Badge de statut de message basé sur les niveaux pending/processing/completed/failed."
   },
-  "digest": "sha256:b9bd4896099c2f9b5b2957db10521bf463565f5488ba86a259ddecb334d9c41e",
+  "digest": "sha256:37b652d8154e68438bd78c9ae4e2deae0abababcfa2eaacf7f9a3c85737f0d9f",
   "displayName": "MessageStatusBadge",
   "format": "component-entry/v1",
   "frameworks": [

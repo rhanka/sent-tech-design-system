@@ -1,8 +1,8 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:a519b347140a737c90c0c711ad02c083e2d99c6aae7f2130a714a79f445dd8ef",
-  "entryDigest": "sha256:539cbe5f7b0e3c6ad2e023dfd00f11283381dc01c9e82c0b96b4af4a3adf2c0e",
+  "digest": "sha256:f0b5de5bb717176c5bebeaf43d5a36be5f79af2685c0c8e0eb4e6363080c3a07",
+  "entryDigest": "sha256:17346d88d37808ed28805385c3acbc3a70766f4831d500e2c5ecd9056614f1ce",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -263,7 +263,7 @@
         "declarationPath": "packages/components-vue/dist/PaginationNav.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PaginationNavProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Alert.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Info/success/warning/error banner.",
     "fr": "Bandeau d’information info/success/warning/error."
   },
-  "digest": "sha256:fd6ab16b5dfd20924520f324faf4a5c1f3b7fdc92e13c79c4e0b68c46d64f1b5",
+  "digest": "sha256:8021d89b6ae706f4f65a97c479c6a404f6ed9757b9fcc6787fcc45119500fcc6",
   "displayName": "Alert",
   "format": "component-entry/v1",
   "frameworks": [
