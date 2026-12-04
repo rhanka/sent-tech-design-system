@@ -4,6 +4,7 @@
 
 - Render `state@1` lifecycle diagrams in Focus dossiers through `diagramType: "state"`, laid out left-to-right while the machine fits the target column and top-to-bottom otherwise.
 - Pin `@sentropic/diagram-canvas` `0.27.0`.
+- Raise the Focus kit gzip budget from 320 KiB to 336 KiB: the lifecycle family adds about 8 KiB gzip. The raw budget stays at 1,280 KiB.
 
 ## 0.17.0
 

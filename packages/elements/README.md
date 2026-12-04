@@ -63,7 +63,7 @@ style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuM
 ```
 
 The build caps the three Focus kit files (HTML shell, JS and CSS) at
-1,280 KiB raw and 320 KiB gzip combined. It measures each file at gzip level 9.
+1,280 KiB raw and 336 KiB gzip combined. It measures each file at gzip level 9.
 Dossier JSON, optional companions and their per-dossier fallback images add
 to the assembled file size.
 
