@@ -1,8 +1,8 @@
 {
   "componentId": "parallel-coordinates-chart",
   "contractSource": "derived",
-  "digest": "sha256:a045e358cc6dc8bd73a3c620c6220d2bb32150d100556ba1cfcd5d3611876c9d",
-  "entryDigest": "sha256:3648359dd31bec4d23b4fb75896e0ac1c05daf3251ab9f1ba1f0e54ffe608889",
+  "digest": "sha256:62a23bd9245bdde117a13707516b988a3c4087de95e3d023af931ae4e144602a",
+  "entryDigest": "sha256:4be6a1114318289d03a3fbda5576537aa1a66902309fd1fddbc560c180f7f8cf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -309,7 +309,7 @@
         "declarationPath": "packages/components-svelte/dist/ParallelCoordinatesChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ParallelCoordinatesChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],

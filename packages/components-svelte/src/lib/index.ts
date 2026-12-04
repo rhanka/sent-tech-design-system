@@ -101,6 +101,8 @@ export type {
   DiagramSceneFigureLabels,
   DiagramSceneFigureProps,
 } from "./DiagramSceneFigure.svelte";
+export { dossierDiagramPreset, dossierLayoutComposition } from "./diagramDossierPreset.js";
+export type { DossierDiagramPreset, DossierLayoutComposition } from "./diagramDossierPreset.js";
 export type {
   SceneDocument,
   SceneOccurrenceRef,

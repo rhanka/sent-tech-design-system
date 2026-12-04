@@ -1,8 +1,8 @@
 {
   "componentId": "box-plot-chart",
   "contractSource": "derived",
-  "digest": "sha256:02cfe7b461d85111b784bcc5bc244ada647c07de1cd5b6a3e396f851ce291931",
-  "entryDigest": "sha256:98f7b948c9edf627ec39422c0d8c4db06acf03679985c6e0335b115339b7f363",
+  "digest": "sha256:f1d11ebc8d2d13ed2cb13e9049385a2991c86bcdb00b725a6c738c253f75727d",
+  "entryDigest": "sha256:9b8c8365c20c659f2d3edcfa86b0cf8b5d7524e7d7bb6dfe8c573121b777ed11",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -301,7 +301,7 @@
         "declarationPath": "packages/components-svelte/dist/BoxPlotChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BoxPlotChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

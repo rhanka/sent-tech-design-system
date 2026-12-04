@@ -1,8 +1,8 @@
 {
   "componentId": "tile-map-chart",
   "contractSource": "derived",
-  "digest": "sha256:b1657cd08fabf6216f7918edc6bb1e6d06443bb3d2aeb1c73941cf0bfa65ef3b",
-  "entryDigest": "sha256:f76ff0f9a30ec0fd06fc1069b2ae8a920c817804df9256df7c1a3f6c88374543",
+  "digest": "sha256:2e1b085d51be8e99216ada6a5bd10707a2051fd832266d3bbf4ec53b8277adf3",
+  "entryDigest": "sha256:7a71412338220d13276bece6d97f08b6c92d6ac05b3a04f68900f6df1e8333a2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -223,7 +223,7 @@
         "declarationPath": "packages/components-svelte/dist/TileMapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileMapChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

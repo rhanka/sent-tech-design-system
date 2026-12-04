@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BellCurveChart.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "From a raw sample of numbers, computes the mean μ and standard deviation σ then draws the normal-distribution density (bell curve) with markers at μ and μ±σ, μ±2σ.",
     "fr": "À partir d'un échantillon de nombres bruts, calcule la moyenne μ et l'écart-type σ puis trace la densité de la loi normale (courbe en cloche) avec repères à μ et μ±σ, μ±2σ."
   },
-  "digest": "sha256:d3a09a7260d638a33011807d25ebb8a8866383568267d1c309770b599df5d704",
+  "digest": "sha256:eb8066fec6e813ce26797bad1bcaea1e5e57e6295dbbfd99cd4c8d0e2c9a88e2",
   "displayName": "BellCurveChart",
   "format": "component-entry/v1",
   "frameworks": [

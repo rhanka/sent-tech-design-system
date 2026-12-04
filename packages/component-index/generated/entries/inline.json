@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Inline.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Wrapping horizontal flow with uniform gap.",
     "fr": "Flux horizontal qui passe à la ligne, gap homogène."
   },
-  "digest": "sha256:2999d28f027087ce4eb4daaea846e167014939e7d835ec8f98535b7d670cf65b",
+  "digest": "sha256:ea519e4a3abe3fd1b4a01d03c8569562d50fc0715de25e7b1bee8ad4ad5990b6",
   "displayName": "Inline",
   "format": "component-entry/v1",
   "frameworks": [

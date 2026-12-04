@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Breadcrumb.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Semantic breadcrumb trail.",
     "fr": "Fil d’Ariane sémantique."
   },
-  "digest": "sha256:ec47d087dc1aedbbe65343a6305dc36a9b1e0b89ae9978a765199ebf754459f7",
+  "digest": "sha256:7b63777b01dd1b0f33703911f5c3f357e037684ee0263a95a60838072f029a56",
   "displayName": "Breadcrumb",
   "format": "component-entry/v1",
   "frameworks": [

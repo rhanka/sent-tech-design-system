@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/CodeSnippet.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline or block code snippet, with copy.",
     "fr": "Extrait de code inline ou bloc, avec copie."
   },
-  "digest": "sha256:3560b4b499fadabcfbb8e402ff84eb92fb14cf46fbd0f4daf450d12972ca7acc",
+  "digest": "sha256:34b17beab3c9685d412af4cea985e5ca140b880309fd5bc940dd75c8f1a7bf24",
   "displayName": "CodeSnippet",
   "format": "component-entry/v1",
   "frameworks": [

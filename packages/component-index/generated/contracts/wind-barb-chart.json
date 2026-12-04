@@ -1,8 +1,8 @@
 {
   "componentId": "wind-barb-chart",
   "contractSource": "derived",
-  "digest": "sha256:f35a202bcfef2d0d79681ba5a7be89c09aafa6b17e15c7f41a596cb44857f4ab",
-  "entryDigest": "sha256:177b93c0888a1b511756d5d4832079af6000121174d0e13893b7809b5d4f2a41",
+  "digest": "sha256:384b4a14398d3eaeac80b8cce7d53bec5f397294caa222252d3a793302c053e5",
+  "entryDigest": "sha256:4e58be65a483b062902dedd593c2fc48e5975483678494b9e521c6fa01da2323",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -224,7 +224,7 @@
         "declarationPath": "packages/components-svelte/dist/WindBarbChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WindBarbChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

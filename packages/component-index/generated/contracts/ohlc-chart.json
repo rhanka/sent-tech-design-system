@@ -1,8 +1,8 @@
 {
   "componentId": "ohlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:3c7c864b736736582705b83659af8d9421841b39ff3a32cbc3ad59056ec8faee",
-  "entryDigest": "sha256:74733623b1274d65a716b8b6afe238aad8526561b2e20f2d530430e8fbc8cebe",
+  "digest": "sha256:f335a954f01deed73de217d348977c4e31f0132f747b46ed04ebae4ccee8ff4e",
+  "entryDigest": "sha256:0e0d0039a77eb7abb03d3b4b3bc4db4e0282ca7a88ed6a7883f71270682467bf",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -955,7 +955,7 @@
         "declarationPath": "packages/components-svelte/dist/OHLCChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OHLCChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],

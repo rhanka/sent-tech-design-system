@@ -1,8 +1,8 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:cf10db5164bb16d3676e1f185536db706556cf9f562319c3eabdf51ef4adaa92",
-  "entryDigest": "sha256:fd6ab16b5dfd20924520f324faf4a5c1f3b7fdc92e13c79c4e0b68c46d64f1b5",
+  "digest": "sha256:3eb9aa6cdd445b401a76dd4fea36a979062b30fdad29d8fa28b24b3869309217",
+  "entryDigest": "sha256:6d17637db22cbf56ab886ef5656cf7e706d8eb6bc3fb36ac7b7e3361f8f8a91b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -181,7 +181,7 @@
         "declarationPath": "packages/components-svelte/dist/Alert.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AlertProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
