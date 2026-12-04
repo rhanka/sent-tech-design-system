@@ -1,13 +1,39 @@
 # Changelog
 
-## Unreleased — Lifecycle / state machines (Diagram Core 0.17.0, Diagram Canvas 0.25.0)
+## Unreleased — Lifecycle / state machines (Diagram Core 0.17.0, Diagram Canvas 0.27.0)
 
 - `@sentropic/diagram-core` `0.17.0` adds the `state@1` profile: a `state` entity with `kind` `initial | normal | final | composite`, a `transition` relation carrying `event`, `guard`, `action` and `kind` (`normal | retry | error`), and a `substate` tree for composite regions. `formatStateTransitionLabel` renders the canonical `event [guard] / action` label. The notation block is embedded and the `diagram-notation@1` contract is unchanged, so the frozen `v1` and `r7` suites keep their bytes.
-- `@sentropic/diagram-canvas` `0.25.0` adds `layoutLifecycle` and the `state` node kind. Placement ranks the forward path from the `initial` state, breaks retry cycles into a labelled corridor above the flow, draws self-transitions as arcs on the free side, stacks transition labels per gap so a forward label and its retry never overlap, and applies the process `P-R1` rule: keep left-to-right while the machine fits the target column, otherwise stack top-to-bottom.
-- Add the three lifecycle primitives to `./diagram-render`: a 16 px solid disc for `initial`, a 20 px bullseye for `final`, a pill for `normal` and a titled dashed frame for `composite`, plus `renderStateTable`, an accessible From / Event-Guard / Action / To fallback. Every paint is a semantic token with a light fallback, so one golden serves both themes.
-- `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. Elements `0.13.0` pins the new canvas.
-- Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the light/dark token golden, live-host coverage in Svelte and Vue, and a docs example on neutral data.
+- `@sentropic/diagram-canvas` `0.27.0` adds `layoutLifecycle` and the `state` node kind. Placement ranks the forward path from the `initial` state, breaks retry cycles into a labelled corridor above the flow, draws self-transitions as arcs on the free side, stacks transition labels per gap so a forward label and its retry never overlap, and applies the process `P-R1` rule: keep left-to-right while the machine fits the target column, otherwise stack top-to-bottom.
+- Add the three lifecycle primitives to `./diagram-render`: a 16 px solid disc for `initial`, a 20 px bullseye for `final`, a pill for `normal` and a titled dashed frame for `composite`, plus `renderStateTable`, an accessible From / Event-Guard / Action / To fallback. Every paint is a semantic token with a light fallback, so light and dark approved references guard the geometry.
+- `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. Elements `0.15.0` pins the new canvas.
+- Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the approved light and dark references, live-host coverage in Svelte and Vue, and a docs example on neutral data.
 
+## Unreleased — Evaluation score provenance (Elements 0.15.0)
+
+- Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
+- Add a portable Focus dossier and report, provenance tables, and an acceptance bar and D4 table recipe for Svelte, React, Vue and Angular hosts. Use Diagram Canvas 0.26.0.
+
+## Unreleased — Live Focus dossier diagrams (Elements 0.15.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.13.0` to `0.15.0` for Focus dossier diagrams. The Docs app and generated component index use the new Vue minor.
+- `@sentropic/dataviz-vue` moves from `0.7.0-next.0` to `0.8.0-next.0` to publish its exact Vue `0.62.0-next.0` dependency. The Docs app pins the new adapter version.
+- After Svelte 0.68.0 and its dependencies are available on npm, publish Elements, Vue, then Dataviz Vue.
+
+## Unreleased — Two-card portrait diagrams
+
+- `@sentropic/diagram-canvas@0.26.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
+- `@sentropic/design-system-svelte@0.68.0` and `@sentropic/design-system-vue@0.62.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+
+## Unreleased — Fold click perf (Diagram Canvas 0.25.0, Svelte 0.67.0, Vue 0.60.0-next.0)
+
+- `@sentropic/diagram-canvas` (`0.24.0` → `0.25.0`):
+  - Prune impossible label detours before constructing routes while preserving candidate order. Reuse route searches during conflict repair when the routing grid, preceding routes and remaining dock stubs match.
+  - Bound the south-U-only tail of the outer gutter loop in `layoutMeasured` (`src/layout/measured.ts`): once gutter widening has converged (no gutter request or release), at most 4 further full place+route+label passes run for pending south-U headroom, then the current pass is kept. The 24-round cap and the gutter-driven rounds are unchanged. No existing layout suite (dc2a, r7, process, dataflow, h2) needs more than 1 such pass, so every golden and snapshot is unchanged.
+  - Tests: new `gutter-rounds.test.ts` pins the loop rule (`continueGutterRounds`: gutter-driven rounds unchanged up to the 24-round cap, at most 4 south-U-only passes); new `fold-click-scene.ts` synthetic fixture (10 containers, 60 cards, 39 links: 29 labelled flows + 10 dashed/arrow structural links, no client content) and `fold-click-perf.test.ts`, run in the serialised `cache-performance` fork: the cold `folded -> components` preset click (4 of 10 containers open) stays under 1000 ms in Node (measured medians 585-652 ms), the folded state under 600 ms, and a fold state laid out twice is identical (precondition of the host memo).
+- `@sentropic/design-system-svelte` (`0.66.0` → `0.67.0`) & `@sentropic/design-system-vue` (`0.59.0-next.0` → `0.60.0-next.0`), pins `@sentropic/diagram-canvas@0.25.0`:
+  - `DiagramSceneFigure` computes new fold layouts in a browser worker and keeps the current frame interactive while the worker runs. A separate idle worker warms optional `foldPresets` and visible one-click states in a shared, bounded result cache. The host supplies exact line measurements to preserve the scene geometry and resets the cache when layout inputs change. Vue retains keyboard focus when the numbered scene replaces the active fold toggle.
+  - Tests: `DiagramSceneFigure.foldPerf.test.ts` in both hosts (preset click = exactly one engine run; revisits = zero engine runs, layout side `layoutScene` + `resolveSceneAtPaintZoom` under 50 ms at the median, measured 3-18 ms per click). The Svelte one lives in `src/` (outside the packaged `src/lib`) and, like the other host tests that import canvas fixtures, is excluded from `tsconfig.json` and type-checked through `tsconfig.parity.json`. The DC-2b mounted contract now asserts that 480 fold toggles leave the shared layout cache untouched (no hits, no misses) instead of 480 cache hits. Version guards (`MenuCascade.test.ts`, `frame-layer.browser.test.mjs`) follow the new versions.
+- Align workspace pins (`apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue`, `diagram-codecs`, `elements` — the last two move their `diagram-canvas` pin only, no version bump), `package-lock.json`, and component-index artifacts. Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `diagram-canvas-v0.25.0`, the existing `elements-v0.13.0` and `diagram-codecs-v0.6.0` versions, `svelte-v0.67.0`, and `vue-v0.60.0-next.0`.
 ## Unreleased — Decision timelines (Svelte 0.66.0, Vue 0.59.0-next.0)
 
 - Add `StatusMatrixTimeline` and `SwimlaneTimeline` to the Svelte and Vue packages. Both take the same ordered moments, lanes and entries and link to the corresponding moment details.

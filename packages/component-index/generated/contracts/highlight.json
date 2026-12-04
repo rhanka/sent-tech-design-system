@@ -1,8 +1,8 @@
 {
   "componentId": "highlight",
   "contractSource": "derived",
-  "digest": "sha256:e655e179c2a17eee0e7e7262b01a63eda3f9eb9464e06a83aa4f558616296a35",
-  "entryDigest": "sha256:74731d0d3cc9816964722d9ce0ae6eaa5ed1be72c99aa2d024699a841cebdb84",
+  "digest": "sha256:88b0c91e3640eba66eeb79c0db4d1e781f8882950e5f80a4ef5ebd4ea76bcce9",
+  "entryDigest": "sha256:c76816654982885ff840681b78b2a7b7e69e75593ac9a2ca66428ad7aeeca3a2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -149,7 +149,7 @@
         "declarationPath": "packages/components-svelte/dist/Highlight.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HighlightProps",
-        "version": "0.66.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-vue/dist/Highlight.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HighlightProps",
-        "version": "0.59.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
