@@ -1,4 +1,4 @@
-import { createWebGLBoxRenderer } from "/graph-dist/index.js";
+import { createWebGLBoxRenderer, createWebGLEdgeRenderer } from "/graph-dist/index.js";
 
 const background = "#ffffff";
 const fill = [241, 245, 249, 255];
@@ -12,7 +12,7 @@ function canvas(width, height) {
   return Object.assign(document.createElement("canvas"), { width, height });
 }
 
-async function referencePixels(svg, width, height) {
+async function referencePixels(svg, width, height, samples = 1) {
   const image = new Image();
   image.src = "data:image/svg+xml," + encodeURIComponent(svg);
   await image.decode();
@@ -20,17 +20,32 @@ async function referencePixels(svg, width, height) {
   ctx.fillStyle = background;
   ctx.fillRect(0, 0, width, height);
   ctx.drawImage(image, 0, 0);
-  return new Uint8Array(ctx.getImageData(0, 0, width, height).data.buffer);
+  const pixels = ctx.getImageData(0, 0, width, height).data;
+  if (samples === 1) return pixels;
+  const sums = new Uint32Array(pixels.length / (samples * samples));
+  for (let y = 0; y < height; y++) {
+    const row = Math.floor(y / samples) * width / samples;
+    for (let x = 0; x < width; x++) {
+      const out = (row + Math.floor(x / samples)) * 4;
+      const input = (y * width + x) * 4;
+      for (let c = 0; c < 4; c++) sums[out + c] += pixels[input + c];
+    }
+  }
+  return Uint8ClampedArray.from(sums, value => value / (samples * samples));
 }
 
-function webglPixels(draw, width, height) {
-  const gl = canvas(width, height).getContext("webgl2", { antialias: false, alpha: false });
+function webglPixels(draw, width, height, connectors) {
+  const gl = canvas(width, height).getContext("webgl2", { antialias: false, stencil: !!connectors, alpha: false });
   if (!gl) throw new Error("r7 comparison requires WebGL2");
   const renderer = createWebGLBoxRenderer(gl);
+  const edges = connectors && createWebGLEdgeRenderer(gl);
   try {
     gl.clearColor(1, 1, 1, 1);
     gl.clear(gl.COLOR_BUFFER_BIT);
     renderer.renderPositionedBoxes([draw], width, height);
+    edges?.renderPositionedEdges(connectors.edges, {
+      viewportWidth: width, viewportHeight: height, scale: connectors.scale, cutouts: connectors.cutouts,
+    });
     const pixels = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, pixels);
     if (gl.getError() !== gl.NO_ERROR || gl.isContextLost()) throw new Error("WebGL readback failed");
@@ -42,27 +57,30 @@ function webglPixels(draw, width, height) {
     return topDown;
   } finally {
     renderer.destroy();
+    edges?.destroy();
     gl.getExtension("WEBGL_lose_context")?.loseContext();
   }
 }
 
-export async function capturePrimitive(kind, scale, { cardSvg, shift = 0, weight, color } = {}) {
-  const width = 160 * scale;
-  const height = 72 * scale;
+export async function capturePrimitive(kind, scale, { cardSvg, shift = 0, weight, color, connectors } = {}) {
+  const width = Math.ceil(160 * scale);
+  const height = Math.ceil((connectors ? 144 : 72) * scale);
   const draw = {
     nodeIndex: 0, centerX: 0, centerY: 0, halfW: 0, halfH: 0, corner: 0, border: 0,
     fillColor: [0, 0, 0, 0], borderColor: [0, 0, 0, 0], alpha: 1, label: "", fontPx: 0,
   };
   let markup;
   let style = "";
-  if (kind === "frame") {
+  if (kind === "frame" || connectors) {
     const { x, y, width: w, height: h, strokeWidth } = frame;
-    markup = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${rgb(fill)}" stroke="${rgb(border)}" stroke-width="${strokeWidth}"/>`;
+    const surface = connectors ? [255, 255, 255, 255] : fill;
+    markup = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${rgb(surface)}" stroke="${rgb(border)}" stroke-width="${strokeWidth}"/>`;
     Object.assign(draw, {
       centerX: (x + w / 2) * scale + shift, centerY: (y + h / 2) * scale,
       halfW: w * scale / 2, halfH: h * scale / 2, border: strokeWidth * scale / 2,
-      fillColor: fill, borderColor: border,
+      fillColor: surface, borderColor: border,
     });
+    if (connectors) markup += connectors.markup;
   } else if (kind === "text") {
     const { x, baseline, size, label } = title;
     const card = new DOMParser().parseFromString(cardSvg, "image/svg+xml");
@@ -80,9 +98,14 @@ export async function capturePrimitive(kind, scale, { cardSvg, shift = 0, weight
   } else {
     throw new Error(`Unknown r7 primitive: ${kind}`);
   }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 160 72" style="${style}">${markup}</svg>`;
-  const reference = await referencePixels(svg, width, height);
-  const candidate = webglPixels(draw, width, height);
-  const encode = (bytes) => btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""));
+  // Calibrate fractional SVG stroke coverage before comparing native WebGL pixels.
+  const samples = connectors ? Math.max(2, Math.ceil(8 / scale)) : 1;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width * samples}" height="${height * samples}" viewBox="0 0 ${width / scale} ${height / scale}" style="${style}">${markup}</svg>`;
+  const reference = await referencePixels(svg, width * samples, height * samples, samples);
+  const candidate = webglPixels(draw, width, height, connectors && { ...connectors, scale });
+  const encode = (bytes) => btoa(bytes.reduce((chunks, _, i) => {
+    if (i % 8192 === 0) chunks.push(String.fromCharCode(...bytes.subarray(i, i + 8192)));
+    return chunks;
+  }, []).join(""));
   return { width, height, reference: encode(reference), candidate: encode(candidate) };
 }
