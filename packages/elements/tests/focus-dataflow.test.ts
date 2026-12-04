@@ -144,7 +144,7 @@ describe("Focus dataflow@1 inline scenes (L4d)", () => {
     expect(FOCUS_PROCESS_TARGET_WIDTH).toBe(640);
     const prep = prepareDossierDiagram("flow-1", "Orders lineage", dataflowScene() as never);
     expect(prep.layout.targetWidth).toBe(640);
-    expect(prep.layout.containers).toEqual([]);
+    expect(prep.folded.svg).toBe(prep.expanded.svg);
     expect(prep.expanded.svg).toContain('data-process-variant="store"');
     expect(prep.expanded.svg).toContain('data-process-variant="source"');
     expect(prep.expanded.svg).toContain("push");
@@ -152,7 +152,11 @@ describe("Focus dataflow@1 inline scenes (L4d)", () => {
       document,
       { kind: "diagram", id: "flow-1", targetRef: "decision-short", alt: "Orders lineage", scene: dataflowScene() } as never,
     );
-    expect(drawing.querySelector(".st-diagramDataFlowTable")?.textContent).toContain("Orders mart");
-    expect(drawing.querySelector(".st-diagramDataFlowTable")?.textContent).toContain("order events");
+    document.body.append(drawing.root);
+    drawing.connect();
+    expect(drawing.root.querySelector(".st-diagramDataFlowTable")?.textContent).toContain("Orders mart");
+    expect(drawing.root.querySelector(".st-diagramDataFlowTable")?.textContent).toContain("order events");
+    drawing.destroy();
+    drawing.root.remove();
   });
 });
