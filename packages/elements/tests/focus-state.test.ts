@@ -64,10 +64,6 @@ function guardedScene(): Record<string, unknown> {
   const scene = lifecycleScene(4);
   return {
     ...scene,
-    entities: {
-      ...(scene.entities as Record<string, unknown>),
-      ...Object.fromEntries(["s0", "s1", "s2", "s3"].map((id) => [`entity:${id}`, scene.entities[`entity:${id}`]])),
-    },
     relations: {
       ...(scene.relations as Record<string, unknown>),
       "relation:s2.s1": transition("s2.s1", "s2", "s1", { event: text("request changes"), kind: enumeration("retry") }),

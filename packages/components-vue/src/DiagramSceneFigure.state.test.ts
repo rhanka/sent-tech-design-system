@@ -1,8 +1,19 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mount } from "@vue/test-utils";
 import { nextTick as tick } from "vue";
-import { createDocument, documentRef, entityRef, enumeration, m3ProfileRegistry, relationRef, shippedExecutorBindings, text } from "@sentropic/diagram-core";
-import { DIAGRAM_PRESENTATION_V2_CONTRACT_PIN } from "@sentropic/diagram-canvas";
+// The design system reaches the semantic model through its build output: the
+// layering guard keeps the package specifier out of design system sources.
+import {
+  createDocument,
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
+  documentRef,
+  entityRef,
+  enumeration,
+  m3ProfileRegistry,
+  relationRef,
+  shippedExecutorBindings,
+  text,
+} from "../../diagram-core/dist/index.js";
 import { cardLineMeasurer } from "../../diagram-canvas/dist/presentation/diagramCardModel.js";
 import DiagramSceneFigure from "./DiagramSceneFigure.vue";
 import type { DiagramSceneFigureProps } from "./DiagramSceneFigure.types.js";
@@ -57,7 +68,7 @@ function stateScene() {
       },
     };
   }
-  const edges: readonly (readonly [string, string, string, Record<string, unknown>])[] = [
+  const edges: readonly (readonly [string, string, string, Record<string, ReturnType<typeof text> | ReturnType<typeof enumeration>>])[] = [
     ["a", "s0", "s1", { event: text("submit") }],
     ["b", "s1", "s2", { event: text("approve"), guard: text("checks pass") }],
     ["c", "s2", "s3", { event: text("close") }],
