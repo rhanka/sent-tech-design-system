@@ -58,8 +58,8 @@ const assets = result.output.filter((item) => item.type === "asset");
 const bundleEntry = chunks.find((chunk) => chunk.isEntry);
 if (bundleEntry === undefined) throw new Error("the elements browser build produced no entry chunk");
 
-// Vite builds in memory here. A restored dist cache can contain chunks from
-// an earlier build, including an older file with the same logical name.
+// Vite leaves the directory untouched with write: false. Clear old hashed
+// chunks before staging so a restored build cannot shadow the current ones.
 rmSync(stageDir, { recursive: true, force: true });
 mkdirSync(join(stageDir, "chunks"), { recursive: true });
 for (const chunk of chunks) {

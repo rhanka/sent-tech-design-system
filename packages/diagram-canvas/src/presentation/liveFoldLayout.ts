@@ -1,9 +1,9 @@
 import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
-import type { LayoutResult } from "../layout/types.js";
+import { isNarrowLayoutWidth, type LayoutResult } from "../layout/types.js";
 import { layoutPlanSnapshot, type LayoutPlanSnapshot } from "../layout/cache.js";
 import type { LineMeasurer, MeasureRequest } from "../layout/measure.js";
 import {
-  ROLE_ICONS, type SceneLayoutInput, type SceneOccurrenceRef, type SceneOrientations,
+  DEFAULT_SCENE_TARGET_WIDTH, ROLE_ICONS, type SceneLayoutInput, type SceneOccurrenceRef, type SceneOrientations,
 } from "./diagramSceneModel.js";
 import { measureRequestKey, type FoldInput, type MeasuredLine, type WorkerReply, type WorkerRequest, type WorkerScene } from "./sceneLayoutWorker.js";
 
@@ -62,6 +62,7 @@ export function createLiveFoldLayout(
   let revision = 0;
   let inputs: readonly unknown[] | undefined;
   let documentId: string | undefined;
+  let narrowLayout = false;
   let orientations: SceneOrientations | undefined;
   let current: LayoutResult | undefined;
   let currentKey: string | undefined;
@@ -191,8 +192,10 @@ export function createLiveFoldLayout(
       measurements.clear();
       measured.length = 0;
     }
-    if (documentId !== input.document.documentId) {
+    const narrow = isNarrowLayoutWidth(input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH);
+    if (documentId !== input.document.documentId || narrowLayout !== narrow) {
       documentId = input.document.documentId;
+      narrowLayout = narrow;
       current = undefined;
       orientations = undefined;
       inputs = undefined;

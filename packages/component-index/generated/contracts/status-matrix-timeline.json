@@ -1,8 +1,8 @@
 {
   "componentId": "status-matrix-timeline",
   "contractSource": "derived",
-  "digest": "sha256:e2db91b34840b78b31230ef5cfa92ff7a46d59bfb80114dce03a1d5e3a8c0774",
-  "entryDigest": "sha256:226b8138148007c00018dc920e8dccbcb68b3dd5883658bbf66fdb6d757374ef",
+  "digest": "sha256:ea1262cb79fdf2373e26fb305512989125016260e5d9a132b30857da5bacb339",
+  "entryDigest": "sha256:b89cfa69b6a580eff0e828ab194eef4cc74a8cba4fd007c9d7651851cbd7c6e7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -254,7 +254,7 @@
         "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -464,7 +464,7 @@
         "declarationPath": "packages/components-vue/dist/StatusMatrixTimeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusMatrixTimelineProps",
-        "version": "0.60.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

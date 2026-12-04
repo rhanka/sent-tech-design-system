@@ -83,3 +83,10 @@ jobs:
       - name: Assert every golden test ran (none skipped)
         if: ${{ !cancelled() }}
         run: node scripts/assert-vitest-report.mjs --report="$RUNNER_TEMP/golden-report.json" --min-files=6 --min-tests=120 --max-skipped=0
+
+      - name: Upload r7 comparison failures
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: r7-primitive-comparisons
+          path: packages/graph/tests/golden/__out__/r7/
