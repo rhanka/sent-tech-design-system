@@ -211,6 +211,12 @@ For Focus `erd@1` diagrams parsed from Mermaid `erDiagram`:
   composite primary keys (multiple `PK` fields on one entity) are not supported
   by `erd@1` and are explicitly refused (`erd-multiple-pk`).
 
+### Documented evaluation lineage
+
+Call `buildDocumentedEvalLineage` with a revision, typed relationship label, status, and frozen-source line locator on each edge. Supply the matching source in the Focus dossier. Line numbers are 1-based and inclusive.
+
+Use the resulting scene in the diagram and add `evalLineageRelationTable(projection)` to its provenance annex. Pass the projection to `mountDossier` to open the keyed legend beside the diagram. Planned relationships and comparisons appear in the annex.
+
 ### `st-bpmn-canvas` (`BpmnCanvas`)
 
 The catalogue contract records no interactive callbacks for this component;
