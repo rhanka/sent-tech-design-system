@@ -1,4 +1,5 @@
 import { mount, unmount } from "svelte";
+import { DEFAULT_SCENE_TARGET_WIDTH } from "@sentropic/diagram-canvas/diagramSceneModel";
 import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
 import type { DiagramNode } from "@sentropic/focus";
 import { diagramFallbackUrl } from "../../../focus-diagrams/diagram-svg.js";
@@ -59,7 +60,13 @@ export function createDossierDiagram(
       const { containers: _containers, legendTitle, ...props } = layout;
       instance = mount(DiagramSceneFigure, {
         target,
-        props: { ...props, label: title, labels: { ...LABELS, legend: legendTitle ?? LABELS.legend } },
+        props: {
+          // Keep the live layout at the same nominal width as the SVG fallback.
+          targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
+          ...props,
+          label: title,
+          labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
+        },
         intro: false,
       });
       markControls();

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Tabs.svelte",
-      "version": "0.66.0"
+      "version": "0.68.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Tabs.vue",
-      "version": "0.60.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Tabs with tablist/tab/tabpanel.",
     "fr": "Onglets tablist/tab/tabpanel."
   },
-  "digest": "sha256:9b11dfa633ff064fc204c8e0405b652994f7a447c8ab75c6d8cf0fc67a7a48ca",
+  "digest": "sha256:d8cf1b9aff8b976f3f543dc195957231f1605149d8e9732b0fc6e71e85662258",
   "displayName": "Tabs",
   "format": "component-entry/v1",
   "frameworks": [

@@ -33,6 +33,14 @@ export interface LayoutCacheOptions {
   readonly subtreeMemo?: boolean;
 }
 
+export type LayoutPlanSnapshot = readonly (readonly [string, NominalCompositionPlan])[];
+const planSnapshots = new WeakMap<object, () => LayoutPlanSnapshot>();
+
+/** @internal The worker can reuse plans whose normal cache keys still match. */
+export function layoutPlanSnapshot(cache: object | undefined): LayoutPlanSnapshot {
+  return cache === undefined ? [] : planSnapshots.get(cache)?.() ?? [];
+}
+
 /** Public configuration name shared by framework host entrypoints. */
 export type LayoutCacheConfig = LayoutCacheOptions;
 
@@ -102,7 +110,7 @@ const cameraTokens = new Set([
   "diagramScene.maxDisplayScale", "diagramScene.minReadableScale", "diagramScene.transitionDuration", "foundation.motion.easing",
 ]);
 
-export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache {
+export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans: LayoutPlanSnapshot = []): LayoutCache {
   const maxEntries = config.maxEntries ?? 32;
   const maxBytes = config.maxBytes ?? 16 * 1024 * 1024;
   const useSubtreeMemo = config.subtreeMemo !== false;
@@ -111,7 +119,10 @@ export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache 
   }
   const entries = new Map<string, Entry>();
   const bases = new Map<string, Set<Entry>>();
-  const plans = new Map<string, PlanCacheEntry>();
+  const plans = new Map<string, PlanCacheEntry>(initialPlans.slice(0, maxEntries).map(([key, plan]) => [key, {
+    plan,
+    ...(useSubtreeMemo ? { memo: createSubtreeMemo() } : {}),
+  }]));
   let measurers = new WeakMap<Function, { version: string | undefined; flows: boolean; digest: string }>();
   // Documents, presentations and views are immutable inputs. Weak keys avoid
   // retaining an input graph after its caller and the bounded entries release it.
@@ -151,6 +162,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache 
       const probe = measured
         ? roles.filter((role) => flows || role !== "flow-badge").map((role) => options.measureLines!({ text: "Mm09 É—", role, availableWidth: 290, allocatedLines: DEFAULT_ALLOCATED_LINES[role], folded: false }))
         : (["node", "container-title", "edge-label"] as const).map((role) => options.measureText("Mm09 É—", role));
+      options.measureLines?.checkpoint?.();
       digest = digestOf(canonicalise({ version: fn.version, probe }));
       measurers.set(fn, { version: fn.version, flows, digest });
     }
@@ -158,6 +170,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache 
       r7Routing && Object.values(options.presentation?.entities ?? {}).some((entry) => entry.form === "legend");
     if (measured && (options.hints?.composition !== undefined || hasAuthoredLegend) && options.measureLines !== undefined) {
       const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels);
+      options.measureLines.checkpoint?.();
       return digest + digestOf(canonicalise(legendProbe));
     }
     return digest;
@@ -317,6 +330,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache 
     } else {
       result = layoutDocument(document, options);
     }
+    options.measureLines?.checkpoint?.();
     if (disposed || key === undefined || result.status === "refused" || maxEntries === 0) return result;
     const viewText = canonicalise(result.view, "view");
     const size = utf8ByteLength(viewText) + utf8ByteLength(canonicalise(result.measurements ?? null)) + utf8ByteLength(canonicalise(result.labelBoxes ?? null)) + utf8ByteLength(canonicalise(result.edgeBundles ?? null)) + utf8ByteLength(canonicalise(result.channels ?? null)) + (result.linkLegend === undefined ? 0 : utf8ByteLength(canonicalise(result.linkLegend)));
@@ -347,7 +361,7 @@ export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache 
     bytes = 0;
   }
 
-  return {
+  const cache: LayoutCache = {
     layout,
     layoutFolded: (document, sourceView, options) => {
       if (sourceView.semanticDocumentId !== document.documentId) {
@@ -377,4 +391,6 @@ export function createLayoutCache(config: LayoutCacheOptions = {}): LayoutCache 
       return { planEntries: plans.size, planHits, planMisses, planEvictions, memoHits, memoMisses };
     },
   };
+  planSnapshots.set(cache, () => [...plans].map(([key, { plan }]) => [key, plan]));
+  return cache;
 }

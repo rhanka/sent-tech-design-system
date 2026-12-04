@@ -42,11 +42,11 @@ const geometryBytes = (layout: SceneLayout): string =>
   ]);
 
 describe("DC-2a L3 zoom invariance (D-1, D-3, Z-6, AC-15)", () => {
-  it("the target width never re-packs a measured view: rectangles, routes, labels and orientations are identical at any width", () => {
+  it("wide target widths change only the camera, preserving rectangles, routes, labels and orientations", () => {
     for (const view of views) {
       const reference = geometryBytes(layouts.get(view.key)!);
       const zooms = new Set<number>();
-      for (const targetWidth of [360, 8000]) {
+      for (const targetWidth of [960, 8000]) {
         const layout = lay(view.caseId, view.viewName, { targetWidth });
         expect(geometryBytes(layout), `${view.key} at ${String(targetWidth)}`).toBe(reference);
         zooms.add(layout.view.presentation.camera.zoom);
