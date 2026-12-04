@@ -24,6 +24,7 @@
   "files": [
     "dist",
     "!dist/**/*.map",
+    "!dist/.srchash",
     "LICENSE",
     "TRANSPLANT.sha256"
   ],
