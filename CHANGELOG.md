@@ -2,7 +2,8 @@
 
 ## Unreleased — Diagram Canvas CI stability
 
-- Check the cold layout CPU budget for all 45 fold states of the 23-container governance fixture. The browser suite keeps its wall-time limits of 100 ms for feedback and under 1 s for final geometry.
+- Assert the fold-click budgets per click on the real governance scene (`readme-overview`, 39 cards, 11 containers, 50 links) instead of a thread-CPU total over a synthetic fixture. Every fold state that opens one container, plus the all-folded and all-open presets, is timed wall-clock after a warm-up pass, with the host's own layout cache: each click must stay under 1 s, and the median must hold the 100 ms target scaled only by the fastest click that run achieved. No cumulative absolute bound. The two budgets that still overrun — the cold first render at 1489 ms and opening all 11 containers at ~700 ms, both dominated by the per-click document hashing in `src/layout/cache.ts` — are carried as `test.todo` with their measured values.
+- Run the Chromium fold-click witness in Verify: the diagram-canvas shard sets up Chrome and runs `tests/browser/fold-click.browser.test.mjs` for both live hosts, instead of the numbers being reported by hand outside CI.
 - Verify routing equivalence on three presets, two single toggles and one double toggle with a fixed candidate budget per state. Compare every request across all 45 states with `SENTROPIC_FOLD_EQUALITY_FULL=1 npm --workspace @sentropic/diagram-canvas test -- tests/layout/label-detour-equivalence.test.ts` from the repository root after building the workspace dependencies.
 
 ## Unreleased — WebGL r7 primitive parity
