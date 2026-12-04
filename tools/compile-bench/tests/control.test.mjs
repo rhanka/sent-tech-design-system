@@ -21,6 +21,13 @@ test("args default to all shipped engines and reject unshipped ones", () => {
   assert.throws(() => parseArgs(["--out=/tmp/x", "--nope=1"]), /unknown flag/);
 });
 
+test("base comparisons default to eight samples per side", () => {
+  const args = ["--out=/tmp/x", "--base-kit-dir=/tmp/base"];
+  assert.equal(parseArgs(["--out=/tmp/x"]).runs, 3);
+  assert.equal(parseArgs(args).runs, 8);
+  assert.equal(parseArgs([...args, "--runs=4"]).runs, 4);
+});
+
 test("control RESULTS.json checksum matches the pinned value", () => {
   const { results, vendor } = loadControl();
   assert.equal(results.measurements.length, 21);

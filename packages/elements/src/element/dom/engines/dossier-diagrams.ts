@@ -1,9 +1,104 @@
-import type { DiagramNode } from "@sentropic/focus";
+import { mount, unmount } from "svelte";
+import { DEFAULT_SCENE_TARGET_WIDTH } from "@sentropic/diagram-canvas/diagramSceneModel";
+import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
 import { canonicalJson } from "@sentropic/focus/editing";
 import { renderDataFlowTable, renderErdTable, renderProcessTable, renderStateTable } from "@sentropic/diagram-canvas/focus-bridge";
-import { drawDossierDiagram, prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
-import { DossierDiagramError, readDossierScene } from "../../../focus-diagrams/diagram-source.js";
+import type { DiagramNode } from "@sentropic/focus";
+import { diagramFallbackUrl } from "../../../focus-diagrams/diagram-svg.js";
+import { prepareDossierDiagramFromViews, type DiagramCompanion } from "../../../focus-diagrams/dossier-views.js";
 
+import type { prepareDossierDiagram } from "../../../focus-diagrams/diagram-layout.js";
+import { DossierDiagramError } from "../../../focus-diagrams/diagram-source.js";
+import type { EvalLineageProjection } from "../../../focus-diagrams/eval-lineage.js";
+import { attachLineageNavigation } from "./eval-lineage-navigation.js";
+
+const LABELS = {
+  controls: "Zoom et cadrage",
+  zoomIn: "Zoom avant",
+  zoomOut: "Zoom arrière",
+  fit: "Ajuster",
+  viewAll: "Tout voir",
+  fullscreen: "Plein écran",
+  zoomLevel: (percent: number) => `Zoom ${percent} %`,
+  viewport: "Schéma",
+  expand: (title: string) => `Déplier ${title}`,
+  collapse: (title: string) => `Replier ${title}`,
+  contains: "contient",
+  legend: "Légende",
+};
+
+export interface DossierDiagramLive {
+  readonly root: HTMLElement;
+  connect(): void;
+  destroy(): void;
+}
+
+/** Validate the authored scene and any companion before replacing the dossier DOM. */
+export function createDossierDiagram(
+  owner: Document, section: DiagramNode, derived?: DiagramCompanion,
+  lineage?: EvalLineageProjection, language = owner.documentElement.lang,
+): DossierDiagramLive {
+  const diagram = prepareDossierDiagramFromViews(section, derived);
+  // Provenance navigation uses the occurrence IDs in the exported SVG.
+  if (lineage !== undefined) {
+    if (canonicalJson(diagram.layout.document) !== canonicalJson(lineage.scene)) {
+      throw new DossierDiagramError(section.id, "diagram-views-invalid", "The provenance does not match the scene");
+    }
+    return createLineageDiagram(owner, section, diagram, lineage, language);
+  }
+  const { layout, expanded, title } = diagram;
+
+  const root = owner.createElement("div");
+  root.className = "st-dossier__diagramDrawing";
+  const target = owner.createElement("div");
+  target.className = "st-dossier__diagramLive";
+  target.setAttribute("data-st-diagram-live", section.id);
+
+  const fallback = owner.createElement("img");
+  fallback.className = "st-dossier__diagramFallback";
+  fallback.setAttribute("data-st-diagram-print", section.id);
+  fallback.src = diagramFallbackUrl(expanded.svg);
+  fallback.alt = title;
+  root.append(target, fallback);
+
+  let instance: ReturnType<typeof DiagramSceneFigure> | undefined;
+  const markControls = () => {
+    for (const control of target.querySelectorAll("button, summary")) {
+      control.setAttribute("data-review-passthrough", "");
+    }
+  };
+  const controlsObserver = new MutationObserver(markControls);
+  return {
+    root,
+    connect() {
+      // Mount after attaching the dossier so the figure can measure its frame
+      // and inherit theme tokens on its first layout.
+      const { containers: _containers, legendTitle, ...props } = layout;
+      instance = mount(DiagramSceneFigure, {
+        target,
+        props: {
+          // Keep the live layout at the same nominal width as the SVG fallback.
+          targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
+          ...props,
+          label: title,
+          labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
+        },
+        intro: false,
+      });
+      markControls();
+      // Folding can replace the buttons when the figure reconciles its nodes.
+      controlsObserver.observe(target, { childList: true, subtree: true });
+    },
+    destroy() {
+      controlsObserver.disconnect();
+      const mounted = instance;
+      instance = undefined;
+      // Let the figure's queued camera measurements finish before clearing
+      // its DOM bindings. The dossier removes the old root synchronously.
+      if (mounted !== undefined) setTimeout(() => { void unmount(mounted); }, 0);
+    },
+  };
+}
 let nextScene = 0;
 
 function sceneSvg(owner: Document, source: string, prefix: string): SVGSVGElement {
@@ -134,46 +229,27 @@ function attachViewAll(
   });
 }
 
-export function createDossierDiagram(
-  owner: Document, section: DiagramNode, derived?: { readonly scene: unknown; readonly views: Record<string, unknown> },
-): HTMLElement {
-  const sceneInput = section.scene ?? derived?.scene;
-  if (sceneInput === undefined) {
-    throw new DossierDiagramError(section.id, "diagram-views-invalid", "A scene or a views companion is required");
-  }
-  const scene = readDossierScene(section.id, sceneInput);
-  const { layout, expanded, folded } = prepareDossierDiagram(section.id, section.alt, scene);
-  if (derived !== undefined && (canonicalJson(derived.scene) !== canonicalJson(scene) ||
-      canonicalJson(derived.views) !== canonicalJson({ expanded: expanded.result.view, folded: folded.result.view }))) {
-    throw new DossierDiagramError(section.id, "diagram-views-invalid", "The views companion does not match the scene");
-  }
+function createLineageDiagram(
+  owner: Document, section: DiagramNode, { layout, expanded }: ReturnType<typeof prepareDossierDiagram>,
+  lineage: EvalLineageProjection, language: string,
+): DossierDiagramLive {
+  const scene = layout.document;
   const drawing = owner.createElement("div");
   drawing.className = "st-dossier__diagramDrawing";
   const viewport = owner.createElement("div");
   viewport.className = "st-dossier__diagramViewport";
+  drawing.dataset.stDataflow = "";
+  viewport.tabIndex = 0;
+  viewport.setAttribute("role", "group");
+  viewport.setAttribute("aria-label", section.alt);
   const prefix = `st-dossier-scene-${++nextScene}-`;
   viewport.id = `${prefix}viewport`;
   viewport.append(sceneSvg(owner, expanded.svg, prefix));
   const controls = owner.createElement("div");
   controls.className = "st-dossier__diagramControls";
   drawing.append(controls, viewport);
-  if (layout.containers.length !== 0) {
-    const button = owner.createElement("button");
-    button.type = "button";
-    button.textContent = "Fold containers";
-    button.setAttribute("aria-expanded", "true");
-    button.setAttribute("data-review-passthrough", "");
-    button.setAttribute("aria-controls", viewport.id);
-    button.addEventListener("click", () => {
-      const fold = button.getAttribute("aria-expanded") === "true";
-      const { svg } = drawDossierDiagram(section.id, section.alt, layout, fold ? layout.containers : []);
-      viewport.replaceChildren(sceneSvg(owner, svg, prefix));
-      button.setAttribute("aria-expanded", String(!fold));
-      button.textContent = fold ? "Expand containers" : "Fold containers";
-    });
-    controls.prepend(button);
-  }
   attachViewAll(owner, drawing, viewport, controls, viewport.id);
+  attachLineageNavigation(drawing, viewport, expanded.result.view, lineage, language);
   const tableHtml = scene.profileRefs.includes("process@1")
     ? renderProcessTable(scene)
     : scene.profileRefs.includes("dataflow@1")
@@ -192,5 +268,5 @@ export function createDossierDiagram(
       drawing.append(table);
     }
   }
-  return drawing;
+  return { root: drawing, connect() {}, destroy() {} };
 }
