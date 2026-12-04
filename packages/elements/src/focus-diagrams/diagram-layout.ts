@@ -305,7 +305,7 @@ export function prepareDossierDiagram(
   const baseLayout = dossierDiagramLayout(scene);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
-  if (expanded.scene.r7Connectors) {
+  if (expanded.scene?.r7Connectors) {
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
       const description = form === "container" ? "subtitle" : "body";

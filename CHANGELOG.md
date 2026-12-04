@@ -8,6 +8,8 @@
 - `@sentropic/design-system-elements` `0.18.0`: accept `sequence@1` in Focus dossiers (no extension, no ports) and skip the card-overflow sweep for the self-contained matrix. Pins `@sentropic/diagram-canvas@0.27.0` and `@sentropic/design-system-svelte@0.69.0`.
 - `@sentropic/design-system-svelte` `0.69.0` and `@sentropic/design-system-vue` `0.63.0-next.0`: `DiagramSceneFigure` paints the sequence matrix in place of the card plane and keeps the chronological table as fallback. Pin canvas `0.27.0` and themes `0.22.0`; Vue pins Elements `0.18.0` as its exact optional peer.
 - `@sentropic/dataviz-svelte` `0.7.0` and `@sentropic/dataviz-vue` `0.9.0-next.0`: republish with the exact Svelte `0.69.0` / Vue `0.63.0-next.0` and themes `0.22.0` pins. `diagram-codecs`, `artifact-shell`, `theme-devmtl` and the Docs app move their pins only.
+- Measured geometry: columns come from the rank after sorting (participants sharing an `order` no longer collide), text is measured at its painted size, headers and rows grow with their wrapped lines, and a self-call label on the last lifeline widens the viewBox. Async calls paint solid with an open chevron; only returns are dashed. Frames bound exactly the rows that name them, with a reserved header band.
+- Hosts: the sequence layer is sized from the geometry, the camera frames the whole drawing at reading size, and the figure takes the drawing's height. A Chrome witness in the `diagram first paint` job checks both hosts at 1440 px and 390 px.
 - Documented with a neutral worked example: [Sequence diagrams](docs/diagram-library/SEQUENCE.md).
 
 ## Unreleased — Documented evaluation lineage (Elements 0.16.0)
