@@ -47,7 +47,8 @@ export function precisionRecallEffortSegments(preset: PrecisionRecallEffortPrese
     for (const effort of preset.effortOrder) {
       const rows = efforts.get(effort);
       const row = rows?.length === 1 ? rows[0] : undefined;
-      const nextScope = row && row.precision.value !== null && row.recall.value !== null
+      const nextScope = row && row.precision.value !== null && row.precision.denominator !== 0
+        && row.recall.value !== null && row.recall.denominator !== 0
         ? scopes.get(row.sliceId) : undefined;
       if (nextScope === undefined || nextScope !== scope) segment = [];
       if (row && nextScope !== undefined) {

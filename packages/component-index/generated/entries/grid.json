@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Grid.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Simple CSS grid: fixed columns or responsive auto-fill.",
     "fr": "Grille CSS simple : colonnes fixes ou auto-fill responsive."
   },
-  "digest": "sha256:e4fbeaa7c2585704b979329a02c5391d376a2ccb89acbfcc15500ad022001c47",
+  "digest": "sha256:0d4da0a772f41794ed3e2d1f51eb1aa9b961583e9968fe1827b093b797258233",
   "displayName": "Grid",
   "format": "component-entry/v1",
   "frameworks": [

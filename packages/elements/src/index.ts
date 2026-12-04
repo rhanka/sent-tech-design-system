@@ -59,3 +59,15 @@ export {
   type ScoreCostTableRow,
 } from "./bench-charts/index.js";
 export * from "./validate/index.js";
+export {
+  buildEvalLineage,
+  formatEvalLineageMarkdown,
+  type EvalLineage,
+  type EvalLineageProjection,
+  type LineageEdge,
+  type LineageEdgeRow,
+  type LineageKind,
+  type LineageNode,
+  type LineageNodeRow,
+  type LineageRelation,
+} from "./focus-diagrams/eval-lineage.js";

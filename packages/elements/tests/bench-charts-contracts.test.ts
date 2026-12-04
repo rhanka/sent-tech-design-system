@@ -142,6 +142,7 @@ const trials = effortOrder.map((effort) => ({
   precision: zero, recall: zero, trial: { modelVersion: "system-a", effort, role: "single" as const },
 }));
 const missing = { ...trials[1]!, precision: { value: null, numerator: 0, denominator: 0, missingReason: "No predictions" } };
+const zeroDenominator = { ...missing, precision: { value: 0, numerator: 0, denominator: 0 } };
 const preset = { effortOrder, slices: [baseline], observations: [...trials].reverse() };
 const points = trials.map(({ id, label }) => ({ id, label, precision: 0, recall: 0 }));
 const root = { id: "root", component: "PrecisionRecallChart", label: "Benchmark", points, effortPreset: preset };
@@ -163,7 +164,7 @@ it("keeps gaps, missing metadata, ambiguous replicates, missing rates and cascad
   const [low, medium, high, maximum] = trials;
   const cascade = { ...medium!, id: "cascade", trial: { ...medium!.trial, role: "cascade" as const } };
   const replicate = { ...medium!, id: "replicate" };
-  for (const middle of [[], [missing], [cascade], [medium!, replicate]]) {
+  for (const middle of [[], [missing], [zeroDenominator], [cascade], [medium!, replicate]]) {
     expect(precisionRecallEffortSegments({ ...preset, observations: [low!, ...middle, high!, maximum!] }))
       .toEqual([["high", "maximum"]]);
   }
@@ -183,6 +184,31 @@ describe.each([
   ["Node", () => createEnvelopeValidator(options)],
   ["browser", () => createEnvelopeValidator({ ...options, structure: createInterpreterStructure(options) })],
 ] as const)("%s bench chart validation", (_name, makeValidator) => {
+  it("rejects a numeric precision with no predictions and accepts a gap between efforts", () => {
+    const validator = makeValidator();
+    const validate = (observations: PrecisionRecallEffortPreset["observations"], plotted = points) =>
+      validator.validate({ contract: "1.1", root: { ...root, points: plotted, effortPreset: { ...preset, observations } } });
+    const [low, , high, maximum] = trials;
+    expect(validate([low!, zeroDenominator, high!, maximum!]).map(({ path }) => path))
+      .toContain("/root/effortPreset/observations/1/precision/value");
+    const observations = [low!, missing, high!, maximum!];
+    expect(validate(observations, points.filter(({ id }) => id !== missing.id))).toEqual([]);
+    expect(precisionRecallEffortSegments({ ...preset, observations })).toEqual([["high", "maximum"]]);
+    expect(validate(trials)).toEqual([]);
+    expect(precisionRecallEffortSegments({ ...preset, observations: trials })).toEqual([effortOrder]);
+  });
+
+  it.each(["runId", "evidenceId"] as const)("rejects empty and whitespace-only %s values", (field) => {
+    const validator = makeValidator();
+    for (const value of ["", " \t\n"]) {
+      const observations = [{ ...trials[0], [field]: value }, ...trials.slice(1)];
+      const diagnostics = validator.validate({
+        contract: "1.1", root: { ...root, effortPreset: { ...preset, observations } },
+      });
+      expect(diagnostics.map(({ path }) => path)).toContain(`/root/effortPreset/observations/0/${field}`);
+    }
+  });
+
   it("validates trial linkage, required versions and closed rows", () => {
     const validator = makeValidator();
     const validate = (overrides: object, contract = "1.1") =>

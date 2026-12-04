@@ -361,6 +361,28 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
+### Live Focus dossier diagrams and evaluation provenance (Elements 0.15.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+
+The offline Focus kit and `dossier-mount` export embed the published
+`DiagramSceneFigure` from `@sentropic/design-system-svelte@0.68.0` with
+`@sentropic/design-system-review-core@0.2.1` and
+`@sentropic/diagram-canvas@0.26.0`. Vue 0.62.0-next.0 pins Elements
+0.15.0 as an exact optional peer. The Docs app and generated component index
+follow the new Vue version. Dataviz Vue 0.8.0-next.0 pins Vue 0.62.0-next.0
+and keeps its exact Dataviz Core 0.5.1 dependency. The
+package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
+and CSS, excluding individual dossier content and SVG fallbacks. Elements
+0.15.0 also ships evaluation provenance and the offline examples. See
+[Evaluation score provenance](eval-lineage.md).
+
+After merge, wait for the `review-core-v0.2.1`, `diagram-canvas-v0.26.0`
+and `svelte-v0.68.0` post-publish checks. Then publish in this order,
+waiting for each post-publish check:
+
+1. `elements-v0.15.0` (`elements-publish.yml`).
+2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
+3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
+
 ### Elements 0.12.0 (workflow family guard)
 
 Minor bump of `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`,
@@ -553,11 +575,11 @@ readable floor with horizontal scroll), and the full-width dossier page
 3. `svelte-v0.57.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
 4. `vue-v0.51.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0` and `@sentropic/design-system-elements@0.10.0`)
 
-### Two-card portrait diagrams (Canvas 0.26.0, Svelte 0.68.0, Vue 0.61.0-next.0)
+### Two-card portrait diagrams (Canvas 0.26.0, Svelte 0.68.0, Vue 0.62.0-next.0)
 
 The live diagram figures select the portrait target at figure widths up to 480 CSS px unless the caller supplies `targetWidth`. Automatic levels place two adjacent cards per row when they fit at the readability floor. The portrait camera fits by width and scrolls tall scenes inside the figure. Card fields wrap in full. The existing wide 16:9 layout and staged composition rules retain their geometry.
 
-After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` and `vue-v0.61.0-next.0` after Canvas 0.26.0 is published. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
+After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` after Canvas 0.26.0 is published, then follow the [Focus release order](#live-focus-dossier-diagrams-and-evaluation-provenance-elements-0150-vue-0620-next0-dataviz-vue-080-next0) for `vue-v0.62.0-next.0` and its Elements peer. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
 
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 
