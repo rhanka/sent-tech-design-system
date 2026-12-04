@@ -7,49 +7,49 @@
       "digest": "sha256:6528544449048222a8e3459271b20fb1787e86fccc276ad4e6b8bd7c534dceec",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/foundation.ts",
-      "version": "0.21.0"
+      "version": "0.22.0"
     },
     {
       "channel": "tokens",
       "digest": "sha256:0885b6e16c0ad293cf3bc6f18f264a50e5182fb6c9e0108f4ff5601c1ad679de",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/semantic.ts",
-      "version": "0.21.0"
+      "version": "0.22.0"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:187009bdb8bc7492aff954b66239ec238e624d1f4f92be9b5fd3e034617125cc",
+      "digest": "sha256:581808ebaa55ce04210b842c1e4594b42a4e769f50279455e831fe5cf3c1da7e",
       "package": "@sentropic/design-system-tokens",
       "path": "packages/tokens/src/component.ts",
-      "version": "0.21.0"
+      "version": "0.22.0"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:39cec9fc05ea4954c16718b0ed38c8692be0d93fd26423128624fec3893dbb98",
+      "digest": "sha256:ae8e8731441bf05e874dd2ae00a019f5b154b77cd47840017ae281c2e091c252",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/sent-tech.css",
-      "version": "0.21.0"
+      "version": "0.22.0"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:e376a5878ec015f16f2c0d6292917d0f8b56aa8b312f7a6450d8bb58aa60eff4",
+      "digest": "sha256:448e7415137b7bbc7f76b72790f34e0015588874d3c0662c0fcac1b339cf830a",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/forge.css",
-      "version": "0.21.0"
+      "version": "0.22.0"
     },
     {
       "channel": "tokens",
-      "digest": "sha256:107367619ad1ff828471a2328bb659dc9b3261fcc2674ec3f5ef1cf41ab38423",
+      "digest": "sha256:9e8fd3ba7e3667e8acbd1162f3c439d586b808927ff24fc37b8d61796b392e10",
       "package": "@sentropic/design-system-themes",
       "path": "packages/themes/css/entropic.css",
-      "version": "0.21.0"
+      "version": "0.22.0"
     }
   ],
   "description": {
     "en": "The design system publishes foundation, semantic, and component tokens. Components never consume raw colors: they read semantic variables and component tokens.",
     "fr": "Le design system publie des tokens foundation, semantic et component. Les composants ne consomment pas les couleurs brutes : ils lisent les variables sémantiques et les component tokens."
   },
-  "digest": "sha256:e01d379950c2b9f64acde434dcb45eeb31ba302f2b92ef9320303f3be7009be6",
+  "digest": "sha256:5b6a0a31353fecb95b19d6a4be8a3de798934e06b69ef3e03299a2c09311649c",
   "displayName": "DesignTokens",
   "format": "component-entry/v1",
   "frameworks": [],
