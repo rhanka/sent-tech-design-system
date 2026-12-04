@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — WebGL r7 primitive parity
+
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
+
 ## Unreleased — Evaluation score provenance (Elements 0.15.0)
 
 - Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
