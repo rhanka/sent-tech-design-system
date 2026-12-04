@@ -1,12 +1,18 @@
 # Changelog
 
-## 0.14.1
+## 0.15.1
 
 - Update DOMPurify to `^3.5.1` to address
   [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) and
   [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
 
-## 0.14.0
+## 0.15.0
+
+- Project evaluation evidence into a dataflow scene and complete provenance tables with `buildEvalLineage`.
+- Explore keyed dataflow provenance in the portable Focus dossier mount.
+- Add a synthetic offline dossier and report with an acceptance bar, exact D4 counts, and readable table fallbacks.
+
+### Live Focus dossier diagrams
 
 - Mount the published Svelte `DiagramSceneFigure` in every Focus dossier
   diagram section. Container clicks update the layout in place with the
@@ -18,7 +24,7 @@
   description on r7 cards and containers. In review mode, clicking the
   drawing opens a comment and the diagram controls stay interactive.
 - Pin Svelte `0.68.0` and its matching review-core `0.2.1` with Diagram Canvas `0.26.0`. Align the Vue
-  optional peer and Elements CDN examples with `0.14.0`.
+  optional peer and Elements CDN examples with `0.15.0`.
 - Enforce a Focus kit budget of 1,280 KiB raw and 320 KiB gzip across its
   HTML shell, JavaScript and stylesheet.
 

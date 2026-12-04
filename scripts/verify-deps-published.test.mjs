@@ -209,7 +209,7 @@ test('the live Focus Elements peer ships in a new Vue minor with aligned consume
   const vue = manifest('packages/components-vue');
   const elements = manifest('packages/elements');
   const lock = JSON.parse(read('package-lock.json')).packages;
-  if (elements.version === '0.14.0') {
+  if (elements.version === '0.15.0') {
     assert.equal(vue.peerDependencies[elements.name], elements.version);
     assert.equal(lock['packages/components-vue'].peerDependencies[elements.name], elements.version);
     assert.equal(lock['packages/components-vue'].version, vue.version);
@@ -217,7 +217,7 @@ test('the live Focus Elements peer ships in a new Vue minor with aligned consume
     assert.ok(major > 0 || minor > 54, 'the new exact peer requires a new Vue minor');
     assert.ok(read('CHANGELOG.md').includes(`Vue ${vue.version}`));
     const release = read('docs/release.md');
-    const elementsTag = release.indexOf('`elements-v0.14.0`');
+    const elementsTag = release.indexOf('`elements-v0.15.0`');
     assert.ok(elementsTag >= 0 && release.indexOf(`\`vue-v${vue.version}\``) > elementsTag,
       'Elements must be published before Vue');
   }
