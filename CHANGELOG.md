@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Aspect reserve in stage-columns gutters (Diagram Canvas 0.27.0, Diagram Core 0.17.0)
+
+- `@sentropic/diagram-canvas` (`0.26.0` → `0.27.0`) spends the `16:9` σ reserve in the gutters between stage columns — real space that moves the columns apart — and, for a lone stage column with no boundary, in the scene margin (half the share each side, so the frame gains exactly the share and the drawing stays centred). The reserve never widens a column: zone boxes stay at content plus inset. When the target aspect cannot be reached within the cap, the reserve is dropped entirely and the scene keeps its natural size (`aspect-unreached` still reports the miss). A cell spanning several stage columns defaults to `center` so its box keeps content width instead of stretching to the span, and on fresh v2 scenes a zone header wider than its content wraps instead of widening the column (r7-migrated scenes keep their source-anchored measures).
+- `@sentropic/diagram-core` (`0.16.0` → `0.17.0`) documents the `LayoutCell` placement contract in `layout-hints-v2`: an authored `justify` on a cell avoids the stretch default; multi-column cells centre at content width.
+- Tests: `tests/layout/h2/aspect-reserve-gutters.test.ts` pins a 3-column synthetic scene across free/`16:9` × auto/`center`: every zone box stays at content + 2 × 16, columns stay at one-card width, no reserve is paid when `aspect-unreached`, a multi-column zone centres at content width, and an over-wide header wraps without widening the column. Workspace pins (`elements`, `components-svelte`, `components-vue`, `diagram-codecs`, `apps/docs`) follow Diagram Canvas 0.27.0.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
