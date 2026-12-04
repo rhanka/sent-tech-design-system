@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.26.0");
+    expect(manifest.version).toBe("0.27.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,23 +186,21 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.16.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.17.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the portrait release versions and workspace pins", () => {
+  it("aligns the aspect-reserve release versions and canvas workspace pins", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
-    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-card portrait diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Aspect reserve in stage-columns gutters[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Aspect reserve in stage-columns gutters[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
-      ["packages/diagram-canvas", "0.26.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.68.0", "svelte"],
-      ["packages/components-vue", "0.62.0-next.0", "vue"],
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
+      ["packages/diagram-core", "0.17.0", "diagram-core"],
     ] as const;
-    const [canvas, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
@@ -211,17 +209,43 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(guide).toContain(`${tag}-v${version}`);
     }
     const pins = [
-      ["apps/docs", "dependencies", manifest.name, canvas],
-      ["apps/docs", "dependencies", "@sentropic/design-system-svelte", svelte],
-      ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
-      ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/components-svelte", "dependencies", manifest.name, canvas],
-      ["packages/components-vue", "dependencies", manifest.name, canvas],
-      ["packages/dataviz-svelte", "dependencies", "@sentropic/design-system-svelte", svelte],
-      ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
-      ["packages/diagram-codecs", "dependencies", manifest.name, canvas],
-      ["packages/elements", "dependencies", manifest.name, canvas],
+      ["apps/docs", "dependencies", manifest.name, "0.27.0"],
+      ["apps/docs", "dependencies", "@sentropic/diagram-core", "0.17.0"],
+      ["packages/components-svelte", "dependencies", manifest.name, "0.27.0"],
+      ["packages/components-vue", "dependencies", manifest.name, "0.27.0"],
+      ["packages/diagram-codecs", "dependencies", manifest.name, "0.27.0"],
+      ["packages/elements", "dependencies", manifest.name, "0.27.0"],
+    ] as const;
+    for (const [path, field, dependency, version] of pins) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace[field]?.[dependency], path).toBe(version);
+      expect(entries[path][field]?.[dependency], path).toBe(version);
+    }
+  });
+
+  it("aligns the portrait host release versions and their workspace pins", () => {
+    const root = join(packageDir, "..", "..");
+    const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-card portrait diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const releases = [
+      ["packages/components-svelte", "0.68.0", "svelte"],
+      ["packages/components-vue", "0.62.0-next.0", "vue"],
+    ] as const;
+    for (const [path, version, tag] of releases) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace.version, path).toBe(version);
+      expect(entries[path].version, path).toBe(version);
+      expect(changelog).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const pins = [
+      ["apps/docs", "dependencies", "@sentropic/design-system-svelte", "0.68.0"],
+      ["apps/docs", "dependencies", "@sentropic/design-system-vue", "0.62.0-next.0"],
+      ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", "0.68.0"],
+      ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", "0.68.0"],
+      ["packages/dataviz-svelte", "dependencies", "@sentropic/design-system-svelte", "0.68.0"],
+      ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", "0.62.0-next.0"],
     ] as const;
     for (const [path, field, dependency, version] of pins) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
