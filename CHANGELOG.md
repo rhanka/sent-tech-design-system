@@ -2,7 +2,7 @@
 
 ## Unreleased — WebGL r7 primitive parity
 
-- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text. Isolated r7-style SVG comparisons measure channel deltas and reject one-device-pixel shifts.
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
 
 ## Unreleased — Two-card portrait diagrams
 

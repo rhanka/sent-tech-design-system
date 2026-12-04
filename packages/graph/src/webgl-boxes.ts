@@ -356,6 +356,12 @@ export interface BoxDraw {
   label: string;
   /** Font px (device) the label was measured + must be rasterized at. */
   fontPx: number;
+  /** Resolved label typography and RGB8 paint. Defaults to the graph box style. */
+  textStyle?: {
+    family: string;
+    weight: number;
+    color: readonly [number, number, number];
+  };
   /** Left-aligned label origin in device pixels, for positioned text. */
   textPosition?: { x: number; baseline: number };
 }
@@ -557,7 +563,13 @@ export function atlasKey(label: string, fontPx: number): string {
   return `${Math.round(fontPx * 4) / 4}px|${label}`;
 }
 
+function boxLabelFont(draw: BoxDraw): string {
+  const { fontPx, textStyle } = draw;
+  return textStyle ? `${textStyle.weight} ${fontPx}px ${textStyle.family}` : `${fontPx}px sans-serif`;
+}
+
 function boxLabelKey(draw: BoxDraw): string {
+  if (draw.textStyle) return JSON.stringify([draw.textPosition !== undefined, boxLabelFont(draw), draw.label]);
   return draw.textPosition ? `baseline:${draw.fontPx}px|${draw.label}` : atlasKey(draw.label, draw.fontPx);
 }
 
@@ -588,15 +600,17 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
   interface Cell {
     key: string;
     label: string;
-    fontPx: number;
+    font: string;
     w: number;
     h: number;
     leftInset?: number;
   }
   const cells: Cell[] = [];
   let maxW = 1;
-  for (const [key, { label, fontPx, textPosition }] of distinct) {
-    pctx.font = `${fontPx}px sans-serif`;
+  for (const [key, draw] of distinct) {
+    const { label, fontPx, textPosition } = draw;
+    const font = boxLabelFont(draw);
+    pctx.font = font;
     pctx.textAlign = "left";
     pctx.textBaseline = "alphabetic";
     const m = pctx.measureText(label);
@@ -610,7 +624,7 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
     const h = textPosition
       ? 2 * (Math.ceil(Math.max(m.actualBoundingBoxAscent, m.actualBoundingBoxDescent)) + PAD)
       : Math.ceil(fontPx * 1.6) + PAD * 2;
-    cells.push({ key, label, fontPx, w: Math.max(1, w), h, leftInset });
+    cells.push({ key, label, font, w: Math.max(1, w), h, leftInset });
     maxW = Math.max(maxW, w);
   }
 
@@ -646,7 +660,7 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
 
   const entries = new Map<string, AtlasEntry>();
   for (const c of placed) {
-    ctx.font = `${c.fontPx}px sans-serif`;
+    ctx.font = c.font;
     ctx.textAlign = c.leftInset === undefined ? "center" : "left";
     ctx.textBaseline = c.leftInset === undefined ? "middle" : "alphabetic";
     ctx.fillText(c.label, c.x + (c.leftInset ?? c.w / 2), c.y + c.h / 2);
@@ -666,19 +680,18 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
 /** Encode the text-quad instances against a built atlas. */
 export function buildTextInstances(draws: BoxDraw[], atlas: BuiltAtlas): number[] {
   const out: number[] = [];
-  const r = BOX_TEXT_RGB[0] / 255;
-  const g = BOX_TEXT_RGB[1] / 255;
-  const b = BOX_TEXT_RGB[2] / 255;
   for (const d of draws) {
     if (!d.label) continue;
     const entry = atlas.entries.get(boxLabelKey(d));
     if (!entry) continue;
+    // The atlas supplies glyph coverage. Color belongs to each instance.
+    const [r, g, b] = d.textStyle?.color ?? BOX_TEXT_RGB;
     out.push(
       d.textPosition ? d.textPosition.x + entry.width / 2 - (entry.leftInset ?? 0) : d.centerX,
       d.textPosition?.baseline ?? d.centerY,
       entry.width, entry.height,
       entry.uv[0], entry.uv[1], entry.uv[2], entry.uv[3],
-      r, g, b, d.alpha,
+      r / 255, g / 255, b / 255, d.alpha,
       d.nodeIndex,
     );
   }
