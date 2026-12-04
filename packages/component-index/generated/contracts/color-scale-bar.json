@@ -1,8 +1,8 @@
 {
   "componentId": "color-scale-bar",
   "contractSource": "derived",
-  "digest": "sha256:cdd7b6a9343ed4d2e4154bdaf84f0132b228dd75db849fa8dd28f2d979c6d79e",
-  "entryDigest": "sha256:4b39afbb207a6278c38ca42665e908e086f88e6ff000cfd3e00e30eb86cf76b6",
+  "digest": "sha256:4c2d733e43de8b638ce5d3e8f2512c428c6d0481cfe113bfec447facb9fad3d4",
+  "entryDigest": "sha256:a29768bfe67a985e524a6a6975ea9d9f136541df0840e1fcc3c47ecf4afcf0bc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/ColorScaleBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColorScaleBarProps",
-        "version": "0.66.0"
+        "version": "0.68.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -252,7 +252,7 @@
         "declarationPath": "packages/components-vue/dist/ColorScaleBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColorScaleBarProps",
-        "version": "0.60.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

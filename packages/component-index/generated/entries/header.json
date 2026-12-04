@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Header.svelte",
-      "version": "0.66.0"
+      "version": "0.68.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Header.vue",
-      "version": "0.60.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Application header with logo, navigation, and actions.",
     "fr": "En-tête applicatif avec logo, navigation et actions."
   },
-  "digest": "sha256:aca238b04df8a7b8556f6fda24d3e037e3f5c72c039c57983ed15e12ab92acfc",
+  "digest": "sha256:d929f86fdd03e33ebf5a012ac3f184ec9fde75e892e80a5291935eec4d741f41",
   "displayName": "Header",
   "format": "component-entry/v1",
   "frameworks": [

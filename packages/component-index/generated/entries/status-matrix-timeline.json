@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/StatusMatrixTimeline.svelte",
-      "version": "0.66.0"
+      "version": "0.68.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StatusMatrixTimeline.vue",
-      "version": "0.60.0-next.0"
+      "version": "0.62.0-next.0"
     }
   ],
   "description": {
     "en": "Status matrix by component, with numbered moments grouped by month and links to decisions.",
     "fr": "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions."
   },
-  "digest": "sha256:ed4f587224a77e0c49da1a5158a8a2aeaf3c0781432a819b887ceb24fb367ef7",
+  "digest": "sha256:b89cfa69b6a580eff0e828ab194eef4cc74a8cba4fd007c9d7651851cbd7c6e7",
   "displayName": "StatusMatrixTimeline",
   "format": "component-entry/v1",
   "frameworks": [

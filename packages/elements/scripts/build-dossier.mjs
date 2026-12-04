@@ -40,6 +40,20 @@ function buildDossier(input, outDir, entryFileNames) {
     ...dossierConfig,
     plugins: [
       {
+        name: "focus-kit-layout",
+        enforce: "pre",
+        transform(source, id) {
+          if (!id.endsWith("/DiagramSceneFigure.svelte")) return;
+          // Keep the kit on the synchronous layout path without a separate worker asset.
+          return source
+            .replace('typeof Worker !== "undefined"', "false")
+            .replace(
+              'new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" })',
+              "undefined",
+            );
+        },
+      },
+      {
         name: "focus-kit-theme",
         enforce: "pre",
         transform(css, id) {
