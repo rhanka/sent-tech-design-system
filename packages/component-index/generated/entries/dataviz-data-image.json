@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DataImage.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Image resolved from a data row ({{field}} templates).",
     "fr": "Image résolue depuis une ligne de données (gabarits {{champ}})."
   },
-  "digest": "sha256:4c09ecf27c2422441d43da0a3a4c9501fb3d53a6b63348e95a9dc0e68fbbbb65",
+  "digest": "sha256:90b1ec16362922c936db965fd466c9d2d7f3188e941e4c2e62c53021a4839911",
   "displayName": "DataImage (dataviz)",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/NumberInput.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Numeric field with increment/decrement.",
     "fr": "Champ numérique avec incrément/décrément."
   },
-  "digest": "sha256:5b9d25ef30649faf2e9852aec1d7ee1c86da1d0269949cafb14d112f7a077bce",
+  "digest": "sha256:c8186a609043557d533f463954d84190b2f51f6946f8b01e42b09da87d899fe5",
   "displayName": "NumberInput",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "selectable-list",
   "contractSource": "derived",
-  "digest": "sha256:53afe53c0985ae6fa253fc8f7b82130320c32a35fa6ea77e578c5e6f91b0cb22",
-  "entryDigest": "sha256:84323f83cadecad2ecf5603ba13743697ecf5813d3aba17f5524312ea17298dd",
+  "digest": "sha256:2b530e62208a1a51cc06d997a4edf634e77d2a2e20c47d7ecd2209ea7da0f10d",
+  "entryDigest": "sha256:ab8f2c6be416daf9dc7491ed13718e0cee92e4edb23e2a37441267e1ac7c866a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-vue/dist/SelectableList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectableListProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

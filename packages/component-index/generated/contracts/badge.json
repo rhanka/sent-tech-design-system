@@ -1,8 +1,8 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:e901cff5be4f1547610b7f9072add7a7d449d2aa2829ce56993c765fafb95aeb",
-  "entryDigest": "sha256:2d290b1b01461d01450e6d3ca99865f6a4a75f8f11a89f9a557d97e1a63df618",
+  "digest": "sha256:e1d7623275e2cb4e77680e85aebe71e3174dd720354f8aeb8dce95d029ef46f6",
+  "entryDigest": "sha256:cd2a091af1565d67d2493904e259d43e6582d529cc0db6bfd5e594c4d62be5c8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-vue/dist/Badge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BadgeProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

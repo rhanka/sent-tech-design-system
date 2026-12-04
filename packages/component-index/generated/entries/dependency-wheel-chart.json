@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DependencyWheelChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Dependency wheel: nodes on a circle, weighted ribbons coloured by source.",
     "fr": "Roue de dépendances : nœuds sur un cercle, rubans pondérés colorés par source."
   },
-  "digest": "sha256:0181c08474ed0ec7d24b7d2bf33d16ab87a08d0b71c842f62a0f26fcc5e58a86",
+  "digest": "sha256:95395669da1c0ddd0d86ee16e288648de4516e32f1851114547792de8ef74d53",
   "displayName": "DependencyWheelChart",
   "format": "component-entry/v1",
   "frameworks": [

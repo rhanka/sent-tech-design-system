@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StatusHistoryChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Time × entity grid: each cell encodes a discrete status per time bucket.",
     "fr": "Grille temps × entité : chaque cellule encode un statut discret par bucket temporel."
   },
-  "digest": "sha256:7f3e0afe7b373553cce866adb98014030a9b24b98ce358d679070fe017468e7f",
+  "digest": "sha256:7fe5192b78e98ac7fc84b66e584cc8cd81fc05f95be168bb7f8544721289860f",
   "displayName": "StatusHistoryChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/OverflowMenu.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Secondary actions menu accessible through a compact trigger.",
     "fr": "Menu d’actions secondaires accessibles via un déclencheur compact."
   },
-  "digest": "sha256:ccc13d767532c319fa3931f82d565673454f06a8d626b5e3ee72bf625921b818",
+  "digest": "sha256:2234a8a2c7120ef94a0fbf3fb2c99faa105e764cedfea035871efa0f2392335f",
   "displayName": "OverflowMenu",
   "format": "component-entry/v1",
   "frameworks": [

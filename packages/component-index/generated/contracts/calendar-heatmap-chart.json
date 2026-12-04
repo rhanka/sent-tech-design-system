@@ -1,8 +1,8 @@
 {
   "componentId": "calendar-heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:16ffd39d92b48139056b2358f14bb7d8aa29cbae1ab5185495e2d3d7fa7e7d14",
-  "entryDigest": "sha256:383715ae6954d70a826dad9d71554890fcce769c508b451728010c344a2d4ca0",
+  "digest": "sha256:bfd91874c4d5553d26f2b999eb2d9ce411ebd88a2dc86c334289a535194590d0",
+  "entryDigest": "sha256:32dcae70d9e5f043d5346b3ed4b10a7045a0e50f8f432dfa0113d04ea65f29c5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -290,7 +290,7 @@
         "declarationPath": "packages/components-vue/dist/CalendarHeatmapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CalendarHeatmapChartProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "popover",
   "contractSource": "derived",
-  "digest": "sha256:2c109ad1569c8fff41532036623064cb19f708afc76746ace11e3acb8a5f4bab",
-  "entryDigest": "sha256:aa7e14e1494e1332ac905ab89d279336f6126c7b25e3371cbacbc54da0dface5",
+  "digest": "sha256:00a4e341ae7328f0203fcf34d9e18865c54f2df8f030b7700a8bbecdb710bde5",
+  "entryDigest": "sha256:03a99b84329c83b7c8785358d8e23c1c6935cf902746a4de01501217564acde1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -261,7 +261,7 @@
         "declarationPath": "packages/components-vue/dist/Popover.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PopoverProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

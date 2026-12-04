@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Slider.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Continuous value slider.",
     "fr": "Curseur de valeur continue."
   },
-  "digest": "sha256:311f70fe55ff12da1baef7ac5d5bd73dd7e9ed7aa3b9a5d7158401c1b2c22b7e",
+  "digest": "sha256:17d45d76d21d7a9dc7e227ee7622d246c5e95da2ca21971bccea3a730e803969",
   "displayName": "Slider",
   "format": "component-entry/v1",
   "frameworks": [

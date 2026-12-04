@@ -185,10 +185,12 @@ async function main() {
       encoding: "utf8",
     });
   pack("packages/review-core");
+  pack("packages/diagram-canvas");
   pack("packages/components-svelte");
   const coreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-review-core-"));
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
-  if (!coreTgz || !svelteTgz) {
+  const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
+  if (!coreTgz || !svelteTgz || !canvasTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
@@ -202,6 +204,7 @@ async function main() {
   const components = "@sentropic/design-system-svelte";
   dependencies[core] = `file:${path.join(work, coreTgz)}`;
   dependencies[components] = `file:${path.join(work, svelteTgz)}`;
+  dependencies["@sentropic/diagram-canvas"] = `file:${path.join(work, canvasTgz)}`;
   writeFileSync(path.join(host, "package.json"), JSON.stringify({ private: true, type: "module", dependencies }, null, 2));
   execFileSync("npm", ["install", "--workspaces=false", "--ignore-scripts", "--no-audit", "--no-fund"], {
     cwd: host,

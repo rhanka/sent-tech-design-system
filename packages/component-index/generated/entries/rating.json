@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Rating.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Star rating, read-only or interactive, with half-stars.",
     "fr": "Note par étoiles, lecture seule ou interactive, demi-étoiles."
   },
-  "digest": "sha256:d287e321473e8b98413b3d65d7f208114090d2dea379cb6dba0e8e50d85da0f5",
+  "digest": "sha256:a7fa726bc1c824d74e22fd1770bddc75059dc6eac36cf2e33b9c6d4df11808b1",
   "displayName": "Rating",
   "format": "component-entry/v1",
   "frameworks": [

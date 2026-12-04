@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/RadarChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Polar radar chart for comparing series across shared axes.",
     "fr": "Radar polaire pour comparer plusieurs séries sur des axes communs."
   },
-  "digest": "sha256:e79669c0a37d0bb8103997e0fc9f07a057e6b5461757c017c8c4e28bc3e68d41",
+  "digest": "sha256:e528e537e0714975d6b8a09142b0e024c1ff0f9b59a1aad78d3f632079728a06",
   "displayName": "RadarChart",
   "format": "component-entry/v1",
   "frameworks": [

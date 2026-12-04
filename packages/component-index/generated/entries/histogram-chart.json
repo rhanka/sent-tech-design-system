@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/HistogramChart.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Histogram for explicit or generated distribution bins.",
     "fr": "Histogramme pour afficher des classes explicites ou générées."
   },
-  "digest": "sha256:37decb585ec712ec67d2d07f6ddd935cb59c13bce7bf7b1bc2d47415bead8f4b",
+  "digest": "sha256:cf55a2d77dea7fa430eed0dcc9782478cb233e651b2ccd99aae34f4f56a0bb38",
   "displayName": "HistogramChart",
   "format": "component-entry/v1",
   "frameworks": [
