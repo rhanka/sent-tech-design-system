@@ -20,6 +20,7 @@ export {
   describePrecisionRecallChart,
   formatPrecisionRecallChartMarkdown,
   formatPrecisionRecallChartSummary,
+  precisionRecallEffortSegments,
   precisionRecallRows,
   type PrecisionRecallTableRow,
 } from "./precision-recall.js";
