@@ -233,7 +233,7 @@ qu'ils arrivent dans le `node_modules` du consommateur de notre fait.
 | `diagram-js-direct-editing` | 3.6.0 | MIT |
 | `didi` | 11.0.1 | MIT |
 | `domify` | 3.0.0 | MIT |
-| `dompurify` | 3.4.17 | (MPL-2.0 OR Apache-2.0) |
+| `dompurify` | 3.5.1 | (MPL-2.0 OR Apache-2.0) |
 | `dunder-proto` | 1.0.1 | MIT |
 | `ee-first` | 1.1.1 | MIT |
 | `encodeurl` | 2.0.1 | MIT |
@@ -1802,7 +1802,7 @@ qu'ils arrivent dans le `node_modules` du consommateur de notre fait.
 >
 > THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-#### `dompurify` 3.4.17 — (MPL-2.0 OR Apache-2.0)
+#### `dompurify` 3.5.1 — (MPL-2.0 OR Apache-2.0)
 
 > LICENSE:
 >

@@ -1,9 +1,15 @@
 # Changelog
 
-## 0.17.0
+## 0.16.0
 
 - Add precision–recall contract 1.1 with cited trial rows and comparable effort segments.
   Keep trials with undefined rates in the data table.
+
+## 0.15.1
+
+- Update DOMPurify to `^3.5.1` to address
+  [GHSA-qm7q-q8h9-jg8q](https://github.com/advisories/GHSA-qm7q-q8h9-jg8q) and
+  [GHSA-hrxw-jjj6-2g2j](https://github.com/advisories/GHSA-hrxw-jjj6-2g2j).
 
 ## 0.15.0
 
