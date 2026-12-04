@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Rating.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Rating.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Star rating, read-only or interactive, with half-stars.",
     "fr": "Note par étoiles, lecture seule ou interactive, demi-étoiles."
   },
-  "digest": "sha256:8c86cc8236b7065f1860f6fad8251f7becf1b846ad76e612b3f68953e4b3fe43",
+  "digest": "sha256:1b1ed07c0312f0b7c06b9bf261d53b1428b2c196fd5fc306c0ceb69e8407d67b",
   "displayName": "Rating",
   "format": "component-entry/v1",
   "frameworks": [

@@ -57,6 +57,7 @@ import {
   DEFAULT_MIN_READABLE_SCALE,
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
+  MIN_ERD_EDGE_LABEL_CSS_PX,
   diagramAnatomyOf, isR7ConnectorPresentation,
   layoutFolded,
   layoutMeasured,
@@ -692,10 +693,12 @@ export function resolveScene(
   viewport?: Omit<SceneCameraInput, "bounds">,
 ): SceneModel {
   let scene = resolveSceneAtZoom(result, input);
-  if (!viewport?.fitToWindow || !scene.r7Connectors) return scene;
+  const erdOverview = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
+  if (!viewport?.fitToWindow || (!scene.r7Connectors && !erdOverview)) return scene;
 
   const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-  let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
+  const labelFloor = erdOverview ? MIN_ERD_EDGE_LABEL_CSS_PX : MIN_EDGE_LABEL_CSS_PX;
+  let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, labelFloor / labelSize);
   // Enlarging labels can extend the bounds. Repeat only when the resulting
   // fit needs more clearance, with a bound for extremely small viewports.
   for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
@@ -912,8 +915,11 @@ export function resolveSceneAtZoom(
   // a 2% margin — a label sized exactly at the floor would otherwise render
   // a fraction under it in a live frame.
   const edgeLabelFloorSlip = 1.02;
-  const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip
-    ? Math.ceil(MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
+  // Readability floor of the fitted overview: r7 keeps the DC-2a 8 px
+  // reference; ERD role labels hold 12 px (owner report of 02/12).
+  const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
+    ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
   // Head clearance is computed at the paint zoom: r7 shafts and heads are

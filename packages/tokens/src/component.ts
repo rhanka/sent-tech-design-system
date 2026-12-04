@@ -1782,6 +1782,23 @@ export function createComponent(semantic: SemanticInput, foundation: FoundationI
       "markerRadius": "4px",
       "markerGap": "4px",
       "strokeWidth": "1.5px",
+      // Reserved key gutter of an entity card, measured on the widest badge
+      // actually present: `PK/FK/UK` at the body size. A row with no key gets
+      // no gutter, so the fields start where the key column ends.
+      "markerWidth": "112px",
+      // Gap between a key badge and the field name it labels.
+      "badgeGap": "8px",
+      // Marker footprint an entity card keeps free on its west side for the
+      // inbound relation end. Smaller than the gutter, because a crow's-foot
+      // end reads on the card edge and must not cost the card a whole column.
+      "markerClearance": "12px",
+      // Width of the thick LEFT accent edge of the entity card, matching the
+      // r7 diagram card family (`diagramCard.accentWidth`). Owner style rule
+      // of 04/12: the left edge is the only heavy edge, never a top bar.
+      "accentWidth": "8px",
+      // Corner radius of the entity card: square tables (owner style rule of
+      // 04/12), matching the r7 diagram card family (`diagramCard.radius`).
+      "radius": "0px",
       "gapInline": "160px",
       "gapBlock": "120px",
       "labelWidth": "240px"
