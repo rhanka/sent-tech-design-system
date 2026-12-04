@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:8cde9ed668c8e375181ea0f92fa9fc3c4b5ef2fbcad23d9d552694f8b8c4262d",
-  "entryDigest": "sha256:80fcb8f7e91ac42b4a1516f84c3b8b06c74a6d45a8d4473cab8a1d3dfd4a25b4",
+  "digest": "sha256:45c7176f12abac2a2a303159ad489f0a758edf686f1cc4f0f5bd3a2cea0781ec",
+  "entryDigest": "sha256:ad95dc4bbbc90039dad46ae227907fc5faef6081dc67e9e3a094e1eec983a930",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -685,7 +685,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

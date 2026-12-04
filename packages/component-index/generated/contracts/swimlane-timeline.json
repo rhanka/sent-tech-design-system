@@ -1,8 +1,8 @@
 {
   "componentId": "swimlane-timeline",
   "contractSource": "derived",
-  "digest": "sha256:ce61740c503a6dec081db8b828f7b47e39a9e8084bfc08846e276321e84dccaa",
-  "entryDigest": "sha256:d5c0c0e230846f14d1f30209bc26cf520630cb66120cbb868084afd31c245192",
+  "digest": "sha256:3d605b84fc53b53b3204630df6fb4fae2cec5900b45bee30e00d12d9e46bb7b9",
+  "entryDigest": "sha256:041dce55f081bdfd61cf70c13b7bcbc7ce8a7a59f72fc6e8670942fb339b38ad",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -470,7 +470,7 @@
         "declarationPath": "packages/components-vue/dist/SwimlaneTimeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SwimlaneTimelineProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
