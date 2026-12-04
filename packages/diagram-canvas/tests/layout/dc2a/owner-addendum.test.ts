@@ -63,12 +63,15 @@ describe('Owner addendum A1–A13',()=>{
   expect(refused).toBe(0);
   expect({nodes:scene.nodes.map(node=>[node.occurrence,node.rect]),labels:scene.labels.map(label=>[label.occurrence,label.lines,label.box])}).toMatchSnapshot();
  });
- for(const name of ['vue-globale','memory'])it(`should keep ${name} arrangement at 390 and1440 (A6/A13)`,()=>{
+ for(const name of ['vue-globale','memory'])it(`should retain ${name} content when restacking from 1440 to 390 px`,()=>{
   const input=ownerInput(name,true);
   const wide=layoutScene({...input,targetWidth:1440}),narrow=layoutScene({...input,targetWidth:390});
   if(wide.status!=='laid-out'||narrow.status!=='laid-out')throw new Error('fixture refused');
   const a=resolveScene(wide,input),b=resolveScene(narrow,input);
-  expect(a.nodes).toEqual(b.nodes);expect(a.orientations).toEqual(b.orientations);
+  const content = (scene: typeof a) => scene.nodes.map(({ occurrence, presentation, collapsed }) => ({ occurrence, presentation, collapsed }));
+  expect(content(b)).toEqual(content(a));
+  expect(narrow.fit.narrowCards).toBe(true);
+  expect(b.orientations?.root).toBe('rows');
   if(a.nodes.length>2)expect(new Set(a.nodes.map(n=>n.rect.x)).size).toBeGreaterThan(1);
  });
  it('should preserve explicit→binding→role order and diagnose unresolved icons (A2)',()=>{

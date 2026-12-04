@@ -1,8 +1,8 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:312800d8d54d6f7fee9bda4dd2c1ba0b0f229baa696b5c7e37c3dc569bdf626a",
-  "entryDigest": "sha256:ac6b29d43e4b0e3506765e74799734ea62a9790599fb7f3d5a2621d8250bb147",
+  "digest": "sha256:3155b5e83d195ff34e222b6bd5ecf4130e63b0630dcf76ef39fa6336704375ac",
+  "entryDigest": "sha256:e5f4df9390cfe529bd159ca1881f7ae2bd2fd5705ac250d34da5eccdf0dbebe5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -722,7 +722,7 @@
         "declarationPath": "packages/components-svelte/dist/OverflowMenu.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OverflowMenuProps",
-        "version": "0.67.0"
+        "version": "0.68.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1034,7 +1034,7 @@
         "declarationPath": "packages/components-vue/dist/OverflowMenu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OverflowMenuProps",
-        "version": "0.60.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -139,34 +139,58 @@
   max-height: 100%;
 }
 
-:where(.st-dossier__diagramDrawing:has(.st-diagramErdCard):not([data-st-theme], [data-st-theme] *)) {
-  --st-component-diagramErd-fontFamily: ui-monospace, monospace;
-  --st-component-diagramErd-fontSize: 18px;
-  --st-component-diagramErd-titleFontSize: 24px;
-  --st-component-diagramErd-strokeWidth: 1.5px;
-}
-
-:where(.st-diagramErdCard) {
-  color: var(--st-semantic-text-primary, #172033);
-  font-family: var(--st-component-diagramErd-fontFamily, ui-monospace, monospace);
-  fill: currentColor;
-}
-
-.st-diagramProcessTable,
-.st-diagramDataFlowTable,
-.st-diagramErdTable {
+.st-dossier__diagramDrawing[data-st-dataflow] .st-diagramDataFlowTable {
   margin-block-start: var(--st-spacing-2);
   overflow-x: auto;
   max-width: 100%;
 }
 
-.st-dossier__diagramDrawing:fullscreen .st-diagramProcessTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramProcessTable,
 .st-dossier__diagramDrawing:fullscreen .st-diagramDataFlowTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramDataFlowTable,
-.st-dossier__diagramDrawing:fullscreen .st-diagramErdTable,
-.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramErdTable {
+.st-dossier__diagramDrawing[data-fullscreen="true"] .st-diagramDataFlowTable {
   display: none;
+}
+
+.st-dossier__diagramFallback {
+  display: none;
+}
+
+.st-dossier__diagramNoScript img,
+.st-dossier__diagramFallback {
+  max-width: 100%;
+  height: auto;
+}
+
+.st-dossier__diagramLive :is(.st-diagramProcessTable, .st-diagramDataFlowTable, .st-diagramErdTable) {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+/* The camera sizes the extent. Keep the transformed drawing from adding
+   scrollable space when the whole scene fits inside that extent. */
+.st-dossier__diagramLive .st-diagramSceneFigure-viewport[data-pans="false"] > .st-diagramSceneFigure-extent {
+  overflow: clip;
+}
+
+@media (max-width: 900px) {
+  .st-dossier__diagramLive .st-diagramSceneFigure {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .st-dossier__diagramLive .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
+  }
+}
+
+@media print {
+  .st-dossier__diagramLive {
+    display: none;
+  }
+
+  .st-dossier__diagramFallback {
+    display: block;
+    break-inside: avoid;
+  }
 }
 
 .st-dossier__readability {

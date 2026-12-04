@@ -163,7 +163,8 @@ test('should include 3 r7 reference scenes and 3 H2 composed scenes with expecte
   assert.equal(expectedLegendAnchor('h2-aspect-16-9'), 'pocket');
   assert.equal(expectedLegendAnchor('r7-connectors'), 'right');
   assert.equal(expectedLegendAnchor('r7-connectors-folded'), 'pocket');
-  assert.equal(expectedLegendAnchor('r7-nested-styles'), 'pocket');
+  assert.equal(expectedLegendAnchor('r7-nested-styles', 1440), 'pocket');
+  assert.equal(expectedLegendAnchor('r7-nested-styles', 390), 'right');
   assert.equal(expectedLegendAnchor('h2-stacked-zones'), 'free-cell');
 });
 

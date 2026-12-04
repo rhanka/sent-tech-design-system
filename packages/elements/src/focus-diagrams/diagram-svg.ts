@@ -24,8 +24,8 @@ export interface DossierDiagramSvgResult extends DossierDiagramSvgVariant {
 
 /**
  * Render standalone expanded and folded SVGs for a Focus diagram section
- * without touching the DOM, using the same renderer and profile filter as the
- * live Focus reader.
+ * for print, noscript and export, using the same scene input as the live Focus
+ * reader. This function is DOM-free.
  */
 export function renderDossierDiagramSvg(section: DossierDiagramSvgSection): DossierDiagramSvgResult {
   if (!isRecord(section) || typeof section.id !== "string" || section.id.length === 0) {
@@ -38,7 +38,7 @@ export function renderDossierDiagramSvg(section: DossierDiagramSvgSection): Doss
   if (section.title !== undefined && typeof section.title !== "string") {
     throw new DossierDiagramError(section.id, "diagram-source-unsupported", "Expected a string title");
   }
-  const title = (section.alt !== undefined && section.alt.length > 0 ? section.alt : section.title) ?? section.alt ?? "";
+  const title = diagramTitle(section);
   const scene = readDossierScene(section.id, section.scene);
 
   const wide = prepareDossierDiagram(section.id, title, scene);
@@ -57,4 +57,13 @@ export function renderDossierDiagramSvg(section: DossierDiagramSvgSection): Doss
     },
     title,
   };
+}
+
+export function diagramTitle(section: { readonly alt?: string; readonly title?: string }): string {
+  return section.alt || section.title || "";
+}
+
+/** Keep the standalone SVG's styles and IDs isolated from the live figure. */
+export function diagramFallbackUrl(svg: string): string {
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
 }
