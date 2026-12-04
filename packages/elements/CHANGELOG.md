@@ -1,9 +1,14 @@
 # Changelog
 
-## 0.16.0
+## 0.17.0
 
 - Add `buildDocumentedEvalLineage` and `evalLineageRelationTable` for relations with a record revision, typed label, status, and a line citation in the frozen source.
 - Validate lineage proofs and keep planned relationships and symmetric comparisons in the table, outside derivation ancestry.
+
+## 0.16.0
+
+- Add precision–recall contract 1.1 with cited trial rows and comparable effort segments.
+  Keep trials with undefined rates in the data table.
 
 ## 0.15.1
 
