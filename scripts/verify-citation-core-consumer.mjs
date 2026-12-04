@@ -27,6 +27,7 @@ import { fileURLToPath } from "node:url";
 export const PACKAGE_NAME = "@sentropic/design-system-citation-core";
 export const REQUIRED_EXPORTS = [
   "buildPageText",
+  "citedSourceRefToResolvedCitation",
   "escapeHtml",
   "findCitationInPage",
   "normalizeForMatch",
