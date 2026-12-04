@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0
+
+- Add precision–recall contract 1.1 with cited trial rows and comparable effort segments.
+  Keep trials with undefined rates in the data table.
+
 ## 0.12.0
 
 Workflow family guard in Focus dossiers: a `process@1` (or untyped

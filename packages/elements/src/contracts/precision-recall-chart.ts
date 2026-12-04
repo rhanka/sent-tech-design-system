@@ -9,12 +9,50 @@ export interface PrecisionRecallPoint {
   groupId?: BenchId;
 }
 
+interface EvalSlice {
+  id: string;
+  benchmark?: string;
+  protocol?: string;
+  reference?: string;
+  split?: "all" | "tuning" | "blind" | "pilot";
+  unit?: string;
+  policy?: string;
+  positiveDefinition?: string;
+  corpusRevision?: string;
+  oracleRevision?: string;
+  refusalRule?: string;
+  expectedUnits?: number;
+}
+
+interface Ratio {
+  value: UnitInterval | null;
+  numerator: number | null;
+  denominator: number | null;
+  missingReason?: string;
+}
+
+interface EvalObservation {
+  id: BenchId;
+  label: BenchLabel;
+  sliceId: string;
+  runId: string;
+  evidenceId: string;
+  precision: Ratio;
+  recall: Ratio;
+  trial: { modelVersion: string; effort: string; role: "single" | "cascade" };
+}
+
+export interface PrecisionRecallEffortPreset {
+  effortOrder: string[];
+  slices: EvalSlice[];
+  observations: EvalObservation[];
+}
+
 export interface PrecisionRecallChartProps {
   /** Chart name and accessible name. */
   label: BenchLabel;
   /**
    * Evaluated points in draw order.
-   * @minItems 1
    * @maxItems 200
    */
   points: PrecisionRecallPoint[];
@@ -32,6 +70,7 @@ export interface PrecisionRecallChartProps {
   isoF1?: IsoF1Level[];
   /** "unit" = both axes [0, 1] (default). "fit" = tight domain around the points. */
   domain?: "unit" | "fit";
+  effortPreset?: PrecisionRecallEffortPreset;
 }
 
 // B1 contract-first source; B2 adds the Svelte composition module.
@@ -59,7 +98,7 @@ export const precisionRecallChartContract: ContractModule = {
     { framework: "angular", file: "packages/components-angular", typeName: "", role: "no-counterpart" },
   ],
   metadata: {
-    contract: "1.0",
+    contract: "1.1",
     element: "st-precision-recall-chart",
     engine: "core",
     events: [],

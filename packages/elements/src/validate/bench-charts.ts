@@ -44,9 +44,40 @@ function validateGroupsAndPoints(
 }
 
 /** Semantic rules for PrecisionRecallChart after JSON Schema validation. */
-export function validatePrecisionRecall({ points, groups, isoF1 }: PrecisionRecallChartProps): readonly Diagnostic[] {
+export function validatePrecisionRecall({ points, groups, isoF1, effortPreset }: PrecisionRecallChartProps): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   validateGroupsAndPoints(groups, points, diagnostics);
+  if (effortPreset) {
+    const base = "/root/effortPreset";
+    const { slices, observations, effortOrder } = effortPreset;
+    const sliceIds = collectUniqueIds(slices, `${base}/slices`, "slice", diagnostics);
+    collectUniqueIds(observations, `${base}/observations`, "observation", diagnostics);
+    const efforts = new Set<string>();
+    for (const [index, effort] of effortOrder.entries()) {
+      if (!effort.trim() || efforts.has(effort)) {
+        diagnostics.push(semanticError(`${base}/effortOrder/${index}`, "effort must be nonempty and unique"));
+      }
+      efforts.add(effort);
+    }
+    const plotted = new Map(points.map((point, index) => [point.id, { point, index }]));
+    for (const [index, observation] of observations.entries()) {
+      const path = `${base}/observations/${index}`;
+      if (!sliceIds.has(observation.sliceId)) diagnostics.push(semanticError(`${path}/sliceId`, "unknown slice"));
+      if (!efforts.has(observation.trial.effort)) diagnostics.push(semanticError(`${path}/trial/effort`, "unknown effort"));
+      const match = plotted.get(observation.id);
+      if (observation.precision.value === null || observation.recall.value === null) {
+        if (match) diagnostics.push(semanticError(`/root/points/${match.index}`, "point requires two defined rates"));
+      } else if (!match) {
+        diagnostics.push(semanticError(path, "observation with two defined rates requires a point"));
+      } else if (match.point.precision !== observation.precision.value || match.point.recall !== observation.recall.value) {
+        diagnostics.push(semanticError(`/root/points/${match.index}`, "point rates must match the observation"));
+      }
+      plotted.delete(observation.id);
+    }
+    for (const { index } of plotted.values()) {
+      diagnostics.push(semanticError(`/root/points/${index}/id`, "point does not match any observation"));
+    }
+  }
   let prev = -Infinity;
   for (const [index, level] of (isoF1 ?? []).entries()) {
     if (level <= prev) {
