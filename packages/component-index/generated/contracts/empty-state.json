@@ -1,8 +1,8 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:09d3128e6fd61bdcc41eb44110114c6d690177249d654d835faa5e3cbf7dd6ab",
-  "entryDigest": "sha256:82ba545dff393f4f03e00de96d536ea84774fb388572395acf54873b1752fae8",
+  "digest": "sha256:e8229259e6db5479006a26bb958ef92d49eebe12e213667d66ebbe4308143ca3",
+  "entryDigest": "sha256:4323ee09e86662d8ec2fe9d3ca49f4f172a12eaa23dddceac8a2de8c3378edf6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -225,7 +225,7 @@
         "declarationPath": "packages/components-vue/dist/EmptyState.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EmptyStateProps",
-        "version": "0.61.0-next.0"
+        "version": "0.62.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

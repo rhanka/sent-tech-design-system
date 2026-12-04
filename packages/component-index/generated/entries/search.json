@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Search.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Search field with icon and clear button.",
     "fr": "Champ de recherche avec icône et bouton clear."
   },
-  "digest": "sha256:20e0524035747bc8bea8e599dc885046e1cbea5bb10676683ac962eff74e16e8",
+  "digest": "sha256:94e9468fac063e1bdac023f90cdf11b82043e10ffb466e7e9d434995900e904b",
   "displayName": "Search",
   "format": "component-entry/v1",
   "frameworks": [

@@ -35,8 +35,11 @@ export function parseArgs(argv) {
   if (!MODES.includes(mode)) fail(`--mode must be one of ${MODES.join(", ")} (got "${mode}")`);
   const out = takeValue(argv, "out");
   if (out === undefined || out.length === 0) fail("--out <results-dir> is required");
+  const baseKitDir = takeValue(argv, "base-kit-dir");
+  const comparesBase = baseKitDir !== undefined && (mode === "production" || mode === "both");
+  const defaultRuns = comparesBase ? 8 : 3;
   const runsRaw = takeValue(argv, "runs");
-  const runs = runsRaw === undefined ? 3 : Number.parseInt(runsRaw, 10);
+  const runs = runsRaw === undefined ? defaultRuns : Number.parseInt(runsRaw, 10);
   if (!Number.isInteger(runs) || runs < 1) fail("--runs must be a positive integer");
   const known = ["--engine", "--mode", "--out", "--browser", "--assets", "--fixture-manifest", "--kit-dir", "--base-kit-dir", "--runs"];
   const unknown = argv.find((arg) => {
@@ -47,7 +50,7 @@ export function parseArgs(argv) {
   if (unknown !== undefined) fail(`unknown flag "${unknown}"`);
   return {
     assets: takeValue(argv, "assets"),
-    baseKitDir: takeValue(argv, "base-kit-dir"),
+    baseKitDir,
     browser: takeValue(argv, "browser"),
     engines,
     fixtureManifest: takeValue(argv, "fixture-manifest"),

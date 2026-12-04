@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StatusDot.vue",
-      "version": "0.61.0-next.0"
+      "version": "0.62.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Status dot colored by tone (or arbitrary color), optional “live” halo and optional label.",
     "fr": "Pastille de statut colorée par tonalité (ou couleur arbitraire), halo « live » optionnel et libellé optionnel."
   },
-  "digest": "sha256:36dee2c5c4c1e3809a28199ededbcb59575a58544fac81c00d65e703b12f3a6f",
+  "digest": "sha256:fba7d7c0b059b98af4489cf8ce46f4c158fc0254ecb0936ce0599f52b4a9d331",
   "displayName": "StatusDot",
   "format": "component-entry/v1",
   "frameworks": [
