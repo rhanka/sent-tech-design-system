@@ -74,6 +74,7 @@ function createFakeGL2() {
     deleteProgram: () => undefined,
     useProgram: () => undefined,
     getUniformLocation: (_p: unknown, name: string) => ({ name }),
+    uniform1i: () => undefined,
     uniform1f: () => undefined,
     uniform2f: () => undefined,
     uniformMatrix4fv: () => undefined,

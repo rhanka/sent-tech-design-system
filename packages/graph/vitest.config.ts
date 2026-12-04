@@ -9,6 +9,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@sentropic/graph": new URL("./src/index.ts", import.meta.url).pathname,
+      "@sentropic/diagram-core": new URL("../diagram-core/src/index.ts", import.meta.url).pathname,
     },
   },
   test: {
