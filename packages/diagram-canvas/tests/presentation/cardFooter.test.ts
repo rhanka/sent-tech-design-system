@@ -1,7 +1,8 @@
 import { entityRef, occurrenceRef } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import {
-  CARD_GEOMETRY, CARD_GEOMETRY_V2, defaultCardMeasure, layoutCard, lineBoxHeight, projectCardProps, sceneCardMeasure,
+  CARD_GEOMETRY, CARD_GEOMETRY_V2, defaultCardMeasure, layoutCard, layoutZone, lineBoxHeight, projectCardProps,
+  projectZoneProps, sceneCardMeasure,
 } from "../../src/presentation/diagramCardModel.js";
 import { renderCardSvg } from "../../src/presentation/renderCardSvg.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
@@ -72,6 +73,42 @@ describe("card package footer", () => {
     if (legacyFooterCaption) {
       const unmarked = layoutCard({ ...card, footer }, measure);
       expect(unmarked.footerLines.map(line => line.text)).toEqual(["repo: sentropic · @sentropic/", "cluster-mesh"]);
+    }
+  });
+
+  it("should wrap an unfolded zone footer exactly like the folded one at 466 px", () => {
+    const footer = "repo: engram-memory-substrate · src/Makefile";
+    const zone = { form: "container" as const, text: { title: "Zone", footer } };
+    // A tall frame so the unfolded footer is placed, not clipped by the floor.
+    const zoneLayout = (collapsed: boolean, presentation = zone) => {
+      const projected = projectZoneProps(presentation, { entityId: "zone", collapsed, width: 466, ...(collapsed ? {} : { height: 400 }) });
+      if (projected.kind !== "zone") throw new Error("zone refused");
+      return layoutZone(projected.props, measure);
+    };
+    const footerLines = (layout: ReturnType<typeof zoneLayout>) =>
+      (layout.collapsed ? layout.card!.footerLines : layout.header!.footer).map(line => line.text);
+    const [folded, unfolded] = [true, false].map(collapsed => zoneLayout(collapsed));
+
+    expect(footerLines(unfolded!)).toEqual(["repo: engram-memory-", "substrate · src/Makefile"]);
+    expect(footerLines(unfolded!).join("")).toBe(footer);
+    expect(unfolded!.diagnostics).toEqual([]);
+    // Both lines stay on the canvas, one line box apart, under their own rule.
+    const [first, last] = unfolded!.header!.footer;
+    expect(last!.baseline).toBe(first!.baseline + lineHeight);
+    expect(first!.baseline + CARD_GEOMETRY.footer.size).toBeLessThanOrEqual(unfolded!.header!.footerBottom);
+    expect(unfolded!.header!.footerRuleY).toBeLessThanOrEqual(first!.baseline - CARD_GEOMETRY.footer.size);
+    for (const line of unfolded!.header!.footer) expect(line.x).toBeGreaterThanOrEqual(unfolded!.box.x);
+
+    // The folded card keeps a complete, untruncated footer for the same text.
+    expect(folded!.diagnostics).toEqual([]);
+    expect(folded!.card!.footerLines.find(line => line.text.includes("…"))).toBeUndefined();
+    expect(folded!.card!.footerLines.map(line => line.text).join("")).toBe(footer);
+
+    // Only an explicitly marked historical caption keeps the one-line allocation.
+    const marked = [true, false].map(collapsed => zoneLayout(collapsed, { ...zone, legacyFooterCaption: true }));
+    expect(marked.map(footerLines)).toEqual([["repo:…"], ["repo:…"]]);
+    for (const layout of marked) {
+      expect(layout.diagnostics).toMatchObject([{ code: "zone-overflow", slot: "footer", reason: "truncated", text: footer }]);
     }
   });
 
