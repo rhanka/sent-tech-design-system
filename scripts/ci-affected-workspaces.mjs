@@ -17,6 +17,7 @@ const smokePackWorkspaces = new Set([
   "@sentropic/graph",
   "@sentropic/design-system-rich-text",
   "@sentropic/design-system-review-core",
+  "@sentropic/design-system-citation-core",
   "@sentropic/design-system-elements",
   "@sentropic/diagram-core",
   "@sentropic/diagram-canvas",

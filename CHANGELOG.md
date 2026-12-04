@@ -8,6 +8,10 @@
 - `@sentropic/diagram-canvas@0.27.0` floors ERD relation labels at 12 CSS px under `fitToWindow` (measured at 1280 and 390 px), so role labels stay readable instead of shrinking to 8–10 px.
 - `@sentropic/design-system-svelte@0.69.0` and `@sentropic/design-system-vue@0.63.0-next.0` apply the same ERD label sizing rule in the Svelte and Vue figures, with a parity test asserting identical rule sets.
 
+## Unreleased — Documented evaluation lineage (Elements 0.16.0)
+
+- Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
