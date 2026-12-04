@@ -84,6 +84,15 @@ const viewBoxOf = (svg: string): readonly number[] =>
 
 const widthAttrOf = (svg: string): number => Number(svg.match(/<svg[^>]* width="([^"]+)"/)?.[1]);
 
+/** The `(x, y)` a state occurrence is painted at, read from its transform. */
+const stateOrigins = (svg: string): ReadonlyMap<string, { readonly x: number; readonly y: number }> => {
+  const found = new Map<string, { readonly x: number; readonly y: number }>();
+  for (const match of svg.matchAll(/<g data-scene-occurrence="([^"]+)" transform="translate\(([-\d.]+) ([-\d.]+)\)"><g class="st-diagramState/g)) {
+    found.set(match[1]!, { x: Number(match[2]), y: Number(match[3]) });
+  }
+  return found;
+};
+
 describe("Focus state@1 inline scenes (lifecycle)", () => {
   it("accepts inline state@1 scenes on resolve and read with a clean bridge validation", () => {
     const scene = lifecycleScene();
@@ -148,7 +157,7 @@ describe("state@1 narrow two-up rule", () => {
     expect(prep.expanded.svg).toContain('data-display-scale="1"');
   });
 
-  it("restacks single-column at the narrow 9:16 width, never wider than the phone box", () => {
+  it("stacks the narrow variant in one column at 390 px, asserting the state origins", () => {
     expect(FOCUS_NARROW_TARGET_WIDTH).toBe(390);
     // The 640 px two-up reading of a wide machine cannot fit a 9:16 phone box,
     // so the narrow variant stacks top-to-bottom and stays inside 390 px. Five
@@ -162,6 +171,28 @@ describe("state@1 narrow two-up rule", () => {
     // A single-column stack is taller than it is wide; the 16:9 two-up is not.
     expect(narrowView[3]).toBeGreaterThan(narrowView[2]);
     expect(wideView[2]).toBeGreaterThan(wideView[3]);
+
+    // Two 120 px states fit side by side, so "one column" must be read off the
+    // painted coordinates, not off the aspect ratio: every state of the narrow
+    // variant is centred on one abscissa and each one starts below the last.
+    const narrow = stateOrigins(render.narrow.expandedSvg);
+    const wide = stateOrigins(render.wide.expandedSvg);
+    expect(narrow.size).toBe(5);
+    expect(wide.size).toBe(5);
+    const ordered = [...narrow.entries()].sort((a, b) => a[1].y - b[1].y);
+    for (let index = 1; index < ordered.length; index += 1) {
+      const previous = ordered[index - 1]![1];
+      const current = ordered[index]![1];
+      // Strictly below the previous state, never beside it.
+      expect(current.y).toBeGreaterThan(previous.y);
+    }
+    // One column: every state shares the same row origin, give or take the
+    // width difference between a 16/20 px pseudostate and a 120 px pill.
+    const centred = [...narrow.values()].map((origin) => origin.x);
+    expect(Math.max(...centred) - Math.min(...centred)).toBeLessThanOrEqual(60);
+    // The wide variant really is two-up: its states do share a row.
+    const wideRows = new Set([...wide.values()].map((origin) => origin.y));
+    expect(wideRows.size).toBeLessThan(narrow.size);
   });
 
   it("renders the whole machine offline in both variants with deterministic bytes", () => {
