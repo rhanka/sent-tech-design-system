@@ -33,7 +33,7 @@ export { type BpmnCanvasDocument, type BpmnCanvasProps } from "./bpmn-canvas.js"
 export { type DecisionDossierDocumentRef, type DecisionDossierProps } from "./decision-dossier.js";
 export type { EpochMilliseconds, TimeSeries, TimeSeriesChartProps, TimeSeriesPoint } from "./time-series-chart.js";
 export type { BenchGroup, BenchId, BenchLabel, IsoF1Level, UnitInterval } from "./bench-types.js";
-export type { PrecisionRecallChartProps, PrecisionRecallPoint } from "./precision-recall-chart.js";
+export type { PrecisionRecallChartProps, PrecisionRecallEffortPreset, PrecisionRecallPoint } from "./precision-recall-chart.js";
 export type { ScoreCostChartProps, ScoreCostPoint } from "./score-cost-chart.js";
 export type { RankCurveChartProps, RankCurveSeries } from "./rank-curve-chart.js";
 export type { AcceptanceRateChartProps, AcceptanceRateItem } from "./acceptance-rate-chart.js";

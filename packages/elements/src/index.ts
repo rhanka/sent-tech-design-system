@@ -24,6 +24,7 @@ export type {
   BenchLabel,
   IsoF1Level,
   PrecisionRecallChartProps,
+  PrecisionRecallEffortPreset,
   PrecisionRecallPoint,
   RankCurveChartProps,
   RankCurveSeries,
@@ -49,6 +50,7 @@ export {
   formatRankCurveChartSummary,
   formatScoreCostChartMarkdown,
   formatScoreCostChartSummary,
+  precisionRecallEffortSegments,
   precisionRecallRows,
   rankCurveRows,
   scoreCostRows,
@@ -58,8 +60,12 @@ export {
 } from "./bench-charts/index.js";
 export * from "./validate/index.js";
 export {
+  buildDocumentedEvalLineage,
   buildEvalLineage,
+  evalLineageRelationTable,
   formatEvalLineageMarkdown,
+  type DocumentedEvalLineage,
+  type DocumentedLineageEdge,
   type EvalLineage,
   type EvalLineageProjection,
   type LineageEdge,
@@ -68,4 +74,8 @@ export {
   type LineageNode,
   type LineageNodeRow,
   type LineageRelation,
+  type LineageDocumentation,
+  type LineageRelationshipLabel,
+  type LineageRelationshipStatus,
+  type LineageSourceLocator,
 } from "./focus-diagrams/eval-lineage.js";

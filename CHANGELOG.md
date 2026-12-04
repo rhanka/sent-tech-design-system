@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Documented evaluation lineage (Elements 0.16.0)
+
+- Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
