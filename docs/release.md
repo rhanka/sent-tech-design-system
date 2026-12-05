@@ -18,6 +18,7 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 - `@sentropic/design-system-rich-text` (tag `rich-text-v<version>`)
 - `@sentropic/design-system-review-core` (tag `review-core-v<version>`, before `svelte`)
 - `@sentropic/design-system-elements` (tag `elements-v<version>`)
+- `@sentropic/design-system-citation-core` (tag `citation-core-v<version>`, independent of the other DS packages)
 - `@sentropic/diagram-core` (tag `diagram-core-v<version>`)
 - `@sentropic/diagram-canvas` (tag `diagram-canvas-v<version>`, after `diagram-core`, before `svelte`)
 - `@sentropic/diagram-codecs` (tag `diagram-codecs-v<version>`, after `svelte`)
@@ -85,6 +86,13 @@ Plus, for the review-core package:
 - Package: `@sentropic/design-system-review-core`
 - Repository: `rhanka/sent-tech-design-system`
 - Workflow: `.github/workflows/review-core-publish.yml`
+- Registry: `https://registry.npmjs.org`
+
+Plus, for the citation-core package:
+
+- Package: `@sentropic/design-system-citation-core`
+- Repository: `rhanka/sent-tech-design-system`
+- Workflow: `.github/workflows/citation-core-publish.yml`
 - Registry: `https://registry.npmjs.org`
 
 The packages are scoped and public. Keep `publishConfig.access = "public"` in each publishable workspace.
@@ -194,8 +202,21 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 | `@sentropic/diagram-canvas` | 0.1.0 | unverified (not measured; `private: true` in this repository until DC-2a L4, 2026-11-11, so no workflow here ever published it — run `npm view @sentropic/diagram-canvas version` before the first tag) | bootstrap in `diagram-canvas-publish.yml`, tag `diagram-canvas-v<version>` |
 | `@sentropic/design-system-review-core` | 0.1.0 | E404 (measured 2026-11-20) | bootstrap in `review-core-publish.yml`, tag `review-core-v<version>` |
 | `@sentropic/diagram-codecs` | 0.1.0 | unverified (new package, lot E2; `npm view @sentropic/diagram-codecs version` returns E404 until the first tag) | bootstrap in `diagram-codecs-publish.yml`, tag `diagram-codecs-v<version>` |
+| `@sentropic/design-system-citation-core` | 0.2.0 | E404 (measured 2026-12-05) | bootstrap in `citation-core-publish.yml`, tag `citation-core-v<version>` |
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
+
+### citation-core
+
+`@sentropic/design-system-citation-core` (workspace `packages/citation-core`) has its own version line and its own publish workflow, `.github/workflows/citation-core-publish.yml`, triggered by a tag `citation-core-v<version>`. The workflow is modelled on `diagram-codecs-publish.yml`: `verify` (build, `check`, tests, licensing gate, pack smoke), `release-guard` (the tag must be an ancestor of the default branch and must match `packages/citation-core/package.json`), `publish` through npm Trusted Publishing (OIDC) with provenance, and `post-publish-check` waiting for registry visibility.
+
+The package has no runtime or peer dependency, so no other DS package has to be published before it.
+
+One-time owner setup on npmjs.com, before the first `citation-core-v<version>` tag:
+
+1. Declare the trusted publisher for `@sentropic/design-system-citation-core` — repository `rhanka/sent-tech-design-system`, workflow `citation-core-publish.yml`, registry `https://registry.npmjs.org`. npm only allows this on a package that already exists, so the first publication goes through the temporary `NPM_TOKEN` bootstrap of the checklist above; declare the trusted publisher right after that first publish, then delete the secret and revoke the token.
+2. Confirm `packages/citation-core/package.json` keeps `publishConfig.access = "public"`, its `files` and `exports` fields, `repository.directory = "packages/citation-core"`, `license = "MIT"`, and no `private` flag.
+3. Push the tag: `git tag citation-core-v<version> && git push origin citation-core-v<version>`.
 
 ### The eight whose version number is already taken
 
