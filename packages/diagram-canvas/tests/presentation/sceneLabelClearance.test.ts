@@ -113,3 +113,45 @@ it("should keep both cards clear when their gap is narrower than the pill", () =
   expect(pill).toBeDefined();
   expect(cards.filter(card => rectsIntersect(card, pill!.box))).toEqual([]);
 });
+
+it("should spread horizontal-exit parallel banks across a foreign crossing without dropping a pill", () => {
+  const stacked = [
+    { x: 0, y: 0, width: 300, height: 100 },
+    { x: 0, y: 180, width: 300, height: 100 },
+    { x: 0, y: 360, width: 300, height: 100 },
+  ];
+  const connectors = [
+    {
+      occurrence: "inner",
+      pairKey: "a|c",
+      points: [{ x: 0, y: 50 }, { x: -39, y: 50 }, { x: -39, y: 400 }, { x: 0, y: 400 }],
+      strokeWidth: 3.5,
+      cornerRadius: 16,
+    },
+    {
+      occurrence: "outer",
+      pairKey: "a|c",
+      points: [{ x: 0, y: 424 }, { x: -63, y: 424 }, { x: -63, y: 26 }, { x: 0, y: 26 }],
+      strokeWidth: 3.5,
+      cornerRadius: 16,
+    },
+    {
+      occurrence: "foreign",
+      pairKey: "b|a",
+      points: [{ x: 0, y: 230 }, { x: -15, y: 230 }, { x: -15, y: -30 }, { x: 320, y: -30 }, { x: 320, y: 50 }, { x: 300, y: 50 }],
+      strokeWidth: 3.5,
+      cornerRadius: 16,
+    },
+  ];
+  const labels = [
+    { occurrence: "inner", box: { x: -240, y: 210, width: 220, height: 36 } },
+    { occurrence: "outer", box: { x: -160, y: 210, width: 150, height: 36 } },
+    { occurrence: "foreign", box: { x: 80, y: -48, width: 140, height: 36 } },
+  ];
+  const { labels: placed } = placeSceneLinkLabels(labels, connectors, stacked, 4, 2, { routeSpacing: 24 });
+  expect(placed.map(item => item.occurrence).sort()).toEqual(["foreign", "inner", "outer"]);
+  for (const [index, pill] of placed.entries()) {
+    expect(stacked.filter(card => rectsIntersect(card, pill.box))).toEqual([]);
+    for (const other of placed.slice(index + 1)) expect(rectsIntersect(pill.box, other.box)).toBe(false);
+  }
+});

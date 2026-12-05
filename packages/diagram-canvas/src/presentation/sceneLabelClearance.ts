@@ -2,7 +2,7 @@ import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
 import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
-import { routeEdges, routesConflict } from '../layout/route.js';
+import { fullSharesSegment, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
 import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
 
@@ -97,7 +97,8 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       ?? (limit === undefined ? undefined : place(label, route, others));
     if (placement !== undefined) keep(label, placement.box);
   }
-  if (placed.size < pending.length) {
+  const spreadBanks = () => {
+    if (placed.size >= pending.length) return;
     for (const bank of parallelLabelBanks(pending, routes)) {
       if (bank.every(({ label }) => placed.has(label.occurrence))) continue;
       const ids = new Set(bank.map(({ label }) => label.occurrence));
@@ -114,7 +115,9 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
         const bounds = rectFromPoints(connector.points)!;
         if (limit !== undefined && (bounds.x < limit.x || bounds.x + bounds.width > limit.x + limit.width)) break;
         const neighbours = [...others, ...replacements.filter(other => other !== route)];
-        if (neighbours.some(other => routesConflict(connector.points, other.connector.points))) break;
+        if (neighbours.some(other => other.connector.pairKey === connector.pairKey
+          ? routesConflict(connector.points, other.connector.points)
+          : fullSharesSegment(connector.points, other.connector.points))) break;
         if (blockers.some(box => strokes.some(stroke => rectsIntersect(box, stroke))
           || corners.some(corner => rectsIntersect(box, pad(corner, halfStroke))))) break;
         const placement = place(label, route, neighbours, undefined, [...occupied, ...placements]);
@@ -131,7 +134,8 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
         keep(label, placements[index]!);
       }
     }
-  }
+  };
+  spreadBanks();
   // If a dock already turns in a narrow track, try the tighter grid first.
   // Every detour is checked against the actual rounded paint in either grid.
   const tightDocks = [...routes.values()].some(route => {
@@ -176,41 +180,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
   // detours could not seat is spread onto a lane of its own bank where that
   // is possible, and otherwise keeps its measured on-route slot: it never
   // moves beside its path behind a leader line.
-  if (placed.size < pending.length) {
-    for (const bank of parallelLabelBanks(pending, routes)) {
-      if (bank.every(({ label }) => placed.has(label.occurrence))) continue;
-      const ids = new Set(bank.map(({ label }) => label.occurrence));
-      const previousBoxes = new Set(bank.map(({ label }) => placed.get(label.occurrence)?.box));
-      const occupied = taken.filter(box => !previousBoxes.has(box));
-      const blockers = [...shapes, ...occupied.map(box => pad(box, margin))];
-      const replacements = spreadParallelRoutes(bank, margin, routeSpacing);
-      if (replacements === undefined) continue;
-      const others = [...routes.values()].filter(({ connector }) => !ids.has(connector.occurrence));
-      const placements: Rect[] = [];
-      for (const [index, route] of replacements.entries()) {
-        const label = bank[index]!.label;
-        const { connector, strokes, corners, halfStroke } = route;
-        const bounds = rectFromPoints(connector.points)!;
-        if (limit !== undefined && (bounds.x < limit.x || bounds.x + bounds.width > limit.x + limit.width)) break;
-        const neighbours = [...others, ...replacements.filter(other => other !== route)];
-        if (neighbours.some(other => routesConflict(connector.points, other.connector.points))) break;
-        if (blockers.some(box => strokes.some(stroke => rectsIntersect(box, stroke))
-          || corners.some(corner => rectsIntersect(box, pad(corner, halfStroke))))) break;
-        const placement = place(label, route, neighbours, undefined, [...occupied, ...placements]);
-        if (placement === undefined || (limit !== undefined && (placement.box.x < limit.x
-          || placement.box.x + placement.box.width > limit.x + limit.width))) break;
-        placements.push(placement.box);
-      }
-      if (placements.length !== bank.length) continue;
-      taken.splice(0, taken.length, ...occupied);
-      for (const [index, { label }] of bank.entries()) {
-        const route = replacements[index]!;
-        routes.set(label.occurrence, route);
-        rerouted.set(label.occurrence, route.connector);
-        keep(label, placements[index]!);
-      }
-    }
-  }
+  spreadBanks();
   for (const label of pending) {
     if (placed.has(label.occurrence)) continue;
     const route = routes.get(label.occurrence);
@@ -243,7 +213,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     // a parallel neighbour. Slide the pill onto the straight runs of its
     // own painted path — never onto another connector — so the centre
     // returns onto the path instead of the label being dropped.
-    const slid = slideOntoOwnPath(label, route, others, shapes, taken);
+    const slid = slideOntoOwnPath(label, route, others, shapes, taken, onPath);
     if (slid !== undefined) {
       keep(label, slid);
       continue;
@@ -273,11 +243,12 @@ function foreignObstacles(route: ConnectorInk, others: readonly ConnectorInk[]):
  * point, then its middle. */
 function slideOntoOwnPath<T extends { readonly box: Rect }>(
   label: T, route: ConnectorInk, others: readonly ConnectorInk[],
-  shapes: readonly Rect[], taken: readonly Rect[],
+  shapes: readonly Rect[], taken: readonly Rect[], onPath: boolean,
 ): Rect | undefined {
   const { box } = label;
   const centre = rectCenter(box);
-  const blockers = [...foreignObstacles(route, others), ...taken];
+  const foreign = foreignObstacles(route, others);
+  const blockers = [...foreign, ...taken];
   const candidates: Rect[] = [];
   const push = (x: number, y: number) => {
     const candidate = { x: x - box.width / 2, y: y - box.height / 2, width: box.width, height: box.height };
@@ -301,13 +272,15 @@ function slideOntoOwnPath<T extends { readonly box: Rect }>(
       push((lo + hi) / 2, a.y);
     }
   }
-  for (const withShapes of [true, false]) {
-    const obstacles = withShapes ? [...shapes, ...blockers] : blockers;
+  const tiers = onPath
+    ? [[...shapes, ...blockers], blockers]
+    : [[...shapes, ...blockers], blockers, [...shapes, ...taken], taken];
+  for (const obstacles of tiers) {
     for (const candidate of candidates) {
       if (obstacles.every(rect => !rectsIntersect(rect, candidate))) return candidate;
     }
   }
-  return undefined;
+  return onPath ? undefined : candidates[0];
 }
 
 interface ParallelLabelRoute<T> {
@@ -368,13 +341,9 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
   const radius = Math.max(...bank.map(({ route }) => route.connector.cornerRadius));
   const halfStroke = Math.max(...bank.map(({ route }) => route.halfStroke));
   const headRoom = Math.max(...bank.map(({ route }) => route.connector.head?.lengthWorld ?? 0));
-  const crossOf = ({ label }: ParallelLabelRoute<T>) => verticalExit ? label.box.width : label.box.height;
+  const crossOf = ({ label }: ParallelLabelRoute<T>) => verticalExit ? label.box.height : label.box.width;
   const firstTurn = Math.max(...bank.flatMap(({ start, end }) => [outward(start), outward(end)]))
     + headRoom + radius + routeSpacing;
-  // Lane pitch of the next track: half of this pill plus half of the next one,
-  // and the clearance on both sides of each.
-  const gapAfter = (index: number) => crossOf(bank[index]!) / 2 + margin + halfStroke
-    + (index + 1 < bank.length ? crossOf(bank[index + 1]!) / 2 + margin + halfStroke : 0);
   let leftTrack = centre - routeSpacing;
   let rightTrack = centre + routeSpacing;
   let lane = firstTurn;
