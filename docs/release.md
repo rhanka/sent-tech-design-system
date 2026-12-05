@@ -361,42 +361,43 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
-### Lifecycle state machines (Diagram Core 0.17.0, Diagram Canvas 0.27.0, Elements 0.18.0, Vue 0.63.0-next.0)
+### Lifecycle state machines (Diagram Core 0.17.0, Diagram Canvas 0.27.0, Elements 0.19.0, Vue 0.63.0-next.0)
 
 `@sentropic/diagram-core@0.17.0` adds the `state@1` profile and
-`@sentropic/diagram-canvas@0.27.0` lays it out and paints it. `@sentropic/design-system-elements@0.18.0`
+`@sentropic/diagram-canvas@0.27.0` lays it out and paints it. `@sentropic/design-system-elements@0.19.0`
 pins the new canvas and raises the Focus kit gzip budget from 320 KiB to
 336 KiB (the lifecycle family adds about 8 KiB gzip; the raw budget is
 unchanged), so the publish order is the usual one:
 
 1. `diagram-core-v0.17.0` (`diagram-core-publish.yml`)
 2. `diagram-canvas-v0.27.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.17.0`)
-3. `elements-v0.18.0` (`elements-publish.yml`), then `vue-v0.63.0-next.0`
-   (`vue-publish.yml`, npm dist-tag `next`, peers `@sentropic/design-system-elements@0.18.0`)
+3. `elements-v0.19.0` (`elements-publish.yml`), then `vue-v0.63.0-next.0`
+   (`vue-publish.yml`, npm dist-tag `next`, peers `@sentropic/design-system-elements@0.19.0`)
 
 Svelte 0.68.0 already accepts `state@1` through `DiagramSceneFigure` and reaches
 the tag in the portrait release above; Vue reaches it here, one minor past the
 portrait number, because its exact Elements peer moved.
 
-### Live Focus dossier diagrams and evaluation provenance (Elements 0.15.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
+### Live Focus dossier diagrams and evaluation provenance (Elements 0.18.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
 
 The offline Focus kit and `dossier-mount` export embed the published
 `DiagramSceneFigure` from `@sentropic/design-system-svelte@0.68.0` with
 `@sentropic/design-system-review-core@0.2.1` and
 `@sentropic/diagram-canvas@0.26.0`. Vue 0.62.0-next.0 pins Elements
-0.15.0 as an exact optional peer. The Docs app and generated component index
+0.18.0 as an exact optional peer. The Docs app and generated component index
 follow the new Vue version. Dataviz Vue 0.8.0-next.0 pins Vue 0.62.0-next.0
 and keeps its exact Dataviz Core 0.5.1 dependency. The
 package build enforces 1,280 KiB raw and 320 KiB gzip for the HTML shell, JS
 and CSS, excluding individual dossier content and SVG fallbacks. Elements
-0.15.0 also ships evaluation provenance and the offline examples. See
+0.18.0 (from `0.17.0`) also ships evaluation provenance and the offline
+examples. See
 [Evaluation score provenance](eval-lineage.md).
 
 After merge, wait for the `review-core-v0.2.1`, `diagram-canvas-v0.26.0`
 and `svelte-v0.68.0` post-publish checks. Then publish in this order,
 waiting for each post-publish check:
 
-1. `elements-v0.15.0` (`elements-publish.yml`).
+1. `elements-v0.18.0` (`elements-publish.yml`).
 2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
