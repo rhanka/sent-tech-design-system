@@ -21,6 +21,8 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
 import puppeteer from "puppeteer-core";
+// The first page pays for the dev server's cold transform of both hosts, so
+// navigation and mount waits are generous; the assertions are not timed.
 import { createServer } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import vue from "@vitejs/plugin-vue";
@@ -43,11 +45,11 @@ try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     page.on("console", (message) => { if (message.type() === "error") errors.push(message.text()); });
-    await page.goto(`http://127.0.0.1:${address.port}/packages/diagram-canvas/tests/browser/sequence-host.html?host=${host}`);
+    await page.goto(`http://127.0.0.1:${address.port}/packages/diagram-canvas/tests/browser/sequence-host.html?host=${host}`, { timeout: 120_000 });
     try {
       await page.waitForFunction(
         () => document.querySelector("[data-sequence-scene] svg.st-diagramSequence") !== null,
-        { timeout: 45_000 },
+        { timeout: 120_000 },
       );
       const surface = await page.evaluate(() => {
         const layer = document.querySelector("[data-sequence-scene]");
