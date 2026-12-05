@@ -14,11 +14,16 @@
 // 3. Container boxes are complete, like the leaf cards: a container's
 //    presentation has no rendered description slot, `subtitle` is it.
 //
+// On top of the source document, `./governanceFlows` composes the numbered
+// flows the page demonstrates: the source stays the owner's file, and the
+// scenarios are authored in the presenter, like the rest of the demo.
+//
 // The full r7 depth alternation comes from `depthParityStart`, which the page
 // hands the figure.
 import type { OccurrenceRef, SemanticDocument } from "@sentropic/diagram-core";
 import { CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, occurrenceRef } from "@sentropic/diagram-core";
 import type { SceneDocument, ScenePresentation } from "@sentropic/design-system-svelte";
+import { withGovernanceFlows } from "./governanceFlows";
 import source from "./governance-scene.json" with { type: "json" };
 
 /** Entities the source adds for its authored legend; this scene shows none. */
@@ -118,6 +123,15 @@ export const governancePresentation = {
 /** r7 depth alternation: the scene's own start parity. */
 export const governanceDepthParityStart: 0 | 1 = presentationSource.depthParityStart;
 
+/**
+ * The scene and its numbered flows, as the figure takes them: the source
+ * document, the three authored scenarios on top (see `./governanceFlows`), and
+ * the presentation of the cards those flows run between.
+ */
+export const governanceFlowDocument = withGovernanceFlows(
+  governanceDocument as unknown as SemanticDocument
+) as unknown as SceneDocument;
+
 /** Every container of the scene, as the occurrence ids a fold puts away. */
 export const governanceContainers: readonly OccurrenceRef[] = Object.entries(
   (governanceDocument as unknown as SemanticDocument).entities
@@ -127,7 +141,7 @@ export const governanceContainers: readonly OccurrenceRef[] = Object.entries(
 
 /** The scene's documents as the figure takes them. */
 export const governanceScene = {
-  document: governanceDocument,
+  document: governanceFlowDocument,
   presentation: governancePresentation,
   registry: "m3",
 } as const;

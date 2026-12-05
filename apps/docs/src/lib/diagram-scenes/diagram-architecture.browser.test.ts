@@ -1,5 +1,6 @@
-// Browser contract of the architecture page: the fold and the selection a
-// visitor performs must actually happen, not merely be described.
+// Browser contract of the architecture page: the fold, the selection and the
+// numbered flow a visitor performs must actually happen, not merely be
+// described.
 //
 // This is a real Chromium on the built site (jsdom computes no geometry and
 // paints nothing, so it can prove neither). It therefore needs
@@ -82,8 +83,11 @@ interface Page {
   waitForSelector: (selector: string, options?: object) => Promise<unknown>;
   /** Polls the predicate in the page until it returns true. */
   waitForFunction: (predicate: () => boolean, arg?: unknown, options?: object) => Promise<unknown>;
-  evaluate: <T>(fn: () => T) => Promise<T>;
+  /** Runs the function in the page, with an optional serialisable argument. */
+  evaluate: <T, A>(fn: (arg: A) => T, arg?: A) => Promise<T>;
   click: (selector: string, options?: object) => Promise<void>;
+  /** Picks an `<option value>` in a select and fires its change event. */
+  selectOption: (selector: string, value: string) => Promise<void>;
   keyboard: { press: (key: string) => Promise<void> };
   setViewportSize: (size: { width: number; height: number }) => Promise<void>;
   close: () => Promise<void>;
@@ -254,6 +258,131 @@ describe.skipIf(!BUILD_PRESENT)("architecture page in a browser", () => {
     expect(state.logged.join(" ")).toMatch(/entity:/);
   }, 60_000);
 
+  it("steps through the numbered scenario and logs onStepChange", async () => {
+    // Nothing is numbered until a container is open: a step runs between two
+    // cards of one container, so the first container unfolded is the one the
+    // scenario numbers. The page folds everything on load.
+    await page!.click('button.sceneButton:has-text("Tout replier")');
+    await page!.waitForFunction(() => document.querySelectorAll(".st-diagramSceneFigure .st-diagramZone").length === 0, undefined, {
+      timeout: 20_000
+    });
+    expect(await page!.evaluate(() => document.querySelectorAll("[data-flow-badge]").length)).toBe(0);
+
+    await page!.click(".st-diagramSceneFigure button[aria-expanded]");
+    const navigator = ".st-diagramSceneFigure-flowNavigator";
+    await page!.waitForSelector(navigator, { timeout: 30_000 });
+    await page!.waitForFunction(() => document.querySelectorAll("[data-flow-badge]").length > 0, undefined, {
+      timeout: 20_000
+    });
+    const opened = await page!.evaluate((selector) => ({
+      badges: [...document.querySelectorAll("[data-flow-badge]")].map((node) => node.getAttribute("data-flow-badge") ?? ""),
+      readout: document.querySelector(`${selector} output[aria-label]`)?.textContent ?? ""
+    }), navigator);
+    // The whole scenario is numbered: the engine routed every step of it.
+    expect(opened.badges.length).toBeGreaterThanOrEqual(2);
+    expect(opened.readout).toBe("");
+
+    await page!.click(`${navigator} button:has-text("Étape suivante")`);
+    await page!.waitForFunction(
+      () => (document.querySelector("[data-scene-step]")?.textContent ?? "").includes("relation:flow.flow-socle.1"),
+      undefined,
+      { timeout: 20_000 }
+    );
+
+    const first = await page!.evaluate((selector) => ({
+      readout: document.querySelector(`${selector} output[aria-label]`)?.textContent ?? "",
+      pressed: [...document.querySelectorAll('[data-flow-badge][aria-pressed="true"]')].map(
+        (node) => node.getAttribute("data-flow-badge") ?? ""
+      ),
+      reading: document.querySelector("[data-scene-step]")?.textContent ?? "",
+      logged: [...document.querySelectorAll('[data-scene-event="step"]')].map((node) => node.textContent ?? "")
+    }), navigator);
+    // The navigator names the step, its badge is pressed, the page shows the
+    // relation the figure reported, and the event log carries the same step.
+    expect(first.readout).toContain("Étape 1");
+    expect(first.pressed).toEqual(["occurrence:r.flow.flow-socle.1"]);
+    expect(first.reading).toContain("ordinal: 0");
+    expect(first.logged.at(-1) ?? "").toMatch(/étape 1/);
+
+    // One more step: the ordinal follows the scenario, not the click count.
+    await page!.click(`${navigator} button:has-text("Étape suivante")`);
+    await page!.waitForFunction(
+      () => (document.querySelector("[data-scene-step]")?.textContent ?? "").includes("flow-socle.2"),
+      undefined,
+      { timeout: 20_000 }
+    );
+    const second = await page!.evaluate((selector) => ({
+      readout: document.querySelector(`${selector} output[aria-label]`)?.textContent ?? "",
+      reading: document.querySelector("[data-scene-step]")?.textContent ?? ""
+    }), navigator);
+    expect(second.readout).toContain("Étape 2");
+    expect(second.reading).toContain("ordinal: 1");
+
+    // One step back lands on the first step again.
+    await page!.click(`${navigator} button:has-text("Étape précédente")`);
+    await page!.waitForFunction(
+      () => (document.querySelector("[data-scene-step]")?.textContent ?? "").includes("flow-socle.1"),
+      undefined,
+      { timeout: 20_000 }
+    );
+
+    // Clicking a numbered badge on the drawing is the other way into a step.
+    await page!.click('[data-flow-badge="occurrence:r.flow.flow-socle.2"]');
+    await page!.waitForFunction(
+      () => (document.querySelector("[data-scene-step]")?.textContent ?? "").includes("flow-socle.2"),
+      undefined,
+      { timeout: 20_000 }
+    );
+    const clicked = await page!.evaluate(() => ({
+      reading: document.querySelector("[data-scene-step]")?.textContent ?? "",
+      logged: [...document.querySelectorAll('[data-scene-event="step"]')].map((node) => node.textContent ?? "")
+    }));
+    expect(clicked.reading).toContain("ordinal: 1");
+    expect(clicked.logged.join(" ")).toMatch(/onStepChange étape 2/);
+  }, 90_000);
+
+  it("filters the numbered flows from the page's scenario control", async () => {
+    // The figure paints its own scenario select only from two scenarios in the
+    // document; this scene carries three, so the page mounts the control it
+    // owns, passes the chosen filter down as `scenario`, and reads the
+    // figure's `onScenarioChange` back into its log.
+    const control = ".sceneControls select";
+    await page!.waitForSelector(control, { timeout: 20_000 });
+    expect(await page!.evaluate((selector) => document.querySelectorAll(`${selector} option`).length, control)).toBe(4);
+
+    // A scenario numbers cards, so one container has to be open first; the
+    // page folds everything on load.
+    await page!.click('button.sceneButton:has-text("Tout replier")');
+    await page!.waitForFunction(() => document.querySelectorAll(".st-diagramSceneFigure .st-diagramZone").length === 0, undefined, {
+      timeout: 20_000
+    });
+    await page!.click(".st-diagramSceneFigure button[aria-expanded]");
+    await page!.waitForFunction(() => document.querySelectorAll("[data-flow-badge]").length > 0, undefined, {
+      timeout: 20_000
+    });
+
+    await page!.selectOption(control, "entity:flow-decision");
+    await page!.waitForFunction(
+      () => (document.querySelector('[data-scene-event="scenario"]')?.textContent ?? "").includes("Décision"),
+      undefined,
+      { timeout: 20_000 }
+    );
+    // A step of the previous scenario is dropped by the filter.
+    const filtered = await page!.evaluate(() => ({
+      reading: document.querySelector("[data-scene-step]")?.textContent ?? "",
+      logged: [...document.querySelectorAll('[data-scene-event="scenario"]')].map((node) => node.textContent ?? "")
+    }));
+    expect(filtered.reading).toMatch(/Aucune étape active/);
+    expect(filtered.logged.at(-1) ?? "").toMatch(/Décision/);
+
+    // The scene itself keeps its own control, in sync with the page's filter.
+    expect(
+      await page!.evaluate(
+        () => document.querySelector<HTMLSelectElement>(".st-diagramSceneFigure-flowNavigator select")?.value ?? ""
+      )
+    ).toBe("scenario:entity:flow-decision");
+  }, 60_000);
+
   it("toggles the phone frame and keeps the figure drawn", async () => {
     await page!.setViewportSize({ width: 420, height: 880 });
     await page!.click('button.sceneButton:has-text("téléphone")');
@@ -267,5 +396,40 @@ describe.skipIf(!BUILD_PRESENT)("architecture page in a browser", () => {
     expect(narrow.width).toBeLessThanOrEqual(390);
     expect(narrow.toggles).toBeGreaterThan(0);
     await page!.setViewportSize({ width: 1440, height: 900 });
+  }, 60_000);
+
+  it("numbers the overview page's own scenario", async () => {
+    // The same contract on the other diagram page, reached the way a visitor
+    // does: the overview scene carries one scenario over the `Services` cards,
+    // and the page controls the step. Open that container, then step.
+    await page!.goto(`${origin}/components/diagram-scene-figure/`, { waitUntil: "load" });
+    await page!.waitForSelector("#interactions", { timeout: 30_000 });
+    // Two containers start closed (`defaultFolds` keeps one open): unfold
+    // `Services` by clicking the fold toggle whose container holds the cards.
+    await page!.waitForSelector(".st-diagramSceneFigure button[aria-expanded]", { timeout: 30_000 });
+    await page!.waitForFunction(() => document.querySelectorAll(".st-diagramSceneFigure .st-diagramZone").length > 0, undefined, {
+      timeout: 20_000
+    });
+
+    const navigator = ".st-diagramSceneFigure-flowNavigator";
+    await page!.waitForSelector(navigator, { timeout: 30_000 });
+    // The navigator paints "previous", the step readout, "next": position
+    // addresses them without depending on the label text.
+    await page!.click(`${navigator} button:nth-of-type(2)`);
+    await page!.waitForFunction(
+      () => (document.querySelector("[data-scene-step]")?.textContent ?? "").includes("relation:flow.overview.1"),
+      undefined,
+      { timeout: 20_000 }
+    );
+    const state = await page!.evaluate((selector) => ({
+      pressed: [...document.querySelectorAll('[data-flow-badge][aria-pressed="true"]')].map(
+        (node) => node.getAttribute("data-flow-badge") ?? ""
+      ),
+      reading: document.querySelector("[data-scene-step]")?.textContent ?? "",
+      logged: [...document.querySelectorAll('[data-scene-event="step"]')].map((node) => node.textContent ?? "")
+    }), navigator);
+    expect(state.pressed).toEqual(["occurrence:r.flow.overview.1"]);
+    expect(state.reading).toContain("ordinal: 0");
+    expect(state.logged.at(-1) ?? "").toMatch(/Requête · du domaine à la donnée/);
   }, 60_000);
 });
