@@ -27,6 +27,7 @@ Options :
 | Option | Défaut | Rôle |
 | --- | --- | --- |
 | `viewports` | `[{1280,900},{390,844}]` | Tailles auxquelles chaque trait doit peindre. |
+| `navigationTimeout` | `60000` | Délai de chargement de la page par taille d’écran, en ms — les scènes lourdes peignent pendant le chargement et un runner chargé est lent. |
 | `executablePath` | résolution automatique | Chromium : `DS_DIAGRAM_VISIBILITY_CHROMIUM`, puis `CHROME_BIN`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, `CHROMIUM_EXECUTABLE`, puis le Chromium Playwright installé. |
 | `profileDir` | `DS_DIAGRAM_VISIBILITY_PROFILE`, sinon `<cwd>/tmp/diagram-visibility-profile` | Profil persistant du navigateur ; les racines temporaires de l’OS (`/tmp`, `/var/tmp`) sont refusées, tout doit rester dans le worktree. |
 | `selectorRoot` | document entier | Limite la découverte, par exemple au montage `st-dossier__diagramDrawing` du dossier. |
