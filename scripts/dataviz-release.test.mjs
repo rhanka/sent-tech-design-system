@@ -15,7 +15,7 @@ const family = version => Object.fromEntries(adapters.map(adapter => [adapter, {
 test('the Focus Vue prerelease uses an independent tag with matching consumer pins', () => {
   const plan = releasePlan(releaseTag, current);
   assert.deepEqual(plan, { version: '0.9.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
-  assert.equal(current.vue.dependencies['@sentropic/design-system-vue'], '0.64.0-next.0');
+  assert.equal(current.vue.dependencies['@sentropic/design-system-vue'], '0.65.0-next.0');
   const docs = JSON.parse(readFileSync(new URL('../apps/docs/package.json', import.meta.url), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
   assert.equal(docs.dependencies[current.vue.name], plan.version);
