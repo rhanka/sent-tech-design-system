@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   allProfilesRegistry,
   createDocument,
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   documentRef,
   entityRef,
   enumeration,
@@ -13,8 +14,11 @@ import {
   type EntityOccurrence,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
+import { LIFECYCLE_GEOMETRY } from "../../src/layout/lifecycle.js";
 import { layoutMeasured } from "../../src/layout/measured.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
+import { sceneNodesOnPlane, shippedSceneBindings, shippedSceneRegistry } from "../../src/presentation/diagramSceneModel.js";
+import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import type { LayoutOptions } from "../../src/layout/types.js";
 
 /**
@@ -211,6 +215,21 @@ describe("layout/lifecycle.ts — no transition enters a state box", () => {
       [["a", "b"], ["a", "c"], ["b", "done"], ["c", "done"], ["c", "a", retry("restart")], ["done", "c", retry("reopen")]],
     ],
     [
+      "a bare self-transition on the upper branch of a fork",
+      fork,
+      [["a", "b"], ["a", "c"], ["b", "b"], ["b", "done"], ["c", "done"]],
+    ],
+    [
+      "a rank skip leaving a narrow state above a wider sibling",
+      [["a", "initial"], ["b", "normal", "B"], ["c", "normal", "Wide sibling state"], ["m", "normal"], ["done", "final"]],
+      [["a", "b"], ["a", "c"], ["b", "m"], ["c", "m"], ["m", "done"], ["b", "done", { event: text("fast track") }]],
+    ],
+    [
+      "a retry between two non-outermost states of a three-state rank",
+      [["a", "initial"], ["b", "normal"], ["c", "normal"], ["d", "normal"], ["done", "final"]],
+      [["a", "b"], ["a", "c"], ["a", "d"], ["b", "done"], ["c", "done"], ["d", "done"], ["c", "d", retry("escalate")], ["d", "c", retry("recover")]],
+    ],
+    [
       "one rank only, with a retry and a self-transition",
       [["a", "normal"], ["b", "normal"], ["c", "normal"]],
       [["a", "b", retry("swap")], ["c", "a", retry("reset")], ["b", "b", { event: text("tick") }]],
@@ -313,5 +332,155 @@ describe("layout/lifecycle.ts — no transition enters a state box", () => {
         expect(point.y).toBeGreaterThanOrEqual(0);
       }
     }
+  });
+
+  it("paints a composite with substate children on the frame plane before connectors and children, even when child ids sort first", () => {
+    const base = machine(
+      [["start", "initial"], ["retrying", "composite", "Retrying"], ["alpha", "normal", "Alpha"], ["beta", "normal", "Beta"], ["done", "final"]],
+      [
+        ["start", "retrying", { event: text("enter") }],
+        ["alpha", "beta", { event: text("step") }],
+        ["retrying", "done", { event: text("exit") }],
+      ],
+    );
+    const document: SemanticDocument = {
+      ...base,
+      relations: {
+        ...base.relations,
+        "relation:retrying.alpha": {
+          id: relationRef("retrying.alpha"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("retrying") }, { role: "child", target: entityRef("alpha") }],
+          attributes: {},
+        },
+        "relation:retrying.beta": {
+          id: relationRef("retrying.beta"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("retrying") }, { role: "child", target: entityRef("beta") }],
+          attributes: {},
+        },
+      },
+    };
+    const { scene, svg } = renderSceneSvg({
+      document,
+      registry: shippedSceneRegistry,
+      bindings: shippedSceneBindings,
+      presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+      measureLines: cardLineMeasurer(),
+      collapsed: [],
+      targetWidth: 1440,
+    });
+    const frames = sceneNodesOnPlane(scene.nodes, "frame").map((node) => String(node.occurrence));
+    const boxes = sceneNodesOnPlane(scene.nodes, "box").map((node) => node.occurrence);
+    expect(frames).toContain("occurrence:e.retrying");
+    expect(boxes).toContain("occurrence:e.alpha");
+    expect(boxes).toContain("occurrence:e.beta");
+    // In SVG markup, the composite frame must precede both connectors and children
+    // so its opaque surface never covers internal transitions or child pills.
+    expect(svg.indexOf('data-scene-occurrence="occurrence:e.retrying"')).toBeLessThan(svg.indexOf("data-scene-connectors="));
+    expect(svg.indexOf('data-scene-occurrence="occurrence:e.retrying"')).toBeLessThan(svg.indexOf('data-scene-occurrence="occurrence:e.alpha"'));
+  });
+
+  it("keeps a composite's nested retry corridor and label inside the frame content region", () => {
+    const base = machine(
+      [["start", "initial"], ["comp", "composite", "Composite"], ["c1", "normal", "Step 1"], ["c2", "normal", "Step 2"], ["done", "final"]],
+      [
+        ["start", "comp", { event: text("begin") }],
+        ["c1", "c2", { event: text("advance") }],
+        ["c2", "c1", retry("loop back")],
+        ["comp", "done", { event: text("finish") }],
+      ],
+    );
+    const document: SemanticDocument = {
+      ...base,
+      relations: {
+        ...base.relations,
+        "relation:comp.c1": {
+          id: relationRef("comp.c1"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("comp") }, { role: "child", target: entityRef("c1") }],
+          attributes: {},
+        },
+        "relation:comp.c2": {
+          id: relationRef("comp.c2"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("comp") }, { role: "child", target: entityRef("c2") }],
+          attributes: {},
+        },
+      },
+    };
+    const result = layoutMeasured(document, options(1440));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    const frame = result.view.entityOccurrences["occurrence:e.comp"]!.geometry;
+    const contentTop = frame.y + LIFECYCLE_GEOMETRY.compositeHeader;
+    const retryRoute = result.view.relationOccurrences["occurrence:r.c2.c1"]?.waypoints ?? [];
+    expect(retryRoute.length).toBeGreaterThanOrEqual(4);
+    for (const point of retryRoute) {
+      expect(point.x).toBeGreaterThanOrEqual(frame.x);
+      expect(point.x).toBeLessThanOrEqual(frame.x + frame.width);
+      expect(point.y).toBeGreaterThanOrEqual(contentTop);
+      expect(point.y).toBeLessThanOrEqual(frame.y + frame.height);
+    }
+    const retryLabel = result.labelBoxes?.["occurrence:r.c2.c1"];
+    expect(retryLabel).toBeDefined();
+    expect(retryLabel!.y).toBeGreaterThanOrEqual(contentTop);
+    expect(retryLabel!.y + retryLabel!.height).toBeLessThanOrEqual(frame.y + frame.height);
+  });
+
+  it("orders nested composites outer-before-inner on the frame plane inside their parent", () => {
+    const base = machine(
+      [["start", "initial"], ["outer", "composite", "Outer"], ["inner", "composite", "Inner"], ["a", "normal", "Leaf A"], ["b", "normal", "Leaf B"], ["done", "final"]],
+      [
+        ["start", "outer"],
+        ["a", "b", { event: text("work") }],
+        ["outer", "done"],
+      ],
+    );
+    const document: SemanticDocument = {
+      ...base,
+      relations: {
+        ...base.relations,
+        "relation:outer.inner": {
+          id: relationRef("outer.inner"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("outer") }, { role: "child", target: entityRef("inner") }],
+          attributes: {},
+        },
+        "relation:inner.a": {
+          id: relationRef("inner.a"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("inner") }, { role: "child", target: entityRef("a") }],
+          attributes: {},
+        },
+        "relation:inner.b": {
+          id: relationRef("inner.b"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("inner") }, { role: "child", target: entityRef("b") }],
+          attributes: {},
+        },
+      },
+    };
+    const { scene, svg } = renderSceneSvg({
+      document,
+      registry: shippedSceneRegistry,
+      bindings: shippedSceneBindings,
+      presentation: { contractPin: DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, entities: {}, legends: {}, categoryTokens: [] },
+      measureLines: cardLineMeasurer(),
+      collapsed: [],
+      targetWidth: 1440,
+    });
+    const frames = sceneNodesOnPlane(scene.nodes, "frame").map((node) => String(node.occurrence));
+    expect(frames.indexOf("occurrence:e.outer")).toBeGreaterThanOrEqual(0);
+    expect(frames.indexOf("occurrence:e.inner")).toBeGreaterThan(frames.indexOf("occurrence:e.outer"));
+    expect(svg.indexOf('data-scene-occurrence="occurrence:e.outer"')).toBeLessThan(svg.indexOf('data-scene-occurrence="occurrence:e.inner"'));
+    expect(svg.indexOf('data-scene-occurrence="occurrence:e.inner"')).toBeLessThan(svg.indexOf('data-scene-occurrence="occurrence:e.a"'));
   });
 });

@@ -511,6 +511,7 @@ export interface SceneNodeModel {
   /** Zones only: drawn as the atomic card (collapsed) or as the frame. */
   readonly collapsed: boolean;
   readonly rect: Rect;
+  readonly z?: number;
   readonly presentation?: SceneEntityPresentation;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
   readonly text: string;
@@ -544,13 +545,18 @@ export interface SceneNodeModel {
  */
 export type ScenePaintPlane = "frame" | "box";
 
-export function scenePaintPlane(node: Pick<SceneNodeModel, "kind" | "collapsed" | "processBox">): ScenePaintPlane {
+export function scenePaintPlane(
+  node: Pick<SceneNodeModel, "kind" | "collapsed" | "processBox"> & { readonly stateBox?: StateBoxModel; readonly z?: number },
+): ScenePaintPlane {
   if (node.kind === "process" && node.processBox?.kind === "lane") return "frame";
+  if (node.kind === "state" && node.stateBox?.variant === "composite" && (node.z ?? 0) < 0) return "frame";
   return node.kind === "zone" && !node.collapsed ? "frame" : "box";
 }
 
 /** The nodes of one paint plane, in the scene's own bottom-to-top order. */
-export function sceneNodesOnPlane<T extends Pick<SceneNodeModel, "kind" | "collapsed" | "processBox">>(
+export function sceneNodesOnPlane<
+  T extends Pick<SceneNodeModel, "kind" | "collapsed" | "processBox"> & { readonly stateBox?: StateBoxModel; readonly z?: number },
+>(
   nodes: readonly T[],
   plane: ScenePaintPlane,
 ): readonly T[] {
@@ -906,6 +912,7 @@ export function resolveSceneAtZoom(
       ...(processBox === undefined ? {} : { processBox }),
       ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
+      z: node.z,
       ...(presentation === undefined ? {} : { presentation }),
       ...(swatch === undefined ? {} : { swatch }),
       ...(resolvedTone === undefined ? {} : { tone: resolvedTone }),

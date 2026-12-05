@@ -799,6 +799,9 @@ function placeStates(
 interface NestedComposite {
   readonly width: number;
   readonly height: number;
+  readonly offsetX: number;
+  readonly offsetY: number;
+  readonly z: number;
   readonly view: ViewDocument;
   readonly labelBoxes: Readonly<Record<string, Rect>>;
 }
@@ -853,9 +856,38 @@ function layOutComposite(
     targetWidth: LIFECYCLE_GEOMETRY.maxWidth * 3,
   });
   if (result.status !== "laid-out") return undefined;
+  let minX = 0;
+  let minY = 0;
+  let maxX = result.fit.width;
+  let maxY = result.fit.height;
+  let minZ = 0;
+  for (const occurrence of Object.values(result.view.entityOccurrences)) {
+    minX = Math.min(minX, occurrence.geometry.x);
+    minY = Math.min(minY, occurrence.geometry.y);
+    maxX = Math.max(maxX, occurrence.geometry.x + occurrence.geometry.width);
+    maxY = Math.max(maxY, occurrence.geometry.y + occurrence.geometry.height);
+    minZ = Math.min(minZ, occurrence.z ?? 0);
+  }
+  for (const occurrence of Object.values(result.view.relationOccurrences)) {
+    for (const point of occurrence.waypoints ?? []) {
+      minX = Math.min(minX, point.x);
+      minY = Math.min(minY, point.y);
+      maxX = Math.max(maxX, point.x);
+      maxY = Math.max(maxY, point.y);
+    }
+  }
+  for (const box of Object.values(result.labelBoxes ?? {})) {
+    minX = Math.min(minX, box.x);
+    minY = Math.min(minY, box.y);
+    maxX = Math.max(maxX, box.x + box.width);
+    maxY = Math.max(maxY, box.y + box.height);
+  }
   return {
-    width: result.fit.width,
-    height: result.fit.height,
+    width: maxX - minX,
+    height: maxY - minY,
+    offsetX: -minX,
+    offsetY: -minY,
+    z: minZ - 1,
     view: result.view,
     labelBoxes: result.labelBoxes ?? {},
   };
@@ -986,10 +1018,12 @@ export function layoutLifecycle(
   for (const state of topStates) {
     const occurrence = occurrenceFor(state.id, "e");
     occurrenceOf.set(state.id, occurrence);
+    const frameZ = nested.get(state.id)?.z;
     entityOccurrences[occurrence] = {
       id: occurrence,
       entity: state.id,
       geometry: placed.stateRects.get(state.id) ?? { x: 0, y: 0, width: LIFECYCLE_GEOMETRY.minWidth, height: LIFECYCLE_GEOMETRY.minHeight },
+      ...(frameZ === undefined ? {} : { z: frameZ }),
     };
   }
 
@@ -1033,8 +1067,8 @@ export function layoutLifecycle(
   for (const [parent, laid] of nested) {
     const frame = placed.stateRects.get(parent);
     if (frame === undefined) continue;
-    const originX = frame.x + LIFECYCLE_GEOMETRY.paddingX;
-    const originY = frame.y + LIFECYCLE_GEOMETRY.compositeHeader + LIFECYCLE_GEOMETRY.paddingY;
+    const originX = frame.x + LIFECYCLE_GEOMETRY.paddingX + laid.offsetX;
+    const originY = frame.y + LIFECYCLE_GEOMETRY.compositeHeader + LIFECYCLE_GEOMETRY.paddingY + laid.offsetY;
     const shift = (point: Vec2): Vec2 => ({ x: point.x + originX, y: point.y + originY });
     const shiftBox = (box: Rect): Rect => ({ x: box.x + originX, y: box.y + originY, width: box.width, height: box.height });
     for (const occurrence of Object.values(laid.view.entityOccurrences)) {
