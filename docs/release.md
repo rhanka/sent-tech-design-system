@@ -593,8 +593,10 @@ undeclared so it lowers to `"host"`). New scoped test
 `DiagramSceneFigure.dossierPreset.test.ts` and the English option reference
 `docs/diagram-dossier-preset.md`. Exact consumer pins (`apps/docs`,
 `elements`, `artifact-shell`, `dataviz-svelte`), the lockfile, the
-component-index artifacts and the frame-layer browser version guard follow
-`0.69.0`. Tag order after merge: `svelte-v0.69.0` (`svelte-publish.yml`),
+component-index artifacts and the svelte version guards (frame-layer browser
+suite, Elements `dossier-review` and browser suite) follow `0.69.0`; the
+diagram-canvas release guard now tracks this train. Tag order after merge:
+`svelte-v0.69.0` (`svelte-publish.yml`),
 after the `svelte-v0.68.0` post-publish checks; no other package changes.
 
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)

@@ -19,7 +19,9 @@
 - Align the exact `@sentropic/design-system-svelte` pins in `apps/docs`,
   `elements`, `artifact-shell` and `dataviz-svelte`, regenerate
   `package-lock.json` and the component-index artifacts (parity baseline and
-  entries), and move the frame-layer browser version guard to `0.69.0`.
+  entries), move the svelte version guards to `0.69.0` (frame-layer browser
+  suite, Elements `dossier-review` and browser suite), and retarget the
+  diagram-canvas release guard at the dossier preset train.
 
 ## Unreleased — Documented evaluation lineage (Elements 0.16.0)
 
