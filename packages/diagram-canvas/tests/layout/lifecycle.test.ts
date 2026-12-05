@@ -143,17 +143,25 @@ describe("layout/lifecycle.ts — state@1 geometry", () => {
     expect(box("start").y + box("start").height / 2).toBeCloseTo(box("queued").y + box("queued").height / 2, 6);
   });
 
-  it("gives the retry transition a 4-point corridor route above the forward path, dashed", () => {
+  it("gives the retry transition a corridor route above the forward path, dashed", () => {
     const result = layoutOf(machineDocument());
     const occurrence = result.view.relationOccurrences["occurrence:r.failing.active"]!;
     const route = occurrence.waypoints!;
-    expect(route).toHaveLength(4);
+    // The composite shares its rank with the final state above it, so the
+    // retry leaves sideways through the gap (three points) and docks on the
+    // free top border of its target (two points).
+    expect(route).toHaveLength(5);
     expect(occurrence.strokeStyle).toBe("dashed");
     const active = result.view.entityOccurrences["occurrence:e.active"]!.geometry;
     const corridorY = Math.min(...route.map((point) => point.y));
     expect(corridorY).toBeLessThan(active.y);
-    // The two forward detours are strictly horizontal: no diagonal retry arrow.
-    expect(route[1]!.y).toBe(route[2]!.y);
+    // The corridor run is strictly horizontal, and every other segment is
+    // vertical or horizontal: no diagonal retry arrow.
+    expect(route[2]!.y).toBe(corridorY);
+    expect(route[3]!.y).toBe(corridorY);
+    for (let index = 0; index + 1 < route.length; index += 1) {
+      expect(route[index]!.x === route[index + 1]!.x || route[index]!.y === route[index + 1]!.y).toBe(true);
+    }
   });
 
   it("draws a self-transition as an arc on the free side of its own state, never through the box", () => {
@@ -330,9 +338,10 @@ describe("layout/lifecycle.ts — state@1 geometry", () => {
     const result = layoutOf(document, 390);
     expect(result.fit.direction).toBe("top-to-bottom");
     const route = result.view.relationOccurrences["occurrence:r.s1.s5"]!.waypoints!;
-    // Exit, lane exit, one waypoint per passed rank, lane dock, dock.
+    // Exit, gap after the source, lane, lane, gap before the target, dock.
     expect(route).toHaveLength(6);
-    const lane = route[1]!.x;
+    const lane = route[2]!.x;
+    expect(route[3]!.x).toBe(lane);
     const passed = ["s2", "s3", "s4"].map((id) => result.view.entityOccurrences[`occurrence:e.${id}`]!.geometry);
     for (const box of passed) {
       // Every passed state sits entirely on the state side of the vertical lane.
