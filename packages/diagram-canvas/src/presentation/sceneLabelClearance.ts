@@ -213,7 +213,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     // a parallel neighbour. Slide the pill onto the straight runs of its
     // own painted path — never onto another connector — so the centre
     // returns onto the path instead of the label being dropped.
-    const slid = slideOntoOwnPath(label, route, others, shapes, taken, onPath);
+    const slid = slideOntoOwnPath(label, route, others, shapes, taken);
     if (slid !== undefined) {
       keep(label, slid);
       continue;
@@ -243,12 +243,11 @@ function foreignObstacles(route: ConnectorInk, others: readonly ConnectorInk[]):
  * point, then its middle. */
 function slideOntoOwnPath<T extends { readonly box: Rect }>(
   label: T, route: ConnectorInk, others: readonly ConnectorInk[],
-  shapes: readonly Rect[], taken: readonly Rect[], onPath: boolean,
+  shapes: readonly Rect[], taken: readonly Rect[],
 ): Rect | undefined {
   const { box } = label;
   const centre = rectCenter(box);
-  const foreign = foreignObstacles(route, others);
-  const blockers = [...foreign, ...taken];
+  const blockers = [...foreignObstacles(route, others), ...taken];
   const candidates: Rect[] = [];
   const push = (x: number, y: number) => {
     const candidate = { x: x - box.width / 2, y: y - box.height / 2, width: box.width, height: box.height };
@@ -272,15 +271,13 @@ function slideOntoOwnPath<T extends { readonly box: Rect }>(
       push((lo + hi) / 2, a.y);
     }
   }
-  const tiers = onPath
-    ? [[...shapes, ...blockers], blockers]
-    : [[...shapes, ...blockers], blockers, [...shapes, ...taken], taken];
-  for (const obstacles of tiers) {
+  for (const withShapes of [true, false]) {
+    const obstacles = withShapes ? [...shapes, ...blockers] : blockers;
     for (const candidate of candidates) {
       if (obstacles.every(rect => !rectsIntersect(rect, candidate))) return candidate;
     }
   }
-  return onPath ? undefined : candidates[0];
+  return undefined;
 }
 
 interface ParallelLabelRoute<T> {
