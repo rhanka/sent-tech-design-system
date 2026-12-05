@@ -379,8 +379,9 @@ The published Svelte 0.68.0 pins `@sentropic/diagram-canvas@0.26.0`, which has n
 lifecycle layout, so the Svelte host of `state@1` ships as 0.69.0. Vue reaches
 the family in 0.63.0-next.0, one minor past the portrait number.
 
-A composite state is drawn as a titled frame. Its `substate` children are
-validated by the profile but not yet laid out inside the frame.
+A composite state is drawn as a titled frame and its `substate` children are
+laid out inside it, as a nested machine of their own, below the header band and
+inside the frame's padding; the frame grows to hold them.
 
 ### Live Focus dossier diagrams and evaluation provenance (Elements 0.18.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
 

@@ -792,9 +792,80 @@ function placeStates(
 }
 
 /**
+ * One composite's descendants laid out as a machine of their own, in frame
+ * coordinates: `width` and `height` are the space the frame must offer, and
+ * `view`/`labelBoxes` are translated by the frame's content origin.
+ */
+interface NestedComposite {
+  readonly width: number;
+  readonly height: number;
+  readonly view: ViewDocument;
+  readonly labelBoxes: Readonly<Record<string, Rect>>;
+}
+
+/**
+ * Lay a composite's subtree out inside its own frame, so its `substate`
+ * children are drawn in it instead of ranking beside it. The subtree is the
+ * document an editor authored under that parent: its states, the transitions
+ * between them and the `substate` links that nest them further, so a composite
+ * inside a composite recurses through `layoutLifecycle`.
+ */
+function layOutComposite(
+  document: SemanticDocument,
+  parent: EntityRef,
+  childrenOf: ReadonlyMap<EntityRef, readonly EntityRef[]>,
+  options: LayoutOptions,
+): NestedComposite | undefined {
+  const descendants = new Set<EntityRef>();
+  const collect = (owner: EntityRef): void => {
+    for (const child of childrenOf.get(owner) ?? []) {
+      if (descendants.has(child)) continue;
+      descendants.add(child);
+      collect(child);
+    }
+  };
+  collect(parent);
+  if (descendants.size === 0) return undefined;
+
+  const owned = (ref: EntityRef): boolean => descendants.has(ref);
+  const entities = Object.fromEntries(
+    Object.entries(document.entities).filter(([, entity]) => owned(entity.id)),
+  );
+  const relations = Object.fromEntries(
+    Object.entries(document.relations).filter(([, relation]) => {
+      if (relation.type === "substate") {
+        const parentRef = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target as EntityRef | undefined;
+        const childRef = relation.endpoints.find((endpoint) => endpoint.role === "child")?.target as EntityRef | undefined;
+        return parentRef !== undefined && childRef !== undefined && owned(parentRef) && owned(childRef);
+      }
+      if (relation.type !== "transition") return false;
+      const from = relation.endpoints.find((endpoint) => endpoint.role === "source")?.target as EntityRef | undefined;
+      const to = relation.endpoints.find((endpoint) => endpoint.role === "target")?.target as EntityRef | undefined;
+      return from !== undefined && to !== undefined && owned(from) && owned(to);
+    }),
+  );
+  const inner: SemanticDocument = { ...document, entities, relations };
+  // The nested machine is read on its own terms: it may stack, but it stays
+  // inside the frame, so it is given the frame's own width budget.
+  const result = layoutLifecycle(inner, {
+    ...options,
+    viewId: viewRef(`state.${parent.slice(parent.indexOf(":") + 1)}`),
+    targetWidth: LIFECYCLE_GEOMETRY.maxWidth * 3,
+  });
+  if (result.status !== "laid-out") return undefined;
+  return {
+    width: result.fit.width,
+    height: result.fit.height,
+    view: result.view,
+    labelBoxes: result.labelBoxes ?? {},
+  };
+}
+
+/**
  * Deterministic lifecycle layout for `state@1`: pseudostates and pill states
  * rank on one level from the `initial` state, guarded transitions forward,
- * retry and back transitions in a corridor, self-transitions as arcs.
+ * retry and back transitions in a corridor, self-transitions as arcs. A
+ * composite owns its `substate` children, which are laid out inside its frame.
  */
 export function layoutLifecycle(
   document: SemanticDocument,
@@ -859,8 +930,44 @@ export function layoutLifecycle(
     });
   }
 
-  const cycles = breakLifecycleCycles(states.map((state) => state.id), edges, initialIds);
-  const ranked = rankStates(states.map((state) => state.id), cycles.forward);
+  // A composite owns its `substate` children. They are laid out once, as a
+  // nested machine of their own, and the frame is sized to hold them: without
+  // this the children rank beside their parent and float outside an empty box.
+  const childrenOf = new Map<EntityRef, EntityRef[]>();
+  const parentOf = new Map<EntityRef, EntityRef>();
+  for (const relation of Object.values(document.relations).sort((a, b) => byCodeUnit(a.id, b.id))) {
+    if (relation.type !== "substate") continue;
+    const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target as EntityRef | undefined;
+    const child = relation.endpoints.find((endpoint) => endpoint.role === "child")?.target as EntityRef | undefined;
+    if (parent === undefined || child === undefined) continue;
+    childrenOf.set(parent, [...(childrenOf.get(parent) ?? []), child]);
+    parentOf.set(child, parent);
+  }
+  const nested = new Map<EntityRef, NestedComposite>();
+  for (const parent of [...childrenOf.keys()].sort(byCodeUnit)) {
+    const laid = layOutComposite(document, parent, childrenOf, options);
+    if (laid === undefined) continue;
+    nested.set(parent, laid);
+    // The frame holds the nested machine below its header band.
+    const measured = boxes.get(parent);
+    if (measured === undefined) continue;
+    boxes.set(parent, {
+      ...measured,
+      width: Math.max(measured.width, Math.ceil(laid.width + LIFECYCLE_GEOMETRY.paddingX * 2)),
+      height: Math.max(
+        measured.height,
+        Math.ceil(laid.height + LIFECYCLE_GEOMETRY.paddingY * 2 + LIFECYCLE_GEOMETRY.compositeHeader),
+      ),
+    });
+  }
+
+  // Only the states no composite owns take a rank of their own.
+  const topStates = states.filter((state) => !parentOf.has(state.id));
+  const topIds = topStates.map((state) => state.id);
+  const topEdges = edges.filter((edge) => !parentOf.has(edge.from) && !parentOf.has(edge.to));
+
+  const cycles = breakLifecycleCycles(topIds, topEdges, initialIds);
+  const ranked = rankStates(topIds, cycles.forward);
   const direction: FlowDirection = "left-to-right";
   const placedLr = placeStates(direction, ranked, boxes, cycles.back, cycles.selfLoops, options.measureLines);
   // Rule P-R1: keep LR while the machine fits the target, otherwise stack TB.
@@ -876,7 +983,7 @@ export function layoutLifecycle(
     const authored = Object.values(source?.entityOccurrences ?? {}).find((entry) => entry.entity === entityId);
     return (kind === "e" ? authored?.id : undefined) ?? occurrenceRef(`${kind}.${local}`);
   };
-  for (const state of states) {
+  for (const state of topStates) {
     const occurrence = occurrenceFor(state.id, "e");
     occurrenceOf.set(state.id, occurrence);
     entityOccurrences[occurrence] = {
@@ -887,10 +994,11 @@ export function layoutLifecycle(
   }
 
   const relationOccurrences: Record<string, RelationOccurrence> = {};
-  for (const edge of edges) {
+  for (const edge of topEdges) {
     const occurrence = occurrenceRef(`r.${edge.id.slice(edge.id.indexOf(":") + 1)}`);
-    const from = occurrenceOf.get(edge.from)!;
-    const to = occurrenceOf.get(edge.to)!;
+    const from = occurrenceOf.get(edge.from);
+    const to = occurrenceOf.get(edge.to);
+    if (from === undefined || to === undefined) continue;
     const waypoints = placed.waypoints.get(edge.id) ?? [];
     relationOccurrences[occurrence] = {
       id: occurrence,
@@ -918,6 +1026,28 @@ export function layoutLifecycle(
 
   const labelBoxes: Record<string, Rect> = {};
   for (const label of placed.labels) labelBoxes[`occurrence:r.${label.relation.slice(label.relation.indexOf(":") + 1)}`] = label.box;
+
+  // A composite's children were laid out in frame coordinates: their boxes,
+  // routes and labels move to the frame's content origin, below its header
+  // band and inside its padding, so the machine is drawn where it belongs.
+  for (const [parent, laid] of nested) {
+    const frame = placed.stateRects.get(parent);
+    if (frame === undefined) continue;
+    const originX = frame.x + LIFECYCLE_GEOMETRY.paddingX;
+    const originY = frame.y + LIFECYCLE_GEOMETRY.compositeHeader + LIFECYCLE_GEOMETRY.paddingY;
+    const shift = (point: Vec2): Vec2 => ({ x: point.x + originX, y: point.y + originY });
+    const shiftBox = (box: Rect): Rect => ({ x: box.x + originX, y: box.y + originY, width: box.width, height: box.height });
+    for (const occurrence of Object.values(laid.view.entityOccurrences)) {
+      entityOccurrences[occurrence.id] = { ...occurrence, geometry: shiftBox(occurrence.geometry) };
+    }
+    for (const occurrence of Object.values(laid.view.relationOccurrences)) {
+      relationOccurrences[occurrence.id] = {
+        ...occurrence,
+        ...(occurrence.waypoints === undefined ? {} : { waypoints: occurrence.waypoints.map(shift) }),
+      };
+    }
+    for (const [key, box] of Object.entries(laid.labelBoxes)) labelBoxes[key] = shiftBox(box);
+  }
 
   const width = Math.max(1, placed.width);
   const height = Math.max(1, placed.height);
