@@ -136,6 +136,8 @@ export interface ComposedCellPlacement {
 export interface ComposedGridReport {
   readonly scope: string;
   readonly runKey: string;
+  /** Grid-relative total width, gutters and the aspect reserve margin included (H2.6). */
+  readonly width: number;
   readonly columns: readonly ComposedTrackLine[];
   readonly bands: readonly ComposedTrackLine[];
   readonly omittedBandIds?: readonly string[];
@@ -1471,6 +1473,7 @@ function layoutStagedGrid(args: {
     toReport: (originX, originY) => ({
       scope,
       runKey,
+      width: Math.max(totalWidth, totalWidthWithMargin),
       columns: columns.map((c) => ({ ...c, start: clean(originX + c.start) })),
       bands: bands.map((b) => ({ ...b, start: clean(originY + b.start) })),
       ...(omittedBandIds.length > 0 ? { omittedBandIds } : {}),
@@ -1923,6 +1926,7 @@ function layoutUnstagedGrid(args: {
     toReport: (originX, originY) => ({
       scope,
       runKey,
+      width: totalWidth,
       columns: columns.map((c) => ({ ...c, start: clean(originX + c.start) })),
       bands: bands.map((b) => ({ ...b, start: clean(originY + b.start) })),
       ...(omittedBandIds.length > 0 ? { omittedBandIds } : {}),
@@ -2296,6 +2300,7 @@ export function layoutInheritedGridScope(input: InheritedGridLayoutInput): GridL
     toReport: (originX, originY) => ({
       scope,
       runKey,
+      width: totalWidth,
       columns: columns.map((c) => ({ ...c, start: clean(originX + c.start) })),
       bands: bands.map((b) => ({ ...b, start: clean(originY + b.start) })),
       ...(omittedBandIds.length > 0 ? { omittedBandIds } : {}),
