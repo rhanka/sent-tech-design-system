@@ -305,12 +305,20 @@ export function buildComponentNavGroups(locale: Locale = "fr"): ComponentNavGrou
   }));
 }
 
-// A diagram FAMILY page is not a component: no Svelte barrel exports a docs
-// page, so a catalogue row would make the component-index generator refuse the
-// build ("exported nowhere"). Families are therefore listed here, linked from
-// the figure overview's « Familles » section, and named in the breadcrumb.
+/**
+ * Diagram pages that document a FAMILY rather than a component, and so are
+ * deliberately absent from the components catalog: the index gate
+ * (`@sentropic/design-system-component-index`) refuses a catalog row that no
+ * Svelte barrel exports, and a docs page is not a component.
+ *
+ * They stay reachable through a supplementary list, linked from the overview
+ * page (`/components/diagram-scene-figure`, section « Familles ») and from no
+ * other navigation entry. `diagram-coverage.test.ts` holds the overview page
+ * to linking every one of them.
+ */
 const DOCS_DIAGRAM_FAMILIES: readonly { slug: string; label: Record<Locale, string> }[] = [
-  { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } }
+  { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } },
+  { slug: "diagram-architecture", label: { fr: "Diagramme d'architecture", en: "Architecture diagram" } }
 ];
 
 const DIAGRAM_FAMILY_LABELS: Record<string, Record<Locale, string>> = Object.fromEntries(

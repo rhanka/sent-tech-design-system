@@ -1,7 +1,7 @@
 /**
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
- * The parent page runs the installed `@sentropic/design-system-svelte@0.71.0`
+ * The parent page runs the installed `@sentropic/design-system-svelte@0.72.0`
  * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from

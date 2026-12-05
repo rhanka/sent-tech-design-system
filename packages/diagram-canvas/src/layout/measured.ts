@@ -5,6 +5,7 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
+import { layoutLifecycle } from "./lifecycle.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
@@ -835,6 +836,9 @@ export function layoutMeasured(
     (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")
   ) {
     return layoutProcess(document, options, sourceView);
+  }
+  if (document.profileRefs.length === 1 && document.profileRefs[0] === "state@1") {
+    return layoutLifecycle(document, options, sourceView);
   }
   let stateCtx: PlanExecutionContext | undefined;
   if (options.hints?.composition !== undefined) {

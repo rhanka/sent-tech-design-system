@@ -61,6 +61,7 @@ const IMPOSED_ADAPTERS: Readonly<Record<string, DeclarationAdapter>> = {
   "process@1": SCOPED_CONSTRAINTS_ADAPTER,
   "dataflow@1": SCOPED_CONSTRAINTS_ADAPTER,
   "sequence@1": SCOPED_CONSTRAINTS_ADAPTER,
+  "state@1": SCOPED_CONSTRAINTS_ADAPTER,
 };
 
 /** The imposed adapter for a shipped profile id, or `undefined` when none applies. */
