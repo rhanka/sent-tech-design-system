@@ -130,8 +130,7 @@ export interface ProcessRoleLegend {
   readonly swatchGap: number;
   readonly fontSize: number;
 }
-import type { EntityPresentation } from "@sentropic/diagram-core";
-import type { AlignPinned, AnatomyPinned, DepthPinned, DiagramAnatomy } from "./diagramCardModel.js";
+import type { DiagramAnatomy } from "./diagramCardModel.js";
 
 import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { connectorStrokeWidth } from "./connectorStyle.js";
@@ -232,6 +231,7 @@ export type SceneView = NonNullable<Parameters<typeof layoutMeasured>[2]>;
 /** An occurrence id of a view (`occurrence:…`). */
 export type SceneOccurrenceRef = NonNullable<LayoutOptions["collapsed"]>[number];
 export type ScenePresentation = NonNullable<LayoutOptions["presentation"]>;
+type SceneEntityPresentation = ScenePresentation["entities"][string];
 export type SceneLaidOut = Extract<LayoutResult, { readonly status: "laid-out" }>;
 export type SceneOrientations = Readonly<Record<string, LevelOrientation>>;
 
@@ -355,7 +355,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
    * attributes). Missing presentation slots inherit the semantic name,
    * kicker and description. Authored presentation text takes precedence.
    */
-  const withDomainText = (id: string, entry: EntityPresentation): EntityPresentation => {
+  const withDomainText = (id: string, entry: SceneEntityPresentation): SceneEntityPresentation => {
     if (entry.form !== "container") return entry;
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
@@ -509,7 +509,7 @@ export interface SceneNodeModel {
   /** Zones only: drawn as the atomic card (collapsed) or as the frame. */
   readonly collapsed: boolean;
   readonly rect: Rect;
-  readonly presentation?: EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned;
+  readonly presentation?: SceneEntityPresentation;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
   readonly text: string;
   /** Resolved category fill & stroke swatch for `r7` `legend-key` items. */
@@ -817,7 +817,7 @@ export function resolveSceneAtZoom(
     return tokenEntry?.token;
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
-    const presentation = resolved.presentation.entities[node.occurrence] as (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined;
+    const presentation = resolved.presentation.entities[node.occurrence];
     const form = presentation?.form;
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];

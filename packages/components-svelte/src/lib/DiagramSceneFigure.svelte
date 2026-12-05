@@ -38,6 +38,7 @@
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
   import {
     cardLineMeasurer,
+    cardMeasureFromLines,
     sceneCardMeasure,
     defaultCardMeasure,
     projectCardProps,
@@ -312,6 +313,9 @@
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
+  function measureForCard(folded: boolean): CardLineMeasure {
+    return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
+  }
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
@@ -1496,12 +1500,12 @@
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
                   {#if cardProps !== undefined}
-                    <DiagramCard {...cardProps} measure={effectiveMeasure} onSelect={(event) => selectNode(node, event)} />
+                    <DiagramCard {...cardProps} measure={measureForCard(false)} onSelect={(event) => selectNode(node, event)} />
                   {/if}
                 {:else if node.kind === "zone"}
                   {@const zoneProps = zonePropsOf(node, rect)}
                   {#if zoneProps !== undefined}
-                    <DiagramZone {...zoneProps} measure={effectiveMeasure} onSelect={(event) => selectNode(node, event)} onToggle={() => toggleFold(node)} />
+                    <DiagramZone {...zoneProps} measure={node.collapsed ? measureForCard(true) : effectiveMeasure} onSelect={(event) => selectNode(node, event)} onToggle={() => toggleFold(node)} />
                   {/if}
                   {#if node.combinedLegend !== undefined}
                     {@const cl = node.combinedLegend}

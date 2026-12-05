@@ -1,14 +1,14 @@
 # Changelog
 
-## Unreleased — Lifecycle / state machines (Diagram Core 0.17.0, Diagram Canvas 0.27.0, Svelte 0.69.0, Elements 0.19.0, Vue 0.63.0-next.0)
+## Unreleased — Lifecycle / state machines (Diagram Core 0.18.0, Diagram Canvas 0.28.0, Svelte 0.70.0, Elements 0.20.0, Vue 0.64.0-next.0)
 
-- `@sentropic/diagram-core` `0.17.0` adds the `state@1` profile: a `state` entity with `kind` `initial | normal | final | composite`, a `transition` relation carrying `event`, `guard`, `action` and `kind` (`normal | retry | error`), and a `substate` tree for composite regions. `formatStateTransitionLabel` renders the canonical `event [guard] / action` label. The notation block is embedded and the `diagram-notation@1` contract is unchanged, so the frozen `v1` and `r7` suites keep their bytes.
-- `@sentropic/diagram-canvas` `0.27.0` adds `layoutLifecycle` and the `state` node kind. Placement ranks the forward path from the `initial` state, breaks retry cycles into a labelled corridor above the flow, draws self-transitions as arcs on the free side, stacks transition labels per gap so a forward label and its retry never overlap, and applies the process `P-R1` rule: keep left-to-right while the machine fits the target column, otherwise stack top-to-bottom.
+- `@sentropic/diagram-core` `0.18.0` adds the `state@1` profile: a `state` entity with `kind` `initial | normal | final | composite`, a `transition` relation carrying `event`, `guard`, `action` and `kind` (`normal | retry | error`), and a `substate` tree for composite regions. `formatStateTransitionLabel` renders the canonical `event [guard] / action` label. The notation block is embedded and the `diagram-notation@1` contract is unchanged, so the frozen `v1` and `r7` suites keep their bytes.
+- `@sentropic/diagram-canvas` `0.28.0` adds `layoutLifecycle` and the `state` node kind. Placement ranks the forward path from the `initial` state, breaks retry cycles into a labelled corridor above the flow, draws self-transitions as arcs on the free side, turns a fork elbow inside the free gap between the two ranks so a wider sibling cannot be crossed, stacks transition labels per gap so a forward label and its retry never overlap, and applies the process `P-R1` rule: keep left-to-right while the machine fits the target column, otherwise stack top-to-bottom.
 - Add the three lifecycle primitives to `./diagram-render`: a 16 px solid disc for `initial`, a 20 px bullseye for `final`, a pill for `normal` and a titled dashed frame for `composite`, plus `renderStateTable`, an accessible From / Event-Guard / Action / To fallback. Every paint is a semantic token with a light fallback, so light and dark approved references guard the geometry.
 - Route every transition through free space only: the gap between two ranks, the corridor above the states, or the lane below the ranks it passes. A self-transition reserves its arc and label below its state, a rank skip leaves and returns through the gaps beside its ends, and a retry reaches a state sideways when a sibling sits above it, so no segment enters a state box in a rank that holds several states. A retry no longer takes part in the cycle search, so the forward path it returns to stays forward.
-- A composite state is a titled frame; its `substate` children are validated but not yet laid out inside it.
-- `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. `@sentropic/design-system-svelte` moves to `0.69.0` because the published `0.68.0` pins canvas `0.26.0`. Elements `0.19.0` pins the new canvas and Svelte host, and `@sentropic/design-system-vue` `0.63.0-next.0` raises its exact Elements peer.
-- Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the approved light and dark references, live-host coverage in Svelte and Vue, and a docs example on neutral data.
+- A composite state is a titled frame whose `substate` children are laid out inside it, as a nested machine below the header band and inside the frame padding; the frame grows to hold them, so a composite is never an empty box with its children floating beside it.
+- `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. `@sentropic/design-system-svelte` moves to `0.70.0` because the published `0.68.0` pins canvas `0.26.0`. Elements `0.20.0` pins the new canvas and Svelte host, and `@sentropic/design-system-vue` `0.64.0-next.0` raises its exact Elements peer; Dataviz Vue `0.10.0-next.0` follows the Vue pin.
+- Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the approved light and dark references, live-host coverage in Svelte and Vue, a seeded routing invariant (no segment enters a non-endpoint state box across generated multi-state ranks with loops, skips and retries), composite containment, and a docs example on neutral data.
 
 ## Unreleased — Diagram Canvas CI stability
 
@@ -24,6 +24,13 @@
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+
+## Unreleased — Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+
+- Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
+- Apply the same wrapping to the unfolded container footer, so a zone shows the whole package name whether it is folded or open.
+- Keep one-line card geometry for captions explicitly marked as historical. Grow cards to show the complete package name when it takes more than two lines, preserving row alignment.
+- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.18.0.
 
 ## Unreleased — WebGL r7 primitive parity
 

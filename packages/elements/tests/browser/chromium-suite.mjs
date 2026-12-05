@@ -2584,12 +2584,13 @@ for (const [url, fixture, offline] of [
   const installedSvelte = JSON.parse(
     readFileSync(new URL("../package.json", import.meta.resolve("@sentropic/design-system-svelte")), "utf8"),
   );
+  const sveltePin = elementsPkg.dependencies["@sentropic/design-system-svelte"];
   assert(
-    elementsPkg.dependencies["@sentropic/design-system-svelte"] === "0.69.0" &&
-      installedSvelte.version === "0.69.0" &&
+    /^\d+\.\d+\.\d+$/.test(sveltePin) &&
+      installedSvelte.version === sveltePin &&
       installedSvelte.dependencies["@sentropic/design-system-review-core"] === reviewCoreVersion,
     "Focus pins the published live figure host and its review-core version",
-    JSON.stringify({ dep: elementsPkg.dependencies["@sentropic/design-system-svelte"], installed: installedSvelte.version, nestedCore: installedSvelte.dependencies["@sentropic/design-system-review-core"] }),
+    JSON.stringify({ dep: sveltePin, installed: installedSvelte.version, nestedCore: installedSvelte.dependencies["@sentropic/design-system-review-core"] }),
   );
   record(
     "Focus review hover qualification",

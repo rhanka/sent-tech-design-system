@@ -19,7 +19,7 @@ import {
   type ViewDocument,
   type ViewRef,
 } from "@sentropic/diagram-core";
-import type { AlignPinned, AnatomyPinned, DepthPinned } from "../presentation/diagramCardModel.js";
+import type { AlignPinned, AnatomyPinned, DepthPinned, LegacyFooterCaption } from "../presentation/diagramCardModel.js";
 
 import type { LayoutHints } from "./hints.js";
 import type { LineMeasurer } from "./measure.js";
@@ -219,7 +219,7 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
