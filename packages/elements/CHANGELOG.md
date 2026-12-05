@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.20.0
+
+- Render `state@1` lifecycle diagrams in Focus dossiers through `diagramType: "state"`, laid out left-to-right while the machine fits the target column and top-to-bottom otherwise.
+- Pin `@sentropic/diagram-canvas` `0.29.0` and `@sentropic/design-system-svelte` `0.72.0`, the first Svelte host that lays `state@1` out.
+- Raise the Focus kit gzip budget from 323 KiB to 336 KiB: the lifecycle family adds about 8 KiB gzip. The raw budget stays at 1,280 KiB.
+
 ## 0.18.0
 
 - Release the documented evaluation lineage lot (`buildDocumentedEvalLineage`, `evalLineageRelationTable`) from `0.17.0`, the next free minor above the published package. No API change from `0.17.0`.

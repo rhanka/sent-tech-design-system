@@ -8,6 +8,7 @@
     renderErdCardSvg, renderErdTable,
     renderProcessBoxSvg, renderProcessTable,
     renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
+    renderStateBoxSvg, renderStateTable,
     clampZoom,
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
@@ -23,6 +24,7 @@
     type LayoutResult,
     type LineMeasurer,
     type ProcessBoxModel,
+    type StateBoxModel,
     type Rect,
     type RowPackOptions,
   } from "@sentropic/diagram-canvas";
@@ -318,13 +320,13 @@
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
   // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
   // from the shared geometry so the live host and renderSceneSvg stay identical.
   const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
-  // Flow and sequence drawings are authored at their reading size: the camera
-  // never enlarges them, and the frame takes the drawing's height instead of
-  // the fixed card-scene aspect ratio.
+  // Flow, lifecycle and sequence drawings are authored at their reading size:
+  // the camera never enlarges them, and the frame takes the drawing's height
+  // instead of the fixed card-scene aspect ratio.
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : maxDisplayScale);
 
@@ -1364,8 +1366,11 @@
   const sequenceTable = $derived(
     sequenceGeometryFor === undefined ? "" : renderSequenceTable(semanticDocument, sequenceGeometryFor),
   );
+  const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? renderStateTable(semanticDocument) : "");
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
+  const stateBoxCardSvg = (box: StateBoxModel): string =>
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderStateBoxSvg(box)}</svg>`;
 
   const edgeCornerRadius = $derived(effectiveMetrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
   const pathOf = (points: readonly { readonly x: number; readonly y: number }[], endTrim = 0): string =>
@@ -1515,6 +1520,8 @@
                   <div class="st-diagramErd-svg">{@html renderErdCardSvg(node.erd)}</div>
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
+                {:else if node.kind === "state" && node.stateBox}
+                  <div class="st-diagramState-svg">{@html stateBoxCardSvg(node.stateBox)}</div>
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
                   {#if cardProps !== undefined}
@@ -1762,6 +1769,7 @@
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
   {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}
   {#if sequenceTable}<div class="st-diagramSequence-fallback">{@html sequenceTable}</div>{/if}
+  {#if stateTable}<div class="st-diagramState-fallback">{@html stateTable}</div>{/if}
 </figure>
 
 <style>
@@ -1790,6 +1798,8 @@
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
   .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
+  .st-diagramState-svg { height: 100%; width: 100%; }
+  .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   /* The sequence layer is a positioned block inside the absolute world: its
      own width/height come from the geometry, so the drawing surface is never

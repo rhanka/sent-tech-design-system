@@ -328,7 +328,7 @@ lane per label and the figure grows taller at phone widths when that is needed.
 Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.28.0`.
 When releasing, wait for `diagram-canvas-v0.28.0` to pass `post-publish-check`
 before tagging `svelte-v0.71.0`, `elements-v0.19.0` or
-`diagram-codecs-v0.7.0`. Tag `vue-v0.65.0-next.0` after Elements passes
+`diagram-codecs-v0.8.0`. Tag `vue-v0.65.0-next.0` after Elements passes
 `post-publish-check`. Dataviz Svelte `0.7.0` and Dataviz Vue `0.10.0-next.0`
 pin these host versions. [Governance comparison](link-labels-on-line/)
 
@@ -373,6 +373,38 @@ contracts. Tag order after merge (each waiting for the previous
 
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
+
+### Sequence diagrams and lifecycle state machines (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Elements 0.20.0, Vue 0.66.0-next.0, Dataviz Svelte 0.8.0, Dataviz Vue 0.11.0-next.0, Diagram Codecs 0.9.0)
+
+The same lot carries `sequence@1` (Archify type 3): `diagram-core` `0.19.0`
+declares lifelines, messages, activations and `alt`/`loop` frames,
+`diagram-canvas` `0.29.0` adds `layoutSequence`, `sequenceGeometry`,
+`renderSequenceSvg` and `renderSequenceTable`, and both hosts paint the
+matrix through `DiagramSceneFigure`. Purely additive: `generic@1`, the frozen
+`@1`/`@2` profiles and every r7 suite keep their bytes. Worked example:
+[`docs/diagram-library/SEQUENCE.md`](diagram-library/SEQUENCE.md); Docs site
+page: `apps/docs/src/routes/components/diagram-sequence`.
+
+`@sentropic/diagram-core@0.19.0` adds the `state@1` profile and
+`@sentropic/diagram-canvas@0.29.0` lays it out and paints it. `@sentropic/design-system-elements@0.20.0`
+pins the new canvas and holds the Focus kit gzip budget at 336 KiB for both
+families (the sequence matrix and the lifecycle layout together; the raw budget
+is unchanged), so the publish order is the usual one:
+
+1. `diagram-core-v0.19.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.29.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.19.0`)
+3. `svelte-v0.72.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.29.0`), then `diagram-codecs-v0.9.0` (`diagram-codecs-publish.yml`, pins `@sentropic/diagram-canvas@0.29.0`) and `dataviz-svelte-v0.8.0` (`dataviz-publish.yml`, pins Svelte `0.72.0`)
+4. `elements-v0.20.0` (`elements-publish.yml`, pins Svelte `0.72.0`), then `vue-v0.66.0-next.0`
+   (`vue-publish.yml`, npm dist-tag `next`, peers `@sentropic/design-system-elements@0.20.0`),
+   then `dataviz-vue-v0.11.0-next.0` (`dataviz-vue-publish.yml`, pins Vue `0.66.0-next.0`)
+
+The published Svelte 0.68.0 pins `@sentropic/diagram-canvas@0.26.0`, which has no
+lifecycle layout, and `origin/main` already claimed `0.71.0`, so the Svelte
+host of `state@1` ships as `0.72.0`. Vue reaches the family in `0.66.0-next.0`.
+
+A composite state is drawn as a titled frame and its `substate` children are
+laid out inside it, as a nested machine of their own, below the header band and
+inside the frame's padding; the frame grows to hold them.
 
 ### Live Focus dossier diagrams and evaluation provenance (Elements 0.18.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
 
@@ -445,40 +477,6 @@ green):
 
 1. `svelte-v0.56.0` (`svelte-publish.yml`)
 2. `vue-v0.50.0-next.0` (`vue-publish.yml`)
-
-### Sequence diagrams (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Vue 0.66.0-next.0, Elements 0.19.0, Dataviz Svelte 0.7.0, Dataviz Vue 0.11.0-next.0)
-
-Minor bumps for the `sequence@1` profile (Archify type 3), each the next minor
-above `origin/main` once the on-link-labels, ERD and aspect-reserve lots landed
-there (Canvas `0.28.0`, Svelte `0.71.0`, Vue `0.65.0-next.0`, Core
-`0.18.0`): `diagram-core` `0.19.0` (lifelines,
-messages, activations, `alt`/`loop` frames), `diagram-canvas` `0.29.0`
-(`layoutSequence`, `sequenceGeometry`, `renderSequenceSvg`,
-`renderSequenceTable`, dispatch in `layoutMeasured`, `layoutScene` and
-`renderSceneSvg`; pins `@sentropic/diagram-core@0.19.0`),
-`design-system-svelte` `0.72.0`
-and `design-system-vue` `0.66.0-next.0` on the `next` dist-tag
-(`DiagramSceneFigure` matrix paint and table fallback; pin canvas `0.29.0`;
-Vue pins Elements `0.19.0` as its exact optional peer),
-`design-system-elements` `0.19.0` (Focus `sequence@1` allowlist; pins canvas
-`0.29.0` and Svelte `0.72.0`), `dataviz-svelte` `0.7.0` and `dataviz-vue`
-`0.11.0-next.0` (exact component pins only). Purely additive:
-`generic@1`, the frozen `@1`/`@2` profiles and every r7 suite keep their
-bytes. Worked example:
-[`docs/diagram-library/SEQUENCE.md`](diagram-library/SEQUENCE.md). Docs site page:
-`apps/docs/src/routes/components/diagram-sequence`.
-Pin-only (not published in this train): `@sentropic/diagram-canvas@0.29.0` in
-`diagram-codecs` (`0.7.0`), Svelte `0.72.0` in `artifact-shell`, and every new version
-in `apps/docs`. `tokens` and `themes` are unchanged: the drawing paints
-through the semantic roles. Tag order after merge (each waiting for the previous
-`post-publish-check` to turn green):
-
-1. `diagram-core-v0.19.0` (`diagram-core-publish.yml`)
-2. `diagram-canvas-v0.29.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.19.0`)
-3. `svelte-v0.72.0` (`svelte-publish.yml`)
-4. `elements-v0.19.0` (`elements-publish.yml`, pins canvas `0.29.0` and Svelte `0.72.0`)
-5. `vue-v0.66.0-next.0` (`vue-publish.yml`, npm dist-tag `next`, peers Elements `0.19.0`)
-6. `dataviz-svelte-v0.7.0` and `dataviz-vue-v0.11.0-next.0` (`dataviz-publish.yml`)
 
 ### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
 

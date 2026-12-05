@@ -170,7 +170,7 @@
     "@sentropic/dataviz-angular": "0.5.1",
     "@sentropic/dataviz-core": "0.5.1",
     "@sentropic/dataviz-react": "0.5.1",
-    "@sentropic/dataviz-svelte": "0.7.0",
+    "@sentropic/dataviz-svelte": "0.8.0",
     "@sentropic/dataviz-vue": "0.11.0-next.0",
     "@sveltejs/adapter-static": "^3.0.10",
     "@sveltejs/kit": "^2.70.3",

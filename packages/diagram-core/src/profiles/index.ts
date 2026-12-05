@@ -13,6 +13,7 @@ import { erdProfile } from "./erd.js";
 import { genericProfile } from "./generic.js";
 import { generic2Profile } from "./generic2.js";
 import { processProfile } from "./process.js";
+import { stateProfile } from "./state.js";
 import { dataflowProfile } from "./dataflow.js";
 import { sequenceProfile } from "./sequence.js";
 import { archimateSkeletonProfile, bpmnSkeletonProfile, umlSkeletonProfile } from "./skeletons.js";
@@ -25,6 +26,7 @@ export * from "./generic.js";
 export * from "./generic2.js";
 export * from "./process.js";
 export * from "./sequence.js";
+export * from "./state.js";
 export * from "./skeletons.js";
 export * from "./archimate2.js";
 export * from "./archimate2-notation.js";
@@ -56,6 +58,7 @@ export const m3ProfileRegistry: ProfileRegistry = createProfileRegistry([
   processProfile,
   dataflowProfile,
   sequenceProfile,
+  stateProfile,
 ]);
 
 /** All six @1/@2 ids for coexistence and reload witnesses (§3.13.2). */
@@ -69,6 +72,7 @@ export const allProfilesRegistry: ProfileRegistry = createProfileRegistry([
   processProfile,
   dataflowProfile,
   sequenceProfile,
+  stateProfile,
 ]);
 
 /**
@@ -101,6 +105,7 @@ export const shippedExecutorBindings: ExecutorProfileBindings = lazyBindings([
   processProfile,
   dataflowProfile,
   sequenceProfile,
+  stateProfile,
 ]);
 
 /**

@@ -192,7 +192,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the aspect-reserve, ERD card quality, on-link label and sequence release metadata", () => {
+  it("aligns the released versions and workspace pins", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
@@ -209,14 +209,14 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(note).toContain(version);
       expect(guide).toContain(`${tag}-v${version}`);
     }
-    const sequenceChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Sequence diagrams[\s\S]*?(?=^## )/m)?.[0];
-    const sequenceGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Sequence diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const sequenceChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Sequence diagrams and lifecycle state machines[\s\S]*?(?=^## )/m)?.[0];
+    const sequenceGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Sequence diagrams and lifecycle state machines[\s\S]*?(?=^### )/m)?.[0];
     for (const [version, tag, note, guide] of [
       ["0.29.0", "diagram-canvas", sequenceChangelog, sequenceGuide],
       ["0.72.0", "svelte", sequenceChangelog, sequenceGuide],
       ["0.66.0-next.0", "vue", sequenceChangelog, sequenceGuide],
-      ["0.19.0", "elements", sequenceChangelog, sequenceGuide],
-      ["0.7.0", "dataviz-svelte", sequenceChangelog, sequenceGuide],
+      ["0.20.0", "elements", sequenceChangelog, sequenceGuide],
+      ["0.8.0", "dataviz-svelte", sequenceChangelog, sequenceGuide],
       ["0.11.0-next.0", "dataviz-vue", sequenceChangelog, sequenceGuide],
     ] as const) {
       expect(note).toContain(version);
@@ -230,20 +230,46 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(note).toContain(version);
       expect(guide).toContain(`${tag}-v${version}`);
     }
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Sequence diagrams[\s\S]*?(?=^## )/m)?.[0];
-    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Sequence diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const onLinkChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
+    const onLinkGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag] of [
+      ["0.28.0", "diagram-canvas"],
+      ["0.71.0", "svelte"],
+      ["0.65.0-next.0", "vue"],
+      ["0.19.0", "elements"],
+      ["0.8.0", "diagram-codecs"],
+    ] as const) {
+      expect(onLinkChangelog).toContain(version);
+      expect(onLinkGuide).toContain(`${tag}-v${version}`);
+    }
+    // Each package is checked against the release that actually ships it: the
+    // canvas, the Svelte host, Elements, codecs and Dataviz move with the
+    // sequence + lifecycle lot, and Vue follows them because its exact Elements
+    // peer moved. Both families ship in one lot, so they share one CHANGELOG
+    // section and one release-guide section.
+    const sections = (file: string, level: string): readonly string[] =>
+      readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
+    const section = (file: string, level: string, title: string): string | undefined =>
+      sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.29.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.72.0", "svelte"],
-      ["packages/components-vue", "0.66.0-next.0", "vue"],
-      ["packages/elements", "0.19.0", "elements"],
+      ["packages/diagram-canvas", "0.29.0", "diagram-canvas", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/elements", "0.20.0", "elements", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/components-svelte", "0.72.0", "svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/components-vue", "0.66.0-next.0", "vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/diagram-codecs", "0.9.0", "diagram-codecs", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;
-    const [canvas, svelte, vue, elements] = releases.map(([, version]) => version);
-    for (const [path, version, tag] of releases) {
+    const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
+    for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
       expect(entries[path].version, path).toBe(version);
+      const changelog = section("CHANGELOG.md", "##", changelogTitle);
+      expect(changelog, `${path} has no CHANGELOG section titled ${changelogTitle}`).toBeDefined();
       expect(changelog).toContain(version);
+      const guide = section("docs/release.md", "###", guideTitle);
+      expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
       expect(guide).toContain(`${tag}-v${version}`);
     }
     const pins = [

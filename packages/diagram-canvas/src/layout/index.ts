@@ -67,6 +67,13 @@ export {
   type SequenceTextMeasure,
 } from "./sequence.js";
 export {
+  layoutLifecycle,
+  LIFECYCLE_GEOMETRY,
+  measureStateBox,
+  type MeasuredStateBox,
+  type StateTransitionLabel,
+} from "./lifecycle.js";
+export {
   createLayoutCache,
   type LayoutCache,
   type LayoutCacheConfig,

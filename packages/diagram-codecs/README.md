@@ -45,6 +45,73 @@ byte-stable for the same scene object (no timestamps, no random ids).
 `@sentropic/diagram-canvas/diagram-render`: the identical function, the
 identical bytes, under the codecs name.
 
+## Office / LibreOffice vector export
+
+`toOfficeSvg(scene, options)` writes an **SVG 1.1 file that Microsoft Office
+and LibreOffice both accept as editable shapes**, not a `.pptx`. Office
+resolves none of the `var(--token, fallback)` colours and handles `<marker>`
+arrowheads poorly, so this export resolves every colour to a concrete value
+and draws every arrowhead as an explicit filled `<path>`. The output has no
+`<style>`, no `var()`, no `foreignObject`, no `mask`/`filter`/`clipPath` and no
+`url(#…)` reference.
+
+```ts
+import { canonicalSceneJson, fromOfficeSvg, toOfficeSvg } from "@sentropic/diagram-codecs";
+
+const { svg, baseline } = toOfficeSvg(scene, {
+  documentDigest: canonicalSceneJson(scene), // sha256 of the canonical document
+  revision: 7,
+  page: "16:9",            // "fit" (default) | "16:9" | "16:10" | "4:3"
+  tokens: themeTokens,     // optional: resolves var() from the live theme
+  fontFamily: "Inter, Arial, sans-serif",
+});
+```
+
+Every painted element is one `<g>` in visual z-order carrying
+`id="engram-…"`, `data-engram-kind` (`zone`, `card`, `folded-card`,
+`legend-swatch`, `legend-text`, `edge`, `edge-poly`, `edge-label`) and a
+`<title>`/`<desc>` pair naming the engram id — the object name and
+description both products keep on import. A `<metadata id="sentropic-engram">`
+block holds a JSON manifest: `{ schema: "sentropic.diagram-vector/1", profile,
+documentDigest, revision, elements: [{ id, kind, bbox }] }`.
+
+### Insert in Microsoft Office
+
+PowerPoint, Word, Excel 365: **Insert > Pictures > This Device**, pick the
+`.svg`, then right-click the picture and choose **Convert to Shape**. The
+drawing becomes native shapes: text stays text, each element is separately
+selectable, and the object name and alt text are the engram id. Office 2016
+and older have no SVG import; there the file must be converted to EMF first
+(see the note at the end of this section).
+
+### Open in LibreOffice
+
+Draw, Impress and Writer import the file as a picture. **Format > Break** (or
+right-click > **Break**) splits it into editable shapes. LibreOffice keeps the
+picture whole inside the document it saves: the `.odg` stores our SVG byte for
+byte, so the manifest and every engram id survive a save there.
+
+### What survives each path
+
+| Path | Shapes editable | Engram ids | Manifest |
+| --- | --- | --- | --- |
+| Our file, untouched | — | yes (`<g id>`, `<title>`) | yes |
+| LibreOffice, saved as `.odg` | after Break | yes (our bytes are stored inside) | yes |
+| LibreOffice, re-exported to SVG | yes | no — the picture is flattened to paths | no |
+| Office, Convert to Shape | yes | object name and alt text | no |
+
+`fromOfficeSvg(source, baseline)` reads any of those files back and returns a
+change list against the baseline the export produced: `renamed`, `moved`
+(box before and after), `deleted`, `added` (a shape with no engram id), or
+`unverified` when the manifest is gone and the ids cannot be proven. It
+matches by engram id first, then by the group id, then by a unique
+description, which is what a product leaves when it renames every group by
+index. Python is not involved and no DOM is needed: the reader is a small
+tolerant XML scanner.
+
+EMF is out of scope here (lot 2), and only needed for Office versions older
+than 2016, which cannot import SVG.
+
 ## What is not covered yet
 
 Edge labels are not carried into the draw.io document; only shape text is
