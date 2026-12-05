@@ -23,6 +23,7 @@ import {
   linkStrokeWidthFindings,
   roundedElbowFindings,
   segmentInterval,
+  sharedTrackCovers,
   verticalEconomyFindings,
 } from "../../../../../tools/diagram-first-paint/geometry.mjs";
 import {
@@ -340,23 +341,38 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
         expect(ratio, `${item.name}:ratio=${ratio.toFixed(4)}`).toBeLessThanOrEqual(ASPECT_16_9_TARGET * 1.05);
       }
 
-      // Verify edge label & expanded-zone header clearance >= 4 world units (labelPadding token at scale 1, matching browser.mjs)
+      // Verify the connection to the visible shaft and clearance for the pill.
       const visiblePaths = paths.map((p) => ({
         ...p,
         segments: p.points.slice(1).flatMap((pt, i) => exposedSegments(p.points[i]!, pt, occluders, p.stroke)),
       }));
       const clearanceDefects: string[] = [];
       for (const lbl of resolved.labels) {
+        const own = visiblePaths.find((path) => path.id === lbl.occurrence)!;
+        const { x, y } = lbl.leader?.[0] ?? { x: lbl.box.x + lbl.box.width / 2, y: lbl.box.y + lbl.box.height / 2 };
+        expect(own.segments.some(([a, b]) => segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= TOL),
+          `${item.name}:${lbl.occurrence} attached to the connector`).toBe(true);
+        const comb = lbl.leader === undefined ? laid.combGroups?.find((group) => group.carrier === lbl.occurrence) : undefined;
         const box = {
           left: lbl.box.x,
           top: lbl.box.y,
           right: lbl.box.x + lbl.box.width,
           bottom: lbl.box.y + lbl.box.height,
         };
+        const leaderEnd = lbl.leader?.at(-1);
+        if (leaderEnd !== undefined) {
+          expect(segmentDistance(box, leaderEnd, leaderEnd), `${item.name}:${lbl.occurrence} leader reaches the pill`).toBeLessThanOrEqual(TOL);
+        }
         for (const p of visiblePaths) {
+          if (p.id === lbl.occurrence && lbl.leader === undefined) continue;
           for (const [a, b] of p.segments) {
             const dist = segmentDistance(box, a, b) - p.stroke;
             if (dist + TOL < 4) {
+              const reach = p.stroke + 4;
+              if (comb?.members.some((id) => id === p.id) && sharedTrackCovers(
+                { left: box.left - reach, top: box.top - reach, right: box.right + reach, bottom: box.bottom + reach },
+                a, b, own.segments, TOL,
+              )) continue;
               clearanceDefects.push(`${lbl.occurrence} vs ${p.id}: dist=${dist.toFixed(2)} < 4`);
             }
           }
