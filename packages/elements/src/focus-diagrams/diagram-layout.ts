@@ -143,7 +143,10 @@ const isProcessScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "process@1";
 const isDataflowScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "dataflow@1";
-const isFlowScene = (scene: SceneDocument): boolean => isProcessScene(scene) || isDataflowScene(scene);
+const isStateScene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.length === 1 && scene.profileRefs[0] === "state@1";
+const isFlowScene = (scene: SceneDocument): boolean =>
+  isProcessScene(scene) || isDataflowScene(scene) || isStateScene(scene);
 
 export const focusSceneRegistry: SceneLayoutInput["registry"] = {
   get: (id) => (id === "generic@1" ? foldableGenericProfile : shippedSceneRegistry.get(id)),

@@ -223,7 +223,7 @@ it("hover frames the anchored block container for h1, p, li and table leaves", a
 it("uses the published figure host and its matching review-core pin", () => {
   const pkg = elementsPkg.dependencies as Record<string, string>;
   const installed = JSON.parse(readFileSync(new URL("../package.json", import.meta.resolve("@sentropic/design-system-svelte")), "utf8"));
-  expect(pkg["@sentropic/design-system-svelte"]).toBe("0.71.0");
+  expect(pkg["@sentropic/design-system-svelte"]).toBe("0.72.0");
   expect(installed.version).toBe(pkg["@sentropic/design-system-svelte"]);
   expect(installed.dependencies["@sentropic/design-system-review-core"]).toBe(pkg["@sentropic/design-system-review-core"]);
 });
