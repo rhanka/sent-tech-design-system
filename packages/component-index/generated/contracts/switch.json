@@ -1,8 +1,8 @@
 {
   "componentId": "switch",
   "contractSource": "derived",
-  "digest": "sha256:5306472c23d5aff56fe5d94aecfb9abda2607a7ad31770bb0021f6eb4cab55d2",
-  "entryDigest": "sha256:6828f7d7e0a963ee81b9e37820c8d2949b4ad2525cf1e0835d7abc962ac9549d",
+  "digest": "sha256:5ec5a55688b432ec166267058b61b1c71ae9f8f927f5a20c1b472bbc1dfec8b9",
+  "entryDigest": "sha256:ab2c567bbd4016f1cbf51bcf72a583edc2772c7cfad9d82c57b3813b404c1ed9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-svelte/dist/Switch.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SwitchProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-vue/dist/Switch.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SwitchProps",
-        "version": "0.63.0-next.0"
+        "version": "0.64.0-next.0"
       },
       "status": "partial",
       "unresolved": [

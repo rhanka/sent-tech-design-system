@@ -319,17 +319,17 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
-### `r7` on-link labels (Diagram Canvas 0.27.0)
+### `r7` on-link labels (Diagram Canvas 0.28.0)
 
-`@sentropic/diagram-canvas@0.27.0` centres `r7` link labels on their own tracks
+`@sentropic/diagram-canvas@0.28.0` centres `r7` link labels on their own tracks
 in the live figures and `renderSceneSvg` (`REQ-R7-33`). Every label stays
 centred on its own path at every width: dense parallel routes spread into one
 lane per label and the figure grows taller at phone widths when that is needed.
-Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.27.0`.
-When releasing, wait for `diagram-canvas-v0.27.0` to pass `post-publish-check`
-before tagging `svelte-v0.69.0`, `elements-v0.19.0` or
-`diagram-codecs-v0.7.0`. Tag `vue-v0.63.0-next.0` after Elements passes
-`post-publish-check`. Dataviz Svelte `0.6.0` and Dataviz Vue `0.8.0-next.0`
+Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.28.0`.
+When releasing, wait for `diagram-canvas-v0.28.0` to pass `post-publish-check`
+before tagging `svelte-v0.70.0`, `elements-v0.19.0` or
+`diagram-codecs-v0.7.0`. Tag `vue-v0.64.0-next.0` after Elements passes
+`post-publish-check`. Dataviz Svelte `0.7.0` and Dataviz Vue `0.10.0-next.0`
 pin these host versions. [Governance comparison](link-labels-on-line/)
 
 ### Complete container cards and depth contrast
@@ -396,6 +396,10 @@ waiting for each post-publish check:
 1. `elements-v0.18.0` (`elements-publish.yml`).
 2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
+
+### Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+
+Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.18.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.18.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
 
 ### Elements 0.12.0 (workflow family guard)
 

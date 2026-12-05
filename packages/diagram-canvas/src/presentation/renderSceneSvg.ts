@@ -30,17 +30,14 @@ import {
   type SceneNodeModel,
 } from './diagramSceneModel.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
-import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
+import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: CardLineMeasure; title?: string; fitToWindow?: boolean; windowHeight?: number } = {}) {
   const fallback=sceneCardMeasure(defaultCardMeasure);
-  const measureFor=(folded:boolean):CardLineMeasure=>options.measure??(input.measureLines===undefined?fallback:(text,role,availableWidth,allocatedLines)=>{
-    const measured=input.measureLines!({text,role,availableWidth,allocatedLines,folded});
-    return {lines:measured.lines,tooWide:measured.width>availableWidth,lineWidths:measured.lines.map(()=>measured.width)};
-  });
+  const measureFor=(folded:boolean):CardLineMeasure=>options.measure??(input.measureLines===undefined?fallback:cardMeasureFromLines(input.measureLines,folded));
   const measure=measureFor(false);
   const measuredInput={...input,measureLines:options.measure===undefined?input.measureLines??cardLineMeasurer(measure):cardLineMeasurer(measure)};
   const result=layoutScene(measuredInput);

@@ -210,7 +210,7 @@ export function sceneInput(caseId: CaseId, viewName: string, alsoFolded: readonl
   const byId = new Map(cards.map((card) => [card.id, card] as const));
   const entities: Record<string, Entity> = {};
   const relations: Record<string, Relation> = {};
-  const forms: Record<string, { form: DiagramForm; text: PresentationText }> = {};
+  const forms: Record<string, { form: DiagramForm; text: PresentationText; legacyFooterCaption?: boolean }> = {};
   const ordering: Record<string, EntityRef[]> = {};
   const rootOrder: EntityRef[] = [];
   for (const card of cards) {
@@ -227,7 +227,9 @@ export function sceneInput(caseId: CaseId, viewName: string, alsoFolded: readonl
     if (card.purpose !== null) text[card.container ? "subtitle" : "body"] = card.purpose;
     if (card.detail !== null) text["detail"] = card.detail;
     if (card.footer !== null) text["footer"] = card.footer;
-    forms[occurrenceOf(card.id)] = { form: card.container ? "container" : "card", text: text as PresentationText };
+    forms[occurrenceOf(card.id)] = { form: card.container ? "container" : "card", text: text as PresentationText,
+      ...(card.footer === null ? {} : { legacyFooterCaption: true }),
+    };
     if (card.parentId === null) {
       rootOrder.push(ref);
       continue;
