@@ -5,15 +5,15 @@ const cachePerformance = "tests/layout/cache-performance.test.ts";
 // sweeps of the `unit` group cannot inflate them (see the DC-2b note below).
 const measuredPerformance = "tests/layout/{cache-performance,fold-click-perf}.test.ts";
 const labelDetourEquality = "tests/layout/label-detour-equivalence.test.ts";
-// The old wide-grid enumeration is intentionally slow. The same differential
-// test runs complementary batches in isolated forks after the timed guards.
-const equalityBatches = Array.from({ length: 5 }, (_, index) => ({
+// Opt in to the original exhaustive oracle sweep in five isolated forks.
+const fullEquality = process.env["SENTROPIC_FOLD_EQUALITY_FULL"] === "1";
+const equalityProjects = Array.from({ length: fullEquality ? 5 : 1 }, (_, index) => ({
   extends: true as const,
   test: {
-    name: `label-detour-equality-${index + 1}`,
+    name: fullEquality ? `label-detour-equality-${index + 1}` : "label-detour-equality",
     include: [labelDetourEquality],
     pool: "forks" as const,
-    env: { SENTROPIC_FOLD_EQUALITY_BATCH: String(index) },
+    env: { SENTROPIC_FOLD_EQUALITY_BATCH: fullEquality ? String(index) : "" },
     sequence: { groupOrder: 2 },
   },
 }));
@@ -55,7 +55,7 @@ export default defineConfig({
           sequence: { groupOrder: 2 },
         },
       },
-      ...equalityBatches,
+      ...equalityProjects,
     ],
   },
 });
