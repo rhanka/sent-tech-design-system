@@ -39,6 +39,8 @@ type ConnectorInk = ReturnType<typeof connectorInk>;
 // edge cannot starve the rest of the scene, while keeping total work bounded.
 const SCENE_DETOUR_GRID_CELLS = 8_000_000;
 const LABEL_DETOUR_GRID_CELLS = 1_500_000;
+const MAX_SINGLE_DETOUR_CELLS = 350_000;
+const OUTER_FALLBACK_GRID_CELLS = 250_000;
 
 // Half a CSS px: zoom-scaled label boxes carry float noise of this order
 // against the route coordinates they were placed on (owner 03/12).
@@ -153,7 +155,10 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
         : others.filter(other => other.connector.pairKey === route.connector.pairKey).length;
       // Dense parallel channels multiply A* conflict checks across every leg.
       const workFactor = samePairCount <= 3 ? 1 : 2 * samePairCount;
-      const allocated = Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor);
+      const allocated = Math.min(
+        MAX_SINGLE_DETOUR_CELLS,
+        Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor),
+      );
       const trialBudget = { remainingCells: allocated };
       const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, trialBudget, limit, nominalFrame);
       sceneRemainingCells -= (allocated - trialBudget.remainingCells) * workFactor;
@@ -432,7 +437,9 @@ function routeThroughPill(
     if (nominalFrame === undefined || room === undefined) return [first];
     const extras = clearSceneLabels([0.25, 0.5, 0.75].map(fraction => ({
       box: { ...box, x: room.x + room.width * fraction - box.width / 2, y: room.y + (room.height - box.height) / 2 },
-    })), [], [...pillBlockers, first], gap, 0, undefined, room).map(({ box }) => box);
+    })), [], [...pillBlockers, first], gap, 0, undefined, room)
+      .map(({ box: candidate }) => candidate)
+      .sort((a, b) => distance(a) - distance(b));
     return [first, ...extras];
   };
   const room = within ?? nominalFrame ?? limit;
@@ -459,13 +466,13 @@ function routeThroughPill(
   const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
     .map(other => other.connector.points);
   const routeBounds = rectFromPoints(points)!;
-  const allowance = Math.max(600, box.width, 4 * box.height, 2 * connector.cornerRadius, 2 * clearance);
+  const allowance = Math.max(180, 4 * box.height, 2 * connector.cornerRadius, 2 * clearance);
   // With many obstacles across the whole diagram or nominal frame, scope the
-  // routing grid to a generous corridor instead of building a 400x400 grid.
+  // routing grid to a local bypass corridor instead of a full-diagram grid.
   const useLocalRoom = blockers.length >= 24;
   const expandLocalRoom = (seed: Rect): Rect => {
     const initial = pad(seed, allowance);
-    const bypassPad = Math.max(120, box.height + 2 * (margin + clearance + routeSpacing));
+    const bypassPad = Math.max(100, box.height + 2 * (margin + clearance + routeSpacing));
     let room = initial;
     for (const blocker of blockers) {
       if (rectsIntersect(initial, blocker)) room = rectUnion(room, pad(blocker, bypassPad));
@@ -481,7 +488,7 @@ function routeThroughPill(
   const firstId = "source" as RelationRef, secondId = "target" as RelationRef;
   const reservedRoutes = others.map(other => other.connector.points);
   const reservedPairRoutes = new Map([["", samePair]]);
-  const trySlots = (slots: readonly Rect[], enclose?: Rect):
+  const trySlots = (slots: readonly Rect[], enclose?: Rect, budget: { remainingCells: number } = trialBudget):
     { readonly route: ConnectorInk; readonly box: Rect } | undefined => {
     for (const slot of slots) {
       const area = pad(slot, margin);
@@ -503,13 +510,13 @@ function routeThroughPill(
         const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
         const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
         for (const forward of [sign, -sign]) {
-          if (trialBudget.remainingCells === 0) return undefined;
+          if (budget.remainingCells === 0) return undefined;
           const exit = { x: axis.x * forward, y: axis.y * forward };
           const entry = { x: -exit.x, y: -exit.y };
           const dock = (dir: Vec2) => ({ x: centre.x + dir.x * extent, y: centre.y + dir.y * extent });
           const outcome = routeEdges({
             rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
-            requireComplete: true, trialBudget,
+            requireComplete: true, trialBudget: budget,
             requests: [
               { id: firstId, pairKey: "", start, startExit, startStubLength, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
               { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
@@ -538,10 +545,23 @@ function routeThroughPill(
   if (primary !== undefined || frame === undefined || frame === nominalFrame) return primary;
   const outer = nominalFrame;
   const outerRoom = outer ?? limit;
-  const outerSlots = clearance > 0
+  const rawOuter = clearance > 0
     ? [...roomSlots(outerRoom, margin), ...roomSlots(outerRoom, margin + clearance)]
     : roomSlots(outerRoom, margin);
-  return trySlots([...outerSlots, ...seeds], outer);
+  const seenSlots = new Set<string>();
+  const outerSlots = rawOuter
+    .filter(slot => {
+      const key = `${Math.round(slot.x)},${Math.round(slot.y)}`;
+      if (seenSlots.has(key)) return false;
+      seenSlots.add(key);
+      return true;
+    })
+    .sort((a, b) => distance(a) - distance(b));
+  const outerCap = Math.min(trialBudget.remainingCells, OUTER_FALLBACK_GRID_CELLS);
+  const outerBudget = { remainingCells: outerCap };
+  const escapedResult = trySlots([...outerSlots, ...seeds], outer, outerBudget);
+  trialBudget.remainingCells -= outerCap - outerBudget.remainingCells;
+  return escapedResult;
 }
 
 function routeBounds(route: readonly Vec2[], cornerRadius: number, extra: number): Rect[] {
