@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Button.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Primary, secondary, ghost, or destructive action.",
     "fr": "Action primaire, secondaire, fantôme ou destructive."
   },
-  "digest": "sha256:a67529ee4fbb9f3ce7e0a7a322c59cb4b9d739ffd7080f69c0eea195262d41a3",
+  "digest": "sha256:19a78d4200011576eaee01b53dd913ece56e8319adc94d75cbe4240742c0612b",
   "displayName": "Button",
   "format": "component-entry/v1",
   "frameworks": [

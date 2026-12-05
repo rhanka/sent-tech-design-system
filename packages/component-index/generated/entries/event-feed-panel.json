@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/EventFeedPanel.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Scrollable dated event feed: items sorted by time, severity badge, timestamp and message.",
     "fr": "Flux d'événements datés et scrollable : items triés par date, pastille de sévérité, horodatage et message."
   },
-  "digest": "sha256:bff63f5465af6693be812dc0b42bc4d67e82dea08aa08afbf08a3cd841b910aa",
+  "digest": "sha256:c4e68f130c1a1f25d88cc9a92b7c26360886e00210c35e47393abcf9d828c447",
   "displayName": "EventFeedPanel",
   "format": "component-entry/v1",
   "frameworks": [

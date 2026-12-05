@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SkipLink.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Skip link (a11y): off-screen until keyboard focus.",
     "fr": "Lien d'évitement (a11y) : hors écran jusqu'au focus clavier."
   },
-  "digest": "sha256:7bfe78d1e377c2b6ad75031b550dc98a4c0f6fbcf1c0266e04416244de91ddff",
+  "digest": "sha256:91802444c6c779c9c0418409caf2fb86c80bb23d1c7b91f65cf3cec6186e315c",
   "displayName": "SkipLink",
   "format": "component-entry/v1",
   "frameworks": [

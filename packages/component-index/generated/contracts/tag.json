@@ -1,8 +1,8 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:8b11a0fc04f176ec9a1708ff48f19007aab925e11cbf3fed5d67afefeb3269a6",
-  "entryDigest": "sha256:4cb9b9082d62a10460a734fd627b1ab7ed7fa5b517d2ef41532a6eb6d28aab9b",
+  "digest": "sha256:d459754f7f83be3168b53f55570e24bdf0e50208b04918c95958b6c5ec8b9837",
+  "entryDigest": "sha256:8ba3b2f339b0c63f711de3e509e36cab533a59df82a5ddec0514a607b610d581",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-vue/dist/Tag.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TagProps",
-        "version": "0.63.0-next.0"
+        "version": "0.64.0-next.0"
       },
       "status": "partial",
       "unresolved": [

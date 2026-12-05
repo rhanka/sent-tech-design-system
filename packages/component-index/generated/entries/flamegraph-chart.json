@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FlamegraphChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Stacked icicle call stack: width ∝ value, recursive hierarchy laid out level by level.",
     "fr": "Pile d'appels « icicle » empilée : largeur ∝ valeur, hiérarchie récursive posée niveau par niveau."
   },
-  "digest": "sha256:dac8efed95876b747bb37ab010059ad3c69b769f25248c96bf7003e16bea22e8",
+  "digest": "sha256:d1a25081714807eaa62f90071727c6d8d511c9b014c48f6651a3fa28789e33ab",
   "displayName": "FlamegraphChart",
   "format": "component-entry/v1",
   "frameworks": [

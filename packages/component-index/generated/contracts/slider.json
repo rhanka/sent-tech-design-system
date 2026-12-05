@@ -1,8 +1,8 @@
 {
   "componentId": "slider",
   "contractSource": "derived",
-  "digest": "sha256:4f7493fbd15497096253a107164dd33fd97991058aee27c1091df00ea506bac7",
-  "entryDigest": "sha256:1b621a2c3c8b18d4f7d15dadfe16ee45d3abfcefc1ce241f2d777751308e381d",
+  "digest": "sha256:7740a03601e46a7de300f5dbb4b201e479c68d077b15551230efebee1bb7d86b",
+  "entryDigest": "sha256:6b3000a7415d7c458db242f3daceabc1a353e8104380b56442abf98c84b1ecf7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -366,7 +366,7 @@
         "declarationPath": "packages/components-vue/dist/Slider.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SliderProps",
-        "version": "0.63.0-next.0"
+        "version": "0.64.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

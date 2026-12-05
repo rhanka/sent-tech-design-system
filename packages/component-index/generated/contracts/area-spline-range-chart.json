@@ -1,8 +1,8 @@
 {
   "componentId": "area-spline-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:944cd2d3c34bad62f9df209d6542e8b4cff7678bd369da7cd802654aa3aab9ce",
-  "entryDigest": "sha256:bc7d4bf8f05e2bd6c2a8aaee69dc81c2ab94cb567206aced5efc9988f188debf",
+  "digest": "sha256:af22e1c714cb9de5a61daeaf275fc54b32beab40cdbe5df99c53163bda76b34e",
+  "entryDigest": "sha256:10d1417fdd723c709d8021f0a433d643214ef6729ca33db1fd9fdf0076f2b6cd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -358,7 +358,7 @@
         "declarationPath": "packages/components-vue/dist/AreaSplineRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AreaSplineRangeChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.64.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

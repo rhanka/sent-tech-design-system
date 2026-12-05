@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/GeoChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Generic layered 2D map (GeoJSON, choropleth, points, density, flows, hexbin, clusters), equirectangular or Mercator projection, accessible value list.",
     "fr": "Carte 2D générique à couches (GeoJSON, choroplèthe, points, densité, flux, hexbin, clusters), projection équirectangulaire ou Mercator, liste de valeurs accessible."
   },
-  "digest": "sha256:775cdafc7e0f299f2e218beb8ca570f8afb17f7e376d8b0631f3841beae50aa8",
+  "digest": "sha256:cb6b46f4f7dc3415380b16ddcdff03975af112b64b5c9a7bec3785815df98149",
   "displayName": "GeoChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TraceWaterfallChart.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Distributed span trace: start → duration bars on the time axis, ordered and indented by hierarchy.",
     "fr": "Trace de spans distribués : barres start → durée sur l'axe temps, ordonnées et indentées par hiérarchie."
   },
-  "digest": "sha256:089868b2727dd94b338d08c5c0d8a0b3bf9fb285b420bf426cac17cd4928f1f1",
+  "digest": "sha256:a3731080b6f1cc772aed2cd9ea395486a0d1141f5c43d9aa68d633e3442e8c78",
   "displayName": "TraceWaterfallChart",
   "format": "component-entry/v1",
   "frameworks": [
