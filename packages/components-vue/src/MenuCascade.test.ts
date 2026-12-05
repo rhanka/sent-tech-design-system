@@ -1687,12 +1687,25 @@ describe("control review regressions", () => {
     expect(view).not.toMatch(/\bh\s*\(/);
   });
 
-  it("ships on the next dist-tag with matching lock and Vue 3.6 metadata", () => {
-    const manifest = JSON.parse(readFileSync(join(here, "../package.json"), "utf8"));
+  it("ships the reserved diagram workspace versions and matching canvas pins", () => {
+    const readManifest = (workspace: string) =>
+      JSON.parse(readFileSync(join(here, "..", "..", workspace, "package.json"), "utf8"));
+    const canvas = readManifest("diagram-canvas");
+    const svelte = readManifest("components-svelte");
+    const vue = readManifest("components-vue");
     const lock = JSON.parse(readFileSync(join(here, "../../../package-lock.json"), "utf8"));
-    expect(manifest.version).toBe("0.62.0-next.0");
-    expect(manifest.publishConfig.tag).toBe("next");
-    expect(lock.packages["packages/components-vue"].version).toBe(manifest.version);
+    expect(canvas.version).toBe("0.27.0");
+    expect(svelte.version).toBe("0.69.0");
+    expect(vue.version).toBe("0.63.0-next.0");
+    expect(vue.publishConfig.tag).toBe("next");
+    expect(lock.packages["packages/diagram-canvas"].version).toBe(canvas.version);
+    for (const [workspace, manifest] of [["components-svelte", svelte], ["components-vue", vue]]) {
+      expect(manifest.dependencies[canvas.name]).toBe(canvas.version);
+      expect(lock.packages[`packages/${workspace}`]).toMatchObject({
+        version: manifest.version,
+        dependencies: { [canvas.name]: canvas.version },
+      });
+    }
     expect(version).toMatch(/^3\.6\./);
   });
 });
