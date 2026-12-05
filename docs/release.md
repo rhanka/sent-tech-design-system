@@ -374,13 +374,22 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
-### Lifecycle state machines (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Elements 0.20.0, Vue 0.66.0-next.0, Dataviz Svelte 0.8.0, Dataviz Vue 0.11.0-next.0, Diagram Codecs 0.9.0)
+### Sequence diagrams and lifecycle state machines (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Elements 0.20.0, Vue 0.66.0-next.0, Dataviz Svelte 0.8.0, Dataviz Vue 0.11.0-next.0, Diagram Codecs 0.9.0)
+
+The same lot carries `sequence@1` (Archify type 3): `diagram-core` `0.19.0`
+declares lifelines, messages, activations and `alt`/`loop` frames,
+`diagram-canvas` `0.29.0` adds `layoutSequence`, `sequenceGeometry`,
+`renderSequenceSvg` and `renderSequenceTable`, and both hosts paint the
+matrix through `DiagramSceneFigure`. Purely additive: `generic@1`, the frozen
+`@1`/`@2` profiles and every r7 suite keep their bytes. Worked example:
+[`docs/diagram-library/SEQUENCE.md`](diagram-library/SEQUENCE.md); Docs site
+page: `apps/docs/src/routes/components/diagram-sequence`.
 
 `@sentropic/diagram-core@0.19.0` adds the `state@1` profile and
 `@sentropic/diagram-canvas@0.29.0` lays it out and paints it. `@sentropic/design-system-elements@0.20.0`
-pins the new canvas and raises the Focus kit gzip budget from 323 KiB to
-336 KiB (the lifecycle family adds about 8 KiB gzip; the raw budget is
-unchanged), so the publish order is the usual one:
+pins the new canvas and holds the Focus kit gzip budget at 336 KiB for both
+families (the sequence matrix and the lifecycle layout together; the raw budget
+is unchanged), so the publish order is the usual one:
 
 1. `diagram-core-v0.19.0` (`diagram-core-publish.yml`)
 2. `diagram-canvas-v0.29.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.19.0`)

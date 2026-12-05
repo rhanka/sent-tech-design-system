@@ -10,6 +10,7 @@ import {
   processProfile,
   representativeOf,
   resolveArrowhead,
+  sequenceProfile,
   resolveDashPattern,
   resolveLinkEmphasis,
   shippedExecutorBindings,
@@ -1110,6 +1111,12 @@ export function resolveSceneAtZoom(
     const box = item.kind === "edge" ? item.bounds : item.rect;
     bounds = bounds === undefined ? box : rectUnion(bounds, box);
   }
+  // sequence@1 paints its own time-space matrix. The view only carries the
+  // participant headers and the frames, so the camera would frame the header
+  // row and clip every lifeline and message under it: it frames the drawing.
+  if (input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "sequence@1") {
+    bounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
+  }
   let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
     ? placeEdgeLabels(entries, blockers, margin)
     : new Map(Object.entries(result.labelBoxes).map(([id, box]) => [id, { box }]));
@@ -1943,6 +1950,7 @@ export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegi
   erdProfile,
   processProfile,
   dataflowProfile,
+  sequenceProfile,
   stateProfile,
 ]);
 

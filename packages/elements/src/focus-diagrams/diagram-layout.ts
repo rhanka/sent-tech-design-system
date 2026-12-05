@@ -143,6 +143,8 @@ const isProcessScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "process@1";
 const isDataflowScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "dataflow@1";
+const isSequenceScene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.length === 1 && scene.profileRefs[0] === "sequence@1";
 const isStateScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "state@1";
 const isFlowScene = (scene: SceneDocument): boolean =>
@@ -279,6 +281,12 @@ export function drawDossierDiagram(
     if (result.status === "laid-out") throw error;
     throw new DossierDiagramError(sectionId, "diagram-layout-refused", "The DS engine refused the scene",
       [...result.refusals, ...result.diagnostics]);
+  }
+  // A sequence paints a self-contained time-space matrix: there is no card to
+  // overflow, so the card-overflow sweep below does not apply.
+  if (isSequenceScene(layout.document)) {
+    const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
+    return { ...drawing, diagnostics: warnings };
   }
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
