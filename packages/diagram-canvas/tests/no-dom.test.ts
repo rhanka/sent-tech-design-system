@@ -186,13 +186,13 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.16.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.18.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the previous release notes and the on-link label release metadata", () => {
+  it("aligns the aspect-reserve, ERD card quality and on-link label release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
@@ -202,9 +202,17 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const siteChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Site marketing primitives[\s\S]*?(?=^## )/m)?.[0];
     const siteGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Site marketing primitives[\s\S]*?(?=^### )/m)?.[0];
     for (const [version, tag, note, guide] of [
-      ["0.27.0", "diagram-canvas", footerChangelog, footerGuide],
-      ["0.70.0", "svelte", dossierChangelog, dossierGuide],
-      ["0.64.0-next.0", "vue", siteChangelog, siteGuide],
+      ["0.28.0", "diagram-canvas", footerChangelog, footerGuide],
+      ["0.71.0", "svelte", dossierChangelog, dossierGuide],
+      ["0.65.0-next.0", "vue", siteChangelog, siteGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const erdChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — ERD card quality[\s\S]*?(?=^## )/m)?.[0];
+    const erdGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### ERD card quality[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.28.0", "diagram-canvas", erdChangelog, erdGuide],
     ] as const) {
       expect(note).toContain(version);
       expect(guide).toContain(`${tag}-v${version}`);
