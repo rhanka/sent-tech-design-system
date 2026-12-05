@@ -5,8 +5,17 @@
   import type { DiagramSceneCamera, DiagramSceneFigureProps } from "@sentropic/design-system-svelte";
   import type { LayoutResult } from "@sentropic/diagram-canvas";
   import SceneEventLog from "$lib/diagram-scenes/SceneEventLog.svelte";
-  import { emptySceneEventLog, logFold, logLayout, logNote, logSelect } from "$lib/diagram-scenes/eventLog";
-  import { overviewContainers, overviewDocument, overviewHints, overviewPresentation } from "$lib/diagram-scenes/overviewScene";
+  import { emptySceneEventLog, logFold, logLayout, logNote, logScenario, logSelect, logStep } from "$lib/diagram-scenes/eventLog";
+  import type { StepChange } from "@sentropic/diagram-canvas/flowModel";
+  import {
+    overviewContainers,
+    overviewFlowDocument,
+    overviewHints,
+    overviewPresentation,
+    overviewScenarioId,
+    overviewScenarioLabel,
+    overviewScenarioSteps
+  } from "$lib/diagram-scenes/overviewScene";
 
   const registry = m3ProfileRegistry as DiagramSceneFigureProps["registry"];
   const bindings = shippedExecutorBindings as DiagramSceneFigureProps["bindings"];
@@ -20,6 +29,31 @@
   // The legend anchor is a prop: toggling it re-renders the same scene.
   let legend = $state<"right" | "none">("right");
   let phone = $state(false);
+  // Controlled flow: the page owns the scenario filter and the active step.
+  let scenario = $state<string | null>(overviewScenarioId);
+  let activeStep = $state<string | null>(null);
+
+  /** The step the figure is on, as the page shows it under the scene. */
+  const activeStepReading = $derived.by(() => {
+    const ordinal = activeStep === null ? -1 : overviewScenarioSteps.indexOf(activeStep);
+    return ordinal < 0 ? null : { ordinal };
+  });
+
+  function onStepChange(change: StepChange | null) {
+    activeStep = change === null ? null : change.relation;
+    log = logStep(log, change === null ? null : {
+      step: String(change.ordinal + 1),
+      ordinal: change.ordinal,
+      scenario: change.scenario,
+      scenarioLabel: overviewScenarioLabel
+    });
+  }
+
+  function onScenarioChange(next: string | null) {
+    scenario = next;
+    if (next === null) activeStep = null;
+    log = logScenario(log, next, next === null ? "" : overviewScenarioLabel);
+  }
 
   function onFoldChange(next: readonly OccurrenceRef[], change: { occurrence: OccurrenceRef; collapsed: boolean }) {
     collapsed = next;
@@ -78,7 +112,7 @@
     </p>
     <div class="sceneFrame" class:sceneFrame--phone={phone}>
       <DiagramSceneFigure
-        document={overviewDocument}
+        document={overviewFlowDocument}
         presentation={overviewPresentation}
         hints={overviewHints as unknown as DiagramSceneFigureProps["hints"]}
         {registry}
@@ -86,12 +120,16 @@
         {collapsed}
         defaultFolds={overviewContainers.slice(0, 1)}
         {legend}
+        {scenario}
+        {activeStep}
         title="Plateforme anonymisée"
         label="Scène de démonstration : plateforme anonymisée en trois conteneurs"
         foldPresets={[overviewContainers, []]}
         onFoldChange={onFoldChange}
         {onSelect}
         {onLayout}
+        {onStepChange}
+        {onScenarioChange}
         onCameraChange={(next) => (camera = next)}
       />
     </div>
@@ -122,6 +160,25 @@
         <strong>Sélection :</strong> <code>{selected}</code>
       {:else}
         <span class="sceneStatus-hint">Aucune sélection — cliquez une carte.</span>
+      {/if}
+    </p>
+
+    <h3>Parcourir un scénario numéroté</h3>
+    <p>
+      Ouvrez le conteneur <strong>Services</strong> : ses trois cartes numérotent le
+      scénario <strong>{overviewScenarioLabel}</strong>. « Étape suivante » / « Étape
+      précédente » avancent pas à pas sur les cartes, le badge de l'étape prend le focus,
+      le dernier pas renvoie au premier ; chaque pas émet <code>onStepChange</code> et
+      chaque clic sur un badge émet aussi une étape. La page contrôle le filtre
+      (<code>scenario</code>) et l'étape (<code>activeStep</code>) : le sélecteur de
+      scénario n'apparaît dans la scène qu'à partir de deux scénarios dans le document.
+    </p>
+    <p class="sceneStatus" data-scene-step>
+      {#if activeStep === null || activeStepReading === null}
+        <span class="sceneStatus-hint">Aucune étape active — ouvrez « Services » puis cliquez « Étape suivante ».</span>
+      {:else}
+        <strong>onStepChange :</strong>
+        <code>&#123; relation: "{activeStep}", ordinal: {activeStepReading.ordinal} &#125;</code>
       {/if}
     </p>
 

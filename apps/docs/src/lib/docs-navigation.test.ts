@@ -87,7 +87,11 @@ describe("docs navigation model", () => {
       "DashboardGrid (dataviz)"
     ];
     const nativeCatalog = catalogComponents.filter((name) => !datavizNames.includes(name));
-    expect(nativeCatalog).toEqual(exportedComponents);
+    // Pages, not components: documented diagram scenes that the catalog lists
+    // under their own name so the navigation and the /components index reach
+    // them (diagram-coverage.test.ts holds the same routes to that rule).
+    const diagramPages = ["DiagramArchitecture"];
+    expect(nativeCatalog.filter((name) => !diagramPages.includes(name))).toEqual(exportedComponents);
     for (const name of datavizNames) {
       const entry = COMPONENTS.find((component) => component.name === name);
       expect(entry, `dataviz catalog entry missing: ${name}`).toBeDefined();

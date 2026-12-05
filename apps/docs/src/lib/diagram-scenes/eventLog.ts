@@ -51,3 +51,37 @@ export function logLayout(state: SceneEventLogState, status: string, nodes: numb
 export function logNote(state: SceneEventLogState, text: string): SceneEventLogState {
   return push(state, "layout", text);
 }
+
+/** The parts of `StepChange` the log needs. */
+export interface StepChangeSummary {
+  /** The step number, as the badge shows it (`"2"`, or `"3"` next to a branch). */
+  readonly step: string;
+  readonly branch?: string;
+  /** 0-based position in the scenario. */
+  readonly ordinal: number;
+  /** The scenario entity the figure reported. */
+  readonly scenario: string;
+  /** What the page calls that scenario. */
+  readonly scenarioLabel: string;
+  readonly label?: string;
+}
+
+/**
+ * `onStepChange(change)` — the numbered flow step the visitor just reached, or
+ * `null` when they left the flow. The line names the step by its number, its
+ * scenario and its own label, so the log reads like the scene does.
+ */
+export function logStep(state: SceneEventLogState, change: StepChangeSummary | null): SceneEventLogState {
+  if (change === null) return push(state, "step", "aucune étape active");
+  const badge = `${change.step}${change.branch ?? ""}`;
+  const text = `étape ${change.ordinal + 1} (${badge}) · ${change.scenarioLabel}${change.label === undefined ? "" : ` — ${change.label}`}`;
+  return push(state, "step", text);
+}
+
+/**
+ * `onScenarioChange(id)` — the scenario filter the figure now applies, or
+ * `null` when it applies none.
+ */
+export function logScenario(state: SceneEventLogState, scenario: string | null, label: string): SceneEventLogState {
+  return push(state, "scenario", scenario === null ? "aucun scénario" : `${label} (${scenario})`);
+}

@@ -1,7 +1,7 @@
 /**
- * SceneEventLog — the three events `DiagramSceneFigure` emits today, shown as
- * they arrive, so a visitor can see the interaction happen instead of taking
- * the caption's word for it.
+ * SceneEventLog — the events `DiagramSceneFigure` emits today, shown as they
+ * arrive, so a visitor can see the interaction happen instead of taking the
+ * caption's word for it.
  *
  * The log is fed by the page: `entries` is the page's own state, `onClear` and
  * `layout` are what the page recorded. Nothing here reads the figure.
@@ -9,8 +9,8 @@
 <script lang="ts">
   export interface SceneEventEntry {
     readonly id: number;
-    /** `fold` | `select` | `layout` — the event the figure emitted. */
-    readonly kind: "fold" | "select" | "layout";
+    /** The `DiagramSceneFigure` callback the event came from. */
+    readonly kind: "fold" | "select" | "layout" | "step" | "scenario";
     /** One line, already formatted by the page. */
     readonly text: string;
   }
@@ -24,7 +24,9 @@
   const KIND_LABEL: Record<SceneEventEntry["kind"], string> = {
     fold: "onFoldChange",
     select: "onSelect",
-    layout: "onLayout"
+    layout: "onLayout",
+    step: "onStepChange",
+    scenario: "onScenarioChange"
   };
 </script>
 

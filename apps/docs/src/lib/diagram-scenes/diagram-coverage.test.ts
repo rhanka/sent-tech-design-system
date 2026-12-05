@@ -6,11 +6,14 @@
 // pending entry with a reason. "Forgot to document it" and "not documented yet,
 // and here is why" are two different things; only the second may pass.
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { m3ProfileRegistry } from "@sentropic/diagram-core";
+import { COMPONENTS, componentHref } from "../components-catalog";
+import { buildComponentNavGroups } from "../docs-navigation";
+import { governanceScenarios } from "./governanceFlows";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** `apps/docs/src` */
@@ -138,5 +141,97 @@ describe("diagram family documentation coverage", () => {
     };
     const names = [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.devDependencies ?? {})];
     expect(names.filter((name) => /bpmn/i.test(name))).toEqual([]);
+  });
+
+  it("lists every diagram docs route in the components catalog", () => {
+    // Navigation and the /components index both derive from COMPONENTS
+    // (docs-navigation.ts buildComponentNavGroups), so a page absent from the
+    // catalog is a page nobody can reach. Every route this feature adds is a
+    // `diagram-*` page, so that is the family checked exhaustively.
+    //
+    // `diagram-scheduling` is the one declared exception: it is the M1.4b
+    // ArchiMate projection page, authored by another lot, deliberately
+    // route-local, and it renders `DiagramCard` rather than a scene figure.
+    // Naming it here keeps the gap visible instead of letting the check widen.
+    const outOfScope = new Set(["diagram-scheduling"]);
+    const routes = readdirSync(ROUTES, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name.startsWith("diagram-"))
+      .map((entry) => entry.name)
+      .filter((slug) => !outOfScope.has(slug))
+      .sort();
+    const hrefs = COMPONENTS.map(componentHref);
+    const orphans = routes.filter((slug) => !hrefs.includes(`/components/${slug}`));
+    expect(orphans, `diagram routes missing from COMPONENTS: ${orphans.join(", ")}`).toEqual([]);
+    // The catalog entry must be the page, not a stub pointing elsewhere, and it
+    // must be the page itself: a `groupSlug` would link the navigation and the
+    // index card to another route.
+    for (const slug of routes) {
+      const entry = COMPONENTS.find((component) => componentHref(component) === `/components/${slug}`);
+      expect(entry?.status, `${slug} is catalogued as a stub`).toBe("documented");
+      expect(entry?.groupSlug, `${slug} is catalogued under another page`).toBeUndefined();
+    }
+    // docs-navigation.ts derives the sidebar from COMPONENTS: the pages this
+    // feature adds must appear there, under their own slug and their own name.
+    const nav = buildComponentNavGroups().flatMap((group) => group.items);
+    for (const slug of ["diagram-scene-figure", "diagram-architecture"]) {
+      const item = nav.find((entry) => entry.href === `/components/${slug}`);
+      expect(item, `${slug} is absent from the docs navigation`).toBeDefined();
+    }
+    expect(nav.find((entry) => entry.href === "/components/diagram-architecture")?.label).toBe("DiagramArchitecture");
+  });
+
+  it("demonstrates numbered flow steps on the diagram pages", () => {
+    // The brief requires the scenario/flow-step navigation in each page's
+    // Interactions section: a page that declares scenarios in its scene only
+    // would pass a caption check, so the wiring is read from the source. The
+    // architecture page controls both the filter and the step; the overview
+    // page controls them too, on its own scene.
+    for (const slug of ["diagram-architecture", "diagram-scene-figure"]) {
+      const source = readFileSync(pagePath(slug), "utf8");
+      for (const prop of ["{scenario}", "{activeStep}", "{onStepChange}", "{onScenarioChange}"]) {
+        expect(source, `${slug} must pass ${prop} to the figure`).toContain(prop);
+      }
+      expect(source, `${slug} must demonstrate the flow in its Interactions section`).toMatch(
+        /Parcourir un scénario numéroté/
+      );
+      expect(source, `${slug} must show the step the figure reported`).toContain("data-scene-step");
+    }
+  });
+
+  it("keeps every numbered step on cards the scene already draws", () => {
+    // A `flow-step` the layout cannot route is dropped by the engine and the
+    // scenario shrinks silently: the page would then number fewer steps than it
+    // announces. The scenes therefore run each step between two leaf cards of
+    // one container — the engine's internal target — and never add a link the
+    // source document lacks.
+    const source = JSON.parse(readFileSync(join(HERE, "governance-scene.json"), "utf8")) as {
+      entities: Record<string, { type: string }>;
+      relations: Record<string, { type: string; endpoints: { role: string; target: string }[] }>;
+    };
+    const containerOf = Object.fromEntries(
+      Object.values(source.relations)
+        .filter((relation) => relation.type === "contains")
+        .map((relation) => [
+          relation.endpoints.find((endpoint) => endpoint.role === "child")?.target ?? "",
+          relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target ?? ""
+        ])
+    ) as Record<string, string>;
+    const endpointsOf = Object.fromEntries(
+      governanceScenarios.map((scenario) => [
+        scenario.id,
+        scenario.steps.flatMap((step) => [step.from, step.to])
+      ])
+    ) as Record<string, string[]>;
+    for (const [scenario, endpoints] of Object.entries(endpointsOf)) {
+      for (const entity of endpoints) {
+        expect(source.entities[entity], `${scenario}: ${entity} is not a card of the source scene`).toBeDefined();
+        expect(source.entities[entity]?.type, `${scenario}: ${entity} is a container, not a card`).not.toBe(
+          "container"
+        );
+        expect(containerOf[entity], `${scenario}: ${entity} sits in no container`).toBeDefined();
+      }
+      const parents = new Set(endpoints.map((entity) => containerOf[entity]));
+      expect([...parents]).toHaveLength(1);
+    }
   });
 });
