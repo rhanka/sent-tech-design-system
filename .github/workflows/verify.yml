@@ -123,6 +123,10 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/elements/tests/browser/chromium-suite.mjs
+      - name: Run diagram link paint visibility witness
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/elements/tests/browser/diagram-visibility.browser.test.mjs
       - name: Set up Chrome for the evaluation lineage screenshots
         id: setup-lineage-chrome
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
