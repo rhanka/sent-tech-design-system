@@ -305,6 +305,12 @@ const DECLARED_TOKEN_BOOTSTRAPS = {
     // declare a trusted publisher before it exists on the registry.
     removeWhen: "@sentropic/diagram-codecs has had a first successful npm publish",
   },
+  "citation-core-publish.yml": {
+    // Remove this entry — and the bootstrap step/secret it names in the
+    // workflow — the day @sentropic/design-system-citation-core has a first
+    // successful `npm publish`. Measured E404 (never published) on 2026-12-05.
+    removeWhen: "@sentropic/design-system-citation-core has had a first successful npm publish",
+  },
 };
 
 const BOOTSTRAP_COMMENT_PATTERN = /bootstrap|amor[cç]age/i;
