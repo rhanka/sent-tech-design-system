@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/SunburstChart.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Radial hierarchy for exploring nested contributions.",
     "fr": "Hiérarchie radiale pour explorer les contributions imbriquées."
   },
-  "digest": "sha256:3a07059b4a76ee605dfc7f4678208b690fb6b7388fdebb8dafdfadd963e9a96b",
+  "digest": "sha256:022d8433104f4117fae056073c0c7df4141cbcb65cf44906cadc7ab2c3c96485",
   "displayName": "SunburstChart",
   "format": "component-entry/v1",
   "frameworks": [

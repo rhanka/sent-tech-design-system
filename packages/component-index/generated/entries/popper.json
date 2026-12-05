@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Popper.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Positions a floating panel next to an anchor: flip, shift, arrow.",
     "fr": "Positionne un panneau flottant près d'une ancre : flip, shift, arrow."
   },
-  "digest": "sha256:90e5d64ea879be761b3e8b15509ebc85de3385fb21629a1786d41c626eb629ea",
+  "digest": "sha256:db4f59c5e0a084dd612fca48cbc01c3b1d6d1b488e2784688a17f6ce21aed800",
   "displayName": "Popper",
   "format": "component-entry/v1",
   "frameworks": [

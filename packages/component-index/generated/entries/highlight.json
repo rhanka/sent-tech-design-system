@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Highlight.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Editorial highlight / callout box, with accent tone.",
     "fr": "Mise en avant / encart éditorial, avec tonalité d'accent."
   },
-  "digest": "sha256:3ed87e09dc1466aa1ca9d4e74e40ea03413350c0b38c0f41550d2bb57eb701d2",
+  "digest": "sha256:73cfb57da3e9475a5c04e2cdc3df8e15bf8b43a98c9aed8b4e9d0409d24bdd5b",
   "displayName": "Highlight",
   "format": "component-entry/v1",
   "frameworks": [

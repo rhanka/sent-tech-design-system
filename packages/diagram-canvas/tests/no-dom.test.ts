@@ -196,8 +196,8 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     // Each package is checked against the release that actually ships it: the
-    // canvas and Elements move with the lifecycle lot, and Vue follows them
-    // because its exact Elements peer moved. Svelte ships with the portrait lot.
+    // canvas, the Svelte host and Elements move with the lifecycle lot, and
+    // Vue follows them because its exact Elements peer moved.
     // A section opens on its own heading and runs to the next heading of the
     // same level, so a heading matching `title` anywhere in its text is found.
     const sections = (file: string, level: string): readonly string[] =>
@@ -209,7 +209,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas", "Lifecycle / state machines", "Lifecycle state machines"],
       ["packages/elements", "0.19.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/components-svelte", "0.68.0", "svelte", "Two-card portrait diagrams", "Two-card portrait diagrams"],
+      ["packages/components-svelte", "0.69.0", "svelte", "Lifecycle / state machines", "Lifecycle state machines"],
       ["packages/components-vue", "0.63.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
     ] as const;
     const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DonutChart.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Donut chart (parts of a whole), tooltip and center total.",
     "fr": "Graphique en anneau (parts d'un total), tooltip et total au centre."
   },
-  "digest": "sha256:bd5b99d20e7ef97c044bffd1cfd47664c748bf6e5797af761cdefc05c85d78a1",
+  "digest": "sha256:85395595f1007cfa8a6a11bd183f66ab2fd81a35157fad27ca88a4e270a68182",
   "displayName": "DonutChart",
   "format": "component-entry/v1",
   "frameworks": [

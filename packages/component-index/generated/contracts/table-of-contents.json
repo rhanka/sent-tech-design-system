@@ -1,8 +1,8 @@
 {
   "componentId": "table-of-contents",
   "contractSource": "derived",
-  "digest": "sha256:f99b2c4dcd79492e38fdd241d64b3d8c60619af514589e3e156dc79ca7534ad2",
-  "entryDigest": "sha256:050c328d554acf3ce42edc5f104ff3acee3006e565438de6e0b0ac21742ca76a",
+  "digest": "sha256:c3f9181a08f4757d43a51ab509bcb395e12c4764960af71c436cccc806ad90f4",
+  "entryDigest": "sha256:7a4a86ef50eacedd19c907fbfaea3636df30057e32026e1640a4fc044d446439",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -205,7 +205,7 @@
         "declarationPath": "packages/components-svelte/dist/TableOfContents.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TableOfContentsProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Radio.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Radio button grouped via `name`.",
     "fr": "Bouton radio groupé via `name`."
   },
-  "digest": "sha256:012e414557f4b7efdc17f760d9aa67d2145e8879a2007d23e260d1ff5b753765",
+  "digest": "sha256:5049ef0c049d5b447db939d237c4a7e511ab680025bf6bca1356ff6c1cd1e349",
   "displayName": "Radio",
   "format": "component-entry/v1",
   "frameworks": [

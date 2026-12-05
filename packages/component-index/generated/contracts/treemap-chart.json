@@ -1,8 +1,8 @@
 {
   "componentId": "treemap-chart",
   "contractSource": "derived",
-  "digest": "sha256:75c485b03650948de467c8fd931b608b3d33fb28f0c931e9d580e4bf22aaaa86",
-  "entryDigest": "sha256:9445a7c9d9a74a03716a204b5c8cb652da76c936e130b8657bff61895a0e3977",
+  "digest": "sha256:58a9dd3821b77e5c3e432147bf3c44f89198aa73eadbfc8260efb8a805505c52",
+  "entryDigest": "sha256:50fb56480bbfb15d739efba7fa08c3c4119a35cf70772e5c6393f71fdf4f4a72",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -288,7 +288,7 @@
         "declarationPath": "packages/components-svelte/dist/TreemapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TreemapChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
