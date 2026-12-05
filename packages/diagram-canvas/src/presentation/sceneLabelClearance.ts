@@ -35,9 +35,10 @@ function connectorInk(connector: LabelConnector) {
 
 type ConnectorInk = ReturnType<typeof connectorInk>;
 
-// Bound optional paint-time routing across the scene. A label can still be
-// attached with a leader when another grid search would delay the redraw.
-const LABEL_DETOUR_GRID_CELLS = 5000;
+// Bound paint-time routing across the scene and per label so one unroutable
+// edge cannot starve the rest of the scene, while keeping total work bounded.
+const SCENE_DETOUR_GRID_CELLS = 8_000_000;
+const LABEL_DETOUR_GRID_CELLS = 1_500_000;
 
 // Half a CSS px: zoom-scaled label boxes carry float noise of this order
 // against the route coordinates they were placed on (owner 03/12).
@@ -138,17 +139,24 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     const distance = (a: Vec2, b: Vec2) => Math.hypot(a.x - b.x, a.y - b.y);
     return distance(points[0]!, points[1]!) < inset || distance(points.at(-2)!, points.at(-1)!) < inset;
   });
-  const trialBudget = { remainingCells: LABEL_DETOUR_GRID_CELLS };
+  let sceneRemainingCells = SCENE_DETOUR_GRID_CELLS;
   for (const reserveCorner of [!tightDocks, tightDocks]) {
     for (const label of pending) {
-      if (trialBudget.remainingCells === 0) break;
+      if (sceneRemainingCells <= 0) break;
       if (placed.has(label.occurrence)) continue;
       const route = routes.get(label.occurrence);
       if (route === undefined || route.connector.fixed || route.connector.combCarrier !== undefined) continue;
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
       const others = [...routes.values()].filter(other => other !== route);
-      const clearance = (reserveCorner ? elbowInset(route) : route.halfStroke) + 1e-6;
+      const clearance = reserveCorner ? elbowInset(route) : route.halfStroke;
+      const samePairCount = route.connector.pairKey === undefined ? 0
+        : others.filter(other => other.connector.pairKey === route.connector.pairKey).length;
+      // Dense parallel channels multiply A* conflict checks across every leg.
+      const workFactor = samePairCount <= 3 ? 1 : 2 * samePairCount;
+      const allocated = Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor);
+      const trialBudget = { remainingCells: allocated };
       const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, trialBudget, limit, nominalFrame);
+      sceneRemainingCells -= (allocated - trialBudget.remainingCells) * workFactor;
       if (replacement === undefined) continue;
       routes.set(label.occurrence, replacement.route);
       rerouted.set(label.occurrence, replacement.route.connector);
@@ -432,7 +440,10 @@ function routeThroughPill(
   const previousBend = points.at(-2)!;
   const approachLength = Math.hypot(end.x - previousBend.x, end.y - previousBend.y);
   const headRoom = connector.head === undefined ? 0 : connector.head.lengthWorld + connector.cornerRadius + 1;
-  const endStubLength = approachLength >= headRoom ? headRoom : 0;
+  const endStubLength = Math.max(
+    approachLength >= headRoom ? headRoom : 0,
+    Math.min(approachLength, connector.strokeWidth + 1e-6),
+  );
   const firstBend = points[1]!;
   const departureLength = Math.hypot(firstBend.x - start.x, firstBend.y - start.y);
   const startStubLength = Math.min(departureLength, connector.strokeWidth + 1e-6);
@@ -445,55 +456,63 @@ function routeThroughPill(
   const routeBounds = rectFromPoints(points)!;
   const allowance = 2 * Math.max(box.height, connector.cornerRadius, clearance);
   // With many obstacles, the spacing grid grows in both dimensions.
-  const useLocalRoom = routeSpacing > 0 && blockers.length >= 32 && nominalFrame === undefined;
+  const useLocalRoom = routeSpacing > 0 && blockers.length >= 32;
   const slotId = "pill" as EntityRef;
   const firstId = "source" as RelationRef, secondId = "target" as RelationRef;
   const reservedRoutes = others.map(other => other.connector.points);
   const reservedPairRoutes = new Map([["", samePair]]);
-  for (const slot of [inside, ...alternatives, ...phoneSlots, ...seeds]) {
-    const area = pad(slot, margin);
-    if (within !== undefined && !rectContainsRect(within, area)) continue;
-    if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
-    const room = within ?? (useLocalRoom ? pad(rectUnion(routeBounds, area), allowance) : undefined);
-    const routingRoom = room === undefined ? undefined : pad(room, clearance);
-    const routingBlockers = routingRoom === undefined ? blockers
-      : blockers.filter(blocker => rectsIntersect(routingRoom, blocker));
-    const rects = new Map(routingBlockers.map((rect, index) => [String(index) as EntityRef, rect]));
-    rects.set(slotId, area);
-    const scope = room === undefined ? {} : { within: room };
-    const centre = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
-    const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
-    for (const axis of axes) {
-      const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
-      const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
-      for (const forward of [sign, -sign]) {
-        if (trialBudget.remainingCells === 0) return undefined;
-        const exit = { x: axis.x * forward, y: axis.y * forward };
-        const entry = { x: -exit.x, y: -exit.y };
-        const dock = (dir: Vec2) => ({ x: centre.x + dir.x * extent, y: centre.y + dir.y * extent });
-        const outcome = routeEdges({
-          rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
-          requireComplete: true, trialBudget,
-          requests: [
-            { id: firstId, pairKey: "", start, startExit, startStubLength, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
-            { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
-          ],
-        });
-        if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) continue;
-        const first = outcome.routes.get(firstId)!, second = outcome.routes.get(secondId)!;
-        if (routesConflict(first, second)) continue;
-        const points = simplifyElbowPoints([...first, ...second]);
-        if (samePair.some(other => routesConflict(points, other))) continue;
-        const head = headInput === undefined ? undefined : resolveConnectorHead({ ...headInput, points });
-        if (head !== undefined && (rectsIntersect(head.box, slot) || taken.some(box => rectsIntersect(box, head.box)))) continue;
-        const { head: _head, ...previous } = connector;
-        const candidate = connectorInk({ ...previous, points, ...(head === undefined ? {} : { head }) });
-        if (candidate.corners.some(corner => blockers.some(box => rectsIntersect(pad(corner, route.halfStroke), box)))) continue;
-        return { route: candidate, box: slot };
+  const trySlots = (slots: readonly Rect[], enclose?: Rect) => {
+    for (const slot of slots) {
+      const area = pad(slot, margin);
+      if (enclose !== undefined && !rectContainsRect(enclose, area)) continue;
+      if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
+      const searchRoom = enclose ?? (useLocalRoom ? pad(rectUnion(routeBounds, area), allowance) : undefined);
+      const routingRoom = searchRoom === undefined ? undefined : pad(searchRoom, clearance);
+      const routingBlockers = routingRoom === undefined ? blockers
+        : blockers.filter(blocker => rectsIntersect(routingRoom, blocker));
+      const rects = new Map(routingBlockers.map((rect, index) => [String(index) as EntityRef, rect]));
+      rects.set(slotId, area);
+      const scope = searchRoom === undefined ? {} : { within: searchRoom };
+      const centre = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
+      const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
+      for (const axis of axes) {
+        const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
+        const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
+        for (const forward of [sign, -sign]) {
+          if (trialBudget.remainingCells === 0) return undefined;
+          const exit = { x: axis.x * forward, y: axis.y * forward };
+          const entry = { x: -exit.x, y: -exit.y };
+          const dock = (dir: Vec2) => ({ x: centre.x + dir.x * extent, y: centre.y + dir.y * extent });
+          const outcome = routeEdges({
+            rects, clearance, routeSpacing: Math.max(1, routeSpacing), reservedRoutes, reservedPairRoutes,
+            requireComplete: true, trialBudget,
+            requests: [
+              { id: firstId, pairKey: "", start, startExit, startStubLength, end: dock(entry), endExit: entry, passable: new Set(), ...scope },
+              { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
+            ],
+          });
+          if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) continue;
+          const first = outcome.routes.get(firstId)!, second = outcome.routes.get(secondId)!;
+          if (routesConflict(first, second)) continue;
+          const points = simplifyElbowPoints([...first, ...second]);
+          if (samePair.some(other => routesConflict(points, other))) continue;
+          const head = headInput === undefined ? undefined : resolveConnectorHead({ ...headInput, points });
+          if (head !== undefined && (rectsIntersect(head.box, slot)
+            || taken.some(box => rectsIntersect(box, head.box))
+            || others.some(other => other.connector.head !== undefined && rectsIntersect(other.connector.head.box, head.box)))) continue;
+          const { head: _head, ...previous } = connector;
+          const candidate = connectorInk({ ...previous, points, ...(head === undefined ? {} : { head }) });
+          if (candidate.corners.some(corner => blockers.some(box => rectsIntersect(pad(corner, route.halfStroke), box)))) continue;
+          return { route: candidate, box: slot };
+        }
       }
     }
-  }
-  return undefined;
+    return undefined;
+  };
+  const primary = trySlots([inside, ...alternatives, ...phoneSlots, ...seeds], within);
+  if (primary !== undefined || within === undefined) return primary;
+  const fallbackInside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, limit)[0]!.box;
+  return trySlots([fallbackInside, ...seeds]);
 }
 
 function routeBounds(route: readonly Vec2[], cornerRadius: number, extra: number): Rect[] {
