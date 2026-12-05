@@ -19,18 +19,30 @@ interface LabelConnector {
   readonly fixed?: true;
 }
 
+function segmentBoxes(polyline: readonly Vec2[]): Rect[] {
+  return polyline.slice(1).map((b, index) => {
+    const a = polyline[index]!;
+    return {
+      x: Math.min(a.x, b.x),
+      y: Math.min(a.y, b.y),
+      width: Math.abs(b.x - a.x),
+      height: Math.abs(b.y - a.y),
+    };
+  });
+}
+
 function connectorInk(connector: LabelConnector) {
   const { points, cornerRadius, head } = connector;
   const painted = parseConnectorPath(connectorPath(points, cornerRadius, head?.pullbackWorld));
   const corners = connectorCornerBounds(points, cornerRadius);
-  const strokes = painted.slice(1).map((b, index) => {
-    const a = painted[index]!;
-    return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
-      width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) };
-  });
+  const strokes = segmentBoxes(painted);
+  // First-paint clearance gates measure against the unrounded elbow segments
+  // (`points`) as well as the rounded paint, so foreign obstacles must reserve
+  // the corner pocket between `enter`/`exit` and the unrounded vertex too.
+  const rawStrokes = segmentBoxes(simplifyElbowPoints(points));
   const halfStroke = connector.strokeWidth / 2;
-  const obstacles = [...strokes, ...corners].map(box => pad(box, halfStroke));
-  return { connector, painted, strokes, corners, halfStroke, obstacles };
+  const obstacles = [...strokes, ...rawStrokes, ...corners].map(box => pad(box, halfStroke));
+  return { connector, painted, strokes, rawStrokes, corners, halfStroke, obstacles };
 }
 
 type ConnectorInk = ReturnType<typeof connectorInk>;
@@ -52,14 +64,19 @@ function elbowInset({ connector, halfStroke }: ConnectorInk): number {
   return halfStroke + connector.cornerRadius / 4;
 }
 
+function uncoveredCombSegments(segments: readonly Rect[], ownSegments: readonly Rect[]): Rect[] {
+  return segments.filter(segment => !ownSegments.some(own =>
+    (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
+    && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height));
+}
+
 function otherConnectorInk(route: ConnectorInk, other: ConnectorInk): readonly Rect[] {
   const { combCarrier } = route.connector;
   if (combCarrier === undefined || other.connector.combCarrier !== combCarrier) return other.obstacles;
   // Only the coincident straight track of a comb can sit under its pill.
-  const strokes = other.strokes.filter(segment => !route.strokes.some(own =>
-    (own.width === 0 || own.height === 0) && own.x <= segment.x && own.y <= segment.y
-    && own.x + own.width >= segment.x + segment.width && own.y + own.height >= segment.y + segment.height));
-  return [...strokes, ...other.corners].map(box => pad(box, other.halfStroke));
+  const strokes = uncoveredCombSegments(other.strokes, route.strokes);
+  const rawStrokes = uncoveredCombSegments(other.rawStrokes, route.rawStrokes);
+  return [...strokes, ...rawStrokes, ...other.corners].map(box => pad(box, other.halfStroke));
 }
 
 /** Pack centred pills on existing routes, spread parallel banks into one lane
