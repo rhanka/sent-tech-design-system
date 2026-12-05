@@ -117,7 +117,7 @@ describe("DiagramCard — diagnostics", () => {
 
   it("J4: a single long unbreakable word is measured, neededPx > allocatedPx, and refused (finding 5)", () => { assertOwnerCardRetention('long'); });
 
-  it("long unbreakable words in capped kicker, title and footer remain diagnostic", () => {
+  it("long unbreakable words in capped kicker, title and legacy footer remain diagnostic", () => {
     const word = `supercalifragilisticexpialidocious-${"x".repeat(60)}`;
     for (const slot of ["kicker", "title", "footer"] as const) {
       const seen: Array<{ code: string; slot: string; neededPx: number; allocatedPx: number }> = [];
@@ -126,7 +126,7 @@ describe("DiagramCard — diagnostics", () => {
           ? { entityId: "e", kicker: word, title: "T", body: [] }
           : slot === "title"
             ? { entityId: "e", title: word, body: [] }
-            : { entityId: "e", title: "T", body: [], footer: word };
+            : { entityId: "e", title: "T", body: [], footer: word, legacyFooterCaption: true };
       render(DiagramCard, {
         props: {
           ...props,
@@ -415,7 +415,7 @@ describe("DiagramCard — pass 3 item 11: icon offset matches the Svelte header 
 });
 
 function assertOwnerCardRetention(kind: 'long' | 'vertical' | 'unknown') {
-  const props = { entityId: 'owner-content', title: kind === 'vertical' ? 'Users and operators of the diagram' : 'Card', kicker:'K', body: kind === 'long' ? ['W'.repeat(500)] : ['Line one', 'Line two', 'Line three'], footer:'repo: sentropic · @sentropic/cluster-mesh', ...(kind === 'unknown' ? {icon:'unmapped'} : {}) };
+  const props = { entityId: 'owner-content', title: kind === 'vertical' ? 'Users and operators of the diagram' : 'Card', kicker:'K', body: kind === 'long' ? ['W'.repeat(500)] : ['Line one', 'Line two', 'Line three'], footer:'repo: sentropic · @sentropic/cluster-mesh',legacyFooterCaption:true, ...(kind === 'unknown' ? {icon:'unmapped'} : {}) };
   const result = ownerCardSvg(props);
   expect(result.kind).toBe('rendered');
   if(result.kind !== 'rendered') throw new Error('content refused');

@@ -17,7 +17,7 @@ export function ownerInput(name:string, folded?:boolean) {
   entities[id]={id,profile:'generic@2',type:card.container?'container':'node',attributes:{name:{kind:'text',value:card.title??card.id}}};
   const text:Record<string,string>={title:card.title??card.id};
   for(const [key,value] of Object.entries({kicker:card.kicker,[card.container?'subtitle':'body']:card.purpose,detail:card.detail,footer:card.footer})) if(value)text[key]=value;
-  forms['occurrence:e.'+card.id]={form:card.container?'container':'card',text,...(card.icon?{icon:card.icon}:{})};
+  forms['occurrence:e.'+card.id]={form:card.container?'container':'card',text,...(card.footer?{legacyFooterCaption:true}:{}),...(card.icon?{icon:card.icon}:{})};
   if(card.parentId&&ids.has(card.parentId)){
    const parent=entityRef(card.parentId);
    (ordering[parent]??=[]).push(id);

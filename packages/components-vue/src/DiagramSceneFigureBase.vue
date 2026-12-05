@@ -47,7 +47,7 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -366,10 +366,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
                 <DiagramProcessNode v-else-if="node.kind === 'process' && node.processBox" :node="node" />
                 <DiagramStateNode v-else-if="node.kind === 'state' && node.stateBox" :node="node" />
                 <template v-else-if="node.kind === 'card'">
-                  <DiagramCard v-if="cardProps !== undefined" v-bind="cardProps" :measure="measure" @select="emit('select', $event)" />
+                  <DiagramCard v-if="cardProps !== undefined" v-bind="cardProps" :measure="measureForNode(node)" @select="emit('select', $event)" />
                 </template>
                 <template v-else-if="node.kind === 'zone'">
-                  <DiagramZone v-if="zoneProps !== undefined" v-bind="zoneProps" :measure="measure" @select="emit('select', $event)" @toggle="toggleFold(node)" />
+                  <DiagramZone v-if="zoneProps !== undefined" v-bind="zoneProps" :measure="measureForNode(node)" @select="emit('select', $event)" @toggle="toggleFold(node)" />
                   <div
                     v-if="node.combinedLegend !== undefined"
                     class="st-diagramSceneFigure-authoredCombined"

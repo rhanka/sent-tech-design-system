@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.27.0");
+    expect(manifest.version).toBe("0.28.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,7 +186,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.17.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.18.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
@@ -207,10 +207,10 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // A row carries the CHANGELOG heading and the release-guide heading that
     // name it; the two documents title the same release differently.
     const releases = [
-      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/elements", "0.19.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/components-svelte", "0.69.0", "svelte", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/components-vue", "0.63.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/diagram-canvas", "0.28.0", "diagram-canvas", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/elements", "0.20.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/components-svelte", "0.70.0", "svelte", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/components-vue", "0.64.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
     ] as const;
     const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
