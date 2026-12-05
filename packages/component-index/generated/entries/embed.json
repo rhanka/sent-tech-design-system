@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Embed.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Controlled iframe wrapper with strict sandbox, ratio, and loading control.",
     "fr": "Iframe contrôlée avec sandbox strict, ratio et chargement configurable."
   },
-  "digest": "sha256:f0927b0de4d45d672716a814a32c154defd1b0f63978a98cc1a1cb3ff48deddb",
+  "digest": "sha256:472e64e8579734c6213e98adaed3ba7f968bf0e1ff764eb3f96d22c17c7f0c3f",
   "displayName": "Embed",
   "format": "component-entry/v1",
   "frameworks": [

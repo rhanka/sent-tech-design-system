@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Flex.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Flex box: direction, gap, alignment, and justification.",
     "fr": "Boîte flex : direction, gap, alignement et justification."
   },
-  "digest": "sha256:c4d81b788d8623c80e0380fd4e4b47cc5c6060e19fd282062be1560b06ce5519",
+  "digest": "sha256:80578767222703a6a76e8295cc2d2e662d4e0da8432ffed58545180bbdb1b02e",
   "displayName": "Flex",
   "format": "component-entry/v1",
   "frameworks": [

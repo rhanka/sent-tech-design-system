@@ -72,6 +72,26 @@ documents describe declaration-derived surfaces (props as JSON Schema,
 slots, events, bindable names) with explicit losses, not executable or
 hosted behavior.
 
+## Svelte only, Vue follows
+
+Presence parity is four-valued: a name missing from a framework barrel
+records `missing` in its parity map, and a name that is exported
+everywhere records all-present. Neither can express "the component exists
+in Vue, but not this variant". The reviewed follow-ups for such rows are
+recorded here, never shaped into the baseline (a row with every framework
+exported cannot sit in `gaps` without turning `index:check` red, and the
+generator must never be edited to fit an expected row).
+
+- **Badge**: `tone="brand"`, `shape="square"` and `size="lg"` (the
+  gradient icon chip) ship in the Svelte Badge only. React, Vue and Angular
+  still expose the `neutral`/`success`/`warning`/`error`/`info` tones with
+  `pill`/`circle` at `sm`/`md`. The Vue port follows first, then React and
+  Angular.
+- **SiteConfig** (`AppShell`): `headerBackground`
+  (`solid | hero-transparent`) and `mobileMenu` are Svelte keys only; the
+  React, Vue and Angular AppShell do not accept them yet. The Vue port
+  follows first, then React and Angular.
+
 ## Filter projections (K2; recorded here, implemented there)
 
 No K1a code mints a `js` framework value or an `origin` field: entry

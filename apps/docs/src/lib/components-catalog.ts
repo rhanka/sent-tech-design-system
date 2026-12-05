@@ -1847,6 +1847,26 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
+    name: "Hero",
+    slug: "hero",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Bandeau plein bord : image de fond, voile dégradé tokenisé, titre centré, indicateur de défilement.",
+      en: "Full-bleed banner: background image, tokenised gradient overlay, centered title, scroll cue."
+    }
+  },
+  {
+    name: "Section",
+    slug: "section",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Bande de page pleine largeur : fond tokenisé (neutre, léger, inversé, dégradé), rythme vertical, titre et chapeau.",
+      en: "Full-width page band: tokenised background (default, subtle, inverse, gradient), vertical rhythm, title and lead."
+    }
+  },
+  {
     name: "Row",
     slug: "row",
     status: "documented",

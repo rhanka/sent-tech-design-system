@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/SideNav.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Vertical side navigation.",
     "fr": "Navigation latérale verticale."
   },
-  "digest": "sha256:4d166cab6ea5bb65daa12300281362bb25c38e1b77ef5ff4115d0063cb6903e0",
+  "digest": "sha256:5e95093e9b33d62be98610661f206684f7e59f5d4cc2e7091ea56cc219336a9f",
   "displayName": "SideNav",
   "format": "component-entry/v1",
   "frameworks": [

@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StatusMatrixTimeline.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     }
   ],
   "description": {
     "en": "Status matrix by component, with numbered moments grouped by month and links to decisions.",
     "fr": "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions."
   },
-  "digest": "sha256:a94c983fb5558829429d8eb3b6ed08cf173dbfabaa6fe96c2ed36bc3fe40f31e",
+  "digest": "sha256:c6c6b518b98136150df5dc57eeedca0dab0ea9002e30329791d263bf20bc7e75",
   "displayName": "StatusMatrixTimeline",
   "format": "component-entry/v1",
   "frameworks": [

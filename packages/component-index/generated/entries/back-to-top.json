@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/BackToTop.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Quick-access button to return to the top after scrolling.",
     "fr": "Bouton d’accès rapide qui remonte vers le haut de la page au défilement."
   },
-  "digest": "sha256:827294316e88a89473949251b4a3ce62b81450387076ab1b70a07e81e12993aa",
+  "digest": "sha256:f2b7b575187cf71f81ac5e6ab12aeaeb19ce605ceea71faae286defcb7b6d158",
   "displayName": "BackToTop",
   "format": "component-entry/v1",
   "frameworks": [
