@@ -57,6 +57,7 @@ const PENDING: Readonly<Record<string, PendingFamily>> = {
   "archimate@2": { reason: "component cards, layers and ArchiMate notation not documented yet", lot: "lot B" },
   "erd@1": { reason: "tables, PK/FK/UK chips and crow's foot need their own anonymised scene", lot: "lot B" },
   "process@1": { reason: "workflow boxes, swimlanes and step table need their own scene", lot: "lot B" },
+  "state@1": { reason: "lifecycle states, transitions and composite frames need their own scene", lot: "lot B" },
   "dataflow@1": { reason: "numbered flows are specified in docs/DC2C_NUMBERED_FLOWS.md but have no page yet", lot: "lot B" },
   "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "lot B" },
   "uml@1": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" },
@@ -83,6 +84,7 @@ describe("diagram family documentation coverage", () => {
       "generic@1",
       "generic@2",
       "process@1",
+      "state@1",
       "uml@1",
       "uml@2"
     ]);
