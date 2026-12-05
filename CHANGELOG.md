@@ -5,6 +5,14 @@
 - `@sentropic/diagram-canvas` (`0.26.0` → `0.27.0`) centres `r7` link labels on their own connector at every width, including phone figures. Dense parallel routes spread into one lane per label and the figure grows taller when that is needed; a label never sits beside its path behind a leader line (`REQ-R7-33`).
 - Svelte `0.69.0` and Vue `0.63.0-next.0` share label placement with `renderSceneSvg`. Elements `0.16.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
 
+## Unreleased — WebGL r7 connectors (GL-3)
+
+- `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+
+## Unreleased — WebGL r7 primitive parity
+
+- `@sentropic/graph` `0.4.0` adds an opt-in WebGL pass for positioned square frames and atlas text with configurable typography and color. Isolated comparisons against r7 SVG primitives catch one-device-pixel shifts and title weight or color regressions.
+
 ## Unreleased — Evaluation score provenance (Elements 0.15.0)
 
 - Trace results through cached outputs, extraction, verification and replay with `buildEvalLineage` and the existing `dataflow@1` profile.
