@@ -3,14 +3,16 @@
  * grouped in three containers, one free card and four labelled links. No
  * client, brand or product name — the cards are roles.
  */
-import type { SceneDocument, SceneOccurrenceRef, ScenePresentation } from "@sentropic/design-system-svelte";
+import type { OccurrenceRef } from "@sentropic/diagram-core";
 import { CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, occurrenceRef } from "@sentropic/diagram-core";
+import type { SceneDocument, ScenePresentation } from "@sentropic/design-system-svelte";
 
 interface CardSpec {
   readonly id: string;
   readonly kicker: string;
   readonly title: string;
-  readonly body: string;
+  /** A leaf card's second line; containers carry `subtitle` instead. */
+  readonly body?: string;
   readonly parent?: string;
   readonly container?: boolean;
   readonly subtitle?: string;
@@ -40,7 +42,7 @@ const LINKS: readonly { readonly from: string; readonly to: string; readonly lab
 
 const entityId = (id: string) => `entity:${id}`;
 
-export const overviewContainers: readonly SceneOccurrenceRef[] = CARDS.filter((card) => card.container === true).map(
+export const overviewContainers: readonly OccurrenceRef[] = CARDS.filter((card) => card.container === true).map(
   (card) => occurrenceRef(`e.${card.id}`)
 );
 

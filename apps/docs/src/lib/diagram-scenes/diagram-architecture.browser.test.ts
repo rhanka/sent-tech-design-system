@@ -80,6 +80,8 @@ interface Browser {
 interface Page {
   goto: (url: string, options?: object) => Promise<unknown>;
   waitForSelector: (selector: string, options?: object) => Promise<unknown>;
+  /** Polls the predicate in the page until it returns true. */
+  waitForFunction: (predicate: () => boolean, arg?: unknown, options?: object) => Promise<unknown>;
   evaluate: <T>(fn: () => T) => Promise<T>;
   click: (selector: string, options?: object) => Promise<void>;
   keyboard: { press: (key: string) => Promise<void> };

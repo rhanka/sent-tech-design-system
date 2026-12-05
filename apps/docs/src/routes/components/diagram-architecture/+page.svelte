@@ -3,6 +3,7 @@
   import type { DiagramSceneCamera, DiagramSceneFigureProps } from "@sentropic/design-system-svelte";
   import type { LayoutResult } from "@sentropic/diagram-canvas";
   import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
+  import type { OccurrenceRef } from "@sentropic/diagram-core";
   import SceneEventLog from "$lib/diagram-scenes/SceneEventLog.svelte";
   import { emptySceneEventLog, logFold, logLayout, logNote, logSelect } from "$lib/diagram-scenes/eventLog";
   import {
@@ -16,19 +17,16 @@
   const bindings = shippedExecutorBindings as DiagramSceneFigureProps["bindings"];
 
   // Controlled fold: the page owns the collapsed set, the figure reports each change.
-  let collapsed = $state<readonly `occurrence:${string}`[]>(governanceContainers);
+  let collapsed = $state<readonly OccurrenceRef[]>(governanceContainers);
   let log = $state(emptySceneEventLog);
   let selected = $state<string | null>(null);
   let camera = $state<DiagramSceneCamera | null>(null);
   let legend = $state<"right" | "none">("none");
   let phone = $state(false);
 
-  function onFoldChange(
-    next: readonly `occurrence:${string}`[],
-    change: { occurrence: `occurrence:${string}`; collapsed: boolean }
-  ) {
+  function onFoldChange(next: readonly OccurrenceRef[], change: { occurrence: OccurrenceRef; collapsed: boolean }) {
     collapsed = next;
-    log = logFold(log, change.occurrence, next.includes(change.occurrence), next.length);
+    log = logFold(log, change.occurrence, change.collapsed, next.length);
   }
 
   function onSelect(event: { entityId: string }) {
@@ -37,8 +35,8 @@
   }
 
   function onLayout(result: LayoutResult) {
-    const nodes = result.status === "laid-out" ? result.scene?.nodes.length ?? 0 : 0;
-    const edges = result.status === "laid-out" ? result.scene?.edges.length ?? 0 : 0;
+    const nodes = result.status === "laid-out" ? Object.keys(result.view.entityOccurrences).length : 0;
+    const edges = result.status === "laid-out" ? Object.keys(result.view.relationOccurrences).length : 0;
     log = logLayout(log, result.status, nodes, edges);
   }
 

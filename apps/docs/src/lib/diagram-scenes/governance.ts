@@ -16,9 +16,9 @@
 //
 // The full r7 depth alternation comes from `depthParityStart`, which the page
 // hands the figure.
-import type { SemanticDocument } from "@sentropic/diagram-core";
+import type { OccurrenceRef, SemanticDocument } from "@sentropic/diagram-core";
 import { CURRENT_SCHEMA_VERSION, DIAGRAM_PRESENTATION_CONTRACT_PIN, occurrenceRef } from "@sentropic/diagram-core";
-import type { SceneDocument, SceneOccurrenceRef, ScenePresentation } from "@sentropic/design-system-svelte";
+import type { SceneDocument, ScenePresentation } from "@sentropic/design-system-svelte";
 import source from "./governance-scene.json" with { type: "json" };
 
 /** Entities the source adds for its authored legend; this scene shows none. */
@@ -119,7 +119,7 @@ export const governancePresentation = {
 export const governanceDepthParityStart: 0 | 1 = presentationSource.depthParityStart;
 
 /** Every container of the scene, as the occurrence ids a fold puts away. */
-export const governanceContainers: readonly SceneOccurrenceRef[] = Object.entries(
+export const governanceContainers: readonly OccurrenceRef[] = Object.entries(
   (governanceDocument as unknown as SemanticDocument).entities
 )
   .filter(([, entity]) => (entity as { type: string }).type === "container")
