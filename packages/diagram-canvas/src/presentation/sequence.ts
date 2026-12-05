@@ -1,5 +1,6 @@
 import { SEQUENCE_PROFILE_ID, type Entity, type SemanticDocument } from "@sentropic/diagram-core";
 import {
+  FRAME_TAG_INSET,
   SEQUENCE_GEOMETRY as T,
   SEQUENCE_TEXT,
   selfLoopDrop,
@@ -32,17 +33,26 @@ const refOf = (entity: { readonly attributes: Entity["attributes"] }, key: strin
   return attribute?.kind === "reference" ? attribute.value : "";
 };
 
-/** CSS custom properties a host theme may override; the fallbacks keep strict-CSP SVG self-sufficient. */
-const INK = "var(--st-component-diagramSequence-text, var(--st-semantic-text-primary, #172033))";
+/**
+ * Colours are the semantic layer itself — no component token group: a theme
+ * repaints the diagram through the roles it already declares, and the theme
+ * bundles (and the Focus kit that embeds one) carry nothing extra for this
+ * family. The fallbacks keep a strict-CSP, theme-less SVG self-sufficient.
+ *
+ * Font sizes and the stroke width are literals, not custom properties: the
+ * layout measured the text and sized the markers at these values, so a host
+ * override would paint text that no longer fits the boxes sized for it.
+ */
+const INK = "var(--st-semantic-text-primary, #172033)";
 const SUBTLE = "var(--st-semantic-surface-subtle, #f8fafc)";
 const BORDER = "var(--st-semantic-border-strong, #64748b)";
-const FRAME_STROKE = "var(--st-component-diagramSequence-frameStroke, #475569)";
-const LIFELINE_STROKE = "var(--st-component-diagramSequence-lifelineStroke, #94a3b8)";
-const ACTIVATION_FILL = "var(--st-component-diagramSequence-activationFill, #e2e8f0)";
-const HEADER_FONT = `var(--st-component-diagramSequence-headerFontSize, ${SEQUENCE_TEXT.headerFontSize}px)`;
-const LABEL_FONT = `var(--st-component-diagramSequence-labelFontSize, ${SEQUENCE_TEXT.labelFontSize}px)`;
-const FRAME_FONT = "var(--st-component-diagramSequence-frameFontSize, 12px)";
-const STROKE = `var(--st-component-diagramSequence-strokeWidth, ${T.strokeWidth}px)`;
+const FRAME_STROKE = BORDER;
+const LIFELINE_STROKE = "var(--st-semantic-border-subtle, #94a3b8)";
+const ACTIVATION_FILL = SUBTLE;
+const HEADER_FONT = `${SEQUENCE_TEXT.headerFontSize}px`;
+const LABEL_FONT = `${SEQUENCE_TEXT.labelFontSize}px`;
+const FRAME_FONT = `${SEQUENCE_TEXT.labelFontSize}px`;
+const STROKE = `${T.strokeWidth}px`;
 const LINE_HEIGHT = SEQUENCE_TEXT.lineHeight;
 
 /**
@@ -150,14 +160,19 @@ function renderActivation(row: SequenceMessageRow): string {
 /** Frame outline and the rule under its header band. */
 function renderFrame(frame: SequenceFrame): string {
   const box: Rect = frame.rect;
-  return `<g data-sequence-fragment="${escapeSequenceXml(frame.key)}" data-sequence-fragment-kind="${escapeSequenceXml(frame.kind)}"><rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="4" fill="none" stroke="${FRAME_STROKE}" stroke-width="${STROKE}"/><path d="M${box.x} ${box.y + T.fragmentHeaderHeight}h${box.width}" fill="none" stroke="${FRAME_STROKE}" stroke-width="${STROKE}"/></g>`;
+  return `<g data-sequence-fragment="${escapeSequenceXml(frame.key)}" data-sequence-fragment-kind="${escapeSequenceXml(frame.kind)}"><rect x="${box.x}" y="${box.y}" width="${box.width}" height="${box.height}" rx="4" fill="none" stroke="${FRAME_STROKE}" stroke-width="${STROKE}"/><path d="M${box.x} ${box.y + frame.headerHeight}h${box.width}" fill="none" stroke="${FRAME_STROKE}" stroke-width="${STROKE}"/></g>`;
 }
 
 /** Frame tag, painted last so no lifeline, bar or stroke crosses over it. */
 function renderFrameTag(frame: SequenceFrame): string {
   const box: Rect = frame.rect;
-  const tag = `${frame.kind.toUpperCase()}${frame.label === "" ? "" : ` [${frame.label}]`}`;
-  return `<text data-sequence-fragment-tag="${escapeSequenceXml(frame.key)}" x="${box.x + 8}" y="${box.y + T.fragmentHeaderHeight - 8}" font-size="${FRAME_FONT}" font-weight="600" fill="${INK}" stroke="${SUBTLE}" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${escapeSequenceXml(tag)}</text>`;
+  // Lines stack down from the nominal baseline; the band grew to hold them.
+  return frame.lines
+    .map(
+      (line, index) =>
+        `<text data-sequence-fragment-tag="${escapeSequenceXml(frame.key)}" x="${box.x + FRAME_TAG_INSET}" y="${box.y + T.fragmentHeaderHeight - 8 + index * LINE_HEIGHT}" font-size="${FRAME_FONT}" font-weight="600" fill="${INK}" stroke="${SUBTLE}" stroke-width="3" paint-order="stroke" stroke-linejoin="round">${escapeSequenceXml(line)}</text>`,
+    )
+    .join("");
 }
 
 /**
@@ -172,7 +187,7 @@ function renderFrameTag(frame: SequenceFrame): string {
 export function renderSequenceSvg(document: SemanticDocument, geometry: SequenceGeometry): string {
   const width = Math.ceil(geometry.width);
   const height = Math.ceil(geometry.height);
-  return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-component-diagramSequence-fontFamily, var(--st-font-sans, sans-serif));color:${INK};fill:currentColor">${renderHeader(geometry)}${renderLifelines(geometry)}${geometry.frames.map(renderFrame).join("")}${geometry.rows.map(renderActivation).join("")}${geometry.rows.map(renderMessage).join("")}${geometry.frames.map(renderFrameTag).join("")}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramSequence" data-sequence-width="${geometry.width}" data-sequence-height="${geometry.height}" aria-hidden="true" width="${width}" height="${height}" viewBox="0 0 ${geometry.width} ${geometry.height}" style="font-family:var(--st-font-sans, sans-serif);color:${INK};fill:currentColor">${renderHeader(geometry)}${renderLifelines(geometry)}${geometry.frames.map(renderFrame).join("")}${geometry.rows.map(renderActivation).join("")}${geometry.rows.map(renderMessage).join("")}${geometry.frames.map(renderFrameTag).join("")}</svg>`;
 }
 
 /**

@@ -27,7 +27,7 @@ export type SequenceTextMeasure = (request: {
   readonly folded: boolean;
 }) => { readonly width: number };
 
-/** Numeric mirrors of `component.diagramSequence`; verified against the token source. */
+/** Geometry of the drawing, in world px. Headless: no stylesheet reads or overrides it. */
 export const SEQUENCE_GEOMETRY = {
   headerWidth: 168,
   headerHeight: 48,
@@ -104,6 +104,10 @@ export interface SequenceFrame {
   readonly kind: string;
   readonly label: string;
   readonly rect: Rect;
+  /** `KIND [label]` tag lines; the header band is tall enough for all of them. */
+  readonly lines: readonly string[];
+  /** Height of the header band, from the tag's line count. */
+  readonly headerHeight: number;
 }
 
 export interface SequenceGeometry {
@@ -220,6 +224,9 @@ const rowBottom = (row: SequenceMessageRow): number => row.y + (row.self ? selfL
 /** Gap kept between a frame edge and the nearest stroke it does not own. */
 const FRAME_CLEARANCE = 4;
 
+/** Inset of a frame tag from the frame's left, right and top edges. */
+export const FRAME_TAG_INSET = 8;
+
 /**
  * Pure `sequence@1` geometry: horizontal lifeline columns from participant
  * headers, monotonically increasing message rows from the authored `step`,
@@ -280,6 +287,38 @@ export function sequenceGeometry(
     .filter((message) => message.from !== undefined && message.to !== undefined)
     .sort((a, b) => a.step - b.step || byCodeUnit(a.relation, b.relation));
 
+  // Horizontal span and tag of every frame, known before any row is placed:
+  // the frame spans the columns of its lifelines, inset from the header edges
+  // (which keeps its tag clear of the first lifeline), and its tag wraps
+  // inside that span, so the header band a row must leave room for is known.
+  const reach = t.headerWidth / 2 - t.fragmentPadding / 2;
+  const spans = new Map<string, { left: number; right: number; lines: readonly string[]; headerHeight: number }>();
+  for (const entity of Object.values(document.entities)) {
+    if (entity.profile !== SEQUENCE_PROFILE_ID || entity.type !== "fragment") continue;
+    const axes = authored
+      .filter((message) => message.fragment === entity.id)
+      .flatMap((message) => [columnOf.get(message.from as EntityRef)?.axisX, columnOf.get(message.to as EntityRef)?.axisX])
+      .filter((axis): axis is number => axis !== undefined);
+    if (axes.length === 0) continue;
+    const left = Math.min(...axes) - reach;
+    const right = Math.max(...axes) + reach;
+    const label = textOf(entity, "label") ?? "";
+    const lines = wrapSequenceText(
+      `${(enumOf(entity, "kind") ?? "alt").toUpperCase()}${label === "" ? "" : ` [${label}]`}`,
+      (right - left - 2 * FRAME_TAG_INSET) / SEQUENCE_TEXT.headerWeightScale,
+      SEQUENCE_TEXT.labelFontSize,
+      measure,
+    );
+    spans.set(entity.id, {
+      left,
+      right,
+      lines,
+      headerHeight: Math.max(t.fragmentHeaderHeight, lines.length * SEQUENCE_TEXT.lineHeight + FRAME_TAG_INSET + 4),
+    });
+  }
+  // A self label is written east of its loop: it wraps before the next lifeline.
+  const selfLabelWidth = t.headerWidth + t.columnGap / 2 - 2 * SEQUENCE_TEXT.labelGap;
+
   const rows: SequenceMessageRow[] = [];
   const fragmentOf = new Map<string, string | undefined>();
   let cursor = readyY + t.topGap;
@@ -297,10 +336,10 @@ export function sequenceGeometry(
         previous === undefined
           ? readyY + t.topGap / 2
           : rowBottom(previous) + (previousFragment === undefined ? 0 : t.fragmentPadding / 2) + FRAME_CLEARANCE;
-      cursor = Math.max(cursor, floor + t.fragmentHeaderHeight);
+      cursor = Math.max(cursor, floor + (spans.get(message.fragment)?.headerHeight ?? t.fragmentHeaderHeight));
     }
     const self = source.entity === target.entity;
-    const lines = message.label === "" ? [] : wrapSequenceText(message.label, t.labelWidth, SEQUENCE_TEXT.labelFontSize, measure);
+    const lines = message.label === "" ? [] : wrapSequenceText(message.label, self ? selfLabelWidth : t.labelWidth, SEQUENCE_TEXT.labelFontSize, measure);
     // The row band holds the label (last baseline above the stroke) and the
     // stroke itself; a self call also holds its loop below the stroke.
     const bandHeight = rowHeightFor(lines.length);
@@ -338,24 +377,24 @@ export function sequenceGeometry(
   for (const entity of Object.values(document.entities)) {
     if (entity.profile !== SEQUENCE_PROFILE_ID || entity.type !== "fragment") continue;
     const owned = rows.filter((row) => fragmentOf.get(row.relation) === entity.id);
-    if (owned.length === 0) continue;
+    const span = spans.get(entity.id);
+    if (owned.length === 0 || span === undefined) continue;
     // The header band sits above the first owned label and the bottom edge
     // just under the last owned stroke, so the frame never swallows a row that
-    // does not name it. Horizontally it spans the columns of its lifelines,
-    // inset from the header edges, which keeps its tag clear of the lifeline.
-    const top = Math.min(...owned.map((row) => row.y - rowBand(row))) - t.fragmentHeaderHeight;
+    // does not name it. A self label it owns may push its right edge out.
+    const top = Math.min(...owned.map((row) => row.y - rowBand(row))) - span.headerHeight;
     const bottom = Math.max(...owned.map(rowBottom)) + t.fragmentPadding / 2;
-    const reach = t.headerWidth / 2 - t.fragmentPadding / 2;
-    const left = Math.min(...owned.flatMap((row) => [row.fromX, row.toX])) - reach;
     const right = Math.max(
-      Math.max(...owned.flatMap((row) => [row.fromX, row.toX])) + reach,
+      span.right,
       ...owned.filter((row) => row.self).map((row) => selfLabelRight(row) + t.fragmentPadding / 2),
     );
     frames.push({
       key: entity.id,
       kind: enumOf(entity, "kind") ?? "alt",
       label: textOf(entity, "label") ?? "",
-      rect: { x: left, y: top, width: right - left, height: bottom - top },
+      rect: { x: span.left, y: top, width: right - span.left, height: bottom - top },
+      lines: span.lines,
+      headerHeight: span.headerHeight,
     });
   }
 
