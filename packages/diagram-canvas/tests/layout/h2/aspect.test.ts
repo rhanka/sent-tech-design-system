@@ -383,6 +383,8 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
 
     // Tall scene with one leaf-only stage column (s-leaf) and one expandable-container stage column (s-zone):
     // sigmaCols must widen s-zone only, leaving s-leaf at natural card width.
+    // H2.6 (b) update: band r2 keeps the leaf only — the previous two-zone scene needed 243 units of
+    // slack on the expandable track, past the 240 cap, so the dropped reserve left nothing to filter.
     const mixedHints: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
@@ -392,13 +394,12 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
           stage_columns: ["s-leaf", "s-zone"],
           transverse_bands: [
             { id: "r1", items: [entityRef("leaf1"), entityRef("zone1")] },
-            { id: "r2", items: [entityRef("leaf2"), entityRef("zone2")] },
+            { id: "r2", items: [entityRef("leaf2")] },
           ],
           cells: {
             [entityRef("leaf1")]: { column: "s-leaf" },
             [entityRef("zone1")]: { column: "s-zone" },
             [entityRef("leaf2")]: { column: "s-leaf" },
-            [entityRef("zone2")]: { column: "s-zone" },
           },
         },
       },
@@ -412,8 +413,6 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
         { id: "leaf2", title: "Leaf 2" },
         { id: "zone1", container: true, title: "Zone 1" },
         { id: "z1a", parent: "zone1", title: "Z1A" },
-        { id: "zone2", container: true, title: "Zone 2" },
-        { id: "z2a", parent: "zone2", title: "Z2A" },
       ],
       relations: [],
     });
@@ -425,9 +424,11 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
   });
 
   it("drops folded-column σ contribution when no expanded occupant remains in that track (F-6 / L-σ / PR #327 P2 #2)", () => {
-    // Two columns, two bands of zones -> natural ratio is taller than 16:9, so 16:9 adds positive σ to s1 & s2.
-    // When z1 and z2 are folded, each is a centered fixed-footprint card inside its σ-widened column:
-    // paintedGap(z1, z2) === zoneGutter (96) + fromSlack + toSlack, listed in paintedGapsAboveToken!
+    // Two columns, two bands of single-card zones -> natural ratio is taller than 16:9, so 16:9 adds positive σ to s1 & s2.
+    // H2.6 (b) update: the zones hold one card each — the previous two-card zones needed 613 units of slack,
+    // past the 480 two-track cap, so the dropped reserve left the fold-drop gate with no σ to drop.
+    // When z1 and z2 are folded, each is a centered fixed-footprint card and no track keeps an expanded occupant:
+    // paintedGap(z1, z2) === zoneGutter (96), listed in paintedGapsAboveToken!
     const hintsV2: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
@@ -461,10 +462,8 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
       entities: [
         { id: "z1", container: true, title: "Zone 1" },
         { id: "z1a", parent: "z1", title: "1A" },
-        { id: "z1b", parent: "z1", title: "1B" },
         { id: "z2", container: true, title: "Zone 2" },
         { id: "z2a", parent: "z2", title: "2A" },
-        { id: "z2b", parent: "z2", title: "2B" },
         { id: "z3", container: true, title: "Zone 3" },
         { id: "z3a", parent: "z3", title: "3A" },
         { id: "z4", container: true, title: "Zone 4" },
@@ -561,7 +560,10 @@ describe("H2.6 aspect: '16:9' (τ ladder, σ slack, legend bounds, post-route co
     expect(canonicalise(res16x9.view, "view")).not.toBe(canonicalise(de2Res.view, "view"));
     expect(res16x9.composition?.nominalAspect).toBeDefined();
     expect(res16x9.composition?.sigmaBands).toEqual({});
-    expect(Math.abs(paintedRatioOf(res16x9).ratio / ASPECT_16_9_TARGET - 1)).toBeLessThanOrEqual(ASPECT_16_9_TOLERANCE);
+    // H2.6 (a) update: a single-column scene spends its σ_cols reserve in the scene margin,
+    // so the 16:9 format is carried by the framed fit box, no longer by the entity bounds.
+    expect(Math.abs(res16x9.fit.width / res16x9.fit.height / ASPECT_16_9_TARGET - 1))
+      .toBeLessThanOrEqual(ASPECT_16_9_TOLERANCE);
   });
 
   it("picks a non-default τ from the ladder on an auto-packed container to reach 16:9 without needing excessive σ", () => {

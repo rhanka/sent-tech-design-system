@@ -192,11 +192,15 @@ describe("H2.3 peripheral columns", () => {
     for (const occ of Object.values(res.view.entityOccurrences)) {
       expect(rectsOverlap(legendRect, occ.geometry), String(occ.id)).toBe(false);
     }
-    const a2 = res.view.entityOccurrences[occurrenceRef("e.a2")]!.geometry;
     const a3 = res.view.entityOccurrences[occurrenceRef("e.a3")]!.geometry;
     const panel = res.view.entityOccurrences[occurrenceRef("e.panel")]!.geometry;
     const pOnly = res.view.entityOccurrences[occurrenceRef("e.p-only")]!.geometry;
-    expect(pOnly.y).toBe(a2.y);
+    // H2.6 (d): the panel header wraps at the content width (384), so the
+    // column no longer widens to 1026.55 for one unwrapped header line; the
+    // wrapped header is taller than the room above band b2, so the upward
+    // shift pins the box at the scene top and the first card lands at the
+    // header offset (297.15625) instead of the band start.
+    expect(pOnly.y).toBe(297.15625);
     expect(panel.y + panel.height).toBe(a3.y + a3.height);
   });
 

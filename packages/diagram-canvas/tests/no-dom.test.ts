@@ -186,10 +186,41 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.16.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.18.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
+  });
+
+  it("aligns the aspect-reserve release versions and canvas workspace pins", () => {
+    const root = join(packageDir, "..", "..");
+    const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Aspect reserve in stage-columns gutters[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Aspect reserve in stage-columns gutters[\s\S]*?(?=^### )/m)?.[0];
+    const releases = [
+      ["packages/diagram-canvas", "0.28.0", "diagram-canvas"],
+      ["packages/diagram-core", "0.18.0", "diagram-core"],
+    ] as const;
+    for (const [path, version, tag] of releases) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace.version, path).toBe(version);
+      expect(entries[path].version, path).toBe(version);
+      expect(changelog).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const pins = [
+      ["apps/docs", "dependencies", manifest.name, "0.28.0"],
+      ["apps/docs", "dependencies", "@sentropic/diagram-core", "0.18.0"],
+      ["packages/components-svelte", "dependencies", manifest.name, "0.28.0"],
+      ["packages/components-vue", "dependencies", manifest.name, "0.28.0"],
+      ["packages/diagram-codecs", "dependencies", manifest.name, "0.28.0"],
+      ["packages/elements", "dependencies", manifest.name, "0.28.0"],
+    ] as const;
+    for (const [path, field, dependency, version] of pins) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace[field]?.[dependency], path).toBe(version);
+      expect(entries[path][field]?.[dependency], path).toBe(version);
+    }
   });
 
   it("aligns the two-line footer, dossier preset, site marketing and ERD quality release metadata", () => {
