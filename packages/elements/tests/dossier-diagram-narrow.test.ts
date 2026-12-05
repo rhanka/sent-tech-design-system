@@ -83,8 +83,11 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
       expect(widthAttrOf(svg)).toBeLessThanOrEqual(430);
       expect(viewBoxOf(svg)[0]).toBeGreaterThanOrEqual(-2);
     }
-    // Wide keeps the authored 2x2 grid byte-identical to the pre-fix geometry.
-    expect(viewBoxOf(out.wide.expandedSvg).join(" ")).toBe("-421.890625 -2 1508.71875 1906.375");
+    // Wide keeps the authored 2x2 grid byte-identical to the pinned geometry.
+    // Re-pinned for Diagram Canvas 0.27.0 (aspect reserve in gutters): the
+    // over-wide zone header wraps instead of widening its column, so the grid
+    // narrows by the header overhang and grows one header line in height.
+    expect(viewBoxOf(out.wide.expandedSvg).join(" ")).toBe("-421.890625 -2 1503.890625 1919.5625");
     expect(viewBoxOf(out.wide.foldedSvg).join(" ")).toBe("-339.671875 -2 1357.671875 607.671875");
   });
 
