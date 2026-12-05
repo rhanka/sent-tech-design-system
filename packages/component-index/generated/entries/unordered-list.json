@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/UnorderedList.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/UnorderedList.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.64.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Bulleted unordered list, with nesting.",
     "fr": "Liste à puces, avec imbrication."
   },
-  "digest": "sha256:08342c3885866d80adf93b18ed4b3be605bda0987d92ed482d544e53a3d8b6d8",
+  "digest": "sha256:3fd3f9b9d71dd2180fba6fa5c9e665521cb6fcff7fd29f38a09da0fdc44f13e2",
   "displayName": "UnorderedList",
   "format": "component-entry/v1",
   "frameworks": [

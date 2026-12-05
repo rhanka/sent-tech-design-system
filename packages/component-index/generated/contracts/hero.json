@@ -1,8 +1,8 @@
 {
   "componentId": "hero",
   "contractSource": "derived",
-  "digest": "sha256:c56bb5079a8d9bedb6da07278d09b7dc936cf19cb6f833559f719b3f8b2eff0c",
-  "entryDigest": "sha256:e427875d571392891f6a624bf194a555c76d224ed28e0ff50eee8bb5c6158289",
+  "digest": "sha256:dee11e94a1510cae6df163bf8d19362d0844d65473de8f17940dde125b979322",
+  "entryDigest": "sha256:21322d1b23b11fbf42f07f8a36f1ae04112e96f4072fa6bdbce82cc85cb196d6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -162,7 +162,7 @@
         "declarationPath": "packages/components-svelte/dist/Hero.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeroProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-vue/dist/Hero.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeroProps",
-        "version": "0.63.0-next.0"
+        "version": "0.64.0-next.0"
       },
       "status": "none",
       "unresolved": [],

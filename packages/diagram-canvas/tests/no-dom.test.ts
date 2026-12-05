@@ -196,7 +196,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     // Each package is checked against the release that actually ships it: the
-    // canvas stays with the portrait lot, while Svelte and Vue move with the
+    // canvas stays with the two-line footer lot, while Svelte and Vue move with the
     // site marketing one. A section opens on its own heading and runs to the
     // next heading of the same level, so a heading matching `title` anywhere
     // in its text is found.
@@ -207,9 +207,9 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // A row carries the CHANGELOG heading and the release-guide heading that
     // name it; the two documents title the same release differently.
     const releases = [
-      ["packages/diagram-canvas", "0.26.0", "diagram-canvas", "Two-card portrait diagrams", "Two-card portrait diagrams"],
-      ["packages/components-svelte", "0.69.0", "svelte", "Site marketing primitives", "Site marketing primitives"],
-      ["packages/components-vue", "0.63.0-next.0", "vue", "Site marketing primitives", "Site marketing primitives"],
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", "Two-line package footers", "Two-line package footers"],
+      ["packages/components-svelte", "0.70.0", "svelte", "Site marketing primitives", "Site marketing primitives"],
+      ["packages/components-vue", "0.64.0-next.0", "vue", "Site marketing primitives", "Site marketing primitives"],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {

@@ -1,12 +1,12 @@
 # Changelog
 
-## Unreleased — Site marketing primitives (Svelte 0.69.0, Themes and Tokens 0.22.0, Vue 0.63.0-next.0)
+## Unreleased — Site marketing primitives (Svelte 0.70.0, Themes and Tokens 0.22.0, Vue 0.64.0-next.0)
 
-- `@sentropic/design-system-svelte` `0.69.0` adds the Svelte site marketing primitives the public website needs to rebuild with DS components only (owner decision 2026-11-06, Svelte first): the full-bleed `Hero` (gradient overlay, optional scroll cue, `leading` and `actions` snippets), the full-width `Section` band (tokenised tone and spacing, 5rem anchor offset below the fixed header), the Badge gradient icon chip (`tone="brand"`, `shape="square"`, `size="lg"`), 62 new `Icon` names covering every site glyph, and the AppShell `variant="site"` SiteConfig keys `headerBackground` (`solid`/`hero-transparent` fixed header with inverted logo) and `mobileMenu` (right-side `NavDrawer` burger below 48rem).
+- `@sentropic/design-system-svelte` `0.70.0` adds the Svelte site marketing primitives the public website needs to rebuild with DS components only (owner decision 2026-11-06, Svelte first): the full-bleed `Hero` (gradient overlay, optional scroll cue, `leading` and `actions` snippets), the full-width `Section` band (tokenised tone and spacing, 5rem anchor offset below the fixed header), the Badge gradient icon chip (`tone="brand"`, `shape="square"`, `size="lg"`), 62 new `Icon` names covering every site glyph, and the AppShell `variant="site"` SiteConfig keys `headerBackground` (`solid`/`hero-transparent` fixed header with inverted logo) and `mobileMenu` (right-side `NavDrawer` burger below 48rem).
 - `@sentropic/design-system-themes` and `@sentropic/design-system-tokens` `0.22.0` (lockstep) add the Forge semantic gradients (`primary`, `accent`, `hero`, `subtle`, each light and dark) and the Hero, Section and Badge component tokens; `forge.css` is regenerated.
-- `@sentropic/design-system-vue` `0.63.0-next.0` moves only its themes pin to `0.22.0`. Workspace pins follow in `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue` and `elements` (pin moves only, no version bump), with `package-lock.json` and the component-index artefacts aligned.
+- `@sentropic/design-system-vue` `0.64.0-next.0` moves only its themes pin to `0.22.0`. Workspace pins follow in `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue` and `elements` (pin moves only, no version bump), with `package-lock.json` and the component-index artefacts aligned.
 - Hero and Section are recorded as Svelte source of truth in the parity and contract baselines. The Badge site variant, the Icon site names and the AppShell SiteConfig keys are Svelte-only follow-ups recorded in the component-index README ("Svelte only, Vue follows"); the Vue port follows first, then React and Angular.
-- Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `core-v0.22.0`, `svelte-v0.69.0`, then `vue-v0.63.0-next.0`.
+- Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `core-v0.22.0`, `svelte-v0.70.0`, then `vue-v0.64.0-next.0`.
 
 ## Unreleased — Diagram Canvas CI stability
 
@@ -22,6 +22,13 @@
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
+
+## Unreleased — Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+
+- Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
+- Apply the same wrapping to the unfolded container footer, so a zone shows the whole package name whether it is folded or open.
+- Keep one-line card geometry for captions explicitly marked as historical. Grow cards to show the complete package name when it takes more than two lines, preserving row alignment.
+- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.18.0.
 
 ## Unreleased — WebGL r7 primitive parity
 
