@@ -29,6 +29,10 @@ move once for the two of them.
 - `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. `@sentropic/design-system-svelte` moves to `0.72.0` above `origin/main` `0.71.0`. Elements `0.20.0` pins the new canvas and Svelte host, `@sentropic/design-system-vue` `0.66.0-next.0` raises its exact Elements peer, `diagram-codecs` `0.9.0` follows Canvas `0.29.0`, `dataviz-svelte` `0.8.0` follows Svelte `0.72.0`, and `dataviz-vue` `0.11.0-next.0` follows Vue `0.66.0-next.0`.
 - Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the approved light and dark references, live-host coverage in Svelte and Vue, a seeded routing invariant (no segment enters a non-endpoint state box across generated multi-state ranks with loops, skips and retries), composite containment, and a docs example on neutral data.
 
+## Unreleased — Citation validator contract types and guard (Citation Core 0.2.0)
+
+- `@sentropic/design-system-citation-core` (`0.1.0` → `0.2.0`) completes lot 03b of the cited-viewer contract (§2.6): exports `CitationPolicyInfo`, `VerdictAction`, `ValueRef`, `StreamRef`, `ValidatorField`, `ValidatorGroup`, `ValidatorEntity`, `QueueItem`, `VerdictIntent`, `VerdictResult`, and `ValidatorHost` (types only), plus `guardValidatorEntity(input)` to validate untrusted `ValidatorEntity` bundles without throwing (field `value` string-or-null, closed three-key `stream`, 64-lowercase-hex `ValueRef.digest` when present, action and status enums).
+
 
 ## Unreleased — On-link labels (Diagram Canvas 0.28.0)
 
