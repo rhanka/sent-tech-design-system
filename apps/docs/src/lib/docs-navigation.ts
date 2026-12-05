@@ -305,6 +305,25 @@ export function buildComponentNavGroups(locale: Locale = "fr"): ComponentNavGrou
   }));
 }
 
+// A diagram FAMILY page is not a component: no Svelte barrel exports a docs
+// page, so a catalogue row would make the component-index generator refuse the
+// build ("exported nowhere"). Families are therefore listed here, linked from
+// the figure overview's « Familles » section, and named in the breadcrumb.
+const DOCS_DIAGRAM_FAMILIES: readonly { slug: string; label: Record<Locale, string> }[] = [
+  { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } }
+];
+
+const DIAGRAM_FAMILY_LABELS: Record<string, Record<Locale, string>> = Object.fromEntries(
+  DOCS_DIAGRAM_FAMILIES.map((family) => [family.slug, family.label] as const)
+);
+
+export function buildDiagramFamilyNav(locale: Locale = "fr"): DocsNavItem[] {
+  return DOCS_DIAGRAM_FAMILIES.map((family) => ({
+    label: family.label[locale],
+    href: `/components/${family.slug}`
+  }));
+}
+
 export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): DocsNavItem[] {
   if (pathname === "/") {
     return [{ label: ROOT_LABEL[locale], href: "/" }];
@@ -329,12 +348,13 @@ export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): Docs
     const component = COMPONENTS.find(
       (entry) => entry.slug === slug || entry.groupSlug === slug
     );
+    const familyLabel = slug === undefined ? undefined : DIAGRAM_FAMILY_LABELS[slug]?.[locale];
 
     return [
       { label: ROOT_LABEL[locale], href: "/" },
       { label: COMPONENTS_LABEL[locale], href: "/components" },
       {
-        label: component?.name ?? COMPONENT_FALLBACK_LABEL[locale],
+        label: component?.name ?? familyLabel ?? COMPONENT_FALLBACK_LABEL[locale],
         href: pathname
       }
     ];
