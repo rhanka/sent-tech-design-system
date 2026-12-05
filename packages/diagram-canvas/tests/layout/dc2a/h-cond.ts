@@ -7,7 +7,12 @@ export function hCondInput(name: "architecture" | "ontology", folded: boolean) {
   const load = (suffix: string) => JSON.parse(readFileSync(fileURLToPath(new URL(`./fixtures/h-cond/appctx-${name}.${suffix}.json`, import.meta.url).href).replace(/^\/@fs(?=\/)/, ""), "utf8"));
   const document = load("semantic") as SemanticDocument;
   const view = load(`view-${name}`) as ViewDocument;
-  return { document, view, presentation: view.presentation.diagram!, registry: m3ProfileRegistry,
+  const diagram = view.presentation.diagram!;
+  // The archived h-cond captures pin their original one-line caption geometry.
+  const entities = Object.fromEntries(Object.entries(diagram.entities).map(([id, entry]) => [
+    id, entry.text.footer === undefined ? entry : { ...entry, legacyFooterCaption: true },
+  ]));
+  return { document, view, presentation: { ...diagram, entities }, registry: m3ProfileRegistry,
     bindings: shippedExecutorBindings, measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)),
     collapsed: folded ? Object.values(view.groups).flatMap(group => group.occurrence === undefined ? [] : [group.occurrence]) : [] };
 }
