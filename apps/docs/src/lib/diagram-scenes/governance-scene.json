@@ -1,0 +1,1271 @@
+{
+  "documentId": "document:governance-overview-now",
+  "schemaVersion": {
+    "major": 1,
+    "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+    "generic@2"
+  ],
+  "typeDefinitions": {},
+  "entities": {
+    "entity:h2a": {
+      "id": "entity:h2a",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "h2a · Organisation IA responsable"
+        }
+      }
+    },
+    "entity:surfaces": {
+      "id": "entity:surfaces",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Surfaces d’accès"
+        }
+      }
+    },
+    "entity:cluster-mesh": {
+      "id": "entity:cluster-mesh",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Sentropic · Plateforme agentique"
+        }
+      }
+    },
+    "entity:engram": {
+      "id": "entity:engram",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Engram · Connaissances qualifiées"
+        }
+      }
+    },
+    "entity:design-system": {
+      "id": "entity:design-system",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Design System · Vues collaboratives"
+        }
+      }
+    },
+    "entity:cm-catalog": {
+      "id": "entity:cm-catalog",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "3. Catalogues"
+        }
+      }
+    },
+    "entity:cat-mcp": {
+      "id": "entity:cat-mcp",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "MCP · Connecteurs"
+        }
+      }
+    },
+    "entity:cm-storage": {
+      "id": "entity:cm-storage",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "4. Stockage"
+        }
+      }
+    },
+    "entity:cm-security": {
+      "id": "entity:cm-security",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "5. Sécurité et observabilité"
+        }
+      }
+    },
+    "entity:cm-cluster": {
+      "id": "entity:cm-cluster",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "6. Intégration"
+        }
+      }
+    },
+    "entity:h2a-roles": {
+      "id": "entity:h2a-roles",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Rôles et mandats"
+        }
+      }
+    },
+    "entity:h2a-focus": {
+      "id": "entity:h2a-focus",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Décision → Focus"
+        }
+      }
+    },
+    "entity:h2a-track": {
+      "id": "entity:h2a-track",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Demandes → Track"
+        }
+      }
+    },
+    "entity:h2a-agent": {
+      "id": "entity:h2a-agent",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Agents, session, inbox"
+        }
+      }
+    },
+    "entity:surf-ai": {
+      "id": "entity:surf-ai",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Fournisseurs IA"
+        }
+      }
+    },
+    "entity:surf-cowork": {
+      "id": "entity:surf-cowork",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Poste Cowork"
+        }
+      }
+    },
+    "entity:surf-cli": {
+      "id": "entity:surf-cli",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Poste CLI"
+        }
+      }
+    },
+    "entity:surf-cloud": {
+      "id": "entity:surf-cloud",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Apps Sentropic/tiers"
+        }
+      }
+    },
+    "entity:cm-apis": {
+      "id": "entity:cm-apis",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "1. API serveur"
+        }
+      }
+    },
+    "entity:cm-workflow": {
+      "id": "entity:cm-workflow",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "2. Workflows agents"
+        }
+      }
+    },
+    "entity:mcp-comments": {
+      "id": "entity:mcp-comments",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Harnais · outils h2a"
+        }
+      }
+    },
+    "entity:mcp-tools": {
+      "id": "entity:mcp-tools",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Mémoires/ontologies"
+        }
+      }
+    },
+    "entity:mcp-connectors": {
+      "id": "entity:mcp-connectors",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Connecteurs à broker"
+        }
+      }
+    },
+    "entity:cat-ai": {
+      "id": "entity:cat-ai",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Catalogue IA"
+        }
+      }
+    },
+    "entity:cat-resources": {
+      "id": "entity:cat-resources",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Catalogue Agents"
+        }
+      }
+    },
+    "entity:cat-ui": {
+      "id": "entity:cat-ui",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "UI · canvas et apps"
+        }
+      }
+    },
+    "entity:store-models": {
+      "id": "entity:store-models",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Modèles · sérialisation"
+        }
+      }
+    },
+    "entity:store-artifacts": {
+      "id": "entity:store-artifacts",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Artefacts"
+        }
+      }
+    },
+    "entity:sec-access": {
+      "id": "entity:sec-access",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Accès et sièges"
+        }
+      }
+    },
+    "entity:sec-observe": {
+      "id": "entity:sec-observe",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Observabilité et audit"
+        }
+      }
+    },
+    "entity:cluster-instances": {
+      "id": "entity:cluster-instances",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Instances Sentropic"
+        }
+      }
+    },
+    "entity:cluster-infra": {
+      "id": "entity:cluster-infra",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Cloud et registres"
+        }
+      }
+    },
+    "entity:eng-memory": {
+      "id": "entity:eng-memory",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Mémoire live agents"
+        }
+      }
+    },
+    "entity:eng-ontologies": {
+      "id": "entity:eng-ontologies",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Ontologies · WP9"
+        }
+      }
+    },
+    "entity:ds-annotations": {
+      "id": "entity:ds-annotations",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Annotation"
+        }
+      }
+    },
+    "entity:ds-diagram": {
+      "id": "entity:ds-diagram",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Diagramme"
+        }
+      }
+    },
+    "entity:ds-dossier": {
+      "id": "entity:ds-dossier",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Dossier de décision"
+        }
+      }
+    },
+    "entity:ds-components": {
+      "id": "entity:ds-components",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "200+ composants UI"
+        }
+      }
+    },
+    "entity:legend-gov": {
+      "id": "entity:legend-gov",
+      "profile": "generic@2",
+      "type": "legend",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Légende"
+        },
+        "description": {
+          "kind": "text",
+          "value": "Cadres : responsabilités et familles. Flèches : relations nommées du survol."
+        }
+      }
+    },
+    "entity:key-proposal": {
+      "id": "entity:key-proposal",
+      "profile": "generic@2",
+      "type": "legend-key",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Cible ou qualification en cours"
+        },
+        "category": {
+          "kind": "text",
+          "value": "proposal"
+        },
+        "description": {
+          "kind": "text",
+          "value": "Ambre : cible ou qualification en cours."
+        }
+      }
+    },
+    "entity:key-identity": {
+      "id": "entity:key-identity",
+      "profile": "generic@2",
+      "type": "legend-key",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Sécurité et mandats"
+        },
+        "category": {
+          "kind": "text",
+          "value": "identity"
+        },
+        "description": {
+          "kind": "text",
+          "value": "Bleu : sécurité et mandats."
+        }
+      }
+    }
+  },
+  "relations": {
+    "relation:contains-cm-catalog": {
+      "id": "relation:contains-cm-catalog",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cluster-mesh"
+        },
+        {
+          "role": "child",
+          "target": "entity:cm-catalog"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cat-mcp": {
+      "id": "relation:contains-cat-mcp",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-catalog"
+        },
+        {
+          "role": "child",
+          "target": "entity:cat-mcp"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cm-storage": {
+      "id": "relation:contains-cm-storage",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cluster-mesh"
+        },
+        {
+          "role": "child",
+          "target": "entity:cm-storage"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cm-security": {
+      "id": "relation:contains-cm-security",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cluster-mesh"
+        },
+        {
+          "role": "child",
+          "target": "entity:cm-security"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cm-cluster": {
+      "id": "relation:contains-cm-cluster",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cluster-mesh"
+        },
+        {
+          "role": "child",
+          "target": "entity:cm-cluster"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-h2a-roles": {
+      "id": "relation:contains-h2a-roles",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "child",
+          "target": "entity:h2a-roles"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-h2a-focus": {
+      "id": "relation:contains-h2a-focus",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "child",
+          "target": "entity:h2a-focus"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-h2a-track": {
+      "id": "relation:contains-h2a-track",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "child",
+          "target": "entity:h2a-track"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-h2a-agent": {
+      "id": "relation:contains-h2a-agent",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "child",
+          "target": "entity:h2a-agent"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-surf-ai": {
+      "id": "relation:contains-surf-ai",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:surfaces"
+        },
+        {
+          "role": "child",
+          "target": "entity:surf-ai"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-surf-cowork": {
+      "id": "relation:contains-surf-cowork",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:surfaces"
+        },
+        {
+          "role": "child",
+          "target": "entity:surf-cowork"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-surf-cli": {
+      "id": "relation:contains-surf-cli",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:surfaces"
+        },
+        {
+          "role": "child",
+          "target": "entity:surf-cli"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-surf-cloud": {
+      "id": "relation:contains-surf-cloud",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:surfaces"
+        },
+        {
+          "role": "child",
+          "target": "entity:surf-cloud"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cm-apis": {
+      "id": "relation:contains-cm-apis",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cluster-mesh"
+        },
+        {
+          "role": "child",
+          "target": "entity:cm-apis"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cm-workflow": {
+      "id": "relation:contains-cm-workflow",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cluster-mesh"
+        },
+        {
+          "role": "child",
+          "target": "entity:cm-workflow"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-mcp-comments": {
+      "id": "relation:contains-mcp-comments",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cat-mcp"
+        },
+        {
+          "role": "child",
+          "target": "entity:mcp-comments"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-mcp-tools": {
+      "id": "relation:contains-mcp-tools",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cat-mcp"
+        },
+        {
+          "role": "child",
+          "target": "entity:mcp-tools"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-mcp-connectors": {
+      "id": "relation:contains-mcp-connectors",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cat-mcp"
+        },
+        {
+          "role": "child",
+          "target": "entity:mcp-connectors"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cat-ai": {
+      "id": "relation:contains-cat-ai",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-catalog"
+        },
+        {
+          "role": "child",
+          "target": "entity:cat-ai"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cat-resources": {
+      "id": "relation:contains-cat-resources",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-catalog"
+        },
+        {
+          "role": "child",
+          "target": "entity:cat-resources"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cat-ui": {
+      "id": "relation:contains-cat-ui",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-catalog"
+        },
+        {
+          "role": "child",
+          "target": "entity:cat-ui"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-store-models": {
+      "id": "relation:contains-store-models",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-storage"
+        },
+        {
+          "role": "child",
+          "target": "entity:store-models"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-store-artifacts": {
+      "id": "relation:contains-store-artifacts",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-storage"
+        },
+        {
+          "role": "child",
+          "target": "entity:store-artifacts"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-sec-access": {
+      "id": "relation:contains-sec-access",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-security"
+        },
+        {
+          "role": "child",
+          "target": "entity:sec-access"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-sec-observe": {
+      "id": "relation:contains-sec-observe",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-security"
+        },
+        {
+          "role": "child",
+          "target": "entity:sec-observe"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cluster-instances": {
+      "id": "relation:contains-cluster-instances",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-cluster"
+        },
+        {
+          "role": "child",
+          "target": "entity:cluster-instances"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-cluster-infra": {
+      "id": "relation:contains-cluster-infra",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:cm-cluster"
+        },
+        {
+          "role": "child",
+          "target": "entity:cluster-infra"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-eng-memory": {
+      "id": "relation:contains-eng-memory",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:engram"
+        },
+        {
+          "role": "child",
+          "target": "entity:eng-memory"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-eng-ontologies": {
+      "id": "relation:contains-eng-ontologies",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:engram"
+        },
+        {
+          "role": "child",
+          "target": "entity:eng-ontologies"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-ds-annotations": {
+      "id": "relation:contains-ds-annotations",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:design-system"
+        },
+        {
+          "role": "child",
+          "target": "entity:ds-annotations"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-ds-diagram": {
+      "id": "relation:contains-ds-diagram",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:design-system"
+        },
+        {
+          "role": "child",
+          "target": "entity:ds-diagram"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-ds-dossier": {
+      "id": "relation:contains-ds-dossier",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:design-system"
+        },
+        {
+          "role": "child",
+          "target": "entity:ds-dossier"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-ds-components": {
+      "id": "relation:contains-ds-components",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:design-system"
+        },
+        {
+          "role": "child",
+          "target": "entity:ds-components"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-key-proposal": {
+      "id": "relation:contains-key-proposal",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:legend-gov"
+        },
+        {
+          "role": "child",
+          "target": "entity:key-proposal"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:contains-key-identity": {
+      "id": "relation:contains-key-identity",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:legend-gov"
+        },
+        {
+          "role": "child",
+          "target": "entity:key-identity"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:link-harness": {
+      "id": "relation:link-harness",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a-agent"
+        },
+        {
+          "role": "target",
+          "target": "entity:surf-cli"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Harnais et collaboration"
+        }
+      }
+    },
+    "relation:link-sessions": {
+      "id": "relation:link-sessions",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:surf-cli"
+        },
+        {
+          "role": "target",
+          "target": "entity:cm-apis"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Sessions et outils"
+        }
+      }
+    },
+    "relation:link-h2a-tools": {
+      "id": "relation:link-h2a-tools",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a-agent"
+        },
+        {
+          "role": "target",
+          "target": "entity:mcp-comments"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Outils h2a"
+        }
+      }
+    },
+    "relation:link-a2a": {
+      "id": "relation:link-a2a",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:cm-workflow"
+        },
+        {
+          "role": "target",
+          "target": "entity:h2a-agent"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Messages a2a"
+        }
+      }
+    },
+    "relation:link-deploy": {
+      "id": "relation:link-deploy",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:cluster-infra"
+        },
+        {
+          "role": "target",
+          "target": "entity:surf-cloud"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Déploiement des applications"
+        }
+      }
+    },
+    "relation:link-memory": {
+      "id": "relation:link-memory",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:eng-memory"
+        },
+        {
+          "role": "target",
+          "target": "entity:mcp-tools"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Mémoire et savoir"
+        }
+      }
+    },
+    "relation:link-logs": {
+      "id": "relation:link-logs",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:sec-observe"
+        },
+        {
+          "role": "target",
+          "target": "entity:eng-ontologies"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Journaux et métriques"
+        }
+      }
+    },
+    "relation:link-diagrams": {
+      "id": "relation:link-diagrams",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:eng-ontologies"
+        },
+        {
+          "role": "target",
+          "target": "entity:ds-diagram"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Diagram Graphs"
+        }
+      }
+    },
+    "relation:link-canvas": {
+      "id": "relation:link-canvas",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:ds-components"
+        },
+        {
+          "role": "target",
+          "target": "entity:cat-ui"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Canvas UI"
+        }
+      }
+    },
+    "relation:link-focus": {
+      "id": "relation:link-focus",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a-focus"
+        },
+        {
+          "role": "target",
+          "target": "entity:ds-dossier"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "Schéma et skill Focus"
+        }
+      }
+    }
+  },
+  "ports": {},
+  "resources": {},
+  "extensions": [
+    {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+        "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:49e38f74a2ee8341",
+      "source": "{\"anatomy\":\"v2\",\"align\":\"left\",\"entities\":{\"entity:h2a\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"people\",\"text\":{\"kicker\":\"H2A\",\"title\":\"h2a · Organisation IA responsable\",\"body\":\"Workspace · humains et agents · Track · Focus\"}},\"entity:surfaces\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"SENTROPIC & TIERS\",\"title\":\"Surfaces d’accès\",\"body\":\"Fournisseurs IA · Cowork · CLI · applications tierces\"}},\"entity:cluster-mesh\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"server\",\"text\":{\"kicker\":\"SENTROPIC\",\"title\":\"Sentropic · Plateforme agentique\",\"body\":\"API · workflows · catalogues · sécurité et observabilité · stockage · intégration\"}},\"entity:engram\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"db\",\"text\":{\"kicker\":\"ENGRAM\",\"title\":\"Engram · Connaissances qualifiées\",\"body\":\"Enrichi par l’IA, validé par l’humain · ontologies · mémoire\"}},\"entity:design-system\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"DESIGN SYSTEM\",\"title\":\"Design System · Vues collaboratives\",\"body\":\"Annotations · diagrammes · dossiers de décision · composants UI prêts pour l’IA\"}},\"entity:cm-catalog\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"CATALOGUE\",\"title\":\"3. Catalogues\",\"body\":\"MCP · IA · ressources · UI, canvas et apps\"}},\"entity:cat-mcp\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"link\",\"text\":{\"kicker\":\"MCP · OUTILS\",\"title\":\"MCP · Connecteurs\",\"body\":\"Ressources · connecteurs · registre synchrone\"}},\"entity:cm-storage\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"db\",\"text\":{\"kicker\":\"STOCKAGE\",\"title\":\"4. Stockage\",\"body\":\"Interface DB neutre · SQLite / Postgres d’abord\"}},\"entity:cm-security\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"shield\",\"text\":{\"kicker\":\"CONFIANCE\",\"title\":\"5. Sécurité et observabilité\",\"body\":\"Responsabilités distinctes des capacités IA\"}},\"entity:cm-cluster\":{\"form\":\"container\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"link\",\"text\":{\"kicker\":\"INTER-INSTANCE\",\"title\":\"6. Intégration\",\"body\":\"Instances Sentropic · cloud et registres externes\"}},\"entity:h2a-roles\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"people\",\"text\":{\"kicker\":\"ORGANISATION\",\"title\":\"Rôles et mandats\",\"body\":\"Organisation humains-agents · C01\",\"detail\":\"RACI · acteurs vérifiés · scope-guard\",\"footer\":\"service: h2a\"},\"categoryRef\":\"entity:key-identity\"},\"entity:h2a-focus\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"people\",\"text\":{\"kicker\":\"ORGANISATION\",\"title\":\"Décision → Focus\",\"body\":\"Schéma et skill du dossier · C03\",\"detail\":\"Dossier Focus · choix propriétaire\",\"footer\":\"service: h2a\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:h2a-track\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"people\",\"text\":{\"kicker\":\"ORGANISATION\",\"title\":\"Demandes → Track\",\"body\":\"WP · items · acceptation · C02/C04\",\"detail\":\"Journal append-only · demande → prod\",\"footer\":\"service: h2a\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:h2a-agent\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"people\",\"text\":{\"kicker\":\"ORGANISATION\",\"title\":\"Agents, session, inbox\",\"body\":\"PTY · harness · MCP ui://\",\"detail\":\"Conduite · feedback · équipement\",\"footer\":\"service: h2a\"}},\"entity:surf-ai\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"ACCÈS\",\"title\":\"Fournisseurs IA\",\"body\":\"ChatGPT · Gemini · Claude · Muse\",\"detail\":\"Cowork/MCP : qualifier chaque liaison\",\"footer\":\"service: Surfaces d’accès\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:surf-cowork\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"ACCÈS\",\"title\":\"Poste Cowork\",\"body\":\"cowork-desktop et cowork-bridge\",\"detail\":\"Consentement · priorité humaine 60 s\",\"footer\":\"service: Surfaces d’accès\"}},\"entity:surf-cli\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"ACCÈS\",\"title\":\"Poste CLI\",\"body\":\"h2a-cli · @sentropic/harness\",\"detail\":\"Checkout local · sessions mandatées\",\"footer\":\"service: Surfaces d’accès\"}},\"entity:surf-cloud\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"ACCÈS\",\"title\":\"Apps Sentropic/tiers\",\"body\":\"OpenERP · nc-fullstack · CV\",\"detail\":\"Catalogue ↔ instances hébergées\",\"footer\":\"service: Surfaces d’accès\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:cm-apis\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"server\",\"text\":{\"kicker\":\"SERVICE\",\"title\":\"1. API serveur\",\"body\":\"Façades HTTP / SSE / MCP\",\"detail\":\"Transport · contrats d’accès\",\"footer\":\"service: Sentropic\"}},\"entity:cm-workflow\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"server\",\"text\":{\"kicker\":\"SERVICE\",\"title\":\"2. Workflows agents\",\"body\":\"Sessions CLI, Cowork, ADK, etc.\",\"detail\":\"WorkspaceBindingStore · PTY/API\",\"footer\":\"service: Sentropic\"}},\"entity:mcp-comments\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"link\",\"text\":{\"kicker\":\"MCP · OUTILS\",\"title\":\"Harnais · outils h2a\",\"body\":\"annotate, Track, Focus, sessions, etc.\",\"detail\":\"Outils h2a · annotation via comments\",\"footer\":\"service: Sentropic\"}},\"entity:mcp-tools\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"link\",\"text\":{\"kicker\":\"MCP · OUTILS\",\"title\":\"Mémoires/ontologies\",\"body\":\"6 outils mémoire · ontology_call\",\"detail\":\"Contrats mémoire et ontologies\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:mcp-connectors\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"link\",\"text\":{\"kicker\":\"MCP · OUTILS\",\"title\":\"Connecteurs à broker\",\"body\":\"Gmail · GChat · Atlassian · GitHub\",\"detail\":\"Notion·Slack·OpenERP·WaveApps·Stripe\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:cat-ai\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"brain\",\"text\":{\"kicker\":\"CATALOGUE\",\"title\":\"Catalogue IA\",\"body\":\"LLM, juge, vision/SAM-YOLO, TTS, STT\",\"detail\":\"Mesh/gateway; JEV branche; IA à valider\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:cat-resources\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"robot\",\"text\":{\"kicker\":\"CATALOGUE\",\"title\":\"Catalogue Agents\",\"body\":\"Skills · tools · agents · workflows · apps\",\"detail\":\"Artefacts · C08\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:cat-ui\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"CATALOGUE\",\"title\":\"UI · canvas et apps\",\"body\":\"bpmn-canvas · templater Sentropic\",\"detail\":\"UI prod · artifacts · MCP/ui://\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:store-models\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"db\",\"text\":{\"kicker\":\"STOCKAGE\",\"title\":\"Modèles · sérialisation\",\"body\":\"Transactionnel · analytique · graphe live\",\"detail\":\"Graphe live en base · annotations\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:store-artifacts\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"db\",\"text\":{\"kicker\":\"STOCKAGE\",\"title\":\"Artefacts\",\"body\":\"@sentropic/artifacts · SHA-256\",\"detail\":\"Blobs/canvas/UI · cycle DL-8/13/17\",\"footer\":\"service: Sentropic\"}},\"entity:sec-access\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"shield\",\"text\":{\"kicker\":\"CONFIANCE\",\"title\":\"Accès et sièges\",\"body\":\"IAM · NHI · 2FA · droits · consentement\",\"detail\":\"MFA #695 · garde centrale #596\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-identity\"},\"entity:sec-observe\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"shield\",\"text\":{\"kicker\":\"CONFIANCE\",\"title\":\"Observabilité et audit\",\"body\":\"Logs · métriques · traces · reçus\",\"detail\":\"auditId · soumis/commis/accepté\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-identity\"},\"entity:cluster-instances\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"link\",\"text\":{\"kicker\":\"INTER-INSTANCE\",\"title\":\"Instances Sentropic\",\"body\":\"Contrats et échanges par API\",\"detail\":\"API : exposition · Cluster : intégration\",\"footer\":\"service: Sentropic\"}},\"entity:cluster-infra\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"cloud\",\"text\":{\"kicker\":\"PROVIDERS\",\"title\":\"Cloud et registres\",\"body\":\"K8s · mails transactionnels · cloud\",\"detail\":\"App Store · agents · MCP · déploiement\",\"footer\":\"service: Sentropic\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:eng-memory\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"db\",\"text\":{\"kicker\":\"CONNAISSANCE\",\"title\":\"Mémoire live agents\",\"body\":\"D3 trans. · D1=C analyse · Git/D10\",\"detail\":\"Surfaces sans backend ni pilote natif\",\"footer\":\"service: Engram\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:eng-ontologies\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"db\",\"text\":{\"kicker\":\"CONNAISSANCE\",\"title\":\"Ontologies · WP9\",\"body\":\"dev · track · archi · temps D1=C\",\"detail\":\"Profils gouvernés · exports typés\",\"footer\":\"service: Engram\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:ds-annotations\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"DESIGN SYSTEM\",\"title\":\"Annotation\",\"body\":\"Présentation · ancre opaque\",\"detail\":\"Propositions → modèle Sentropic · G3\",\"footer\":\"service: Design System\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:ds-diagram\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"DESIGN SYSTEM\",\"title\":\"Diagramme\",\"body\":\"Graphe × layout × présentation\",\"detail\":\"Gigogne · éditions atomiques · JS\",\"footer\":\"service: Design System\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:ds-dossier\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"DESIGN SYSTEM\",\"title\":\"Dossier de décision\",\"body\":\"Rendu du schéma et de la skill Focus\",\"detail\":\"<st-decision-dossier> · C03/C09\",\"footer\":\"service: Design System\"},\"categoryRef\":\"entity:key-proposal\"},\"entity:ds-components\":{\"form\":\"card\",\"anatomy\":\"v2\",\"align\":\"left\",\"icon\":\"window\",\"text\":{\"kicker\":\"DESIGN SYSTEM\",\"title\":\"200+ composants UI\",\"body\":\"221 exports Svelte · thèmes · <st-*>\",\"detail\":\"Canvas · offline sans CDN · C09\",\"footer\":\"service: Design System\"}},\"entity:legend-gov\":{\"form\":\"legend\",\"text\":{\"title\":\"Légende\"}},\"entity:key-proposal\":{\"form\":\"legend-key\",\"text\":{\"title\":\"Cible ou qualification en cours\"}},\"entity:key-identity\":{\"form\":\"legend-key\",\"text\":{\"title\":\"Sécurité et mandats\"}}},\"legends\":{\"entity:legend-gov\":{\"order\":[\"entity:key-identity\",\"entity:key-proposal\"]}},\"categoryTokens\":[{\"legendRef\":\"entity:legend-gov\",\"category\":\"proposal\",\"token\":\"st-semantic-data-category1\"},{\"legendRef\":\"entity:legend-gov\",\"category\":\"identity\",\"token\":\"st-semantic-data-category2\"}],\"legend\":\"none\",\"depthParityStart\":0}"
+    }
+  ]
+}
