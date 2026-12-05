@@ -30,6 +30,9 @@ export const REQUIRED_EXPORTS = [
   "citedSourceRefToResolvedCitation",
   "escapeHtml",
   "findCitationInPage",
+  "guardCitations",
+  "guardSourcePayload",
+  "guardSources",
   "normalizeForMatch",
   "renderSourceHtml",
 ];
