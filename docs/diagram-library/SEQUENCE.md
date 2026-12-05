@@ -155,14 +155,20 @@ with the two store messages inside an `alt` frame.
   messages start under the tallest); a message label wraps at the label width
   and its row grows with it. Nothing is truncated and nothing leaves the
   viewBox, including the label of a self message on the last lifeline.
+- **Colours** are the semantic roles (`text-primary`, `surface-subtle`,
+  `border-strong`, `border-subtle`), each with a literal fallback; there is no
+  component token group. Font sizes and stroke width are literals: the layout
+  sizes its boxes from them.
 - **Activations** are narrow bars on the receiving lifeline, opened by
   `activate: true` on a message, painted under the strokes.
 - **Frames** are rectangles drawn behind the messages, with a header band and
-  the `KIND [label]` tag painted last. The rect spans the columns of its
+  the `KIND [label]` tag painted last; a long tag wraps inside the frame and the
+  band grows with it. The rect spans the columns of its
   lifelines and bounds exactly the rows whose `fragment` reference names it:
   the row that opens a frame leaves room for the band, and the row after it
   starts below the frame.
-- **Self messages** loop east of their own lifeline, end on a head pointing back
+- **Self messages** loop east of their own lifeline, wrap their label before the
+  next one, end on a head pointing back
   at it, and never cross another row.
 - **Zero crossings by construction**: every message is one horizontal segment on
   its own `y`, so no route can cross a lifeline at a message row.

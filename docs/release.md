@@ -429,7 +429,7 @@ green):
 1. `svelte-v0.56.0` (`svelte-publish.yml`)
 2. `vue-v0.50.0-next.0` (`vue-publish.yml`)
 
-### Sequence diagrams (Diagram Core 0.17.0, Diagram Canvas 0.27.0, Tokens / Themes 0.22.0, Svelte 0.69.0, Vue 0.63.0-next.0, Elements 0.19.0, Dataviz Svelte 0.7.0, Dataviz Vue 0.9.0-next.0)
+### Sequence diagrams (Diagram Core 0.17.0, Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0, Elements 0.19.0, Dataviz Svelte 0.7.0, Dataviz Vue 0.9.0-next.0)
 
 Minor bumps for the `sequence@1` profile (Archify type 3), each the next minor
 above `origin/main` (no version reuse): `diagram-core` `0.17.0` (lifelines,
@@ -437,30 +437,28 @@ messages, activations, `alt`/`loop` frames), `diagram-canvas` `0.27.0`
 (`layoutSequence`, `sequenceGeometry`, `renderSequenceSvg`,
 `renderSequenceTable`, dispatch in `layoutMeasured`, `layoutScene` and
 `renderSceneSvg`; pins `@sentropic/diagram-core@0.17.0`),
-`design-system-tokens` and `-themes` `0.22.0` (`component.diagramSequence`,
-also emitted in the three theme CSS bundles), `design-system-svelte` `0.69.0`
+`design-system-svelte` `0.69.0`
 and `design-system-vue` `0.63.0-next.0` on the `next` dist-tag
-(`DiagramSceneFigure` matrix paint and table fallback; pin canvas `0.27.0`
-and themes `0.22.0`; Vue pins Elements `0.19.0` as its exact optional peer),
+(`DiagramSceneFigure` matrix paint and table fallback; pin canvas `0.27.0`;
+Vue pins Elements `0.19.0` as its exact optional peer),
 `design-system-elements` `0.19.0` (Focus `sequence@1` allowlist; pins canvas
 `0.27.0` and Svelte `0.69.0`), `dataviz-svelte` `0.7.0` and `dataviz-vue`
-`0.9.0-next.0` (exact component and themes pins only). Purely additive:
+`0.9.0-next.0` (exact component pins only). Purely additive:
 `generic@1`, the frozen `@1`/`@2` profiles and every r7 suite keep their
 bytes. Worked example:
 [`docs/diagram-library/SEQUENCE.md`](diagram-library/SEQUENCE.md).
 Pin-only (not published in this train): `@sentropic/diagram-canvas@0.27.0` in
-`diagram-codecs`, Svelte `0.69.0` and tokens / themes `0.22.0` in
-`artifact-shell`, tokens / themes `0.22.0` in `theme-devmtl`, and every new
-version in `apps/docs`. Tag order after merge (each waiting for the previous
+`diagram-codecs`, Svelte `0.69.0` in `artifact-shell`, and every new version
+in `apps/docs`. `tokens` and `themes` are unchanged: the drawing paints
+through the semantic roles. Tag order after merge (each waiting for the previous
 `post-publish-check` to turn green):
 
 1. `diagram-core-v0.17.0` (`diagram-core-publish.yml`)
 2. `diagram-canvas-v0.27.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.17.0`)
-3. `tokens-v0.22.0` then `themes-v0.22.0` (`core-v` run of `npm-publish.yml`)
-4. `svelte-v0.69.0` (`svelte-publish.yml`)
-5. `elements-v0.19.0` (`elements-publish.yml`, pins canvas `0.27.0` and Svelte `0.69.0`)
-6. `vue-v0.63.0-next.0` (`vue-publish.yml`, npm dist-tag `next`, peers Elements `0.19.0`)
-7. `dataviz-svelte-v0.7.0` and `dataviz-vue-v0.9.0-next.0` (`dataviz-publish.yml`)
+3. `svelte-v0.69.0` (`svelte-publish.yml`)
+4. `elements-v0.19.0` (`elements-publish.yml`, pins canvas `0.27.0` and Svelte `0.69.0`)
+5. `vue-v0.63.0-next.0` (`vue-publish.yml`, npm dist-tag `next`, peers Elements `0.19.0`)
+6. `dataviz-svelte-v0.7.0` and `dataviz-vue-v0.9.0-next.0` (`dataviz-publish.yml`)
 
 ### process@1 stage lanes + dataflow@1 (Diagram Core 0.11.0, Diagram Canvas 0.13.0, Svelte 0.54.0, Vue 0.48.0-next.0, Elements 0.9.0)
 

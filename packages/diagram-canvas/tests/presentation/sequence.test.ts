@@ -25,12 +25,10 @@ import {
   renderSequenceTable,
   sequenceSceneStyle,
 } from "../../src/presentation/sequence.js";
-import { layoutSequence, selfLoopDrop, sequenceTextWidth, SEQUENCE_GEOMETRY, SEQUENCE_TEXT } from "../../src/layout/sequence.js";
+import { FRAME_TAG_INSET, layoutSequence, selfLoopDrop, sequenceTextWidth, SEQUENCE_GEOMETRY, SEQUENCE_TEXT } from "../../src/layout/sequence.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
 import type { LineMeasurer } from "../../src/layout/measure.js";
 import type { SequenceGeometry } from "../../src/layout/sequence.js";
-import { component } from "../../../tokens/dist/component.js";
-import { componentDark } from "../../../tokens/dist/component.dark.js";
 import { flattenTokens } from "../../../tokens/dist/css.js";
 import { semantic } from "../../../tokens/dist/semantic.js";
 import { semanticDark } from "../../../tokens/dist/semantic.dark.js";
@@ -57,12 +55,10 @@ const approve = (name: string, content: string): void => {
 };
 
 type TokenMap = Readonly<Record<string, string>>;
-const themeOf = (componentTokens: unknown, semanticTokens: unknown): TokenMap => ({
-  ...Object.fromEntries(Object.entries(flattenTokens(componentTokens as never) as unknown as TokenMap).map(([key, value]) => [`--st-component-${key}`, value])),
-  ...Object.fromEntries(Object.entries(flattenTokens(semanticTokens as never) as unknown as TokenMap).map(([key, value]) => [`--st-semantic-${key}`, value])),
-});
-const LIGHT = themeOf(component, semantic);
-const DARK = themeOf(componentDark, semanticDark);
+const themeOf = (semanticTokens: unknown): TokenMap =>
+  Object.fromEntries(Object.entries(flattenTokens(semanticTokens as never) as unknown as TokenMap).map(([key, value]) => [`--st-semantic-${key}`, value]));
+const LIGHT = themeOf(semantic);
+const DARK = themeOf(semanticDark);
 
 /**
  * What a browser computes for the SVG under one theme: every `var(--name,
@@ -582,12 +578,12 @@ describe("sequence@1 approved reference", () => {
     // Ink, header surface, header border, lifeline, frame and activation all
     // resolve to the theme's own colour, in both themes.
     for (const [theme, resolved] of [[LIGHT, light], [DARK, dark]] as const) {
-      const ink = theme["--st-component-diagramSequence-text"]!;
+      const ink = theme["--st-semantic-text-primary"]!;
       expect(resolved).toContain(`color:${ink};fill:currentColor`);
       expect(resolved).toContain(`<rect data-sequence-header="entity:client" width="168" height="48" rx="6" fill="${theme["--st-semantic-surface-subtle"]}" stroke="${theme["--st-semantic-border-strong"]}" stroke-width="2px"/>`);
-      expect(resolved).toMatch(new RegExp(`data-sequence-lifeline="entity:client" d="[^"]*" fill="none" stroke="${escapeRegExp(theme["--st-component-diagramSequence-lifelineStroke"]!)}"`));
-      expect(resolved).toMatch(new RegExp(`data-sequence-fragment-kind="alt"><rect [^>]*stroke="${escapeRegExp(theme["--st-component-diagramSequence-frameStroke"]!)}"`));
-      expect(resolved).toMatch(new RegExp(`data-sequence-activation="relation:call" [^>]*fill="${escapeRegExp(theme["--st-component-diagramSequence-activationFill"]!)}" stroke="${escapeRegExp(ink)}"`));
+      expect(resolved).toMatch(new RegExp(`data-sequence-lifeline="entity:client" d="[^"]*" fill="none" stroke="${escapeRegExp(theme["--st-semantic-border-subtle"]!)}"`));
+      expect(resolved).toMatch(new RegExp(`data-sequence-fragment-kind="alt"><rect [^>]*stroke="${escapeRegExp(theme["--st-semantic-border-strong"]!)}"`));
+      expect(resolved).toMatch(new RegExp(`data-sequence-activation="relation:call" [^>]*fill="${escapeRegExp(theme["--st-semantic-surface-subtle"]!)}" stroke="${escapeRegExp(ink)}"`));
     }
   });
 
@@ -630,46 +626,32 @@ describe("sequence@1 approved reference", () => {
     }
   });
 
-  it("resolves every painted colour to a different ink in the light and the dark token sets", () => {
+  it("paints through the semantic roles only, each with a different ink in light and dark", () => {
     const svg = renderSequenceSvg(referenceSequence(), sequenceGeometry(referenceSequence(), sequenceMeasure()));
-    // The renderer paints semantic custom properties with literal fallbacks,
-    // so the bytes are theme-independent: the theme decides the resolved ink.
-    const light = flattenTokens(component) as unknown as Record<string, string>;
-    const dark = flattenTokens(componentDark) as unknown as Record<string, string>;
-    expect(light["diagramSequence-text"]).toBeDefined();
-    const names: string[] = [];
-    for (const match of svg.matchAll(/var\(--st-component-diagramSequence-([a-zA-Z]+)/g)) names.push(`diagramSequence-${match[1]}`);
-    const painted = [...new Set(names)].sort();
-    // Colours and geometry tokens are painted; only the three colour tokens
-    // (plus the ink) have to differ between the light and the dark set.
-    const colours = painted.filter((name) =>
-      ["diagramSequence-activationFill", "diagramSequence-frameStroke", "diagramSequence-lifelineStroke", "diagramSequence-text"].includes(name),
-    );
-    expect(colours).toStrictEqual([
-      "diagramSequence-activationFill",
-      "diagramSequence-frameStroke",
-      "diagramSequence-lifelineStroke",
-      "diagramSequence-text",
+    // Every custom property the bytes read, by its full name. No component
+    // token group exists for this family, so the theme bundles and the Focus
+    // kit carry nothing extra for it.
+    const read = [...new Set([...svg.matchAll(/var\((--[A-Za-z0-9-]+)/g)].map((match) => match[1]!))].sort();
+    expect(read).toStrictEqual([
+      "--st-font-sans",
+      "--st-semantic-border-strong",
+      "--st-semantic-border-subtle",
+      "--st-semantic-surface-subtle",
+      "--st-semantic-text-primary",
     ]);
-    for (const name of colours) {
-      // Both token sets declare it, and they really disagree: the light ink is
-      // not the dark ink, so a host theme visibly repaints the diagram.
-      expect(light[name]).toBeDefined();
-      expect(dark[name]).toBeDefined();
-      expect(light[name]).not.toBe(dark[name]);
+    for (const name of read.filter((entry) => entry.startsWith("--st-semantic-"))) {
+      // Both sets declare the role and really disagree on it.
+      expect(LIGHT[name]).toBeDefined();
+      expect(DARK[name]).toBeDefined();
+      expect(LIGHT[name]).not.toBe(DARK[name]);
+      // A theme-less page still paints: a literal fallback follows the name.
+      expect(svg).toMatch(new RegExp(`var\\(${name}, #[0-9a-f]{6}\\)`));
     }
-    for (const name of painted) {
-      if (colours.includes(name)) continue;
-      expect(light[name]).toBeDefined();
-      expect(dark[name]).toBeDefined();
-    }
-    // The semantic roles the SVG reads keep literal, theme-neutral fallbacks.
-    for (const name of ["text-primary", "surface-subtle", "border-strong"]) {
-      const fallback = new RegExp(`var\\(--st-semantic-${name}, ([^)]+)\\)`).exec(svg);
-      expect(fallback).not.toBeNull();
-      expect(fallback![1]!.trim()).toMatch(/^#[0-9a-f]{6}$/i);
-    }
-    // No theme-dependent syntax leaks into the bytes.
+    // Text and strokes are sized by the layout, never by a host stylesheet.
+    expect(svg).toContain(`font-size="${SEQUENCE_TEXT.headerFontSize}px"`);
+    expect(svg).toContain(`font-size="${SEQUENCE_TEXT.labelFontSize}px"`);
+    expect(svg).toContain(`stroke-width="${SEQUENCE_GEOMETRY.strokeWidth}px"`);
+    expect(svg).not.toMatch(/(font-size|stroke-width)="var\(/);
     expect(svg).not.toMatch(/oklch\(|color-mix\(/);
   });
 
@@ -799,5 +781,59 @@ describe("sequence@1 static target", () => {
     const drawing = render(document, 1440);
     expect(drawing.scene.bounds).toStrictEqual({ x: 0, y: 0, width: geometry.width, height: geometry.height });
     expect(drawing.svg).toContain(`viewBox="0 0 ${geometry.width} ${geometry.height}"`);
+  });
+});
+
+describe("sequence@1 corner layouts", () => {
+  const long = "reserve the stock for every line of the basket and hold it until the settlement window closes or the customer cancels the order";
+
+  it("wraps a self label before the next lifeline on a middle column", () => {
+    const document = sequenceOf(
+      [{ id: "client", name: "Client" }, { id: "gateway", name: "Gateway" }, { id: "store", name: "Store" }],
+      [{ id: "retry", from: "gateway", to: "gateway", label: long, kind: "self", step: 0 }],
+    );
+    const measure = sequenceMeasure();
+    const geometry = sequenceGeometry(document, measure);
+    const row = geometry.rows[0]!;
+    const right = row.fromX + SEQUENCE_GEOMETRY.columnGap / 2
+      + Math.max(...row.lines.map((line) => sequenceTextWidth(line, SEQUENCE_TEXT.labelFontSize, measure)));
+    expect(row.lines.length).toBeGreaterThan(1);
+    expect(row.lines.join(" ")).toBe(long);
+    expect(right).toBeLessThan(geometry.columns[2]!.axisX);
+  });
+
+  it("wraps a 200-character frame tag inside its frame and grows the header band for it", () => {
+    const label = "L".repeat(200);
+    const document = sequenceOf(
+      [{ id: "client", name: "Client" }, { id: "gateway", name: "Gateway" }],
+      [
+        { id: "a", from: "client", to: "gateway", label: "open", kind: "sync", step: 0 },
+        { id: "b", from: "client", to: "gateway", label: "call", kind: "sync", step: 1, fragment: "frag" },
+      ],
+      [{ id: "frag", kind: "alt", label }],
+    );
+    const measure = sequenceMeasure();
+    const geometry = sequenceGeometry(document, measure);
+    const frame = geometry.frames[0]!;
+    expect(frame.lines.join("").replaceAll(" ", "")).toBe(`ALT[${label}]`);
+    expect(frame.lines.length).toBeGreaterThan(3);
+    for (const line of frame.lines) {
+      const right = frame.rect.x + FRAME_TAG_INSET + sequenceTextWidth(line, SEQUENCE_TEXT.labelFontSize, measure) * SEQUENCE_TEXT.headerWeightScale;
+      expect(right).toBeLessThanOrEqual(frame.rect.x + frame.rect.width - FRAME_TAG_INSET);
+      expect(right).toBeLessThanOrEqual(geometry.width);
+    }
+    const svg = renderSequenceSvg(document, geometry);
+    const baselines = [...svg.matchAll(/data-sequence-fragment-tag="entity:frag" x="[\d.]+" y="([\d.]+)"/g)].map((match) => Number(match[1]));
+    expect(baselines).toHaveLength(frame.lines.length);
+    // The whole tag sits in the header band: below the frame's top edge, above
+    // the rule, and the rule above the label of the row that opens the frame.
+    const rule = frame.rect.y + frame.headerHeight;
+    expect(Math.min(...baselines) - SEQUENCE_TEXT.labelFontSize).toBeGreaterThanOrEqual(frame.rect.y);
+    expect(Math.max(...baselines)).toBeLessThan(rule);
+    expect(svg).toContain(`d="M${frame.rect.x} ${rule}h${frame.rect.width}"`);
+    const owned = geometry.rows[1]!;
+    expect(owned.y - SEQUENCE_TEXT.labelGap - owned.lines.length * SEQUENCE_TEXT.lineHeight).toBeGreaterThanOrEqual(rule);
+    // And the band does not climb over the unframed row above it.
+    expect(geometry.rows[0]!.y).toBeLessThan(frame.rect.y);
   });
 });
