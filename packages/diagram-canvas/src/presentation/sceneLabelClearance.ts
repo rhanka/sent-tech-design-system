@@ -40,7 +40,7 @@ type ConnectorInk = ReturnType<typeof connectorInk>;
 const SCENE_DETOUR_GRID_CELLS = 8_000_000;
 const LABEL_DETOUR_GRID_CELLS = 1_500_000;
 const MAX_SINGLE_DETOUR_CELLS = 350_000;
-const OUTER_FALLBACK_GRID_CELLS = 250_000;
+const OUTER_FALLBACK_GRID_CELLS = 350_000;
 
 // Half a CSS px: zoom-scaled label boxes carry float noise of this order
 // against the route coordinates they were placed on (owner 03/12).
@@ -564,17 +564,17 @@ function routeThroughPill(
   const outer = nominalFrame;
   const outerRoom = outer ?? limit;
   const rawOuter = clearance > 0
-    ? [...roomSlots(outerRoom, margin), ...roomSlots(outerRoom, margin + clearance)]
+    ? [...roomSlots(outerRoom, margin + clearance), ...roomSlots(outerRoom, margin)]
     : roomSlots(outerRoom, margin);
-  const seenSlots = new Set<string>();
-  const outerSlots = rawOuter
-    .filter(slot => {
-      const key = `${Math.round(slot.x)},${Math.round(slot.y)}`;
-      if (seenSlots.has(key)) return false;
-      seenSlots.add(key);
-      return true;
-    })
-    .sort((a, b) => distance(a) - distance(b));
+  const outerSlots: Rect[] = [];
+  const overlapsHalf = (a: Rect, b: Rect): boolean => {
+    const overlap = intersectRect(a, b);
+    if (overlap === undefined) return false;
+    return overlap.width * overlap.height >= 0.5 * Math.min(a.width * a.height, b.width * b.height);
+  };
+  for (const slot of [...rawOuter].sort((a, b) => Math.round(distance(a) / 32) - Math.round(distance(b) / 32))) {
+    if (!outerSlots.some(kept => overlapsHalf(kept, slot))) outerSlots.push(slot);
+  }
   const outerCap = Math.min(trialBudget.remainingCells, OUTER_FALLBACK_GRID_CELLS);
   const outerBudget = { remainingCells: outerCap };
   const escapedResult = trySlots([...outerSlots, ...seeds], outer, outerBudget);
