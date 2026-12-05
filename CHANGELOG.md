@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — On-link labels (Diagram Canvas 0.28.0)
+
+- `@sentropic/diagram-canvas` (`0.27.0` → `0.28.0`) centres `r7` link labels on their own connector at every width, including phone figures. Dense parallel routes spread into one lane per label and the figure grows taller when that is needed; a label never sits beside its path behind a leader line (`REQ-R7-33`).
+- Svelte `0.71.0` and Vue `0.65.0-next.0` share label placement with `renderSceneSvg`. Elements `0.19.0` and diagram-codecs `0.8.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+
 ## Unreleased — Office / LibreOffice vector export, lot 1 (Diagram Codecs 0.8.0)
 
 - `@sentropic/diagram-codecs` (`0.7.0` → `0.8.0`): add `toOfficeSvg`, an Office-safe SVG 1.1 export of a resolved scene. Every `var(--token, fallback)` colour is resolved to a concrete value and every arrowhead is an explicit filled `<path>`, so Microsoft Office and LibreOffice render the file faithfully; the output carries no `<style>`, `var()`, `foreignObject`, `mask`, `filter`, `clipPath` or `url(#…)`. One `<g>` per element in visual z-order, with `id="engram-…"`, `data-engram-kind`, and a `<title>`/`<desc>` naming the engram id — the object name and description both products keep. A `<metadata id="sentropic-engram">` block holds a JSON manifest (`sentropic.diagram-vector/1`, document digest, revision, element ids/kinds/boxes).
