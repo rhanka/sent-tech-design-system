@@ -192,35 +192,26 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the released versions and workspace pins", () => {
+  it("aligns the two-line footer, dossier preset and site marketing release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
-    // Each package is checked against the release that actually ships it: the
-    // canvas stays with the two-line footer lot, while Svelte and Vue move with the
-    // site marketing one. A section opens on its own heading and runs to the
-    // next heading of the same level, so a heading matching `title` anywhere
-    // in its text is found.
-    const sections = (file: string, level: string): readonly string[] =>
-      readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
-    const section = (file: string, level: string, title: string): string | undefined =>
-      sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
-    // A row carries the CHANGELOG heading and the release-guide heading that
-    // name it; the two documents title the same release differently.
+    const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
+    const footerGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-line package footers[\s\S]*?(?=^### )/m)?.[0];
+    const dossierChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Dossier diagram preset[\s\S]*?(?=^## )/m)?.[0];
+    const dossierGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Dossier diagram preset[\s\S]*?(?=^### )/m)?.[0];
+    const siteChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Site marketing primitives[\s\S]*?(?=^## )/m)?.[0];
+    const siteGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Site marketing primitives[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
-      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", "Two-line package footers", "Two-line package footers"],
-      ["packages/components-svelte", "0.70.0", "svelte", "Site marketing primitives", "Site marketing primitives"],
-      ["packages/components-vue", "0.64.0-next.0", "vue", "Site marketing primitives", "Site marketing primitives"],
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", footerChangelog, footerGuide],
+      ["packages/components-svelte", "0.70.0", "svelte", dossierChangelog, dossierGuide],
+      ["packages/components-vue", "0.64.0-next.0", "vue", siteChangelog, siteGuide],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
-    for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
+    for (const [path, version, tag, changelog, guide] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
       expect(entries[path].version, path).toBe(version);
-      const changelog = section("CHANGELOG.md", "##", changelogTitle);
-      expect(changelog, `${path} has no CHANGELOG section titled ${changelogTitle}`).toBeDefined();
       expect(changelog).toContain(version);
-      const guide = section("docs/release.md", "###", guideTitle);
-      expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
       expect(guide).toContain(`${tag}-v${version}`);
     }
     const pins = [
@@ -235,6 +226,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/diagram-codecs", "dependencies", manifest.name, canvas],
       ["packages/elements", "dependencies", manifest.name, canvas],
+      ["packages/elements", "dependencies", "@sentropic/design-system-svelte", svelte],
     ] as const;
     for (const [path, field, dependency, version] of pins) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
