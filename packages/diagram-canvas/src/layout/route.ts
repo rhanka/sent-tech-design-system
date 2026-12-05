@@ -410,7 +410,7 @@ function violatesParallelSpacing(a1: Vec2, a2: Vec2, routes: readonly (readonly 
 }
 
 /** Two orthogonal full routes share a segment: a collinear overlap of positive length. */
-function fullSharesSegment(left: readonly Vec2[], right: readonly Vec2[]): boolean {
+export function fullSharesSegment(left: readonly Vec2[], right: readonly Vec2[]): boolean {
   for (let i = 1; i < left.length; i += 1) {
     for (let j = 1; j < right.length; j += 1) {
       const a1 = left[i - 1]!;

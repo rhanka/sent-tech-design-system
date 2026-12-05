@@ -203,14 +203,9 @@ it.each([
 });
 
 // The governance scene of the README central architecture: five containers,
-// ten labelled summary links. Folded and unfolded, at phone and desktop
-// widths, every label the placement keeps sits centred on its own painted
-// path and no leader line is drawn. The margin corridor the summary links
-// share is narrower than some pills; the engine keeps seating those in the
-// channel subdivision (route-spacing work) and the placement here drops
-// rather than detours them — at least seven of the ten labels render in
-// every combination (eight except folded 1280 px), all of them on their own
-// path.
+// ten labelled summary links. Folded and unfolded, across narrow and desktop
+// widths, all ten labels render centred on their own painted path without
+// leader lines, spreading the west lanes / enlarging the figure when needed.
 const governanceCards: { readonly id: string; readonly kicker: string; readonly title: string; readonly purpose: string }[] = [
   { id: "h2a", kicker: "H2A", title: "h2a · Organisation IA responsable", purpose: "Workspace · humains et agents · Track · Focus" },
   { id: "surfaces", kicker: "SENTROPIC & TIERS", title: "Surfaces d'accès", purpose: "Fournisseurs IA · Cowork · CLI · applications tierces" },
@@ -256,24 +251,24 @@ function governanceInput(folded: boolean) {
     measureLines: cardLineMeasurer(sceneCardMeasure(defaultCardMeasure)) };
 }
 
-it.each([[false, 390], [false, 414], [false, 1280], [true, 390], [true, 414], [true, 1280]],
-)("should keep every governance label centred on its own path (folded %s, %i px)", (folded, targetWidth) => {
+const governanceOccurrences = governanceEdges.map(edge => occurrenceRef(`r.${edge.id}`)).sort();
+const foldedGovernanceWidths = [
+  ...Array.from({ length: (440 - 380) / 2 + 1 }, (_, index) => 380 + index * 2),
+  1280,
+];
+
+function expectGovernanceLabelsOnPath(folded: boolean, targetWidth: number) {
   const input = { ...governanceInput(folded), targetWidth };
   const result = layoutScene(input);
   if (result.status !== "laid-out") throw new Error(JSON.stringify(result));
   const { scene, svg } = renderSceneSvg(input);
   expect(scene.r7Connectors).toBe(true);
-  // Ten relations, but the engine's margin corridor cannot seat every pill
-  // at every width: pushed U docks always cross the corridor's runs, so its
-  // labels are dropped rather than detoured (tracked engine follow-up:
-  // channel re-pitching). The folded 1280 px state drops three of them;
-  // every label that does render is centred on its own path.
-  expect(scene.labels.length).toBeGreaterThanOrEqual(folded && targetWidth === 1280 ? 7 : 8);
-  const pills = [...svg.matchAll(/<g data-scene-label="([^\"]+)\" transform=\"translate\((\S+) (\S+)\)\"[^>]*><rect width=\"([^\"]+)\" height=\"([^\"]+)\"/g)];
-  expect(pills.map(match => match[1]).sort()).toEqual(scene.labels.map(label => label.occurrence).sort());
-  expect([...svg.matchAll(/<path data-scene-leader=\"([^\"]+)\"/g)].map(match => match[1]),
+  expect(scene.labels.map(label => label.occurrence).sort()).toEqual(governanceOccurrences);
+  const pills = [...svg.matchAll(/<g data-scene-label="([^\"]+)" transform="translate\((\S+) (\S+)\)"[^>]*><rect width="([^\"]+)" height="([^\"]+)"/g)];
+  expect(pills.map(match => match[1]).sort()).toEqual(governanceOccurrences);
+  expect([...svg.matchAll(/<path data-scene-leader="([^\"]+)"/g)].map(match => match[1]),
     "no governance label is detoured beside a leader line").toEqual([]);
-  const paths = new Map([...svg.matchAll(/<path data-scene-edge=\"([^\"]+)\"[^>]* d=\"([^\"]+)\"/g)]
+  const paths = new Map([...svg.matchAll(/<path data-scene-edge="([^\"]+)"[^>]* d="([^\"]+)"/g)]
     .map(([, id, path]) => [id!, parseConnectorPath(path!)]));
   for (const [, id, x, y, width, height] of pills) {
     expectCentreOnPaintedPath(
@@ -285,6 +280,16 @@ it.each([[false, 390], [false, 414], [false, 1280], [true, 390], [true, 414], [t
     const painted = parseConnectorPath(connectorPath(edge.points, DEFAULT_EDGE_CORNER_RADIUS, edge.head?.pullbackWorld));
     expectCentreOnPaintedPath({ x: box.x + box.width / 2, y: box.y + box.height / 2 }, painted, occurrence);
   }
+}
+
+it.each([[false, 390], [false, 414], [false, 1280]],
+)("should keep all ten governance labels centred on their own path (folded %s, %i px)", (folded, targetWidth) => {
+  expectGovernanceLabelsOnPath(folded, targetWidth);
+});
+
+it.each(foldedGovernanceWidths,
+)("should keep all ten folded governance labels centred on their own path at %i px", targetWidth => {
+  expectGovernanceLabelsOnPath(true, targetWidth);
 });
 
 it("should resize pills when a cached layout is painted at a different zoom", () => {
