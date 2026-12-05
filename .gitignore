@@ -42,3 +42,6 @@ packages/compile-kit/reports/worker-rows.json
 
 # h2a session logs — never committed
 .h2a/
+
+# Local scratch (Office/LibreOffice round-trip artefacts, debug dumps)
+/tmp/
