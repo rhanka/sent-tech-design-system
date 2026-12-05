@@ -327,8 +327,8 @@ centred on its own path at every width: dense parallel routes spread into one
 lane per label and the figure grows taller at phone widths when that is needed.
 Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.28.0`.
 When releasing, wait for `diagram-canvas-v0.28.0` to pass `post-publish-check`
-before tagging `svelte-v0.70.0`, `elements-v0.19.0` or
-`diagram-codecs-v0.7.0`. Tag `vue-v0.64.0-next.0` after Elements passes
+before tagging `svelte-v0.71.0`, `elements-v0.19.0` or
+`diagram-codecs-v0.7.0`. Tag `vue-v0.65.0-next.0` after Elements passes
 `post-publish-check`. Dataviz Svelte `0.7.0` and Dataviz Vue `0.10.0-next.0`
 pin these host versions. [Governance comparison](link-labels-on-line/)
 
@@ -593,11 +593,39 @@ readable floor with horizontal scroll), and the full-width dossier page
 3. `svelte-v0.57.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
 4. `vue-v0.51.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0` and `@sentropic/design-system-elements@0.10.0`)
 
+### Site marketing primitives (Themes and Tokens 0.22.0, Svelte 0.70.0, Vue 0.64.0-next.0)
+
+The public website rebuilds with DS components only, with no site CSS, while keeping its current header and hero look (owner decision 2026-11-06): Svelte first. `@sentropic/design-system-themes` and `@sentropic/design-system-tokens` add the Forge semantic gradients and the Hero, Section and Badge component tokens. `@sentropic/design-system-svelte` adds the `Hero` and `Section` primitives, the Badge gradient icon chip, the site icon names, and the AppShell SiteConfig `headerBackground` and `mobileMenu` keys. Hero and Section are recorded as Svelte source of truth in the parity and contract baselines; the Badge site variant, the Icon site names and the AppShell SiteConfig keys are Svelte-only follow-ups recorded in the component-index README ("Svelte only, Vue follows").
+
+After merge, tag in this order (each waiting for the previous `post-publish-check` to turn green):
+
+1. `core-v0.22.0` (`npm-publish.yml` publishes tokens, then themes)
+2. `svelte-v0.70.0` (`svelte-publish.yml`, waits until themes 0.22.0 is on npm)
+3. `vue-v0.64.0-next.0` (`vue-publish.yml`, npm dist-tag `next`; moves only its themes pin to 0.22.0, two minors past the portrait number)
+
 ### Two-card portrait diagrams (Canvas 0.26.0, Svelte 0.68.0, Vue 0.62.0-next.0)
 
 The live diagram figures select the portrait target at figure widths up to 480 CSS px unless the caller supplies `targetWidth`. Automatic levels place two adjacent cards per row when they fit at the readability floor. The portrait camera fits by width and scrolls tall scenes inside the figure. Card fields wrap in full. The existing wide 16:9 layout and staged composition rules retain their geometry.
 
 After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` after Canvas 0.26.0 is published, then follow the [Focus release order](#live-focus-dossier-diagrams-and-evaluation-provenance-elements-0150-vue-0620-next0-dataviz-vue-080-next0) for `vue-v0.62.0-next.0` and its Elements peer. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
+
+### Dossier diagram preset (Svelte 0.70.0)
+
+Minor bump of `@sentropic/design-system-svelte` (`0.69.0` → `0.70.0`) shipping
+the « dossier » preset: `dossierDiagramPreset` (fit-to-window, right
+link-style legend, default depth parity) spread onto `DiagramSceneFigure`, and
+`dossierLayoutComposition`, the recommended `ds-layout-hints@2` composition
+words (`aspect: "free"` until `fix/aspect-reserve-gutters` (PR #409) moves the 16:9
+reserve into the outer gutters; `fanIn`/`fanOut` separate; the `legend` word
+undeclared so it lowers to `"host"`). New scoped test
+`DiagramSceneFigure.dossierPreset.test.ts` and the English option reference
+`docs/diagram-dossier-preset.md`. Exact consumer pins (`apps/docs`,
+`elements`, `artifact-shell`, `dataviz-svelte`), the lockfile, the
+component-index artifacts and the svelte version guards (frame-layer browser
+suite, Elements `dossier-review` and browser suite, Vue `MenuCascade`) follow
+`0.70.0`; the diagram-canvas release guard now tracks this train. Tag order
+after merge: `svelte-v0.70.0` (`svelte-publish.yml`),
+after the `svelte-v0.69.0` post-publish checks; no other package changes.
 
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 

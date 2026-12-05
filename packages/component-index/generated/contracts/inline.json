@@ -1,8 +1,8 @@
 {
   "componentId": "inline",
   "contractSource": "derived",
-  "digest": "sha256:12f39b7ada254137b69e12b2eb0f31464fb33cc6490dcd432e418cbcd1559973",
-  "entryDigest": "sha256:5f3036b109aa2c345bc045976f5010f7d7a10d60c793f438408b78f6399ad821",
+  "digest": "sha256:1de705baef6a18eb9228ba803e917b3640131c0666b5c91a20bce0ee5fc0e110",
+  "entryDigest": "sha256:5ed62ffa621bcbb09b189257e60acd6d1e04f2d8b9400f803793eb19931fcdfc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -204,7 +204,7 @@
         "declarationPath": "packages/components-svelte/dist/Inline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InlineProps",
-        "version": "0.70.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -266,7 +266,7 @@
         "declarationPath": "packages/components-vue/dist/Inline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "InlineProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

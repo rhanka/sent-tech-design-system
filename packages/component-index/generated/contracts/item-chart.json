@@ -1,8 +1,8 @@
 {
   "componentId": "item-chart",
   "contractSource": "derived",
-  "digest": "sha256:83836742cb9ff7514f6c47d354023c397459edf3f2fbec11da9e4caf4b587c58",
-  "entryDigest": "sha256:8d6651ba0d25e671ce411b5aa2b7df9be39be681f9663d276c48bb4dc3853e7e",
+  "digest": "sha256:f43eb6194ae73fc3f6fa86e10e73514d07acc61d0e55730a1c8e6885d2167b35",
+  "entryDigest": "sha256:06a383a4d9513c88894576fa0e4db97677055b75ce44ee1a896fa70bdb79af67",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/ItemChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ItemChartProps",
-        "version": "0.70.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/ItemChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ItemChartProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
