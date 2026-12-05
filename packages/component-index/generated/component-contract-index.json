@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:524816e613d189701aec7007a0d65d63ee5e8d7b9ea682b4670d939cd23cdcb2",
+  "contractsRevision": "sha256:c28151a22aa8ffbd0e9c290db7de62b2a708dbd48343ee0bbb430f2186aaac91",
   "counts": {
     "byFramework": {
       "angular": {
@@ -788,7 +788,7 @@
         "vue": "partial"
       },
       "componentId": "diagram-card",
-      "contractDigest": "sha256:bb2941ba3245c0b403856497b2ecb5928982d1d2651129db4dc8d64b5e38504c",
+      "contractDigest": "sha256:34a855045feb8973389732df34f94dcbb750715076c8b49211408b56a7e9bfff",
       "entryDigest": "sha256:a672001b897fb96e69cd67e48d26a52dea12795808fb5b92c5aa1e7175b39390",
       "path": "contracts/diagram-card.json",
       "producerId": "sentropic-ds"
@@ -801,7 +801,7 @@
         "vue": "partial"
       },
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:02031d40e08e92af961d47e3e49ef7cc7bf43e946c0904c03358500e945418a7",
+      "contractDigest": "sha256:89826bb8d32ddb2b88cad632a135abc39483a92fdb67d5427c7c86a9d5649636",
       "entryDigest": "sha256:fc46f5ffa8dd92c446b712bdefb19c320e850d0c3bfd53c33477bdbf89b1b014",
       "path": "contracts/diagram-scene-figure.json",
       "producerId": "sentropic-ds"
@@ -814,7 +814,7 @@
         "vue": "partial"
       },
       "componentId": "diagram-zone",
-      "contractDigest": "sha256:aa7e94a8ef1120e7f57abd5f87f234fe15e4c1bbb8581b5c71b1c6076df3bd93",
+      "contractDigest": "sha256:17cbf7b3e5dbfae25b23089c2934ee6a0903245ffe315e03a2dd3a46bff9beb7",
       "entryDigest": "sha256:69feee3947ac88617dd3bf3a2c27a42e6a3fe68cd90413f59206dcf425df559e",
       "path": "contracts/diagram-zone.json",
       "producerId": "sentropic-ds"
@@ -2915,5 +2915,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "8a3ab21e9eb28000df4a4de3f101db15bb4ba917"
+  "sourceCommit": "b85812a6f509a75ffd80f0c2fbfe9d121ae8cc66"
 }
