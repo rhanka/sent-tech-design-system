@@ -1564,6 +1564,8 @@
       "createLayoutCache",
       "createReviewFrameSource",
       "deriveInitials",
+      "dossierDiagramPreset",
+      "dossierLayoutComposition",
       "edgeDashArray",
       "formatAnchorLabel",
       "formatPinAriaLabel",
