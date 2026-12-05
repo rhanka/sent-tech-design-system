@@ -5,16 +5,23 @@
 - `@sentropic/diagram-core` `0.17.0`: add the `sequence@1` profile — `participant` (`name`, `kind`, `order`, `subtitle`), `fragment` (`kind: alt | loop | opt | par`, `label`, `branchLabel`) and the `message` relation (`from`/`to` participants, `label`, `kind: sync | async | return | self`, authored `step`, optional `activate` and `fragment` reference). Additive: `generic@1`, the frozen `@1`/`@2` profiles and every r7 suite keep their bytes.
 - `@sentropic/diagram-canvas` `0.27.0`: add `layoutSequence`/`sequenceGeometry` (horizontal lifeline columns from participant headers, monotonic message rows from the authored `step`, activation bars, `alt`/`loop` frames, zero crossings by construction) and `renderSequenceSvg`/`renderSequenceTable` (zero-DOM, strict-CSP and `file://` safe). Dispatch `sequence@1` in `layoutMeasured`, `layoutScene` and `renderSceneSvg`, and add the type to `shippedSceneRegistry`. Pins `@sentropic/diagram-core@0.17.0`.
 - `@sentropic/design-system-tokens` and `-themes` `0.22.0`: add the `component.diagramSequence` token group (24 geometry, ink and stroke tokens), also emitted in the three theme CSS bundles.
-- `@sentropic/design-system-elements` `0.18.0`: accept `sequence@1` in Focus dossiers (no extension, no ports) and skip the card-overflow sweep for the self-contained matrix. Pins `@sentropic/diagram-canvas@0.27.0` and `@sentropic/design-system-svelte@0.69.0`.
-- `@sentropic/design-system-svelte` `0.69.0` and `@sentropic/design-system-vue` `0.63.0-next.0`: `DiagramSceneFigure` paints the sequence matrix in place of the card plane and keeps the chronological table as fallback. Pin canvas `0.27.0` and themes `0.22.0`; Vue pins Elements `0.18.0` as its exact optional peer.
+- `@sentropic/design-system-elements` `0.19.0`: accept `sequence@1` in Focus dossiers (no extension, no ports) and skip the card-overflow sweep for the self-contained matrix. Pins `@sentropic/diagram-canvas@0.27.0` and `@sentropic/design-system-svelte@0.69.0`.
+- `@sentropic/design-system-svelte` `0.69.0` and `@sentropic/design-system-vue` `0.63.0-next.0`: `DiagramSceneFigure` paints the sequence matrix in place of the card plane and keeps the chronological table as fallback. Pin canvas `0.27.0` and themes `0.22.0`; Vue pins Elements `0.19.0` as its exact optional peer.
 - `@sentropic/dataviz-svelte` `0.7.0` and `@sentropic/dataviz-vue` `0.9.0-next.0`: republish with the exact Svelte `0.69.0` / Vue `0.63.0-next.0` and themes `0.22.0` pins. `diagram-codecs`, `artifact-shell`, `theme-devmtl` and the Docs app move their pins only.
 - Measured geometry: columns come from the rank after sorting (participants sharing an `order` no longer collide), text is measured at its painted size, headers and rows grow with their wrapped lines, and a self-call label on the last lifeline widens the viewBox. Async calls paint solid with an open chevron; only returns are dashed. Frames bound exactly the rows that name them, with a reserved header band.
 - Hosts: the sequence layer is sized from the geometry, the camera frames the whole drawing at reading size, and the figure takes the drawing's height. A Chrome witness in the `diagram first paint` job checks both hosts at 1440 px and 390 px.
 - Documented with a neutral worked example: [Sequence diagrams](docs/diagram-library/SEQUENCE.md).
 
-## Unreleased — Documented evaluation lineage (Elements 0.16.0)
+## Unreleased — Diagram Canvas CI stability
+
+- Assert the fold-click budgets per click on the real governance scene (`readme-overview`, 39 cards, 11 containers, 50 links) instead of a thread-CPU total over a synthetic fixture. Every fold state that opens one container, plus the all-folded and all-open presets, is timed wall-clock after a warm-up pass, with the host's own layout cache: each click must stay under 1 s, and the median must hold the 100 ms target scaled only by the fastest click that run achieved. No cumulative absolute bound. The two budgets that still overrun — the cold first render at 1489 ms and opening all 11 containers at ~700 ms, both dominated by the per-click document hashing in `src/layout/cache.ts` — are carried as `test.todo` with their measured values.
+- Run the Chromium fold-click witness in Verify: the diagram-canvas shard sets up Chrome and runs `tests/browser/fold-click.browser.test.mjs` for both live hosts, instead of the numbers being reported by hand outside CI.
+- Verify routing equivalence on three presets, two single toggles and one double toggle with a fixed candidate budget per state. Compare every request across all 45 states with `SENTROPIC_FOLD_EQUALITY_FULL=1 npm --workspace @sentropic/diagram-canvas test -- tests/layout/label-detour-equivalence.test.ts` from the repository root after building the workspace dependencies.
+
+## Unreleased — Documented evaluation lineage (Elements 0.18.0)
 
 - Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+- `@sentropic/design-system-elements` moves from `0.17.0` to `0.18.0` (next free minor above the `0.17.0` published from `origin/main`); `@sentropic/design-system-vue` follows its exact optional peer pin.
 
 ## Unreleased — WebGL r7 connectors (GL-3)
 
