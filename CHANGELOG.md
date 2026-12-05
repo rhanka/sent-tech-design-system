@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Citation validator contract types and guard (Citation Core 0.2.0)
+
+- `@sentropic/design-system-citation-core` (`0.1.0` → `0.2.0`) completes lot 03b of the cited-viewer contract (§2.6): exports `CitationPolicyInfo`, `VerdictAction`, `ValueRef`, `StreamRef`, `ValidatorField`, `ValidatorGroup`, `ValidatorEntity`, `QueueItem`, `VerdictIntent`, `VerdictResult`, and `ValidatorHost` (types only), plus `guardValidatorEntity(input)` to validate untrusted `ValidatorEntity` bundles without throwing (field `value` string-or-null, closed three-key `stream`, 64-lowercase-hex `ValueRef.digest` when present, action and status enums).
+
 ## Unreleased — Lifecycle / state machines (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Elements 0.20.0, Vue 0.66.0-next.0, Diagram Codecs 0.9.0)
 
 - `@sentropic/diagram-core` `0.19.0` adds the `state@1` profile: a `state` entity with `kind` `initial | normal | final | composite`, a `transition` relation carrying `event`, `guard`, `action` and `kind` (`normal | retry | error`), and a `substate` tree for composite regions. `formatStateTransitionLabel` renders the canonical `event [guard] / action` label. The notation block is embedded and the `diagram-notation@1` contract is unchanged, so the frozen `v1` and `r7` suites keep their bytes.

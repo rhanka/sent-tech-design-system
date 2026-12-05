@@ -162,3 +162,130 @@ export interface CitationEvidence {
   confidence?: "EXTRACTED" | "INFERRED";
   matches?: { matchedTerm: string; matcher: CitationMatcher }[];
 }
+
+/** Bundle-level, display only. One value per bundle, not per citation. */
+export interface CitationPolicyInfo {
+  corpusType?: "code" | "long-document" | "entity-corpus" | "mixed";
+  describeCap: number | "all";
+  inlineTopK: number;
+}
+
+export type VerdictAction =
+  | "confirm" | "correct" | "reject" | "enter-value" | "uncertain" | "ask";
+
+/** `digest` is optional: offline hosts select `{ revision }` only. */
+export interface ValueRef { revision: number; digest?: Sha256Hex }
+
+export interface StreamRef { scopeRef: string; subjectRef: string; slot: string }
+
+export interface ValidatorField {
+  /** Equals stream.slot. */
+  fieldKey: string;
+  fieldPath: string;
+  label: string;
+  stream: StreamRef;
+  /** "presence" marks a record card's whole-group slot; "member" is a regular sub-field. */
+  groupRole?: "presence" | "member";
+  subjectVersion: string;
+  expectedRevision: number;
+  /** "not-shown" in blind mode. */
+  proposed:
+    | {
+        value: string | null;
+        valueRef: ValueRef;
+        ambiguous?: boolean;
+        agreement?: {
+          label: string;
+          nExtracting: number;
+          totalRuns: number;
+          crossFamily: boolean;
+          conflictingValues?: readonly string[];
+        };
+      }
+    | "not-shown"
+    | null;
+  effective: { value: string | null; valueRef: ValueRef; by: "ai" | "human" } | null;
+  /** Latest human decision revision, or null when none; not effective.valueRef.revision. */
+  humanDecisionRevision: number | null;
+  /** Value selected by the latest human decision, or null (none or veto). */
+  humanSelectedValueRef: ValueRef | null;
+  /** Computed by Engram. The DS renders exactly these and nothing else. */
+  allowedActions: VerdictAction[];
+  readOnly: boolean;
+  enumValues?: string[];
+  rejectReasons: { code: string; label: string; description?: string }[];
+  citationIds: string[];
+  status: "undecided" | "decided" | "open-inquiry" | "stale";
+}
+
+export interface ValidatorGroup {
+  groupId: string;
+  label: string;
+  occurrence: number;
+  fields: ValidatorField[];
+}
+
+export interface ValidatorEntity {
+  entityId: string;
+  label: string;
+  groups: ValidatorGroup[];
+  /** Sources a reviewer may open even when the card has no citation. May be empty. */
+  sourceIds: string[];
+  sourceStatus?: string;
+  /** Present only when a missing record may be added. */
+  addGroup?: { schemaKey: string; remaining: number };
+}
+
+export interface QueueItem {
+  entityId: string;
+  label: string;
+  position: number;
+  total: number;
+  fieldsDecided: number;
+  fieldsTotal: number;
+  status: "todo" | "in-progress" | "reviewed" | "open-inquiry";
+}
+
+/** What the DS emits. Engram turns it into its ledger event, seals and replays. */
+export interface VerdictIntent {
+  action: VerdictAction;
+  entityId: string;
+  fieldKey: string;
+  fieldPath: string;
+  stream: StreamRef;
+  subjectVersion: string;
+  /** Frozen when editing starts. */
+  expectedRevision: number;
+  replacesHuman: number | null;
+  /** null only for "enter-value" (an assertion). */
+  judgedValueRef: ValueRef | null;
+  /** For "correct" and "enter-value". */
+  value?: string | null;
+  /** Required for "reject": one `code` of the field's rejectReasons. */
+  reason?: string;
+  /** Optional on "correct" and "enter-value" only. */
+  classReasonCode?: string;
+  /** Required for "ask": non-empty after trimming. */
+  question?: string;
+  /** Omitted when blank; never an empty string. */
+  rationale?: string;
+  /** Never the id of a citation whose sourceId is null (§2.3). */
+  citationIds: string[];
+}
+
+export type VerdictResult =
+  | { status: "accepted"; revision: number }
+  | { status: "conflict"; currentRevision: number }
+  | { status: "failed"; message: string };
+
+export interface ValidatorHost {
+  entity: ValidatorEntity;
+  queue: QueueItem[];
+  sources: SourceProvenance[];
+  citations: ResolvedCitation[];
+  policy?: CitationPolicyInfo;
+  resolveSource: ResolveSource;
+  submitVerdict(intent: VerdictIntent, signal: AbortSignal): Promise<VerdictResult>;
+  navigate(target: "previous" | "next" | "next-unreviewed" | { entityId: string }): void;
+  addGroup?(schemaKey: string): void;
+}
