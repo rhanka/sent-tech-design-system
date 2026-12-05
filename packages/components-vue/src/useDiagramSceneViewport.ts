@@ -188,7 +188,9 @@ export function useDiagramSceneViewport(
                 ? Math.max(0, windowHeight.value - controlsHeight.value)
                 : undefined)
         : undefined);
-    const isFlowScene = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
+    // Lifecycle machines size themselves to their own flow, exactly like the
+    // process and data-flow families: no forced 16:9 box, no display scale above 1.
+    const isFlowScene = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1' || props.document.profileRefs[0] === 'state@1'));
     const effectiveMaxDisplayScale = computed(() => isFlowScene.value ? 1 : maxDisplayScale.value);
     const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && props.hints?.composition === undefined
         ? resolveMinReadableScale(minReadableScale.value, effectiveMaxDisplayScale.value)

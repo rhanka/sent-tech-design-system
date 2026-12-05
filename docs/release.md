@@ -328,7 +328,7 @@ lane per label and the figure grows taller at phone widths when that is needed.
 Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.28.0`.
 When releasing, wait for `diagram-canvas-v0.28.0` to pass `post-publish-check`
 before tagging `svelte-v0.71.0`, `elements-v0.19.0` or
-`diagram-codecs-v0.7.0`. Tag `vue-v0.65.0-next.0` after Elements passes
+`diagram-codecs-v0.8.0`. Tag `vue-v0.65.0-next.0` after Elements passes
 `post-publish-check`. Dataviz Svelte `0.7.0` and Dataviz Vue `0.10.0-next.0`
 pin these host versions. [Governance comparison](link-labels-on-line/)
 
@@ -373,6 +373,29 @@ contracts. Tag order after merge (each waiting for the previous
 
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
+
+### Lifecycle state machines (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Elements 0.20.0, Vue 0.66.0-next.0, Dataviz Svelte 0.8.0, Dataviz Vue 0.11.0-next.0, Diagram Codecs 0.9.0)
+
+`@sentropic/diagram-core@0.19.0` adds the `state@1` profile and
+`@sentropic/diagram-canvas@0.29.0` lays it out and paints it. `@sentropic/design-system-elements@0.20.0`
+pins the new canvas and raises the Focus kit gzip budget from 323 KiB to
+336 KiB (the lifecycle family adds about 8 KiB gzip; the raw budget is
+unchanged), so the publish order is the usual one:
+
+1. `diagram-core-v0.19.0` (`diagram-core-publish.yml`)
+2. `diagram-canvas-v0.29.0` (`diagram-canvas-publish.yml`, pins `@sentropic/diagram-core@0.19.0`)
+3. `svelte-v0.72.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.29.0`), then `diagram-codecs-v0.9.0` (`diagram-codecs-publish.yml`, pins `@sentropic/diagram-canvas@0.29.0`) and `dataviz-svelte-v0.8.0` (`dataviz-publish.yml`, pins Svelte `0.72.0`)
+4. `elements-v0.20.0` (`elements-publish.yml`, pins Svelte `0.72.0`), then `vue-v0.66.0-next.0`
+   (`vue-publish.yml`, npm dist-tag `next`, peers `@sentropic/design-system-elements@0.20.0`),
+   then `dataviz-vue-v0.11.0-next.0` (`dataviz-vue-publish.yml`, pins Vue `0.66.0-next.0`)
+
+The published Svelte 0.68.0 pins `@sentropic/diagram-canvas@0.26.0`, which has no
+lifecycle layout, and `origin/main` already claimed `0.71.0`, so the Svelte
+host of `state@1` ships as `0.72.0`. Vue reaches the family in `0.66.0-next.0`.
+
+A composite state is drawn as a titled frame and its `substate` children are
+laid out inside it, as a nested machine of their own, below the header band and
+inside the frame's padding; the frame grows to hold them.
 
 ### Live Focus dossier diagrams and evaluation provenance (Elements 0.18.0, Vue 0.62.0-next.0, Dataviz Vue 0.8.0-next.0)
 

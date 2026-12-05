@@ -63,7 +63,7 @@ style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuM
 ```
 
 The build caps the three Focus kit files (HTML shell, JS and CSS) at
-1,280 KiB raw and 320 KiB gzip combined. It measures each file at gzip level 9.
+1,280 KiB raw and 336 KiB gzip combined. It measures each file at gzip level 9.
 Dossier JSON, optional companions and their per-dossier fallback images add
 to the assembled file size.
 
@@ -297,7 +297,7 @@ pinned — never a range, never `latest` (the version segment is bumped with
 each release):
 
 ```
-https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.18.0/dist/browser/
+https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.20.0/dist/browser/
 ```
 
 Load the entry with its integrity hash (the sha384 from
@@ -305,7 +305,7 @@ Load the entry with its integrity hash (the sha384 from
 
 ```html
 <script type="module"
-  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.18.0/dist/browser/elements.js"
+  src="https://cdn.jsdelivr.net/npm/@sentropic/design-system-elements@0.20.0/dist/browser/elements.js"
   integrity="sha384-<hash from dist/browser/sri.json>"
   crossorigin="anonymous"></script>
 ```

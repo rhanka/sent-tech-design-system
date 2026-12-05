@@ -1,8 +1,8 @@
 {
   "componentId": "error-summary",
   "contractSource": "derived",
-  "digest": "sha256:dc958cdd0fb9f5182728995667d19584e3a2b75a2493b4935e8071987e2d1814",
-  "entryDigest": "sha256:badb73627476997cf055839f54abc0101f4d75c9e84b7440b5fb03a378baf991",
+  "digest": "sha256:e7a54aa058955c9415bd5a36e89ff168d55ee8cb6d224c3ed25d77ef371c6cf3",
+  "entryDigest": "sha256:5e7f19e0174a77a02e8dcee2e138939e885a022e9cc2071c599f07928bbfe7b2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -180,7 +180,7 @@
         "declarationPath": "packages/components-svelte/dist/ErrorSummary.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ErrorSummaryProps",
-        "version": "0.71.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -237,7 +237,7 @@
         "declarationPath": "packages/components-vue/dist/ErrorSummary.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ErrorSummaryProps",
-        "version": "0.65.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
