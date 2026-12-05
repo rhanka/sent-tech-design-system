@@ -217,6 +217,18 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(note).toContain(version);
       expect(guide).toContain(`${tag}-v${version}`);
     }
+    const onLinkChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
+    const onLinkGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag] of [
+      ["0.28.0", "diagram-canvas"],
+      ["0.71.0", "svelte"],
+      ["0.65.0-next.0", "vue"],
+      ["0.19.0", "elements"],
+      ["0.8.0", "diagram-codecs"],
+    ] as const) {
+      expect(onLinkChangelog).toContain(version);
+      expect(onLinkGuide).toContain(`${tag}-v${version}`);
+    }
     // Each package is checked against the release that actually ships it: the
     // canvas, the Svelte host, Elements and codecs move with the lifecycle lot, and
     // Vue follows them because its exact Elements peer moved.
@@ -229,7 +241,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/elements", "0.20.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
       ["packages/components-svelte", "0.72.0", "svelte", "Lifecycle / state machines", "Lifecycle state machines"],
       ["packages/components-vue", "0.66.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/diagram-codecs", "0.8.0", "diagram-codecs", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/diagram-codecs", "0.9.0", "diagram-codecs", "Lifecycle / state machines", "Lifecycle state machines"],
     ] as const;
     const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
