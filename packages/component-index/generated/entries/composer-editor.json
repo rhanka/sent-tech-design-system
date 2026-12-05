@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/rich-text-editor/ComposerEditor.svelte",
-      "version": "0.71.0"
+      "version": "0.72.0"
     },
     {
       "channel": "source",
@@ -17,14 +17,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/rich-text-editor/ComposerEditor.vue",
-      "version": "0.65.0-next.0"
+      "version": "0.66.0-next.0"
     }
   ],
   "description": {
     "en": "Controlled text composer with capture that waits for IME composition.",
     "fr": "Surface de rédaction à valeur texte contrôlée et capture compatible avec la composition IME."
   },
-  "digest": "sha256:1fe01f123c9d04e3f120c56c1dbe4f7fb0e2fa6e5b52ff35ec83b17c0d7ee8de",
+  "digest": "sha256:4cac824b354370d9a47729b14a0d41abf11e27db58ec7ae14de6cbcb049f614d",
   "displayName": "ComposerEditor",
   "format": "component-entry/v1",
   "frameworks": [

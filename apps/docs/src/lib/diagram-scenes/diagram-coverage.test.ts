@@ -60,6 +60,7 @@ const DOCUMENTED: Readonly<Record<string, DocumentedFamily>> = {
 const PENDING: Readonly<Record<string, PendingFamily>> = {
   "archimate@1": { reason: "superseded by archimate@2, which lot B documents", lot: "none (superseded)" },
   "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "none yet" },
+  "state@1": { reason: "lifecycle states, transitions and composite frames need their own scene", lot: "lot B" },
   "uml@1": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" },
   "uml@2": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" }
 };
@@ -84,6 +85,7 @@ describe("diagram family documentation coverage", () => {
       "generic@1",
       "generic@2",
       "process@1",
+      "state@1",
       "uml@1",
       "uml@2"
     ]);
