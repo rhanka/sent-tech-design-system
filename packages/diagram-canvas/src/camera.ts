@@ -32,6 +32,11 @@ export const DEFAULT_LINK_PRIMARY_STROKE_WIDTH = 3.5;
 export const DEFAULT_LINK_EMPHASIS_STROKE_WIDTH = 5;
 /** Original DC-2a edge-label readability reference, CSS px. */
 export const MIN_EDGE_LABEL_CSS_PX = 8;
+/**
+ * ERD role-label readability floor, CSS px. Owner report of 02/12: role labels
+ * of 9–12 units painted at 8.2–9.6 px once a 1200 px viewport fit the scene.
+ */
+export const MIN_ERD_EDGE_LABEL_CSS_PX = 12;
 /** Share of the window height a figure may take (§5.1 fit box). */
 export const FIT_WINDOW_HEIGHT_SHARE = 0.85;
 /** Vertical viewport margin used by opt-in fit-to-window host framing (`calc(100vh - 24px)`, DE-2 ask 9). */

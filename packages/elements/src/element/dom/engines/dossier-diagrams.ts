@@ -73,13 +73,14 @@ export function createDossierDiagram(
     connect() {
       // Mount after attaching the dossier so the figure can measure its frame
       // and inherit theme tokens on its first layout.
-      const { containers: _containers, legendTitle, ...props } = layout;
+      const { containers: _containers, legendTitle, flows, ...props } = layout;
       instance = mount(DiagramSceneFigure, {
         target,
         props: {
           // Keep the live layout at the same nominal width as the SVG fallback.
           targetWidth: DEFAULT_SCENE_TARGET_WIDTH,
           ...props,
+          ...(flows === undefined ? {} : { flows }),
           label: title,
           labels: { ...LABELS, legend: legendTitle ?? LABELS.legend },
         },

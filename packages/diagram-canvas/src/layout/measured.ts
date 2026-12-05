@@ -5,8 +5,7 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
-import { DEFAULT_EDGE_LABEL_SIZE } from "../camera.js";
-import { FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -131,7 +130,7 @@ import {
   type LinkLegendEdgeInput,
   type SceneLinkLegend,
 } from "../presentation/linkLegend.js";
-import { LABEL_CLEARANCE_REFERENCE_SCALE, placePackedLabel } from "./labels.js";
+import { LABEL_CLEARANCE_REFERENCE_SCALE, pad, placePackedLabel } from "./labels.js";
 import {
   CONTENT_INSET,
   DEFAULT_ALLOCATED_LINES,
@@ -234,7 +233,7 @@ function formOf(presentation: DiagramPresentation, occurrence: OccurrenceRef): D
 
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
- * and `align` under `@1`) before persisting `presentation.diagram` on the
+ * `legacyFooterCaption`, and `align` under `@1`) before persisting `presentation.diagram` on the
  * emitted `ViewDocument`, so every laid-out view passes `validateView`.
  */
 function persistableDiagramPresentation(
@@ -248,7 +247,7 @@ function persistableDiagramPresentation(
     const record = entry as unknown as Record<string, unknown>;
     const cleanEntry: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(record)) {
-      if (field === "anatomy" || field === "depth" || field === "depthParityStart") continue;
+      if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
       if (field === "align" && !allowsAlign) continue;
       cleanEntry[field] = value;
     }
@@ -676,14 +675,21 @@ export function computeNominalCompositionPlan(
     capX: chosenSizingReport.capX,
     capY: chosenSizingReport.capY,
   });
+  /**
+   * H2.6: when the slack needed to reach τ exceeds the gutter cap, the target
+   * format is out of reach. Paying the capped σ anyway buys void without the
+   * format, so the reserve is dropped and the scene stays at its natural size
+   * (`aspect-unreached` still reports the miss).
+   */
+  const slackAtCap = slack1.capReached;
 
   // S-1 Step 6a: nominal routed pass #1.
   const capture1: PlanPassCapture = { autoPackLevels: {}, innerWiden: {} };
   const pass1 = layoutMeasuredPass(document, nominalOptions, neutralView, new Set(), {
     mode: "nominal-plan",
     tauOverride: chosenTau.tau,
-    sigmaColsOverride: slack1.sigmaCols,
-    sigmaBandsOverride: slack1.sigmaBands,
+    sigmaColsOverride: slackAtCap ? {} : slack1.sigmaCols,
+    sigmaBandsOverride: slackAtCap ? {} : slack1.sigmaBands,
     ...(capturedLegendCell === undefined ? {} : { legendCellOverride: capturedLegendCell }),
     capture: capture1,
     shared,
@@ -696,13 +702,15 @@ export function computeNominalCompositionPlan(
   const dist1 = Math.abs(Math.log(ratio1 / ASPECT_16_9_TARGET));
 
   let bestCapture = capture1;
-  let bestSigmaCols = slack1.sigmaCols;
-  let bestSigmaBands = slack1.sigmaBands;
+  let bestSigmaCols = slackAtCap ? {} : slack1.sigmaCols;
+  let bestSigmaBands = slackAtCap ? {} : slack1.sigmaBands;
   let bestRatio = ratio1;
   let postRouteCorrectionRounds = 0;
 
   // S-1 Step 6b: at most ONE post-route correction from painted bounds when outside ±2%.
-  if (Math.abs(ratio1 / ASPECT_16_9_TARGET - 1) > ASPECT_16_9_TOLERANCE) {
+  // Once the gutter cap is hit the target is out of reach; the reserve is already
+  // dropped, so a correction round could only re-add the void.
+  if (!slackAtCap && Math.abs(ratio1 / ASPECT_16_9_TARGET - 1) > ASPECT_16_9_TOLERANCE) {
     const sumX1 = Object.values(slack1.sigmaCols).reduce((sum, v) => sum + v, 0);
     const sumY1 = Object.values(slack1.sigmaBands).reduce((sum, v) => sum + v, 0);
     const baseW = Math.max(1, painted1.width - sumX1);
@@ -721,8 +729,8 @@ export function computeNominalCompositionPlan(
       const pass2 = layoutMeasuredPass(document, nominalOptions, neutralView, new Set(), {
         mode: "nominal-plan",
         tauOverride: chosenTau.tau,
-        sigmaColsOverride: slack2.sigmaCols,
-        sigmaBandsOverride: slack2.sigmaBands,
+        sigmaColsOverride: slack2.capReached ? {} : slack2.sigmaCols,
+        sigmaBandsOverride: slack2.capReached ? {} : slack2.sigmaBands,
         ...(capturedLegendCell === undefined ? {} : { legendCellOverride: capturedLegendCell }),
         capture: capture2,
         shared,
@@ -1294,6 +1302,16 @@ function layoutMeasuredPass(
       }
     }
     return floor;
+  };
+  // H2.6 (d): on fresh v2 scenes (no r7 source view) a zone header wider than
+  // its content wraps at the content width instead of widening the whole
+  // column; r7-migrated scenes keep their source-anchored header measures. The
+  // header floor still applies when the content defines no width of its own,
+  // so an empty zone never loses its header floor.
+  const headerWrapsToContent = sourceView === undefined;
+  const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
+    const outer = hasContent && headerWrapsToContent ? contentWidth : Math.max(floor, contentWidth);
+    return narrowRestackActive ? Math.min(outer, narrowZoneMax) : outer;
   };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
@@ -2430,8 +2448,12 @@ function layoutMeasuredPass(
           widen: widenForScope(runKey),
         });
         composedStacks.set(runKey, stackLayout);
-        let outer = Math.max(floor, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0));
-        let narrowHeaderHeight = headerHeight;
+        let outer = zoneWidthOf(floor, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+        // H2.6 (d): a header wrapped to the content width is re-measured at that
+        // width so the zone grows by the extra lines instead of widening its column.
+        let narrowHeaderHeight = headerWrapsToContent && outer < floor
+          ? headerAt(id, innerWidthOf(outer)).height
+          : headerHeight;
         if (narrowRestackActive) {
           outer = Math.min(outer, narrowZoneMax);
           narrowHeaderHeight = headerHeightOf(id, outer);
@@ -2449,8 +2471,12 @@ function layoutMeasuredPass(
         const gridLayout = solveStagedGridWithInherit(id, runKey, composedGrid, ordered);
         composedGrids.set(runKey, gridLayout);
         if (gridLayout.unplaced.length > 0) composedUnplaced.set(runKey, gridLayout.unplaced);
-        let outer = Math.max(floor, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0));
-        let narrowHeaderHeightGrid = headerHeight;
+        let outer = zoneWidthOf(floor, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+        // H2.6 (d): a header wrapped to the content width is re-measured at that
+        // width so the zone grows by the extra lines instead of widening its column.
+        let narrowHeaderHeightGrid = headerWrapsToContent && outer < floor
+          ? headerAt(id, innerWidthOf(outer)).height
+          : headerHeight;
         if (narrowRestackActive) {
           outer = Math.min(outer, narrowZoneMax);
           narrowHeaderHeightGrid = headerHeightOf(id, outer);
@@ -2497,8 +2523,14 @@ function layoutMeasuredPass(
         }
       }
       const levelHeight = level.height + uExtra;
-      let outer = Math.max(floor, level.width + (ordered.length > 0 ? 2 * contentInset : 0));
-      let narrowHeaderHeightLevel = narrowCards ? headerHeightOf(id, outer) : headerHeight;
+      let outer = zoneWidthOf(floor, level.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+      // H2.6 (d): a header wrapped to the content width is re-measured at that
+      // width so the zone grows by the extra lines instead of widening its column.
+      let narrowHeaderHeightLevel = narrowCards
+        ? headerHeightOf(id, outer)
+        : headerWrapsToContent && outer < floor
+          ? headerAt(id, innerWidthOf(outer)).height
+          : headerHeight;
       if (narrowRestackActive) {
         outer = Math.min(outer, narrowZoneMax);
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
@@ -2826,7 +2858,14 @@ function layoutMeasuredPass(
       if (run !== undefined) seatRun(run, contentX, contentY);
     };
     const rootGridLayout = composedGrids.get(ROOT_LEVEL_KEY);
-    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, 0, 0);
+    /**
+     * H2.6 aspect reserve margin: when the root grid has no boundary to spend
+     * the reserve on (a lone stage column), it paints one half of the share
+     * east of its last column; the scene keeps the same half west of it, so the
+     * framed scene gains exactly the share and the drawing stays centred.
+     */
+    const rootReserve = rootGridLayout?.columns.find((col) => col.id === "__aspect_reserve__")?.size ?? 0;
+    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
     else seatRun(rootRun, 0, 0);
 
     // Bodies and labels through the same measurer.
@@ -2894,7 +2933,7 @@ function layoutMeasuredPass(
         recordSlot(
           occurrence,
           role,
-          measure({
+          (role === "footer" ? rendered.cardFooter : undefined) ?? measure({
             text: text[role]!,
             role,
             availableWidth: role === "footer" ? rendered.footerWidth : rendered.bodyWidth,
@@ -3898,6 +3937,66 @@ function layoutMeasuredPass(
         .filter((route): route is readonly Vec2[] => route !== undefined),
       ...(combPlan?.reservedPolylines ?? []),
     ];
+    // The router spaces ink at the route pitch. Parallel U routes can need
+    // more room for their centred labels, especially for wrapped text. Move
+    // the middle runs outward as a group, keeping the existing dock order.
+    const widenedTracks = new Set<RelationRef>();
+    if (r7Routing && !narrowRestackActive) {
+      const banks = new Map<string, { request: typeof requests[number]; lane: number; half: number }[]>();
+      for (const request of requests) {
+        const route = retryRoutes.get(request.id);
+        const size = labelSizes.get(request.id);
+        if (size === undefined || route?.length !== 4 || request.within !== undefined
+          || retryObstructed.has(request.id) || flowPlan.ranks.has(request.id)) continue;
+        const { x, y } = request.startExit;
+        if (x !== request.endExit.x || y !== request.endExit.y) continue;
+        const bankKey = `${request.pairKey}|${x}|${y}`;
+        const bank = banks.get(bankKey) ?? [];
+        const lane = route[1]!.x * x + route[1]!.y * y;
+        bank.push({ request, lane, half: (x === 0 ? size.height : size.width) / 2 });
+        banks.set(bankKey, bank);
+      }
+      for (const bank of banks.values()) {
+        if (bank.length < 2) continue;
+        const ids = new Set(bank.map(({ request }) => request.id));
+        const fixed = requests.filter(other => !retryObstructed.has(other.id) && !ids.has(other.id));
+        const pairKey = bank[0]!.request.pairKey;
+        const samePair = fixed.filter(other => other.pairKey === pairKey).map(other => retryRoutes.get(other.id)!);
+        const fixedRoutes = [...fixed.map(other => retryRoutes.get(other.id)!), ...(combPlan?.reservedPolylines ?? [])];
+        const staged = new Map<RelationRef, readonly Vec2[]>();
+        let minLane = -Infinity;
+        let previousLane = -Infinity;
+        let widened = false;
+        bank.sort((a, b) => a.lane - b.lane || byString(a.request.id, b.request.id));
+        for (const { request, lane, half } of bank) {
+          const { x, y } = request.startExit;
+          const dock = Math.max(request.start.x * x + request.start.y * y, request.end.x * x + request.end.y * y);
+          const next = Math.max(lane, dock + half + metrics.labelMargin, minLane + half, previousLane + routeSpacing);
+          minLane = next + half + 2 * metrics.labelMargin;
+          previousLane = next;
+          if (next === lane) {
+            staged.set(request.id, retryRoutes.get(request.id)!);
+            continue;
+          }
+          const candidate = labelDetour({ request, shapes: shapesOf(request.id), passableZones: passableZonesOf(request.id),
+            earlier: [...staged.values(), ...samePair],
+            allFixed: [...staged.values(), ...fixedRoutes],
+            xs: x === 0 ? [] : [next * x], ys: y === 0 ? [] : [next * y],
+            step: borderClearance, borderClearance, routeSpacing,
+            accepts: points => points.length === 4,
+          });
+          if (candidate === undefined) break;
+          widened = true;
+          staged.set(request.id, candidate);
+        }
+        if (widened && staged.size === bank.length) {
+          for (const [id, route] of staged) {
+            retryRoutes.set(id, route);
+            widenedTracks.add(id);
+          }
+        }
+      }
+    }
     // Parallel unlabelled bridges use a centred comb. Docks and the middle
     // legs share the same pitch. Preserve every constraint of the router.
     const parallel = new Map<string, typeof requests>();
@@ -4037,8 +4136,11 @@ function layoutMeasuredPass(
           id,
           route: retryRoutes.get(id)!,
           size: { width: layout.width, height: layout.height },
+          centered: widenedTracks.has(id),
           ...(within === undefined ? {} : { within }),
-          ...(labelLimit === undefined ? {} : { limit: labelLimit }),
+          // Widened banks have already reserved their exterior tracks. The
+          // provisional frame was measured before those tracks were added.
+          ...(labelLimit === undefined || widenedTracks.has(id) ? {} : { limit: labelLimit }),
         };
       });
     const unplaced: typeof entries = [];
@@ -4103,6 +4205,7 @@ function layoutMeasuredPass(
             id: carrierId,
             route: retryRoutes.get(carrierId)!,
             size,
+            centered: false,
             ...(within === undefined ? {} : { within }),
             ...(labelLimit === undefined ? {} : { limit: labelLimit }),
           });
@@ -4424,6 +4527,40 @@ function layoutMeasuredPass(
         unplaced.push({ ...entry, route: retryRoutes.get(entry.id)! });
         continue;
       }
+      const route = retryRoutes.get(entry.id)!;
+      if (r7Routing && composition !== undefined && !narrowRestackActive && entry.within !== undefined && route.length >= 4
+        && route[choice.segment]?.x === route[choice.segment + 1]?.x && entry.size.width > 2 * routeSpacing) {
+        // Give a pill on a crowded vertical track another run inside its
+        // container, using the same dock and spacing checks as other detours.
+        const otherRoutes = otherRoutesOf(entry.id);
+        const halfStroke = Math.max(metrics.linkStrokeWidth ?? 0, metrics.linkRelatedStrokeWidth ?? 0,
+          metrics.linkEmphasisStrokeWidth ?? DEFAULT_LINK_EMPHASIS_STROKE_WIDTH) / 2;
+        const ink = otherRoutes.flatMap(points => points.slice(1).map((b, index) => {
+          const a = points[index]!;
+          return pad({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y),
+            width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y) }, halfStroke);
+        }));
+        const centered = { ...entry, centered: true };
+        const obstacles = [...fixedShapes, ...[...footerBands.values()].map(band => pad(band, borderClearance)), ...ink];
+        const place = (points: readonly Vec2[]) => placePackedLabel({ ...centered, route: points }, obstacles, taken, metrics.labelMargin);
+        if (place(route) === undefined) {
+          const request = requests.find(candidate => candidate.id === entry.id)!;
+          const horizontal = route.slice(1).filter((point, i) => point.y === route[i]!.y);
+          const pitch = entry.size.height + 2 * metrics.labelMargin + routeSpacing;
+          const detour = labelDetour({ request, shapes: shapesOf(entry.id), passableZones: passableZonesOf(entry.id),
+            earlier: requests.filter(other => other.id !== request.id && other.pairKey === request.pairKey && !retryObstructed.has(other.id))
+              .map(other => retryRoutes.get(other.id)!),
+            allFixed: otherRoutes, step: detourStep, routeSpacing, borderClearance: detourClearance,
+            xs: [...new Set(route.map(point => point.x))],
+            ys: [...new Set(horizontal.flatMap(({ y }) => [y - 2 * pitch, y - pitch, y, y + pitch, y + 2 * pitch]))],
+            accepts: points => place(points) !== undefined,
+          });
+          if (detour !== undefined) {
+            retryRoutes.set(entry.id, detour);
+            choice = place(detour)!;
+          }
+        }
+      }
       labelBoxes.set(entry.id, choice.box);
       taken.push(choice.box);
     }
@@ -4599,8 +4736,11 @@ function layoutMeasuredPass(
     });
     // A widened leaf gutter that disappeared is dropped; zone gutters stay fixed under zoneRule (REQ-R7-14).
     // Under a nominal composition plan (S-2 step 5), inner gutters (below "root") stay frozen to the plan.
+    // The H2.6 closing aspect reserve is a scene margin, not a channel: routing
+    // never widens it and never reports it as unresolved.
     const isFrozenInnerGutter = (gutterId: string): boolean =>
-      nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`);
+      (nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`)) ||
+      gutterId.endsWith("|along|__reserve__");
     const unused: string[] = [];
     const gutterIds = new Set(gutters.map((gutter) => gutter.id));
     for (const id of [...(plan?.widen.keys() ?? [])].sort(byString)) {
@@ -4777,7 +4917,9 @@ function layoutMeasuredPass(
       ...Object.entries(marks.arrows).flatMap(([id,arrows]) => arrows.map((arrow,i) => [(id + String(i)) as RelationRef,arrow.box] as const)),
       ...(freeCellLegendRect === undefined ? [] : [[("__free_cell_legend__" as unknown as RelationRef), freeCellLegendRect] as const]),
     ]));
-    const width = bounds.width;
+    // H2.6: the aspect reserve is painted as a scene margin on both sides, so
+    // the framed width and the fit box count it on each side.
+    const width = bounds.width + 2 * rootReserve;
     const zoom = bounds.empty ? 1 : Math.min(1, Math.max(
       narrowCards ? narrowScale : MIN_ZOOM,
       (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width,
@@ -4903,7 +5045,14 @@ function layoutMeasuredPass(
           ...(linkLegend === undefined ? [] : [[("__link_legend__" as unknown as RelationRef), linkLegend.rect] as const]),
         ]);
         const painted = unionOf(rects, retryRoutes, paintedExtras);
-        planCtx.capture.paintedBounds = { width: painted.width, height: painted.height };
+        // H2.6: the aspect reserve is painted as a scene margin, so the plan's
+        // aspect estimate must count it on both sides — otherwise the nominal
+        // ratio lags one reserve behind what is actually framed and every plan
+        // pass re-adds σ that the scene already pays for.
+        planCtx.capture.paintedBounds = {
+          width: painted.width + 2 * rootReserve,
+          height: painted.height,
+        };
       }
       compositionReport = {
         grids: sortedGridReports,
@@ -4920,6 +5069,7 @@ function layoutMeasuredPass(
                 : { postRouteCorrectionRounds: nominalPlan.postRouteCorrectionRounds }),
             }),
         paintedGapsAboveToken: paintedGaps.aboveToken,
+        ...(rootReserve > 0 ? { aspectReserveMargin: rootReserve } : {}),
         ...(combPlan !== undefined && combPlan.fallbacks.length > 0 ? { combFallbacks: combPlan.fallbacks } : {}),
       };
     }

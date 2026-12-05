@@ -43,6 +43,23 @@ export function exposedSegments(a, b, occluders, stroke) {
   return segments;
 }
 
+export function sharedTrackCovers(box, a, b, segments, tolerance) {
+  const horizontal = a.y === b.y && a.x !== b.x;
+  const vertical = a.x === b.x && a.y !== b.y;
+  if (!horizontal && !vertical) return false;
+  const overlap = segmentInterval(box, a, b);
+  if (overlap === undefined) return false;
+  const along = horizontal ? 'x' : 'y';
+  const across = horizontal ? 'y' : 'x';
+  return segments.some(([c, d]) => c[along] !== d[along]
+    && c[across] === d[across] && Math.abs(a[across] - c[across]) <= tolerance
+    && overlap.every(t => {
+      const coordinate = a[along] + t * (b[along] - a[along]);
+      return coordinate >= Math.min(c[along], d[along]) - tolerance
+        && coordinate <= Math.max(c[along], d[along]) + tolerance;
+    }));
+}
+
 
 /**
  * Owner card-body-centring: every card centres its body ink horizontally in

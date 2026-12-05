@@ -528,7 +528,7 @@ describe("REV2 item 2 — fresh synthesis emits presentation.diagram", () => {
 
 // Item 3 — stretch then ancestors then headers.
 describe("REV2 item 3 — stretch before ancestor extents and headers", () => {
-  it("gives a columns parent wide enough for two widened children", () => {
+  it("keeps a stretched columns pair at the content width when a child title exceeds it", () => {
     const entities: Record<string, Entity> = {};
     const relations: Record<string, Relation> = {};
     const add = (local: string, type: "node" | "container", name?: string): void => {
@@ -595,7 +595,11 @@ describe("REV2 item 3 — stretch before ancestor extents and headers", () => {
     const e2Width = geometryOf(measured.view, "E2").width;
     expect(e1Width).toBe(e2Width);
     expect(pWidth).toBe(e1Width + 96 + e2Width + 32);
-    expect(pWidth).toBeGreaterThan(1612);
+    // H2.6 (d): the very long E2 title wraps at the content width instead
+    // of widening its column, so both stretched children stay at the
+    // one-card content width and the parent follows the content row.
+    expect(e2Width).toBe(492);
+    expect(pWidth).toBe(1112);
     const titleCall = measurer.calls.find((call) => call.role === "title" && call.text === "Parent");
     expect(titleCall).toBeDefined();
   });
@@ -704,9 +708,13 @@ describe("REV2 item 3b — eleven-level stretched columns", () => {
     const finals = measurer.calls.filter(
       (call) => call.role === "title" && call.text === title && call.availableWidth !== probeWidth,
     );
-    // Owner 02/12: a container title is complete, measured once at the final
-    // width with the sub-pixel wrap tolerance.
+    // Owner 02/12: a container title is complete, measured at the final
+    // width with the sub-pixel wrap tolerance. H2.6 (d): the deepest title
+    // now wraps at the content width, so the floor sweep (the header-driven
+    // width that decides the wrap, 1272.01) is followed by the re-measure at
+    // the final width — the last call is the final-width measurement.
     expect(finals.map((call) => call.availableWidth)).toEqual([
+      1272.01,
       deepest.width - 178 + WRAP_TOLERANCE,
     ]);
   });
