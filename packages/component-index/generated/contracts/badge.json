@@ -1,8 +1,8 @@
 {
   "componentId": "badge",
   "contractSource": "derived",
-  "digest": "sha256:7d96b7084daa821e77e29138732bec00e124674d4dc2cea8a1a6de4b515ac8dd",
-  "entryDigest": "sha256:11733da91471995666347181a21c7d07e9abf548a7d831105a8caebad8c842f7",
+  "digest": "sha256:abaaf807db912e36a41f1136c243f6be83ed4d0b3bb18e02fa8f828afeaf31b1",
+  "entryDigest": "sha256:52b0f368d46eff933d057be25710480f504b67e65aee9e39ae05d9a1f8809b64",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -138,26 +138,30 @@
             "type": "string"
           },
           "shape": {
-            "description": "Badge shape — `\"pill\"` (default) is the current render (radius 999px, width\ngrows with content). `\"circle\"` renders an equal-sided round bubble\n(`min-width === min-height`, equal inline/block padding, tabular-nums) — best\nfor ≤2-digit counts. 3+ digit content degrades GRACEFULLY to a rounded-rect\n(never clipped), so consumer counts reaching the 1000s stay legible.\nMirrors `Avatar`'s `shape`. Additive: with `shape` unset the badge renders\nbyte-identically to before.",
+            "description": "Badge shape — `\"pill\"` (default) is the current render (radius 999px, width\ngrows with content). `\"circle\"` renders an equal-sided round bubble\n(`min-width === min-height`, equal inline/block padding, tabular-nums) — best\nfor ≤2-digit counts. 3+ digit content degrades GRACEFULLY to a rounded-rect\n(never clipped), so consumer counts reaching the 1000s stay legible.\nMirrors `Avatar`'s `shape`. Additive: with `shape` unset the badge renders\nbyte-identically to before. `\"square\"` (additive) is an equal-sided tile\nwith the large radius (2.5rem, 3rem at `size=\"lg\"`), meant for an icon chip.",
             "enum": [
               "circle",
+              "square",
               "pill"
             ]
           },
           "size": {
-            "description": "Density — `\"md\"` (default) is the current render. `\"sm\"` shrinks the\nfont-size (the rail-bubble scale). Additive: with `size` unset the badge\nrenders byte-identically to before.",
+            "description": "Density — `\"md\"` (default) is the current render. `\"sm\"` shrinks the\nfont-size (the rail-bubble scale). Additive: with `size` unset the badge\nrenders byte-identically to before. `\"lg\"` (additive) is the icon-chip\nscale: a `circle` or `square` badge becomes a 3rem tile for a 24px Icon.",
             "enum": [
               "sm",
-              "md"
+              "md",
+              "lg"
             ]
           },
           "tone": {
+            "description": "`\"brand\"` (additive) is the marketing icon-chip tone: brand gradient\nbackground (`--st-component-badge-brandBackground`, falling back to\n`--st-semantic-gradient-accent` then `action-primary`) with inverse text;\na nested Icon follows the text colour.",
             "enum": [
               "neutral",
               "info",
               "success",
               "warning",
-              "error"
+              "error",
+              "brand"
             ]
           }
         },
@@ -170,11 +174,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9da7ad30c25f270e5c03529a529e00ccd2c3a65a3c10ffadadb440609e98a4e8",
+        "declarationDigest": "sha256:c6383a5388ea466bb5e46fea2b62fb43c2ecb1731ed61ce9bf7e8b1c2f6c9f1f",
         "declarationPath": "packages/components-svelte/dist/Badge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BadgeProps",
-        "version": "0.69.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -228,7 +232,7 @@
         "declarationPath": "packages/components-vue/dist/Badge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BadgeProps",
-        "version": "0.63.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

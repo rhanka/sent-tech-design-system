@@ -1,5 +1,45 @@
 # Changelog
 
+## Unreleased — ERD card quality (erd@1) (Diagram Canvas 0.28.0, Svelte 0.71.0, Vue 0.65.0-next.0)
+
+- `@sentropic/diagram-canvas@0.28.0` and `@sentropic/design-system-tokens@0.22.0` restyle erd@1 table cards per the owner rule: square corners (`radius 0`), no top accent bar, and a thick accent border on the left edge matching r7 cards. The header band keeps the title, PK/FK/UK chips, right-aligned field types, and zebra rows; an anonymised fixture reproduces the reported model shape.
+- `@sentropic/diagram-canvas@0.28.0` removes the empty key gutter: PK/FK/UK badges render only on rows that have them, so field names start flush at the card padding on unkeyed rows.
+- `@sentropic/diagram-canvas@0.28.0` draws self-referencing relations as an orthogonal loop on the card side, anchored beside the key badges for keyed tables, with crow's-foot cardinalities.
+- `@sentropic/diagram-canvas@0.28.0` floors ERD relation labels at 12 CSS px under `fitToWindow` (measured at 1280 and 390 px), so role labels stay readable instead of shrinking to 8–10 px.
+- `@sentropic/design-system-svelte@0.71.0` and `@sentropic/design-system-vue@0.65.0-next.0` apply the same ERD label sizing rule in the Svelte and Vue figures, with a parity test asserting identical rule sets.
+- Workspace pins move with the train (Canvas `0.28.0`, Svelte `0.71.0`, Vue `0.65.0-next.0`) and `package-lock.json` plus the component-index artifacts are aligned; no source change beyond the ERD card quality lot.
+
+## Unreleased — Site marketing primitives (Svelte 0.71.0, Themes and Tokens 0.22.0, Vue 0.65.0-next.0)
+
+- `@sentropic/design-system-svelte` `0.71.0` adds the Svelte site marketing primitives the public website needs to rebuild with DS components only (owner decision 2026-11-06, Svelte first): the full-bleed `Hero` (gradient overlay, optional scroll cue, `leading` and `actions` snippets), the full-width `Section` band (tokenised tone and spacing, 5rem anchor offset below the fixed header), the Badge gradient icon chip (`tone="brand"`, `shape="square"`, `size="lg"`), 62 new `Icon` names covering every site glyph, and the AppShell `variant="site"` SiteConfig keys `headerBackground` (`solid`/`hero-transparent` fixed header with inverted logo) and `mobileMenu` (right-side `NavDrawer` burger below 48rem).
+- `@sentropic/design-system-themes` and `@sentropic/design-system-tokens` `0.22.0` (lockstep) add the Forge semantic gradients (`primary`, `accent`, `hero`, `subtle`, each light and dark) and the Hero, Section and Badge component tokens; `forge.css` is regenerated.
+- `@sentropic/design-system-vue` `0.65.0-next.0` moves only its themes pin to `0.22.0`. Workspace pins follow in `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue` and `elements` (pin moves only, no version bump), with `package-lock.json` and the component-index artefacts aligned.
+- Hero and Section are recorded as Svelte source of truth in the parity and contract baselines. The Badge site variant, the Icon site names and the AppShell SiteConfig keys are Svelte-only follow-ups recorded in the component-index README ("Svelte only, Vue follows"); the Vue port follows first, then React and Angular.
+- Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `core-v0.22.0`, `svelte-v0.71.0`, then `vue-v0.65.0-next.0`.
+
+## Unreleased — Dossier diagram preset (Svelte 0.71.0)
+
+- `@sentropic/design-system-svelte` (`0.69.0` → `0.70.0`): add the « dossier »
+  preset so a decision dossier mounts `DiagramSceneFigure` with no custom
+  layout or label-alignment code. `dossierDiagramPreset` (frozen prop bundle:
+  `fitToWindow: true`, `legend: "right"`, `depthParityStart: 0`) is consumed
+  via spread, and `dossierLayoutComposition` carries the recommended
+  `ds-layout-hints@2` composition words (`aspect: "free"` with a TODO tied to
+  `fix/aspect-reserve-gutters` (PR #409) — today the 16:9 slack lands inside the
+  stage-column widths — plus `fanIn`/`fanOut: "separate"`; the `legend` word
+  stays undeclared so it lowers to `"host"` and follows the figure prop).
+  Tests: `DiagramSceneFigure.dossierPreset.test.ts` asserts the preset values
+  and that a `stage-columns` governance scene renders through the preset with
+  no layout refusal. Add the English option reference
+  `docs/diagram-dossier-preset.md` (props, Elements export, `@1`/`@2`
+  vocabularies, automatic behaviour, open PRs).
+- Align the exact `@sentropic/design-system-svelte` pins in `apps/docs`,
+  `elements`, `artifact-shell` and `dataviz-svelte`, regenerate
+  `package-lock.json` and the component-index artifacts (parity baseline and
+  entries), move the svelte version guards to `0.71.0` (frame-layer browser
+  suite, Elements `dossier-review` and browser suite, Vue `MenuCascade`), and
+  retarget the diagram-canvas release guard at the dossier preset train.
+
 ## Unreleased — Aspect reserve in stage-columns gutters (Diagram Canvas 0.28.0, Diagram Core 0.18.0)
 
 - `@sentropic/diagram-canvas` (`0.26.0` → `0.28.0`) spends the `16:9` σ reserve in the gutters between stage columns — real space that moves the columns apart — and, for a lone stage column with no boundary, in the scene margin (half the share each side, so the frame gains exactly the share and the drawing stays centred). The reserve never widens a column: zone boxes stay at content plus inset. When the target aspect cannot be reached within the cap, the reserve is dropped entirely and the scene keeps its natural size (`aspect-unreached` still reports the miss). A cell spanning several stage columns defaults to `center` so its box keeps content width instead of stretching to the span, and on fresh v2 scenes a zone header wider than its content wraps instead of widening the column (r7-migrated scenes keep their source-anchored measures).
@@ -21,7 +61,7 @@
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
 
-## Unreleased — Two-line package footers (Diagram Canvas 0.28.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+## Unreleased — Two-line package footers (Diagram Canvas 0.28.0, Svelte 0.71.0, Vue 0.65.0-next.0)
 
 - Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
 - Apply the same wrapping to the unfolded container footer, so a zone shows the whole package name whether it is folded or open.
@@ -45,8 +85,8 @@
 
 ## Unreleased — Two-card portrait diagrams
 
-- `@sentropic/diagram-canvas@0.26.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
-- `@sentropic/design-system-svelte@0.68.0` and `@sentropic/design-system-vue@0.62.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
+- `@sentropic/diagram-canvas@0.27.0` pairs adjacent cards and collapsed containers in automatic rows at phone widths, with single rows for boxes that cannot share the available width at the readability floor. Card fields wrap in full and the boxes grow vertically.
+- `@sentropic/design-system-svelte@0.69.0` and `@sentropic/design-system-vue@0.63.0-next.0` select the portrait layout from the measured figure width when no target width is supplied. Portrait framing fits horizontally and scrolls taller drawings inside the figure. The wide 16:9 layout is unchanged.
 
 ## Unreleased — Fold click perf (Diagram Canvas 0.25.0, Svelte 0.67.0, Vue 0.60.0-next.0)
 
