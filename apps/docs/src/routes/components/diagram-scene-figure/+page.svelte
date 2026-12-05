@@ -1,6 +1,7 @@
 <script lang="ts">
   import { DiagramSceneFigure } from "@sentropic/design-system-svelte";
   import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
+  import type { OccurrenceRef } from "@sentropic/diagram-core";
   import type { DiagramSceneCamera, DiagramSceneFigureProps } from "@sentropic/design-system-svelte";
   import type { LayoutResult } from "@sentropic/diagram-canvas";
   import SceneEventLog from "$lib/diagram-scenes/SceneEventLog.svelte";
@@ -11,7 +12,7 @@
   const bindings = shippedExecutorBindings as DiagramSceneFigureProps["bindings"];
 
   // Controlled fold state: the page owns it, the figure reports every change.
-  let collapsed = $state<readonly `occurrence:${string}`[]>([]);
+  let collapsed = $state<readonly OccurrenceRef[]>([]);
   let log = $state(emptySceneEventLog);
   let selected = $state<string | null>(null);
   let camera = $state<DiagramSceneCamera | null>(null);
@@ -20,12 +21,9 @@
   let legend = $state<"right" | "none">("right");
   let phone = $state(false);
 
-  function onFoldChange(
-    next: readonly `occurrence:${string}`[],
-    change: { occurrence: `occurrence:${string}`; collapsed: boolean }
-  ) {
+  function onFoldChange(next: readonly OccurrenceRef[], change: { occurrence: OccurrenceRef; collapsed: boolean }) {
     collapsed = next;
-    log = logFold(log, change.occurrence, next.includes(change.occurrence), next.length);
+    log = logFold(log, change.occurrence, change.collapsed, next.length);
   }
 
   function onSelect(event: { entityId: string }) {
@@ -34,8 +32,8 @@
   }
 
   function onLayout(result: LayoutResult) {
-    const nodes = result.status === "laid-out" ? result.scene?.nodes.length ?? 0 : 0;
-    const edges = result.status === "laid-out" ? result.scene?.edges.length ?? 0 : 0;
+    const nodes = result.status === "laid-out" ? Object.keys(result.view.entityOccurrences).length : 0;
+    const edges = result.status === "laid-out" ? Object.keys(result.view.relationOccurrences).length : 0;
     lastLayout = { status: result.status, nodes, edges };
     log = logLayout(log, result.status, nodes, edges);
   }
@@ -82,7 +80,7 @@
       <DiagramSceneFigure
         document={overviewDocument}
         presentation={overviewPresentation}
-        hints={overviewHints as DiagramSceneFigureProps["hints"]}
+        hints={overviewHints as unknown as DiagramSceneFigureProps["hints"]}
         {registry}
         {bindings}
         {collapsed}
