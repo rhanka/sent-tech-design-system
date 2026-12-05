@@ -136,6 +136,8 @@ export interface ComposedCellPlacement {
 export interface ComposedGridReport {
   readonly scope: string;
   readonly runKey: string;
+  /** Grid-relative total width, gutters and the aspect reserve margin included (H2.6). */
+  readonly width: number;
   readonly columns: readonly ComposedTrackLine[];
   readonly bands: readonly ComposedTrackLine[];
   readonly omittedBandIds?: readonly string[];
@@ -170,6 +172,8 @@ export interface LayoutCompositionReport {
   readonly sigmaCols?: Readonly<Record<string, number>>;
   readonly sigmaBands?: Readonly<Record<string, number>>;
   readonly postRouteCorrectionRounds?: number;
+  /** Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6). */
+  readonly aspectReserveMargin?: number;
   readonly paintedGapsAboveToken?: readonly ComposedPaintedGap[];
   readonly combFallbacks?: readonly { readonly hub: string; readonly members: readonly string[]; readonly reason: string }[];
 }
@@ -323,8 +327,13 @@ export function distributeWholeExcess(sizes: number[], start: number, end: numbe
 function effectiveAlign(
   authored: LayoutCellAlign | undefined,
   expandedContainer: boolean,
+  spansColumns = false,
 ): LayoutCellAlign {
-  const chosen = authored ?? (expandedContainer ? "stretch" : "center");
+  // A zone spanning several columns defaults to `center` rather than `stretch`:
+  // its width must follow its content, never the span it happens to cover
+  // (H2.6 aspect-reserve gutters). `justify: "stretch"` re-opts in explicitly.
+  const fallback = expandedContainer && !spansColumns ? "stretch" : "center";
+  const chosen = authored ?? fallback;
   // Fixed-footprint boxes (leaf cards and folded containers) are never enlarged.
   if (!expandedContainer && chosen === "stretch") return "center";
   return chosen;
@@ -1046,14 +1055,32 @@ function layoutStagedGrid(args: {
     }
     distributeWholeExcess(stageWidths, c.colStart, c.colEnd, c.width - current);
   }
-  // Apply optional plan σ to stage columns (§4.3 step 6).
-  if (sigmaCols !== undefined) {
+  /**
+   * H2.6 σ reserve (aspect reserve in the gutters): the root x-track slack is
+   * spent on the stage boundaries it was allocated to — real space between
+   * columns, applied before the column coordinates so it never widens a
+   * column and no zone frame grows past its content. Each column's share rides
+   * the boundary that follows it; the last active column's share rides the
+   * last existing boundary (there is none past the last column).
+   */
+  if (sigmaCols !== undefined && colBoundaryInfo.length > 0) {
     activeStageDeclIndices.forEach((declIdx, activeIdx) => {
       const add = sigmaCols.get(stageCols[declIdx]!) ?? 0;
-      if (add > 0) stageWidths[activeIdx] = stageWidths[activeIdx]! + add;
+      if (!(add > 0)) return;
+      const boundary = Math.min(colOffset + activeIdx, colBoundaryInfo.length - 1);
+      const info = colBoundaryInfo[boundary]!;
+      colBoundaryInfo[boundary] = { ...info, gap: info.gap + add };
     });
   }
-
+  /**
+   * H2.6 scene margin: a share with no boundary to ride (a lone stage column
+   * has no boundary at all) paints as the scene margin instead, one half each
+   * side, so the framed scene gains exactly the share and the drawing stays
+   * centred.
+   */
+  const aspectReserveMargin = sigmaCols !== undefined && colBoundaryInfo.length === 0
+    ? Math.max(0, ...activeStageDeclIndices.map((declIdx) => sigmaCols.get(stageCols[declIdx]!) ?? 0)) / 2
+    : 0;
   // Compute column coordinates before finalizing band heights so inheriting child grids
   // lay out on the resolved column lines and report their final heights into this grid.
   const colWidths = allCols.map((col, fullIdx) => {
@@ -1068,6 +1095,19 @@ function layoutStagedGrid(args: {
     if (i < colBoundaryInfo.length) cursorX += colBoundaryInfo[i]!.gap;
   }
   const stageAndPeripheralWidth = cursorX;
+  const totalWidthWithMargin = stageAndPeripheralWidth + aspectReserveMargin;
+  const closedColBoundaryInfo =
+    aspectReserveMargin > 0
+      ? [
+          ...colBoundaryInfo,
+          {
+            id: `${runKey}|along|__reserve__`,
+            gap: aspectReserveMargin,
+            base: 0,
+            zone: false,
+          },
+        ]
+      : colBoundaryInfo;
 
   const resolvedInheritedSizes = onStageColumnsResolved?.({
     colIds: activeStageDeclIndices.map((declIdx) => stageCols[declIdx]!),
@@ -1158,7 +1198,8 @@ function layoutStagedGrid(args: {
     const slotW = colStarts[fullColEnd]! + colWidths[fullColEnd]! - slotX;
     const slotY = bandStarts[c.bandStart]!;
     const slotH = bandStarts[c.bandEnd]! + bandHeights[c.bandEnd]! - slotY;
-    const justify = effectiveAlign(c.cell?.justify, c.isExpanded);
+    const spansColumns = c.colEnd > c.colStart;
+    const justify = effectiveAlign(c.cell?.justify, c.isExpanded, spansColumns);
     const align = effectiveAlign(c.cell?.align, c.isExpanded);
     const alignedX = alignWithin(slotX, slotW, c.width, justify, c.isExpanded);
     const alignedY = alignWithin(slotY, slotH, c.height, align, c.isExpanded);
@@ -1270,12 +1311,13 @@ function layoutStagedGrid(args: {
   }
 
   // Emit column boundary gutters with contiguous uncrossed strips (§4.1 & §4.3 step 8).
-  for (let i = 0; i < colBoundaryInfo.length; i += 1) {
-    const info = colBoundaryInfo[i]!;
+  for (let i = 0; i < closedColBoundaryInfo.length; i += 1) {
+    const info = closedColBoundaryInfo[i]!;
+    const closing = i >= allCols.length - 1;
     const gx = colStarts[i]! + colWidths[i]!;
-    const leftCol = allCols[i]!;
-    const rightCol = allCols[i + 1]!;
-    const isStageBoundary = leftCol.kind === "stage" && rightCol.kind === "stage";
+    const leftCol = closing ? allCols[allCols.length - 1]! : allCols[i]!;
+    const rightCol = closing ? undefined : allCols[i + 1];
+    const isStageBoundary = leftCol.kind === "stage" && rightCol?.kind === "stage";
     const leftStageIdx = leftCol.stageIndex;
     gutterCollectors.push((originX, originY) => {
       const strips: Rect[] = [];
@@ -1306,10 +1348,13 @@ function layoutStagedGrid(args: {
       }
       // If a peripheral column adjacent to this boundary extends past the last band, extend the strip.
       if (!isStageBoundary && maxBottom > declaredBandsBottom) {
-        const stripBottom = Math.max(
-          peripheralBottoms.get(i) ?? declaredBandsBottom,
-          peripheralBottoms.get(i + 1) ?? declaredBandsBottom,
-        );
+        const stripBottom = closing
+          ? (peripheralBottoms.get(i) ?? declaredBandsBottom)
+          : Math.max(
+              peripheralBottoms.get(i) ?? declaredBandsBottom,
+              peripheralBottoms.get(i + 1) ?? declaredBandsBottom,
+            );
+
         if (stripBottom > declaredBandsBottom) {
           if (runTop === undefined) runTop = declaredBandsBottom;
           runBottom = Math.max(runBottom ?? declaredBandsBottom, stripBottom);
@@ -1380,6 +1425,16 @@ function layoutStagedGrid(args: {
     start: colStarts[idx]!,
     size: colWidths[idx]!,
   }));
+  if (aspectReserveMargin > 0) {
+    // The closing aspect reserve is a track of its own, so the report shows the
+    // whole reserved width without ever inflating a stage column.
+    columns.push({
+      id: "__aspect_reserve__",
+      kind: "trailing",
+      start: stageAndPeripheralWidth,
+      size: aspectReserveMargin,
+    });
+  }
   const bands: ComposedTrackLine[] = [
     ...activeBandDeclIndices.map((declIdx, activeIdx) => ({
       id: grid.transverse_bands[declIdx]!.id,
@@ -1407,7 +1462,7 @@ function layoutStagedGrid(args: {
   return {
     scope,
     runKey,
-    width: totalWidth,
+    width: Math.max(totalWidth, totalWidthWithMargin),
     height: maxBottom,
     columns,
     bands,
@@ -1418,6 +1473,7 @@ function layoutStagedGrid(args: {
     toReport: (originX, originY) => ({
       scope,
       runKey,
+      width: Math.max(totalWidth, totalWidthWithMargin),
       columns: columns.map((c) => ({ ...c, start: clean(originX + c.start) })),
       bands: bands.map((b) => ({ ...b, start: clean(originY + b.start) })),
       ...(omittedBandIds.length > 0 ? { omittedBandIds } : {}),
@@ -1870,6 +1926,7 @@ function layoutUnstagedGrid(args: {
     toReport: (originX, originY) => ({
       scope,
       runKey,
+      width: totalWidth,
       columns: columns.map((c) => ({ ...c, start: clean(originX + c.start) })),
       bands: bands.map((b) => ({ ...b, start: clean(originY + b.start) })),
       ...(omittedBandIds.length > 0 ? { omittedBandIds } : {}),
@@ -2037,7 +2094,8 @@ export function layoutInheritedGridScope(input: InheritedGridLayoutInput): GridL
     const slotW = Math.max(0, rawRight - rawLeft - 2 * slotInset);
     const slotY = bandStarts[c.bandStart]!;
     const slotH = bandStarts[c.bandEnd]! + bandHeights[c.bandEnd]! - slotY;
-    const justify = effectiveAlign(c.cell?.justify, c.isExpanded);
+    const spansColumns = c.colEnd > c.colStart;
+    const justify = effectiveAlign(c.cell?.justify, c.isExpanded, spansColumns);
     const align = effectiveAlign(c.cell?.align, c.isExpanded);
     const alignedX = alignWithin(slotX, slotW, c.width, justify, c.isExpanded);
     const alignedY = alignWithin(slotY, slotH, c.height, align, c.isExpanded);
@@ -2242,6 +2300,7 @@ export function layoutInheritedGridScope(input: InheritedGridLayoutInput): GridL
     toReport: (originX, originY) => ({
       scope,
       runKey,
+      width: totalWidth,
       columns: columns.map((c) => ({ ...c, start: clean(originX + c.start) })),
       bands: bands.map((b) => ({ ...b, start: clean(originY + b.start) })),
       ...(omittedBandIds.length > 0 ? { omittedBandIds } : {}),

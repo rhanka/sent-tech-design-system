@@ -1,8 +1,8 @@
 {
   "componentId": "funnel-chart",
   "contractSource": "derived",
-  "digest": "sha256:6bf4f00566eb50e74e9f3267716490594b9a52e2ddc51b0a3d9d0c5bc51f1a73",
-  "entryDigest": "sha256:8a14f2f7f8f66b2155be5b35f8784e150d44e09869119eefaf8dda1a9c46aedf",
+  "digest": "sha256:93df22e79cb01747ef56800adabcd6a1bae1b4a6bbfe9d0414fa54247e48e43a",
+  "entryDigest": "sha256:a87b26a6e2a86be9dbdbb0b19f5075dfdb03786d7c705bd3bf54bc35edc35262",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -289,7 +289,7 @@
         "declarationPath": "packages/components-svelte/dist/FunnelChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FunnelChartProps",
-        "version": "0.70.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -386,7 +386,7 @@
         "declarationPath": "packages/components-vue/dist/FunnelChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FunnelChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

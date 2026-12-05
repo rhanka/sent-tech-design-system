@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:e0719164e85fbca3ffc2963a84b27763b313097c0d0e3bc7cc50bc5a249fbca9",
-  "entryDigest": "sha256:f1302d7f7edf5885acd9e39a44f8aaa20a6195ebe9d72df5bcd383c8cfd84b02",
+  "digest": "sha256:e1323c23cc21e62d8c97a33d8d4db6eb036ce7cfe3c7587a897e02f3bf690625",
+  "entryDigest": "sha256:ebf01a6d36c168b7ac44248f749e8852063714cbc4ec1b20106e14af21b6471b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -672,6 +672,10 @@
               },
               "scope": {
                 "type": "string"
+              },
+              "width": {
+                "description": "Grid-relative total width, gutters and the aspect reserve margin included (H2.6).",
+                "type": "number"
               }
             },
             "required": [
@@ -679,7 +683,8 @@
               "cells",
               "columns",
               "runKey",
-              "scope"
+              "scope",
+              "width"
             ],
             "type": "object"
           },
@@ -1831,6 +1836,10 @@
           "LayoutCompositionReport": {
             "additionalProperties": false,
             "properties": {
+              "aspectReserveMargin": {
+                "description": "Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6).",
+                "type": "number"
+              },
               "combFallbacks": {
                 "items": {
                   "additionalProperties": false,
@@ -5326,7 +5335,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.70.0"
+        "version": "0.72.0"
       },
       "status": "partial",
       "unresolved": [
@@ -6549,6 +6558,10 @@
               },
               "scope": {
                 "type": "string"
+              },
+              "width": {
+                "description": "Grid-relative total width, gutters and the aspect reserve margin included (H2.6).",
+                "type": "number"
               }
             },
             "required": [
@@ -6556,7 +6569,8 @@
               "cells",
               "columns",
               "runKey",
-              "scope"
+              "scope",
+              "width"
             ],
             "type": "object"
           },
@@ -7708,6 +7722,10 @@
           "LayoutCompositionReport": {
             "additionalProperties": false,
             "properties": {
+              "aspectReserveMargin": {
+                "description": "Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6).",
+                "type": "number"
+              },
               "combFallbacks": {
                 "items": {
                   "additionalProperties": false,
@@ -11258,7 +11276,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.63.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [

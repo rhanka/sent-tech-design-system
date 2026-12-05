@@ -1,4 +1,4 @@
-import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
+import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure, type CardDiagnostic, type ZoneDiagnostic } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
@@ -190,7 +190,14 @@ const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): strin
   return entity.id;
 };
 
-export function dossierDiagramLayout(scene: SceneDocument) {
+type DossierDiagramLayout = Omit<SceneLayoutInput, "collapsed"> & { containers: SceneOccurrenceRef[] };
+
+type SceneDrawing = ReturnType<typeof renderSceneSvg>;
+type DossierDiagramDrawing = SceneDrawing & {
+  diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
+};
+
+export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -260,10 +267,10 @@ export function dossierDiagramLayout(scene: SceneDocument) {
 }
 
 export function drawDossierDiagram(
-  sectionId: string, title: string, layout: ReturnType<typeof dossierDiagramLayout>, collapsed: readonly SceneOccurrenceRef[],
-) {
+  sectionId: string, title: string, layout: DossierDiagramLayout, collapsed: readonly SceneOccurrenceRef[],
+): DossierDiagramDrawing {
   const input = { ...layout, collapsed };
-  let drawing: ReturnType<typeof renderSceneSvg>;
+  let drawing: SceneDrawing;
   try {
     // renderSceneSvg uses layoutScene and resolveScene for the drawing.
     drawing = renderSceneSvg(input, isFlowScene(layout.document) ? { title } : { title, measure });
@@ -296,7 +303,7 @@ export function prepareDossierDiagram(
   title: string,
   scene: SceneDocument,
   options?: { readonly targetWidth?: number },
-) {
+): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
   const baseLayout = dossierDiagramLayout(scene);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);

@@ -16,11 +16,13 @@ const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..")
 const cataloguePath = join(repoRoot, "apps", "docs", "src", "lib", "components-catalog.ts");
 
 describe("catalogue parsing via the TypeScript compiler API", () => {
-  it("parses all 221 documented rows from the real catalogue file", () => {
+  it("parses all 223 documented rows from the real catalogue file", () => {
     // V8 adds RichTextEditor, ComposerEditor and LockPresenceBadge.
     // The portfolio pane lane adds AgentRow and ScopePanel.
+    // The timeline components add StatusMatrixTimeline and SwimlaneTimeline.
+    // The site marketing primitives add hero and section (Svelte-first).
     const rows = parseCatalogueFile(cataloguePath);
-    expect(rows).toHaveLength(221);
+    expect(rows).toHaveLength(223);
     expect(new Set(rows.map((r) => r.slug)).size).toBe(rows.length);
     expect(rows.every((r) => r.status === "documented")).toBe(true);
   });
