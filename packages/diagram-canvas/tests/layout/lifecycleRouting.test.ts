@@ -10,6 +10,7 @@ import {
   STATE_PROFILE_ID,
   text,
   type AttributeValue,
+  type EntityOccurrence,
   type SemanticDocument,
 } from "@sentropic/diagram-core";
 import { layoutMeasured } from "../../src/layout/measured.js";
@@ -26,7 +27,7 @@ import type { LayoutOptions } from "../../src/layout/types.js";
  * a retry between two states of one rank, and seeded machines that mix them.
  */
 
-type StateSpec = readonly [id: string, kind: "initial" | "normal" | "final" | "composite"];
+type StateSpec = readonly [id: string, kind: "initial" | "normal" | "final" | "composite", name?: string];
 type EdgeSpec = readonly [from: string, to: string, attributes?: Readonly<Record<string, AttributeValue>>];
 
 const options = (targetWidth: number): LayoutOptions => ({
@@ -42,9 +43,9 @@ function machine(states: readonly StateSpec[], edges: readonly EdgeSpec[]): Sema
   const seen = new Map<string, number>();
   return {
     ...base,
-    entities: Object.fromEntries(states.map(([id, kind]) => [
+    entities: Object.fromEntries(states.map(([id, kind, name]) => [
       `entity:${id}`,
-      { id: entityRef(id), profile: STATE_PROFILE_ID, type: "state", attributes: { name: text(`State ${id}`), kind: enumeration(kind) } },
+      { id: entityRef(id), profile: STATE_PROFILE_ID, type: "state", attributes: { name: text(name ?? `State ${id}`), kind: enumeration(kind) } },
     ])),
     relations: Object.fromEntries(edges.map(([from, to, attributes]) => {
       // Parallel transitions get `.2`, `.3` suffixes, as the profile names them.
@@ -66,6 +67,8 @@ interface Crossing {
   readonly relation: string;
   readonly segment: number;
   readonly state: string;
+  /** `true` when the box is one of the transition's two ends, and may dock it. */
+  readonly endpoint: boolean;
 }
 
 interface Checked {
@@ -77,12 +80,21 @@ interface Checked {
   readonly routes: number;
 }
 
-/** Lay the machine out and list every segment that enters a state box or leaves the grid. */
+/**
+ * Lay the machine out and list every segment that enters a state box, or that
+ * leaves the grid. The two states a transition joins are its endpoints: a route
+ * docks on their border and may start or end inside the stroke there, so they
+ * are exempt and every other state is not.
+ */
 function check(document: SemanticDocument, targetWidth: number): Checked {
   const result = layoutMeasured(document, options(targetWidth));
   if (result.status !== "laid-out") throw new Error(`layout refused: ${JSON.stringify(result)}`);
   const lr = result.fit.direction === "left-to-right";
   const boxes = Object.values(result.view.entityOccurrences).map((occurrence) => ({ id: occurrence.id, box: occurrence.geometry }));
+  const occurrences = new Map<string, EntityOccurrence>(
+    Object.values(result.view.entityOccurrences).map((occurrence) => [occurrence.id, occurrence]),
+  );
+  const entityOf = (occurrence: string): string | undefined => occurrences.get(occurrence)?.entity;
   const crossings: Crossing[] = [];
   const slanted: string[] = [];
   let routes = 0;
@@ -90,6 +102,8 @@ function check(document: SemanticDocument, targetWidth: number): Checked {
     const route = occurrence.waypoints ?? [];
     expect(route.length, `${occurrence.id} has a route`).toBeGreaterThanOrEqual(2);
     routes += 1;
+    const endpoints = new Set((occurrence.endpoints ?? []).map((endpoint) => endpoint.occurrence));
+    const endpointsOf = new Set([...endpoints].map((id) => entityOf(id) ?? id));
     for (let index = 0; index + 1 < route.length; index += 1) {
       const from = route[index]!;
       const to = route[index + 1]!;
@@ -102,7 +116,7 @@ function check(document: SemanticDocument, targetWidth: number): Checked {
           Math.min(from.x, to.x) < box.x + box.width - 1 &&
           Math.max(from.y, to.y) > box.y + 1 &&
           Math.min(from.y, to.y) < box.y + box.height - 1;
-        if (enters) crossings.push({ relation: occurrence.id, segment: index, state: id });
+        if (enters) crossings.push({ relation: occurrence.id, segment: index, state: id, endpoint: endpointsOf.has(entityOf(id) ?? id) });
       }
     }
   }
@@ -129,27 +143,33 @@ function seeded(seed: number): () => number {
 function generatedMachine(seed: number): SemanticDocument {
   const random = seeded(seed);
   const pick = (count: number): number => Math.floor(random() * count);
-  const count = 4 + pick(6);
+  const count = 5 + pick(6);
   const ids = Array.from({ length: count }, (_, index) => `n${String(index)}`);
-  const states: StateSpec[] = ids.map((id, index) => [id, index === 0 ? "initial" : index === count - 1 ? "final" : pick(6) === 0 ? "composite" : "normal"]);
+  // Long names make the states unequal in width, so a rank's states do not line
+  // up and a route that guesses a free column from a box edge lands wrong.
+  const states: StateSpec[] = ids.map((id, index): StateSpec => {
+    const kind = index === 0 ? "initial" : index === count - 1 ? "final" : pick(7) === 0 ? "composite" : "normal";
+    return [id, kind, index === 0 || index === count - 1 ? `State ${id}` : `State ${"x".repeat(2 + pick(12))}`];
+  });
   const label = (): Readonly<Record<string, AttributeValue>> =>
     pick(3) === 0 ? {} : { event: text(`event ${String(pick(90))}`), ...(pick(3) === 0 ? { guard: text("guard holds") } : {}) };
   const edges: EdgeSpec[] = [];
-  // A spanning forward tree with fan-out, so ranks hold several states.
+  // A tree with high fan-out, so ranks hold several states side by side.
   for (let index = 1; index < count; index += 1) edges.push([ids[pick(index)]!, ids[index]!, label()]);
-  // Extra forward transitions: joins and rank skips.
-  for (let extra = pick(4); extra > 0; extra -= 1) {
+  // Extra forward transitions: joins and rank skips, including a skip that
+  // leaves a state sitting above a sibling of its own rank.
+  for (let extra = pick(5); extra > 0; extra -= 1) {
     const from = pick(count - 1);
     edges.push([ids[from]!, ids[from + 1 + pick(count - from - 1)]!, label()]);
   }
-  // Retries in any direction, including between states of one rank.
-  for (let extra = 1 + pick(3); extra > 0; extra -= 1) {
+  // Retries in any direction, including between two states of one rank.
+  for (let extra = 1 + pick(4); extra > 0; extra -= 1) {
     const from = pick(count);
     const to = pick(count);
     if (from !== to) edges.push([ids[from]!, ids[to]!, retry(`retry ${String(pick(90))}`)]);
   }
-  // Self-transitions, sometimes two on one state.
-  for (let extra = 1 + pick(3); extra > 0; extra -= 1) {
+  // Self-transitions on any state, so a loop can land above a sibling.
+  for (let extra = 1 + pick(4); extra > 0; extra -= 1) {
     const id = ids[pick(count)]!;
     edges.push([id, id, label()]);
   }
@@ -204,13 +224,14 @@ describe("layout/lifecycle.ts — no transition enters a state box", () => {
         expect(checked.routes).toBe(edges.length);
         expect(checked.widestRank).toBeGreaterThanOrEqual(2);
         expect(checked.slanted).toEqual([]);
-        expect(checked.crossings).toEqual([]);
+        // Only the two states a transition joins may see its stroke inside
+        // them: every other box is crossed, which is the bug this pins.
+        expect(checked.crossings.filter((crossing) => !crossing.endpoint)).toEqual([]);
       });
     }
   }
 
-  it("holds on 60 seeded machines mixing forks, skips, retries and self-transitions, in both directions", () => {
-    const failures: string[] = [];
+  it("holds on 60 seeded machines mixing forks, skips, retries and self-transitions, in both directions", () => {    const failures: string[] = [];
     const directions = new Set<string>();
     let multiStateRanks = 0;
     let routes = 0;
@@ -222,6 +243,7 @@ describe("layout/lifecycle.ts — no transition enters a state box", () => {
         routes += checked.routes;
         if (checked.widestRank >= 2) multiStateRanks += 1;
         for (const crossing of checked.crossings) {
+          if (crossing.endpoint) continue;
           failures.push(`seed ${String(seed)} at ${String(targetWidth)} px: ${crossing.relation} segment ${String(crossing.segment)} enters ${crossing.state}`);
         }
         for (const segment of checked.slanted) failures.push(`seed ${String(seed)} at ${String(targetWidth)} px: ${segment} is not axis-aligned`);
@@ -233,4 +255,63 @@ describe("layout/lifecycle.ts — no transition enters a state box", () => {
     expect(multiStateRanks).toBeGreaterThan(60);
     expect(routes).toBeGreaterThan(800);
   }, 120_000);
+
+  it("draws a composite's substate children inside its frame, with their own transition", () => {
+    // A composite owns its children through `substate`. They must be laid out
+    // in the frame: ranking them beside it left an empty box with two states
+    // floating outside, and dropped the transition that joins them.
+    const base = machine(
+      [["a", "initial"], ["comp", "composite"], ["c1", "normal"], ["c2", "normal"], ["done", "final"]],
+      [
+        ["a", "comp", { event: text("submit") }],
+        ["c1", "c2", { event: text("checks pass") }],
+        ["comp", "done", { event: text("publish") }],
+      ],
+    );
+    const document: SemanticDocument = {
+      ...base,
+      relations: {
+        ...base.relations,
+        "relation:comp.c1": {
+          id: relationRef("comp.c1"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("comp") }, { role: "child", target: entityRef("c1") }],
+          attributes: {},
+        },
+        "relation:comp.c2": {
+          id: relationRef("comp.c2"),
+          profile: STATE_PROFILE_ID,
+          type: "substate",
+          endpoints: [{ role: "parent", target: entityRef("comp") }, { role: "child", target: entityRef("c2") }],
+          attributes: {},
+        },
+      },
+    };
+    const result = layoutMeasured(document, options(1440));
+    expect(result.status).toBe("laid-out");
+    if (result.status !== "laid-out") return;
+    const frame = result.view.entityOccurrences["occurrence:e.comp"]!.geometry;
+    for (const child of ["c1", "c2"]) {
+      const box = result.view.entityOccurrences[`occurrence:e.${child}`]!.geometry;
+      const inside =
+        box.x >= frame.x &&
+        box.y >= frame.y &&
+        box.x + box.width <= frame.x + frame.width &&
+        box.y + box.height <= frame.y + frame.height;
+      expect(`${child} inside the frame: ${String(inside)}`).toBe(`${child} inside the frame: true`);
+    }
+    // The children's own transition is drawn, between the two child boxes.
+    const inner = result.view.relationOccurrences["occurrence:r.c1.c2"];
+    expect(inner).toBeDefined();
+    expect(inner!.waypoints!.length).toBeGreaterThanOrEqual(2);
+    // No route of the nested machine leaves the frame.
+    for (const occurrence of Object.values(result.view.relationOccurrences)) {
+      if (occurrence.id === "occurrence:r.c1.c2") continue;
+      for (const point of occurrence.waypoints ?? []) {
+        expect(point.x).toBeGreaterThanOrEqual(0);
+        expect(point.y).toBeGreaterThanOrEqual(0);
+      }
+    }
+  });
 });
