@@ -1,8 +1,8 @@
 {
   "componentId": "quote",
   "contractSource": "derived",
-  "digest": "sha256:c97c2eab753e7533713ae30a0e53151e745cb17adf00c6e0e6cea58d4d7a8cd3",
-  "entryDigest": "sha256:fe2bd99195394c72ac07c927f5d5b661b5dd7055a92e616fb18c105c57183efd",
+  "digest": "sha256:e8f6fa8a8887d0c8721ad7e88e2ad96c5a8e519eed14f9b3fa9452e60a24c154",
+  "entryDigest": "sha256:a0969a3d970b74bb5c64b2a3d2c41bd7392d5127ec0d088ddf879aae6c60bcb5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/Quote.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "QuoteProps",
-        "version": "0.69.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -200,7 +200,7 @@
         "declarationPath": "packages/components-vue/dist/Quote.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "QuoteProps",
-        "version": "0.63.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

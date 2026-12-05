@@ -1,0 +1,36 @@
+{
+  "category": "layout",
+  "componentId": "hero",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:3f63d939c9df898751074de7930bba943d158cd91428169ca28bcfeee0e33315",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/Hero.svelte",
+      "version": "0.71.0"
+    }
+  ],
+  "description": {
+    "en": "Full-bleed banner: background image, tokenised gradient overlay, centered title, scroll cue.",
+    "fr": "Bandeau plein bord : image de fond, voile dégradé tokenisé, titre centré, indicateur de défilement."
+  },
+  "digest": "sha256:d87a3fe4fbdceb752f8186b487882d16222272fc611704be2e717a847afd7e31",
+  "displayName": "Hero",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

@@ -1,0 +1,36 @@
+{
+  "category": "layout",
+  "componentId": "section",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:f4f43c93878589b8e5f936dc31795e5cd011e8358e73f67d76e8f7e3e5a46d7a",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/Section.svelte",
+      "version": "0.71.0"
+    }
+  ],
+  "description": {
+    "en": "Full-width page band: tokenised background (default, subtle, inverse, gradient), vertical rhythm, title and lead.",
+    "fr": "Bande de page pleine largeur : fond tokenisé (neutre, léger, inversé, dégradé), rythme vertical, titre et chapeau."
+  },
+  "digest": "sha256:28bd91d4443883a34736696ba3ae93f87dd35f14e5b98e31723fa06bfff46783",
+  "displayName": "Section",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte"
+  ],
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "missing"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}
