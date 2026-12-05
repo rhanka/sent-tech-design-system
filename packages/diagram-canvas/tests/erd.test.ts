@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { convertEngramErdScene, m3ProfileRegistry, shippedExecutorBindings, validateView, type EngramErdScene } from '@sentropic/diagram-core';
-import { buildScene, layoutMeasured, layoutFolded, relationRoute, portAnchorPoint, ERD_GEOMETRY, measureErdCard, renderErdCardSvg, renderErdTable, erdMarkerGeometry, renderErdMarkerSvg } from '../src/index.js';
+import { buildScene, layoutMeasured, layoutFolded, relationRoute, portAnchorPoint, ERD_GEOMETRY, measureErdCard, renderErdCardSvg, renderErdTable, erdMarkerGeometry, renderErdMarkerSvg, erdText } from '../src/index.js';
+import { DEFAULT_EDGE_LABEL_SIZE, MIN_ERD_EDGE_LABEL_CSS_PX } from '../src/camera.js';
 import { cardLineMeasurer } from '../src/presentation/index.js';
-import { resolveScene } from '../src/presentation/diagramSceneModel.js';
+import { resolveScene, sceneFit } from '../src/presentation/diagramSceneModel.js';
 import { renderSceneSvg } from '../src/presentation/renderSceneSvg.js';
+import { ANON_ERD_SCENE } from '../test-support/anonErdFixture.js';
 const scenes = JSON.parse(readFileSync(new URL('../../diagram-core/tests/fixtures/erd/ERD-SCENES.json', import.meta.url), 'utf8')).ontologies as EngramErdScene[];
 const options = { registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureText: () => ({ width: 1, height: 1 }), measureLines: cardLineMeasurer(), targetWidth: 1440, rowPack: {} };
 describe('ERD measured layout and SVG', () => {
@@ -227,6 +229,94 @@ describe('ERD measured layout and SVG', () => {
           }
         }
       }
+    }
+  });
+  it('should draw square tables with a left accent, a header band and zebra rows (owner rule 04/12)', () => {
+    const data = convertEngramErdScene(ANON_ERD_SCENE);
+    const card = measureErdCard(data.document, Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === 'Record Main')!.id);
+    const svg = renderErdCardSvg(card);
+    expect(svg.match(/rx="([^"]*)"/g)).toEqual(['rx="0"']);
+    // No heavy edge anywhere: every stroke carries the token width, so no
+    // accent bar can exist on top of the card.
+    const strokes = [...svg.matchAll(/stroke-width="([^"]*)"/g)].map(match => match[1]!);
+    expect(strokes).not.toHaveLength(0);
+    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth)']));
+    expect(svg).not.toContain('<rect width="' + card.width + '" height="' + ERD_GEOMETRY.accentWidth + '"');
+    // The one heavy edge is the left accent: token width, full height, no x offset.
+    const accent = svg.match(/<rect data-erd-card-accent="[^>]*\/>/)![0];
+    expect(accent).toContain('width="' + ERD_GEOMETRY.accentWidth + '"');
+    expect(accent).toContain('height="' + card.height + '"');
+    expect(accent).not.toContain('x="');
+    // Header band and rule, zebra stripes on odd rows only.
+    expect(svg).toContain('data-erd-header-band=""');
+    expect(svg).toContain('data-erd-header-rule=""');
+    expect(svg.match(/data-erd-zebra/g)).toHaveLength(Math.floor(card.rows.length / 2));
+    // Theme portability: no hardcoded colour, light and dark both resolve.
+    expect(svg).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  });
+  it('should reserve no key gutter on unkeyed rows and right-align the field type', () => {
+    const data = convertEngramErdScene(ANON_ERD_SCENE);
+    const entity = (name: string) => Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === name)!.id;
+    const sparse = measureErdCard(data.document, entity('Record A'));
+    expect(sparse.keyWidth).toBeGreaterThan(0);
+    const plainRows = sparse.rows.filter(row => row.keys.length === 0);
+    expect(plainRows).toHaveLength(6);
+    for (const row of plainRows)
+      expect(row.nameX).toBe(ERD_GEOMETRY.padding);
+    expect(renderErdCardSvg(sparse).match(/data-erd-key/g)).toHaveLength(1);
+    const keyed = measureErdCard(data.document, entity('Record Main'));
+    expect(keyed.keyWidth).toBeGreaterThan(0);
+    expect(keyed.rows.find(row => row.keys.includes('PK'))!.nameX).toBe(ERD_GEOMETRY.padding + keyed.keyWidth);
+    expect(keyed.rows.find(row => row.keys.join('/') === 'FK')!.nameX).toBe(ERD_GEOMETRY.padding + keyed.keyWidth);
+    expect(keyed.rows.find(row => row.keys.length === 0)!.nameX).toBe(ERD_GEOMETRY.padding);
+    // The type is right-aligned flush with the nullable chip: a wrapped line
+    // can never reach the name column, keyed or not.
+    for (const card of [sparse, keyed])
+      for (const row of card.rows) {
+        expect(row.typeX - ERD_GEOMETRY.typeWidth).toBeGreaterThanOrEqual(row.nameX + ERD_GEOMETRY.nameWidth);
+        expect(row.typeX).toBeLessThanOrEqual(ERD_GEOMETRY.width - ERD_GEOMETRY.padding - 2 * ERD_GEOMETRY.fontSize * 0.6 - ERD_GEOMETRY.badgeGap);
+      }
+    const svg = renderErdCardSvg(keyed);
+    for (const row of keyed.rows.slice(0, 3))
+      expect(svg).toContain('<text x="' + row.typeX + '" y="' + (row.y + ERD_GEOMETRY.lineHeight) + '" font-size="var(--st-component-diagramErd-fontSize)" text-anchor="end">' + row.type[0]);
+    expect(svg).toContain('data-erd-key="PK"');
+    expect(svg).toContain('data-erd-key="FK"');
+  });
+  it('should draw the self reference of the fixture as an orthogonal loop beside the key badges', () => {
+    const data = convertEngramErdScene(ANON_ERD_SCENE);
+    const result = layoutMeasured(data.document, { ...options, presentation: data.presentation }, data.view);
+    expect(result.status).toBe('laid-out');
+    if (result.status !== 'laid-out') return;
+    const selfRelation = Object.values(data.document.relations).find(relation => {
+      const owners = relation.endpoints.map(end => data.document.ports[end.target]?.owner ?? end.target);
+      return owners[0] === owners[1];
+    })!;
+    const occurrence = Object.values(result.view.relationOccurrences).find(o => o.relation === selfRelation.id)!;
+    const route = relationRoute(result.view, occurrence.id)!;
+    const main = Object.values(result.view.entityOccurrences).find(o => o.entity === Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === 'Record Main')!.id)!.geometry;
+    expect(route.length).toBeGreaterThanOrEqual(4);
+    for (let i = 1; i < route.length; i++)
+      expect(route[i]!.x === route[i - 1]!.x || route[i]!.y === route[i - 1]!.y).toBe(true);
+    for (const point of route)
+      expect(point.x).toBeLessThanOrEqual(main.x);
+    expect(Math.max(...route.map(p => p.y)) - Math.min(...route.map(p => p.y))).toBeGreaterThanOrEqual(ERD_GEOMETRY.rowHeight);
+    const scene = resolveScene(result, { document: data.document, presentation: data.presentation, measureLines: options.measureLines });
+    expect(scene.edges.find(edge => edge.occurrence === occurrence.id)!.markers).toContain('data-erd-marker=');
+  });
+  it('should hold role labels at 12 CSS px or more in fitted overviews at 1280 and 390 px', () => {
+    for (const [viewWidth, targetWidth] of [[1280, 1440], [390, 390]] as const) {
+      const data = convertEngramErdScene(ANON_ERD_SCENE);
+      const result = layoutMeasured(data.document, { ...options, targetWidth, presentation: data.presentation }, data.view);
+      expect(result.status).toBe('laid-out');
+      if (result.status !== 'laid-out') return;
+      const scene = resolveScene(result, { document: data.document, presentation: data.presentation, measureLines: options.measureLines }, { viewWidth, windowHeight: 800, fitToWindow: true });
+      expect(scene.labels.length).toBeGreaterThan(0);
+      expect(scene.bounds).toBeDefined();
+      const { zoom } = sceneFit({ viewWidth, windowHeight: 800, fitToWindow: true, bounds: scene.bounds! });
+      const size = scene.overviewEdgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+      expect(size * zoom, viewWidth + ' px viewport').toBeGreaterThanOrEqual(MIN_ERD_EDGE_LABEL_CSS_PX);
+      if (DEFAULT_EDGE_LABEL_SIZE * zoom < MIN_ERD_EDGE_LABEL_CSS_PX)
+        expect(scene.overviewEdgeLabelSize, viewWidth + ' px viewport').toBeDefined();
     }
   });
 });

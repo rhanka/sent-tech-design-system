@@ -20,13 +20,13 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const cards = entities.map(e => measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines));
   const packed = packRows(cards, { targetAspect: objective.targetAspect, tallBias: objective.tallBias, emptyPenaltyWeight: objective.emptyPenaltyWeight, gapX: Math.max(T.gapInline, options.metrics?.rowGapInline ?? 0), gapY: Math.max(T.gapBlock, options.metrics?.rowGapBlock ?? 0), chromeWidth: 0, chromeHeight: 0 });
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
-  const rects = new Map<EntityRef, Rect>(), headers = new Map<EntityRef, number>();
+  const rects = new Map<EntityRef, Rect>(), cardOf = new Map<EntityRef, (typeof cards)[number]>();
   entities.forEach((entity, index) => {
     const id = ids.get(entity.id)!, card = cards[index]!, pos = packed.positions[index]!;
     const geometry = { x: pos.x + T.gapInline, y: pos.y + T.gapBlock, width: card.width, height: card.height };
     entityOccurrences[id] = { id, entity: entity.id, geometry };
     rects.set(entity.id, geometry);
-    headers.set(entity.id, card.headerHeight);
+    cardOf.set(entity.id, card);
     groups['fold.' + id.slice(11)] = { id: 'fold.' + id.slice(11), occurrence: id, collapsed: collapsed.has(id) };
     for (const field of erdFields(document, entity.id))
       for (const side of ['west', 'east'] as const) {
@@ -42,11 +42,22 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     role: string;
     relation: string;
   };
+  /**
+   * The card edge an end is drawn on. Two entities take the side facing the
+   * peer. A relation from an entity to itself has no peer to face: it leaves
+   * and re-enters on the edge the card's key gutter leaves free, so both of
+   * its ends anchor on that edge and the loop is drawn outside it.
+   */
+  const sideOf = (entity: EntityRef, peer: EntityRef): 'east' | 'west' => {
+    if (entity === peer)
+      return cardOf.get(entity)?.keyWidth ? 'west' : 'east';
+    const rect = rects.get(entity)!, rectOther = rects.get(peer)!;
+    return rectOther.x + rectOther.width / 2 < rect.x + rect.width / 2 ? 'west' : 'east';
+  };
   const ends: End[] = relations.flatMap(r => ['from', 'to'].map(role => {
     const end = r.endpoints.find(e => e.role === role)!, other = r.endpoints.find(e => e.role !== role)!;
     const entity = (document.ports[end.target]?.owner ?? end.target) as EntityRef, peer = (document.ports[other.target]?.owner ?? other.target) as EntityRef;
-    const rect = rects.get(entity)!, rectOther = rects.get(peer)!;
-    return { entity, side: rectOther.x + rectOther.width / 2 < rect.x + rect.width / 2 ? 'west' as const : 'east' as const, target: end.target, role, relation: r.id };
+    return { entity, side: sideOf(entity, peer), target: end.target, role, relation: r.id };
   }));
   const requests: RouteRequest[] = [], selfRoutes = new Map<string, readonly Vec2[]>();
   const selfCountByEntity = new Map<EntityRef, number>();
@@ -57,7 +68,7 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
       const owner = ids.get(end.entity)!, rect = rects.get(end.entity)!, port = document.ports[end.target];
       const folded = collapsed.has(owner), po = port ? erdPortOccurrence(port.id, end.side) : undefined;
       const slots = ends.filter(e => e.entity === end.entity && e.side === end.side && (collapsed.has(owner) || !document.ports[e.target]));
-      const slot = slots.indexOf(end), header = headers.get(end.entity)!;
+      const slot = slots.indexOf(end), header = cardOf.get(end.entity)!.headerHeight;
       const y = port && !folded ? rect.y + portOccurrences[po!]!.anchor * rect.height : rect.y + T.markerHalfWidth + (slot + 1) * (header - 2 * T.markerHalfWidth) / (slots.length + 1);
       points.push({ x: rect.x + (end.side === 'east' ? rect.width : 0), y });
       exits.push({ x: end.side === 'east' ? 1 : -1, y: 0 });
@@ -66,12 +77,19 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     relationOccurrences[occurrence] = { id: occurrence, relation: relation.id, endpoints: eps };
     const pair = ends.filter(e => e.relation === relation.id).map(e => e.entity);
     if (pair[0] === pair[1]) {
+      // One loop per self relation, each on its own lane, so a second relation
+      // from an entity to itself never lands on the first one's route.
       const entity = pair[0]!, selfIndex = (selfCountByEntity.get(entity) ?? 0) + 1;
       selfCountByEntity.set(entity, selfIndex);
-      const rect = rects.get(entity)!, lane = rect.x + rect.width + T.markerLength + T.markerGap * selfIndex * 2;
+      const rect = rects.get(entity)!, outward = points[0]!.x === rect.x ? -1 : 1;
+      const lane = points[0]!.x + outward * (T.markerLength + T.markerGap * (2 * selfIndex - 1));
       const start = points[0]!, end = points[1]!;
+      // Both ends on one row would collapse the loop on the card edge: the
+      // return leg drops one row height so the loop stays readable, then jogs
+      // back to the shared row before the anchor so the route stays orthogonal.
+      const returnY = start.y === end.y ? start.y + T.rowHeight : end.y;
       selfRoutes.set(relation.id, start.y === end.y
-        ? [start, { x: lane, y: start.y }, { x: lane, y: start.y + T.rowHeight }, { x: lane + T.markerGap, y: start.y + T.rowHeight }, { x: lane + T.markerGap, y: end.y }, end]
+        ? [start, { x: lane, y: start.y }, { x: lane, y: returnY }, { x: lane + outward * T.markerGap, y: returnY }, { x: lane + outward * T.markerGap, y: end.y }, end]
         : [start, { x: lane, y: start.y }, { x: lane, y: end.y }, end]);
     }
     else
