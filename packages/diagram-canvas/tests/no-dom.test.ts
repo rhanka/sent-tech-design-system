@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.27.0");
+    expect(manifest.version).toBe("0.28.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -192,7 +192,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the two-line footer, dossier preset and site marketing release metadata", () => {
+  it("aligns the two-line footer, dossier preset, site marketing and ERD quality release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
@@ -201,12 +201,15 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const dossierGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Dossier diagram preset[\s\S]*?(?=^### )/m)?.[0];
     const siteChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Site marketing primitives[\s\S]*?(?=^## )/m)?.[0];
     const siteGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Site marketing primitives[\s\S]*?(?=^### )/m)?.[0];
+    const erdChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — ERD card quality[\s\S]*?(?=^## )/m)?.[0];
+    const erdGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### ERD card quality[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
-      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", footerChangelog, footerGuide],
-      ["packages/components-svelte", "0.70.0", "svelte", dossierChangelog, dossierGuide],
-      ["packages/components-vue", "0.64.0-next.0", "vue", siteChangelog, siteGuide],
+      ["packages/diagram-canvas", "0.28.0", "diagram-canvas", footerChangelog, footerGuide],
+      ["packages/diagram-canvas", "0.28.0", "diagram-canvas", erdChangelog, erdGuide],
+      ["packages/components-svelte", "0.71.0", "svelte", dossierChangelog, dossierGuide],
+      ["packages/components-vue", "0.65.0-next.0", "vue", siteChangelog, siteGuide],
     ] as const;
-    const [canvas, svelte, vue] = releases.map(([, version]) => version);
+    const [canvas, svelte, vue] = releases.slice(1).map(([, version]) => version);
     for (const [path, version, tag, changelog, guide] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
