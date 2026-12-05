@@ -1,8 +1,8 @@
 {
   "componentId": "section",
   "contractSource": "derived",
-  "digest": "sha256:541fa5cd33ca9a8d2a340545072030211842ee69ca90c369edabdc47e21f7ec0",
-  "entryDigest": "sha256:4eefe84fcff1752010e9bfae503843fffb373123f96c93db709be3644351c1e8",
+  "digest": "sha256:a19a59bde4f8c2db8ba5fece74ad45e000f068c570c4d1c1ecdbfae2de79eb47",
+  "entryDigest": "sha256:28bd91d4443883a34736696ba3ae93f87dd35f14e5b98e31723fa06bfff46783",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -135,7 +135,7 @@
         "declarationPath": "packages/components-svelte/dist/Section.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SectionProps",
-        "version": "0.70.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -156,7 +156,7 @@
         "declarationPath": "packages/components-vue/dist/Section.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SectionProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "none",
       "unresolved": [],

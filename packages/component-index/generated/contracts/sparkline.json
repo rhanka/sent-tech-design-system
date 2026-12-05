@@ -1,8 +1,8 @@
 {
   "componentId": "sparkline",
   "contractSource": "derived",
-  "digest": "sha256:1300fe3dd538aa1f5bfbc00b16d5a132873d431d855e0289df0a17a5252e7824",
-  "entryDigest": "sha256:97a690a07e1c4d43e63b219b289548783a8eaea30c74ba5591a20edee7264e78",
+  "digest": "sha256:d20a08f29e562f4d4ceb9efe49f20e187b8fa1ac7695462a72064a0f60bad996",
+  "entryDigest": "sha256:5336c7d555c88fa542cb36079a6204fad59689f4232f7db7afdc8b75bd7927a3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -185,7 +185,7 @@
         "declarationPath": "packages/components-svelte/dist/Sparkline.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SparklineProps",
-        "version": "0.70.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-vue/dist/Sparkline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SparklineProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

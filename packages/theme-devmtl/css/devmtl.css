@@ -920,6 +920,11 @@
   --st-component-diagramErd-markerRadius: 4px;
   --st-component-diagramErd-markerGap: 4px;
   --st-component-diagramErd-strokeWidth: 1.5px;
+  --st-component-diagramErd-markerWidth: 112px;
+  --st-component-diagramErd-badgeGap: 8px;
+  --st-component-diagramErd-markerClearance: 12px;
+  --st-component-diagramErd-accentWidth: 8px;
+  --st-component-diagramErd-radius: 0px;
   --st-component-diagramErd-gapInline: 160px;
   --st-component-diagramErd-gapBlock: 120px;
   --st-component-diagramErd-labelWidth: 240px;

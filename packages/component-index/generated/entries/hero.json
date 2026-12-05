@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Hero.svelte",
-      "version": "0.70.0"
+      "version": "0.71.0"
     }
   ],
   "description": {
     "en": "Full-bleed banner: background image, tokenised gradient overlay, centered title, scroll cue.",
     "fr": "Bandeau plein bord : image de fond, voile dégradé tokenisé, titre centré, indicateur de défilement."
   },
-  "digest": "sha256:21322d1b23b11fbf42f07f8a36f1ae04112e96f4072fa6bdbce82cc85cb196d6",
+  "digest": "sha256:d87a3fe4fbdceb752f8186b487882d16222272fc611704be2e717a847afd7e31",
   "displayName": "Hero",
   "format": "component-entry/v1",
   "frameworks": [
