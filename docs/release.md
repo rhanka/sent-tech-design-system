@@ -384,6 +384,10 @@ waiting for each post-publish check:
 2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
+### Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+
+Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.18.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.18.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
+
 ### Elements 0.12.0 (workflow family guard)
 
 Minor bump of `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`,
@@ -576,15 +580,15 @@ readable floor with horizontal scroll), and the full-width dossier page
 3. `svelte-v0.57.0` (`svelte-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0`)
 4. `vue-v0.51.0-next.0` (`vue-publish.yml`, pins `@sentropic/diagram-canvas@0.15.0` and `@sentropic/design-system-elements@0.10.0`)
 
-### Site marketing primitives (Themes and Tokens 0.22.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+### Site marketing primitives (Themes and Tokens 0.22.0, Svelte 0.70.0, Vue 0.64.0-next.0)
 
 The public website rebuilds with DS components only, with no site CSS, while keeping its current header and hero look (owner decision 2026-11-06): Svelte first. `@sentropic/design-system-themes` and `@sentropic/design-system-tokens` add the Forge semantic gradients and the Hero, Section and Badge component tokens. `@sentropic/design-system-svelte` adds the `Hero` and `Section` primitives, the Badge gradient icon chip, the site icon names, and the AppShell SiteConfig `headerBackground` and `mobileMenu` keys. Hero and Section are recorded as Svelte source of truth in the parity and contract baselines; the Badge site variant, the Icon site names and the AppShell SiteConfig keys are Svelte-only follow-ups recorded in the component-index README ("Svelte only, Vue follows").
 
 After merge, tag in this order (each waiting for the previous `post-publish-check` to turn green):
 
 1. `core-v0.22.0` (`npm-publish.yml` publishes tokens, then themes)
-2. `svelte-v0.69.0` (`svelte-publish.yml`, waits until themes 0.22.0 is on npm)
-3. `vue-v0.63.0-next.0` (`vue-publish.yml`, npm dist-tag `next`; moves only its themes pin to 0.22.0, one minor past the portrait number)
+2. `svelte-v0.70.0` (`svelte-publish.yml`, waits until themes 0.22.0 is on npm)
+3. `vue-v0.64.0-next.0` (`vue-publish.yml`, npm dist-tag `next`; moves only its themes pin to 0.22.0, two minors past the portrait number)
 
 ### Two-card portrait diagrams (Canvas 0.26.0, Svelte 0.68.0, Vue 0.62.0-next.0)
 

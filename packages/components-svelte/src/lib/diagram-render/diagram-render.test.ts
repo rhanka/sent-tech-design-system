@@ -575,7 +575,7 @@ describe("DC-2a — the edge label measures at its own token size (18 px on a 22
 
 function assertOwnerSvgRetention(kind: 'card'|'zone'|'nested') {
  const content='Every content word stays visible '.repeat(12);
- const card={entityId:'retained-child',title:'Users and operators',kicker:'K',body:[content],footer:'repo: sentropic · @sentropic/cluster-mesh'};
+ const card={entityId:'retained-child',title:'Users and operators',kicker:'K',body:[content],footer:'repo: sentropic · @sentropic/cluster-mesh',legacyFooterCaption:true};
  const cardResult=renderCardSvg(card);expect(cardResult.kind).toBe('rendered');if(cardResult.kind!=='rendered')throw new Error('card refused');
  expect(cardResult.layout.bodyBottom).toBeLessThanOrEqual(cardResult.layout.bodyArea.bottom);expect(cardResult.layout.box).toEqual({width:460,height:200});
  if(kind==='card')expect(cardResult.svg.replace(/<[^>]+>/g,'').replace(/\s+/g,'')).toContain(content.replace(/\s+/g,''));
