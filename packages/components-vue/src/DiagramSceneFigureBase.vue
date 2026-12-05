@@ -593,7 +593,6 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
      own width/height come from the geometry, so the drawing surface is never
      the 0 × 0 of an `inset: 0` box with no sized ancestor. */
   .st-diagramSceneFigure-sequence { position: relative; display: block; }
-  .st-diagramSceneFigure-sequence > svg { display: block; }
   .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramSceneFigure-viewport {
     /* The fit box: its height comes from the camera (inline). It scrolls
