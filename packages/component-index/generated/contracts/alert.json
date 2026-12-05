@@ -1,8 +1,8 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:df762f53980005518e1ec978cfbe244d26e6500efbc31150bd2e16444b8e949d",
-  "entryDigest": "sha256:f644350b5023aade939d538a330fead766bdb487238b667399f25599d576bb19",
+  "digest": "sha256:1c9e7cad0d8155d40eba85c15218e0f7487092eb7a9922c8f23edca0e5722f60",
+  "entryDigest": "sha256:d9ccd829d3a55af439b0f384c886fc44808f9c0ea553a8484057167ece8b3708",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -181,7 +181,7 @@
         "declarationPath": "packages/components-svelte/dist/Alert.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AlertProps",
-        "version": "0.71.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -261,7 +261,7 @@
         "declarationPath": "packages/components-vue/dist/Alert.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AlertProps",
-        "version": "0.65.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

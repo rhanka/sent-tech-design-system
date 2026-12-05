@@ -33,6 +33,7 @@ export const REQUIRED_EXPORTS = [
   "guardCitations",
   "guardSourcePayload",
   "guardSources",
+  "guardValidatorEntity",
   "normalizeForMatch",
   "renderSourceHtml",
 ];
