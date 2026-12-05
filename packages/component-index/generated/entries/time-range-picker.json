@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TimeRangePicker.svelte",
-      "version": "0.71.0"
+      "version": "0.72.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TimeRangePicker.vue",
-      "version": "0.65.0-next.0"
+      "version": "0.66.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Time-range selector: relative presets or an absolute range.",
     "fr": "Sélecteur de plage temporelle : presets relatifs ou plage absolue."
   },
-  "digest": "sha256:651541aefa9fa82e7823415371af9ce87ea54750da0b8007fafcefb7b2cfbfe2",
+  "digest": "sha256:b1397d57e382a3b0ef041c7fb6ce8927d5c4bf6f0560e53bff54069c9ad4db6f",
   "displayName": "TimeRangePicker",
   "format": "component-entry/v1",
   "frameworks": [
