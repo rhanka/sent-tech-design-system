@@ -1306,25 +1306,43 @@ export function resolveSceneAtZoom(
       clearLimit));
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
-    // the mask cutout when a zoomed pill covers at least ~half its connector,
-    // so short connectors never read as hidden under their own label.
-    const hidesTooMuch = (label: SceneLabelModel): boolean => {
-      if (linkLabels === undefined) return false;
-      const edge = edges.find((candidate) => candidate.occurrence === label.occurrence);
-      if (edge === undefined) return false;
-      let total = 0;
-      let covered = 0;
-      const { x, y, width, height } = label.box;
-      for (let i = 1; i < edge.points.length; i += 1) {
-        const a = edge.points[i - 1]!, b = edge.points[i]!;
-        total += Math.hypot(b.x - a.x, b.y - a.y);
-        if (a.x === b.x && a.x >= x && a.x <= x + width) {
-          covered += Math.max(0, Math.min(Math.max(a.y, b.y), y + height) - Math.max(Math.min(a.y, b.y), y));
-        } else if (a.y === b.y && a.y >= y && a.y <= y + height) {
-          covered += Math.max(0, Math.min(Math.max(a.x, b.x), x + width) - Math.max(Math.min(a.x, b.x), x));
+    // the mask cutout when a zoomed pill covers enough of any painted edge
+    // that the remaining exposed stroke would drop near the visibility floor.
+    const clippedLength = (a: Vec2, b: Vec2, box: Rect): number => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [
+        [-dx, a.x - box.x], [dx, box.x + box.width - a.x],
+        [-dy, a.y - box.y], [dy, box.y + box.height - a.y],
+      ] as const) {
+        if (p === 0) { if (q < 0) return 0; }
+        else {
+          const r = q / p;
+          if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
+          else { if (r < t0) return 0; if (r < t1) t1 = r; }
         }
       }
-      return total > 0 && covered >= total * 0.45;
+      return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
+    };
+    const paintedEdges = linkLabels === undefined ? [] : edges.map(edge => ({
+      painted: parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)),
+    })).map(({ painted }) => ({
+      painted,
+      total: painted.slice(1).reduce((sum, pt, idx) => sum + Math.hypot(pt.x - painted[idx]!.x, pt.y - painted[idx]!.y), 0),
+    }));
+    const hidesTooMuch = (label: SceneLabelModel): boolean => {
+      if (linkLabels === undefined) return false;
+      for (const { painted, total } of paintedEdges) {
+        if (total <= 0) continue;
+        let covered = 0;
+        for (let i = 1; i < painted.length; i += 1) {
+          covered += clippedLength(painted[i - 1]!, painted[i]!, label.box);
+        }
+        if (covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65))) {
+          return true;
+        }
+      }
+      return false;
     };
     connectorCutouts.push(
       ...clearedLabels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box),

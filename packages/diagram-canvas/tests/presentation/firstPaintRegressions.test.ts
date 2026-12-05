@@ -64,7 +64,10 @@ function checkFirstPaintCase(
   const f = fixture(name) as Record<string, unknown>;
   const measureLines = cardLineMeasurer(sceneCardMeasure(defaultCardMeasure));
   const metrics = edgeLabelSizeOverride ? { ...THEME_METRICS, edgeLabelSize: edgeLabelSizeOverride } : THEME_METRICS;
-  const targetWidth = width === 390 ? 374 : 1424;
+  const viewWidth = width === 390 ? 374 : 1424;
+  const targetWidth = (f.hints as { composition?: unknown } | undefined)?.composition !== undefined && width === 390
+    ? undefined
+    : viewWidth;
   const collapsed = collapsedOverride ?? (f.defaultFolds as string[] | undefined) ?? [];
   const input = {
     document: f.document as never,
@@ -74,14 +77,14 @@ function checkFirstPaintCase(
     registry: f.registry as never,
     bindings: f.bindings as never,
     collapsed: collapsed as never,
-    targetWidth,
+    ...(targetWidth === undefined ? {} : { targetWidth }),
     measureLines,
     metrics,
   };
   const laid = layoutScene(input) as SceneLaidOut;
   expect(laid.status, `${name} refused`).toBe("laid-out");
   const viewport = {
-    viewWidth: targetWidth,
+    viewWidth,
     windowHeight: height - 50,
     portrait: laid.fit.narrowCards === true,
     maxDisplayScale: 0.62,
@@ -89,6 +92,11 @@ function checkFirstPaintCase(
     fitToWindow: name.startsWith("r7-"),
   };
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
+  if (name === "h2-aspect-16-9" && (collapsedOverride?.length ?? 0) === 0) {
+    const ratio = scene.bounds.width / scene.bounds.height;
+    expect(ratio, `${name} ${width}x${height} nominal ratio`).toBeGreaterThanOrEqual(1.742);
+    expect(ratio, `${name} ${width}x${height} nominal ratio`).toBeLessThanOrEqual(1.867);
+  }
   const scale = sceneFit({ bounds: scene.bounds, ...viewport }).zoom;
   const nodes = scene.nodes.map(n => ({
     id: String(n.occurrence),
