@@ -5,6 +5,8 @@
   import type { DiagramSceneCamera, DiagramSceneFigureProps } from "@sentropic/design-system-svelte";
   import type { LayoutResult } from "@sentropic/diagram-canvas";
   import SceneEventLog from "$lib/diagram-scenes/SceneEventLog.svelte";
+  import { locale } from "$lib/locale.svelte";
+  import { buildDiagramFamilyNav } from "$lib/docs-navigation";
   import { emptySceneEventLog, logFold, logLayout, logNote, logScenario, logSelect, logStep } from "$lib/diagram-scenes/eventLog";
   import type { StepChange } from "@sentropic/diagram-canvas/flowModel";
   import {
@@ -32,6 +34,9 @@
   // Controlled flow: the page owns the scenario filter and the active step.
   let scenario = $state<string | null>(overviewScenarioId);
   let activeStep = $state<string | null>(null);
+
+  /** Every diagram family page, in the visitor's language. */
+  const families = $derived(buildDiagramFamilyNav(locale.value));
 
   /** The step the figure is on, as the page shows it under the scene. */
   const activeStepReading = $derived.by(() => {
@@ -216,6 +221,22 @@
     </p>
   </section>
 
+  <section class="docs-section" id="familles">
+    <h2>Familles</h2>
+    <p>
+      La figure est le composant ; les pages de famille montrent ce qu'elle rend une fois
+      branchée sur un profil du registre. Chacune est une page, pas un composant : elle
+      n'est donc pas au catalogue, et c'est cette liste qui la rend atteignable.
+    </p>
+    <ul class="sceneFamilies">
+      {#each families as family (family.href)}
+        <li>
+          <a href={family.href} data-diagram-family={family.href}>{family.label}</a>
+        </li>
+      {/each}
+    </ul>
+  </section>
+
   <section class="docs-section">
     <h2>API du composant</h2>
     <table class="docs-table">
@@ -305,6 +326,16 @@
   .sceneA11y {
     font-size: var(--docs-text-sm, 0.875rem);
     max-width: 68ch;
+  }
+
+  .sceneFamilies {
+    font-size: var(--docs-text-sm, 0.875rem);
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+
+  .sceneFamilies li + li {
+    margin-top: 0.25rem;
   }
 
   kbd {

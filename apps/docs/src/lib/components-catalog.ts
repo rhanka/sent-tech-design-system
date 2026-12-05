@@ -965,16 +965,6 @@ export const COMPONENTS: ComponentEntry[] = [
     }
   },
   {
-    name: "DiagramArchitecture",
-    slug: "diagram-architecture",
-    status: "documented",
-    category: "layout",
-    description: {
-      fr: "Page d’architecture du profil generic@2 : conteneurs pliables, cartes de composant complètes, liens r7 et scénarios numérotés parcourus pas à pas.",
-      en: "generic@2 architecture page: foldable containers, complete component cards, r7 links and numbered flow scenarios stepped through."
-    }
-  },
-  {
     name: "DiagramZone",
     slug: "diagram-zone",
     status: "documented",

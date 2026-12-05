@@ -8,6 +8,7 @@ import {
   DOCS_VERSION,
   buildFoundationNav,
   buildComponentNavGroups,
+  buildDiagramFamilyNav,
   buildViewsNav,
   buildTopNav,
   resolveBreadcrumb
@@ -87,11 +88,10 @@ describe("docs navigation model", () => {
       "DashboardGrid (dataviz)"
     ];
     const nativeCatalog = catalogComponents.filter((name) => !datavizNames.includes(name));
-    // Pages, not components: documented diagram scenes that the catalog lists
-    // under their own name so the navigation and the /components index reach
-    // them (diagram-coverage.test.ts holds the same routes to that rule).
-    const diagramPages = ["DiagramArchitecture"];
-    expect(nativeCatalog.filter((name) => !diagramPages.includes(name))).toEqual(exportedComponents);
+    // A docs PAGE is not a component: family pages (`diagram-architecture`) are
+    // reachable through `buildDiagramFamilyNav`, not through this catalog, and
+    // the component-index generator refuses a row no Svelte barrel exports.
+    expect(nativeCatalog).toEqual(exportedComponents);
     for (const name of datavizNames) {
       const entry = COMPONENTS.find((component) => component.name === name);
       expect(entry, `dataviz catalog entry missing: ${name}`).toBeDefined();
@@ -212,6 +212,33 @@ describe("docs navigation model", () => {
       "Catalogue",
       "Composants",
       "Button"
+    ]);
+  });
+
+  it("reaches the diagram family pages through the supplementary list, outside the catalog", () => {
+    // A family page is a page, not a component: the catalog cannot carry it
+    // (the component-index generator refuses an unexported row), so the
+    // overview page's « Familles » list is what keeps it reachable.
+    const families = buildDiagramFamilyNav("fr");
+    expect(families.map((item) => item.href)).toEqual(["/components/diagram-architecture"]);
+    expect(families.map((item) => item.label)).toEqual(["Diagramme d'architecture"]);
+    expect(buildDiagramFamilyNav("en").map((item) => item.label)).toEqual(["Architecture diagram"]);
+    expect(families[0]?.external).toBeUndefined();
+
+    const catalogued = COMPONENTS.map((component) => `/components/${component.slug}`);
+    expect(catalogued).not.toContain("/components/diagram-architecture");
+
+    expect(resolveBreadcrumb("/components/diagram-architecture").map((item) => item.label)).toEqual([
+      "Catalogue",
+      "Composants",
+      "Diagramme d'architecture"
+    ]);
+    expect(resolveBreadcrumb("/components/diagram-architecture", "en")[2]?.label).toBe("Architecture diagram");
+    // An unknown component path keeps the generic fallback.
+    expect(resolveBreadcrumb("/components/not-a-component").map((item) => item.label)).toEqual([
+      "Catalogue",
+      "Composants",
+      "Composant"
     ]);
   });
 });
