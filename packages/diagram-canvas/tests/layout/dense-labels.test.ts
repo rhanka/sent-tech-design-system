@@ -234,7 +234,7 @@ const governanceEdges: { readonly id: string; readonly source: string; readonly 
 function governanceInput(folded: boolean) {
   const entities: Record<string, Entity> = {};
   const relations: Record<string, Relation> = {};
-  const forms: Record<string, { form: DiagramForm; text: PresentationText }> = {};
+  const forms: Record<string, { anatomy: "v2"; form: DiagramForm; text: PresentationText }> = {};
   for (const card of governanceCards) {
     const ref = entityRef(card.id);
     entities[ref] = { id: ref, profile: "generic@2", type: "container",
