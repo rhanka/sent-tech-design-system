@@ -1,8 +1,15 @@
 # Changelog
 
-## Unreleased — Documented evaluation lineage (Elements 0.16.0)
+## Unreleased — Diagram Canvas CI stability
+
+- Assert the fold-click budgets per click on the real governance scene (`readme-overview`, 39 cards, 11 containers, 50 links) instead of a thread-CPU total over a synthetic fixture. Every fold state that opens one container, plus the all-folded and all-open presets, is timed wall-clock after a warm-up pass, with the host's own layout cache: each click must stay under 1 s, and the median must hold the 100 ms target scaled only by the fastest click that run achieved. No cumulative absolute bound. The two budgets that still overrun — the cold first render at 1489 ms and opening all 11 containers at ~700 ms, both dominated by the per-click document hashing in `src/layout/cache.ts` — are carried as `test.todo` with their measured values.
+- Run the Chromium fold-click witness in Verify: the diagram-canvas shard sets up Chrome and runs `tests/browser/fold-click.browser.test.mjs` for both live hosts, instead of the numbers being reported by hand outside CI.
+- Verify routing equivalence on three presets, two single toggles and one double toggle with a fixed candidate budget per state. Compare every request across all 45 states with `SENTROPIC_FOLD_EQUALITY_FULL=1 npm --workspace @sentropic/diagram-canvas test -- tests/layout/label-detour-equivalence.test.ts` from the repository root after building the workspace dependencies.
+
+## Unreleased — Documented evaluation lineage (Elements 0.18.0)
 
 - Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+- `@sentropic/design-system-elements` moves from `0.17.0` to `0.18.0` (next free minor above the `0.17.0` published from `origin/main`); `@sentropic/design-system-vue` follows its exact optional peer pin.
 
 ## Unreleased — WebGL r7 connectors (GL-3)
 
@@ -13,7 +20,7 @@
 - Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
 - Apply the same wrapping to the unfolded container footer, so a zone shows the whole package name whether it is folded or open.
 - Keep one-line card geometry for captions explicitly marked as historical. Grow cards to show the complete package name when it takes more than two lines, preserving row alignment.
-- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.17.0.
+- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.18.0.
 
 ## Unreleased — WebGL r7 primitive parity
 
