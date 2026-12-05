@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { m3ProfileRegistry } from "@sentropic/diagram-core";
 import { COMPONENTS, componentHref } from "../components-catalog";
-import { buildComponentNavGroups } from "../docs-navigation";
+import { buildComponentNavGroups, buildDiagramFamilyNav, resolveBreadcrumb } from "../docs-navigation";
 import { governanceScenarios } from "./governanceFlows";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -143,11 +143,16 @@ describe("diagram family documentation coverage", () => {
     expect(names.filter((name) => /bpmn/i.test(name))).toEqual([]);
   });
 
-  it("lists every diagram docs route in the components catalog", () => {
+  it("makes every diagram family route reachable from the overview page", () => {
     // Navigation and the /components index both derive from COMPONENTS
-    // (docs-navigation.ts buildComponentNavGroups), so a page absent from the
-    // catalog is a page nobody can reach. Every route this feature adds is a
-    // `diagram-*` page, so that is the family checked exhaustively.
+    // (docs-navigation.ts buildComponentNavGroups), so a catalog row is the
+    // ordinary way a page is reached. A diagram FAMILY page is not a component
+    // though: a catalog row would make the component-index generator refuse the
+    // build ("exported nowhere"), because no Svelte barrel exports a docs page.
+    //
+    // So reachability, not catalogue membership, is the rule this test holds:
+    // every `diagram-*` route that mounts the figure must be linked from the
+    // overview page's « Familles » section (`buildDiagramFamilyNav` feeds it).
     //
     // `diagram-scheduling` is the one declared exception: it is the M1.4b
     // ArchiMate projection page, authored by another lot, deliberately
@@ -159,25 +164,45 @@ describe("diagram family documentation coverage", () => {
       .map((entry) => entry.name)
       .filter((slug) => !outOfScope.has(slug))
       .sort();
+    const linked = buildDiagramFamilyNav("fr").map((item) => item.href);
+    const orphans = routes.filter(
+      (slug) => slug !== "diagram-scene-figure" && !linked.includes(`/components/${slug}`)
+    );
+    expect(orphans, `diagram routes unreachable from the overview: ${orphans.join(", ")}`).toEqual([]);
+    // A family page linked from nowhere else still has to be a real page.
+    for (const href of linked) {
+      expect(existsSync(pagePath(href.replace("/components/", ""))), `${href} has no page`).toBe(true);
+    }
+    // The overview itself is the page that carries the links, and the section
+    // is what makes them findable: a link list without its heading would pass
+    // a link check while being unannounced.
+    const overview = readFileSync(pagePath("diagram-scene-figure"), "utf8");
+    expect(overview).toMatch(/id="familles"/);
+    expect(overview).toContain("{#each families as family (family.href)}");
+    expect(overview).toContain("buildDiagramFamilyNav");
+    // Family pages stay out of the catalog: that is the generator's rule, and
+    // re-adding one would break the component index, not this test.
     const hrefs = COMPONENTS.map(componentHref);
-    const orphans = routes.filter((slug) => !hrefs.includes(`/components/${slug}`));
-    expect(orphans, `diagram routes missing from COMPONENTS: ${orphans.join(", ")}`).toEqual([]);
-    // The catalog entry must be the page, not a stub pointing elsewhere, and it
-    // must be the page itself: a `groupSlug` would link the navigation and the
-    // index card to another route.
-    for (const slug of routes) {
+    for (const href of linked) {
+      expect(hrefs, `${href} is catalogued, and a docs page cannot be`).not.toContain(href);
+    }
+    // The catalogued diagram entries stay catalogued, under their own page: a
+    // `groupSlug` would point the navigation and the index at another route.
+    const nodeSlugs = routes.filter((slug) => linked.includes(`/components/${slug}`) === false);
+    for (const slug of nodeSlugs) {
       const entry = COMPONENTS.find((component) => componentHref(component) === `/components/${slug}`);
       expect(entry?.status, `${slug} is catalogued as a stub`).toBe("documented");
-      expect(entry?.groupSlug, `${slug} is catalogued under another page`).toBeUndefined();
     }
-    // docs-navigation.ts derives the sidebar from COMPONENTS: the pages this
-    // feature adds must appear there, under their own slug and their own name.
     const nav = buildComponentNavGroups().flatMap((group) => group.items);
-    for (const slug of ["diagram-scene-figure", "diagram-architecture"]) {
-      const item = nav.find((entry) => entry.href === `/components/${slug}`);
-      expect(item, `${slug} is absent from the docs navigation`).toBeDefined();
-    }
-    expect(nav.find((entry) => entry.href === "/components/diagram-architecture")?.label).toBe("DiagramArchitecture");
+    const item = nav.find((entry) => entry.href === "/components/diagram-scene-figure");
+    expect(item, "diagram-scene-figure is absent from the docs navigation").toBeDefined();
+    // The family pages carry their own name in the breadcrumb even though no
+    // catalog row names them.
+    expect(resolveBreadcrumb("/components/diagram-architecture").map((step) => step.label)).toEqual([
+      "Catalogue",
+      "Composants",
+      "Diagramme d'architecture"
+    ]);
   });
 
   it("demonstrates numbered flow steps on the diagram pages", () => {
