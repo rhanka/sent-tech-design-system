@@ -74,5 +74,33 @@ assert.equal(core.guardCitations([mapped]).ok, true);
 assert.deepEqual(core.guardCitations([mapped, mapped]).problems, ["citations[1]: duplicate citationId"]);
 assert.equal(core.guardSources([{ sourceId: "s", chain: [{ artifactId: "a", linkKind: "file", kind: "pdf", mediaType: "application/pdf", available: true, locator: "/etc/passwd" }] }]).ok, false);
 assert.equal(core.guardSourcePayload({ kind: "html", assets: { a: { mediaType: "image/svg+xml" } } }).ok, false);
+assert.equal(core.guardValidatorEntity({
+  entityId: "e1",
+  label: "Entity",
+  sourceIds: [],
+  groups: [{
+    groupId: "g1",
+    label: "G",
+    occurrence: 0,
+    fields: [{
+      fieldKey: "name",
+      fieldPath: "name",
+      label: "Name",
+      stream: { scopeRef: "s", subjectRef: "e", slot: "name" },
+      subjectVersion: "v1",
+      expectedRevision: 1,
+      proposed: { value: "A", valueRef: { revision: 1 } },
+      effective: null,
+      humanDecisionRevision: null,
+      humanSelectedValueRef: null,
+      allowedActions: ["confirm"],
+      readOnly: false,
+      rejectReasons: [],
+      citationIds: [],
+      status: "undecided",
+    }],
+  }],
+}).ok, true);
+assert.equal(core.guardValidatorEntity({ entityId: "e1", groups: [{ groupId: "g1", fields: [{ fieldKey: "f", stream: "bad" }] }] }).ok, false);
 
 console.log("OK clean consumer: 4 pure engines behave from the installed tarball");
