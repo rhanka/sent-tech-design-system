@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Icon.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "DS-prescribed icon set, addressed by frozen names (IconName).",
     "fr": "Jeu d'icônes prescrit par le DS, adressé par noms gelés (IconName)."
   },
-  "digest": "sha256:ba6cedf7540c4da76504e8744aa355dc9d983b62f2be82ac44110b82ae282482",
+  "digest": "sha256:7807f5b6fc3c74c88deb60f0df3a60d952efcee47286898499c3e92b4251d739",
   "displayName": "Icon",
   "format": "component-entry/v1",
   "frameworks": [

@@ -1,8 +1,8 @@
 {
   "componentId": "avatar-group",
   "contractSource": "derived",
-  "digest": "sha256:02648a01805bb4b260157b38494fa79d7f3743fab48780e32f1e3250e7e85444",
-  "entryDigest": "sha256:2973960febb4a5b733f8d9b65a780bd6fface455e91fe6d20e2788a49dbd5ae6",
+  "digest": "sha256:5005563a5ad593af2020db9f7c878d2ff1a15a0dfbde5e9e593f6a46d61e1b23",
+  "entryDigest": "sha256:f1746a0b5aca0f407d19381eead2461a3bf3968580b34f8af51e2f457128a6f5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -154,7 +154,7 @@
         "declarationPath": "packages/components-svelte/dist/AvatarGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AvatarGroupProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],

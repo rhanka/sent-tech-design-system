@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/BackToTop.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Quick-access button to return to the top after scrolling.",
     "fr": "Bouton d’accès rapide qui remonte vers le haut de la page au défilement."
   },
-  "digest": "sha256:09aa74dd29bf803e4c4c536981ba26a7d879b95f946fbceac216fe93f304a484",
+  "digest": "sha256:827294316e88a89473949251b4a3ce62b81450387076ab1b70a07e81e12993aa",
   "displayName": "BackToTop",
   "format": "component-entry/v1",
   "frameworks": [

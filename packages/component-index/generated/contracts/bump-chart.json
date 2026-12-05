@@ -1,8 +1,8 @@
 {
   "componentId": "bump-chart",
   "contractSource": "derived",
-  "digest": "sha256:f9bb599deb4fab6b9d8eba574794386505fc20ef5dc2a61237768079cfa2efc8",
-  "entryDigest": "sha256:a9f4286d2eba885c6a63755284011628eb0c7a5ecd3044953a238d7304e01671",
+  "digest": "sha256:fb2060675abc46c40ac6f3b551b1a6398578c1fedb2a8f58d619ffe932f48c9c",
+  "entryDigest": "sha256:e59b5e7237bb0a0df8f31019887d69e51fff2ec9215cfd547a9c2ec2bc1c91f9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -273,7 +273,7 @@
         "declarationPath": "packages/components-svelte/dist/BumpChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BumpChartProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],

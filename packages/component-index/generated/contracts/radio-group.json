@@ -1,8 +1,8 @@
 {
   "componentId": "radio-group",
   "contractSource": "derived",
-  "digest": "sha256:4a981e05948371b320c95a4a3728af706583183f109316c8049161b6bf3ad151",
-  "entryDigest": "sha256:ede85680b9eb77cac82acbbe48e0e0dc5ab4c213223e4fbecaa4f0381c7a9268",
+  "digest": "sha256:bff46b407eac65a70034c3083f450ed3349f19c1e10d597fbca6ab30a6ab4fe7",
+  "entryDigest": "sha256:4c904a8808937eebf90c531b2e2978b3ef456b9d8a5a4b8ffe3452c646330b98",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -329,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/RadioGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RadioGroupProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],
