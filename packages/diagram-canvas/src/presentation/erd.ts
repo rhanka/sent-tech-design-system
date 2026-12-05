@@ -21,6 +21,11 @@ export const ERD_GEOMETRY = {
   "markerRadius": 4,
   "markerGap": 4,
   "strokeWidth": 1.5,
+  "markerWidth": 112,
+  "badgeGap": 8,
+  "markerClearance": 12,
+  "accentWidth": 8,
+  "radius": 0,
   "gapInline": 160,
   "gapBlock": 120,
   "labelWidth": 240
@@ -41,6 +46,12 @@ export interface ErdRow {
   readonly name: readonly string[];
   readonly type: readonly string[];
   readonly fk: readonly string[];
+  /** Key badges this row carries (`PK`, `FK`, `UK`); empty on an ordinary field. */
+  readonly keys: readonly ("PK" | "FK" | "UK")[];
+  /** Left edge of the field name at this row: no gutter when the row has no key. */
+  readonly nameX: number;
+  /** Right edge the field type is right-aligned to, flush with the nullable chip. */
+  readonly typeX: number;
 }
 export interface ErdCard {
   readonly title: string;
@@ -50,7 +61,30 @@ export interface ErdCard {
   readonly headerHeight: number;
   readonly rows: readonly ErdRow[];
   readonly collapsed: boolean;
+  /**
+   * Reserved key gutter of the whole card, or `0` when no row of the table
+   * carries a key. A table with keys reserves one gutter for all of its rows so
+   * the badges line up; a table without keys never leaves an empty column in
+   * front of its field names.
+   */
+  readonly keyWidth: number;
+  readonly radius: number;
 }
+/** Key badges of one field, in the order the notation reads them. */
+export function erdKeyBadges(field: SemanticPort): ("PK" | "FK" | "UK")[] {
+  // `fk` is a `reference` attribute or absent: presence, not truthiness, marks it.
+  // Filtering on the truthiness of the value would keep a `false` in the tuple.
+  const keys: ("PK" | "FK" | "UK")[] = [];
+  if (erdFlag(field, 'pk')) keys.push('PK');
+  if (field.attributes.fk !== undefined) keys.push('FK');
+  if (erdFlag(field, 'uk')) keys.push('UK');
+  return keys;
+}
+/** Width a badge string occupies at the body size, so the gutter is measured, not guessed. */
+const badgeWidth = (text: string, measure?: LineMeasurer): number =>
+  measure
+    ? measure({ text, role: 'edge-label', availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false }).width
+    : Array.from(text).length * ERD_GEOMETRY.fontSize * 0.6;
 /** Wraps without truncation, breaking at identifier/punctuation boundaries where possible. */
 export function wrapErdText(text: string, width: number, measure?: LineMeasurer, fontSize: number = ERD_GEOMETRY.fontSize): string[] {
   // The shared edge-label measurer uses the body size and may use a proportional font.
@@ -81,34 +115,70 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
   const titleLines = wrapErdText(title, t.width - 2 * t.padding - t.titleFontSize, measure, t.titleFontSize);
   const headerHeight = Math.max(t.headerHeight, titleLines.length * t.lineHeight + 2 * t.padding);
   let y = headerHeight;
-  const rows = collapsed ? [] : erdFields(document, entity).map(field => {
-    const name = wrapErdText(field.name, t.nameWidth, measure), type = wrapErdText(erdText(field.attributes, 'dataType'), t.typeWidth, measure);
+  const fields = collapsed ? [] : erdFields(document, entity);
+  const badges = fields.map(field => erdKeyBadges(field));
+  // The gutter exists for the badges the table actually shows: the widest
+  // combined badge plus one badge gap, capped by the token, and nothing at all
+  // on a table whose every row is an ordinary field.
+  const widest = badges.map(keys => keys.join('/')).reduce((a, b) => (b.length > a.length ? b : a), '');
+  const keyWidth = widest === '' ? 0 : Math.min(t.keyWidth, badgeWidth(widest, measure) + t.badgeGap);
+  const nameWidth = t.nameWidth, typeWidth = t.typeWidth;
+  // The nullable chip (`NN`/`?`) hugs the right edge; the type is flush against it.
+  const typeX = t.width - strokeInset - t.padding - badgeWidth('NN', measure) - t.badgeGap;
+  const rows = fields.map((field, index) => {
+    const keys = badges[index]!;
+    const name = wrapErdText(field.name, nameWidth, measure), type = wrapErdText(erdText(field.attributes, 'dataType'), typeWidth, measure);
     const target = document.ports[erdText(field.attributes, 'fk')];
     const fk = target ? wrapErdText('→ ' + erdText(document.entities[target.owner]!.attributes, 'name') + '.' + target.name, t.width - 2 * t.padding, measure) : [];
     const height = Math.max(t.rowHeight, (Math.max(name.length, type.length) + fk.length) * t.lineHeight + t.padding);
-    const row = { field, y, height, name, type, fk };
+    const row = { field, y, height, name, type, fk, keys, typeX, nameX: keys.length === 0 ? t.padding : t.padding + keyWidth };
     y += height;
     return row;
   });
-  return { title, titleLines, width: t.width, height: y, headerHeight, rows, collapsed };
+  return { title, titleLines, width: t.width, height: y, headerHeight, rows, collapsed, keyWidth, radius: t.radius };
 }
 const ink = 'var(--st-semantic-text-primary)';
 const paper = 'var(--st-semantic-surface-default)';
+const subtle = 'var(--st-semantic-surface-subtle)';
 const border = 'var(--st-semantic-border-strong)';
 const strokeWidth = 'var(--st-component-diagramErd-strokeWidth)';
+/** Half of the card stroke in world units: the body sits inside the border, never on it. */
+const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
+/**
+ * Entity card, owner style rule of 04/12: a SQUARE table (radius 0) whose only
+ * heavy edge is the thick accent on the LEFT — never a rounded box, never a
+ * bar on top — so the tables read as siblings of the r7 diagram cards. The
+ * header band carries the title over a subtle band, key badges sit only on
+ * the rows that carry a key, odd rows are zebra-striped and the field type is
+ * right-aligned flush with the nullable chip.
+ */
 export function renderErdCardSvg(card: ErdCard): string {
   const t = ERD_GEOMETRY;
   const text = (lines: readonly string[], x: number, y: number, size = 'fontSize', attributes = '') => lines.map((line, i) => '<text x="' + x + '" y="' + (y + i * t.lineHeight) + '" font-size="var(--st-component-diagramErd-' + size + ')"' + attributes + '>' + escapeErdXml(line) + '</text>').join('');
-  let body = '<rect width="' + card.width + '" height="' + card.height + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>' + text(card.titleLines, t.padding, t.padding + t.lineHeight, 'titleFontSize');
-  body += text([card.collapsed ? '+' : '−'], card.width - t.padding, t.padding + t.lineHeight, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
-  for (const row of card.rows) {
-    body += '<g data-erd-field="' + escapeErdXml(row.field.id) + '"><path d="M0 ' + row.y + 'H' + card.width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
-    body += text([[erdFlag(row.field, 'pk') ? 'PK' : '', row.field.attributes.fk ? 'FK' : ''].filter(Boolean).join('/')], t.padding, row.y + t.lineHeight);
-    body += text(row.name, t.padding + t.keyWidth, row.y + t.lineHeight) + text(row.type, t.padding + t.keyWidth + t.nameWidth, row.y + t.lineHeight);
-    body += text([erdFlag(row.field, 'nullable') ? '?' : 'NN'], card.width - t.padding, row.y + t.lineHeight, 'fontSize', ' text-anchor="end"');
-    body += text(row.fk, t.padding, row.y + (Math.max(row.name.length, row.type.length) + 1) * t.lineHeight) + '</g>';
-  }
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramErdCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ' + card.width + ' ' + card.height + '" style="color:' + ink + ';font-family:var(--st-component-diagramErd-fontFamily);fill:currentColor">' + body + '</svg>';
+  const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+  const body = '<g data-erd-card-body="" transform="translate(' + strokeInset + ' ' + strokeInset + ')">';
+  const band = '<rect data-erd-header-band="" width="' + (card.width - strokeInset) + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
+  const header = '<path data-erd-header-rule="" d="M0 ' + card.headerHeight + 'H' + (card.width - strokeInset) + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>' + text(card.titleLines, t.padding, t.padding + t.lineHeight, 'titleFontSize');
+  const fold = text([card.collapsed ? '+' : '−'], card.width - strokeInset - t.padding, t.padding + t.lineHeight, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
+  let rows = '';
+  card.rows.forEach((row, index) => {
+    rows += '<g data-erd-field="' + escapeErdXml(row.field.id) + '">';
+    // Zebra stripes on odd rows; the header rule already separates row zero.
+    if (index % 2 === 1)
+      rows += '<rect data-erd-zebra="" y="' + row.y + '" width="' + (card.width - strokeInset) + '" height="' + row.height + '" fill="' + subtle + '"/>';
+    if (index > 0)
+      rows += '<path d="M0 ' + row.y + 'H' + (card.width - strokeInset) + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+    // Badges only where the row carries a key: an ordinary field starts at the
+    // card padding, exactly like an unkeyed table.
+    if (row.keys.length > 0) rows += text([row.keys.join('/')], t.padding, row.y + t.lineHeight, 'fontSize', ' data-erd-key="' + row.keys.join('/') + '"');
+    rows += text(row.name, row.nameX, row.y + t.lineHeight) + text(row.type, row.typeX, row.y + t.lineHeight, 'fontSize', ' text-anchor="end"');
+    rows += text([erdFlag(row.field, 'nullable') ? '?' : 'NN'], card.width - strokeInset - t.padding, row.y + t.lineHeight, 'fontSize', ' text-anchor="end"');
+    rows += text(row.fk, t.padding, row.y + (Math.max(row.name.length, row.type.length) + 1) * t.lineHeight) + '</g>';
+  });
+  // The left accent closes the card: painted over the body so the stripes and
+  // rules never interrupt it, exactly like the r7 card's `border-left`.
+  const accent = '<rect data-erd-card-accent="" width="' + t.accentWidth + '" height="' + card.height + '" fill="' + border + '"/>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramErdCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ' + card.width + ' ' + card.height + '" style="color:' + ink + ';font-family:var(--st-component-diagramErd-fontFamily);fill:currentColor">' + surface + body + band + header + fold + rows + '</g>' + accent + '</svg>';
 }
 export interface ErdMarker {
   readonly lines: readonly (readonly [

@@ -1,8 +1,8 @@
 {
   "componentId": "heikin-ashi-chart",
   "contractSource": "derived",
-  "digest": "sha256:9c5db7c6f8851dfbfac6a6702b3d3550e2f0775c3bd3a70b7506fbbb39e6e558",
-  "entryDigest": "sha256:34b01854f1a639ea91899ee3dc8745eaa0c70d8df970f5e3568c95c71a1cc662",
+  "digest": "sha256:2c81c798ef3fe7cfc265469fde2c70f86e7c998e2b7da93732e8b9b54f6f1814",
+  "entryDigest": "sha256:7bc052aaa78f4ade3382da2d62c8960de4528835ea8c9902bca5aab45a927d68",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/HeikinAshiChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeikinAshiChartProps",
-        "version": "0.70.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/HeikinAshiChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeikinAshiChartProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
