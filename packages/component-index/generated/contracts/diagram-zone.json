@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:540478efe0b50ea63ba343afd39fc719506d5d8a8a258ed35bfd415da07fd776",
-  "entryDigest": "sha256:45a914102c320aea25ff7df606db8e6f5012d90f18504e727ce5ce8361af78fe",
+  "digest": "sha256:af47b95a513c2975d793a3871a515eb9ab6459cd8bed5db76d9afc9ecc510104",
+  "entryDigest": "sha256:e8dffbc9227037bc2d79c75dbaaa95c5a8e61f7372a9f3dcc355d991ac920549",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -284,6 +284,10 @@
           "kicker": {
             "type": "string"
           },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
             "type": "boolean"
@@ -336,7 +340,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.69.0"
+        "version": "0.71.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -633,6 +637,10 @@
           "kicker": {
             "type": "string"
           },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
             "type": "boolean"
@@ -685,7 +693,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.63.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

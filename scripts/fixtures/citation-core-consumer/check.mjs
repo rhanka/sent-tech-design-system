@@ -65,4 +65,14 @@ const hostile = core.renderSourceHtml("evil <script>alert(1)</script> text", nul
 assert.ok(!hostile.html.includes("<script>"), "hostile source text must be escaped, never passed through");
 assert.equal(hostile.found, false);
 
+// 6. Lot 03: the legacy mapper keeps the caller's id and anchors a PDF ref by its page.
+const mapped = core.citedSourceRefToResolvedCitation({ rawRef: "raw/a.pdf", page: 2, excerpt: quote }, "c-1");
+assert.deepEqual([mapped.citationId, mapped.sourceId, mapped.citedAnchor], ["c-1", "raw/a.pdf", { kind: "pdf", page: 2, quote: { exact: quote } }]);
+
+// 7. Lot 03 guards: untrusted bundle JSON is reported, never thrown, and a mapped citation passes.
+assert.equal(core.guardCitations([mapped]).ok, true);
+assert.deepEqual(core.guardCitations([mapped, mapped]).problems, ["citations[1]: duplicate citationId"]);
+assert.equal(core.guardSources([{ sourceId: "s", chain: [{ artifactId: "a", linkKind: "file", kind: "pdf", mediaType: "application/pdf", available: true, locator: "/etc/passwd" }] }]).ok, false);
+assert.equal(core.guardSourcePayload({ kind: "html", assets: { a: { mediaType: "image/svg+xml" } } }).ok, false);
+
 console.log("OK clean consumer: 4 pure engines behave from the installed tarball");

@@ -16,3 +16,12 @@
 export * from "./types.js";
 export * from "./quoteMatch.js";
 export * from "./markdownSource.js";
+
+// DESIGN cited-viewer §2 (lot 03). `ResolveSource` and `SourcePayload` exist in
+// both seams: the bare names stay the 0.2.0 ones until the Studio cutover (§2.5),
+// and the §2 ones are reached as `contract.ResolveSource`, `contract.SourcePayload`.
+export type * from "./contract.js";
+export type { ResolveSource, SourcePayload } from "./types.js";
+export type * as contract from "./contract.js";
+export * from "./legacy.js";
+export * from "./contractGuards.js";

@@ -192,18 +192,22 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the portrait release versions and workspace pins", () => {
+  it("aligns the two-line footer, dossier preset and site marketing release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-card portrait diagrams[\s\S]*?(?=^## )/m)?.[0];
-    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-card portrait diagrams[\s\S]*?(?=^### )/m)?.[0];
+    const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
+    const footerGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-line package footers[\s\S]*?(?=^### )/m)?.[0];
+    const dossierChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Dossier diagram preset[\s\S]*?(?=^## )/m)?.[0];
+    const dossierGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Dossier diagram preset[\s\S]*?(?=^### )/m)?.[0];
+    const siteChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Site marketing primitives[\s\S]*?(?=^## )/m)?.[0];
+    const siteGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Site marketing primitives[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
-      ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.69.0", "svelte"],
-      ["packages/components-vue", "0.63.0-next.0", "vue"],
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", footerChangelog, footerGuide],
+      ["packages/components-svelte", "0.70.0", "svelte", dossierChangelog, dossierGuide],
+      ["packages/components-vue", "0.64.0-next.0", "vue", siteChangelog, siteGuide],
     ] as const;
     const [canvas, svelte, vue] = releases.map(([, version]) => version);
-    for (const [path, version, tag] of releases) {
+    for (const [path, version, tag, changelog, guide] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
       expect(entries[path].version, path).toBe(version);
@@ -222,6 +226,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/diagram-codecs", "dependencies", manifest.name, canvas],
       ["packages/elements", "dependencies", manifest.name, canvas],
+      ["packages/elements", "dependencies", "@sentropic/design-system-svelte", svelte],
     ] as const;
     for (const [path, field, dependency, version] of pins) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
