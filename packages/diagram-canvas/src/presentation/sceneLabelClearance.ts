@@ -39,7 +39,7 @@ type ConnectorInk = ReturnType<typeof connectorInk>;
 // edge cannot starve the rest of the scene, while keeping total work bounded.
 const SCENE_DETOUR_GRID_CELLS = 8_000_000;
 const LABEL_DETOUR_GRID_CELLS = 1_500_000;
-const MAX_SINGLE_DETOUR_CELLS = 300_000;
+const MAX_SINGLE_DETOUR_CELLS = 350_000;
 const OUTER_FALLBACK_GRID_CELLS = 250_000;
 
 // Half a CSS px: zoom-scaled label boxes carry float noise of this order
@@ -152,17 +152,19 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       : others.filter(other => other.connector.pairKey === route.connector.pairKey).length;
     // Dense parallel channels multiply A* conflict checks across every leg.
     const workFactor = samePairCount <= 3 ? 1 : 2 * samePairCount;
+    let labelRemaining = Math.min(
+      MAX_SINGLE_DETOUR_CELLS,
+      Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor),
+    );
     for (const reserveCorner of [!tightDocks, tightDocks]) {
-      if (sceneRemainingCells <= 0) break;
+      if (sceneRemainingCells <= 0 || labelRemaining <= 0) break;
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
       const clearance = reserveCorner ? elbowInset(route) : route.halfStroke;
-      const allocated = Math.min(
-        MAX_SINGLE_DETOUR_CELLS,
-        Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor),
-      );
-      const trialBudget = { remainingCells: allocated };
+      const trialBudget = { remainingCells: labelRemaining };
       const replacement = routeThroughPill(label, route, others, shapes, taken, margin, routeSpacing, clearance, trialBudget, limit, nominalFrame);
-      sceneRemainingCells -= (allocated - trialBudget.remainingCells) * workFactor;
+      const spent = labelRemaining - trialBudget.remainingCells;
+      labelRemaining = trialBudget.remainingCells;
+      sceneRemainingCells -= spent * workFactor;
       if (replacement === undefined) continue;
       routes.set(label.occurrence, replacement.route);
       rerouted.set(label.occurrence, replacement.route.connector);
@@ -508,6 +510,8 @@ function routeThroughPill(
       const scope = searchRoom === undefined ? {} : { within: searchRoom };
       const centre = { x: slot.x + slot.width / 2, y: slot.y + slot.height / 2 };
       const axes = [{ x: 1, y: 0 }, { x: 0, y: 1 }];
+      let blockedFirst = 0;
+      let blockedSecond = 0;
       for (const axis of axes) {
         const extent = axis.x === 0 ? area.height / 2 : area.width / 2;
         const sign = Math.sign((end.x - start.x) * axis.x + (end.y - start.y) * axis.y) || 1;
@@ -524,7 +528,13 @@ function routeThroughPill(
               { id: secondId, pairKey: "", start: dock(exit), startExit: exit, end, endExit, endStubLength, passable: new Set(), ...scope },
             ],
           });
-          if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) continue;
+          if (outcome.obstructed.length > 0 || outcome.escaped.length > 0) {
+            if (outcome.escaped.length === 0 && outcome.obstructed.length === 1) {
+              if (outcome.obstructed[0] === firstId) blockedFirst += 1;
+              else if (outcome.obstructed[0] === secondId) blockedSecond += 1;
+            }
+            continue;
+          }
           const first = outcome.routes.get(firstId)!, second = outcome.routes.get(secondId)!;
           if (routesConflict(first, second)) continue;
           const points = simplifyElbowPoints([...first, ...second]);
@@ -538,6 +548,12 @@ function routeThroughPill(
           if (candidate.corners.some(corner => blockers.some(box => rectsIntersect(pad(corner, route.halfStroke), box)))) continue;
           return { route: candidate, box: slot };
         }
+      }
+      // If all 4 directions fail solely on one far-away endpoint under corner
+      // clearance, that endpoint cannot exit at this clearance on any slot.
+      if (clearance > route.halfStroke && ((blockedFirst === 4 && !rectsIntersect(area, pad({ x: start.x, y: start.y, width: 0, height: 0 }, clearance + routeSpacing)))
+        || (blockedSecond === 4 && !rectsIntersect(area, pad({ x: end.x, y: end.y, width: 0, height: 0 }, clearance + routeSpacing))))) {
+        return undefined;
       }
     }
     return undefined;
