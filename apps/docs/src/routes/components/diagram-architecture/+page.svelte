@@ -6,6 +6,7 @@
   import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-core";
   import type { OccurrenceRef } from "@sentropic/diagram-core";
   import SceneEventLog from "$lib/diagram-scenes/SceneEventLog.svelte";
+  import { sceneLabels } from "$lib/diagram-scenes/sceneLabels";
   import { emptySceneEventLog, logFold, logLayout, logNote, logScenario, logSelect, logStep } from "$lib/diagram-scenes/eventLog";
   import {
     governanceContainers,
@@ -28,16 +29,6 @@
   const SCENARIO = governanceScenarioId;
   const SCENARIO_LABEL = governanceScenarioLabels[SCENARIO] ?? SCENARIO;
   const SCENARIO_STEPS: readonly string[] = governanceScenarioSteps[SCENARIO] ?? [];
-
-  // The figure's flow labels are English by default; this page speaks French.
-  const LABELS: Partial<DiagramSceneFigureProps["labels"]> = {
-    navigator: "Navigation du scénario",
-    step: "Étape",
-    scenario: "Scénario",
-    previous: "Étape précédente",
-    next: "Étape suivante",
-    allScenarios: "Tous les scénarios"
-  };
 
   // Controlled fold: the page owns the collapsed set, the figure reports each change.
   let collapsed = $state<readonly OccurrenceRef[]>(governanceContainers);
@@ -158,7 +149,7 @@
         {legend}
         {scenario}
         {activeStep}
-        labels={LABELS}
+        labels={sceneLabels}
         depthParityStart={governanceDepthParityStart}
         title="Gouvernance de l'écosystème"
         label="Scène d'architecture : gouvernance de l'écosystème Sentropic"
@@ -301,78 +292,3 @@
     </ul>
   </section>
 </div>
-
-<style>
-  .docs-badge {
-    border: 1px solid var(--docs-line);
-    border-radius: 999px;
-    color: var(--docs-muted);
-    font-size: var(--docs-text-xs, 0.75rem);
-    padding: 0.125rem 0.5rem;
-  }
-
-  .sceneFrame {
-    border: 1px solid var(--docs-line);
-    border-radius: var(--st-radius-md, 0.5rem);
-    overflow: hidden;
-    width: 100%;
-  }
-
-  .sceneFrame--phone {
-    max-width: 390px;
-  }
-
-  .sceneStatus {
-    font-size: var(--docs-text-sm, 0.875rem);
-  }
-
-  .sceneStatus-hint {
-    color: var(--docs-muted);
-  }
-
-  .sceneButton {
-    background: var(--st-semantic-surface-default, #fff);
-    border: 1px solid var(--st-semantic-border-strong, #cbd5e1);
-    border-radius: var(--st-radius-sm, 0.25rem);
-    color: var(--st-semantic-text-primary, #0f172a);
-    cursor: pointer;
-    font-size: var(--docs-text-sm, 0.875rem);
-    margin-top: 0.375rem;
-    padding: 0.375rem 0.75rem;
-  }
-
-  .sceneButton:hover {
-    background: var(--st-semantic-surface-hover, #f1f5f9);
-  }
-
-  .sceneControls {
-    align-items: flex-end;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--st-spacing-3, 0.75rem);
-    margin-bottom: 0.5rem;
-  }
-
-  .sceneControl {
-    display: flex;
-    flex-direction: column;
-    font-size: var(--docs-text-sm, 0.875rem);
-    gap: 0.25rem;
-  }
-
-  .sceneControls .sceneButton {
-    margin-top: 0;
-  }
-
-  .sceneA11y {
-    font-size: var(--docs-text-sm, 0.875rem);
-    max-width: 68ch;
-  }
-
-  kbd {
-    border: 1px solid var(--docs-line);
-    border-radius: 0.25rem;
-    font-size: 0.8em;
-    padding: 0 0.25rem;
-  }
-</style>
