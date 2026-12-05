@@ -328,7 +328,7 @@ lane per label and the figure grows taller at phone widths when that is needed.
 Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.28.0`.
 When releasing, wait for `diagram-canvas-v0.28.0` to pass `post-publish-check`
 before tagging `svelte-v0.71.0`, `elements-v0.19.0` or
-`diagram-codecs-v0.7.0`. Tag `vue-v0.65.0-next.0` after Elements passes
+`diagram-codecs-v0.8.0`. Tag `vue-v0.65.0-next.0` after Elements passes
 `post-publish-check`. Dataviz Svelte `0.7.0` and Dataviz Vue `0.10.0-next.0`
 pin these host versions. [Governance comparison](link-labels-on-line/)
 
