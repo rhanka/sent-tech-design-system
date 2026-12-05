@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — On-link labels (Diagram Canvas 0.28.0)
+
+- `@sentropic/diagram-canvas` (`0.27.0` → `0.28.0`) centres `r7` link labels on their own connector at every width, including phone figures. Dense parallel routes spread into one lane per label and the figure grows taller when that is needed; a label never sits beside its path behind a leader line (`REQ-R7-33`).
+- Svelte `0.71.0` and Vue `0.65.0-next.0` share label placement with `renderSceneSvg`. Elements `0.19.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+
 ## Unreleased — ERD card quality (erd@1) (Diagram Canvas 0.28.0, Svelte 0.71.0, Vue 0.65.0-next.0)
 
 - `@sentropic/diagram-canvas@0.28.0` and `@sentropic/design-system-tokens@0.22.0` restyle erd@1 table cards per the owner rule: square corners (`radius 0`), no top accent bar, and a thick accent border on the left edge matching r7 cards. The header band keeps the title, PK/FK/UK chips, right-aligned field types, and zebra rows; an anonymised fixture reproduces the reported model shape.
