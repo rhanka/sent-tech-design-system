@@ -1,8 +1,8 @@
 {
   "componentId": "tooltip",
   "contractSource": "derived",
-  "digest": "sha256:6c6c56d63871112ff47188ab66c457e3b99925a98d80e373cc62f449cb38412f",
-  "entryDigest": "sha256:546133a6a9f7122126e64ee4b9d638f8e8cfd31b362eb97bb2e64e9fe5ad6a61",
+  "digest": "sha256:eedd6571dc879b63efbefe1164cec36d77ecb26c998ea22415def8c0b58a13e9",
+  "entryDigest": "sha256:bc6f6c5401d86d349e333b131b957e678b5ef242238188284e9ec76ddda305f3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -145,7 +145,7 @@
         "declarationPath": "packages/components-svelte/dist/Tooltip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TooltipProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Menu.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Contextual actions menu.",
     "fr": "Menu d’actions contextuel."
   },
-  "digest": "sha256:8084f2620c65b4f5f660ba1368166a5da76bd4f70956d8ec8d2dacaadc4d1106",
+  "digest": "sha256:ab07e8047a60ee0348ae0ac1f50a4c80bed24905b703954509d3999d5af3f7d0",
   "displayName": "Menu",
   "format": "component-entry/v1",
   "frameworks": [

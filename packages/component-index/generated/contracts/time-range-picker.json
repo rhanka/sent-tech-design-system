@@ -1,8 +1,8 @@
 {
   "componentId": "time-range-picker",
   "contractSource": "derived",
-  "digest": "sha256:2c2cb2829b0e98c3366a6b6e0e3b2a715ba672e8c08a157d53e418f5b6ad8233",
-  "entryDigest": "sha256:7e3b0c0e8e2403437b8be434f5999cc7b4f491524462e562b381d8cce73806aa",
+  "digest": "sha256:78dd8a6e1e0a1f2b5e8b7aee77194fe0eebd914cca88a29aeeb59e0ed903a061",
+  "entryDigest": "sha256:d19702cef8a85df10adabbd0d46a32c9b5e276479ee80b2795742c519d46d305",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -542,7 +542,7 @@
         "declarationPath": "packages/components-svelte/dist/TimeRangePicker.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TimeRangePickerProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:1a1502a898a33899aec3f799c8f1dc8af41c29523fdf4a1b0c8718329228cd2a",
-  "entryDigest": "sha256:9d1c98bf86a5aa5ea5e9051ff963e6f1d2ee14c094a2a177f7618b133e9bfc80",
+  "digest": "sha256:9fac5244857594a4e1d1a1e75bf50031e7445c246aa5d3a38961eaaf91253181",
+  "entryDigest": "sha256:0d32f89ad80985ec9fa26e5b5123b617d4bb473a34987df5bd257b41538331fe",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/LabelledIconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LabelledIconButtonProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "partial",
       "unresolved": [

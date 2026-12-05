@@ -1,8 +1,8 @@
 {
   "componentId": "scatter-plot",
   "contractSource": "derived",
-  "digest": "sha256:d6e6746aa610661ae3d918c383c36cfc8f59b2bc10faf4bf86fe06ef8a62e07c",
-  "entryDigest": "sha256:3ea4908c036ad8b9621de96ce257bb4d8365d659a759d8cc44eb49934e37af7f",
+  "digest": "sha256:f102814eba9a557c15c1e7b225018a6f9ef0ce26b8fe4ef4edff751436e05037",
+  "entryDigest": "sha256:9a698f46f3c7b619005eebc523d0b6745e9a2c49ca8f3fda0f24015427b7cc5b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1120,7 +1120,7 @@
         "declarationPath": "packages/components-svelte/dist/ScatterPlot.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScatterPlotProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "partial",
       "unresolved": [],

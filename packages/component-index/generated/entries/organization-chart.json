@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/OrganizationChart.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Hierarchical org chart: one box per node laid out by level, children centred under the parent, with orthogonal connectors.",
     "fr": "Organigramme hiérarchique : une boîte par nœud disposée par niveau, enfants centrés sous le parent, connecteurs orthogonaux."
   },
-  "digest": "sha256:7869b6467757f8caa3e8acdb6592f7cad3e9d9051b0433e4f5b39dd1ea8645bd",
+  "digest": "sha256:68c5990c174f0a5bd6fd6c31293a1106b05c0dda9a402fc402835323094593c5",
   "displayName": "OrganizationChart",
   "format": "component-entry/v1",
   "frameworks": [

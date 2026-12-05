@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/RadarChart.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Polar radar chart for comparing series across shared axes.",
     "fr": "Radar polaire pour comparer plusieurs séries sur des axes communs."
   },
-  "digest": "sha256:d3aca3d51bfa0d8052c91fa7b6680b269238669518810ea8dde922a27c7f306e",
+  "digest": "sha256:6fed0ee3f8f145309f28e5c001442e82a01eb259ce411a1335dc774109c5e2e9",
   "displayName": "RadarChart",
   "format": "component-entry/v1",
   "frameworks": [

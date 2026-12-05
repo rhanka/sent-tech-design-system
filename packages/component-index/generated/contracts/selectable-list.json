@@ -1,8 +1,8 @@
 {
   "componentId": "selectable-list",
   "contractSource": "derived",
-  "digest": "sha256:654ae294f7b81417c52e58a446c3179dbdb6ba3463c05f34e3e5545a04c4fb22",
-  "entryDigest": "sha256:332347860c2cd4bbc0a9edf8ea975a63b200922f16085ee5cdb9217317bfaa0b",
+  "digest": "sha256:fe6ada0d2d69feda1216d1f8da24887e82f7780ee9489d868a87da2c28bfbc35",
+  "entryDigest": "sha256:5004668dd2f6e2c1acaba25aca9a9a21dba99b35ec767380b55ea71db52b1a4a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectableList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectableListProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],

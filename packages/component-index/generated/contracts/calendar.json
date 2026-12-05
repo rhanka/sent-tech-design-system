@@ -1,8 +1,8 @@
 {
   "componentId": "calendar",
   "contractSource": "derived",
-  "digest": "sha256:99534ed0968d1682cd4257da24540c8fb122356f85bb7ee9472a31a100df0425",
-  "entryDigest": "sha256:ef33fc732955ad5a3ec22245f5d5398d3125e7cc2f0fa1a8ded017d6b55a8ccc",
+  "digest": "sha256:e11d1bd7ad4ba2abdaee57cf1a071288e856f0c3012e1da082cc45570fd73d89",
+  "entryDigest": "sha256:c45a5aefb33a044c3d837093b2e45cb9afb7811eca713acf57110312c05cf44f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -404,7 +404,7 @@
         "declarationPath": "packages/components-svelte/dist/Calendar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CalendarProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],
