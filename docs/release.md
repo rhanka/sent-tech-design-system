@@ -319,6 +319,19 @@ git push origin diagram-codecs-v0.1.0
 
 Guards: `scripts/verify-deps-published.test.mjs` (both gates, their position before `npm publish`, and the exact pin on `diagram-canvas`) and `scripts/verify-workflow-invariants.test.mjs` (OIDC, declared bootstrap, tag-on-default-branch).
 
+### `r7` on-link labels (Diagram Canvas 0.28.0)
+
+`@sentropic/diagram-canvas@0.28.0` centres `r7` link labels on their own tracks
+in the live figures and `renderSceneSvg` (`REQ-R7-33`). Every label stays
+centred on its own path at every width: dense parallel routes spread into one
+lane per label and the figure grows taller at phone widths when that is needed.
+Canvas uses `@sentropic/diagram-core@0.16.0`. Workspace consumers pin canvas `0.28.0`.
+When releasing, wait for `diagram-canvas-v0.28.0` to pass `post-publish-check`
+before tagging `svelte-v0.71.0`, `elements-v0.19.0` or
+`diagram-codecs-v0.7.0`. Tag `vue-v0.65.0-next.0` after Elements passes
+`post-publish-check`. Dataviz Svelte `0.7.0` and Dataviz Vue `0.10.0-next.0`
+pin these host versions. [Governance comparison](link-labels-on-line/)
+
 ### Complete container cards and depth contrast
 
 Diagram core `0.15.0` extends `generic@2` with optional container kicker and

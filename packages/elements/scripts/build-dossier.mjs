@@ -178,7 +178,10 @@ writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
 const rawBudget = 1280 * 1024;
-const gzipBudget = 320 * 1024;
+// The on-link label placement, the ERD card quality and the documented
+// evaluation lineage grew the kit past 322 KiB gzip while the raw size keeps
+// its distance from the raw budget; the gzip ceiling follows (owner 04/12).
+const gzipBudget = 323 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
