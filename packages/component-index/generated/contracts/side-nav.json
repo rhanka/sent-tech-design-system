@@ -1,8 +1,8 @@
 {
   "componentId": "side-nav",
   "contractSource": "derived",
-  "digest": "sha256:24b39b5e0f39238d9219407b2ae56871ef23bad88904b591fafe285afdab21f2",
-  "entryDigest": "sha256:6df788aad798a8944ff3631b800c9416f1037d39ed821ca5b2ce330be25bfe8f",
+  "digest": "sha256:620d32b037003fa9ac2bdc2a341397dfdc5b843bb897cd29d3f4f9f0ab5bb1fb",
+  "entryDigest": "sha256:4d166cab6ea5bb65daa12300281362bb25c38e1b77ef5ff4115d0063cb6903e0",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-svelte/dist/SideNav.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SideNavProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -299,7 +299,7 @@
         "declarationPath": "packages/components-vue/dist/SideNav.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SideNavProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

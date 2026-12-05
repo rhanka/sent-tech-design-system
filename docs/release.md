@@ -384,6 +384,10 @@ waiting for each post-publish check:
 2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
+### Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+
+Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.18.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.18.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
+
 ### Elements 0.12.0 (workflow family guard)
 
 Minor bump of `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`,
@@ -582,9 +586,9 @@ The live diagram figures select the portrait target at figure widths up to 480 C
 
 After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` after Canvas 0.26.0 is published, then follow the [Focus release order](#live-focus-dossier-diagrams-and-evaluation-provenance-elements-0150-vue-0620-next0-dataviz-vue-080-next0) for `vue-v0.62.0-next.0` and its Elements peer. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
 
-### Dossier diagram preset (Svelte 0.69.0)
+### Dossier diagram preset (Svelte 0.70.0)
 
-Minor bump of `@sentropic/design-system-svelte` (`0.68.0` → `0.69.0`) shipping
+Minor bump of `@sentropic/design-system-svelte` (`0.69.0` → `0.70.0`) shipping
 the « dossier » preset: `dossierDiagramPreset` (fit-to-window, right
 link-style legend, default depth parity) spread onto `DiagramSceneFigure`, and
 `dossierLayoutComposition`, the recommended `ds-layout-hints@2` composition
@@ -595,10 +599,10 @@ undeclared so it lowers to `"host"`). New scoped test
 `docs/diagram-dossier-preset.md`. Exact consumer pins (`apps/docs`,
 `elements`, `artifact-shell`, `dataviz-svelte`), the lockfile, the
 component-index artifacts and the svelte version guards (frame-layer browser
-suite, Elements `dossier-review` and browser suite) follow `0.69.0`; the
-diagram-canvas release guard now tracks this train. Tag order after merge:
-`svelte-v0.69.0` (`svelte-publish.yml`),
-after the `svelte-v0.68.0` post-publish checks; no other package changes.
+suite, Elements `dossier-review` and browser suite, Vue `MenuCascade`) follow
+`0.70.0`; the diagram-canvas release guard now tracks this train. Tag order
+after merge: `svelte-v0.70.0` (`svelte-publish.yml`),
+after the `svelte-v0.69.0` post-publish checks; no other package changes.
 
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 

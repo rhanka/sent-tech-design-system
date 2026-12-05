@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/InlineLoading.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/InlineLoading.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Inline loading indicator paired with a label.",
     "fr": "Indicateur de chargement inline accompagné d’un libellé."
   },
-  "digest": "sha256:cbdcbd4b0d9bcd68fdef66c3f88cf6c139d0e6eb20025a418d7de0e99929cbf5",
+  "digest": "sha256:671bae101ee18173b70b79c15797ff5ea26e1af78064ae55c53bca925abb6d80",
   "displayName": "InlineLoading",
   "format": "component-entry/v1",
   "frameworks": [

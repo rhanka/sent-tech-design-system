@@ -1,8 +1,8 @@
 {
   "componentId": "autosave",
   "contractSource": "derived",
-  "digest": "sha256:3334c8db24a726e740a3e6ac6897997e34c94686a3ef15a80020ad567926713a",
-  "entryDigest": "sha256:76fdba242be3b8e91cf1781105bc69f1fa8d33e7430fb520b8139b70b9d075ee",
+  "digest": "sha256:d87484049e2693e89adeb85b5cd4ed8a532aa96e7329426b0360ab5bd9f0d784",
+  "entryDigest": "sha256:5e8e84d0249ca6af6764c53d7814c72a2ea4a33f89509ffb4e91fefbf7f3d174",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -288,7 +288,7 @@
         "declarationPath": "packages/components-svelte/dist/Autosave.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AutosaveProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -390,7 +390,7 @@
         "declarationPath": "packages/components-vue/dist/Autosave.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AutosaveProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

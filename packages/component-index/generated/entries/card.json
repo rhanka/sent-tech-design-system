@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Card.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Card.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Surface container with border and padding.",
     "fr": "Conteneur surface avec bordure et padding."
   },
-  "digest": "sha256:3111d6602a067afc49fd08bffef9f2a099265f193f442ed9bf8de95b39f3eb52",
+  "digest": "sha256:c166a041718e987476798f3c8597008188b1a8e0fb21835fc11ad9610ec5d5ec",
   "displayName": "Card",
   "format": "component-entry/v1",
   "frameworks": [

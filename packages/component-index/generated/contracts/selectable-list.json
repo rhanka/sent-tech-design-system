@@ -1,8 +1,8 @@
 {
   "componentId": "selectable-list",
   "contractSource": "derived",
-  "digest": "sha256:2b530e62208a1a51cc06d997a4edf634e77d2a2e20c47d7ecd2209ea7da0f10d",
-  "entryDigest": "sha256:ab8f2c6be416daf9dc7491ed13718e0cee92e4edb23e2a37441267e1ac7c866a",
+  "digest": "sha256:fe6ada0d2d69feda1216d1f8da24887e82f7780ee9489d868a87da2c28bfbc35",
+  "entryDigest": "sha256:5004668dd2f6e2c1acaba25aca9a9a21dba99b35ec767380b55ea71db52b1a4a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectableList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectableListProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -342,7 +342,7 @@
         "declarationPath": "packages/components-vue/dist/SelectableList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectableListProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

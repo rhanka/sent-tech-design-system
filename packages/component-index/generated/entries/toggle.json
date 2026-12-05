@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Toggle.svelte",
-      "version": "0.69.0"
+      "version": "0.70.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Toggle.vue",
-      "version": "0.62.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact toggle (Switch variant).",
     "fr": "Toggle compact (variante du Switch)."
   },
-  "digest": "sha256:af7188c918718f422c8e033a961edfc715a198e7d51b99ba0ec1416d8cbdf4d4",
+  "digest": "sha256:389a0565404aadc976914d40e5eac99bb0b2911684e5e03f7cd8675398aeb94b",
   "displayName": "Toggle",
   "format": "component-entry/v1",
   "frameworks": [
