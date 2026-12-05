@@ -675,14 +675,21 @@ export function computeNominalCompositionPlan(
     capX: chosenSizingReport.capX,
     capY: chosenSizingReport.capY,
   });
+  /**
+   * H2.6: when the slack needed to reach τ exceeds the gutter cap, the target
+   * format is out of reach. Paying the capped σ anyway buys void without the
+   * format, so the reserve is dropped and the scene stays at its natural size
+   * (`aspect-unreached` still reports the miss).
+   */
+  const slackAtCap = slack1.capReached;
 
   // S-1 Step 6a: nominal routed pass #1.
   const capture1: PlanPassCapture = { autoPackLevels: {}, innerWiden: {} };
   const pass1 = layoutMeasuredPass(document, nominalOptions, neutralView, new Set(), {
     mode: "nominal-plan",
     tauOverride: chosenTau.tau,
-    sigmaColsOverride: slack1.sigmaCols,
-    sigmaBandsOverride: slack1.sigmaBands,
+    sigmaColsOverride: slackAtCap ? {} : slack1.sigmaCols,
+    sigmaBandsOverride: slackAtCap ? {} : slack1.sigmaBands,
     ...(capturedLegendCell === undefined ? {} : { legendCellOverride: capturedLegendCell }),
     capture: capture1,
     shared,
@@ -695,13 +702,15 @@ export function computeNominalCompositionPlan(
   const dist1 = Math.abs(Math.log(ratio1 / ASPECT_16_9_TARGET));
 
   let bestCapture = capture1;
-  let bestSigmaCols = slack1.sigmaCols;
-  let bestSigmaBands = slack1.sigmaBands;
+  let bestSigmaCols = slackAtCap ? {} : slack1.sigmaCols;
+  let bestSigmaBands = slackAtCap ? {} : slack1.sigmaBands;
   let bestRatio = ratio1;
   let postRouteCorrectionRounds = 0;
 
   // S-1 Step 6b: at most ONE post-route correction from painted bounds when outside ±2%.
-  if (Math.abs(ratio1 / ASPECT_16_9_TARGET - 1) > ASPECT_16_9_TOLERANCE) {
+  // Once the gutter cap is hit the target is out of reach; the reserve is already
+  // dropped, so a correction round could only re-add the void.
+  if (!slackAtCap && Math.abs(ratio1 / ASPECT_16_9_TARGET - 1) > ASPECT_16_9_TOLERANCE) {
     const sumX1 = Object.values(slack1.sigmaCols).reduce((sum, v) => sum + v, 0);
     const sumY1 = Object.values(slack1.sigmaBands).reduce((sum, v) => sum + v, 0);
     const baseW = Math.max(1, painted1.width - sumX1);
@@ -720,8 +729,8 @@ export function computeNominalCompositionPlan(
       const pass2 = layoutMeasuredPass(document, nominalOptions, neutralView, new Set(), {
         mode: "nominal-plan",
         tauOverride: chosenTau.tau,
-        sigmaColsOverride: slack2.sigmaCols,
-        sigmaBandsOverride: slack2.sigmaBands,
+        sigmaColsOverride: slack2.capReached ? {} : slack2.sigmaCols,
+        sigmaBandsOverride: slack2.capReached ? {} : slack2.sigmaBands,
         ...(capturedLegendCell === undefined ? {} : { legendCellOverride: capturedLegendCell }),
         capture: capture2,
         shared,
@@ -1292,6 +1301,16 @@ function layoutMeasuredPass(
       }
     }
     return floor;
+  };
+  // H2.6 (d): on fresh v2 scenes (no r7 source view) a zone header wider than
+  // its content wraps at the content width instead of widening the whole
+  // column; r7-migrated scenes keep their source-anchored header measures. The
+  // header floor still applies when the content defines no width of its own,
+  // so an empty zone never loses its header floor.
+  const headerWrapsToContent = sourceView === undefined;
+  const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
+    const outer = hasContent && headerWrapsToContent ? contentWidth : Math.max(floor, contentWidth);
+    return narrowRestackActive ? Math.min(outer, narrowZoneMax) : outer;
   };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
@@ -2428,8 +2447,12 @@ function layoutMeasuredPass(
           widen: widenForScope(runKey),
         });
         composedStacks.set(runKey, stackLayout);
-        let outer = Math.max(floor, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0));
-        let narrowHeaderHeight = headerHeight;
+        let outer = zoneWidthOf(floor, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+        // H2.6 (d): a header wrapped to the content width is re-measured at that
+        // width so the zone grows by the extra lines instead of widening its column.
+        let narrowHeaderHeight = headerWrapsToContent && outer < floor
+          ? headerAt(id, innerWidthOf(outer)).height
+          : headerHeight;
         if (narrowRestackActive) {
           outer = Math.min(outer, narrowZoneMax);
           narrowHeaderHeight = headerHeightOf(id, outer);
@@ -2447,8 +2470,12 @@ function layoutMeasuredPass(
         const gridLayout = solveStagedGridWithInherit(id, runKey, composedGrid, ordered);
         composedGrids.set(runKey, gridLayout);
         if (gridLayout.unplaced.length > 0) composedUnplaced.set(runKey, gridLayout.unplaced);
-        let outer = Math.max(floor, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0));
-        let narrowHeaderHeightGrid = headerHeight;
+        let outer = zoneWidthOf(floor, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+        // H2.6 (d): a header wrapped to the content width is re-measured at that
+        // width so the zone grows by the extra lines instead of widening its column.
+        let narrowHeaderHeightGrid = headerWrapsToContent && outer < floor
+          ? headerAt(id, innerWidthOf(outer)).height
+          : headerHeight;
         if (narrowRestackActive) {
           outer = Math.min(outer, narrowZoneMax);
           narrowHeaderHeightGrid = headerHeightOf(id, outer);
@@ -2495,8 +2522,14 @@ function layoutMeasuredPass(
         }
       }
       const levelHeight = level.height + uExtra;
-      let outer = Math.max(floor, level.width + (ordered.length > 0 ? 2 * contentInset : 0));
-      let narrowHeaderHeightLevel = narrowCards ? headerHeightOf(id, outer) : headerHeight;
+      let outer = zoneWidthOf(floor, level.width + (ordered.length > 0 ? 2 * contentInset : 0), ordered.length > 0);
+      // H2.6 (d): a header wrapped to the content width is re-measured at that
+      // width so the zone grows by the extra lines instead of widening its column.
+      let narrowHeaderHeightLevel = narrowCards
+        ? headerHeightOf(id, outer)
+        : headerWrapsToContent && outer < floor
+          ? headerAt(id, innerWidthOf(outer)).height
+          : headerHeight;
       if (narrowRestackActive) {
         outer = Math.min(outer, narrowZoneMax);
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
@@ -2824,7 +2857,14 @@ function layoutMeasuredPass(
       if (run !== undefined) seatRun(run, contentX, contentY);
     };
     const rootGridLayout = composedGrids.get(ROOT_LEVEL_KEY);
-    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, 0, 0);
+    /**
+     * H2.6 aspect reserve margin: when the root grid has no boundary to spend
+     * the reserve on (a lone stage column), it paints one half of the share
+     * east of its last column; the scene keeps the same half west of it, so the
+     * framed scene gains exactly the share and the drawing stays centred.
+     */
+    const rootReserve = rootGridLayout?.columns.find((col) => col.id === "__aspect_reserve__")?.size ?? 0;
+    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
     else seatRun(rootRun, 0, 0);
 
     // Bodies and labels through the same measurer.
@@ -4597,8 +4637,11 @@ function layoutMeasuredPass(
     });
     // A widened leaf gutter that disappeared is dropped; zone gutters stay fixed under zoneRule (REQ-R7-14).
     // Under a nominal composition plan (S-2 step 5), inner gutters (below "root") stay frozen to the plan.
+    // The H2.6 closing aspect reserve is a scene margin, not a channel: routing
+    // never widens it and never reports it as unresolved.
     const isFrozenInnerGutter = (gutterId: string): boolean =>
-      nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`);
+      (nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`)) ||
+      gutterId.endsWith("|along|__reserve__");
     const unused: string[] = [];
     const gutterIds = new Set(gutters.map((gutter) => gutter.id));
     for (const id of [...(plan?.widen.keys() ?? [])].sort(byString)) {
@@ -4775,7 +4818,9 @@ function layoutMeasuredPass(
       ...Object.entries(marks.arrows).flatMap(([id,arrows]) => arrows.map((arrow,i) => [(id + String(i)) as RelationRef,arrow.box] as const)),
       ...(freeCellLegendRect === undefined ? [] : [[("__free_cell_legend__" as unknown as RelationRef), freeCellLegendRect] as const]),
     ]));
-    const width = bounds.width;
+    // H2.6: the aspect reserve is painted as a scene margin on both sides, so
+    // the framed width and the fit box count it on each side.
+    const width = bounds.width + 2 * rootReserve;
     const zoom = bounds.empty ? 1 : Math.min(1, Math.max(
       narrowCards ? narrowScale : MIN_ZOOM,
       (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width,
@@ -4901,7 +4946,14 @@ function layoutMeasuredPass(
           ...(linkLegend === undefined ? [] : [[("__link_legend__" as unknown as RelationRef), linkLegend.rect] as const]),
         ]);
         const painted = unionOf(rects, retryRoutes, paintedExtras);
-        planCtx.capture.paintedBounds = { width: painted.width, height: painted.height };
+        // H2.6: the aspect reserve is painted as a scene margin, so the plan's
+        // aspect estimate must count it on both sides — otherwise the nominal
+        // ratio lags one reserve behind what is actually framed and every plan
+        // pass re-adds σ that the scene already pays for.
+        planCtx.capture.paintedBounds = {
+          width: painted.width + 2 * rootReserve,
+          height: painted.height,
+        };
       }
       compositionReport = {
         grids: sortedGridReports,
@@ -4918,6 +4970,7 @@ function layoutMeasuredPass(
                 : { postRouteCorrectionRounds: nominalPlan.postRouteCorrectionRounds }),
             }),
         paintedGapsAboveToken: paintedGaps.aboveToken,
+        ...(rootReserve > 0 ? { aspectReserveMargin: rootReserve } : {}),
         ...(combPlan !== undefined && combPlan.fallbacks.length > 0 ? { combFallbacks: combPlan.fallbacks } : {}),
       };
     }

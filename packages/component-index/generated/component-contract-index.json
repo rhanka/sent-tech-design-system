@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:8d87e913ef2e7c74d17d1472355c45d55aeec42611cae0d549000e02710c488e",
+  "contractsRevision": "sha256:1639d4c31ddca3199bd4f08aaa390ae98e447abc32ebb2233293abcbe9dbca36",
   "counts": {
     "byFramework": {
       "angular": {
@@ -801,7 +801,7 @@
         "vue": "partial"
       },
       "componentId": "diagram-scene-figure",
-      "contractDigest": "sha256:f035a4c2d86dedf2434d503e70e617b069fa2629930d5af406298835fef5f506",
+      "contractDigest": "sha256:6b39a33aba06f7b21a0f10f1a6ad3d05da084c4cda6e3fe229a796cb07b49555",
       "entryDigest": "sha256:13cd41fa8848e1dbf95499fe1b3689f968b98aadef242e0ae56edddcdd9ac4f4",
       "path": "contracts/diagram-scene-figure.json",
       "producerId": "sentropic-ds"
@@ -2941,5 +2941,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "01fe3eff3af0107e6a61fc65dbb15a682ab140d5"
+  "sourceCommit": "94d0d8e8759d560ae127e9ec427f8039233c94fa"
 }

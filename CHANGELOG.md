@@ -40,6 +40,12 @@
   suite, Elements `dossier-review` and browser suite, Vue `MenuCascade`), and
   retarget the diagram-canvas release guard at the dossier preset train.
 
+## Unreleased — Aspect reserve in stage-columns gutters (Diagram Canvas 0.28.0, Diagram Core 0.18.0)
+
+- `@sentropic/diagram-canvas` (`0.26.0` → `0.28.0`) spends the `16:9` σ reserve in the gutters between stage columns — real space that moves the columns apart — and, for a lone stage column with no boundary, in the scene margin (half the share each side, so the frame gains exactly the share and the drawing stays centred). The reserve never widens a column: zone boxes stay at content plus inset. When the target aspect cannot be reached within the cap, the reserve is dropped entirely and the scene keeps its natural size (`aspect-unreached` still reports the miss). A cell spanning several stage columns defaults to `center` so its box keeps content width instead of stretching to the span, and on fresh v2 scenes a zone header wider than its content wraps instead of widening the column (r7-migrated scenes keep their source-anchored measures).
+- `@sentropic/diagram-core` (`0.16.0` → `0.18.0`) documents the `LayoutCell` placement contract in `layout-hints-v2`: an authored `justify` on a cell avoids the stretch default; multi-column cells centre at content width.
+- Tests: `tests/layout/h2/aspect-reserve-gutters.test.ts` pins a 3-column synthetic scene across free/`16:9` × auto/`center`: every zone box stays at content + 2 × 16, columns stay at one-card width, no reserve is paid when `aspect-unreached`, a multi-column zone centres at content width, and an over-wide header wraps without widening the column. Workspace pins (`elements`, `components-svelte`, `components-vue`, `diagram-codecs`, `apps/docs`) follow Diagram Canvas 0.28.0. PR 393 landed Canvas 0.27.0 on `main` first, so this lot takes the next free minors: Canvas 0.28.0 and Core 0.18.0. The composed grid report carries the grid's total width — the unreached-reserve assertion reads it — and after the origin/main merge the Elements grants-architecture wide viewBox is re-pinned for the header wrap.
+
 ## Unreleased — Diagram Canvas CI stability
 
 - Assert the fold-click budgets per click on the real governance scene (`readme-overview`, 39 cards, 11 containers, 50 links) instead of a thread-CPU total over a synthetic fixture. Every fold state that opens one container, plus the all-folded and all-open presets, is timed wall-clock after a warm-up pass, with the host's own layout cache: each click must stay under 1 s, and the median must hold the 100 ms target scaled only by the fastest click that run achieved. No cumulative absolute bound. The two budgets that still overrun — the cold first render at 1489 ms and opening all 11 containers at ~700 ms, both dominated by the per-click document hashing in `src/layout/cache.ts` — are carried as `test.todo` with their measured values.
@@ -60,7 +66,7 @@
 - Wrap package names in card footers onto a second measured line when needed, including names introduced by a label such as `repo:`. Prefer `/` and `·`, then a hyphen, before character breaks. The same metrics size and render cards in Svelte, Vue, and static SVG exports.
 - Apply the same wrapping to the unfolded container footer, so a zone shows the whole package name whether it is folded or open.
 - Keep one-line card geometry for captions explicitly marked as historical. Grow cards to show the complete package name when it takes more than two lines, preserving row alignment.
-- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.18.0.
+- Align exact workspace dependency pins and the lockfile with the new package versions. Dataviz Vue 0.9.0-next.0 carries the Vue 0.63.0-next.0 pin, whose exact Elements peer is 0.18.0. PR 409 takes the next free Canvas minor (0.28.0) above the 0.27.0 slot this entry first claimed.
 
 ## Unreleased — WebGL r7 primitive parity
 

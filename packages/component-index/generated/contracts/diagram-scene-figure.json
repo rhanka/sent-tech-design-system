@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:f035a4c2d86dedf2434d503e70e617b069fa2629930d5af406298835fef5f506",
+  "digest": "sha256:6b39a33aba06f7b21a0f10f1a6ad3d05da084c4cda6e3fe229a796cb07b49555",
   "entryDigest": "sha256:13cd41fa8848e1dbf95499fe1b3689f968b98aadef242e0ae56edddcdd9ac4f4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -672,6 +672,10 @@
               },
               "scope": {
                 "type": "string"
+              },
+              "width": {
+                "description": "Grid-relative total width, gutters and the aspect reserve margin included (H2.6).",
+                "type": "number"
               }
             },
             "required": [
@@ -679,7 +683,8 @@
               "cells",
               "columns",
               "runKey",
-              "scope"
+              "scope",
+              "width"
             ],
             "type": "object"
           },
@@ -1831,6 +1836,10 @@
           "LayoutCompositionReport": {
             "additionalProperties": false,
             "properties": {
+              "aspectReserveMargin": {
+                "description": "Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6).",
+                "type": "number"
+              },
               "combFallbacks": {
                 "items": {
                   "additionalProperties": false,
@@ -6549,6 +6558,10 @@
               },
               "scope": {
                 "type": "string"
+              },
+              "width": {
+                "description": "Grid-relative total width, gutters and the aspect reserve margin included (H2.6).",
+                "type": "number"
               }
             },
             "required": [
@@ -6556,7 +6569,8 @@
               "cells",
               "columns",
               "runKey",
-              "scope"
+              "scope",
+              "width"
             ],
             "type": "object"
           },
@@ -7708,6 +7722,10 @@
           "LayoutCompositionReport": {
             "additionalProperties": false,
             "properties": {
+              "aspectReserveMargin": {
+                "description": "Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6).",
+                "type": "number"
+              },
               "combFallbacks": {
                 "items": {
                   "additionalProperties": false,
