@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FileUploader.svelte",
-      "version": "0.68.0"
+      "version": "0.69.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "File upload with progress states.",
     "fr": "Téléversement de fichiers avec états de progression."
   },
-  "digest": "sha256:d3db0a3ce533439c3df870d418b661e9fefece1a527475134a9c3ae8a09bb437",
+  "digest": "sha256:1951722730769d70a1db67e20654955e44ff075ea0f8504c96e1d7fe10691735",
   "displayName": "FileUploader",
   "format": "component-entry/v1",
   "frameworks": [

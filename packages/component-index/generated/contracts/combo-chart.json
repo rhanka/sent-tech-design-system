@@ -1,8 +1,8 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:c76a02fbb864f4f14cd83cccb0edd87b77af6d8f3a8ed8b3dca2246a80852da8",
-  "entryDigest": "sha256:5063558846c61622cd081e70bfd8b639b81a061a504259de62818e5f932849c5",
+  "digest": "sha256:9df9bdc89ba64e19306979b8e8bb365b10deeae4bb4f7263a8991525681b7186",
+  "entryDigest": "sha256:bd363770413894794bcc6f2d1708fc341c7aeffb676922a02337e8cde9d9a8d8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1171,7 +1171,7 @@
         "declarationPath": "packages/components-svelte/dist/ComboChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComboChartProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],

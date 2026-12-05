@@ -1,8 +1,8 @@
 {
   "componentId": "inline-loading",
   "contractSource": "derived",
-  "digest": "sha256:84e79f4a678cfcc8d80ce1677f4b5b26e6e9cd5f0a6aeb04f533ff1d46bf11e8",
-  "entryDigest": "sha256:4c23cedb6f0cfedcdfe66fdbfb978f89098b821af177951cef2d785dbb289ac8",
+  "digest": "sha256:c7a8e404b36350c4c69b65da2544415929140a7d35115f4b8966e7cf5afdb817",
+  "entryDigest": "sha256:b7c17964d52ece63f1bfb14e6f366620e2bce04aa04c4c13ab3716b9047d9d7d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-svelte/dist/InlineLoading.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InlineLoadingProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "card",
   "contractSource": "derived",
-  "digest": "sha256:950b70bd9f22fb294a7e5703b31e7527f1237a5d4bc9f3b2d13a5a2ab1467fe4",
-  "entryDigest": "sha256:d48813dec4ec9c629f25a8bf1dbb948d3fff875eef772771616e92c2ff73630e",
+  "digest": "sha256:57a8ac78b00bded828f5194b32638a5e7452fe4374e20988cab76061b2247606",
+  "entryDigest": "sha256:36d3baf3647b4bc5d709e2e3820ba496176323f56b95d1421af14c5c5fb5a845",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -110,7 +110,7 @@
         "declarationPath": "packages/components-svelte/dist/Card.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CardProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

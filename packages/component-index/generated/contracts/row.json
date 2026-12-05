@@ -1,8 +1,8 @@
 {
   "componentId": "row",
   "contractSource": "derived",
-  "digest": "sha256:dde4afa51bf6d5e225c77dd588d572e03437fed232d94a4f3a52b4a00fd08b89",
-  "entryDigest": "sha256:8682db18b4fb0774cebef74f4266210a6feea2562fdec2ae9ca79ce09c8ee5c1",
+  "digest": "sha256:962e0611f73f82a4184eea4b690d12d66dbfe1590a3ccba326bb6d5040ba946a",
+  "entryDigest": "sha256:88a8a96fc8b02d91a5660ffa1288fa3a4a473c92f857e519fff897d9ba1db650",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/Row.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RowProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

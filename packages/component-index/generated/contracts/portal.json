@@ -1,8 +1,8 @@
 {
   "componentId": "portal",
   "contractSource": "derived",
-  "digest": "sha256:94e9a31452cae2c69f8e442838259479c47ffe762253d92008eeb5bf60e57a5f",
-  "entryDigest": "sha256:83c8499df5725aa6083feab1235523991c3b89eab5c8f60ec838b4ecadce8800",
+  "digest": "sha256:172fd2fd421f169829867521537a0ef2d6de9d33ef61077e01bff106b850d92c",
+  "entryDigest": "sha256:574c51d5164ed7dc80b6787cea2bdf4d0bc42e6bcc3e884d9d25a3c06d0d34f4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -158,7 +158,7 @@
         "declarationPath": "packages/components-svelte/dist/Portal.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PortalProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "partial",
       "unresolved": [],

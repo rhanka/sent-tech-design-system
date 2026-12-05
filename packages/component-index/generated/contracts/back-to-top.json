@@ -1,8 +1,8 @@
 {
   "componentId": "back-to-top",
   "contractSource": "derived",
-  "digest": "sha256:14f6dfd40b757b4a5250bd38889303821fb162154740ac9d2a9d363214153aa8",
-  "entryDigest": "sha256:ba6345b1733d0f82d3b0db3d1d377783d833c983b5a41f6100e589b7cace6ce9",
+  "digest": "sha256:ca48e49766726016374ec926a3913221314d96d03959e0d118d7184e9dcdc42f",
+  "entryDigest": "sha256:09aa74dd29bf803e4c4c536981ba26a7d879b95f946fbceac216fe93f304a484",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -152,7 +152,7 @@
         "declarationPath": "packages/components-svelte/dist/BackToTop.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BackToTopProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],

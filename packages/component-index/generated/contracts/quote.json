@@ -1,8 +1,8 @@
 {
   "componentId": "quote",
   "contractSource": "derived",
-  "digest": "sha256:4280e613b934c10a60cbe30d037bde6fca61d38a58435c611d0f70c61adfa615",
-  "entryDigest": "sha256:7ac4d8b1c25cd8ba72cf04f43362d59b5b6ff3803f15e6b3b12e8f94c09f56a0",
+  "digest": "sha256:c97c2eab753e7533713ae30a0e53151e745cb17adf00c6e0e6cea58d4d7a8cd3",
+  "entryDigest": "sha256:fe2bd99195394c72ac07c927f5d5b661b5dd7055a92e616fb18c105c57183efd",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,7 +141,7 @@
         "declarationPath": "packages/components-svelte/dist/Quote.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "QuoteProps",
-        "version": "0.68.0"
+        "version": "0.69.0"
       },
       "status": "complete",
       "unresolved": [],
