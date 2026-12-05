@@ -1,8 +1,8 @@
 {
   "componentId": "dependency-wheel-chart",
   "contractSource": "derived",
-  "digest": "sha256:d46c076bd3ba49b62573dc210b49558eb44f4e09e3e7620456406be127f64225",
-  "entryDigest": "sha256:ebfa89b7f0bd00bd3f60fc77f987949de0be25c173cd092b1da84c900195f62c",
+  "digest": "sha256:d887e899a08287bb7d652d92e2b850c8ce111d39d18208e9d954fc334fbf19ed",
+  "entryDigest": "sha256:f2e33cce83efe0098737d60a0506f9257f722492b2300c1acd64520eaf2f719f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/DependencyWheelChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DependencyWheelChartProps",
-        "version": "0.71.0"
+        "version": "0.72.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -341,7 +341,7 @@
         "declarationPath": "packages/components-vue/dist/DependencyWheelChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DependencyWheelChartProps",
-        "version": "0.65.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

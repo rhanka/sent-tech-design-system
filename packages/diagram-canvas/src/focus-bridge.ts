@@ -22,6 +22,7 @@ export {
 
 export { renderErdTable } from "./presentation/erd.js";
 export { renderDataFlowTable, renderProcessTable } from "./presentation/process.js";
+export { renderStateTable } from "./presentation/lifecycle.js";
 export type { LinkLegendAnchor } from "./presentation/linkLegend.js";
 
 export type { LayoutOptions, LayoutResult, LineMeasurer } from "./layout/index.js";
