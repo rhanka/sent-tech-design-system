@@ -384,9 +384,9 @@ waiting for each post-publish check:
 2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
-### Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+### Two-line package footers (Diagram Canvas 0.28.0, Svelte 0.69.0, Vue 0.63.0-next.0)
 
-Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.18.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.18.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
+Publish `diagram-canvas-v0.28.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.18.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.18.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
 
 ### Elements 0.12.0 (workflow family guard)
 
@@ -586,11 +586,11 @@ The live diagram figures select the portrait target at figure widths up to 480 C
 
 After merge, confirm `diagram-core-v0.16.0` is published before tagging `diagram-canvas-v0.26.0`. Release `svelte-v0.68.0` after Canvas 0.26.0 is published, then follow the [Focus release order](#live-focus-dossier-diagrams-and-evaluation-provenance-elements-0150-vue-0620-next0-dataviz-vue-080-next0) for `vue-v0.62.0-next.0` and its Elements peer. Both hosts pin Canvas 0.26.0. Workspace consumer pins and the lockfile are aligned.
 
-### Aspect reserve in stage-columns gutters (Diagram Core 0.17.0, Diagram Canvas 0.27.0)
+### Aspect reserve in stage-columns gutters (Diagram Core 0.18.0, Diagram Canvas 0.28.0)
 
-The `16:9` σ reserve is spent in the gutters between stage columns — real space that moves the columns apart — and, for a lone stage column with no boundary, in the scene margin (half the share each side). The reserve never widens a column, so zone boxes stay at content plus inset on every variant. When the target aspect cannot be reached within the cap, the reserve is dropped entirely and the scene keeps its natural size (`aspect-unreached` still reports the miss). A cell spanning several stage columns defaults to `center`, and on fresh v2 scenes a zone header wider than its content wraps instead of widening the column; r7-migrated scenes keep their source-anchored measures. Core `0.16.0` → `0.17.0` documents the `LayoutCell` placement contract in `layout-hints-v2`. Canvas `0.26.0` → `0.27.0` carries the layout change and pins Core `0.17.0`.
+The `16:9` σ reserve is spent in the gutters between stage columns — real space that moves the columns apart — and, for a lone stage column with no boundary, in the scene margin (half the share each side). The reserve never widens a column, so zone boxes stay at content plus inset on every variant. When the target aspect cannot be reached within the cap, the reserve is dropped entirely and the scene keeps its natural size (`aspect-unreached` still reports the miss). A cell spanning several stage columns defaults to `center`, and on fresh v2 scenes a zone header wider than its content wraps instead of widening the column; r7-migrated scenes keep their source-anchored measures. Core `0.16.0` → `0.18.0` documents the `LayoutCell` placement contract in `layout-hints-v2`. Canvas `0.26.0` → `0.28.0` carries the layout change and pins Core `0.18.0`. PR 393 landed Canvas 0.27.0 on `main` first, so this lot takes the next free minors.
 
-After merge, confirm `diagram-core-v0.17.0` is published before tagging `diagram-canvas-v0.27.0`. The hosts and the docs workspace keep their versions and re-pin Canvas 0.27.0. Workspace consumer pins and the lockfile are aligned.
+After merge, confirm `diagram-core-v0.18.0` is published before tagging `diagram-canvas-v0.28.0`. The hosts and the docs workspace keep their versions and re-pin Canvas 0.28.0. Workspace consumer pins and the lockfile are aligned.
 
 ### Live-host stroke ratio (Svelte 0.60.0, Vue 0.53.0-next.0)
 
