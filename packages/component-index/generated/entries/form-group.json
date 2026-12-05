@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FormGroup.svelte",
-      "version": "0.69.0"
+      "version": "0.71.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FormGroup.vue",
-      "version": "0.63.0-next.0"
+      "version": "0.65.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Fieldset/legend grouping controls with helper text.",
     "fr": "Fieldset/legend groupant des contrôles avec helper text."
   },
-  "digest": "sha256:f80b46e31f2da7df692321d0d561d04873f883d2044bdea50b7474da2995481c",
+  "digest": "sha256:18fcc6a10ea27f21a3c56a6e4ed9fb9686395ef79b0bc04c8ad5d981c6fe7de5",
   "displayName": "FormGroup",
   "format": "component-entry/v1",
   "frameworks": [

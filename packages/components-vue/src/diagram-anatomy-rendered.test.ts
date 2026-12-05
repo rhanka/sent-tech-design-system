@@ -84,9 +84,9 @@ for (const host of ['svelte', 'vue'] as const) for (const variant of ['card', 'f
       ['.st-diagramCard-footerLine,.st-diagramZone-footerLine', 'footer', layout === undefined ? 434 : layout.box.width],
     ] as const) {
       const lines = [...root.querySelectorAll(selector)].map(line => line.textContent!);
-      if (variant === 'card') {
+      if (variant === 'card' && role !== 'footer') {
         expect(lines.at(-1)).toMatch(/…$/u);
-      } else if (role === 'footer') {
+      } else if (variant !== 'card' && role === 'footer') {
         expect(lines).toEqual([zone.footer]);
       } else {
         expect(lines.length).toBeGreaterThan(1);

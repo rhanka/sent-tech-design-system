@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/dataviz-vue",
-  "version": "0.8.0-next.0",
+  "version": "0.9.0-next.0",
   "description": "Vue 3 adapter for @sentropic/dataviz-core, built on @sentropic/design-system-vue.",
   "type": "module",
   "license": "MIT",
@@ -40,8 +40,8 @@
   },
   "dependencies": {
     "@sentropic/dataviz-core": "0.5.1",
-    "@sentropic/design-system-themes": "0.21.0",
-    "@sentropic/design-system-vue": "0.63.0-next.0",
+    "@sentropic/design-system-themes": "0.22.0",
+    "@sentropic/design-system-vue": "0.65.0-next.0",
     "jspdf": "^4.2.1",
     "svg2pdf.js": "^2.7.0"
   },
