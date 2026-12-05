@@ -209,6 +209,19 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(note).toContain(version);
       expect(guide).toContain(`${tag}-v${version}`);
     }
+    const sequenceChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Sequence diagrams and lifecycle state machines[\s\S]*?(?=^## )/m)?.[0];
+    const sequenceGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Sequence diagrams and lifecycle state machines[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.29.0", "diagram-canvas", sequenceChangelog, sequenceGuide],
+      ["0.72.0", "svelte", sequenceChangelog, sequenceGuide],
+      ["0.66.0-next.0", "vue", sequenceChangelog, sequenceGuide],
+      ["0.20.0", "elements", sequenceChangelog, sequenceGuide],
+      ["0.8.0", "dataviz-svelte", sequenceChangelog, sequenceGuide],
+      ["0.11.0-next.0", "dataviz-vue", sequenceChangelog, sequenceGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
     const erdChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — ERD card quality[\s\S]*?(?=^## )/m)?.[0];
     const erdGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### ERD card quality[\s\S]*?(?=^### )/m)?.[0];
     for (const [version, tag, note, guide] of [
@@ -230,8 +243,10 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(onLinkGuide).toContain(`${tag}-v${version}`);
     }
     // Each package is checked against the release that actually ships it: the
-    // canvas, the Svelte host, Elements and codecs move with the lifecycle lot, and
-    // Vue follows them because its exact Elements peer moved.
+    // canvas, the Svelte host, Elements, codecs and Dataviz move with the
+    // sequence + lifecycle lot, and Vue follows them because its exact Elements
+    // peer moved. Both families ship in one lot, so they share one CHANGELOG
+    // section and one release-guide section.
     const sections = (file: string, level: string): readonly string[] =>
       readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
     const section = (file: string, level: string, title: string): string | undefined =>
@@ -239,9 +254,11 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.30.0", "diagram-canvas", "Focus proposed status", "Focus proposed status"],
       ["packages/elements", "0.21.0", "elements", "Focus proposed status", "Focus proposed status"],
-      ["packages/components-svelte", "0.72.0", "svelte", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/components-vue", "0.66.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/diagram-codecs", "0.9.0", "diagram-codecs", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/components-svelte", "0.72.0", "svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/components-vue", "0.66.0-next.0", "vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/diagram-codecs", "0.9.0", "diagram-codecs", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
     ] as const;
     const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
     for (const [path, version, tag, changelogTitle, guideTitle] of releases) {

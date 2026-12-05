@@ -53,6 +53,20 @@ export {
   type MeasuredProcessStepBox,
 } from "./process.js";
 export {
+  layoutSequence,
+  sequenceGeometry,
+  sequenceMessagePoints,
+  wrapSequenceText,
+  selfLoopDrop,
+  SEQUENCE_GEOMETRY,
+  SEQUENCE_TEXT,
+  type SequenceColumn,
+  type SequenceFrame,
+  type SequenceGeometry,
+  type SequenceMessageRow,
+  type SequenceTextMeasure,
+} from "./sequence.js";
+export {
   layoutLifecycle,
   LIFECYCLE_GEOMETRY,
   measureStateBox,

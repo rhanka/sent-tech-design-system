@@ -61,7 +61,7 @@ function isClosedAttributes(value: unknown): boolean {
 
 type Refuse = (message: string) => never;
 
-const ALLOWED_FOCUS_PROFILES = new Set(["generic@1", "process@1", "dataflow@1", "state@1", "erd@1", "generic@2", "archimate@2"]);
+const ALLOWED_FOCUS_PROFILES = new Set(["generic@1", "process@1", "dataflow@1", "erd@1", "sequence@1", "state@1", "generic@2", "archimate@2"]);
 const ARCH_V2_PROFILES = new Set(["generic@2", "archimate@2"]);
 export const PROCESS_FLOW_EXTENSION_NAMESPACE = "sentropic:process-flow";
 export const PRESENTATION_EXTENSION_NAMESPACE = "sentropic:diagram-presentation";
@@ -436,13 +436,13 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   const isNewProfile =
     Array.isArray(profileRefs) &&
     profileRefs.some(
-      (ref) => ref === "erd@1" || ref === "dataflow@1" || ref === "state@1" || ref === "generic@2" || ref === "archimate@2",
+      (ref) => ref === "erd@1" || ref === "dataflow@1" || ref === "sequence@1" || ref === "state@1" || ref === "generic@2" || ref === "archimate@2",
     );
   const fail = (reason?: string): never =>
     refuse(
       reason ??
         (isNewProfile
-          ? "Unsupported diagram-core document: expected generic@1, generic@2, archimate@2, process@1, dataflow@1, state@1 or erd@1 without views or geometry"
+          ? "Unsupported diagram-core document: expected generic@1, generic@2, archimate@2, process@1, dataflow@1, sequence@1, state@1 or erd@1 without views or geometry"
           : "Unsupported diagram-core document: expected generic@1, process@1 or dataflow@1 without views, geometry or layout hints"),
     );
   if (!closed(scene, ["documentId", "schemaVersion", "revision", "profileRefs", "typeDefinitions", "entities", "relations", "ports", "resources", "extensions"]) ||
@@ -460,6 +460,10 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   const soleProfile = profileRefs.length === 1 ? profileRefs[0]! : undefined;
   if (soleProfile === "generic@1" && (Object.keys(ports).length !== 0 || extensions.length !== 0)) return fail();
   if (soleProfile === "erd@1" && extensions.length !== 0) return fail("Unsupported extension on erd@1 scene");
+  if (soleProfile === "sequence@1") {
+    if (Object.keys(ports).length !== 0) return fail();
+    if (extensions.length !== 0) return fail("Unsupported extension on sequence@1 scene");
+  }
   if (soleProfile === "dataflow@1") {
     if (Object.keys(ports).length !== 0) return fail();
     if (extensions.length !== 0) return fail("Unsupported extension on dataflow@1 scene");
