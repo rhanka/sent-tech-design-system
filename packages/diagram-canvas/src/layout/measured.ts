@@ -232,7 +232,7 @@ function formOf(presentation: DiagramPresentation, occurrence: OccurrenceRef): D
 
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
- * and `align` under `@1`) before persisting `presentation.diagram` on the
+ * `legacyFooterCaption`, and `align` under `@1`) before persisting `presentation.diagram` on the
  * emitted `ViewDocument`, so every laid-out view passes `validateView`.
  */
 function persistableDiagramPresentation(
@@ -246,7 +246,7 @@ function persistableDiagramPresentation(
     const record = entry as unknown as Record<string, unknown>;
     const cleanEntry: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(record)) {
-      if (field === "anatomy" || field === "depth" || field === "depthParityStart") continue;
+      if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
       if (field === "align" && !allowsAlign) continue;
       cleanEntry[field] = value;
     }
@@ -2891,7 +2891,7 @@ function layoutMeasuredPass(
         recordSlot(
           occurrence,
           role,
-          measure({
+          (role === "footer" ? rendered.cardFooter : undefined) ?? measure({
             text: text[role]!,
             role,
             availableWidth: role === "footer" ? rendered.footerWidth : rendered.bodyWidth,

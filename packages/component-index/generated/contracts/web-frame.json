@@ -1,8 +1,8 @@
 {
   "componentId": "web-frame",
   "contractSource": "derived",
-  "digest": "sha256:aca0b7a022fa2509b3ac7f334d9ee98d144f7bccd851daa06940e5cc48dddf75",
-  "entryDigest": "sha256:a2adbfa11361bafea678240016afdcff731bb275e58325ada3f8a1ff6c353b03",
+  "digest": "sha256:6b0c4fb818edb4de99bc948b5c89b52fc82247ce5f5890cd7a73d580bd3c9ad5",
+  "entryDigest": "sha256:b8925741ff5b3462fe20d134fc373170776d26c4f533997929600c5c37df9173",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -230,7 +230,7 @@
         "declarationPath": "packages/dataviz-svelte/dist/lib/WebFrame.svelte.d.ts",
         "package": "@sentropic/dataviz-svelte",
         "propsType": "WebFrameProps",
-        "version": "0.6.0"
+        "version": "0.7.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -331,7 +331,7 @@
         "declarationPath": "packages/components-vue/dist/WebFrame.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WebFrameProps",
-        "version": "0.63.0-next.0"
+        "version": "0.64.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
