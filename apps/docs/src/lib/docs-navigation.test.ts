@@ -220,9 +220,27 @@ describe("docs navigation model", () => {
     // (the component-index generator refuses an unexported row), so the
     // overview page's « Familles » list is what keeps it reachable.
     const families = buildDiagramFamilyNav("fr");
-    expect(families.map((item) => item.href)).toEqual(["/components/diagram-architecture"]);
-    expect(families.map((item) => item.label)).toEqual(["Diagramme d'architecture"]);
-    expect(buildDiagramFamilyNav("en").map((item) => item.label)).toEqual(["Architecture diagram"]);
+    expect(families.map((item) => item.href)).toEqual([
+      "/components/diagram-architecture",
+      "/components/diagram-archimate",
+      "/components/diagram-erd",
+      "/components/diagram-process",
+      "/components/diagram-dataflow"
+    ]);
+    expect(families.map((item) => item.label)).toEqual([
+      "Diagramme d'architecture",
+      "Diagramme ArchiMate",
+      "Diagramme entité-relation",
+      "Diagramme de processus",
+      "Diagramme de flux de données"
+    ]);
+    expect(buildDiagramFamilyNav("en").map((item) => item.label)).toEqual([
+      "Architecture diagram",
+      "ArchiMate diagram",
+      "Entity-relationship diagram",
+      "Process diagram",
+      "Data flow diagram"
+    ]);
     expect(families[0]?.external).toBeUndefined();
 
     const catalogued = COMPONENTS.map((component) => `/components/${component.slug}`);
