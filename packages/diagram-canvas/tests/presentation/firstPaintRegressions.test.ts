@@ -92,6 +92,8 @@ function checkFirstPaintCase(
     fitToWindow: name.startsWith("r7-"),
   };
   const scene = resolveSceneAtPaintZoom(laid, input, viewport, false);
+  expect(scene.bounds, `${name} ${width}x${height} bounds`).toBeDefined();
+  if (!scene.bounds) return;
   if (name === "h2-aspect-16-9" && (collapsedOverride?.length ?? 0) === 0) {
     const ratio = scene.bounds.width / scene.bounds.height;
     expect(ratio, `${name} ${width}x${height} nominal ratio`).toBeGreaterThanOrEqual(1.742);
