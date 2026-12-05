@@ -357,6 +357,22 @@ function vendorA2uiSchemas(repoRoot: string): VendoredA2uiSchemas {
   return { commonTypes, sdkCatalog, moduleText };
 }
 
+/** Compact short schemas within the preset and its envelope version rules. */
+function stringifyEffortSchema(schema: Json): string {
+  function format(value: Json, indent: string, compact = false): string {
+    const inline = JSON.stringify(value);
+    if (value === null || typeof value !== "object" || (compact && inline.length <= 115)) return inline;
+    const array = Array.isArray(value);
+    const child = indent + "  ";
+    const entries = Object.entries(value).map(([key, entry]) =>
+      child + (array ? "" : JSON.stringify(key) + ": ") +
+      format(entry, child, compact || key === "effortPreset" || (indent === "" && key === "allOf")));
+    if (entries.length === 0) return inline;
+    return (array ? "[" : "{") + "\n" + entries.join(",\n") + "\n" + indent + (array ? "]" : "}");
+  }
+  return format(canonicalize(schema), "") + "\n";
+}
+
 export interface Artifacts {
   /** Committed file path (relative to the package) → canonical text. */
   readonly files: readonly { readonly path: string; readonly text: string }[];
@@ -417,7 +433,7 @@ export function buildArtifacts(repoRoot: string, packageDir: string): Artifacts 
   };
 
   const files: { path: string; text: string }[] = [
-    { path: "catalog.json", text: stableStringify(catalog) },
+    { path: "catalog.json", text: stringifyEffortSchema(catalog) },
     { path: "envelope.json", text: stableStringify(envelope) },
   ];
 
@@ -467,10 +483,23 @@ export function buildArtifacts(repoRoot: string, packageDir: string): Artifacts 
         root: { $ref: "#/$defs/component" },
       },
       required: ["contract", "root"],
+      ...(contract.component === "PrecisionRecallChart" ? {
+        allOf: [
+          { properties: { contract: { pattern: "^0*1\\.0*[01]$" } } },
+          { anyOf: [
+            { properties: { root: { properties: { points: { minItems: 1 } } } } },
+            { properties: { root: { required: ["effortPreset"] } } },
+          ] },
+          { not: { properties: {
+            contract: { pattern: "^0*1\\.0+$" },
+            root: { required: ["effortPreset"] },
+          } } },
+        ],
+      } : {}),
       unevaluatedProperties: false,
       $defs: standaloneDefs,
     };
-    files.push({ path: `schemas/${contract.component}.v1.json`, text: stableStringify(standalone) });
+    files.push({ path: `schemas/${contract.component}.v1.json`, text: contract.component === "PrecisionRecallChart" ? stringifyEffortSchema(standalone) : stableStringify(standalone) });
   }
 
   const vendored = vendorA2uiSchemas(repoRoot);
