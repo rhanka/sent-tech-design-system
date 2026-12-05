@@ -384,6 +384,10 @@ waiting for each post-publish check:
 2. `vue-v0.62.0-next.0` (`vue-publish.yml`, npm dist-tag `next`).
 3. `dataviz-vue-v0.8.0-next.0` (`dataviz-publish.yml`, npm dist-tag `next`).
 
+### Two-line package footers (Diagram Canvas 0.27.0, Svelte 0.69.0, Vue 0.63.0-next.0)
+
+Publish `diagram-canvas-v0.27.0` and then `svelte-v0.69.0`, waiting for each post-publish check. Confirm that Elements 0.18.0 is available before publishing `vue-v0.63.0-next.0`, whose exact Elements peer is 0.18.0. After the Vue post-publish check passes, publish `dataviz-vue-v0.9.0-next.0`.
+
 ### Elements 0.12.0 (workflow family guard)
 
 Minor bump of `@sentropic/design-system-elements` (`0.11.0` -> `0.12.0`,

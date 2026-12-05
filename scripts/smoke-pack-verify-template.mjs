@@ -498,12 +498,13 @@ async function verifyReviewCore() {
 // alone into its own project) belongs to scripts/verify-citation-core-consumer.mjs
 // and is driven from smoke-pack.mjs — a multi-line fixture cannot live inside a
 // single SMOKE_ placeholder. Here: the installed entry imports, exposes exactly
-// the five runtime exports of the lot, and the seam types are type-only.
+// the six runtime exports of lots 01a and 03, and the seam types are type-only.
 async function verifyCitationCore() {
   const name = "@sentropic/design-system-citation-core";
   const mod = await import(name);
   for (const exportName of [
     "buildPageText",
+    "citedSourceRefToResolvedCitation",
     "escapeHtml",
     "findCitationInPage",
     "normalizeForMatch",
@@ -515,8 +516,8 @@ async function verifyCitationCore() {
     }
   }
   const runtime = Object.keys(mod).sort();
-  if (runtime.length !== 5) {
-    fail(name, "the runtime surface is 5 pure functions, found " + runtime.join(", "));
+  if (runtime.length !== 6) {
+    fail(name, "the runtime surface is 6 pure functions, found " + runtime.join(", "));
     return;
   }
   // The upstream contract mirror is type-only: an emitted value here would mean
@@ -536,7 +537,7 @@ async function verifyCitationCore() {
     fail(name, "findCitationInPage returned " + JSON.stringify(found));
     return;
   }
-  console.log("OK " + name + ": 5 pure exports import verified (types stay type-only)");
+  console.log("OK " + name + ": 6 pure exports import verified (types stay type-only)");
 }
 
 // Actually `import()`s the installed @sentropic/design-system-elements

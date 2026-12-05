@@ -200,6 +200,15 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
       ["packages/diagram-core", "0.17.0", "diagram-core"],
+  it("aligns the two-line footer release metadata", () => {
+    const root = join(packageDir, "..", "..");
+    const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-line package footers[\s\S]*?(?=^### )/m)?.[0];
+    const releases = [
+      ["packages/diagram-canvas", "0.27.0", "diagram-canvas"],
+      ["packages/components-svelte", "0.69.0", "svelte"],
+      ["packages/components-vue", "0.63.0-next.0", "vue"],
     ] as const;
     for (const [path, version, tag] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
