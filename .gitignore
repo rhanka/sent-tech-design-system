@@ -42,3 +42,6 @@ packages/compile-kit/reports/worker-rows.json
 
 # Diagram visibility witness: Chromium profiles, caches and scratch (worktree-local)
 tmp/
+
+# h2a session logs — never committed
+.h2a/

@@ -6,6 +6,10 @@
 - The `elements browser suite` CI job now runs the diagram-visibility witness: the governance scene (DC-2a owner fixture `readme-overview`) and the Focus dossier live figure (r7 connectors), live and portable forms, both viewports, plus mutants — a phone-width CSS rule hiding strokes (caught at 390x844 only), an unrelated animation (ignored), and that animation with hidden strokes (still caught at both viewports).
 - `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.17.0` to `0.18.0`. Consumer guide: `docs/diagram-visibility.md`.
 
+## Unreleased — Documented evaluation lineage (Elements 0.16.0)
+
+- Record and display the revision, typed relationship, status, and source lines for each documented relation in a shared dataflow scene and Focus annex.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.
