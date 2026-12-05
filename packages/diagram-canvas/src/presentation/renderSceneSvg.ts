@@ -1,5 +1,6 @@
 import { renderErdCardSvg } from './erd.js';
 import { renderProcessBoxSvg } from './process.js';
+import { renderSequenceSvg, sequenceGeometry } from './sequence.js';
 import { renderStateBoxSvg } from './lifecycle.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
@@ -45,6 +46,19 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
   const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
+  // sequence@1 paints its own time-space matrix: lifelines, message rows,
+  // activations and frames are geometry, not routed connectors.
+  if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
+    // Same resolved measurer the layout used, so a wrapped header or label
+    // never disagrees with the box the layout sized from it.
+    const lines=measuredInput.measureLines;
+    const geometry=sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
+    const svg=renderSequenceSvg(input.document,geometry);
+    // The scene model stays part of the result for every profile: its bounds
+    // are the drawing, which is what a host camera frames.
+    const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
+    return {svg,result,scene};
+  }
   const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1'||input.document.profileRefs[0]==='state@1');
   const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}:viewport;
   // Defect B (rapport fixe + défilement): r7 heads, label clearances and

@@ -7,6 +7,7 @@
     renderDataFlowTable,
     renderErdCardSvg, renderErdTable,
     renderProcessBoxSvg, renderProcessTable,
+    renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
     renderStateBoxSvg, renderStateTable,
     clampZoom,
     createLayoutCache,
@@ -320,7 +321,14 @@
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
   const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
-  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
+  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+  // from the shared geometry so the live host and renderSceneSvg stay identical.
+  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
+  // Flow, lifecycle and sequence drawings are authored at their reading size:
+  // the camera never enlarges them, and the frame takes the drawing's height
+  // instead of the fixed card-scene aspect ratio.
+  const ownsFrameHeight = $derived(isFlowScene || isSequence);
+  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : maxDisplayScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
   const portraitScale = $derived(narrow && hints?.composition === undefined
@@ -875,7 +883,7 @@
   const fitInput = $derived({
     ...(cameraBounds === undefined ? {} : { bounds: cameraBounds }),
     ...sceneFitInput,
-    ...(isFlowScene && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
+    ...(ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
       ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
       : {}),
   });
@@ -1349,6 +1357,15 @@
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
+  const sequenceGeometryFor = $derived(isSequence ? sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
+  const sequenceSvg = $derived(
+    sequenceGeometryFor === undefined
+      ? ""
+      : renderSequenceSvg(semanticDocument, sequenceGeometryFor),
+  );
+  const sequenceTable = $derived(
+    sequenceGeometryFor === undefined ? "" : renderSequenceTable(semanticDocument, sequenceGeometryFor),
+  );
   const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? renderStateTable(semanticDocument) : "");
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
@@ -1379,7 +1396,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${portrait ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight ? "" : `aspect-ratio:${portrait ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1479,7 +1496,15 @@
         style={`width:${placement.contentWidth}px;height:${placement.contentHeight}px`}
       >
         <div class="st-diagramSceneFigure-world" style={worldStyle} data-flow-active={flowHighlight !== undefined && (flowHighlight.primary.size > 0 || flowHighlight.dimmed.size > 0) ? "true" : undefined}>
-          {#if scene !== undefined}
+          {#if isSequence && sequenceSvg !== "" && sequenceGeometryFor !== undefined}
+            <div
+              class="st-diagramSceneFigure-sequence"
+              data-sequence-scene=""
+              data-sequence-width={sequenceGeometryFor.width}
+              data-sequence-height={sequenceGeometryFor.height}
+              style={sequenceSceneStyle(sequenceGeometryFor)}
+            >{@html sequenceSvg}</div>
+          {:else if scene !== undefined}
             {#snippet sceneNode(node: SceneNodeModel)}
               {@const rect = rectOf(node)}
               <div
@@ -1743,6 +1768,7 @@
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
   {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}
+  {#if sequenceTable}<div class="st-diagramSequence-fallback">{@html sequenceTable}</div>{/if}
   {#if stateTable}<div class="st-diagramState-fallback">{@html stateTable}</div>{/if}
 </figure>
 
@@ -1775,6 +1801,13 @@
   .st-diagramState-svg { height: 100%; width: 100%; }
   .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+  /* The sequence layer is a positioned block inside the absolute world: its
+     own width/height come from the geometry, so the drawing surface is never
+     the 0 × 0 of an `inset: 0` box with no sized ancestor. */
+  /* The SVG is injected through {@html}, so it is unscoped: only the layer's own
+     box can be sized here, and the drawing sets its own intrinsic width/height. */
+  .st-diagramSceneFigure-sequence { position: relative; display: block; }
+  .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramErd-toggle:focus-visible { outline: var(--st-component-diagramErd-strokeWidth) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramErd-strokeWidth)); }
   .st-diagramSceneFigure {
