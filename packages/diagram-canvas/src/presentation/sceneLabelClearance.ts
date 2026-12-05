@@ -39,7 +39,7 @@ type ConnectorInk = ReturnType<typeof connectorInk>;
 // edge cannot starve the rest of the scene, while keeping total work bounded.
 const SCENE_DETOUR_GRID_CELLS = 8_000_000;
 const LABEL_DETOUR_GRID_CELLS = 1_500_000;
-const MAX_SINGLE_DETOUR_CELLS = 350_000;
+const MAX_SINGLE_DETOUR_CELLS = 300_000;
 const OUTER_FALLBACK_GRID_CELLS = 250_000;
 
 // Half a CSS px: zoom-scaled label boxes carry float noise of this order
@@ -142,19 +142,20 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
     return distance(points[0]!, points[1]!) < inset || distance(points.at(-2)!, points.at(-1)!) < inset;
   });
   let sceneRemainingCells = SCENE_DETOUR_GRID_CELLS;
-  for (const reserveCorner of [!tightDocks, tightDocks]) {
-    for (const label of pending) {
+  for (const label of pending) {
+    if (sceneRemainingCells <= 0) break;
+    if (placed.has(label.occurrence)) continue;
+    const route = routes.get(label.occurrence);
+    if (route === undefined || route.connector.fixed || route.connector.combCarrier !== undefined) continue;
+    const others = [...routes.values()].filter(other => other !== route);
+    const samePairCount = route.connector.pairKey === undefined ? 0
+      : others.filter(other => other.connector.pairKey === route.connector.pairKey).length;
+    // Dense parallel channels multiply A* conflict checks across every leg.
+    const workFactor = samePairCount <= 3 ? 1 : 2 * samePairCount;
+    for (const reserveCorner of [!tightDocks, tightDocks]) {
       if (sceneRemainingCells <= 0) break;
-      if (placed.has(label.occurrence)) continue;
-      const route = routes.get(label.occurrence);
-      if (route === undefined || route.connector.fixed || route.connector.combCarrier !== undefined) continue;
       if (!reserveCorner && route.connector.cornerRadius === 0) continue;
-      const others = [...routes.values()].filter(other => other !== route);
       const clearance = reserveCorner ? elbowInset(route) : route.halfStroke;
-      const samePairCount = route.connector.pairKey === undefined ? 0
-        : others.filter(other => other.connector.pairKey === route.connector.pairKey).length;
-      // Dense parallel channels multiply A* conflict checks across every leg.
-      const workFactor = samePairCount <= 3 ? 1 : 2 * samePairCount;
       const allocated = Math.min(
         MAX_SINGLE_DETOUR_CELLS,
         Math.floor(Math.min(sceneRemainingCells, LABEL_DETOUR_GRID_CELLS) / workFactor),
@@ -166,6 +167,7 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
       routes.set(label.occurrence, replacement.route);
       rerouted.set(label.occurrence, replacement.route.connector);
       keep(label, replacement.box);
+      break;
     }
   }
   // REQ-R7-33: every link label sits centred on its own path. A label the
