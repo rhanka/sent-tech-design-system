@@ -427,11 +427,16 @@ function routeThroughPill(
   const { pairKey, headInput, within } = connector;
   const points = simplifyElbowPoints(connector.points);
   if (points.length < 2) return undefined;
+  const roomSlots = (room: Rect | undefined, gap: number): readonly [Rect, ...Rect[]] => {
+    const first = clearSceneLabels([label], [], pillBlockers, gap, 0, undefined, room)[0]!.box;
+    if (nominalFrame === undefined || room === undefined) return [first];
+    const extras = clearSceneLabels([0.25, 0.5, 0.75].map(fraction => ({
+      box: { ...box, x: room.x + room.width * fraction - box.width / 2, y: room.y + (room.height - box.height) / 2 },
+    })), [], [...pillBlockers, first], gap, 0, undefined, room).map(({ box }) => box);
+    return [first, ...extras];
+  };
   const room = within ?? nominalFrame ?? limit;
-  const inside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, room)[0]!.box;
-  const alternatives = nominalFrame === undefined || room === undefined ? [] : clearSceneLabels([0.25, 0.5, 0.75].map(fraction => ({
-    box: { ...box, x: room.x + room.width * fraction - box.width / 2, y: room.y + (room.height - box.height) / 2 },
-  })), [], [...pillBlockers, inside], margin, 0, undefined, room).map(({ box }) => box);
+  const [inside, ...alternatives] = roomSlots(room, margin);
   const start = points[0]!, end = points.at(-1)!;
   const direction = (a: Vec2, b: Vec2): Vec2 => ({ x: Math.sign(b.x - a.x), y: Math.sign(b.y - a.y) });
   const startExit = direction(start, points[1]!);
@@ -454,19 +459,38 @@ function routeThroughPill(
   const samePair = others.filter(other => pairKey !== undefined && other.connector.pairKey === pairKey)
     .map(other => other.connector.points);
   const routeBounds = rectFromPoints(points)!;
-  const allowance = 2 * Math.max(box.height, connector.cornerRadius, clearance);
-  // With many obstacles, the spacing grid grows in both dimensions.
-  const useLocalRoom = routeSpacing > 0 && blockers.length >= 32;
+  const allowance = Math.max(600, box.width, 4 * box.height, 2 * connector.cornerRadius, 2 * clearance);
+  // With many obstacles across the whole diagram or nominal frame, scope the
+  // routing grid to a generous corridor instead of building a 400x400 grid.
+  const useLocalRoom = blockers.length >= 24;
+  const expandLocalRoom = (seed: Rect): Rect => {
+    const initial = pad(seed, allowance);
+    const bypassPad = Math.max(120, box.height + 2 * (margin + clearance + routeSpacing));
+    let room = initial;
+    for (const blocker of blockers) {
+      if (rectsIntersect(initial, blocker)) room = rectUnion(room, pad(blocker, bypassPad));
+    }
+    return room;
+  };
+  const intersectRect = (a: Rect, b: Rect): Rect | undefined => {
+    const x = Math.max(a.x, b.x), y = Math.max(a.y, b.y);
+    const right = Math.min(a.x + a.width, b.x + b.width), bottom = Math.min(a.y + a.height, b.y + b.height);
+    return right > x && bottom > y ? { x, y, width: right - x, height: bottom - y } : undefined;
+  };
   const slotId = "pill" as EntityRef;
   const firstId = "source" as RelationRef, secondId = "target" as RelationRef;
   const reservedRoutes = others.map(other => other.connector.points);
   const reservedPairRoutes = new Map([["", samePair]]);
-  const trySlots = (slots: readonly Rect[], enclose?: Rect) => {
+  const trySlots = (slots: readonly Rect[], enclose?: Rect):
+    { readonly route: ConnectorInk; readonly box: Rect } | undefined => {
     for (const slot of slots) {
       const area = pad(slot, margin);
       if (enclose !== undefined && !rectContainsRect(enclose, area)) continue;
       if (pillBlockers.some(blocker => rectsIntersect(area, blocker))) continue;
-      const searchRoom = enclose ?? (useLocalRoom ? pad(rectUnion(routeBounds, area), allowance) : undefined);
+      const scopeRoom = useLocalRoom && (enclose === undefined || enclose === nominalFrame);
+      const localRoom = scopeRoom ? expandLocalRoom(rectUnion(routeBounds, area)) : undefined;
+      const searchRoom = enclose === undefined ? localRoom
+        : localRoom === undefined ? enclose : (intersectRect(enclose, localRoom) ?? enclose);
       const routingRoom = searchRoom === undefined ? undefined : pad(searchRoom, clearance);
       const routingBlockers = routingRoom === undefined ? blockers
         : blockers.filter(blocker => rectsIntersect(routingRoom, blocker));
@@ -511,9 +535,13 @@ function routeThroughPill(
   };
   const frame = within ?? nominalFrame;
   const primary = trySlots([inside, ...alternatives, ...phoneSlots, ...seeds], frame);
-  if (primary !== undefined || frame === undefined || nominalFrame !== undefined) return primary;
-  const fallbackInside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, limit)[0]!.box;
-  return trySlots([fallbackInside, ...seeds]);
+  if (primary !== undefined || frame === undefined || frame === nominalFrame) return primary;
+  const outer = nominalFrame;
+  const outerRoom = outer ?? limit;
+  const outerSlots = clearance > 0
+    ? [...roomSlots(outerRoom, margin), ...roomSlots(outerRoom, margin + clearance)]
+    : roomSlots(outerRoom, margin);
+  return trySlots([...outerSlots, ...seeds], outer);
 }
 
 function routeBounds(route: readonly Vec2[], cornerRadius: number, extra: number): Rect[] {
