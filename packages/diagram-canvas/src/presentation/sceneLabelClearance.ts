@@ -509,8 +509,9 @@ function routeThroughPill(
     }
     return undefined;
   };
-  const primary = trySlots([inside, ...alternatives, ...phoneSlots, ...seeds], within);
-  if (primary !== undefined || within === undefined) return primary;
+  const frame = within ?? nominalFrame;
+  const primary = trySlots([inside, ...alternatives, ...phoneSlots, ...seeds], frame);
+  if (primary !== undefined || frame === undefined || nominalFrame !== undefined) return primary;
   const fallbackInside = clearSceneLabels([label], [], pillBlockers, margin, 0, undefined, limit)[0]!.box;
   return trySlots([fallbackInside, ...seeds]);
 }
