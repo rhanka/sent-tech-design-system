@@ -602,7 +602,11 @@ function placeStates(
     } else if (Math.abs(cMid(source) - cMid(target)) < 0.01) {
       waypoints.set(edge.id, [exit, dock]);
     } else {
-      const elbow = (a1(source) + a0(target)) / 2;
+      // The two states share consecutive ranks, so the turn must happen in the
+      // gap between those ranks. A midpoint of the two borders can fall inside
+      // the target's rank when that rank holds a wider sibling: the elbow is
+      // taken from the gap itself, whatever the two boxes are.
+      const elbow = channel(from, to > from ? 0.5 : 0.25);
       waypoints.set(edge.id, [exit, pt(elbow, cMid(source)), pt(elbow, cMid(target)), dock]);
     }
   }
