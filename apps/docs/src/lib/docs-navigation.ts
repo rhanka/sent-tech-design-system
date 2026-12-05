@@ -317,6 +317,7 @@ export function buildComponentNavGroups(locale: Locale = "fr"): ComponentNavGrou
  * to linking every one of them.
  */
 const DOCS_DIAGRAM_FAMILIES: readonly { slug: string; label: Record<Locale, string> }[] = [
+  { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } },
   { slug: "diagram-architecture", label: { fr: "Diagramme d'architecture", en: "Architecture diagram" } }
 ];
 

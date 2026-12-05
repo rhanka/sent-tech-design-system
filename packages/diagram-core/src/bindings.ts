@@ -60,6 +60,7 @@ const IMPOSED_ADAPTERS: Readonly<Record<string, DeclarationAdapter>> = {
   "uml@2": SCOPED_CONSTRAINTS_ADAPTER,
   "process@1": SCOPED_CONSTRAINTS_ADAPTER,
   "dataflow@1": SCOPED_CONSTRAINTS_ADAPTER,
+  "sequence@1": SCOPED_CONSTRAINTS_ADAPTER,
   "state@1": SCOPED_CONSTRAINTS_ADAPTER,
 };
 

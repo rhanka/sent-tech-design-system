@@ -23,7 +23,7 @@ test('the Focus Vue prerelease uses an independent tag with matching consumer pi
   assert.equal(lock.packages['packages/dataviz-vue'].version, plan.version);
   assert.equal(lock.packages['packages/dataviz-vue'].dependencies['@sentropic/design-system-vue'],
     current.vue.dependencies['@sentropic/design-system-vue']);
-  for (const reservedVersion of ['0.6.0-next.0', '0.7.0-next.0']) {
+  for (const reservedVersion of ['0.6.0-next.0', '0.7.0-next.0', '0.8.0-next.0']) {
     assert.throws(() => releasePlan(`dataviz-vue-v${reservedVersion}`, current), /does not match/);
   }
 });
