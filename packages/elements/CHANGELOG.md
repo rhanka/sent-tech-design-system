@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.18.0
+
+- Add the `diagram-visibility` subpath: `assertDiagramLinksPaint` checks that every link stroke and arrowhead of a diagram really paints pixels in the served page, in headless Chromium at 1280x900 and 390x844, measured only inside each part's own mask, animations frozen, against a baseline render without that part — an unrelated animation can no longer count as stroke paint, and a phone-width rule hiding strokes fails at 390x844. Each part is measured where a reader can scroll to it: an arrowhead's tip is centred through every scrollable ancestor, and a part larger than the window is measured band by band until one shows its paint.
+- Witness the governance scene and the Focus dossier figure, live and portable forms, in the `elements browser suite` CI job, with mutants: phone-width hidden strokes fail at 390x844 only, an unrelated animation is ignored, and hidden strokes beside it still fail at both viewports.
+
 ## 0.16.0
 
 - Add precision–recall contract 1.1 with cited trial rows and comparable effort segments.

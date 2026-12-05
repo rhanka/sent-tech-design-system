@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-elements",
-  "version": "0.16.0",
+  "version": "0.18.0",
   "license": "MIT",
   "publishConfig": {
     "access": "public"
@@ -43,6 +43,10 @@
     "./bpmn-mount": {
       "types": "./dist/element/bpmn-mount.d.ts",
       "import": "./dist/element/bpmn-mount.js"
+    },
+    "./diagram-visibility": {
+      "types": "./dist/focus-diagrams/diagram-visibility.d.ts",
+      "import": "./dist/focus-diagrams/diagram-visibility.js"
     },
     "./diagram-svg": {
       "types": "./dist/ports/diagram-svg.d.ts",
@@ -91,6 +95,7 @@
     "@json-render/svelte": "0.21.3",
     "fflate": "0.8.3",
     "marked": "17.0.6",
+    "playwright-core": "^1.60.0",
     "ts-json-schema-generator": "2.9.0"
   }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Diagram link paint visibility (Elements 0.18.0)
+
+- `@sentropic/design-system-elements` `0.18.0` ships `@sentropic/design-system-elements/diagram-visibility`: a reusable check that every link stroke and arrowhead of a diagram really paints pixels in a real page, in headless Chromium (dynamically imported `playwright-core` dev dependency), at 1280x900 and 390x844. Each part is measured only inside its own screen mask, with animations frozen (`prefers-reduced-motion`, `animation-play-state: paused`, SVG `pauseAnimations()`), subtracting a baseline render without that part, so an unrelated animation can no longer count as stroke paint; and the check runs against the served page in its real mount, so a CSS rule hiding strokes at phone width fails at 390x844. Parts are measured where a reader can scroll to them: a marker arrowhead's tip is centred through every scrollable ancestor, and a part larger than the window is measured band by band until one shows its paint.
+- The `elements browser suite` CI job now runs the diagram-visibility witness: the governance scene (DC-2a owner fixture `readme-overview`) and the Focus dossier live figure (r7 connectors), live and portable forms, both viewports, plus mutants — a phone-width CSS rule hiding strokes (caught at 390x844 only), an unrelated animation (ignored), and that animation with hidden strokes (still caught at both viewports).
+- `@sentropic/design-system-vue` raises its exact optional Elements peer from `0.17.0` to `0.18.0`. Consumer guide: `docs/diagram-visibility.md`.
+
 ## Unreleased — WebGL r7 connectors (GL-3)
 
 - `@sentropic/graph` `0.5.0` draws positioned connectors with world-unit widths, rounded elbows, dash patterns, scaled heads, and rectangular cut-outs. Isolated r7 SVG comparisons measure the resting and emphasized shaft widths against the two-unit card border.

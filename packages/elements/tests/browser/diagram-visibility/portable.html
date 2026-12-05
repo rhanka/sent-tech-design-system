@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Visibilité des liens — SVG portable</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/kit.css">
+<style>
+  html { color-scheme: light dark; }
+  body {
+    margin: 0;
+    font: 1rem/1.5 Arial, sans-serif;
+    background: var(--st-semantic-surface-default, white);
+    color: var(--st-semantic-text-primary, #172033);
+  }
+  main[data-st-dossier-page] { max-width: 72rem; margin: auto; padding: 1rem; }
+  .st-dossier__diagramViewport svg { font-family: Arial, sans-serif; }
+</style>
+<main data-st-dossier-page data-st-theme="sent-tech">
+  <article class="st-dossier">
+    <div class="st-dossier__diagramDrawing">
+      <div class="st-dossier__diagramViewport" id="viewport" role="group" aria-label="Diagramme" tabindex="0"></div>
+    </div>
+  </article>
+</main>
+<script type="module" src="./portable.ts"></script>
+</html>

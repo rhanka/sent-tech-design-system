@@ -8,11 +8,14 @@
   // suites that exercise that half (the runtime B7/B8/B1 holder and the
   // DOMPurify restriction) move with it, so neither project compiles a
   // DOM source without the DOM lib (review 1).
+  // tests/browser stays out too (diagram-canvas precedent): those pages are
+  // vite entries compiled and exercised end-to-end by their own witness, not
+  // units of this package's type surface.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "noEmit": true,
     "rootDir": "."
   },
   "include": ["src", "tests"],
-  "exclude": ["dist", "node_modules", "src/element/dom", "tests/element-runtime.test.ts", "tests/element-sanitizer.test.ts", "tests/focus-renderer-l6.test.ts", "tests/focus-artifact.test.ts", "tests/dossier-track.test.ts", "tests/dossier-diagrams.test.ts"]
+  "exclude": ["dist", "node_modules", "src/element/dom", "tests/browser", "tests/element-runtime.test.ts", "tests/element-sanitizer.test.ts", "tests/focus-renderer-l6.test.ts", "tests/focus-artifact.test.ts", "tests/dossier-track.test.ts", "tests/dossier-diagrams.test.ts"]
 }
