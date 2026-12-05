@@ -374,6 +374,33 @@ jobs:
           npm --workspace @sentropic/design-system-review-core run build
           node packages/review-core/tests/browser/two-origin.browser.test.mjs
 
+      # Fold-click witness (Diagram Canvas): the workspace `npm test` runs
+      # vitest only, which excludes *.browser.test.mjs, so this real Chromium
+      # run — both live hosts, click-to-feedback and click-to-geometry on the
+      # congested fixture — happened outside CI and the PR reported its numbers
+      # without a gate behind them. Guarded on the `test` task and on the
+      # diagram-canvas workspace so only the owning shard pays for Chrome.
+      # `contains()` on the comma-separated workspace list is unambiguous —
+      # `@sentropic/diagram-canvas` is the only workspace name holding that
+      # substring. The two hosts are built first: the page mounts the Svelte and
+      # Vue figures from their sources, and their sibling dists are what those
+      # sources import.
+      - name: Set up Chrome for the fold-click witness
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
+        id: setup-chrome-fold-click
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Browser witness fold click (diagram-canvas)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-fold-click.outputs.chrome-path }}
+        run: |
+          node scripts/ensure-theme-dists.mjs --workspaces="@sentropic/design-system-svelte,@sentropic/design-system-vue"
+          node packages/diagram-canvas/tests/browser/fold-click.browser.test.mjs
+
       - name: pack-smoke
         if: matrix.task == 'pack-smoke'
         env:
