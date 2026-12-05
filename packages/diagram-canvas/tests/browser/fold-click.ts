@@ -15,11 +15,23 @@ const props = {
   hints: data.hints, depthParityStart: data.depthParityStart,
   foldPresets: [data.presets.components!, initial], targetWidth: 1440,
 } satisfies DiagramSceneFigureProps;
+const keyOf = (folds: readonly SceneOccurrenceRef[]) => [...new Set(folds)].sort().join(",");
 const target = document.querySelector("#scene")!;
 let update: (next: readonly SceneOccurrenceRef[]) => void;
-let click: { start: number; feedback?: number; frame?: number } | undefined;
+let click: { start: number; ack?: "pending" | "repaint"; feedback?: number; frame?: number } | undefined;
 let layouts = 0;
-const signals = { get click() { return click; }, get layouts() { return layouts; } };
+let foldKey = keyOf(initial);
+const applyFolds = (folds: readonly SceneOccurrenceRef[]) => { foldKey = keyOf(folds); update(folds); };
+const signals = {
+  get click() { return click; },
+  get layouts() { return layouts; },
+  get foldKey() { return foldKey; },
+  presetKeys: {
+    components: keyOf(data.presets.components!),
+    folded: keyOf(initial),
+    unfolded: keyOf(data.presets.unfolded!),
+  },
+};
 Object.assign(window, { foldTest: signals });
 
 const afterPaint = (fn: () => void) => requestAnimationFrame(() => requestAnimationFrame(fn));
@@ -33,7 +45,13 @@ function startClick(event: Event) {
   click = sample;
   function observeFeedback() {
     if (click !== sample) return;
-    if (target.querySelector("[data-scene-layout-pending]") || geometry() !== before) {
+    // A click whose layout is in flight is acknowledged by the pending marker
+    // while the old geometry is kept; a click served from the fold cache has
+    // no in-flight phase and repaints the new geometry directly. Which of the
+    // two fired is the event being measured, so it is recorded with the time.
+    const pending = target.querySelector("[data-scene-layout-pending]") !== null;
+    if (pending || geometry() !== before) {
+      sample.ack = pending ? "pending" : "repaint";
       requestAnimationFrame(() => { sample.feedback = performance.now() - sample.start; });
     } else {
       requestAnimationFrame(observeFeedback);
@@ -43,7 +61,7 @@ function startClick(event: Event) {
 }
 const figure: DiagramSceneFigureProps = {
   ...props,
-  onFoldChange(folds) { update(folds); },
+  onFoldChange(folds) { applyFolds(folds); },
   onLayout(result) {
     if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
     layouts += 1;
@@ -68,6 +86,6 @@ for (const [id, folds] of [
 ] as const) {
   document.querySelector("#" + id)!.addEventListener("click", event => {
     startClick(event);
-    update(folds);
+    applyFolds(folds);
   });
 }
