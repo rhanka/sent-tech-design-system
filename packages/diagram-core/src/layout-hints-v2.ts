@@ -56,6 +56,15 @@ export interface LayoutPeripheralColumn {
   readonly from_band?: string;
 }
 
+/**
+ * Placement of one item inside its grid slot. An authored `justify` (or
+ * `align`) always wins: setting `justify: "center"` on a cell avoids the
+ * stretch default, so an expanded container keeps its content width instead
+ * of filling its column. Without an authored `justify`, an expanded
+ * container in a single column stretches to the column, while a cell
+ * spanning several columns centres at its content width — it never widens
+ * to the span it covers.
+ */
 export interface LayoutCell {
   readonly column?: string;
   readonly to_column?: string;

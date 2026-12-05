@@ -1,8 +1,8 @@
 {
   "componentId": "waffle-chart",
   "contractSource": "derived",
-  "digest": "sha256:8594806dfe196bf9c785c650281f1f513394fdb1b0b8e11b65890b668ebb984a",
-  "entryDigest": "sha256:dc89589257d73a02e7882f35ef1ae0bbc43d338a0a735a8ed8dbd7850c358a7e",
+  "digest": "sha256:330a278b5c235fba913c1ce6908b1805eb5cdbaa985d88968ab6119dff1d1b35",
+  "entryDigest": "sha256:03c51b593464e90ea713c7b652ffcbf66a658197527164db9fc874b01151ca69",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-svelte/dist/WaffleChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "WaffleChartProps",
-        "version": "0.70.0"
+        "version": "0.71.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -343,7 +343,7 @@
         "declarationPath": "packages/components-vue/dist/WaffleChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WaffleChartProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
