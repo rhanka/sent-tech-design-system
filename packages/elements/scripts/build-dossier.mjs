@@ -179,7 +179,7 @@ const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
 const rawBudget = 1280 * 1024;
 // 336 KiB since Elements 0.20.0: the state@1 lifecycle family adds about 8 KiB
-// gzip (layout, primitives, profile) to a kit that stood at about 312 KiB.
+// gzip (layout, primitives, profile) above the 323 KiB origin/main baseline.
 const gzipBudget = 336 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);

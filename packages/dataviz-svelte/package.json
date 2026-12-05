@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/dataviz-svelte",
-  "version": "0.6.0",
+  "version": "0.8.0",
   "description": "Svelte 5 adapter + dashboard components for @sentropic/dataviz-core, built on @sentropic/design-system-svelte.",
   "type": "module",
   "license": "MIT",
@@ -32,8 +32,8 @@
   },
   "dependencies": {
     "@sentropic/dataviz-core": "0.5.1",
-    "@sentropic/design-system-svelte": "0.71.0",
-    "@sentropic/design-system-themes": "0.21.0",
+    "@sentropic/design-system-svelte": "0.72.0",
+    "@sentropic/design-system-themes": "0.22.0",
     "jspdf": "^4.2.1",
     "svg2pdf.js": "^2.7.0"
   },

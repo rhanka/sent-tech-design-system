@@ -3,6 +3,7 @@ export interface PaintDisk { readonly x: number; readonly y: number; readonly ra
 export interface PaintPoint { readonly x: number; readonly y: number }
 export function segmentInterval(box: PaintBox | PaintDisk, a: PaintPoint, b: PaintPoint): [number, number] | undefined;
 export function exposedSegments(a: PaintPoint, b: PaintPoint, occluders: readonly (PaintBox | PaintDisk)[], stroke: number): [PaintPoint, PaintPoint][];
+export function sharedTrackCovers(box: PaintBox, a: PaintPoint, b: PaintPoint, segments: readonly (readonly [PaintPoint, PaintPoint])[], tolerance: number): boolean;
 export function borderDistance(point: PaintPoint, box: PaintBox): number;
 export function connectorFindings(input: {
   readonly paths: readonly { readonly id: string; readonly stroke: number; readonly points: readonly PaintPoint[]; readonly targetDock?: PaintPoint; readonly pullbackWorld?: number }[];

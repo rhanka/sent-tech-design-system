@@ -78,6 +78,11 @@ export { default as Col } from "./Col.svelte";
 export { default as Combobox } from "./Combobox.svelte";
 export { default as ComboChart } from "./ComboChart.svelte";
 export { default as Container } from "./Container.svelte";
+// Site marketing primitives (Svelte-first; React/Vue/Angular = recorded parity gaps).
+export { default as Hero } from "./Hero.svelte";
+export type { HeroProps, HeroSize, HeroAlign } from "./Hero.svelte";
+export { default as Section } from "./Section.svelte";
+export type { SectionProps, SectionTone, SectionSpacing, SectionAlign } from "./Section.svelte";
 export { default as ContentSwitcher } from "./ContentSwitcher.svelte";
 export { default as CopyButton } from "./CopyButton.svelte";
 export { default as DataImage } from "./DataImage.svelte";
@@ -341,7 +346,10 @@ export type {
   SiteNavItem,
   ThemeOption,
   ColorMode,
-  ActionMode
+  ActionMode,
+  SiteHeaderBackground,
+  SiteHeaderBackgroundMode,
+  SiteMobileMenu
 } from "./site-config.js";
 export { SITE_CONFIG_SCHEMA_VERSION, SHELL_TOKEN_CONTRACT } from "./site-config.js";
 export { default as Textarea } from "./Textarea.svelte";
