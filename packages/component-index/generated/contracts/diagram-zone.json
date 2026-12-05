@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:aa7e94a8ef1120e7f57abd5f87f234fe15e4c1bbb8581b5c71b1c6076df3bd93",
+  "digest": "sha256:17cbf7b3e5dbfae25b23089c2934ee6a0903245ffe315e03a2dd3a46bff9beb7",
   "entryDigest": "sha256:69feee3947ac88617dd3bf3a2c27a42e6a3fe68cd90413f59206dcf425df559e",
   "format": "component-contract/v1",
   "frameworks": {
@@ -283,6 +283,10 @@
           },
           "kicker": {
             "type": "string"
+          },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
           },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
@@ -632,6 +636,10 @@
           },
           "kicker": {
             "type": "string"
+          },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
           },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
