@@ -111,6 +111,8 @@ export class DiagramLinkVisibilityError extends Error {
 export interface DiagramVisibilityOptions {
   /** Viewports to check. Default: 1280x900 and 390x844. */
   readonly viewports?: readonly DiagramVisibilityViewport[];
+  /** Page load timeout per viewport in milliseconds, for `url`/`html` targets. Default: 60000 — heavy scenes paint during load and loaded runners are slow. */
+  readonly navigationTimeout?: number;
   /**
    * Chromium executable. Default: `DS_DIAGRAM_VISIBILITY_CHROMIUM`, then
    * `CHROME_BIN`, `PLAYWRIGHT_CHROMIUM_EXECUTABLE`, `CHROMIUM_EXECUTABLE`,
@@ -532,6 +534,7 @@ export async function assertDiagramLinksPaint(
   options: DiagramVisibilityOptions = {},
 ): Promise<readonly DiagramLinkPaintReport[]> {
   const viewports = options.viewports ?? DEFAULT_DIAGRAM_VISIBILITY_VIEWPORTS;
+  const navigationTimeout = options.navigationTimeout ?? 60_000;
   const ownBrowser = target.page === undefined && (target.url !== undefined || target.html !== undefined);
   const context = ownBrowser ? await launchVisibilityBrowser(options) : undefined;
   const reports: DiagramLinkPaintReport[] = [];
@@ -540,8 +543,8 @@ export async function assertDiagramLinksPaint(
       const page = target.page ?? await context!.newPage();
       try {
         await page.setViewportSize({ width: viewport.width, height: viewport.height });
-        if (target.url !== undefined) await page.goto(target.url, { waitUntil: "load" });
-        else if (target.html !== undefined) await page.setContent(target.html, { waitUntil: "load" });
+        if (target.url !== undefined) await page.goto(target.url, { waitUntil: "load", timeout: navigationTimeout });
+        else if (target.html !== undefined) await page.setContent(target.html, { waitUntil: "load", timeout: navigationTimeout });
         else if (target.page === undefined) throw new Error("Diagram visibility needs one of url, html or page");
         const report = await measureDiagramLinkPaint(page, options);
         reports.push({ ...report, viewport: `${viewport.width}x${viewport.height}` });
