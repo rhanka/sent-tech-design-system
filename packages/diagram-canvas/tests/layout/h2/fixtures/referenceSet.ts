@@ -309,7 +309,7 @@ export function buildAppctxArchitecture16x9(): H2ReferenceScene {
     id: "appctx-architecture",
     document: base.document,
     sourceView: r7View,
-    presentation: r7View.presentation.diagram as H2Presentation,
+    presentation: base.presentation,
     hintsV2,
     hints: lowerLayoutHintsV2(hintsV2),
     registry: base.registry,
