@@ -178,7 +178,7 @@ writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
 const rawBudget = 1280 * 1024;
-// 336 KiB since Elements 0.18.0: the state@1 lifecycle family adds about 8 KiB
+// 336 KiB since Elements 0.19.0: the state@1 lifecycle family adds about 8 KiB
 // gzip (layout, primitives, profile) to a kit that stood at about 312 KiB.
 const gzipBudget = 336 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {

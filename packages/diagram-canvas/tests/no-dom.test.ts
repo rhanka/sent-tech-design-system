@@ -208,7 +208,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     // name it; the two documents title the same release differently.
     const releases = [
       ["packages/diagram-canvas", "0.27.0", "diagram-canvas", "Lifecycle / state machines", "Lifecycle state machines"],
-      ["packages/elements", "0.18.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/elements", "0.19.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
       ["packages/components-svelte", "0.68.0", "svelte", "Two-card portrait diagrams", "Two-card portrait diagrams"],
       ["packages/components-vue", "0.63.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
     ] as const;
