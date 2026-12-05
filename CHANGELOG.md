@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Citation validator contract types and guard (Citation Core 0.2.0)
+
+- `@sentropic/design-system-citation-core` (`0.1.0` → `0.2.0`) completes lot 03b of the cited-viewer contract (§2.6): exports `CitationPolicyInfo`, `VerdictAction`, `ValueRef`, `StreamRef`, `ValidatorField`, `ValidatorGroup`, `ValidatorEntity`, `QueueItem`, `VerdictIntent`, `VerdictResult`, and `ValidatorHost` (types only), plus `guardValidatorEntity(input)` to validate untrusted `ValidatorEntity` bundles without throwing (field `value` string-or-null, closed three-key `stream`, 64-lowercase-hex `ValueRef.digest` when present, action and status enums).
+
 ## Unreleased — On-link labels (Diagram Canvas 0.28.0)
 
 - `@sentropic/diagram-canvas` (`0.27.0` → `0.28.0`) centres `r7` link labels on their own connector at every width, including phone figures. Dense parallel routes spread into one lane per label and the figure grows taller when that is needed; a label never sits beside its path behind a leader line (`REQ-R7-33`).
