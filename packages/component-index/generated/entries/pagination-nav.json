@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/PaginationNav.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Extended pagination with numbered pages and ellipses.",
     "fr": "Pagination étendue avec page numérotée et ellipses."
   },
-  "digest": "sha256:6399d8836c65a2a3ed186e67d150440ea1ef77d49a36ab18078a5a0d1c922fc8",
+  "digest": "sha256:4806f6f681d0b50c3a2975955da1cbaf5bdbd9b522e8a72a6ca8766e240865b0",
   "displayName": "PaginationNav",
   "format": "component-entry/v1",
   "frameworks": [

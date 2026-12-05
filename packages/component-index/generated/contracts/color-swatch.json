@@ -1,8 +1,8 @@
 {
   "componentId": "color-swatch",
   "contractSource": "derived",
-  "digest": "sha256:37fb5ec9967c546c25bfd6f244d027b4af255c27a1af75af22f97fb98f784bc9",
-  "entryDigest": "sha256:297a18fe8f0a47bf850215a04b65d5321c085bc71ed3cfd80207499a42a1ffbd",
+  "digest": "sha256:d7f1fe3275ee3769fe4db191a5246ee15f3efaf0093f03c5a757575861608120",
+  "entryDigest": "sha256:2ec1290789a3c9f6b860034fd6f4573f738b3d2658db21c7a6ff278a1c444dd3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -207,7 +207,7 @@
         "declarationPath": "packages/components-vue/dist/ColorSwatch.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColorSwatchProps",
-        "version": "0.64.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

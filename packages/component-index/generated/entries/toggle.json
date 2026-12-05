@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Toggle.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Compact toggle (Switch variant).",
     "fr": "Toggle compact (variante du Switch)."
   },
-  "digest": "sha256:2f17c41e14078dd9ec390944a399f95f0a18929d65f3658c20a3edc3a8c39cd2",
+  "digest": "sha256:389a0565404aadc976914d40e5eac99bb0b2911684e5e03f7cd8675398aeb94b",
   "displayName": "Toggle",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FieldCard.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Field group card: titled header, optional comment pill, bordered / plain / accent variants.",
     "fr": "Carte de groupe de champs : en-tête titré, pastille de commentaires optionnelle, variantes bordered / plain / accent."
   },
-  "digest": "sha256:5349b5bcdd8ac77b9278ff5e8e8c8cd45a7775b65f5c57436275890ee7a4ebd9",
+  "digest": "sha256:4b9786a84f568b6e8a7a24d3abed049c917441d03e515b06ab1f1775fd89135c",
   "displayName": "FieldCard",
   "format": "component-entry/v1",
   "frameworks": [

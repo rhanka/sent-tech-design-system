@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ColorSwatch.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Swatch of an arbitrary color (hex/rgb/oklch/token) with an optional label: a palette or legend building block.",
     "fr": "Pastille d'une couleur arbitraire (hex/rgb/oklch/token) avec libellé optionnel : brique d'une palette ou d'une légende."
   },
-  "digest": "sha256:297a18fe8f0a47bf850215a04b65d5321c085bc71ed3cfd80207499a42a1ffbd",
+  "digest": "sha256:2ec1290789a3c9f6b860034fd6f4573f738b3d2658db21c7a6ff278a1c444dd3",
   "displayName": "ColorSwatch",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/AreaRangeChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Filled band between a low and a high series along an X axis (e.g. daily temperature range, stock min/max).",
     "fr": "Bande remplie entre une série basse et une série haute le long d'un axe X (ex. fourchette de température jour par jour, min/max boursier)."
   },
-  "digest": "sha256:4475c6bd5b40264281a3b0f116d50a4414329ddfec03b9cdaa5c0354f80914f6",
+  "digest": "sha256:690d04f59b3a678f741634a3b8b17e9c2713fc384f8a63e69935ec8a350c5596",
   "displayName": "AreaRangeChart",
   "format": "component-entry/v1",
   "frameworks": [

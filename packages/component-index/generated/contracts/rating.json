@@ -1,8 +1,8 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:2d209cc8b4b26a9dd5fb03872f4d49c86de06be5d81622c9b15c3f6896806369",
-  "entryDigest": "sha256:08604822b1df5bf3fef3a641c185b7071ac588f75f6b46e5b9e45fb88abf032b",
+  "digest": "sha256:91b0ba8077e8eff0ddceae1602d72e12ee0bd9196abd3e37ccaf2a7083b4421c",
+  "entryDigest": "sha256:0d0528d351b848c708be2f9d7a4adb490110c22ce294be77b50fdc9429cdcd0b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -308,7 +308,7 @@
         "declarationPath": "packages/components-vue/dist/Rating.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RatingProps",
-        "version": "0.64.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

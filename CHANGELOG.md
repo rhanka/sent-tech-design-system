@@ -10,6 +10,29 @@
 - `DiagramSceneFigure` accepts `state@1` in the Svelte and Vue hosts, and a Focus dossier renders the family through `diagramType`. `@sentropic/design-system-svelte` moves to `0.70.0` because the published `0.68.0` pins canvas `0.26.0`. Elements `0.20.0` pins the new canvas and Svelte host, and `@sentropic/design-system-vue` `0.64.0-next.0` raises its exact Elements peer; Dataviz Vue `0.10.0-next.0` follows the Vue pin.
 - Tests: profile and notation, geometry (pseudostate sizes, ranks, corridor clearance, self-loop arcs, label stacking), the `P-R1` orientation switch at 640 px and 390 px, the approved light and dark references, live-host coverage in Svelte and Vue, a seeded routing invariant (no segment enters a non-endpoint state box across generated multi-state ranks with loops, skips and retries), composite containment, and a docs example on neutral data.
 
+## Unreleased — Dossier diagram preset (Svelte 0.70.0)
+
+- `@sentropic/design-system-svelte` (`0.69.0` → `0.70.0`): add the « dossier »
+  preset so a decision dossier mounts `DiagramSceneFigure` with no custom
+  layout or label-alignment code. `dossierDiagramPreset` (frozen prop bundle:
+  `fitToWindow: true`, `legend: "right"`, `depthParityStart: 0`) is consumed
+  via spread, and `dossierLayoutComposition` carries the recommended
+  `ds-layout-hints@2` composition words (`aspect: "free"` with a TODO tied to
+  `fix/aspect-reserve-gutters` (PR #409) — today the 16:9 slack lands inside the
+  stage-column widths — plus `fanIn`/`fanOut: "separate"`; the `legend` word
+  stays undeclared so it lowers to `"host"` and follows the figure prop).
+  Tests: `DiagramSceneFigure.dossierPreset.test.ts` asserts the preset values
+  and that a `stage-columns` governance scene renders through the preset with
+  no layout refusal. Add the English option reference
+  `docs/diagram-dossier-preset.md` (props, Elements export, `@1`/`@2`
+  vocabularies, automatic behaviour, open PRs).
+- Align the exact `@sentropic/design-system-svelte` pins in `apps/docs`,
+  `elements`, `artifact-shell` and `dataviz-svelte`, regenerate
+  `package-lock.json` and the component-index artifacts (parity baseline and
+  entries), move the svelte version guards to `0.70.0` (frame-layer browser
+  suite, Elements `dossier-review` and browser suite, Vue `MenuCascade`), and
+  retarget the diagram-canvas release guard at the dossier preset train.
+
 ## Unreleased — Diagram Canvas CI stability
 
 - Assert the fold-click budgets per click on the real governance scene (`readme-overview`, 39 cards, 11 containers, 50 links) instead of a thread-CPU total over a synthetic fixture. Every fold state that opens one container, plus the all-folded and all-open presets, is timed wall-clock after a warm-up pass, with the host's own layout cache: each click must stay under 1 s, and the median must hold the 100 ms target scaled only by the fastest click that run achieved. No cumulative absolute bound. The two budgets that still overrun — the cold first render at 1489 ms and opening all 11 containers at ~700 ms, both dominated by the per-click document hashing in `src/layout/cache.ts` — are carried as `test.todo` with their measured values.

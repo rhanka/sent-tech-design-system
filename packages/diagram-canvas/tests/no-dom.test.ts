@@ -236,6 +236,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/diagram-codecs", "dependencies", manifest.name, canvas],
       ["packages/elements", "dependencies", manifest.name, canvas],
+      ["packages/elements", "dependencies", "@sentropic/design-system-svelte", svelte],
     ] as const;
     for (const [path, field, dependency, version] of pins) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
