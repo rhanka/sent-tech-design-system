@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Focus proposed status (Diagram Canvas 0.30.0, Elements 0.21.0)
+
+- `diagram-presentation@2` accepts `status: "existing" | "proposed"` on an entity entry; any other value is refused instead of ignored. A proposed entity reaches the renderer as the neutral `proposed` flag, which dashes the card border and the zone frame and adds the localised `Proposé` / `Proposed` mark to the legend, so a dossier says what exists and what is proposed. `existing`, or an absent status, stays solid.
+- `@sentropic/diagram-canvas` `0.30.0` reads both spellings: `collectLegendEntityMarks` now recognises `proposed: true` beside the authored `status`, and `resolveScenePresentation` projects `status: "proposed"` onto that flag. Focus layouts rebuild each entity entry through an allow-list, so the flag is what survives to the renderer.
+- The Focus Mermaid flowchart parser accepts the dotted links `a -.->|label| b`, `a -.- b` and `a -. label .-> b`, and refuses a solid `-->` that drops its `|label|`. A dotted link lowers to the dashed `exception` transition kind the `process@1` profile already paints, never to a document-level presentation block the process document does not validate.
+- Tests: the `diagram-presentation@2` status validator, the rendered card and zone dash plus the legend mark on the proposed entity only, and the three dotted flow spellings.
+
 ## Unreleased — Citation validator contract types and guard (Citation Core 0.2.0)
 
 - `@sentropic/design-system-citation-core` (`0.1.0` → `0.2.0`) completes lot 03b of the cited-viewer contract (§2.6): exports `CitationPolicyInfo`, `VerdictAction`, `ValueRef`, `StreamRef`, `ValidatorField`, `ValidatorGroup`, `ValidatorEntity`, `QueueItem`, `VerdictIntent`, `VerdictResult`, and `ValidatorHost` (types only), plus `guardValidatorEntity(input)` to validate untrusted `ValidatorEntity` bundles without throwing (field `value` string-or-null, closed three-key `stream`, 64-lowercase-hex `ValueRef.digest` when present, action and status enums).

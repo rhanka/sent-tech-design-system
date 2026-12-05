@@ -24,6 +24,22 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Focus proposed status
+
+Minor bumps for the existing-vs-proposed entity status and the dotted Mermaid
+links in a Focus dossier, each the next minor above `origin/main` (no version
+is reused): `@sentropic/diagram-canvas` `0.29.0` → `0.30.0` (tag
+`diagram-canvas-v0.30.0`) and `@sentropic/design-system-elements` `0.20.0` →
+`0.21.0` (tag `elements-v0.21.0`). The canvas learns both status spellings and
+the exact pins move with it: `apps/docs`, `components-svelte`,
+`components-vue` and `diagram-codecs` pin canvas `0.30.0`, Elements pins it
+too, and `components-vue` raises its exact Elements peer to `0.21.0`.
+`package-lock.json` follows. Tag order after merge (each waiting for the
+previous `post-publish-check` to turn green):
+
+1. `diagram-canvas-v0.30.0` (`diagram-canvas-publish.yml`)
+2. `elements-v0.21.0` (`elements-publish.yml`)
+
 ## One-Time Npm Setup
 
 Configure npm Trusted Publishing for each package:
