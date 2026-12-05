@@ -1,8 +1,8 @@
 {
   "componentId": "variable-pie-chart",
   "contractSource": "derived",
-  "digest": "sha256:c263f93555c8429377b1282a80ee08e7c1fd4db02793b43cb1776ac4531e1d0d",
-  "entryDigest": "sha256:223c1faf5ed0da316bc35081c0b35e5e036e2367370e7e8874324d1730df2cfe",
+  "digest": "sha256:b9a10dee7e28ab8b19ebb3290ab611cda9b538d7b0212af92daff59c25ca303e",
+  "entryDigest": "sha256:a6f1431a900fe62bb6af63664e118342b1099eeb0220412111a894d066ff5abe",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/VariablePieChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VariablePieChartProps",
-        "version": "0.71.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -330,7 +330,7 @@
         "declarationPath": "packages/components-vue/dist/VariablePieChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VariablePieChartProps",
-        "version": "0.65.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "embed",
   "contractSource": "derived",
-  "digest": "sha256:ff678625402059a055d385ec693cae9aed006c61c2bee9e9afdc1eb21790d7f8",
-  "entryDigest": "sha256:5daa45bf8a5f973c5c66a2dfbf99969a2382598109993ddcebf44f6f400053eb",
+  "digest": "sha256:a05708ddbce0701b93da5d48d75105baba2a8f261909d5ca6a433c67613e48d5",
+  "entryDigest": "sha256:0aee7364695ba81b71167e6363fdc814b83a968602fd9295b66ff0e34ca4a504",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -183,7 +183,7 @@
         "declarationPath": "packages/components-svelte/dist/Embed.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "EmbedProps",
-        "version": "0.71.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -244,7 +244,7 @@
         "declarationPath": "packages/components-vue/dist/Embed.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EmbedProps",
-        "version": "0.65.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
