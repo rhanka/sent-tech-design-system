@@ -45,6 +45,8 @@ const DOCUMENTED: Readonly<Record<string, DocumentedFamily>> = {
   // generic@2 on the architecture page; @1 shares the generic scene model.
   "generic@1": { slug: "diagram-scene-figure" },
   "generic@2": { slug: "diagram-architecture" },
+  // sequence@1 has its own family page with a live scene.
+  "sequence@1": { slug: "diagram-sequence" },
   // Lot B: one page per remaining rendered family.
   "archimate@2": { slug: "diagram-archimate" },
   "erd@1": { slug: "diagram-erd" },
@@ -85,6 +87,7 @@ describe("diagram family documentation coverage", () => {
       "generic@1",
       "generic@2",
       "process@1",
+      "sequence@1",
       "state@1",
       "uml@1",
       "uml@2"
