@@ -256,6 +256,7 @@ function createLineageDiagram(
   tableTemplate.innerHTML = renderDataFlowTable(scene);
   const table = tableTemplate.content.firstElementChild;
   if (table !== null) {
+    if (lineage.edgeRows.some(({ documentation }) => documentation)) table.setAttribute("open", "");
     table.querySelector("summary")?.setAttribute("data-review-passthrough", "");
     drawing.append(table);
   }
