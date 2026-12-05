@@ -1,8 +1,8 @@
 {
   "componentId": "bell-curve-chart",
   "contractSource": "derived",
-  "digest": "sha256:9d2db9a81a29b1873312a1bb28a154b33f7f8b5c2a34c2c55b0c0a4230454fc7",
-  "entryDigest": "sha256:6ecc0cff9d4c8b78c2658d381d426973f654866df20137c622127d5ca96c7bab",
+  "digest": "sha256:bdbc79bf556c25ab48f1ff0c0f5d26ea5891227b1db3060c785d9f398a44d0ac",
+  "entryDigest": "sha256:83c9509b2b02dfbe436d2865cacb0390e634ec15917133b1520198526411c96e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -199,7 +199,7 @@
         "declarationPath": "packages/components-svelte/dist/BellCurveChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "BellCurveChartProps",
-        "version": "0.69.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -266,7 +266,7 @@
         "declarationPath": "packages/components-vue/dist/BellCurveChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BellCurveChartProps",
-        "version": "0.63.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

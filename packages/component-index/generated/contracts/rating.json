@@ -1,8 +1,8 @@
 {
   "componentId": "rating",
   "contractSource": "derived",
-  "digest": "sha256:b898f135b0b4ccd436e8056167539aec9c27a038aaf039a658753ab9f2e2118d",
-  "entryDigest": "sha256:1b1ed07c0312f0b7c06b9bf261d53b1428b2c196fd5fc306c0ceb69e8407d67b",
+  "digest": "sha256:843046bd40ef58271fea3b1f8b5cf41cc4c40af1fbec4529f667c9d715caa5be",
+  "entryDigest": "sha256:34502ee3fdac811191bbae3fdafec9cfae48de56f15b619f62a361b7ba64fa29",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/Rating.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RatingProps",
-        "version": "0.69.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -308,7 +308,7 @@
         "declarationPath": "packages/components-vue/dist/Rating.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RatingProps",
-        "version": "0.63.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

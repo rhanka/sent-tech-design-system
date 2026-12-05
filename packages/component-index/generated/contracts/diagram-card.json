@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:328712fa7c9bf1e5d2f7efc5b711b11e50a5f288068066801004a1557ce9ab3c",
-  "entryDigest": "sha256:d76d8ba41058a8a2b6c665b006e760bae02775e3171b29e9e58103f030dff3b4",
+  "digest": "sha256:79bd7eef62e22efb9cda214d18dd4dabe9c18eaa09ff78577b5f8b7323ff05a5",
+  "entryDigest": "sha256:47f25417b852887fac67d9cc6f2832828c3e6cfc638f0e5aea485015362b0b6e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -286,6 +286,10 @@
           "kicker": {
             "type": "string"
           },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
             "type": "boolean"
@@ -324,7 +328,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramCardProps",
-        "version": "0.69.0"
+        "version": "0.72.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -599,6 +603,10 @@
           "kicker": {
             "type": "string"
           },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
+          },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
             "type": "boolean"
@@ -637,7 +645,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",
-        "version": "0.63.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
