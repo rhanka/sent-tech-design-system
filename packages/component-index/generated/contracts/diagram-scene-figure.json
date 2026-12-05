@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:8828f265aa110c38b665263127b9adbfbc3a9b2fbb720d594f03f7c9ca16cb73",
-  "entryDigest": "sha256:740df4e5b6a6b00201d71c9290002ac7b48ff1668424b6ce607c83f9d2cf2fb4",
+  "digest": "sha256:e0719164e85fbca3ffc2963a84b27763b313097c0d0e3bc7cc50bc5a249fbca9",
+  "entryDigest": "sha256:f1302d7f7edf5885acd9e39a44f8aaa20a6195ebe9d72df5bcd383c8cfd84b02",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -5250,8 +5250,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>"
         },
         {
           "name": "presentation.legends",
@@ -5326,7 +5326,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "partial",
       "unresolved": [
@@ -5334,7 +5334,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>; readonly relations?: Readonly<...> | undefined; }"
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>; readonly relations?: Readonly<...> | undefined; }"
         }
       ],
       "warnings": []
@@ -11182,8 +11182,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>"
         },
         {
           "name": "presentation.legends",
@@ -11258,7 +11258,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [
@@ -11266,7 +11266,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>; readonly relations?: Readonly<...> | undefined; }"
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>; readonly relations?: Readonly<...> | undefined; }"
         }
       ],
       "warnings": [

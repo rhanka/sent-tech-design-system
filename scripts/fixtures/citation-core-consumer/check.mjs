@@ -65,4 +65,8 @@ const hostile = core.renderSourceHtml("evil <script>alert(1)</script> text", nul
 assert.ok(!hostile.html.includes("<script>"), "hostile source text must be escaped, never passed through");
 assert.equal(hostile.found, false);
 
+// 6. Lot 03: the legacy mapper keeps the caller's id and anchors a PDF ref by its page.
+const mapped = core.citedSourceRefToResolvedCitation({ rawRef: "raw/a.pdf", page: 2, excerpt: quote }, "c-1");
+assert.deepEqual([mapped.citationId, mapped.sourceId, mapped.citedAnchor], ["c-1", "raw/a.pdf", { kind: "pdf", page: 2, quote: { exact: quote } }]);
+
 console.log("OK clean consumer: 4 pure engines behave from the installed tarball");

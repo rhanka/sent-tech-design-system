@@ -1,8 +1,8 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:87486c9db00cdfebefdb3d6c97bee8ff14f5a918c674a48ace8e0e8b23c376b9",
-  "entryDigest": "sha256:7091414972b184ae1cc32239120023b0472bc05746d50866c37bee034ab69872",
+  "digest": "sha256:8cc78a73a889e4126dbc46b0116aab5bdaace8d7940c499ad30dd16db1d769cc",
+  "entryDigest": "sha256:fb8c80f910cfeb8cb1ce4c6465daa08d8bf5a49f7c4e4bdd8579e96b3cbbbc51",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -1394,7 +1394,7 @@
         "declarationPath": "packages/components-svelte/dist/LineChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LineChartProps",
-        "version": "0.69.0"
+        "version": "0.70.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1870,7 +1870,7 @@
         "declarationPath": "packages/components-vue/dist/LineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LineChartProps",
-        "version": "0.62.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
