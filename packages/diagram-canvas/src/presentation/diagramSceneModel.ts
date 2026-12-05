@@ -1305,7 +1305,30 @@ export function resolveSceneAtZoom(
       undefined,
       clearLimit));
   if (result.fit.narrowCards) {
-    connectorCutouts.push(...clearedLabels.filter(label => label.leader === undefined).map(label => label.box));
+    // On r7, opaque pills already paint above the SVG connector layer. Omit
+    // the mask cutout when a zoomed pill covers at least ~half its connector,
+    // so short connectors never read as hidden under their own label.
+    const hidesTooMuch = (label: SceneLabelModel): boolean => {
+      if (linkLabels === undefined) return false;
+      const edge = edges.find((candidate) => candidate.occurrence === label.occurrence);
+      if (edge === undefined) return false;
+      let total = 0;
+      let covered = 0;
+      const { x, y, width, height } = label.box;
+      for (let i = 1; i < edge.points.length; i += 1) {
+        const a = edge.points[i - 1]!, b = edge.points[i]!;
+        total += Math.hypot(b.x - a.x, b.y - a.y);
+        if (a.x === b.x && a.x >= x && a.x <= x + width) {
+          covered += Math.max(0, Math.min(Math.max(a.y, b.y), y + height) - Math.max(Math.min(a.y, b.y), y));
+        } else if (a.y === b.y && a.y >= y && a.y <= y + height) {
+          covered += Math.max(0, Math.min(Math.max(a.x, b.x), x + width) - Math.max(Math.min(a.x, b.x), x));
+        }
+      }
+      return total > 0 && covered >= total * 0.45;
+    };
+    connectorCutouts.push(
+      ...clearedLabels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box),
+    );
   }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
