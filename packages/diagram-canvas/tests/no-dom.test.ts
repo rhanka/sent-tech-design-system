@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.27.0");
+    expect(manifest.version).toBe("0.28.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,13 +186,13 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.16.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.18.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the two-line footer, dossier preset and site marketing release metadata", () => {
+  it("aligns the aspect-reserve, ERD card quality and on-link label release metadata", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
@@ -201,13 +201,33 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const dossierGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Dossier diagram preset[\s\S]*?(?=^### )/m)?.[0];
     const siteChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Site marketing primitives[\s\S]*?(?=^## )/m)?.[0];
     const siteGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Site marketing primitives[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.28.0", "diagram-canvas", footerChangelog, footerGuide],
+      ["0.71.0", "svelte", dossierChangelog, dossierGuide],
+      ["0.65.0-next.0", "vue", siteChangelog, siteGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const erdChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — ERD card quality[\s\S]*?(?=^## )/m)?.[0];
+    const erdGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### ERD card quality[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.28.0", "diagram-canvas", erdChangelog, erdGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
+    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
     const releases = [
-      ["packages/diagram-canvas", "0.27.0", "diagram-canvas", footerChangelog, footerGuide],
-      ["packages/components-svelte", "0.70.0", "svelte", dossierChangelog, dossierGuide],
-      ["packages/components-vue", "0.64.0-next.0", "vue", siteChangelog, siteGuide],
+      ["packages/diagram-canvas", "0.28.0", "diagram-canvas"],
+      ["packages/components-svelte", "0.71.0", "svelte"],
+      ["packages/components-vue", "0.65.0-next.0", "vue"],
+      ["packages/elements", "0.19.0", "elements"],
+      ["packages/diagram-codecs", "0.7.0", "diagram-codecs"],
     ] as const;
-    const [canvas, svelte, vue] = releases.map(([, version]) => version);
-    for (const [path, version, tag, changelog, guide] of releases) {
+    const [canvas, svelte, vue, elements] = releases.map(([, version]) => version);
+    for (const [path, version, tag] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
       expect(entries[path].version, path).toBe(version);
@@ -222,6 +242,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/components-svelte", "dependencies", manifest.name, canvas],
       ["packages/components-vue", "dependencies", manifest.name, canvas],
+      ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],
       ["packages/dataviz-svelte", "dependencies", "@sentropic/design-system-svelte", svelte],
       ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
       ["packages/diagram-codecs", "dependencies", manifest.name, canvas],

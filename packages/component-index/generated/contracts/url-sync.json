@@ -1,8 +1,8 @@
 {
   "componentId": "url-sync",
   "contractSource": "derived",
-  "digest": "sha256:6f76a889216a819d8d41a0c0686be3db29c8a939fce863c54a4e3a802ba7f1ba",
-  "entryDigest": "sha256:6c751c448173a196aa374fb3ad28187ce3b0c74d6cf6916559a82cf74e6ed5eb",
+  "digest": "sha256:b43029b7809b1cb46a16a4b10ef209e6e343f137ebedfb095f8b78f5870e081f",
+  "entryDigest": "sha256:2aa10bf1b907293be5bb2b030490054188410178e1386da97416527c0c06112e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -374,7 +374,7 @@
         "declarationPath": "packages/dataviz-svelte/dist/lib/UrlSync.svelte.d.ts",
         "package": "@sentropic/dataviz-svelte",
         "propsType": "UrlSyncProps",
-        "version": "0.6.0"
+        "version": "0.7.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -395,7 +395,7 @@
         "declarationPath": "packages/components-vue/dist/UrlSync.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "UrlSyncProps",
-        "version": "0.64.0-next.0"
+        "version": "0.65.0-next.0"
       },
       "status": "none",
       "unresolved": [],

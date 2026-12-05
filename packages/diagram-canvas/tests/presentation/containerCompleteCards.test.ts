@@ -13,8 +13,9 @@
  *    (and from the generic@2 `description` attribute when the presentation
  *    leaves it unset), painted unfolded and folded;
  *  - D2: no ellipsis on titles up to 80 characters nor on long
- *    descriptions, description measured at the frame width, header band and
- *    width floor reserving it;
+ *    descriptions, description measured at the frame width, header band
+ *    reserving every line it paints (H2.6 (d): a header wider than the
+ *    content wraps, it no longer widens the container);
  *  - the measured header height (`measureSceneBox`) matching the painted band;
  *  - the static renderers (`renderZoneSvg`, `renderSceneSvg`);
  *  - component cards untouched (frozen box and allocations);
@@ -526,7 +527,7 @@ describe("container complete cards — scene", () => {
     expect(child.rect.y).toBeGreaterThanOrEqual(separatorBottom);
   });
 
-  it("widens an unfolded container for a one-line description", () => {
+  it("wraps a description wider than the container content instead of widening it", () => {
     const input = sceneInput();
     const description = "Façades HTTP, SSE et MCP, fédération des cluster mesh";
     const presentation = {
@@ -542,7 +543,13 @@ describe("container complete cards — scene", () => {
     const scene = resolveScene(layout, { ...input, presentation });
     const library = scene.nodes.find((node) => node.occurrence === "occurrence:e.library")!;
     const oneLine = cardLineMeasurer(defaultCardMeasure)({ text: description, role: "subtitle", availableWidth: 100000, allocatedLines: 1 }).width;
-    expect(library.rect.width).toBeGreaterThanOrEqual(oneLine + ZONE_GEOMETRY.ruleInsetStart + ZONE_GEOMETRY.ruleInsetEnd);
+    // H2.6 (d): a header wider than its content wraps instead of widening the
+    // container, so the description folds at the content width (460 + 2 × 16).
+    expect(oneLine).toBeGreaterThan(library.rect.width - ZONE_GEOMETRY.ruleInsetStart - ZONE_GEOMETRY.ruleInsetEnd);
+    expect(library.rect.width).toBe(492);
+    const header = layout.measurements?.headers.find((entry) => entry.occurrence === occurrenceRef("e.library"));
+    expect(header?.description?.lines.length).toBeGreaterThan(1);
+    expect(header?.description?.lines.join(" ")).toBe(description);
   });
 
   it("stamps alternating depth surfaces over three nesting levels", () => {

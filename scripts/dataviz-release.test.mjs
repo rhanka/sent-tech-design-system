@@ -6,7 +6,7 @@ import { releasePlan } from './dataviz-release.mjs';
 const adapters = ['core', 'svelte', 'react', 'vue', 'angular'];
 const current = Object.fromEntries(adapters.map(adapter => [adapter,
   JSON.parse(readFileSync(new URL(`../packages/dataviz-${adapter}/package.json`, import.meta.url), 'utf8'))]));
-const releaseTag = 'dataviz-vue-v0.9.0-next.0';
+const releaseTag = 'dataviz-vue-v0.10.0-next.0';
 const family = version => Object.fromEntries(adapters.map(adapter => [adapter, {
   name: `@sentropic/dataviz-${adapter}`, version,
   dependencies: adapter === 'core' ? {} : { '@sentropic/dataviz-core': version },
@@ -14,8 +14,8 @@ const family = version => Object.fromEntries(adapters.map(adapter => [adapter, {
 
 test('the Focus Vue prerelease uses an independent tag with matching consumer pins', () => {
   const plan = releasePlan(releaseTag, current);
-  assert.deepEqual(plan, { version: '0.9.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
-  assert.equal(current.vue.dependencies['@sentropic/design-system-vue'], '0.64.0-next.0');
+  assert.deepEqual(plan, { version: '0.10.0-next.0', packages: '@sentropic/dataviz-vue', workspaces: '@sentropic/dataviz-vue' });
+  assert.equal(current.vue.dependencies['@sentropic/design-system-vue'], '0.65.0-next.0');
   const docs = JSON.parse(readFileSync(new URL('../apps/docs/package.json', import.meta.url), 'utf8'));
   const lock = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
   assert.equal(docs.dependencies[current.vue.name], plan.version);

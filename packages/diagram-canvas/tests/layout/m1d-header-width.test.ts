@@ -1,11 +1,12 @@
 /**
- * Header-driven container width (M3 §4.6.2 order (a)): an expanded
- * container sized by its unwrapped header reserves the full
- * TOGGLE_ALLOCATION, so the Step-3 header measurement sees exactly the
- * unwrapped width — the header stays on one line and raises no
- * zone-overflow. The width formulas in `measured.ts` derive from
- * `measure.ts` (CONTENT_INSET / TOGGLE_ALLOCATION), never from local
- * literals.
+ * Header-wrapping container width (H2.6 (d)): an expanded container whose
+ * header is wider than its row of children keeps the content width — the
+ * header wraps and the zone grows by the extra lines instead of widening
+ * its column. The floor sweep still reserves the full TOGGLE_ALLOCATION, so
+ * the header-driven floor measurement sees exactly the unwrapped width; the
+ * re-measure at the content width reserves it again. The width formulas in
+ * `measured.ts` derive from `measure.ts` (CONTENT_INSET /
+ * TOGGLE_ALLOCATION), never from local literals.
  */
 import { describe, expect, it } from "vitest";
 
@@ -20,15 +21,15 @@ import {
   wordWrapMeasurer,
 } from "./m1d-fixtures.js";
 
-describe("header-driven container width reserves TOGGLE_ALLOCATION", () => {
-  it("sizes an expanded container to unwrapped header + 2 × CONTENT_INSET + TOGGLE_ALLOCATION", () => {
+describe("header-wrapping container width reserves TOGGLE_ALLOCATION", () => {
+  it("wraps an expanded container header wider than its content and keeps the content width", () => {
     expect(TOGGLE_ALLOCATION).toBe(66);
     const document = asGeneric2Document(buildMeasuredDocument());
-    // DC-2a re-pin (AC-2): the two children pack on one row, so the
-    // child-driven width is 460 + 24 + 460 + 2 × 16 = 976, no longer 492.
-    // The title is lengthened to stay header-driven: 119 characters at
-    // 8 px/char = 952 px unwrapped; with the insets and the toggle
-    // reservation the header-driven width (1050) beats 976.
+    // DC-2a re-pin (AC-2): the two children pack on one row. The title is
+    // lengthened past the child-driven width: 119 characters at 8 px/char =
+    // 952 px unwrapped, above the 460 + 96 + 460 + 2 × 16 content row.
+    // H2.6 (d): it wraps at the content width instead of widening the zone
+    // to the header-driven 952 + 2 × CONTENT_INSET + TOGGLE_ALLOCATION + 80.
     const title = Array.from({ length: 24 }, () => "word").join(" ");
     const presentation = makePresentation({
       forms: { C: "container", a: "card", b: "card", lone: "card" },
@@ -43,20 +44,26 @@ describe("header-driven container width reserves TOGGLE_ALLOCATION", () => {
     const measured = layMeasured2(document, presentation, measurer);
     const unwrapped = title.length * 8;
     const width = geometryOf(measured.view, "C").width;
+    const a = geometryOf(measured.view, "a");
+    const b = geometryOf(measured.view, "b");
     expect(width).toBeGreaterThan(FIXED_CARD_WIDTH);
-    expect(width).toBe(unwrapped + 2 * CONTENT_INSET + TOGGLE_ALLOCATION + 76 + 4);
-    // Step 3 measures the header at inner − TOGGLE_ALLOCATION, i.e. exactly
-    // the unwrapped width: one line, no overflow, no zone-overflow warning.
+    expect(a.x).toBe(CONTENT_INSET);
+    expect(width).toBe(b.x + b.width + CONTENT_INSET);
+    // The wrapped header is re-measured at the content width: every word is
+    // kept across the wrapped lines, no overflow, no zone-overflow warning.
     const header = measured.headers.find((entry) => entry.occurrence === occurrenceOfEntity("C"));
     expect(header).toBeDefined();
-    expect(header?.title.lines).toEqual([title]);
+    expect(header?.title.lines.length).toBeGreaterThan(1);
+    expect(header?.title.lines.join(" ")).toBe(title);
     expect(header?.overflow).toBe(false);
     expect(measured.warnings.filter((warning) => warning.code === "zone-overflow")).toEqual([]);
-    const titleCall = measurer.calls
-      .filter((call) => call.role === "title" && call.availableWidth < 10000)
-      .find((call) => call.text === title);
-    expect(titleCall).toBeDefined();
-    expect(titleCall?.availableWidth).toBeCloseTo(width - 178, 1);
-    expect(titleCall?.availableWidth).toBeCloseTo(unwrapped, 1);
+    const titleCalls = measurer.calls
+      .filter((call) => call.role === "title" && call.text === title && call.availableWidth < 10000);
+    // The floor sweep measures the header at its header-driven width (exactly
+    // the unwrapped title, toggle reservation respected), then the wrap
+    // re-measures it at the content width minus the toggle reservation.
+    expect(titleCalls).toHaveLength(2);
+    expect(titleCalls[0]!.availableWidth).toBeCloseTo(unwrapped, 1);
+    expect(titleCalls[1]!.availableWidth).toBeCloseTo(width - 178, 1);
   });
 });

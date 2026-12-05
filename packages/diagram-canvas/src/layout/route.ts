@@ -81,9 +81,13 @@ export interface RouteRequest {
   readonly pairKey: string;
   readonly start: Vec2;
   readonly startExit: Vec2;
+  /** Minimum straight departure before a rounded corner. */
+  readonly startStubLength?: number;
   readonly end: Vec2;
   /** Unit vector the route would LEAVE the end along; it arrives along the opposite. */
   readonly endExit: Vec2;
+  /** Minimum straight approach to reserve for an already sized arrowhead. */
+  readonly endStubLength?: number;
   /** Entities that are not obstacles for this edge (L-R8). */
   readonly passable: ReadonlySet<EntityRef>;
   /**
@@ -406,7 +410,7 @@ function violatesParallelSpacing(a1: Vec2, a2: Vec2, routes: readonly (readonly 
 }
 
 /** Two orthogonal full routes share a segment: a collinear overlap of positive length. */
-function fullSharesSegment(left: readonly Vec2[], right: readonly Vec2[]): boolean {
+export function fullSharesSegment(left: readonly Vec2[], right: readonly Vec2[]): boolean {
   for (let i = 1; i < left.length; i += 1) {
     for (let j = 1; j < right.length; j += 1) {
       const a1 = left[i - 1]!;
@@ -694,6 +698,12 @@ export function routeEdges(input: {
   readonly priority?: ReadonlySet<RelationRef>;
   /** Pre-reserved orthogonal routes (e.g. comb trunks & branches) that plain routes stay `routeSpacing` clear of. */
   readonly reservedRoutes?: readonly (readonly Vec2[])[];
+  /** Existing routes that new requests for the same pair cannot cross or share. */
+  readonly reservedPairRoutes?: ReadonlyMap<string, readonly (readonly Vec2[])[]>;
+  /** Stop at the first obstructed route and keep containment hard for a trial detour. */
+  readonly requireComplete?: boolean;
+  /** Shared grid-cell budget for optional trials at paint time. */
+  readonly trialBudget?: { remainingCells: number };
   readonly repairMemo?: ReturnType<typeof createRouteRepairMemo>;
 }): RouteOutcome {
   const { rects, requests, clearance } = input;
@@ -748,9 +758,9 @@ export function routeEdges(input: {
     }
     return [...sorted, ...tracks];
   };
-  const clearancePoint = (point: Vec2, exit: Vec2): Vec2 => ({
-    x: point.x + exit.x * clearance,
-    y: point.y + exit.y * clearance,
+  const clearancePoint = (point: Vec2, exit: Vec2, length = clearance): Vec2 => ({
+    x: point.x + exit.x * length,
+    y: point.y + exit.y * length,
   });
 
   const xValues = withChannels(grown.map((box) => [box.left, box.right] as const));
@@ -781,7 +791,8 @@ export function routeEdges(input: {
     }
   }
   for (const request of requests) {
-    for (const point of [clearancePoint(request.start, request.startExit), clearancePoint(request.end, request.endExit)]) {
+    for (const point of [clearancePoint(request.start, request.startExit, Math.max(clearance, request.startStubLength ?? 0)),
+      clearancePoint(request.end, request.endExit, Math.max(clearance, request.endStubLength ?? 0))]) {
       xValues.push(point.x);
       yValues.push(point.y);
     }
@@ -790,11 +801,20 @@ export function routeEdges(input: {
   for (const y of input.lanes?.ys ?? []) yValues.push(y);
   const xs = [...new Set(xValues)].sort((a, b) => a - b);
   const ys = [...new Set(yValues)].sort((a, b) => a - b);
-  const xIndex = new Map(xs.map((value, index) => [value, index]));
-  const yIndex = new Map(ys.map((value, index) => [value, index]));
   const nx = xs.length;
   const ny = ys.length;
-  const repairMemo = input.repairMemo;
+  const { trialBudget } = input;
+  if (trialBudget !== undefined) {
+    const cells = nx * ny * requests.length;
+    if (cells > trialBudget.remainingCells) {
+      trialBudget.remainingCells = 0;
+      return { routes: new Map(), obstructed: requests.map(request => request.id), escaped: [] };
+    }
+    trialBudget.remainingCells -= cells;
+  }
+  const xIndex = new Map(xs.map((value, index) => [value, index]));
+  const yIndex = new Map(ys.map((value, index) => [value, index]));
+  const repairMemo = input.requireComplete || input.reservedPairRoutes !== undefined ? undefined : input.repairMemo;
   const gridKey = repairMemo === undefined ? undefined : JSON.stringify([xs, ys]);
   let grid = gridKey === undefined ? undefined : repairMemo!.grids.get(gridKey);
   if (gridKey !== undefined && grid === undefined) {
@@ -917,7 +937,7 @@ export function routeEdges(input: {
   // Full simplified routes per unordered pair, dock to dock, joins included:
   // the L-R9 bans (shared segment, transversal crossing) are enforced against
   // these, and reserved through them.
-  const pairFull = new Map<string, (readonly Vec2[])[]>();
+  const pairFull = new Map([...(input.reservedPairRoutes ?? [])].map(([pair, routes]) => [pair, [...routes]]));
   // Cross-pair spacing state (active only when `useSpacing` is true).
   const fixedH: { readonly y: number; readonly lo: number; readonly hi: number }[] = [];
   const fixedV: { readonly x: number; readonly lo: number; readonly hi: number }[] = [];
@@ -1044,8 +1064,8 @@ export function routeEdges(input: {
   const samePoint = (a: Vec2, b: Vec2): boolean =>
     Math.abs(a.x - b.x) <= SPACING_EPS && Math.abs(a.y - b.y) <= SPACING_EPS;
   const dockStubs = orderedRequests.map((req) => {
-    const sp = clearancePoint(req.start, req.startExit);
-    const ep = clearancePoint(req.end, req.endExit);
+    const sp = clearancePoint(req.start, req.startExit, Math.max(clearance, req.startStubLength ?? 0));
+    const ep = clearancePoint(req.end, req.endExit, Math.max(clearance, req.endStubLength ?? 0));
     return { start: req.start, startPoint: sp, end: req.end, endPoint: ep };
   });
   const stubKeys = searches === undefined ? [] : dockStubs.map((stub) => JSON.stringify(stub));
@@ -1304,11 +1324,13 @@ export function routeEdges(input: {
         }
         tiers.push({ clamp: request.within, strictSpacing: false, allowCrossPairOverlap: false });
         tiers.push({ clamp: request.within, strictSpacing: false, allowCrossPairOverlap: true });
-        if (hasOtherGeometry) {
-          tiers.push({ clamp: undefined, strictSpacing: true, allowCrossPairOverlap: false });
+        if (!input.requireComplete) {
+          if (hasOtherGeometry) {
+            tiers.push({ clamp: undefined, strictSpacing: true, allowCrossPairOverlap: false });
+          }
+          tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: false });
+          tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
         }
-        tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: false });
-        tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
       } else {
         if (hasOtherGeometry) {
           tiers.push({ clamp: undefined, strictSpacing: true, allowCrossPairOverlap: false });
@@ -1318,7 +1340,7 @@ export function routeEdges(input: {
       }
     } else if (request.within !== undefined) {
       tiers.push({ clamp: request.within, strictSpacing: false, allowCrossPairOverlap: true });
-      tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
+      if (!input.requireComplete) tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
     } else {
       tiers.push({ clamp: undefined, strictSpacing: false, allowCrossPairOverlap: true });
     }
@@ -1647,6 +1669,10 @@ export function routeEdges(input: {
     if (goalParent < 0) {
       // MAJ-2: retry with reduced 2 px inflation is covered by the outer-lane
       // grid (clearance-point lanes); here at least avoid raw interiors.
+      if (input.requireComplete) {
+        obstructed.push(request.id);
+        return { routes, obstructed, escaped };
+      }
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
         : elbowFor(startPoint, endPoint, request.startExit);
@@ -1701,6 +1727,10 @@ export function routeEdges(input: {
       }
     }
     if (violates) {
+      if (input.requireComplete) {
+        obstructed.push(request.id);
+        return { routes, obstructed, escaped };
+      }
       const elbow = input.avoidFallbackInteriors === true
         ? bestFallback(request.start, startPoint, endPoint, request.end, request.startExit)
         : elbowFor(startPoint, endPoint, request.startExit);

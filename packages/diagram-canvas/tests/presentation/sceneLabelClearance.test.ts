@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { rectsIntersect } from "../../src/geometry.js";
-import { clearSceneLabels } from "../../src/presentation/sceneLabelClearance.js";
+import { connectorPath, parseConnectorPath } from "../../src/presentation/connectorPath.js";
+import { clearSceneLabels, placeSceneLinkLabels } from "../../src/presentation/sceneLabelClearance.js";
 
 describe("scene label clearance", () => {
   it("should choose the nearest exterior boundary of a negative-extent obstacle", () => {
@@ -76,4 +77,81 @@ describe("scene label clearance", () => {
     expect(segDist(chordPts[0]!, chordPts[1]!)).toBeGreaterThanOrEqual(clearance - 1e-6);
     expect(segDist(chordPts[1]!, chordPts[2]!)).toBeGreaterThanOrEqual(clearance - 1e-6);
   });
+});
+
+const cards = [
+  { x: 0, y: 0, width: 100, height: 100 },
+  { x: 120, y: 0, width: 100, height: 100 },
+];
+const link = {
+  occurrence: "link",
+  points: [{ x: 100, y: 50 }, { x: 120, y: 50 }],
+  strokeWidth: 3.5,
+  cornerRadius: 16,
+};
+const label = { occurrence: link.occurrence, box: { x: 70, y: 40, width: 80, height: 20 } };
+
+it("should keep a pill on its own connector when a crossing crowds the only straight run", () => {
+  const crossing = { ...link, occurrence: "crossing", points: [{ x: 110, y: 20 }, { x: 110, y: 80 }] };
+  const { labels: [pill], rerouted } = placeSceneLinkLabels([label], [link, crossing], cards, 4, 2);
+  expect(pill).toBeDefined();
+  const route = rerouted.get(link.occurrence)?.points ?? link.points;
+  expect(route[0]).toEqual(link.points[0]);
+  expect(route.at(-1)).toEqual(link.points.at(-1));
+  const painted = parseConnectorPath(connectorPath(route, link.cornerRadius));
+  const { x, y, width, height } = pill!.box;
+  const cx = x + width / 2, cy = y + height / 2;
+  expect(painted.slice(1).some((b, index) => {
+    const a = painted[index]!;
+    return (a.y === b.y && Math.abs(cy - a.y) < 1e-6 && cx >= Math.min(a.x, b.x) && cx <= Math.max(a.x, b.x))
+      || (a.x === b.x && Math.abs(cx - a.x) < 1e-6 && cy >= Math.min(a.y, b.y) && cy <= Math.max(a.y, b.y));
+  })).toBe(true);
+});
+
+it("should keep both cards clear when their gap is narrower than the pill", () => {
+  const { labels: [pill] } = placeSceneLinkLabels([label], [link], cards, 4, 2);
+  expect(pill).toBeDefined();
+  expect(cards.filter(card => rectsIntersect(card, pill!.box))).toEqual([]);
+});
+
+it("should spread horizontal-exit parallel banks across a foreign crossing without dropping a pill", () => {
+  const stacked = [
+    { x: 0, y: 0, width: 300, height: 100 },
+    { x: 0, y: 180, width: 300, height: 100 },
+    { x: 0, y: 360, width: 300, height: 100 },
+  ];
+  const connectors = [
+    {
+      occurrence: "inner",
+      pairKey: "a|c",
+      points: [{ x: 0, y: 50 }, { x: -39, y: 50 }, { x: -39, y: 400 }, { x: 0, y: 400 }],
+      strokeWidth: 3.5,
+      cornerRadius: 16,
+    },
+    {
+      occurrence: "outer",
+      pairKey: "a|c",
+      points: [{ x: 0, y: 424 }, { x: -63, y: 424 }, { x: -63, y: 26 }, { x: 0, y: 26 }],
+      strokeWidth: 3.5,
+      cornerRadius: 16,
+    },
+    {
+      occurrence: "foreign",
+      pairKey: "b|a",
+      points: [{ x: 0, y: 230 }, { x: -15, y: 230 }, { x: -15, y: -30 }, { x: 320, y: -30 }, { x: 320, y: 50 }, { x: 300, y: 50 }],
+      strokeWidth: 3.5,
+      cornerRadius: 16,
+    },
+  ];
+  const labels = [
+    { occurrence: "inner", box: { x: -240, y: 210, width: 220, height: 36 } },
+    { occurrence: "outer", box: { x: -160, y: 210, width: 150, height: 36 } },
+    { occurrence: "foreign", box: { x: 80, y: -48, width: 140, height: 36 } },
+  ];
+  const { labels: placed } = placeSceneLinkLabels(labels, connectors, stacked, 4, 2, { routeSpacing: 24 });
+  expect(placed.map(item => item.occurrence).sort()).toEqual(["foreign", "inner", "outer"]);
+  for (const [index, pill] of placed.entries()) {
+    expect(stacked.filter(card => rectsIntersect(card, pill.box))).toEqual([]);
+    for (const other of placed.slice(index + 1)) expect(rectsIntersect(pill.box, other.box)).toBe(false);
+  }
 });
