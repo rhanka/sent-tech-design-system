@@ -1245,32 +1245,28 @@ export function resolveSceneAtZoom(
           ? {} : { within: zone.rect }),
       };
     });
-    const labelled = result.fit.narrowCards ? new Set<string>(labels.map(label => label.occurrence)) : undefined;
-    const labelledPairs = labelled === undefined ? []
-      : connectors.filter(connector => labelled.has(connector.occurrence)).map(connector => connector.pairKey);
-    // In portrait, leave ordinary shafts in place. Parallel labelled links
-    // benefit from placing their tracks together before resorting to leaders.
-    if (labelled === undefined || unplacedLabelIds.size > 0 || new Set(labelledPairs).size < labelledPairs.length) {
-      const shapes = [...labelBlockers, ...connectorCutouts];
-      const placementOptions = {
-        ...(clearLimit === undefined ? {} : { limit: clearLimit }),
-        ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
-        ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
-      };
-      // A live fold revisit reuses the layout. Reuse its pill geometry when
-      // the paint zoom and all placement inputs still match.
-      const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
-      let memo = labelPlacementByLayout.get(result);
-      if (memo === undefined) {
-        memo = new Map();
-        labelPlacementByLayout.set(result, memo);
-      }
-      linkLabels = memo.get(key);
-      if (linkLabels === undefined) {
-        linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
-        if (memo.size >= 8) memo.delete(memo.keys().next().value!);
-        memo.set(key, linkLabels);
-      }
+    // Link labels are placed on their own routes even in portrait: parallel
+    // labelled links need their tracks spread before a pill fits on each one,
+    // and the shared-lane shortcut of the wide path would hide that geometry.
+    const shapes = [...labelBlockers, ...connectorCutouts];
+    const placementOptions = {
+      ...(clearLimit === undefined ? {} : { limit: clearLimit }),
+      ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
+      ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
+    };
+    // A live fold revisit reuses the layout. Reuse its pill geometry when
+    // the paint zoom and all placement inputs still match.
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
+    let memo = labelPlacementByLayout.get(result);
+    if (memo === undefined) {
+      memo = new Map();
+      labelPlacementByLayout.set(result, memo);
+    }
+    linkLabels = memo.get(key);
+    if (linkLabels === undefined) {
+      linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      if (memo.size >= 8) memo.delete(memo.keys().next().value!);
+      memo.set(key, linkLabels);
     }
   }
   for (const [index, edge] of edges.entries()) {

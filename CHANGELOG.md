@@ -2,7 +2,7 @@
 
 ## Unreleased — On-link labels (Diagram Canvas 0.27.0)
 
-- `@sentropic/diagram-canvas` (`0.26.0` → `0.27.0`) centres `r7` link labels on a clear segment of their own connector. Dense parallel routes can spread to make more room. When a pill cannot fit on the path, a leader attaches it to its connector (`REQ-R7-33`).
+- `@sentropic/diagram-canvas` (`0.26.0` → `0.27.0`) centres `r7` link labels on their own connector at every width, including phone figures. Dense parallel routes spread into one lane per label and the figure grows taller when that is needed; a label never sits beside its path behind a leader line (`REQ-R7-33`).
 - Svelte `0.69.0` and Vue `0.63.0-next.0` share label placement with `renderSceneSvg`. Elements `0.16.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
 
 ## Unreleased — Evaluation score provenance (Elements 0.15.0)
