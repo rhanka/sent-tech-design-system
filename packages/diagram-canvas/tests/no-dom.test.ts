@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.28.0");
+    expect(manifest.version).toBe("0.29.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,13 +186,13 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.18.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.19.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
   });
 
-  it("aligns the aspect-reserve, ERD card quality and on-link label release metadata", () => {
+  it("aligns the released versions and workspace pins", () => {
     const root = join(packageDir, "..", "..");
     const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
     const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
@@ -217,21 +217,42 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       expect(note).toContain(version);
       expect(guide).toContain(`${tag}-v${version}`);
     }
-    const changelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
-    const guide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
+    const onLinkChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
+    const onLinkGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag] of [
+      ["0.28.0", "diagram-canvas"],
+      ["0.71.0", "svelte"],
+      ["0.65.0-next.0", "vue"],
+      ["0.19.0", "elements"],
+      ["0.8.0", "diagram-codecs"],
+    ] as const) {
+      expect(onLinkChangelog).toContain(version);
+      expect(onLinkGuide).toContain(`${tag}-v${version}`);
+    }
+    // Each package is checked against the release that actually ships it: the
+    // canvas, the Svelte host, Elements and codecs move with the lifecycle lot, and
+    // Vue follows them because its exact Elements peer moved.
+    const sections = (file: string, level: string): readonly string[] =>
+      readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
+    const section = (file: string, level: string, title: string): string | undefined =>
+      sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.28.0", "diagram-canvas"],
-      ["packages/components-svelte", "0.71.0", "svelte"],
-      ["packages/components-vue", "0.65.0-next.0", "vue"],
-      ["packages/elements", "0.19.0", "elements"],
-      ["packages/diagram-codecs", "0.7.0", "diagram-codecs"],
+      ["packages/diagram-canvas", "0.29.0", "diagram-canvas", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/elements", "0.20.0", "elements", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/components-svelte", "0.72.0", "svelte", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/components-vue", "0.66.0-next.0", "vue", "Lifecycle / state machines", "Lifecycle state machines"],
+      ["packages/diagram-codecs", "0.9.0", "diagram-codecs", "Lifecycle / state machines", "Lifecycle state machines"],
     ] as const;
-    const [canvas, svelte, vue, elements] = releases.map(([, version]) => version);
-    for (const [path, version, tag] of releases) {
+    const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
+    for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
       const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
       expect(workspace.version, path).toBe(version);
       expect(entries[path].version, path).toBe(version);
+      const changelog = section("CHANGELOG.md", "##", changelogTitle);
+      expect(changelog, `${path} has no CHANGELOG section titled ${changelogTitle}`).toBeDefined();
       expect(changelog).toContain(version);
+      const guide = section("docs/release.md", "###", guideTitle);
+      expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
       expect(guide).toContain(`${tag}-v${version}`);
     }
     const pins = [

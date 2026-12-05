@@ -1,8 +1,8 @@
 {
   "componentId": "pareto-chart",
   "contractSource": "derived",
-  "digest": "sha256:154240307299f75751968f0e1950ca9961246a46daea4a29eff12afc84729540",
-  "entryDigest": "sha256:d8e0e42dad2cd2072ad1b913a930c85cb2df9b01bb926b53c1b8f61f2edb80a3",
+  "digest": "sha256:1f177df7c6d9371895f947c24ad3ea386f6fe389a167efb65cf6255547e7b31e",
+  "entryDigest": "sha256:7ba182cd6cb1cb6d1600f3ef6042e27fcdff12d51fb82c50da7511aac444e22e",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/ParetoChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ParetoChartProps",
-        "version": "0.71.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-vue/dist/ParetoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ParetoChartProps",
-        "version": "0.65.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],
