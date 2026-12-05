@@ -193,6 +193,8 @@ describe("diagram first-paint regressions", () => {
 
   it("keeps h2-aspect-16-9 clear at 390x844", () => {
     checkFirstPaintCase("h2-aspect-16-9", 390, 844);
-    checkFirstPaintCase("h2-aspect-16-9", 390, 844, ["occurrence:zone-graph-json"]);
-  }, 15_000);
+    for (const target of foldTargets("h2-aspect-16-9")) {
+      checkFirstPaintCase("h2-aspect-16-9", 390, 844, [target]);
+    }
+  }, 30_000);
 });
