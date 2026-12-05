@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ContourChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Topographic contour: 2D grid painted as colour bands with isolines at level boundaries (data category1…8 scale).",
     "fr": "Contour topographique : grille 2D peinte en bandes de couleur avec isolignes aux ruptures de niveau (échelle data category1…8)."
   },
-  "digest": "sha256:6dfbb6fd45bc82d80586b343ea0fb63b5d359f42dafae23f720d1ba6b734c954",
+  "digest": "sha256:21adcb15c3d3454ab58139e74a00d1682a03d3bd4ed29b8bc7f384324c3dee66",
   "displayName": "ContourChart",
   "format": "component-entry/v1",
   "frameworks": [

@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/MenuTriggerButton.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Square icon button preconfigured to open a menu (haspopup/expanded wired).",
     "fr": "Bouton icône carré préconfiguré pour ouvrir un menu (haspopup/expanded câblés)."
   },
-  "digest": "sha256:667aa6b6c563643a5336ca00e24559159564a6e05f9f1a067e16114a0d629e2e",
+  "digest": "sha256:4de5b49dc7051e6715da618e8d60063e414cf82f7b0cd44b27fdc9c3e90c290f",
   "displayName": "MenuTriggerButton",
   "format": "component-entry/v1",
   "frameworks": [

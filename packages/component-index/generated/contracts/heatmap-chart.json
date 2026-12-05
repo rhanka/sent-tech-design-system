@@ -1,8 +1,8 @@
 {
   "componentId": "heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:456e1c8931defac3dfd3d6edb44bd35ccfe3b7e4230acd4b01055d67a2bc1346",
-  "entryDigest": "sha256:2d362ab911fc0027f761cfcb4f575d2a30a89287b5ec25df14d9548d72bf6355",
+  "digest": "sha256:902e8534c5d7c7041ea04b7e1f7444dba4b154bcd5d8203ee6ad3c9c26aabb64",
+  "entryDigest": "sha256:e318e067203f2cecabee6e120ff82c4428dbbbfec781a87af1a070c745741dac",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -366,7 +366,7 @@
         "declarationPath": "packages/components-vue/dist/HeatmapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeatmapChartProps",
-        "version": "0.64.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

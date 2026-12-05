@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DashboardGrid.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Analytics tile canvas positioned by grid coordinates, with accessible edit mode.",
     "fr": "Canvas de tuiles analytiques positionnées par grille, avec mode édition accessible."
   },
-  "digest": "sha256:7dd290e54b2ac791ace9f0f907904bba38dede17e696ac9e1f08c738d813a77f",
+  "digest": "sha256:87ba749a9f9d96062ab3fe9ca6b073fa90c9c4e90b531274765f370142648c8e",
   "displayName": "DashboardGrid",
   "format": "component-entry/v1",
   "frameworks": [

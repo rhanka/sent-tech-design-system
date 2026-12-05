@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ArcDiagramChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Arc diagram: nodes on an axis, weighted arcs coloured by source.",
     "fr": "Diagramme en arcs : nœuds alignés sur un axe, arcs pondérés colorés par source."
   },
-  "digest": "sha256:e5fa02f6dd65dc8a5a6b22aea14a1ba76281b8d8c43849c987c15e5e22f2a686",
+  "digest": "sha256:a0d5562d9142c9e0baa2bd47bf1c7d0c86aa27f1399fb1999368e1d24b8c03fc",
   "displayName": "ArcDiagramChart",
   "format": "component-entry/v1",
   "frameworks": [

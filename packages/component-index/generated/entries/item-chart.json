@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ItemChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Parliament / hemicycle chart: seats in concentric rows, contiguous blocks per group, size read from arc length.",
     "fr": "Graphe « parlement » / hémicycle : sièges en rangées concentriques, blocs contigus par groupe, taille lue à la longueur de l'arc."
   },
-  "digest": "sha256:8d6651ba0d25e671ce411b5aa2b7df9be39be681f9663d276c48bb4dc3853e7e",
+  "digest": "sha256:bfaff11c1487999a37c63f3d0745b8f47a3bef76310b9da639382295c789c18b",
   "displayName": "ItemChart",
   "format": "component-entry/v1",
   "frameworks": [

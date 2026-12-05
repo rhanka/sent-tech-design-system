@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/StreamgraphChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Streamgraph (themeriver): stacked smoothed areas on a centred \"wiggle\" baseline, for time-series data.",
     "fr": "Streamgraph (themeriver) : aires empilées et lissées sur une ligne de base centrée « wiggle », pour des séries temporelles."
   },
-  "digest": "sha256:3ebb0d4600ff34ba9f5e83097da22a5a9cf1d3c246be02dbd6517592446d3949",
+  "digest": "sha256:ef4c188989d9ea37313d8a9815e880ca2160e058b875373f0e241e9ee65e14b9",
   "displayName": "StreamgraphChart",
   "format": "component-entry/v1",
   "frameworks": [

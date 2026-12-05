@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/ColumnPyramidChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Pyramid columns: each category is a triangle, base on the X axis and apex at the value height.",
     "fr": "Colonnes pyramidales : chaque catégorie est un triangle, base sur l'axe X et sommet à la hauteur de la valeur."
   },
-  "digest": "sha256:b9d3fcd74c8a947e6b31a469f22f93f96c70dcd87679ebe90e1f8ec30a7c652d",
+  "digest": "sha256:77c42145589dbb46021d050309ec9f1ef27bd8939a6ec200d8be1f57f55442d7",
   "displayName": "ColumnPyramidChart",
   "format": "component-entry/v1",
   "frameworks": [

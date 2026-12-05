@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Portal.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Teleports its content elsewhere in the DOM (defaults to <body>); SSR-safe.",
     "fr": "Téléporte son contenu ailleurs dans le DOM (par défaut <body>) ; SSR-safe."
   },
-  "digest": "sha256:b9349c16617f65310a3ec216cf43f50f3060d591d5d7c560e5d838efe8858e2c",
+  "digest": "sha256:10dc8a52e88e0837977283633e50ab455dfac4735a3c9a38feedfdebaf20b35b",
   "displayName": "Portal",
   "format": "component-entry/v1",
   "frameworks": [

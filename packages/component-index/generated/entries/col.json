@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Col.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Column of a 12-grid (span, offset, responsive overrides).",
     "fr": "Colonne d'une grille 12 (span, offset, surcharges responsives)."
   },
-  "digest": "sha256:c5a42faf4ec68d75fe71856a1021fe3445d5c92768aa3ad8b588929f03b3b26a",
+  "digest": "sha256:73f6b9b63cc42d1fc47dc9559e32d99e8d4809b7b6f5e5c6942de68084508f5f",
   "displayName": "Col",
   "format": "component-entry/v1",
   "frameworks": [

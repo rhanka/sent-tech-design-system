@@ -1,8 +1,8 @@
 {
   "componentId": "column-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:ac3b5752eb1b783049440a9790170db1658056368359237e2012ce4cafe239a7",
-  "entryDigest": "sha256:08f9ca228a8493ed4795cde5cda3c0f8a50f2f6d066b944c62db96e1b49e6204",
+  "digest": "sha256:30345e8aeff8eb7261d619f9e128e7b8c4efaec0e1e0130959be5c7251254a98",
+  "entryDigest": "sha256:a53d8259dbef4f5dedbd8022296fbcb1c09226f75633c3a4bd67beb965cff3a2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -405,7 +405,7 @@
         "declarationPath": "packages/components-vue/dist/ColumnRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColumnRangeChartProps",
-        "version": "0.64.0-next.0"
+        "version": "0.63.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

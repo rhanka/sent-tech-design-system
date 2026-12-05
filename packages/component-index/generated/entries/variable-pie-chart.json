@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/VariablePieChart.vue",
-      "version": "0.64.0-next.0"
+      "version": "0.63.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Variable-radius pie: each slice's angle scales with value, its radius with a 2nd metric z mapped between a min and max radius.",
     "fr": "Camembert à rayon variable : l'angle de chaque part ∝ value, le rayon ∝ une 2e métrique z mappée entre rayon min et max."
   },
-  "digest": "sha256:8f5b23ba6d4ae694bfad4f309c6dc3edf028816457363d0264ce1c9e21c8fa15",
+  "digest": "sha256:4669d533776143a578b36d4a43ab0383112f0ba37214cf0d591dcef4482a8c87",
   "displayName": "VariablePieChart",
   "format": "component-entry/v1",
   "frameworks": [
