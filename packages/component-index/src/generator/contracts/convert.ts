@@ -409,11 +409,7 @@ function hoistName(state: ConvertState, type: ts.Type): string | undefined {
   if (!meaningful) return undefined;
   // Builtin utility and library types (Record, Omit, lib.dom members) are
   // structural, never hoisted under their (meaningless here) names.
-  const own = declarations.some(
-    (declaration) =>
-      !declaration.getSourceFile().fileName.includes("/typescript/lib/") &&
-      !declaration.getSourceFile().fileName.includes("/node_modules/"),
-  );
+  const own = declarations.some((declaration) => !isLibraryDeclaration(declaration));
   if (!own) return undefined;
   const reference = type as ts.TypeReference;
   const args = type.aliasTypeArguments ?? (reference.target ? state.checker.getTypeArguments(reference) : undefined);
@@ -663,6 +659,13 @@ function isEventEmitterType(type: ts.Type): boolean {
   return aliasOrTargetName(type) === "EventEmitter";
 }
 
+function isLibraryDeclaration(declaration: ts.Declaration): boolean {
+  const file = declaration.getSourceFile().fileName;
+  // Graph presentation types are first-party component props, including in registry installs.
+  return file.includes("/typescript/lib/") ||
+    (file.includes("/node_modules/") && !file.endsWith("/node_modules/@sentropic/graph/dist/presentation.d.ts"));
+}
+
 /**
  * A named type whose declarations all live in node_modules or the
  * TypeScript library: third-party surface the contracts never inline.
@@ -673,10 +676,7 @@ function isLibraryType(type: ts.Type): boolean {
   if (symbol === undefined || symbol.name === "__type") return false;
   const declarations = symbol.getDeclarations() ?? [];
   if (declarations.length === 0) return false;
-  return declarations.every((declaration) => {
-    const file = declaration.getSourceFile().fileName;
-    return file.includes("/node_modules/") || file.includes("/typescript/lib/");
-  });
+  return declarations.every(isLibraryDeclaration);
 }
 
 function isDateType(checker: ts.TypeChecker, type: ts.Type): boolean {

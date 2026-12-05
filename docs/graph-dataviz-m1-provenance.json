@@ -47,8 +47,8 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "ee524b7089899b21170b80f509189bb1c52a9b73779211f2161655ee6db8c7cf",
-      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points"
+      "destinationSha256": "9876c14a189b8c71b286be7338d78834a5917ea1562c3aea051366ecc1ad65d6",
+      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0."
     },
     {
       "repository": "graphify",
@@ -216,7 +216,9 @@
       "destination": "packages/graph/src/webgl-boxes.ts",
       "gitBlob": "1c6ce6ee0c0d761e2b6bc9db42b61a40520da863",
       "sha256": "36a6e9b48a51a8c647a3c1d5fd029827c5e704365aedf33905f1060f2ab79855",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "ee836d9144ab93b6268c6bb70f229224a898d6f2f88257209e043203b79ce617",
+      "note": "GL-0 adds positioned frames and atlas text to the box renderer."
     },
     {
       "repository": "graphify",
@@ -225,7 +227,9 @@
       "destination": "packages/graph/src/webgl-edges.ts",
       "gitBlob": "e3831a7829df518dc7d751b075a7a09d6b59a5cc",
       "sha256": "5b1fdc67a49ff61f7ecb7ad7c017f1667311a83e334c3ea7d004e5a3944960ac",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "d8fa2495ada13abc437e4fa3eb01866777b9781f0041d8aa5675eba31cb1b195",
+      "note": "GL-3 adds positioned connector paint."
     },
     {
       "repository": "graphify",
@@ -279,7 +283,9 @@
       "destination": "packages/graph/tests/golden/README.md",
       "gitBlob": "7c13a79269cef72a6144b6f7f3d9d79cf240b572",
       "sha256": "d255d04a29f2ae4145c28bd396af463e11b57fb844f6c7039bf1676d03dc9888",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "1cf8af50f64836f5a6b48edc0fca366830963ef7e3df07efb272004c18d1af95",
+      "note": "GL-0 records the SVG comparison and measured tolerances. GL-3 records the connector comparison and tolerances."
     },
     {
       "repository": "graphify",
@@ -380,6 +386,16 @@
       "gitBlob": "a6f5ba9cf616a7eefc8ecd83ce548d3fd1c215f4",
       "sha256": "153cb518985ee6f1d2373cc916410bdff3819dccb4c69dddb3fcdbfc4187ee43",
       "status": "copied-byte-identical"
+    },
+    {
+      "destination": "packages/graph/tests/golden/r7-primitives.mjs",
+      "sha256": "1e3db83eccc008ec7248f22335c0107c4260fe8e2b588acff112d10edf6dcaf4",
+      "status": "local-r7-primitive-golden"
+    },
+    {
+      "destination": "packages/graph/tests/golden/r7-primitives.test.ts",
+      "sha256": "9a5dbd66177cfc3d0f2aac1e6e1b7a3e97bea419f0793e9ab52e56c8737e7a90",
+      "status": "local-r7-primitive-golden"
     },
     {
       "repository": "graphify",
@@ -534,7 +550,9 @@
       "destination": "packages/graph/tests/webgl-edges.test.ts",
       "gitBlob": "f1235cba81ecaf9468c72efd3643a0daba371f0c",
       "sha256": "a39ee56179177c77b8585ebc320ec3d6708c78de4d7f7a8686b99192f026637e",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "76f103d1f21dc37dea1d44bcb64347cae9808a01a710089bbb0e343d5ac8075e",
+      "note": "GL-3 adds a uniform to the WebGL test double."
     },
     {
       "repository": "graphify",
@@ -575,8 +593,8 @@
       "gitBlob": "6a01365faf5073a5bda974bb40b05a4771aed03e",
       "sha256": "0fdd1271a3812c07ae93678d2b84dc7cbced8c055e530c75525aeddf50efd53c",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "68bf2c6294d07423c37e1ce399fadd42bd5d455fbaf4703a51ee2a7c7af6dc23",
-      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256"
+      "destinationSha256": "15d463937a184cbdbb827479fc551cd18ab30b1ae768ed5dc6f7ea008e4274fb",
+      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256 GL-3 resolves the r7 fixture's Diagram Core imports from source."
     },
     {
       "repository": "graphify",
