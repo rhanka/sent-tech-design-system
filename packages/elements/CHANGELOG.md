@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0
+
+- Release the documented evaluation lineage lot (`buildDocumentedEvalLineage`, `evalLineageRelationTable`) from `0.17.0`, the next free minor above the published package. No API change from `0.17.0`.
+
 ## 0.17.0
 
 - Add `buildDocumentedEvalLineage` and `evalLineageRelationTable` for relations with a record revision, typed label, status, and a line citation in the frozen source.
