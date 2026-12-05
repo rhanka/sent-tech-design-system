@@ -3,7 +3,37 @@
 ## Unreleased — On-link labels (Diagram Canvas 0.28.0)
 
 - `@sentropic/diagram-canvas` (`0.27.0` → `0.28.0`) centres `r7` link labels on their own connector at every width, including phone figures. Dense parallel routes spread into one lane per label and the figure grows taller when that is needed; a label never sits beside its path behind a leader line (`REQ-R7-33`).
-- Svelte `0.70.0` and Vue `0.64.0-next.0` share label placement with `renderSceneSvg`. Elements `0.19.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+- Svelte `0.71.0` and Vue `0.65.0-next.0` share label placement with `renderSceneSvg`. Elements `0.19.0` and diagram-codecs `0.7.0` use the new canvas pin. [Governance comparison](docs/link-labels-on-line/)
+
+## Unreleased — Site marketing primitives (Svelte 0.70.0, Themes and Tokens 0.22.0, Vue 0.64.0-next.0)
+
+- `@sentropic/design-system-svelte` `0.70.0` adds the Svelte site marketing primitives the public website needs to rebuild with DS components only (owner decision 2026-11-06, Svelte first): the full-bleed `Hero` (gradient overlay, optional scroll cue, `leading` and `actions` snippets), the full-width `Section` band (tokenised tone and spacing, 5rem anchor offset below the fixed header), the Badge gradient icon chip (`tone="brand"`, `shape="square"`, `size="lg"`), 62 new `Icon` names covering every site glyph, and the AppShell `variant="site"` SiteConfig keys `headerBackground` (`solid`/`hero-transparent` fixed header with inverted logo) and `mobileMenu` (right-side `NavDrawer` burger below 48rem).
+- `@sentropic/design-system-themes` and `@sentropic/design-system-tokens` `0.22.0` (lockstep) add the Forge semantic gradients (`primary`, `accent`, `hero`, `subtle`, each light and dark) and the Hero, Section and Badge component tokens; `forge.css` is regenerated.
+- `@sentropic/design-system-vue` `0.64.0-next.0` moves only its themes pin to `0.22.0`. Workspace pins follow in `apps/docs`, `artifact-shell`, `dataviz-svelte`, `dataviz-vue` and `elements` (pin moves only, no version bump), with `package-lock.json` and the component-index artefacts aligned.
+- Hero and Section are recorded as Svelte source of truth in the parity and contract baselines. The Badge site variant, the Icon site names and the AppShell SiteConfig keys are Svelte-only follow-ups recorded in the component-index README ("Svelte only, Vue follows"); the Vue port follows first, then React and Angular.
+- Tag order after merge (each waiting for the previous `post-publish-check` to turn green): `core-v0.22.0`, `svelte-v0.70.0`, then `vue-v0.64.0-next.0`.
+## Unreleased — Dossier diagram preset (Svelte 0.70.0)
+
+- `@sentropic/design-system-svelte` (`0.69.0` → `0.70.0`): add the « dossier »
+  preset so a decision dossier mounts `DiagramSceneFigure` with no custom
+  layout or label-alignment code. `dossierDiagramPreset` (frozen prop bundle:
+  `fitToWindow: true`, `legend: "right"`, `depthParityStart: 0`) is consumed
+  via spread, and `dossierLayoutComposition` carries the recommended
+  `ds-layout-hints@2` composition words (`aspect: "free"` with a TODO tied to
+  `fix/aspect-reserve-gutters` (PR #409) — today the 16:9 slack lands inside the
+  stage-column widths — plus `fanIn`/`fanOut: "separate"`; the `legend` word
+  stays undeclared so it lowers to `"host"` and follows the figure prop).
+  Tests: `DiagramSceneFigure.dossierPreset.test.ts` asserts the preset values
+  and that a `stage-columns` governance scene renders through the preset with
+  no layout refusal. Add the English option reference
+  `docs/diagram-dossier-preset.md` (props, Elements export, `@1`/`@2`
+  vocabularies, automatic behaviour, open PRs).
+- Align the exact `@sentropic/design-system-svelte` pins in `apps/docs`,
+  `elements`, `artifact-shell` and `dataviz-svelte`, regenerate
+  `package-lock.json` and the component-index artifacts (parity baseline and
+  entries), move the svelte version guards to `0.70.0` (frame-layer browser
+  suite, Elements `dossier-review` and browser suite, Vue `MenuCascade`), and
+  retarget the diagram-canvas release guard at the dossier preset train.
 
 ## Unreleased — Diagram Canvas CI stability
 

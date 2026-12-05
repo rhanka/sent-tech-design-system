@@ -24,3 +24,4 @@ export type * from "./contract.js";
 export type { ResolveSource, SourcePayload } from "./types.js";
 export type * as contract from "./contract.js";
 export * from "./legacy.js";
+export * from "./contractGuards.js";

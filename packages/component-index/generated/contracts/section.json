@@ -1,0 +1,169 @@
+{
+  "componentId": "section",
+  "contractSource": "derived",
+  "digest": "sha256:a19a59bde4f8c2db8ba5fece74ad45e000f068c570c4d1c1ecdbfae2de79eb47",
+  "entryDigest": "sha256:28bd91d4443883a34736696ba3ae93f87dd35f14e5b98e31723fa06bfff46783",
+  "format": "component-contract/v1",
+  "frameworks": {
+    "angular": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"Section\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:a37c4f1dca8e10f4d68e903cc402fd17605be2452f587e9c86ae72d3f2c238e3",
+        "declarationPath": "packages/components-angular/dist/Section.d.ts",
+        "package": "@sentropic/design-system-angular",
+        "propsType": "SectionProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-angular/src/index.ts), not a declaration"
+      ]
+    },
+    "react": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"Section\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:35452d7c80aa5f5753636078c66fe91a02a6d7042c92ec2c13c3d024b1d3a406",
+        "declarationPath": "packages/components-react/dist/Section.d.ts",
+        "package": "@sentropic/design-system-react",
+        "propsType": "SectionProps",
+        "version": "0.40.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-react/src/index.ts), not a declaration"
+      ]
+    },
+    "svelte": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "Defaults are not represented in declaration types and are not extracted (K1b-Q5 profile)."
+      ],
+      "passthrough": {
+        "base": "HTMLAttributes<HTMLElement>",
+        "omitted": [
+          "class",
+          "title"
+        ]
+      },
+      "props": {
+        "additionalProperties": false,
+        "properties": {
+          "align": {
+            "description": "Alignement de l'en-tête. Défaut `center`.",
+            "enum": [
+              "start",
+              "center"
+            ]
+          },
+          "as": {
+            "type": "string"
+          },
+          "class": {
+            "type": "string"
+          },
+          "headingLevel": {
+            "description": "Niveau du titre. Défaut 2.",
+            "enum": [
+              2,
+              3
+            ]
+          },
+          "lead": {
+            "description": "Chapeau sous le titre, longueur de ligne bornée (≈ 48rem).",
+            "type": "string"
+          },
+          "spacing": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
+          "title": {
+            "description": "Titre de section (h2 par défaut).",
+            "type": "string"
+          },
+          "tone": {
+            "enum": [
+              "default",
+              "subtle",
+              "inverse",
+              "gradient"
+            ]
+          },
+          "width": {
+            "description": "Largeur du contenu (Container). Défaut `xl`.",
+            "enum": [
+              "sm",
+              "md",
+              "lg",
+              "full",
+              "xl"
+            ]
+          }
+        },
+        "type": "object"
+      },
+      "replaced": [],
+      "slots": [
+        {
+          "name": "children"
+        }
+      ],
+      "source": {
+        "declarationDigest": "sha256:43a224d2adea2e9e41a4d6f62b20fe75fd9b0e3ff7174f876a081b1268aacf68",
+        "declarationPath": "packages/components-svelte/dist/Section.svelte.d.ts",
+        "package": "@sentropic/design-system-svelte",
+        "propsType": "SectionProps",
+        "version": "0.71.0"
+      },
+      "status": "complete",
+      "unresolved": [],
+      "warnings": []
+    },
+    "vue": {
+      "bindable": [],
+      "dropped": [],
+      "events": [],
+      "limitations": [
+        "No component declaration is exported for this framework; the none cell carries no extractable surface."
+      ],
+      "reason": "absent: \"Section\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)",
+      "replaced": [],
+      "slots": [],
+      "source": {
+        "declarationDigest": "sha256:6fce624800647d5d100f2a37d0901eebb188903b1b0afe5d15f75f16d82888a7",
+        "declarationPath": "packages/components-vue/dist/Section.d.ts",
+        "package": "@sentropic/design-system-vue",
+        "propsType": "SectionProps",
+        "version": "0.65.0-next.0"
+      },
+      "status": "none",
+      "unresolved": [],
+      "warnings": [
+        "absent: declarationDigest pins the searched barrel (packages/components-vue/src/index.ts), not a declaration"
+      ]
+    }
+  },
+  "producerId": "sentropic-ds"
+}
