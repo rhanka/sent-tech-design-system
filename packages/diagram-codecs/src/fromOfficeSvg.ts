@@ -12,7 +12,7 @@
  * their ids survived, but nothing proves they belong to this document.
  */
 
-import { assertOfficeSvgImportable } from "./svg-import-security.js";
+import { assertOfficeSvgImportable, SVG_NS, type PresentationNode } from "./svg-import-security.js";
 import { officeGroupId } from "./toOfficeSvg.js";
 import type { OfficeBaseline, OfficeElementKind, OfficeRect } from "./toOfficeSvg.js";
 
@@ -283,14 +283,27 @@ function engramIdOf(title: string | undefined, dataId: string | undefined): stri
   return title.startsWith("engram-") ? title : title;
 }
 
+/** Project a validated {@link PresentationNode} to an SVG-local {@link XmlNode} tree. */
+function xmlRoot(source: string): XmlNode {
+  const map = (n: PresentationNode): XmlNode => ({
+    tag: n.namespaceURI === SVG_NS ? n.localName : n.qname,
+    attrs: n.attrs,
+    children: n.children.map(map),
+    text: n.text,
+  });
+  return map(assertOfficeSvgImportable(source));
+}
+
 /**
  * Every element group recoverable from the file, in document order. A group
  * is an element when it carries an engram title, an engram kind or a
  * `data-engram-id`; an `edge` group with no shape left was deleted.
  */
 export function readOfficeElements(source: string): readonly OfficeFoundElement[] {
-  assertOfficeSvgImportable(source);
-  const document = parseSvgXml(source);
+  return elementsFromTree(xmlRoot(source));
+}
+
+function elementsFromTree(document: XmlNode): readonly OfficeFoundElement[] {
   const found: OfficeFoundElement[] = [];
   for (const group of descendants(document, "g")) {
     const title = findChild(group, "title")?.text.trim();
@@ -316,8 +329,10 @@ export function readOfficeElements(source: string): readonly OfficeFoundElement[
 
 /** Read the `<metadata id="sentropic-engram">` manifest of a file, if any. */
 export function readOfficeManifest(source: string): OfficeReadManifest | undefined {
-  assertOfficeSvgImportable(source);
-  const document = parseSvgXml(source);
+  return manifestFromTree(xmlRoot(source));
+}
+
+function manifestFromTree(document: XmlNode): OfficeReadManifest | undefined {
   const metadata = descendants(document, "metadata").find(
     (node) => node.attrs["id"] === "sentropic-engram" || node.text.includes('"schema"'),
   );
@@ -382,9 +397,9 @@ const PRODUCT_NAMES = new Set([
  * manifest); an expected element that no group claims is `deleted`.
  */
 export function fromOfficeSvg(source: string, baseline: OfficeBaseline): OfficeDiff {
-  assertOfficeSvgImportable(source);
-  const manifest = readOfficeManifest(source);
-  const found = readOfficeElements(source);
+  const tree = xmlRoot(source);
+  const manifest = manifestFromTree(tree);
+  const found = elementsFromTree(tree);
   const verified = manifest !== undefined;
   const claimed = new Set<number>();
   const matches = new Map<string, OfficeFoundElement>();

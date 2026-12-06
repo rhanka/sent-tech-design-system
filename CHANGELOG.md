@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
+
+- `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, lot `CE-22`): add `assertOfficeSvgImportable`, `parsePresentationXml`, `presentationElements`, `classifyImportFormat`, `refuseImport`, `OfficeImportRefusal`, and `IMPORT_XML_LIMITS` in `svg-import-security.ts` with lexical `xmlns`/`xmlns:*` `(namespaceURI, localName)` resolution, closed presentation namespace allowlist, `O(N)` XML bounds, refusal of `<!ENTITY>`/external DTD, blocked executable elements/attributes, external URI/`<style>` checks, duplicate `id`/`xml:id`/`data-engram-id` refusal, `.emf`/`.wmf` export-only refusal (`emf-is-export-only`), and `<metadata>` JSON validation. `fromOfficeSvg`, `readOfficeElements`, and `readOfficeManifest` validate and traverse the resolved tree directly.
+
 ## Unreleased — Focus proposed status (Diagram Canvas 0.30.0, Elements 0.21.0)
 
 - `diagram-presentation@2` accepts `status: "existing" | "proposed"` on an entity entry; any other value is refused instead of ignored. A proposed entity reaches the renderer as the neutral `proposed` flag, which dashes the card border and the zone frame and adds the localised `Proposé` / `Proposed` mark to the legend, so a dossier says what exists and what is proposed. `existing`, or an absent status, stays solid.
