@@ -16,7 +16,8 @@ import {
   PROJECTED_CHAIN_WINDOW_HEIGHT,
   projectedChainFixture,
 } from "../../diagram-canvas/test-support/projectedChainFixture.js";
-import { canonicalSceneJson, fromOfficeSvg, officeGroupId, parseSvgXml, readOfficeElements, toOfficeSvg } from "../src/index.js";
+import { canonicalSceneJson, fromOfficeSvg, officeGroupId, parseSvgXml, readOfficeElements, readOfficeManifest, toOfficeSvg } from "../src/index.js";
+import { OfficeImportRefusal } from "../src/svg-import-security.js";
 
 function resolve(collapsed: readonly SceneOccurrenceRef[] = []): SceneModel {
   const fixture = projectedChainFixture();
@@ -210,11 +211,29 @@ describe("parseSvgXml", () => {
   });
 
   it("survives a truncated document and still returns what it read", () => {
-    const node = parseSvgXml('<svg><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti');
-    const found = readOfficeElements('<svg><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti');
+    const truncated =
+      '<svg xmlns="http://www.w3.org/2000/svg"><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti';
+    const node = parseSvgXml(truncated);
+    const found = readOfficeElements(truncated);
     expect(node).toBeDefined();
     expect(found).toHaveLength(1);
     expect(found[0]!.id).toBe("x");
     expect(found[0]!.bbox).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  });
+});
+
+describe("import gate on the read-back entry points (CE-22)", () => {
+  const baseline = { digest: "d", revision: 1, elements: [] };
+
+  it("refuses an untrusted file carrying a prefixed script before diffing it", () => {
+    const hostile = `<svg xmlns="http://www.w3.org/2000/svg"><x:script xmlns:x="http://www.w3.org/2000/svg">alert(1)</x:script></svg>`;
+    expect(() => fromOfficeSvg(hostile, baseline)).toThrow(OfficeImportRefusal);
+    expect(() => readOfficeElements(hostile)).toThrow(OfficeImportRefusal);
+    expect(() => readOfficeManifest(hostile)).toThrow(OfficeImportRefusal);
+  });
+
+  it("refuses an undeclared prefix instead of silently skipping the element", () => {
+    const hostile = `<svg xmlns="http://www.w3.org/2000/svg"><wrap:g/></svg>`;
+    expect(() => fromOfficeSvg(hostile, baseline)).toThrow(/xmlns-prefix-undeclared/);
   });
 });
