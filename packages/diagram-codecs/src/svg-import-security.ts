@@ -208,6 +208,10 @@ function decodeCssEscapesOnly(input: string): string {
   return out;
 }
 
+function lowerLocalName(node: PresentationNode): string {
+  return node.localName.toLowerCase();
+}
+
 function guardCssUrls(decoded: string): void {
   const lower = decoded.toLowerCase();
   if (lower.includes("image-set")) {
@@ -217,16 +221,16 @@ function guardCssUrls(decoded: string): void {
   while (pos < lower.length) {
     const idx = lower.indexOf("url(", pos);
     if (idx === -1) break;
-    const close = decoded.indexOf(")", idx + 4);
+    const close = lower.indexOf(")", idx + 4);
     if (close === -1) {
       throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
     }
-    let inner = decoded.slice(idx + 4, close);
+    let inner = lower.slice(idx + 4, close);
     if (inner.length >= 2 && ((inner.startsWith("'") && inner.endsWith("'")) || (inner.startsWith('"') && inner.endsWith('"')))) {
       inner = inner.slice(1, -1);
     }
     if (!SAFE_CSS_URL_ID.test(inner)) {
-      throw new OfficeImportRefusal("import-external-reference-forbidden", `url(${decoded.slice(idx + 4, Math.min(close, idx + 84))})`);
+      throw new OfficeImportRefusal("import-external-reference-forbidden", `url(${lower.slice(idx + 4, Math.min(close, idx + 84))})`);
     }
     pos = close + 1;
   }
@@ -265,7 +269,8 @@ function resolveName(raw: string, scope: ReadonlyMap<string, string>, isAttr: bo
 }
 
 function guardElement(node: PresentationNode, scope: ReadonlyMap<string, string>, inMetadata: boolean): void {
-  if (BLOCKED_ELEMENTS.has(node.localName.toLowerCase()) || /^animate/i.test(node.localName)) {
+  const localName = lowerLocalName(node);
+  if (BLOCKED_ELEMENTS.has(localName) || localName.startsWith("animate")) {
     throw new OfficeImportRefusal("import-xml-executable-element", node.localName);
   }
   if (inMetadata) {
@@ -411,12 +416,6 @@ function assertValidXmlChars(source: string): void {
   }
 }
 
-function collectElementText(node: PresentationNode): string {
-  let out = node.text;
-  for (const child of node.children) out += collectElementText(child);
-  return out;
-}
-
 /** Parse and security-check an untrusted presentation XML string into a namespace-resolved tree. */
 export function parsePresentationXml(source: string): PresentationNode {
   if (source.length > IMPORT_XML_LIMITS.maxBytes) throw new OfficeImportRefusal("import-xml-too-large", `${source.length} bytes`);
@@ -554,22 +553,23 @@ export function parsePresentationXml(source: string): PresentationNode {
     if (resolved.uri === undefined) throw new OfficeImportRefusal("xmlns-prefix-undeclared", qname);
     const node: PresentationNode = { qname, namespaceURI: resolved.uri, localName: resolved.local, attrs, children: [], text: "" };
     guardElement(node, scope, top.inMetadata);
-    if (top.node.namespaceURI === SVG_NS && (top.node.localName === "desc" || top.node.localName === "title")) {
+    const parentLocal = lowerLocalName(top.node);
+    if (parentLocal === "style" || (top.node.namespaceURI === SVG_NS && (parentLocal === "desc" || parentLocal === "title"))) {
       throw new OfficeImportRefusal("import-xml-syntax", `nested element <${qname}> inside <${top.node.localName}>`);
     }
     if (++elements > IMPORT_XML_LIMITS.maxElements) throw new OfficeImportRefusal("import-xml-too-many-elements", `${elements}`);
     top.node.children.push(node);
-    if (node.localName.toLowerCase() === "style") styleNodes.push(node);
+    if (lowerLocalName(node) === "style") styleNodes.push(node);
     if (stack.length > IMPORT_XML_LIMITS.maxDepth) throw new OfficeImportRefusal("import-xml-too-deep", `${stack.length}`);
     if (!selfClosing) {
-      stack.push({ node, scope, inMetadata: top.inMetadata || (node.namespaceURI === SVG_NS && node.localName === "metadata") });
+      stack.push({ node, scope, inMetadata: top.inMetadata || (node.namespaceURI === SVG_NS && lowerLocalName(node) === "metadata") });
     }
   }
   if (stack.length !== 1) throw new OfficeImportRefusal("import-xml-syntax", `unclosed element <${stack[stack.length - 1]!.node.qname}>`);
   const document = root.children[0];
   if (document === undefined) throw new OfficeImportRefusal("import-xml-syntax", "no document element");
   for (const node of styleNodes) {
-    guardCss(collectElementText(node));
+    guardCss(node.text);
   }
   return document;
 }
@@ -678,7 +678,7 @@ export function parseEngramManifest(rawText: string): ValidatedEngramManifest {
 }
 
 function guardMetadata(node: PresentationNode): void {
-  if (node.namespaceURI !== SVG_NS || node.localName !== "metadata" || !isEngramMetadata(node.attrs, node.text)) return;
+  if (node.namespaceURI !== SVG_NS || lowerLocalName(node) !== "metadata" || !isEngramMetadata(node.attrs, node.text)) return;
   parseEngramManifest(node.text);
 }
 
@@ -691,7 +691,7 @@ export function assertOfficeSvgImportable(source: string): PresentationNode {
   while (pending.length > 0) {
     const node = pending.pop()!;
     for (let i = node.children.length - 1; i >= 0; i -= 1) pending.push(node.children[i]!);
-    if (node.localName === "metadata") guardMetadata(node);
+    if (lowerLocalName(node) === "metadata") guardMetadata(node);
     const rawId = node.attrs["id"];
     const rawXmlId = node.attrs["xml:id"];
     const rawEngramId = node.attrs["data-engram-id"];
