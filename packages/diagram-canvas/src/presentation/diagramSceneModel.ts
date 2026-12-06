@@ -307,7 +307,19 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     }
     return resolved;
   };
-  const entities = Object.fromEntries(Object.entries(presentation.entities).map(([id, entry]) => {
+  /**
+   * Owner 05/12 — existing vs proposed. An entry may carry the authored
+   * `status: "proposed"` word; the renderers only know the neutral `proposed`
+   * flag (dashed box/frame border), so the word is projected onto it here.
+   * `status: "existing"` (or absent) stays solid.
+   */
+  const withProposedStatus = <T extends object>(entry: T): T =>
+    (entry as { readonly status?: unknown; readonly proposed?: unknown }).status === "proposed" &&
+    (entry as { readonly proposed?: unknown }).proposed !== true
+      ? ({ ...entry, proposed: true } as T)
+      : entry;
+  const entities = Object.fromEntries(Object.entries(presentation.entities).map(([id, raw]) => {
+    const entry = withProposedStatus(raw);
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
@@ -391,11 +403,12 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
   };
   const stamped = Object.fromEntries(Object.entries(entities).map(([id, raw]) => {
     const entry = withDomainText(id, raw);
-    const zone = entry as { readonly form?: string; readonly depth?: number; readonly depthParityStart?: 0 | 1 };
+    const zone = entry as { readonly form?: string; readonly depth?: number; readonly depthParityStart?: 0 | 1; readonly proposed?: boolean };
     if (zone.form !== "container" && zone.form !== "legend") return [id, entry];
     // Lean stamps: the top level and the default parity need no key
     // (absent means `0` / `0` everywhere downstream). Explicit depth pins are
     // preserved while still inheriting a non-default scene `depthParityStart`.
+    // A proposed zone keeps its status flag through the stamp.
     const depth = zone.depth === undefined ? depthOf(id) : undefined;
     const needsParity = zone.depthParityStart === undefined && startParity !== 0;
     if ((depth === undefined || depth === 0) && !needsParity) return [id, entry];

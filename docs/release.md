@@ -25,17 +25,38 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
-## Diagram corner legend release
+### Diagram corner legend
 
-| Order | Tag | Workspace version |
-| --- | --- | --- |
-| 1 | `diagram-canvas-v0.30.0` | `@sentropic/diagram-canvas@0.30.0` |
-| 2 | `svelte-v0.73.0` | `@sentropic/design-system-svelte@0.73.0` |
-| 3 | `vue-v0.67.0-next.0` | `@sentropic/design-system-vue@0.67.0-next.0` |
+Minor bump for the corner legend, the next free number above the Focus lot
+already on `origin/main` (no version is reused): `@sentropic/diagram-canvas`
+`0.30.0` to `0.31.0` (tag `diagram-canvas-v0.31.0`). The Svelte and Vue hosts
+keep their released versions (`0.72.0` / `0.66.0-next.0`) and only repin the
+canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs`
+and `elements` follow. `package-lock.json` follows.
 
-Canvas 0.30.0 follows 0.29.0 from the sequence diagram lot. Both hosts pin canvas 0.30.0.
-Wait for each post-publish check before tagging the next release from the merged
-default branch. The Vue tag uses the `next` dist-tag.
+1. `diagram-canvas-v0.31.0` (`diagram-canvas-publish.yml`)
+
+Wait for the post-publish check before tagging.
+
+### Focus proposed status
+
+Minor bumps for the existing-vs-proposed entity status and the dotted Mermaid
+links in a Focus dossier, each the next minor above `origin/main` (no version
+is reused): `@sentropic/diagram-canvas` `0.29.0` → `0.30.0` (tag
+`diagram-canvas-v0.30.0`) and `@sentropic/design-system-elements` `0.20.0` →
+`0.21.0` (tag `elements-v0.21.0`). The canvas learns both status spellings and
+the exact pins move with it: `apps/docs`, `components-svelte`,
+`components-vue` and `diagram-codecs` pin canvas `0.30.0`, Elements pins it
+too, and `components-vue` raises its exact Elements peer to `0.21.0`.
+`package-lock.json` follows. Tag order after merge (each waiting for the
+previous `post-publish-check` to turn green):
+
+1. `diagram-canvas-v0.30.0` (`diagram-canvas-publish.yml`)
+2. `elements-v0.21.0` (`elements-publish.yml`)
+
+The sequence and lifecycle lot below lands with this merge, so this lot takes
+the minors directly above it: canvas `0.30.0` and Elements `0.21.0` are the
+next free numbers after its `0.29.0` / `0.20.0`. No version is reused.
 
 ## One-Time Npm Setup
 
@@ -407,7 +428,7 @@ contracts. Tag order after merge (each waiting for the previous
 1. `diagram-canvas-v0.16.0` (`diagram-canvas-publish.yml`, requires `@sentropic/diagram-core@0.13.0`)
 2. `elements-v0.11.0` (`elements-publish.yml`), then `svelte-v0.59.0` (`svelte-publish.yml`) and `vue-v0.52.0-next.0` (`vue-publish.yml`, peers `@sentropic/design-system-elements@0.11.0`), and `diagram-codecs-v0.5.0` (`diagram-codecs-publish.yml`)
 
-### Sequence diagrams and lifecycle state machines (Diagram Core 0.19.0, Diagram Canvas 0.29.0, Svelte 0.72.0, Elements 0.20.0, Vue 0.66.0-next.0, Dataviz Svelte 0.8.0, Dataviz Vue 0.11.0-next.0, Diagram Codecs 0.9.0)
+### Sequence diagrams and lifecycle state machines (Diagram Core 0.19.0, Diagram Canvas 0.30.0, Svelte 0.72.0, Elements 0.21.0, Vue 0.66.0-next.0, Dataviz Svelte 0.8.0, Dataviz Vue 0.11.0-next.0, Diagram Codecs 0.9.0)
 
 The same lot carries `sequence@1` (Archify type 3): `diagram-core` `0.19.0`
 declares lifelines, messages, activations and `alt`/`loop` frames,

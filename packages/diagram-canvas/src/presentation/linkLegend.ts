@@ -435,10 +435,15 @@ function authoredLegendKeyLabel(
   return entry?.text.title || entry?.text.body || readEntityTextAttribute(document, entity, "name") || category || entity;
 }
 
-function readStatusField(entry: unknown): string | undefined {
-  if (entry === undefined || entry === null || typeof entry !== "object") return undefined;
-  const status = (entry as { readonly status?: unknown }).status;
-  return typeof status === "string" ? status : undefined;
+/**
+ * Whether an entity entry is proposed. Two spellings reach the collector: the
+ * authored `status: "proposed"` word, and the neutral `proposed: true` flag the
+ * Focus layout stamps once it has consumed that word.
+ */
+function readProposed(entry: unknown): boolean {
+  if (entry === undefined || entry === null || typeof entry !== "object") return false;
+  const fields = entry as { readonly status?: unknown; readonly proposed?: unknown };
+  return fields.status === "proposed" || fields.proposed === true;
 }
 
 /** Collect visible conditional entity marks (`proposed`, `[+]` folded zone) in canonical order. */
@@ -458,8 +463,7 @@ export function collectLegendEntityMarks(
   for (const node of nodes) {
     const entityEntry =
       node.occurrence !== undefined ? presentation?.entities?.[node.occurrence] : undefined;
-    const status = readStatusField(node.presentation) ?? readStatusField(entityEntry);
-    if (status === "proposed") hasProposed = true;
+    if (readProposed(node.presentation) || readProposed(entityEntry)) hasProposed = true;
     if (node.kind === "zone" && node.collapsed === true) hasFoldedZone = true;
   }
   const marks: { readonly kind: LegendEntityMarkKind; readonly label: string }[] = [];

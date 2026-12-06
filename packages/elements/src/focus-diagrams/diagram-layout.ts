@@ -10,7 +10,7 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
 import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
-import { DossierDiagramError, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
+import { DossierDiagramError, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
 
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
@@ -227,6 +227,10 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
               ...(align === undefined ? {} : { align }),
               ...(override?.icon === undefined ? {} : { icon: override.icon }),
               ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),
+              // `status: "proposed"` reaches the renderer as the neutral
+              // `proposed` flag: dashed box border plus the « Proposé » legend
+              // mark. `existing` (or absent) stays solid.
+              ...(readEntityProposed(override?.status) === true ? { proposed: true } : {}),
             },
           ];
         }),
