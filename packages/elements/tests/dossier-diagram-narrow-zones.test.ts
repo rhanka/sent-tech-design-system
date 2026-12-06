@@ -27,7 +27,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { parentOccurrenceOf, type SceneOccurrenceRef } from "@sentropic/diagram-canvas/focus-bridge";
+import type { SceneOccurrenceRef } from "@sentropic/diagram-canvas/focus-bridge";
 
 import { diagramGeometryDiagnostics, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
@@ -80,7 +80,7 @@ type Prepared = ReturnType<typeof laidFrom>;
 
 /**
  * Zone and card boxes, read from the drawn scene model. A card's zone comes from
- * the view's own fold groups (`parentOccurrenceOf`), not from proximity: a card
+ * the view's own fold groups, not from proximity: a card
  * laid out beside its frame is exactly the defect under test.
  */
 function measure(laid: Prepared): Measured {
@@ -97,11 +97,17 @@ function measure(laid: Prepared): Measured {
       ...node.rect,
     }));
   const zoneOf = (occurrence: string): string | undefined => {
+    const parentOf = (id: SceneOccurrenceRef): SceneOccurrenceRef | undefined => {
+      const entity = view.entityOccurrences[id];
+      const group = entity?.group === undefined ? undefined : view.groups[entity.group];
+      const parent = group?.occurrence;
+      return parent === undefined || view.entityOccurrences[parent] === undefined ? undefined : parent;
+    };
     const seen = new Set<string>();
     for (let current: SceneOccurrenceRef | undefined = occurrence as SceneOccurrenceRef; current !== undefined && !seen.has(current);) {
       seen.add(current);
       if (zones.some((zone) => zone.occurrence === current)) return current;
-      current = parentOccurrenceOf(view, current);
+      current = parentOf(current);
     }
     return undefined;
   };
