@@ -3,9 +3,11 @@
 // described.
 //
 // This is a real Chromium on the built site (jsdom computes no geometry and
-// paints nothing, so it can prove neither). It therefore needs
-// `npm --workspace apps/docs run build` first; without a build it skips rather
-// than passing vacuously.
+// paints nothing, so it can prove neither). It therefore needs both
+// `npm --workspace apps/docs run build` and a Chromium binary (the Playwright
+// cache or `PW_CHROMIUM`). Without a build OR without a Chromium it skips
+// rather than passing vacuously: the headless shell Playwright downloads by
+// default is not installed everywhere the docs are built.
 //
 // Run: npm --workspace apps/docs run build, then
 //      npx --workspace apps/docs vitest run src/lib/diagram-scenes
@@ -94,6 +96,8 @@ interface Page {
 }
 
 const BUILD_PRESENT = existsSync(join(BUILD, "index.html"));
+/** Resolved once: the suite skips when there is no Chromium to launch. */
+const CHROMIUM_PATH = chromiumExecutable();
 
 interface SceneState {
   readonly zones: number;
@@ -124,8 +128,9 @@ async function readScene(): Promise<SceneState> {
   return (await page!.evaluate(readSceneScript)) as SceneState;
 }
 
-// Without a build there is nothing to browse: skip, never pass silently.
-describe.skipIf(!BUILD_PRESENT)("architecture page in a browser", () => {
+// Without a build or without a Chromium there is nothing to browse: skip,
+// never pass silently.
+describe.skipIf(!BUILD_PRESENT || CHROMIUM_PATH === undefined)("architecture page in a browser", () => {
   let server: ReturnType<typeof createServer>;
   let origin = "";
   let browser: Browser | undefined;
@@ -147,7 +152,7 @@ describe.skipIf(!BUILD_PRESENT)("architecture page in a browser", () => {
 
     const chromium = await loadChromium();
     browser = await chromium.launch({
-      executablePath: chromiumExecutable(),
+      executablePath: CHROMIUM_PATH,
       args: ["--no-sandbox"],
       headless: true
     });
