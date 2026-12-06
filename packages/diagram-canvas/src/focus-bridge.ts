@@ -29,6 +29,7 @@ export type { LayoutOptions, LayoutResult, LineMeasurer } from "./layout/index.j
 export {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   lowerLayoutHintsV2,
+  parentOccurrenceOf,
   validateAnyLayoutHints,
   type CategoryTokenBinding,
   type Diagnostic,
