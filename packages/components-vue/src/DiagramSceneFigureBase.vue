@@ -2,18 +2,21 @@
 import DiagramCornerLegend from "./DiagramCornerLegend.vue";
 import DiagramErdNode from "./DiagramErdNode.vue";
 import DiagramProcessNode from "./DiagramProcessNode.vue";
+import DiagramStateNode from "./DiagramStateNode.vue";
 import DiagramSceneFallback from "./DiagramSceneFallback.vue";
 defineOptions({ name: 'DiagramSceneFigureBase' });
+import { useLiveDiagramLayout } from './useLiveDiagramLayout.js';
 import { useDiagramSceneViewport } from './useDiagramSceneViewport.js';
 import { getDiagramGlyph } from './diagram-icons/registry.js';
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, useId, watch } from 'vue';
 import { createLayoutCache, type Rect, type LayoutResult } from '@sentropic/diagram-canvas';
+import { renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle } from '@sentropic/diagram-canvas';
 import { sceneContentSize, type DiagramSceneSize } from './diagramSceneModel.js';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
 import { projectCardProps, projectZoneProps } from './diagramCardModel.js';
-import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, layoutScene, parseDurationMs, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneOrientations, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -46,29 +49,21 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, token,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
         props, () => scene.value, camera => emit('cameraChange', camera), undefined,
         { animating: () => animating.value, settle: () => settle() },
-        () => ownedCache.clear());
+        () => ownedCache.clear(), () => {
+            const result = layoutResult.value;
+            return result.status === "laid-out" && result.fit.narrowCards === true;
+        });
 defineExpose({ setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, getCamera });
 const folds = shallowRef<readonly SceneOccurrenceRef[]>(props.defaultFolds ?? collapsedOccurrencesOf(props.view));
 const collapsedNow = computed(() => props.collapsed ?? folds.value);
 watch(() => [...collapsedNow.value].sort().join('\0'), resetToFit, { flush: 'pre' });
-let previousOrientation: SceneOrientations | undefined;
-let orientationDocument: string | undefined;
-let orientationInputTuple: readonly unknown[] | undefined;
-const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
-const layoutResult = computed(() => {
-    if (orientationDocument !== props.document.documentId) {
-        orientationDocument = props.document.documentId;
-        previousOrientation = undefined;
-        orientationInputTuple = undefined;
-        orientationSeedByFold.clear();
-    }
-    const nextInputs: readonly unknown[] = [
+const layoutKeys = computed(() => [
         props.document,
         props.document.revision,
         props.view,
@@ -76,29 +71,23 @@ const layoutResult = computed(() => {
         JSON.stringify(props.hints ?? null),
         JSON.stringify(effectiveMetrics.value),
         JSON.stringify(props.rowPack ?? null),
-        props.targetWidth,
+        layoutWidth.value,
+        portraitScale.value,
         measureLines.value,
         measureLines.value.version,
         props.iconBindings,
         props.strictIcons ?? true,
         props.depthParityStart,
+        props.registry,
+        props.resolveGlyph,
+        props.bindings,
+        props.legend,
+        strings.value.legend,
+        props.legendLabels,
         JSON.stringify(props.palette ?? null),
-    ];
-    const sameNonFoldInputs =
-        orientationInputTuple !== undefined &&
-        orientationInputTuple.length === nextInputs.length &&
-        nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-    if (!sameNonFoldInputs) {
-        orientationInputTuple = nextInputs;
-        orientationSeedByFold.clear();
-    }
-    const foldKey = [...collapsedNow.value].sort().join('\0');
-    const orientationSeed = orientationSeedByFold.has(foldKey)
-        ? orientationSeedByFold.get(foldKey)
-        : previousOrientation;
-    if (!orientationSeedByFold.has(foldKey))
-        orientationSeedByFold.set(foldKey, orientationSeed);
-    const result = layoutScene({
+]);
+
+const layoutInput = computed<SceneLayoutInput>(() => ({
         cache: props.layoutCache ?? ownedCache,
         document: props.document, registry: props.registry, presentation: props.presentation,
         ...(props.iconBindings === undefined ? {} : { iconBindings: props.iconBindings }),
@@ -116,18 +105,30 @@ const layoutResult = computed(() => {
         ...(props.palette === undefined ? {} : { palette: props.palette }),
         metrics: effectiveMetrics.value,
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
-        ...(props.targetWidth === undefined ? {} : { targetWidth: props.targetWidth }),
-        ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-    });
-    if (result.status === 'laid-out' && result.orientations !== undefined)
-        previousOrientation = result.orientations;
-    return result;
-});
+        ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
+        ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
+}));
+
+// Returning to a fold restores its original orientation and camera fit.
+const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, true, () => props.foldPresets ?? []);
+const layoutResult = computed(() => layoutPass.value.result);
 // Defect B (rapport fixe): r7 scenes resolve heads, label clearances and
 // cutouts at the actual paint zoom (same helper as the static SVG target),
 // so live and static paint the same world-unit geometry. v1 and flow
 // scenes keep the reference sizing.
 const isProcessDocument = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
+// sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+// from the shared geometry, so the Vue host and renderSceneSvg stay identical.
+const isSequenceDocument = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
+const sequenceGeometryModel = computed(() => isSequenceDocument.value
+  ? sequenceGeometry(props.document, (request) => ({ width: measureLines.value(request).width }))
+  : undefined);
+const sequenceSvg = computed(() => sequenceGeometryModel.value === undefined
+    ? ''
+    : renderSequenceSvg(props.document, sequenceGeometryModel.value));
+const sequenceTable = computed(() => sequenceGeometryModel.value === undefined
+    ? ''
+    : renderSequenceTable(props.document, sequenceGeometryModel.value));
 const scene = computed(() => layoutResult.value.status === 'laid-out'
     ? resolveSceneAtPaintZoom(layoutResult.value, {
         document: props.document, presentation: props.presentation, measureLines: measureLines.value,
@@ -240,7 +241,7 @@ watch(sceneRects, next => {
         return;
     }
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    duration = reduced ? 0 : parseDurationMs(token('--st-component-diagramScene-transitionDuration'));
+    duration = reduced ? 0 : foldTransitionMs(props.cameraTransitionMs, token('--st-component-diagramScene-transitionDuration'));
     if (duration <= 0) {
         settle();
         return;
@@ -260,15 +261,16 @@ function nodeStyle(node: SceneNodeModel) {
     return `left:${rect.x}px;top:${rect.y}px;width:${rect.width}px;height:${rect.height}px${origin.value !== undefined && !origin.value.has(node.occurrence) ? `;opacity:${eased.value}` : ''}`;
 }
 function toggleFold(node: SceneNodeModel) {
-    pendingFocus = { occurrence: node.occurrence, collapsed: !node.collapsed };
-    const next = node.collapsed ? collapsedNow.value.filter(id => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
+    const wasCollapsed = collapsedNow.value.includes(node.occurrence);
+    pendingFocus = { occurrence: node.occurrence, collapsed: !wasCollapsed };
+    const next = wasCollapsed ? collapsedNow.value.filter(id => id !== node.occurrence) : [...collapsedNow.value, node.occurrence];
     if (props.collapsed === undefined)
         folds.value = next;
-    emit('foldChange', next, { occurrence: node.occurrence, collapsed: !node.collapsed });
+    emit('foldChange', next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
     void nextTick(restoreToggleFocus);
 }
 function restoreToggleFocus() {
-    if (pendingFocus === undefined)
+    if (pendingFocus === undefined || layoutPass.value.pending)
         return;
     for (const candidate of viewportEl.value?.querySelectorAll<HTMLElement>('[data-scene-occurrence]') ?? []) {
         if (candidate.dataset['sceneOccurrence'] === pendingFocus.occurrence) {
@@ -279,11 +281,11 @@ function restoreToggleFocus() {
         }
     }
 }
-watch(collapsedNow, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
+watch(layoutResult, () => { void nextTick(restoreToggleFocus); }, { flush: 'post' });
 function cardPropsOf(node: SceneNodeModel) {
     const projected = projectCardProps(node.presentation, { entityId: node.entity,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: node.rect.height } : undefined;
+    return projected.kind === 'card' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: node.rect.height } : undefined;
 }
 function zonePropsOf(node: SceneNodeModel) {
     const title = node.presentation?.text.title ?? '';
@@ -294,7 +296,7 @@ function zonePropsOf(node: SceneNodeModel) {
         ...(hideToggle ? {} : { toggleLabel: node.collapsed ? strings.value.expand(title) : strings.value.collapse(title) }),
         width: rect.width,
         resolveGlyph: props.resolveGlyph ?? getDiagramGlyph });
-    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, height: rect.height } : undefined;
+    return projected.kind === 'zone' ? { ...projected.props, ...(node.tone === undefined ? {} : { tone: node.tone }), ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }), autoSize: true, ...(portrait.value ? { completeText: true } : {}), height: rect.height } : undefined;
 }
 const projectedNodes = computed(() => scene.value?.nodes.map(node => ({ node,
     cardProps: node.kind === 'card' ? cardPropsOf(node) : undefined,
@@ -320,8 +322,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
 <template>
   <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen }]"
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
+    :data-layout-target="portrait ? 'narrow' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
+    :data-scene-layout-pending="layoutPass.pending ? '' : undefined"
     :data-scene-refused="layoutResult.status === 'refused' ? layoutResult.refusals[0]?.code : undefined"
     @keydown="onFigureKeydown">
     <figcaption v-if="title !== undefined" class="st-diagramSceneFigure-title">{{ title }}</figcaption>
@@ -345,27 +349,28 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     <div ref="frameEl" class="st-diagramSceneFigure-frame">
       <p v-if="layoutResult.status === 'refused'" class="st-diagramSceneFigure-refused" role="alert">Diagram unavailable ({{ layoutResult.refusals[0]?.code ?? 'refused' }})</p>
       <div ref="viewportEl" class="st-diagramSceneFigure-viewport" role="group" tabindex="0"
-        :aria-label="strings.viewport" aria-keyshortcuts="+ - 0" :aria-busy="animating"
+        :aria-label="strings.viewport" aria-keyshortcuts="+ - 0" :aria-busy="animating || layoutPass.pending"
         :data-pans="placement.overflowX || placement.overflowY ? 'true' : 'false'" :style="viewportStyle"
         @keydown="onKeydown" @pointerdown="onPointerDown" @pointermove="onPointerMove" @pointerup="onPointerEnd" @pointercancel="onPointerEnd">
         <div class="st-diagramSceneFigure-extent" :style="`width:${placement.contentWidth}px;height:${placement.contentHeight}px`">
           <div class="st-diagramSceneFigure-world" :style="worldStyle">
-            <template v-if="scene !== undefined">
+            <div v-if="isSequenceDocument && sequenceSvg !== '' && sequenceGeometryModel !== undefined" class="st-diagramSceneFigure-sequence" data-sequence-scene="" :data-sequence-width="sequenceGeometryModel.width" :data-sequence-height="sequenceGeometryModel.height" :style="sequenceSceneStyle(sequenceGeometryModel)" v-html="sequenceSvg" />
+            <template v-else-if="scene !== undefined">
               <template v-for="layer in paintLayers" :key="layer.plane">
               <svg v-if="layer.plane === 'connectors'" class="st-diagramSceneFigure-edges" :data-process-connectors="scene.processConnectors ? '' : undefined" aria-hidden="true" :style="animating ? `opacity:${eased}` : undefined">
                 <defs><marker :id="arrowId" viewBox="0 0 10 10" refX="9" refY="5" :markerUnits="scene.r7Connectors ? 'userSpaceOnUse' : undefined" :markerWidth="scene.r7Connectors ? '10.5' : '7'" :markerHeight="scene.r7Connectors ? '10.5' : '7'" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" :fill="scene.r7Connectors && !scene.processConnectors ? 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))' : 'var(--st-component-diagramScene-edgeStroke, #64748b)'" /></marker><marker v-for="marker in extraMarkers" :key="marker.id" :id="marker.id" :data-arrowhead-kind="marker.kind" :data-arrowhead-emphasis="marker.emphasis" :viewBox="marker.viewBox" :refX="marker.refX" :refY="marker.refY" :markerUnits="marker.markerUnits" :markerWidth="marker.markerWidth" :markerHeight="marker.markerHeight" :orient="marker.orient"><path :d="marker.path" :fill="marker.fill" :stroke="marker.stroke" :stroke-width="marker.strokeWidth" /></marker><mask v-if="connectorMask !== undefined" :id="maskId" maskUnits="userSpaceOnUse" :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height"><rect :x="connectorMask.region.x" :y="connectorMask.region.y" :width="connectorMask.region.width" :height="connectorMask.region.height" fill="#fff" /><rect v-for="(cutout, index) in connectorMask.cutouts" :key="index" :data-scene-cutout="index" :x="cutout.x" :y="cutout.y" :width="cutout.width" :height="cutout.height" fill="#000" /></mask></defs>
                 <g data-scene-connectors="" :mask="connectorMask === undefined ? undefined : `url(#${maskId})`">
                 <template v-for="edge in scene.edges" :key="edge.occurrence">
                   <template v-if="edge.r7">
-                    <path :marker-end="edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined" :stroke-dasharray="connectorDashArray(edge.strokeStyle)" :style="connectorDashPaint(edge.strokeStyle)" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" data-connector-mode="r7" :data-edge-stroke="edge.strokeStyle" :data-edge-arrowhead="edge.arrowhead" :data-edge-emphasis="edge.emphasis" :data-edge-tip="edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`" :data-edge-pullback="edge.head === undefined ? undefined : edge.head.pullbackWorld" :d="pathOf(edge.points, edge.head?.pullbackWorld ?? 0)" />
+                    <path :marker-end="edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined" :stroke-dasharray="connectorDashArray(edge.strokeStyle)" :style="connectorDashPaint(edge.strokeStyle)" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :data-comb-carrier="edge.combCarrier" data-connector-mode="r7" :data-edge-stroke="edge.strokeStyle" :data-edge-arrowhead="edge.arrowhead" :data-edge-emphasis="edge.emphasis" :data-edge-tip="edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`" :data-edge-pullback="edge.head === undefined ? undefined : edge.head.pullbackWorld" :d="pathOf(edge.points, edge.head?.pullbackWorld ?? 0)" />
                     <path v-if="edge.head !== undefined" class="st-diagramSceneFigure-edgeHead" data-connector-part="head" :data-head-for="edge.occurrence" :data-edge-emphasis="edge.emphasis" :d="edge.head.path" :fill="edge.emphasis === 'emphasis' ? 'var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))' : scene.processConnectors ? 'var(--st-component-diagramScene-edgeStroke, #64748b)' : 'var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))'" />
                   </template>
                   <polyline v-else :marker-end="edge.markers === undefined ? `url(#${arrowId})` : undefined" class="st-diagramSceneFigure-edge" :data-scene-edge="edge.occurrence" :points="pointsOf(edge.points)" />
                 </template>
                 <g v-for="edge in scene.edges.filter(edge => edge.markers)" :key="edge.occurrence" v-html="edge.markers" />
                 <template v-for="edgeLabel in scene.labels.filter(label => label.leader)" :key="edgeLabel.occurrence">
-                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
-                  <polyline v-else class="st-diagramSceneFigure-edge" :points="pointsOf(edgeLabel.leader!)" />
+                  <path v-if="scene.r7Connectors && !edgeLabel.erd" class="st-diagramSceneFigure-edge" :data-scene-leader="edgeLabel.occurrence" data-connector-mode="r7" :d="pathOf(edgeLabel.leader!)" />
+                  <polyline v-else class="st-diagramSceneFigure-edge" :data-scene-leader="portrait ? edgeLabel.occurrence : undefined" :points="pointsOf(edgeLabel.leader!)" />
                 </template>
                 </g>
               </svg>
@@ -373,18 +378,19 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               <div v-for="{ node, cardProps, zoneProps } in layer.nodes" :key="node.occurrence" class="st-diagramSceneFigure-node" :data-scene-occurrence="node.occurrence" :data-scene-kind="node.kind" :style="nodeStyle(node)">
                 <DiagramErdNode v-if="node.kind === 'erd' && node.erd" :node="node" :expand="strings.expand" :collapse="strings.collapse" :toggle="() => toggleFold(node)" />
                 <DiagramProcessNode v-else-if="node.kind === 'process' && node.processBox" :node="node" />
+                <DiagramStateNode v-else-if="node.kind === 'state' && node.stateBox" :node="node" />
                 <template v-else-if="node.kind === 'card'">
-                  <DiagramCard v-if="cardProps !== undefined" v-bind="cardProps" :measure="measure" @select="emit('select', $event)" />
+                  <DiagramCard v-if="cardProps !== undefined" v-bind="cardProps" :measure="measureForNode(node)" @select="emit('select', $event)" />
                 </template>
                 <template v-else-if="node.kind === 'zone'">
-                  <DiagramZone v-if="zoneProps !== undefined" v-bind="zoneProps" :measure="measure" @select="emit('select', $event)" @toggle="toggleFold(node)" />
+                  <DiagramZone v-if="zoneProps !== undefined" v-bind="zoneProps" :measure="measureForNode(node)" @select="emit('select', $event)" @toggle="toggleFold(node)" />
                 </template>
                 <div v-else class="st-diagramSceneFigure-label" :data-entity="node.entity">{{ node.text }}</div>
               </div>
               </template>
               </template>
-              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
-                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
+              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
+                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
@@ -400,10 +406,14 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
       </div>
     </div>
   <DiagramSceneFallback :scene="scene" :document="props.document" :contains-label="strings.contains" />
+  <div v-if="sequenceTable !== ''" class="st-diagramSequence-fallback" v-html="sequenceTable" />
   </figure>
 </template>
 
 <style>
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
+  }
   .st-diagramSceneFigure {
     /* Title and camera controls share the first row; the frame spans both. */
     align-items: center;
@@ -412,6 +422,13 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     grid-template-columns: minmax(0, 1fr) auto;
     margin: 0;
     min-width: 0;
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
   }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
@@ -468,6 +485,12 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
   .st-diagramSceneFigure--fullscreenFallback {
     position: fixed;
     z-index: var(--st-component-diagramScene-fullscreenZIndex, var(--st-component-overlay-zIndex, 90));
@@ -498,6 +521,11 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     min-width: 0;
     width: 100%;
   }
+  /* The sequence layer is a positioned block inside the absolute world: its
+     own width/height come from the geometry, so the drawing surface is never
+     the 0 × 0 of an `inset: 0` box with no sized ancestor. */
+  .st-diagramSceneFigure-sequence { position: relative; display: block; }
+  .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramSceneFigure-viewport {
     /* The fit box: its height comes from the camera (inline). It scrolls
        only the axis the drawing overflows at the current zoom. */
@@ -590,7 +618,9 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     position: absolute;
     white-space: nowrap;
   }
-  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"] {
+  /* Fitted-overview label sizing: r7 connectors and ERD role labels (12 px floor). */
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"],
+  .st-diagramSceneFigure-edgeLabel[data-erd-label] {
     font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px))));
     --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, 22px));
     line-height: var(--st-diagram-edge-label-line-height);

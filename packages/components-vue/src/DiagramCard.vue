@@ -41,7 +41,7 @@ export interface DiagramCardProps extends DiagramCardData {
     /** One call per diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: CardDiagnostic) => void;
 }
-const { autoSize = true, height, entityId, kicker, title, body, detailCount, footer, icon, iconGlyph, tone, tonePaint, proposed, toggle, align, bodyMode, anatomy, surface, complete, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramCardProps>();
+const { autoSize = true, completeText, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, toggle, align, bodyMode, anatomy, surface, complete, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramCardProps>();
 /** Owner addendum 1: a folded zone keeps its depth background. Only zone-collapsed cards carry `surface`. W1-12: switch toggle hover token only on surface2. */
 const surfaceStyle = computed(() => surface === undefined ? "" : `;--st-component-diagramCard-surface:var(--st-component-diagramZone-${surface}, var(--st-semantic-surface-${surface === "surface1" ? "raised" : "subtle"}))${surface === "surface2" ? ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))" : ""}`);
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -62,6 +62,7 @@ const onSelect = (event: {
 const onDiagnostic = (event: CardDiagnostic) => emit('diagnostic', event);
 const layout = computed(() => layoutCard({
     entityId,
+    ...(completeText ? { completeText: true } : {}),
     ...(autoSize === undefined ? {} : { autoSize }),
     ...(height === undefined ? {} : { height }),
     ...(kicker === undefined ? {} : { kicker }),
@@ -69,6 +70,7 @@ const layout = computed(() => layoutCard({
     body,
     ...(detailCount === undefined ? {} : { detailCount }),
     ...(footer === undefined ? {} : { footer }),
+    ...(legacyFooterCaption ? { legacyFooterCaption: true } : {}),
     ...(icon === undefined ? {} : { icon }),
     ...(iconGlyph === undefined ? {} : { iconGlyph }),
     ...(tone === undefined ? {} : { tone }),

@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.25.0");
+    expect(manifest.version).toBe("0.30.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -186,10 +186,112 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
   });
 
   it("declares exactly one dependency, and no dependency of any other kind", () => {
-    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.15.0" });
+    expect(manifest.dependencies).toEqual({ "@sentropic/diagram-core": "0.19.0" });
     expect(manifest.devDependencies).toBeUndefined();
     expect(manifest.peerDependencies).toBeUndefined();
     expect(manifest.optionalDependencies).toBeUndefined();
+  });
+
+  it("aligns the released versions and workspace pins", () => {
+    const root = join(packageDir, "..", "..");
+    const entries = JSON.parse(readFileSync(join(root, "package-lock.json"), "utf8")).packages;
+    const footerChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Two-line package footers[\s\S]*?(?=^## )/m)?.[0];
+    const footerGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Two-line package footers[\s\S]*?(?=^### )/m)?.[0];
+    const dossierChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Dossier diagram preset[\s\S]*?(?=^## )/m)?.[0];
+    const dossierGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Dossier diagram preset[\s\S]*?(?=^### )/m)?.[0];
+    const siteChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Site marketing primitives[\s\S]*?(?=^## )/m)?.[0];
+    const siteGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Site marketing primitives[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.28.0", "diagram-canvas", footerChangelog, footerGuide],
+      ["0.71.0", "svelte", dossierChangelog, dossierGuide],
+      ["0.65.0-next.0", "vue", siteChangelog, siteGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const sequenceChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — Sequence diagrams and lifecycle state machines[\s\S]*?(?=^## )/m)?.[0];
+    const sequenceGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### Sequence diagrams and lifecycle state machines[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.29.0", "diagram-canvas", sequenceChangelog, sequenceGuide],
+      ["0.72.0", "svelte", sequenceChangelog, sequenceGuide],
+      ["0.66.0-next.0", "vue", sequenceChangelog, sequenceGuide],
+      ["0.20.0", "elements", sequenceChangelog, sequenceGuide],
+      ["0.8.0", "dataviz-svelte", sequenceChangelog, sequenceGuide],
+      ["0.11.0-next.0", "dataviz-vue", sequenceChangelog, sequenceGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const erdChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — ERD card quality[\s\S]*?(?=^## )/m)?.[0];
+    const erdGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### ERD card quality[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag, note, guide] of [
+      ["0.28.0", "diagram-canvas", erdChangelog, erdGuide],
+    ] as const) {
+      expect(note).toContain(version);
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const onLinkChangelog = readFileSync(join(root, "CHANGELOG.md"), "utf8").match(/^## Unreleased — On-link labels[\s\S]*?(?=^## )/m)?.[0];
+    const onLinkGuide = readFileSync(join(root, "docs/release.md"), "utf8").match(/^### `r7` on-link labels[\s\S]*?(?=^### )/m)?.[0];
+    for (const [version, tag] of [
+      ["0.28.0", "diagram-canvas"],
+      ["0.71.0", "svelte"],
+      ["0.65.0-next.0", "vue"],
+      ["0.19.0", "elements"],
+      ["0.8.0", "diagram-codecs"],
+    ] as const) {
+      expect(onLinkChangelog).toContain(version);
+      expect(onLinkGuide).toContain(`${tag}-v${version}`);
+    }
+    // Each package is checked against the release that actually ships it: the
+    // canvas, the Svelte host, Elements, codecs and Dataviz move with the
+    // sequence + lifecycle lot, and Vue follows them because its exact Elements
+    // peer moved. Both families ship in one lot, so they share one CHANGELOG
+    // section and one release-guide section.
+    const sections = (file: string, level: string): readonly string[] =>
+      readFileSync(join(root, file), "utf8").split(new RegExp(`^(?=${level} )`, "m"));
+    const section = (file: string, level: string, title: string): string | undefined =>
+      sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
+    const releases = [
+      ["packages/diagram-canvas", "0.29.0", "diagram-canvas", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/elements", "0.20.0", "elements", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/components-svelte", "0.72.0", "svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/components-vue", "0.66.0-next.0", "vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/diagram-codecs", "0.9.0", "diagram-codecs", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+    ] as const;
+    const [canvas, elements, svelte, vue] = releases.map(([, version]) => version);
+    for (const [path, version, tag, changelogTitle, guideTitle] of releases) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace.version, path).toBe(version);
+      expect(entries[path].version, path).toBe(version);
+      const changelog = section("CHANGELOG.md", "##", changelogTitle);
+      expect(changelog, `${path} has no CHANGELOG section titled ${changelogTitle}`).toBeDefined();
+      expect(changelog).toContain(version);
+      const guide = section("docs/release.md", "###", guideTitle);
+      expect(guide, `${path} has no release-guide section titled ${guideTitle}`).toBeDefined();
+      expect(guide).toContain(`${tag}-v${version}`);
+    }
+    const pins = [
+      ["apps/docs", "dependencies", manifest.name, canvas],
+      ["apps/docs", "dependencies", "@sentropic/design-system-svelte", svelte],
+      ["apps/docs", "dependencies", "@sentropic/design-system-vue", vue],
+      ["packages/artifact-shell", "peerDependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/artifact-shell", "devDependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/components-svelte", "dependencies", manifest.name, canvas],
+      ["packages/components-vue", "dependencies", manifest.name, canvas],
+      ["packages/components-vue", "peerDependencies", "@sentropic/design-system-elements", elements],
+      ["packages/dataviz-svelte", "dependencies", "@sentropic/design-system-svelte", svelte],
+      ["packages/dataviz-vue", "dependencies", "@sentropic/design-system-vue", vue],
+      ["packages/diagram-codecs", "dependencies", manifest.name, canvas],
+      ["packages/elements", "dependencies", manifest.name, canvas],
+      ["packages/elements", "dependencies", "@sentropic/design-system-svelte", svelte],
+    ] as const;
+    for (const [path, field, dependency, version] of pins) {
+      const workspace = JSON.parse(readFileSync(join(root, path, "package.json"), "utf8"));
+      expect(workspace[field]?.[dependency], path).toBe(version);
+      expect(entries[path][field]?.[dependency], path).toBe(version);
+    }
   });
 
   it("pins a public dependency at the exact version the workspace holds", () => {

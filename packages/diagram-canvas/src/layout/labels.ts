@@ -163,6 +163,8 @@ export function relationRoute(view: ViewDocument, occurrence: OccurrenceRef): re
 /** One label of the row-pack path: its route, its measured size, and the box it must stay inside. */
 export interface PackedLabelEntry extends LabelEntry {
   readonly segmentOrder?: "longest-first" | "route-order";
+  /** Slide along the segment with the route passing through the box centre. */
+  readonly centered?: boolean;
   /**
    * DC-2a BF-3: the content box of the expanded container both ends share.
    * The label box stays inside it; absent for an edge between two containers.
@@ -188,7 +190,8 @@ export interface PackedLabelEntry extends LabelEntry {
  * box past either end — and may shift across it by up to `height / 2 −
  * inset`, so the line still runs through the text. On a vertical segment the
  * centre slides along the segment likewise and may shift sideways by up to
- * `width / 2 − inset`. Among the positions clear of every
+ * `width / 2 − inset`. Centred entries keep their centre on the segment.
+ * Among the positions clear of every
  * shape and every label already placed, the nearest to the segment centre
  * wins (Manhattan distance, then the smaller shift across the segment, then
  * the smaller coordinates). `marginY` is the free space kept above and under
@@ -201,6 +204,7 @@ export function placePackedLabel(
   taken: readonly Rect[],
   inset: number,
   marginY: number = inset,
+  accepts?: (box: Rect) => boolean,
 ): LabelPlacement | undefined {
   const { width, height } = entry.size;
   for (const segment of entry.segmentOrder === "route-order" ? entry.route.slice(1).map((_, i) => i) : edgeLabelCandidates(entry.route)) {
@@ -208,6 +212,7 @@ export function placePackedLabel(
     const b = entry.route[segment + 1]!;
     const horizontal = a.y === b.y;
     if (!horizontal && a.x !== b.x) continue;
+    if (entry.centered && horizontal && a.x === b.x) continue;
     const preferred = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
     // BLK-2: padding is orientation-aware — along the segment axis use `inset`
     // (8 px, or 4 px when probing) and across it use `marginY` (4 px, or 1 px
@@ -217,8 +222,8 @@ export function placePackedLabel(
     const acrossPad = marginY;
     const padX = horizontal ? alongPad : acrossPad;
     const padY = horizontal ? acrossPad : alongPad;
-    const shiftX = horizontal ? width / 4 : Math.max(0, width / 2 - inset);
-    const shiftY = horizontal ? Math.max(0, height / 2 - inset) : height / 4;
+    const shiftX = entry.centered ? 0 : horizontal ? width / 4 : Math.max(0, width / 2 - inset);
+    const shiftY = entry.centered ? 0 : horizontal ? Math.max(0, height / 2 - inset) : height / 4;
     const xRange: [number, number] = [Math.min(a.x, b.x) - shiftX, Math.max(a.x, b.x) + shiftX];
     const yRange: [number, number] = [Math.min(a.y, b.y) - shiftY, Math.max(a.y, b.y) + shiftY];
     const reach: Rect = {
@@ -264,7 +269,7 @@ export function placePackedLabel(
         continue;
       }
       const padded: Rect = { x: box.x - padX, y: box.y - padY, width: width + 2 * padX, height: height + 2 * padY };
-      if (near.some((shape) => rectsIntersect(shape, padded))) continue;
+      if (near.some((shape) => rectsIntersect(shape, padded)) || accepts?.(box) === false) continue;
       return { segment, centre: { x: candidate.x, y: candidate.y }, box };
     }
   }

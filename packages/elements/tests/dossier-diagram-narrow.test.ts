@@ -83,8 +83,11 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
       expect(widthAttrOf(svg)).toBeLessThanOrEqual(430);
       expect(viewBoxOf(svg)[0]).toBeGreaterThanOrEqual(-2);
     }
-    // Wide keeps the authored 2x2 grid byte-identical to the pre-fix geometry.
-    expect(viewBoxOf(out.wide.expandedSvg).join(" ")).toBe("-421.890625 -2 1508.71875 1906.375");
+    // Wide keeps the authored 2x2 grid byte-identical to the pinned geometry.
+    // Re-pinned for Diagram Canvas 0.28.0 (aspect reserve in gutters): the
+    // over-wide zone header wraps instead of widening its column, so the grid
+    // narrows by the header overhang and grows one header line in height.
+    expect(viewBoxOf(out.wide.expandedSvg).join(" ")).toBe("-421.890625 -2 1503.890625 1919.5625");
     expect(viewBoxOf(out.wide.foldedSvg).join(" ")).toBe("-339.671875 -2 1357.671875 607.671875");
   });
 
@@ -158,6 +161,12 @@ const r7FoldScene = {
   extensions: [
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
+      entities: {
+        "entity:zone": { text: { kicker: "Group", subtitle: "Core services" } },
+        "entity:core": { text: { kicker: "Service", body: "Receives requests" } },
+        "entity:deep": { text: { kicker: "Worker", body: "Runs jobs" } },
+        "entity:plain": { text: { kicker: "Ingress", body: "Routes traffic" } },
+      },
       relations: {
         "relation:core.edge": { strokeStyle: "solid", arrowhead: "arrow" },
         "relation:core.deep": { strokeStyle: "solid", arrowhead: "none", emphasis: "emphasis" },

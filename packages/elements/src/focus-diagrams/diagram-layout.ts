@@ -1,4 +1,4 @@
-import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
+import { layoutCard, layoutZone, defaultCardMeasure, sceneCardMeasure, type CardDiagnostic, type ZoneDiagnostic } from "@sentropic/diagram-canvas/diagramCardModel";
 import {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
@@ -143,7 +143,12 @@ const isProcessScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "process@1";
 const isDataflowScene = (scene: SceneDocument): boolean =>
   scene.profileRefs.length === 1 && scene.profileRefs[0] === "dataflow@1";
-const isFlowScene = (scene: SceneDocument): boolean => isProcessScene(scene) || isDataflowScene(scene);
+const isSequenceScene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.length === 1 && scene.profileRefs[0] === "sequence@1";
+const isStateScene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.length === 1 && scene.profileRefs[0] === "state@1";
+const isFlowScene = (scene: SceneDocument): boolean =>
+  isProcessScene(scene) || isDataflowScene(scene) || isStateScene(scene);
 
 export const focusSceneRegistry: SceneLayoutInput["registry"] = {
   get: (id) => (id === "generic@1" ? foldableGenericProfile : shippedSceneRegistry.get(id)),
@@ -187,7 +192,14 @@ const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): strin
   return entity.id;
 };
 
-export function dossierDiagramLayout(scene: SceneDocument) {
+type DossierDiagramLayout = Omit<SceneLayoutInput, "collapsed"> & { containers: SceneOccurrenceRef[] };
+
+type SceneDrawing = ReturnType<typeof renderSceneSvg>;
+type DossierDiagramDrawing = SceneDrawing & {
+  diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
+};
+
+export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -247,7 +259,7 @@ export function dossierDiagramLayout(scene: SceneDocument) {
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
     ...(hints === undefined ? {} : { hints }),
-    ...(presExt?.legend === undefined ? {} : { legend: presExt.legend }),
+    legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
     ...(presExt?.palette === undefined ? {} : { palette: presExt.palette }),
@@ -257,10 +269,10 @@ export function dossierDiagramLayout(scene: SceneDocument) {
 }
 
 export function drawDossierDiagram(
-  sectionId: string, title: string, layout: ReturnType<typeof dossierDiagramLayout>, collapsed: readonly SceneOccurrenceRef[],
-) {
+  sectionId: string, title: string, layout: DossierDiagramLayout, collapsed: readonly SceneOccurrenceRef[],
+): DossierDiagramDrawing {
   const input = { ...layout, collapsed };
-  let drawing: ReturnType<typeof renderSceneSvg>;
+  let drawing: SceneDrawing;
   try {
     // renderSceneSvg uses layoutScene and resolveScene for the drawing.
     drawing = renderSceneSvg(input, isFlowScene(layout.document) ? { title } : { title, measure });
@@ -269,6 +281,12 @@ export function drawDossierDiagram(
     if (result.status === "laid-out") throw error;
     throw new DossierDiagramError(sectionId, "diagram-layout-refused", "The DS engine refused the scene",
       [...result.refusals, ...result.diagnostics]);
+  }
+  // A sequence paints a self-contained time-space matrix: there is no card to
+  // overflow, so the card-overflow sweep below does not apply.
+  if (isSequenceScene(layout.document)) {
+    const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
+    return { ...drawing, diagnostics: warnings };
   }
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
@@ -293,10 +311,21 @@ export function prepareDossierDiagram(
   title: string,
   scene: SceneDocument,
   options?: { readonly targetWidth?: number },
-) {
+): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
   const baseLayout = dossierDiagramLayout(scene);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
+  if (expanded.scene.r7Connectors) {
+    for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
+      if (form !== "card" && form !== "container") continue;
+      const description = form === "container" ? "subtitle" : "body";
+      const missing = (["kicker", "title", description] as const).filter((field) => !text[field]?.trim());
+      if (missing.length > 0) {
+        throw new DossierDiagramError(sectionId, "diagram-layout-refused",
+          `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
+      }
+    }
+  }
   const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
   const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
   // Narrow phone column (defect A F1/F4): 380 px zones keep two-line titles,

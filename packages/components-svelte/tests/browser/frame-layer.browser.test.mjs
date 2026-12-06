@@ -1,7 +1,7 @@
 /**
  * Two-origin browser witness for the Pages pinned-comments bridge PR 2.
  *
- * The parent page runs the installed `@sentropic/design-system-svelte@0.61.0`
+ * The parent page runs the installed `@sentropic/design-system-svelte@0.72.0`
  * archive (with its exact `@sentropic/design-system-review-core@0.2.1` pin)
  * under a strict parent CSP (`script-src 'self'; style-src 'self'`, no
  * `unsafe-inline`): the `CommentLayer` virtual frame source drives pins from
@@ -185,10 +185,12 @@ async function main() {
       encoding: "utf8",
     });
   pack("packages/review-core");
+  pack("packages/diagram-canvas");
   pack("packages/components-svelte");
   const coreTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-review-core-"));
   const svelteTgz = readdirSync(work).find((name) => name.startsWith("sentropic-design-system-svelte-"));
-  if (!coreTgz || !svelteTgz) {
+  const canvasTgz = readdirSync(work).find((name) => name.startsWith("sentropic-diagram-canvas-"));
+  if (!coreTgz || !svelteTgz || !canvasTgz) {
     fail("pack", "workspace tarballs missing");
     process.exitCode = 1;
     return;
@@ -202,6 +204,7 @@ async function main() {
   const components = "@sentropic/design-system-svelte";
   dependencies[core] = `file:${path.join(work, coreTgz)}`;
   dependencies[components] = `file:${path.join(work, svelteTgz)}`;
+  dependencies["@sentropic/diagram-canvas"] = `file:${path.join(work, canvasTgz)}`;
   writeFileSync(path.join(host, "package.json"), JSON.stringify({ private: true, type: "module", dependencies }, null, 2));
   execFileSync("npm", ["install", "--workspaces=false", "--ignore-scripts", "--no-audit", "--no-fund"], {
     cwd: host,
@@ -215,8 +218,8 @@ async function main() {
   const installedSvelte = installed[`node_modules/${components}`];
   if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);
   else ok("one effective review-core version (0.2.1)");
-  if (installedSvelte?.version !== "0.61.0") fail("svelte-version", `expected 0.61.0, got ${installedSvelte?.version}`);
-  else ok("installed svelte archive is 0.61.0");
+  if (installedSvelte?.version !== "0.72.0") fail("svelte-version", `expected 0.72.0, got ${installedSvelte?.version}`);
+  else ok("installed svelte archive is 0.72.0");
   if (installed[`node_modules/${components}/node_modules/${core}`] !== undefined) {
     fail("core-version", "nested review-core copy under the svelte package");
   } else {

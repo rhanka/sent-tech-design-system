@@ -1,8 +1,8 @@
 {
   "componentId": "divergent-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:f990dc6467c251529b6413a9a411e9bff4152007ee31087a23258ec9d8228bee",
-  "entryDigest": "sha256:22cd4b61aff60444ec5a7d1a9bf751912e698d2f12fa0f100c6d65082c1bf2ed",
+  "digest": "sha256:4039a1d5b8d9022c91ae048bad7c7395c358459cf9ea57ad93095e0f0a3b68de",
+  "entryDigest": "sha256:6c0906590643cbb3b116c6bc1c976323034b4d2ce50c41ac72fd9aa0c2134cc9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -286,7 +286,7 @@
         "declarationPath": "packages/components-svelte/dist/DivergentBarChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DivergentBarChartProps",
-        "version": "0.64.0"
+        "version": "0.72.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -382,7 +382,7 @@
         "declarationPath": "packages/components-vue/dist/DivergentBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DivergentBarChartProps",
-        "version": "0.57.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

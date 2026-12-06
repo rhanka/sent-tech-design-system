@@ -1462,6 +1462,23 @@
     "status": "complete"
    }
   },
+  "hero": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"Hero\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "none",
+    "reason": "absent: \"Hero\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"Hero\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
   "hidden": {
    "svelte": {
     "status": "complete"
@@ -2480,6 +2497,23 @@
     "status": "partial"
    }
   },
+  "section": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"Section\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "none",
+    "reason": "absent: \"Section\" is not exported from @sentropic/design-system-vue (packages/components-vue/src/index.ts)"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"Section\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
   "select": {
    "svelte": {
     "status": "complete"
@@ -3488,6 +3522,38 @@
     "slots": [],
     "events": [],
     "bindable": []
+   }
+  },
+  "status-matrix-timeline": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"StatusMatrixTimeline\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "complete"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"StatusMatrixTimeline\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
+   }
+  },
+  "swimlane-timeline": {
+   "svelte": {
+    "status": "complete"
+   },
+   "react": {
+    "status": "none",
+    "reason": "absent: \"SwimlaneTimeline\" is not exported from @sentropic/design-system-react (packages/components-react/src/index.ts)"
+   },
+   "vue": {
+    "status": "complete"
+   },
+   "angular": {
+    "status": "none",
+    "reason": "absent: \"SwimlaneTimeline\" is not exported from @sentropic/design-system-angular (packages/components-angular/src/index.ts)"
    }
   }
  }

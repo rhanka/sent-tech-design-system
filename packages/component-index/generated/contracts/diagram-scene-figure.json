@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:285d7328b05f1f3f1847d51c2314342326f1c16bd05276113526640f080829ca",
-  "entryDigest": "sha256:742b06002c3a659259510c5859ad33e88f89be24faac7499c2662d569d11eb3b",
+  "digest": "sha256:5c06046eafd936dd807ba239fbdb753267e6994c92d8abf9923f5820d0e59ba0",
+  "entryDigest": "sha256:1261b34587cbcdd6cf8331b0c5d5223af13efe08967cc2e97bce5a37cfa33185",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -115,6 +115,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -385,17 +391,13 @@
                     "properties": {},
                     "type": "object"
                   },
-                  "legend": {
-                    "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "The single legend slot measured in layout for composed scenes: link-style\nrows and/or process role rows, in its corner of the figure."
-                  },
                   "legendResolved": {
                     "description": "True when layout resolved the legend (including suppression) for a composed scene.",
                     "type": "boolean"
                   },
                   "linkLegend": {
                     "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "Deprecated alias of {@link legend } (same object) while hosts migrate."
+                    "description": "Link-style legend measured in layout for composed scenes (H2.2/H2.8)."
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
@@ -670,6 +672,10 @@
               },
               "scope": {
                 "type": "string"
+              },
+              "width": {
+                "description": "Grid-relative total width, gutters and the aspect reserve margin included (H2.6).",
+                "type": "number"
               }
             },
             "required": [
@@ -677,7 +683,8 @@
               "cells",
               "columns",
               "runKey",
-              "scope"
+              "scope",
+              "width"
             ],
             "type": "object"
           },
@@ -1688,7 +1695,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "carrier": {
@@ -1822,6 +1836,10 @@
           "LayoutCompositionReport": {
             "additionalProperties": false,
             "properties": {
+              "aspectReserveMargin": {
+                "description": "Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6).",
+                "type": "number"
+              },
               "combFallbacks": {
                 "items": {
                   "additionalProperties": false,
@@ -1905,8 +1923,12 @@
               "height": {
                 "type": "number"
               },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -1918,7 +1940,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -2255,45 +2277,6 @@
             ],
             "type": "object"
           },
-          "LegendSwatch": {
-            "additionalProperties": false,
-            "properties": {
-              "fill": {
-                "type": "string"
-              },
-              "key": {
-                "type": "string"
-              },
-              "kind": {
-                "enum": [
-                  "role",
-                  "category"
-                ]
-              },
-              "label": {
-                "type": "string"
-              },
-              "rowHeight": {
-                "type": "number"
-              },
-              "rowY": {
-                "type": "number"
-              },
-              "stroke": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "fill",
-              "key",
-              "kind",
-              "label",
-              "rowHeight",
-              "rowY",
-              "stroke"
-            ],
-            "type": "object"
-          },
           "LineLayout": {
             "additionalProperties": false,
             "properties": {
@@ -2327,7 +2310,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "count": {
@@ -3077,10 +3067,20 @@
             "additionalProperties": false,
             "properties": {
               "arrowhead": {
-                "description": "Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).\nAbsent means default arrow and is preserved byte-for-byte.",
+                "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled",
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -3102,12 +3102,37 @@
               "relation": {
                 "type": "string"
               },
+              "startArrowhead": {
+                "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
+                ]
+              },
               "strokeStyle": {
-                "description": "Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
+                "description": "Dash-pattern word (`dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
                 "enum": [
                   "solid",
                   "dashed",
-                  "dotted"
+                  "dotted",
+                  "heavy-dashed",
+                  "double-rail"
+                ]
+              },
+              "strokeWeight": {
+                "description": "Explicit stroke weight override.",
+                "enum": [
+                  "default",
+                  "subtle",
+                  "strong",
+                  "heavy"
                 ]
               },
               "waypoints": {
@@ -3161,13 +3186,33 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "emphasis": {
                 "enum": [
                   "default",
                   "emphasis"
+                ]
+              },
+              "startArrowhead": {
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "strokeStyle": {
@@ -3321,10 +3366,6 @@
                   "right",
                   "bottom",
                   "free-cell",
-                  "bottom-left",
-                  "bottom-right",
-                  "top-left",
-                  "top-right",
                   "pocket"
                 ]
               },
@@ -3351,17 +3392,6 @@
               "headerHeight": {
                 "type": "number"
               },
-              "iconSize": {
-                "description": "Side of the folded icon square when `mode === \"icon\"`.",
-                "type": "number"
-              },
-              "mode": {
-                "description": "Folded icon (`\"icon\"`, default) or opened panel (`\"expanded\"`).",
-                "enum": [
-                  "expanded",
-                  "icon"
-                ]
-              },
               "padding": {
                 "type": "number"
               },
@@ -3384,12 +3414,6 @@
               "swatchWidth": {
                 "type": "number"
               },
-              "swatches": {
-                "items": {
-                  "$ref": "#/$defs/LegendSwatch"
-                },
-                "type": "array"
-              },
               "title": {
                 "type": "string"
               }
@@ -3400,8 +3424,6 @@
               "fontSize",
               "headerGap",
               "headerHeight",
-              "iconSize",
-              "mode",
               "padding",
               "rect",
               "rowGap",
@@ -4725,6 +4747,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -4774,6 +4800,16 @@
             },
             "type": "object"
           },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
             "description": "Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints."
@@ -4811,17 +4847,13 @@
             "$ref": "#/$defs/SceneLayoutCache"
           },
           "legend": {
-            "description": "Opt in to the single legend at this corner. Hidden by default.",
+            "description": "Automatic link-style legend anchor (`\"right\"` default; `\"none\"` suppresses).",
             "enum": [
               "auto",
               "none",
               "right",
               "bottom",
-              "free-cell",
-              "bottom-left",
-              "bottom-right",
-              "top-left",
-              "top-right"
+              "free-cell"
             ]
           },
           "legendLabels": {
@@ -4831,13 +4863,6 @@
             "description": "Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`.",
             "properties": {},
             "type": "object"
-          },
-          "legendMode": {
-            "description": "Initially folded icon (default) or always expanded.",
-            "enum": [
-              "expanded",
-              "icon"
-            ]
           },
           "measureLines": {
             "additionalProperties": false,
@@ -5178,6 +5203,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -5228,8 +5259,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"card\",\"legend\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>"
         },
         {
           "name": "presentation.legends",
@@ -5300,11 +5331,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:79bb725660f1c0c02a123d803f029f46d8096573e0bbc50658c351d10f233687",
+        "declarationDigest": "sha256:99ad1e2d778bc81c10638890c74fe677d706a6d16f77f0f3ff469ea0dfe9bfbe",
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.64.0"
+        "version": "0.72.0"
       },
       "status": "partial",
       "unresolved": [
@@ -5312,7 +5343,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>; readonly relations?: Readonly<...> | undefined; }"
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>; readonly relations?: Readonly<...> | undefined; }"
         }
       ],
       "warnings": []
@@ -5531,6 +5562,12 @@
           "name": "measure",
           "reason": "function surface has no JSON Schema form",
           "sourceType": "CardLineMeasure"
+        },
+        {
+          "kind": "function",
+          "name": "measureLines.checkpoint",
+          "reason": "function surface has no JSON Schema form",
+          "sourceType": "() => void"
         },
         {
           "kind": "function",
@@ -5846,17 +5883,13 @@
                     "properties": {},
                     "type": "object"
                   },
-                  "legend": {
-                    "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "The single legend slot measured in layout for composed scenes: link-style\nrows and/or process role rows, in its corner of the figure."
-                  },
                   "legendResolved": {
                     "description": "True when layout resolved the legend (including suppression) for a composed scene.",
                     "type": "boolean"
                   },
                   "linkLegend": {
                     "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "Deprecated alias of {@link legend } (same object) while hosts migrate."
+                    "description": "Link-style legend measured in layout for composed scenes (H2.2/H2.8)."
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
@@ -6188,17 +6221,13 @@
                     "properties": {},
                     "type": "object"
                   },
-                  "legend": {
-                    "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "The single legend slot measured in layout for composed scenes: link-style\nrows and/or process role rows, in its corner of the figure."
-                  },
                   "legendResolved": {
                     "description": "True when layout resolved the legend (including suppression) for a composed scene.",
                     "type": "boolean"
                   },
                   "linkLegend": {
                     "$ref": "#/$defs/SceneLinkLegend",
-                    "description": "Deprecated alias of {@link legend } (same object) while hosts migrate."
+                    "description": "Link-style legend measured in layout for composed scenes (H2.2/H2.8)."
                   },
                   "measurements": {
                     "$ref": "#/$defs/LayoutMeasurements"
@@ -6529,6 +6558,10 @@
               },
               "scope": {
                 "type": "string"
+              },
+              "width": {
+                "description": "Grid-relative total width, gutters and the aspect reserve margin included (H2.6).",
+                "type": "number"
               }
             },
             "required": [
@@ -6536,7 +6569,8 @@
               "cells",
               "columns",
               "runKey",
-              "scope"
+              "scope",
+              "width"
             ],
             "type": "object"
           },
@@ -7547,7 +7581,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "carrier": {
@@ -7681,6 +7722,10 @@
           "LayoutCompositionReport": {
             "additionalProperties": false,
             "properties": {
+              "aspectReserveMargin": {
+                "description": "Horizontal aspect reserve painted outside the drawing, one copy per side (H2.6).",
+                "type": "number"
+              },
               "combFallbacks": {
                 "items": {
                   "additionalProperties": false,
@@ -7764,8 +7809,12 @@
               "height": {
                 "type": "number"
               },
+              "narrowCards": {
+                "const": true,
+                "description": "Portrait card layout uses fully wrapped, content-sized cards."
+              },
               "pans": {
-                "description": "True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas.",
+                "description": "True when the drawing exceeds the target width at its readability floor.",
                 "type": "boolean"
               },
               "phone": {
@@ -7777,7 +7826,7 @@
                 "type": "number"
               },
               "zoom": {
-                "description": "`presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}.",
+                "description": "`presentation.camera.zoom` of the produced view, bounded by the target’s readability floor.",
                 "type": "number"
               }
             },
@@ -8114,45 +8163,6 @@
             ],
             "type": "object"
           },
-          "LegendSwatch": {
-            "additionalProperties": false,
-            "properties": {
-              "fill": {
-                "type": "string"
-              },
-              "key": {
-                "type": "string"
-              },
-              "kind": {
-                "enum": [
-                  "role",
-                  "category"
-                ]
-              },
-              "label": {
-                "type": "string"
-              },
-              "rowHeight": {
-                "type": "number"
-              },
-              "rowY": {
-                "type": "number"
-              },
-              "stroke": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "fill",
-              "key",
-              "kind",
-              "label",
-              "rowHeight",
-              "rowY",
-              "stroke"
-            ],
-            "type": "object"
-          },
           "LineLayout": {
             "additionalProperties": false,
             "properties": {
@@ -8186,7 +8196,14 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "count": {
@@ -8936,10 +8953,20 @@
             "additionalProperties": false,
             "properties": {
               "arrowhead": {
-                "description": "Arrowhead registry word (`arrow | none`, DE-2; further heads reserved for N2).\nAbsent means default arrow and is preserved byte-for-byte.",
+                "description": "Target arrowhead word.\nAbsent means default arrow and is preserved byte-for-byte.",
                 "enum": [
+                  "open",
+                  "diamond",
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled",
+                  "hollow"
                 ]
               },
               "emphasis": {
@@ -8961,12 +8988,37 @@
               "relation": {
                 "type": "string"
               },
+              "startArrowhead": {
+                "description": "Source arrowhead registry word. Absent uses the default of no source marker.",
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
+                ]
+              },
               "strokeStyle": {
-                "description": "Dash-pattern registry word (`solid | dashed | dotted`; `dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
+                "description": "Dash-pattern word (`dashed` means \"proposed\").\nAbsent is distinct from explicit solid and is preserved byte-for-byte.",
                 "enum": [
                   "solid",
                   "dashed",
-                  "dotted"
+                  "dotted",
+                  "heavy-dashed",
+                  "double-rail"
+                ]
+              },
+              "strokeWeight": {
+                "description": "Explicit stroke weight override.",
+                "enum": [
+                  "default",
+                  "subtle",
+                  "strong",
+                  "heavy"
                 ]
               },
               "waypoints": {
@@ -9020,13 +9072,33 @@
               "arrowhead": {
                 "enum": [
                   "none",
-                  "arrow"
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "emphasis": {
                 "enum": [
                   "default",
                   "emphasis"
+                ]
+              },
+              "startArrowhead": {
+                "enum": [
+                  "none",
+                  "arrow",
+                  "arrow-open",
+                  "arrow-open-sm",
+                  "arrow-half-open",
+                  "triangle-hollow",
+                  "diamond-filled",
+                  "diamond-hollow",
+                  "dot-filled"
                 ]
               },
               "strokeStyle": {
@@ -9193,10 +9265,6 @@
                   "right",
                   "bottom",
                   "free-cell",
-                  "bottom-left",
-                  "bottom-right",
-                  "top-left",
-                  "top-right",
                   "pocket"
                 ]
               },
@@ -9223,17 +9291,6 @@
               "headerHeight": {
                 "type": "number"
               },
-              "iconSize": {
-                "description": "Side of the folded icon square when `mode === \"icon\"`.",
-                "type": "number"
-              },
-              "mode": {
-                "description": "Folded icon (`\"icon\"`, default) or opened panel (`\"expanded\"`).",
-                "enum": [
-                  "expanded",
-                  "icon"
-                ]
-              },
               "padding": {
                 "type": "number"
               },
@@ -9256,12 +9313,6 @@
               "swatchWidth": {
                 "type": "number"
               },
-              "swatches": {
-                "items": {
-                  "$ref": "#/$defs/LegendSwatch"
-                },
-                "type": "array"
-              },
               "title": {
                 "type": "string"
               }
@@ -9272,8 +9323,6 @@
               "fontSize",
               "headerGap",
               "headerHeight",
-              "iconSize",
-              "mode",
               "padding",
               "rect",
               "rowGap",
@@ -10597,6 +10646,10 @@
           "bindings": {
             "$ref": "#/$defs/ExecutorProfileBindings"
           },
+          "cameraTransitionMs": {
+            "description": "Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable.",
+            "type": "number"
+          },
           "collapsed": {
             "description": "Controlled fold state: collapsed occurrence ids.",
             "items": {
@@ -10646,6 +10699,16 @@
             },
             "type": "object"
           },
+          "foldPresets": {
+            "description": "Additional collapsed sets to precompute when idle, in priority order.",
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array"
+          },
           "hints": {
             "$ref": "#/$defs/LayoutHints",
             "description": "Declaration order (`rootOrder`, `ordering[parent]`) and the other layout hints."
@@ -10683,17 +10746,13 @@
             "$ref": "#/$defs/SceneLayoutCache"
           },
           "legend": {
-            "description": "Opt in to the single legend at this corner. Hidden by default.",
+            "description": "Automatic link-style legend anchor (`\"right\"` default; `\"none\"` suppresses; single-style scenes never emit one).",
             "enum": [
               "auto",
               "none",
               "right",
               "bottom",
-              "free-cell",
-              "bottom-left",
-              "bottom-right",
-              "top-left",
-              "top-right"
+              "free-cell"
             ]
           },
           "legendLabels": {
@@ -10703,13 +10762,6 @@
             "description": "Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`.",
             "properties": {},
             "type": "object"
-          },
-          "legendMode": {
-            "description": "Initially folded icon (default) or always expanded.",
-            "enum": [
-              "expanded",
-              "icon"
-            ]
           },
           "measureLines": {
             "additionalProperties": false,
@@ -11092,6 +11144,12 @@
           "sourceType": "OccurrenceRef"
         },
         {
+          "name": "foldPresets[][]",
+          "reason": "primitive intersection constraints (including brands) are not represented in JSON",
+          "replacement": "{\"type\":\"string\"}",
+          "sourceType": "OccurrenceRef"
+        },
+        {
           "name": "iconBindings",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"icon\":{\"type\":\"string\"},\"role\":{\"type\":\"string\"},\"shape\":{\"enum\":[\"component\",\"flow\",\"erd\",\"note\"]}},\"additionalProperties\":false}",
@@ -11142,8 +11200,8 @@
         {
           "name": "presentation.entities",
           "reason": "index-signature: open-ended map loses key discipline",
-          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
-          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>"
+          "replacement": "{\"type\":\"object\",\"properties\":{\"categoryRef\":{\"type\":\"string\"},\"form\":{\"enum\":[\"legend\",\"card\",\"container\",\"legend-key\"]},\"icon\":{\"type\":\"string\"},\"text\":{\"$ref\":\"#/$defs/PresentationText\"},\"anatomy\":{\"enum\":[\"v1\",\"v2\"]},\"depth\":{\"type\":\"number\"},\"depthParityStart\":{\"enum\":[0,1]},\"legacyFooterCaption\":{\"type\":\"boolean\",\"description\":\"Preserve the historical one-line allocation for this caption.\"}},\"additionalProperties\":false,\"required\":[\"form\",\"text\"]}",
+          "sourceType": "Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>"
         },
         {
           "name": "presentation.legends",
@@ -11218,7 +11276,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.57.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [
@@ -11226,7 +11284,7 @@
           "kind": "other",
           "name": "entities",
           "reason": "intersection members disagree",
-          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>; readonly relations?: Readonly<...> | undefined; }"
+          "sourceType": "{ readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>; readonly relations?: Readonly<...> | undefined; }"
         }
       ],
       "warnings": [

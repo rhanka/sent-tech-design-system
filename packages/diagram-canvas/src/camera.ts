@@ -32,18 +32,27 @@ export const DEFAULT_LINK_PRIMARY_STROKE_WIDTH = 3.5;
 export const DEFAULT_LINK_EMPHASIS_STROKE_WIDTH = 5;
 /** Original DC-2a edge-label readability reference, CSS px. */
 export const MIN_EDGE_LABEL_CSS_PX = 8;
+/**
+ * ERD role-label readability floor, CSS px. Owner report of 02/12: role labels
+ * of 9–12 units painted at 8.2–9.6 px once a 1200 px viewport fit the scene.
+ */
+export const MIN_ERD_EDGE_LABEL_CSS_PX = 12;
 /** Share of the window height a figure may take (§5.1 fit box). */
 export const FIT_WINDOW_HEIGHT_SHARE = 0.85;
 /** Vertical viewport margin used by opt-in fit-to-window host framing (`calc(100vh - 24px)`, DE-2 ask 9). */
 export const FIT_WINDOW_MARGIN_PX = 24;
 /** Fit box aspect (§5.1): 16:9. */
 export const FIT_ASPECT = 16 / 9;
+/** Portrait fit box for the two-card layout. */
+export const NARROW_FIT_ASPECT = 9 / 16;
 
 export interface CameraFitInput {
   /** Scene bounds (DEC-5: nodes, edges, ports and label boxes). Absent or empty: nothing to frame. */
   readonly bounds?: { readonly width: number; readonly height: number };
   /** Figure content width, CSS px. */
   readonly viewWidth: number;
+  /** Frame portrait cards by width and scroll taller scenes vertically. */
+  readonly portrait?: boolean;
   /** `window.innerHeight`, CSS px. */
   readonly windowHeight: number;
   /**
@@ -82,7 +91,7 @@ export interface CameraFit {
   readonly fitHeight: number;
   /** Zoom framing the whole drawing on both axes, never above the maximum display scale. */
   readonly zoomFit: number;
-  /** Zoom a fit or reset applies: `zoomFit`, floored to `zoomQuantum` when one is given, clamped to the readability floor. */
+  /** Zoom a fit or reset applies, quantised and bounded by the readable scale. Portrait fits by width. */
   readonly zoom: number;
   /** Interactive range: zoom-out stops at the readable fit, zoom-in at the display cap. */
   readonly minZoom: number;
@@ -116,23 +125,32 @@ export function fitBox(
   viewWidth: number,
   windowHeight: number,
   fitToWindow: boolean = false,
+  aspect: number = FIT_ASPECT,
 ): { readonly width: number; readonly height: number } {
   if (fitToWindow) {
     return {
       width: viewWidth,
-      height: Number.isFinite(windowHeight) ? Math.max(0, windowHeight - FIT_WINDOW_MARGIN_PX) : viewWidth / FIT_ASPECT,
+      height: Number.isFinite(windowHeight) ? Math.max(0, windowHeight - FIT_WINDOW_MARGIN_PX) : viewWidth / aspect,
     };
   }
-  return { width: viewWidth, height: Math.min(viewWidth / FIT_ASPECT, FIT_WINDOW_HEIGHT_SHARE * windowHeight) };
+  return { width: viewWidth, height: Math.min(viewWidth / aspect, FIT_WINDOW_HEIGHT_SHARE * windowHeight) };
+}
+
+/** Resolve the readability floor shared by the viewport and portrait packing. */
+export function resolveMinReadableScale(
+  minReadableScale = DEFAULT_MIN_READABLE_SCALE,
+  maxDisplayScale = DEFAULT_MAX_DISPLAY_SCALE,
+): number {
+  return Math.max(DEFAULT_MIN_READABLE_SCALE, Math.min(minReadableScale, maxDisplayScale));
 }
 
 export function cameraFit(input: CameraFitInput): CameraFit {
   const maxZoom = Math.max(DEFAULT_MIN_READABLE_SCALE, input.maxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
-  const readableFloor = Math.min(maxZoom, Math.max(DEFAULT_MIN_READABLE_SCALE, input.minReadableScale ?? DEFAULT_MIN_READABLE_SCALE));
+  const readableFloor = resolveMinReadableScale(input.minReadableScale, maxZoom);
   const hasExplicitHeight = input.viewHeight !== undefined && Number.isFinite(input.viewHeight) && input.viewHeight >= 0;
   const frame = hasExplicitHeight
     ? { width: input.viewWidth, height: input.viewHeight! }
-    : fitBox(input.viewWidth, input.windowHeight, input.fitToWindow ?? false);
+    : fitBox(input.viewWidth, input.windowHeight, input.fitToWindow ?? false, input.portrait ? NARROW_FIT_ASPECT : FIT_ASPECT);
   // Hosts add the scrollbar back to the outer height; fit and placement use
   // only the drawable area, keeping the combined height inside the fit box.
   const box = { width: frame.width, height: Math.max(0, frame.height - (input.scrollbarHeight ?? 0)) };
@@ -141,11 +159,13 @@ export function cameraFit(input: CameraFitInput): CameraFit {
     // Empty scene: readout 100 %.
     return { fitWidth: box.width, fitHeight: box.height, zoomFit: maxZoom, zoom: maxZoom, minZoom: maxZoom, maxZoom, pans: false };
   }
-  const zoomFit = Math.min(Math.max(0, box.width - 2 * FIT_PAINT_INSET) / bounds.width, Math.max(0, box.height - 2 * FIT_PAINT_INSET) / bounds.height, maxZoom);
+  const widthFit = Math.min(Math.max(0, box.width - 2 * FIT_PAINT_INSET) / bounds.width, maxZoom);
+  const zoomFit = Math.min(widthFit, Math.max(0, box.height - 2 * FIT_PAINT_INSET) / bounds.height);
+  const fitScale = input.portrait && !input.unconstrained && !input.fitToWindow ? widthFit : zoomFit;
   // The applied zoom is quantised here, once, and downward: every consumer
   // (transform, camera state, painted-bounds read) gets this single value,
   // and the fit height below is the one of the drawing at that same zoom.
-  const applied = input.zoomQuantum === undefined || zoomFit >= maxZoom ? zoomFit : floorToQuantum(zoomFit, input.zoomQuantum);
+  const applied = input.zoomQuantum === undefined || fitScale >= maxZoom ? fitScale : floorToQuantum(fitScale, input.zoomQuantum);
   // In unconstrained (« Tout voir ») or opt-in window-fit mode, drop the
   // readability floor so the whole scene fits without scrolling; keep a
   // strictly positive scale even if an extreme scene lands below one quantum

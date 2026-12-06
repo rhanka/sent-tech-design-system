@@ -48,9 +48,10 @@ export function dossierCitations(doc: DecisionDossierDocumentV2 | undefined): Ci
   };
 }
 
-function annexBlock(block: AnnexBlock, calls: CitationCalls): HTMLElement {
+function annexBlock(block: AnnexBlock, calls: CitationCalls, title: string): HTMLElement {
   if (block.kind === "table") {
     const table = document.createElement("table");
+    table.createCaption().textContent = title;
     const header = table.createTHead().insertRow();
     for (const column of block.columns) {
       const heading = label("th", column);
@@ -60,9 +61,21 @@ function annexBlock(block: AnnexBlock, calls: CitationCalls): HTMLElement {
     const body = table.createTBody();
     for (const cells of block.rows) {
       const row = body.insertRow();
-      for (const cell of cells) row.insertCell().textContent = cell;
+      const [heading, ...values] = cells;
+      if (heading !== undefined) {
+        const cell = label("th", heading);
+        cell.setAttribute("scope", "row");
+        row.append(cell);
+      }
+      for (const cell of values) row.insertCell().textContent = cell;
     }
-    return table;
+    const scroll = document.createElement("div");
+    scroll.className = "st-dossier__tableScroll";
+    scroll.tabIndex = 0;
+    scroll.setAttribute("role", "region");
+    scroll.setAttribute("aria-label", title);
+    scroll.append(table);
+    return scroll;
   }
   if (block.kind === "references") {
     const paragraph = document.createElement("p");
@@ -145,6 +158,7 @@ export function appendDossierEvidence(
   const citationLabels = new Map((report ? doc.citations : []).map(({ id, label }) => [id, label]));
   for (const annex of doc.annexes) {
     const block = document.createElement("details");
+    block.className = "st-dossier__annex";
     markDossierAnchor(block, annex.id);
     const summary = document.createElement("summary");
     summary.setAttribute("data-review-passthrough", "");
@@ -159,7 +173,7 @@ export function appendDossierEvidence(
           block.append(paragraph);
         }
       } else {
-        block.append(annexBlock(item, calls));
+        block.append(annexBlock(item, calls, annex.title));
       }
     }
     if (annex.backRefs.length > 0) {

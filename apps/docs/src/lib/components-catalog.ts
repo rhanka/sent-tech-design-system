@@ -960,8 +960,8 @@ export const COMPONENTS: ComponentEntry[] = [
     status: "documented",
     category: "layout",
     description: {
-      fr: "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre et transition de repli.",
-      en: "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame and fold transition."
+      fr: "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre, transition de repli et navigation de scénario numéroté.",
+      en: "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame, fold transition and numbered flow navigation."
     }
   },
   {
@@ -1373,6 +1373,26 @@ export const COMPONENTS: ComponentEntry[] = [
     description: {
       fr: "Liste verticale/horizontale d'événements datés : ligne de connexion, pastilles de statut, titre, méta (date) et description par item.",
       en: "Vertical/horizontal list of dated events: a connecting line, status dots, title, meta (date) and description per item."
+    }
+  },
+  {
+    name: "StatusMatrixTimeline",
+    slug: "status-matrix-timeline",
+    status: "documented",
+    category: "data",
+    description: {
+      fr: "Matrice des statuts par composant, avec moments numérotés par mois et liens vers les décisions.",
+      en: "Status matrix by component, with numbered moments grouped by month and links to decisions."
+    }
+  },
+  {
+    name: "SwimlaneTimeline",
+    slug: "swimlane-timeline",
+    status: "documented",
+    category: "data",
+    description: {
+      fr: "Frise de décisions par composant, avec un axe temporel partagé et des cartes empilées sur téléphone.",
+      en: "Decision timeline by component, with a shared time axis and stacked cards on phones."
     }
   },
   {
@@ -1824,6 +1844,26 @@ export const COMPONENTS: ComponentEntry[] = [
     description: {
       fr: "Conteneur centré à largeur maximale bornée (sm…full).",
       en: "Centered container with bounded max width (sm…full)."
+    }
+  },
+  {
+    name: "Hero",
+    slug: "hero",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Bandeau plein bord : image de fond, voile dégradé tokenisé, titre centré, indicateur de défilement.",
+      en: "Full-bleed banner: background image, tokenised gradient overlay, centered title, scroll cue."
+    }
+  },
+  {
+    name: "Section",
+    slug: "section",
+    status: "documented",
+    category: "layout",
+    description: {
+      fr: "Bande de page pleine largeur : fond tokenisé (neutre, léger, inversé, dégradé), rythme vertical, titre et chapeau.",
+      en: "Full-width page band: tokenised background (default, subtle, inverse, gradient), vertical rhythm, title and lead."
     }
   },
   {

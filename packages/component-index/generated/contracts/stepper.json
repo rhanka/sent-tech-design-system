@@ -1,8 +1,8 @@
 {
   "componentId": "stepper",
   "contractSource": "derived",
-  "digest": "sha256:afbe6a0c6ac1faee2faeee99fecf14ddbc0d7ea8e1b448d7fe86859431fbf666",
-  "entryDigest": "sha256:a79083b6735683b45395275587f56a85edc793f030a7831b00591cab0eae2a2b",
+  "digest": "sha256:5dcbb21836b55f6de254c70f06c52413502047946a6cbe6663de11059fc81039",
+  "entryDigest": "sha256:8d05f3843ba6d8b3d3e5f2a23ace5d1bce5f6807eefc0f060d0adcac1944d381",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/Stepper.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StepperProps",
-        "version": "0.64.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -350,7 +350,7 @@
         "declarationPath": "packages/components-vue/dist/Stepper.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StepperProps",
-        "version": "0.57.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,0 +1,45 @@
+{
+  "category": "data",
+  "componentId": "swimlane-timeline",
+  "dataClass": "public-safe",
+  "delivery": [
+    {
+      "channel": "source",
+      "digest": "sha256:f0a06c1f5a93b867874c6eace5095773a8425e80e3059f155bb0f72a65ce31dd",
+      "framework": "svelte",
+      "package": "@sentropic/design-system-svelte",
+      "path": "packages/components-svelte/src/lib/SwimlaneTimeline.svelte",
+      "version": "0.72.0"
+    },
+    {
+      "channel": "source",
+      "digest": "sha256:093bf2f48ff6bff326a43f52f39d5dbec06bc8fb8d3f9c6f7152d10a4aa403a3",
+      "framework": "vue",
+      "package": "@sentropic/design-system-vue",
+      "path": "packages/components-vue/src/SwimlaneTimeline.vue",
+      "version": "0.66.0-next.0"
+    }
+  ],
+  "description": {
+    "en": "Decision timeline by component, with a shared time axis and stacked cards on phones.",
+    "fr": "Frise de décisions par composant, avec un axe temporel partagé et des cartes empilées sur téléphone."
+  },
+  "digest": "sha256:bc4598c33123f06b8236f1f16a9b2053a74b82d11ef828afce37c163c59aad98",
+  "displayName": "SwimlaneTimeline",
+  "format": "component-entry/v1",
+  "frameworks": [
+    "svelte",
+    "vue"
+  ],
+  "parity": {
+    "angular": "missing",
+    "react": "missing",
+    "svelte": "source-of-truth",
+    "vue": "match"
+  },
+  "producerId": "sentropic-ds",
+  "renderable": "doc-only",
+  "scope": "generic",
+  "status": "documented",
+  "visibility": "public"
+}

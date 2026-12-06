@@ -1035,7 +1035,7 @@ describe("DiagramSceneFigure camera", () => {
       { id: "ext" },
     ]);
     setWindow(390, 844);
-    const view = mount(nested);
+    const view = mount(nested, { targetWidth: 1440 });
     await tick();
     const initialCam = view.component.getCamera();
     expect(initialCam.maxZoom).toBe(0.62);
@@ -1055,6 +1055,32 @@ describe("DiagramSceneFigure camera", () => {
     expect(view.zoom()).toBeLessThanOrEqual(0.62);
     view.unmount();
   });
+});
+
+it.each([[390, 844], [414, 736]])("uses two cards per row on a %i × %i phone", async (width, height) => {
+  setWindow(width, height);
+  const view = mount(sceneOf("portrait-cards", ["a", "b", "c", "d", "e"].map(id => ({ id }))));
+  await tick();
+
+  const boxes = ["a", "b", "c", "d", "e"].map(id => view.rectOf(id));
+  expect(view.figure.dataset.layoutTarget).toBe("narrow");
+  expect(boxes[1]!.y).toBe(boxes[0]!.y);
+  expect(boxes[3]!.y).toBe(boxes[2]!.y);
+  expect(boxes[4]!.y).toBeGreaterThan(boxes[2]!.y);
+  expect(view.viewport.style.overflowX).toBe("hidden");
+  expect(view.zoom()).toBeGreaterThanOrEqual(DEFAULT_MIN_READABLE_SCALE);
+});
+
+it("uses single-card rows when the theme's readability floor prevents pairing", async () => {
+  setWindow(390, 844);
+  setToken("--st-component-diagramScene-minReadableScale", "0.50");
+  const view = mount(sceneOf("portrait-readable", ["a", "b", "c"].map(id => ({ id }))));
+  await tick();
+
+  const boxes = ["a", "b", "c"].map(id => view.rectOf(id));
+  expect(new Set(boxes.map(box => box.y)).size).toBe(3);
+  expect(view.zoom()).toBeGreaterThanOrEqual(0.5);
+  expect(view.viewport.style.overflowX).toBe("hidden");
 });
 
 /* ── folds and orientation feedback ──────────────────────────────── */
@@ -1317,9 +1343,9 @@ describe("DiagramSceneFigure transition", () => {
     for (const key of ["x", "y", "width", "height"] as const) expect(actual[key]).toBeCloseTo(expected[key], 6);
   };
 
-  it("T-1 / T-2 / AC-18 interpolates from the previous to the new rectangles over the transitionDuration token, then lands on the layout output", async () => {
+  it("T-1 / T-2 / AC-18 interpolates from the previous to the new rectangles over the configured duration, then lands on the layout output", async () => {
     vi.useFakeTimers();
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const before = modelOf(WIDE).model;
     const after = modelOf(WIDE, ["a"]).model;
@@ -1356,10 +1382,9 @@ describe("DiagramSceneFigure transition", () => {
     }
   });
 
-  it("T-2 the duration follows the token value, not a host literal", async () => {
+  it("T-2 an explicit duration overrides the theme duration", async () => {
     vi.useFakeTimers();
-    setToken("--st-component-diagramScene-transitionDuration", "1000ms");
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 1000 });
     await tick();
     await fireEvent.click(view.toggle("a"));
     await tick();
@@ -1395,7 +1420,7 @@ describe("DiagramSceneFigure transition", () => {
 
   it("T-4 a toggle during a transition retargets from the displayed rectangles to the newest geometry", async () => {
     vi.useFakeTimers();
-    const view = mount(WIDE);
+    const view = mount(WIDE, { cameraTransitionMs: 240 });
     await tick();
     const unfolded = modelOf(WIDE).model;
     const rectIn = (id: string): Rect => unfolded.nodes.find((node) => node.occurrence === occurrence(id))!.rect;
@@ -1411,7 +1436,7 @@ describe("DiagramSceneFigure transition", () => {
     await tick();
     expectRect(view.rectOf("a"), displayed);
     expect(view.viewport.getAttribute("aria-busy")).toBe("true");
-    // A full token duration from the retarget, then the unfolded layout exactly.
+    // A full transition duration from the retarget, then the unfolded layout exactly.
     await vi.advanceTimersByTimeAsync(200);
     await tick();
     expect(view.viewport.getAttribute("aria-busy")).toBe("true");
@@ -1986,6 +2011,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
   it("fits the whole scene with no readability floor and no scroll, keeps pinch/zoom controls working, and restores the 0.30 default on exit", async () => {
     setWindow(390, 844);
     const view = mount(WIDE, {
+      targetWidth: 1440,
       labels: { fit: "Ajuster", viewAll: "Tout voir", fullscreen: "Plein écran" },
     });
     await tick();
@@ -2080,6 +2106,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
     const addDoc = vi.spyOn(document, "addEventListener");
     const removeDoc = vi.spyOn(document, "removeEventListener");
     const view = mount(WIDE, {
+      targetWidth: 1440,
       labels: { viewAll: "Tout voir", fullscreen: "Plein écran" },
     });
     await tick();
@@ -2250,7 +2277,7 @@ describe("DiagramSceneFigure « Tout voir » mode (owner 21/11)", () => {
         const frameWidth = Math.round(Math.max(sceneWidth * targetScale + 2, (sceneHeight * targetScale + 2) * (16 / 9)));
         const winHeight = Math.max(900, Math.ceil((frameWidth * 9 / 16) / 0.85) + 100);
         setWindow(frameWidth, winHeight);
-        const view = mount(wideScene, { labels: { fit: "Ajuster", viewAll: "Tout voir", fullscreen: "Plein écran" } });
+        const view = mount(wideScene, { targetWidth: 1440, labels: { fit: "Ajuster", viewAll: "Tout voir", fullscreen: "Plein écran" } });
         await tick();
         await tick();
         const state = () => ({

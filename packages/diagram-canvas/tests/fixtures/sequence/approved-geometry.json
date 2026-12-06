@@ -1,0 +1,145 @@
+{
+  "width": 616,
+  "height": 444,
+  "bottomY": 444,
+  "columns": [
+    {
+      "entity": "entity:client",
+      "rank": 0,
+      "order": 0,
+      "header": {
+        "x": 0,
+        "y": 0,
+        "width": 168,
+        "height": 48
+      },
+      "axisX": 84,
+      "lines": [
+        "Client"
+      ]
+    },
+    {
+      "entity": "entity:gateway",
+      "rank": 1,
+      "order": 1,
+      "header": {
+        "x": 224,
+        "y": 0,
+        "width": 168,
+        "height": 48
+      },
+      "axisX": 308,
+      "lines": [
+        "Order fulfilment",
+        "gateway"
+      ]
+    },
+    {
+      "entity": "entity:store",
+      "rank": 2,
+      "order": 2,
+      "header": {
+        "x": 448,
+        "y": 0,
+        "width": 168,
+        "height": 48
+      },
+      "axisX": 532,
+      "lines": [
+        "Stock store"
+      ]
+    }
+  ],
+  "rows": [
+    {
+      "relation": "relation:call",
+      "step": 0,
+      "kind": "sync",
+      "y": 84,
+      "fromX": 84,
+      "toX": 308,
+      "self": false,
+      "lines": [
+        "POST /checkout"
+      ],
+      "activation": {
+        "x": 302,
+        "y": 84,
+        "height": 56
+      }
+    },
+    {
+      "relation": "relation:reserve",
+      "step": 1,
+      "kind": "sync",
+      "y": 140,
+      "fromX": 308,
+      "toX": 532,
+      "self": false,
+      "lines": [
+        "reserve stock"
+      ]
+    },
+    {
+      "relation": "relation:notify",
+      "step": 2,
+      "kind": "async",
+      "y": 196,
+      "fromX": 308,
+      "toX": 532,
+      "self": false,
+      "lines": [
+        "notify warehouse"
+      ]
+    },
+    {
+      "relation": "relation:reserved",
+      "step": 3,
+      "kind": "return",
+      "y": 252,
+      "fromX": 532,
+      "toX": 308,
+      "self": false,
+      "lines": [
+        "reserved"
+      ]
+    },
+    {
+      "relation": "relation:accepted",
+      "step": 4,
+      "kind": "return",
+      "y": 308,
+      "fromX": 308,
+      "toX": 84,
+      "self": false,
+      "lines": [
+        "202 Accepted"
+      ]
+    },
+    {
+      "relation": "relation:retry",
+      "step": 5,
+      "kind": "self",
+      "y": 382.667,
+      "fromX": 308,
+      "toX": 308,
+      "self": true,
+      "lines": [
+        "retry settlement"
+      ]
+    }
+  ],
+  "frames": [
+    {
+      "key": "entity:frag",
+      "kind": "alt",
+      "label": "stock available",
+      "rect": {
+        "x": 234,
+        "y": 94,
+        "width": 372,
+        "height": 168
+      }
+    }
+  ]
+}

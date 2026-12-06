@@ -4,6 +4,7 @@ import { tick } from 'svelte';
 import { mount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { createLayoutCache } from '@sentropic/diagram-canvas';
+import { cardLineMeasurer, defaultCardMeasure, lineBoxHeight, CARD_GEOMETRY } from '@sentropic/diagram-canvas/diagramCardModel';
 import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
 import VueScene from './DiagramSceneFigure.vue';
 import { erdFixture } from '../../diagram-canvas/tests/host-support/erdFixture.js';
@@ -79,6 +80,31 @@ function geometry(element: Element) {
 }
 const undo: (() => void)[] = [];
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); delete (document as Partial<Document>).fonts; for (const step of undo.splice(0)) step(); });
+
+it.each(hosts)('should paint the same two footer lines and height as the layout in $name', async host => {
+  const input = smallInput();
+  const occurrence = 'occurrence:e.control';
+  const entry = input.presentation.entities[occurrence]!;
+  const footer = '@sentropic/engram · src/scrap/import.ts';
+  const defaultLines = cardLineMeasurer(defaultCardMeasure);
+  const view = await host.mount({ ...input, presentation: { ...input.presentation, entities: {
+    ...input.presentation.entities, [occurrence]: { ...entry, text: { ...entry.text, footer } },
+  } }, measureLines: (request: Parameters<typeof defaultLines>[0]) => request.role === 'footer'
+    ? { lines: [request.text], width: request.text.length * 19, height: 31.1875, overflow: false }
+    : defaultLines(request) });
+  try {
+    const node = view.element.querySelector<HTMLElement>(`[data-scene-occurrence="${occurrence}"]`)!;
+    const card = node.querySelector<HTMLElement>('.st-diagramCard')!;
+    const lines = [...card.querySelectorAll('.st-diagramCard-footerLine')].map(line => line.textContent);
+    expect(lines).toEqual(['@sentropic/engram ·', 'src/scrap/import.ts']);
+    expect(rect(node).height).toBe(CARD_GEOMETRY.height + lineBoxHeight(CARD_GEOMETRY.footer.size));
+    expect(card.style.height).toBe(node.style.height);
+    expect(card.title).toContain(footer);
+    expect(card.getAttribute('aria-label')).toContain(footer);
+  } finally {
+    view.dispose();
+  }
+});
 
 it('should publish numbered-flow content size once per change in world dimensions', async () => {
   const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
@@ -258,7 +284,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       const layoutCache = createLayoutCache();
       const onLayout = vi.fn();
       const input = cases.find(scene => scene.name === name)!.input();
-      const view = await host.mount({ ...input, layoutCache, onLayout });
+      const view = await host.mount({ ...input, targetWidth: 1440, layoutCache, onLayout });
       try {
         await view.flush();
         expect.soft(onLayout).toHaveBeenCalledTimes(1);
@@ -281,6 +307,34 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       }
     });
   }
+  it.each([[390, 844], [414, 736], [432, 768]])('should pair siblings and show their full text on a %i × %i phone', async (phoneWidth, phoneHeight) => {
+    const width = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(900);
+    vi.stubGlobal('innerHeight', phoneHeight);
+    const input = smallInput();
+    const body = 'The control plane reconciles deployment state across all registered clusters and reports the result to the operations team.';
+    input.presentation.entities['occurrence:e.control']!.text.body = body;
+    const view = await host.mount(input);
+    try {
+      width.mockReturnValue(phoneWidth);
+      window.dispatchEvent(new Event('resize'));
+      await view.flush();
+
+      const rows = new Map<number, number>();
+      for (const box of view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence]')) {
+        const { y } = rect(box);
+        rows.set(y, (rows.get(y) ?? 0) + 1);
+      }
+      expect([...rows.values()].sort()).toEqual([1, 2]);
+      const lines = [...view.element.querySelectorAll('[data-scene-occurrence="occurrence:e.control"] .st-diagramCard-line')];
+      expect(lines.length).toBeGreaterThan(1);
+      expect(lines.map(line => line.textContent).join(' ')).toBe(body);
+      const fitted = geometry(view.element);
+      expect(fitted.zoom).toBeGreaterThanOrEqual(.30);
+      expect(fitted.viewport.style.overflowX).toBe('hidden');
+    } finally {
+      view.dispose();
+    }
+  });
   it('should use numbered-flow icon bindings and the supplied glyph resolver', async () => {
     const glyph = { face: 'M1 1H63V63H1Z' };
     const resolveGlyph = vi.fn(() => glyph);
@@ -328,7 +382,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
     it(`should initially fit ${scene.name} at ${width}, with axis-only scrolling below the floor and an idempotent Ajuster`, async () => {
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(width);
       vi.stubGlobal('innerHeight', 900);
-      const view = await host.mount({ ...scene.input(), labels: { fit: 'Ajuster' } });
+      const view = await host.mount({ ...scene.input(), targetWidth: 1440, labels: { fit: 'Ajuster' } });
       const initial = geometry(view.element);
       const rawFit = Math.min(.62, (width - 2) / (initial.right - initial.left),
         (Math.min(width * 9 / 16, 900 * .85) - 2) / (initial.bottom - initial.top));
@@ -526,7 +580,9 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
     expect(geometry(view.element).zoom).toBeGreaterThan(.30);
     expect(geometry(view.element).zoom).toBeLessThan(.6);
     floor = '.6'; window.dispatchEvent(new Event('resize')); await view.flush();
-    expect(geometry(view.element).zoom).toBe(.6);
+    const repacked = geometry(view.element);
+    expect(repacked.zoom).toBeGreaterThanOrEqual(.6);
+    expect(repacked.viewport.style.overflowX).toBe('hidden');
     initial.viewport.scrollLeft = 40;
     initial.viewport.scrollTop = 20;
     floor = '.30'; window.dispatchEvent(new Event('resize')); await view.flush();
@@ -782,10 +838,13 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       });
       // ontology/unfolded spans ~5700 world units wide; size clientWidth so
       // unconstrained « Tout voir » lands right at targetScale (0.23 or 0.12).
-      const probe = await host.mount({
+      // Keep the wide scene geometry fixed while the measured frame changes.
+      const props = {
         ...cases.find(scene => scene.name === 'ontology/unfolded')!.input(),
+        targetWidth: 1440,
         labels: { fit: 'Ajuster', viewAll: 'Tout voir', fullscreen: 'Plein écran' },
-      });
+      };
+      const probe = await host.mount(props);
       await probe.flush();
       const probeGeo = geometry(probe.element);
       const sceneWidth = probeGeo.right - probeGeo.left;
@@ -797,10 +856,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
       vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(frameWidth);
       vi.stubGlobal('innerHeight', winHeight);
       vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
-      const view = await host.mount({
-        ...cases.find(scene => scene.name === 'ontology/unfolded')!.input(),
-        labels: { fit: 'Ajuster', viewAll: 'Tout voir', fullscreen: 'Plein écran' },
-      });
+      const view = await host.mount(props);
       try {
         await view.flush();
         await view.flush();

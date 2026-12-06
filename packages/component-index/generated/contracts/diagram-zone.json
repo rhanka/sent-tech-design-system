@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:51a6ef149960876ab07dbd6ab096288683d5f45e6e7b4dd275839c9ab680332b",
-  "entryDigest": "sha256:9a7fae112d54a9559beae6644eb8f49f9050a76c5905abcaa7701ca2911a547f",
+  "digest": "sha256:dbcdc7d80af1f357ab23248e5de4d562047071f9a753b5aa1cd3be14098b6860",
+  "entryDigest": "sha256:c32b920ae3443d0792d7c20b058a1eb9d2edf3846e49db0e32da1dcb37b9d30f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -240,6 +240,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -279,6 +283,10 @@
           },
           "kicker": {
             "type": "string"
+          },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
           },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
@@ -332,7 +340,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramZone.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramZoneProps",
-        "version": "0.64.0"
+        "version": "0.72.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -585,6 +593,10 @@
           "collapsed": {
             "type": "boolean"
           },
+          "completeText": {
+            "description": "Wrap every populated slot for portrait layout.",
+            "type": "boolean"
+          },
           "containerPadding": {
             "type": "number"
           },
@@ -624,6 +636,10 @@
           },
           "kicker": {
             "type": "string"
+          },
+          "legacyFooterCaption": {
+            "description": "Preserve the historical one-line allocation for this caption.",
+            "type": "boolean"
           },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
@@ -677,7 +693,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramZone.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramZoneProps",
-        "version": "0.57.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

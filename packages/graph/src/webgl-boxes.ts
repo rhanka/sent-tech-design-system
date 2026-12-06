@@ -120,6 +120,7 @@ layout(location = 7) in float a_depth;      // instance: drawList index (interle
 
 uniform vec2 u_viewport;
 uniform float u_maxDepth;
+uniform bool u_positioned;
 
 out vec2 v_local;       // position within the box, device px, centre origin
 out vec2 v_half;
@@ -130,7 +131,7 @@ out vec4 v_borderCol;
 
 void main() {
   // Pad by the border half-width so a bold border is not clipped by the quad.
-  vec2 ext = a_half + vec2(a_border);
+  vec2 ext = a_half + vec2(a_border + (u_positioned ? 0.5 : 0.0));
   v_local = a_corner * ext;
   vec2 screen = a_center + v_local;
   v_half = a_half;
@@ -152,6 +153,7 @@ in float v_corner_r;
 in float v_border;
 in vec4 v_fill;
 in vec4 v_borderCol;
+uniform bool u_positioned;
 out vec4 outColor;
 
 // Signed distance to a rounded box of half-extents b and corner radius r,
@@ -159,6 +161,14 @@ out vec4 outColor;
 float roundedBoxSDF(vec2 p, vec2 b, float r) {
   vec2 q = abs(p) - b + vec2(r);
   return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r;
+}
+
+// Area of the device pixel inside an axis-aligned rectangle.
+float rectCoverage(vec2 halfSize) {
+  vec2 lo = max(v_local - 0.5, -halfSize);
+  vec2 hi = min(v_local + 0.5, halfSize);
+  vec2 coverage = max(hi - lo, 0.0);
+  return coverage.x * coverage.y;
 }
 
 void main() {
@@ -172,6 +182,10 @@ void main() {
   // ring spans d in [-v_border, +v_border].
   float borderCov =
       (1.0 - smoothstep(v_border - aa, v_border + aa, abs(d)));
+  if (u_positioned && v_corner_r == 0.0) {
+    fillCov = rectCoverage(v_half);
+    borderCov = rectCoverage(v_half + v_border) - rectCoverage(v_half - v_border);
+  }
 
   // Composite: translucent fill first, border ON TOP (Canvas2D fills then
   // strokes). Premultiply-free over: out = border over fill.
@@ -289,6 +303,8 @@ export interface WebGLBoxFrame {
 export interface WebGLBoxRenderer {
   /** Draw the box glyphs + their label text for this frame. */
   renderBoxes(frame: WebGLBoxFrame): void;
+  /** Paint already positioned boxes and their atlas labels, in device pixels. */
+  renderPositionedBoxes(draws: BoxDraw[], viewportWidth: number, viewportHeight: number): void;
   destroy(): void;
 }
 
@@ -332,12 +348,22 @@ export interface BoxDraw {
   border: number;
   /** Node-colour border rgba8 (carries node alpha). */
   borderColor: [number, number, number, number];
+  /** Optional fill in RGBA8, defaulting to the graph box fill. */
+  fillColor?: readonly [number, number, number, number];
   /** Node alpha 0..1 (the box text + border follow it; the fill is fixed). */
   alpha: number;
   /** The #199-FITTED label the box was sized to (empty for collapsed boxes). */
   label: string;
   /** Font px (device) the label was measured + must be rasterized at. */
   fontPx: number;
+  /** Resolved label typography and RGB8 paint. Defaults to the graph box style. */
+  textStyle?: {
+    family: string;
+    weight: number;
+    color: readonly [number, number, number];
+  };
+  /** Left-aligned label origin in device pixels, for positioned text. */
+  textPosition?: { x: number; baseline: number };
 }
 
 /**
@@ -469,13 +495,13 @@ export function buildBoxTextDraws(frame: WebGLBoxFrame): BoxTextDraw[] {
 export function buildBoxInstances(draws: BoxDraw[]): number[] {
   const out: number[] = [];
   for (const d of draws) {
+    const fill = d.fillColor ?? BOX_FILL;
     out.push(
       d.centerX, d.centerY,
       d.halfW, d.halfH,
       d.corner,
       d.border,
-      // Fill: fixed translucent white (BOX_FILL), alpha-INDEPENDENT (N10/N7).
-      BOX_FILL[0] / 255, BOX_FILL[1] / 255, BOX_FILL[2] / 255, BOX_FILL[3] / 255,
+      fill[0] / 255, fill[1] / 255, fill[2] / 255, fill[3] / 255,
       // Border: node colour at node alpha.
       d.borderColor[0] / 255, d.borderColor[1] / 255, d.borderColor[2] / 255, d.alpha,
       d.nodeIndex,
@@ -517,6 +543,7 @@ interface AtlasEntry {
   /** Drawn label quad size in device px. */
   width: number;
   height: number;
+  leftInset?: number;
 }
 
 interface BuiltAtlas {
@@ -536,6 +563,16 @@ export function atlasKey(label: string, fontPx: number): string {
   return `${Math.round(fontPx * 4) / 4}px|${label}`;
 }
 
+function boxLabelFont(draw: BoxDraw): string {
+  const { fontPx, textStyle } = draw;
+  return textStyle ? `${textStyle.weight} ${fontPx}px ${textStyle.family}` : `${fontPx}px sans-serif`;
+}
+
+function boxLabelKey(draw: BoxDraw): string {
+  if (draw.textStyle) return JSON.stringify([draw.textPosition !== undefined, boxLabelFont(draw), draw.label]);
+  return draw.textPosition ? `baseline:${draw.fontPx}px|${draw.label}` : atlasKey(draw.label, draw.fontPx);
+}
+
 /**
  * Rasterize every DISTINCT (font, fittedLabel) in `draws` onto an offscreen 2D
  * canvas using the IDENTICAL calls `drawBoxNode` makes, and pack them into a
@@ -548,10 +585,10 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
   if (labelled.length === 0) return null;
 
   // Collect distinct (font, label) cells, measuring each at its rendered font.
-  const distinct = new Map<string, { label: string; fontPx: number }>();
+  const distinct = new Map<string, BoxDraw>();
   for (const d of labelled) {
-    const key = atlasKey(d.label, d.fontPx);
-    if (!distinct.has(key)) distinct.set(key, { label: d.label, fontPx: d.fontPx });
+    const key = boxLabelKey(d);
+    if (!distinct.has(key)) distinct.set(key, d);
   }
 
   // A scratch canvas to measure each cell (so the atlas rows are sized to fit).
@@ -563,21 +600,31 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
   interface Cell {
     key: string;
     label: string;
-    fontPx: number;
+    font: string;
     w: number;
     h: number;
+    leftInset?: number;
   }
   const cells: Cell[] = [];
   let maxW = 1;
-  for (const [key, { label, fontPx }] of distinct) {
-    pctx.font = `${fontPx}px sans-serif`;
+  for (const [key, draw] of distinct) {
+    const { label, fontPx, textPosition } = draw;
+    const font = boxLabelFont(draw);
+    pctx.font = font;
+    pctx.textAlign = "left";
+    pctx.textBaseline = "alphabetic";
     const m = pctx.measureText(label);
     // Cell height = the box font height plus a little vertical room for ascenders
     // / descenders (the text is centred at the box centre, so the cell must hold
     // the full glyph box; fontPx + 0.6·fontPx is generous and font-stack-safe).
-    const w = Math.max(1, Math.ceil(m.width) + PAD * 2);
-    const h = Math.max(1, Math.ceil(fontPx * 1.6) + PAD * 2);
-    cells.push({ key, label, fontPx, w, h });
+    const leftInset = textPosition ? Math.ceil(Math.max(0, m.actualBoundingBoxLeft)) + PAD : undefined;
+    const w = leftInset === undefined
+      ? Math.ceil(m.width) + PAD * 2
+      : leftInset + Math.ceil(Math.max(m.width, m.actualBoundingBoxRight)) + PAD;
+    const h = textPosition
+      ? 2 * (Math.ceil(Math.max(m.actualBoundingBoxAscent, m.actualBoundingBoxDescent)) + PAD)
+      : Math.ceil(fontPx * 1.6) + PAD * 2;
+    cells.push({ key, label, font, w: Math.max(1, w), h, leftInset });
     maxW = Math.max(maxW, w);
   }
 
@@ -610,18 +657,18 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
   const b = BOX_TEXT_RGB[2];
   ctx.clearRect(0, 0, atlasW, atlasH);
   ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
 
   const entries = new Map<string, AtlasEntry>();
   for (const c of placed) {
-    ctx.font = `${c.fontPx}px sans-serif`;
-    // Draw centred in the cell (matching drawBoxNode's centre/middle alignment).
-    ctx.fillText(c.label, c.x + c.w / 2, c.y + c.h / 2);
+    ctx.font = c.font;
+    ctx.textAlign = c.leftInset === undefined ? "center" : "left";
+    ctx.textBaseline = c.leftInset === undefined ? "middle" : "alphabetic";
+    ctx.fillText(c.label, c.x + (c.leftInset ?? c.w / 2), c.y + c.h / 2);
     entries.set(c.key, {
       uv: [c.x / atlasW, c.y / atlasH, (c.x + c.w) / atlasW, (c.y + c.h) / atlasH],
       width: c.w,
       height: c.h,
+      leftInset: c.leftInset,
     });
   }
 
@@ -633,18 +680,18 @@ export function buildTextAtlas(draws: BoxDraw[], factory: AtlasCanvasFactory): B
 /** Encode the text-quad instances against a built atlas. */
 export function buildTextInstances(draws: BoxDraw[], atlas: BuiltAtlas): number[] {
   const out: number[] = [];
-  const r = BOX_TEXT_RGB[0] / 255;
-  const g = BOX_TEXT_RGB[1] / 255;
-  const b = BOX_TEXT_RGB[2] / 255;
   for (const d of draws) {
     if (!d.label) continue;
-    const entry = atlas.entries.get(atlasKey(d.label, d.fontPx));
+    const entry = atlas.entries.get(boxLabelKey(d));
     if (!entry) continue;
+    // The atlas supplies glyph coverage. Color belongs to each instance.
+    const [r, g, b] = d.textStyle?.color ?? BOX_TEXT_RGB;
     out.push(
-      d.centerX, d.centerY,
+      d.textPosition ? d.textPosition.x + entry.width / 2 - (entry.leftInset ?? 0) : d.centerX,
+      d.textPosition?.baseline ?? d.centerY,
       entry.width, entry.height,
       entry.uv[0], entry.uv[1], entry.uv[2], entry.uv[3],
-      r, g, b, d.alpha,
+      r / 255, g / 255, b / 255, d.alpha,
       d.nodeIndex,
     );
   }
@@ -692,6 +739,7 @@ interface BoxPipeline {
   instanceBuffer: WebGLBuffer;
   viewport: WebGLUniformLocation | null;
   maxDepth: WebGLUniformLocation | null;
+  positioned: WebGLUniformLocation | null;
 }
 
 interface TextPipeline {
@@ -757,6 +805,7 @@ function createBoxPipeline(gl: GL2): BoxPipeline {
     instanceBuffer,
     viewport: gl.getUniformLocation(program, "u_viewport"),
     maxDepth: gl.getUniformLocation(program, "u_maxDepth"),
+    positioned: gl.getUniformLocation(program, "u_positioned"),
   };
 }
 
@@ -853,7 +902,17 @@ export function createWebGLBoxRenderer(
     // Legacy in-GL reference path (off-by-default; exercised only by unit tests
     // that omit `onTextDraws`). Box rect (fill + border via SDF) + canvas-raster
     // text atlas, interleaved by a per-node depth buffer for R7 occlusion.
-    const maxDepth = Math.max(1, frame.nodeCount);
+    drawBoxes(draws, frame.viewportWidth, frame.viewportHeight, frame.nodeCount, false);
+  }
+
+  function renderPositionedBoxes(draws: BoxDraw[], viewportWidth: number, viewportHeight: number): void {
+    if (draws.length === 0) return;
+    const depth = draws.reduce((max, draw) => Math.max(max, draw.nodeIndex + 1), 1);
+    drawBoxes(draws, viewportWidth, viewportHeight, depth, true);
+  }
+
+  function drawBoxes(draws: BoxDraw[], width: number, height: number, depth: number, positioned: boolean): void {
+    const maxDepth = Math.max(1, depth);
     gl.enable(gl.BLEND);
     // PREMULTIPLIED-alpha "over": the box + text fragments emit premultiplied rgb.
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -864,8 +923,9 @@ export function createWebGLBoxRenderer(
 
     const boxInstances = buildBoxInstances(draws);
     gl.useProgram(box.program);
-    if (box.viewport) gl.uniform2f(box.viewport, frame.viewportWidth, frame.viewportHeight);
+    if (box.viewport) gl.uniform2f(box.viewport, width, height);
     if (box.maxDepth) gl.uniform1f(box.maxDepth, maxDepth);
+    if (box.positioned) gl.uniform1i(box.positioned, positioned ? 1 : 0);
     gl.bindVertexArray(box.vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, box.instanceBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(boxInstances), gl.DYNAMIC_DRAW);
@@ -876,7 +936,7 @@ export function createWebGLBoxRenderer(
     const textInstances = atlas ? buildTextInstances(draws, atlas) : [];
     if (atlas && textInstances.length > 0) {
       gl.useProgram(text.program);
-      if (text.viewport) gl.uniform2f(text.viewport, frame.viewportWidth, frame.viewportHeight);
+      if (text.viewport) gl.uniform2f(text.viewport, width, height);
       if (text.maxDepth) gl.uniform1f(text.maxDepth, maxDepth);
 
       if (!text.texture) text.texture = gl.createTexture();
@@ -917,5 +977,5 @@ export function createWebGLBoxRenderer(
     gl.deleteProgram(text.program);
   }
 
-  return { renderBoxes, destroy };
+  return { renderBoxes, renderPositionedBoxes, destroy };
 }

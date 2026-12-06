@@ -78,6 +78,11 @@ export { default as Col } from "./Col.svelte";
 export { default as Combobox } from "./Combobox.svelte";
 export { default as ComboChart } from "./ComboChart.svelte";
 export { default as Container } from "./Container.svelte";
+// Site marketing primitives (Svelte-first; React/Vue/Angular = recorded parity gaps).
+export { default as Hero } from "./Hero.svelte";
+export type { HeroProps, HeroSize, HeroAlign } from "./Hero.svelte";
+export { default as Section } from "./Section.svelte";
+export type { SectionProps, SectionTone, SectionSpacing, SectionAlign } from "./Section.svelte";
 export { default as ContentSwitcher } from "./ContentSwitcher.svelte";
 export { default as CopyButton } from "./CopyButton.svelte";
 export { default as DataImage } from "./DataImage.svelte";
@@ -101,6 +106,8 @@ export type {
   DiagramSceneFigureLabels,
   DiagramSceneFigureProps,
 } from "./DiagramSceneFigure.svelte";
+export { dossierDiagramPreset, dossierLayoutComposition } from "./diagramDossierPreset.js";
+export type { DossierDiagramPreset, DossierLayoutComposition } from "./diagramDossierPreset.js";
 export type {
   SceneDocument,
   SceneOccurrenceRef,
@@ -159,6 +166,8 @@ export type {
   ScopePanelProps
 } from "./ScopePanel.svelte";
 export { default as Timeline } from "./Timeline.svelte";
+export { default as StatusMatrixTimeline } from "./StatusMatrixTimeline.svelte";
+export { default as SwimlaneTimeline } from "./SwimlaneTimeline.svelte";
 export { default as RibbonChart } from "./RibbonChart.svelte";
 export { default as AnomalySwimLaneChart } from "./AnomalySwimLaneChart.svelte";
 export { default as FlamegraphChart } from "./FlamegraphChart.svelte";
@@ -337,7 +346,10 @@ export type {
   SiteNavItem,
   ThemeOption,
   ColorMode,
-  ActionMode
+  ActionMode,
+  SiteHeaderBackground,
+  SiteHeaderBackgroundMode,
+  SiteMobileMenu
 } from "./site-config.js";
 export { SITE_CONFIG_SCHEMA_VERSION, SHELL_TOKEN_CONTRACT } from "./site-config.js";
 export { default as Textarea } from "./Textarea.svelte";
@@ -460,6 +472,24 @@ export type {
 export type { NavItemDepth, NavItemStatus, NavItemSwatch, NavItemProps } from "./NavItem.svelte";
 export type { NavSectionHeadingLevel } from "./NavSection.svelte";
 export type { TimelineItem, TimelineTone, TimelineOrientation } from "./Timeline.svelte";
+export type {
+  StatusMatrixTimelineProps,
+  StatusMatrixTimelineStatus,
+  StatusMatrixTimelineMoment,
+  StatusMatrixTimelineLane,
+  StatusMatrixTimelineEntry,
+  StatusMatrixTimelineLocale
+} from "./StatusMatrixTimeline.svelte";
+export type {
+  SwimlaneTimelineProps,
+  SwimlaneTimelineStatus,
+  SwimlaneTimelineMoment,
+  SwimlaneTimelineLane,
+  SwimlaneTimelineEntry,
+  SwimlaneTimelineLocale,
+  SwimlaneTimelineVariant
+} from "./SwimlaneTimeline.svelte";
+export type { TimelineEntry, TimelineLane, TimelineLocale, TimelineMarkStatus, TimelineMoment } from "./timelineStatus.js";
 export type {
   RibbonChartTone,
   RibbonChartDatum

@@ -353,7 +353,16 @@ export function createEnvelopeValidatorCore(
       const componentIssues = structure.validateComponent(component, root);
       if (componentIssues.length > 0) return structureDiagnostics(componentIssues, "/root");
       if (component === "TimeSeriesChart") return validateTimeSeries(root as unknown as TimeSeriesChartProps);
-      if (component === "PrecisionRecallChart") return validatePrecisionRecall(root as unknown as PrecisionRecallChartProps);
+      if (component === "PrecisionRecallChart") {
+        if (parsedEnvelope.minor === 0 && root.effortPreset !== undefined) {
+          return structureDiagnostics([{ pointer: "/effortPreset", keyword: "contract", message: "requires contract 1.1" }], "/root");
+        }
+        const props = root as unknown as PrecisionRecallChartProps;
+        if (!props.effortPreset && props.points.length === 0) {
+          return structureDiagnostics([{ pointer: "/points", keyword: "minItems", message: "requires at least one point" }], "/root");
+        }
+        return validatePrecisionRecall(props);
+      }
       if (component === "ScoreCostChart") return validateScoreCost(root as unknown as ScoreCostChartProps);
       if (component === "RankCurveChart") return validateRankCurve(root as unknown as RankCurveChartProps);
       if (component === "AcceptanceRateChart") return validateAcceptanceRate(root as unknown as AcceptanceRateChartProps);

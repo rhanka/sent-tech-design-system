@@ -1,7 +1,7 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue';
-import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, isR7ConnectorPresentation, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
-import { sceneCardMeasure, cardLineMeasurer, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel } from './diagramSceneModel.js';
+import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
 import { measureRenderedSceneFont } from './diagramFontMeasure.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
@@ -13,6 +13,7 @@ export function useDiagramSceneViewport(
     readExtraTokens?: (token: (name: string) => string | undefined) => void,
     transition?: { animating: () => boolean; settle: () => void },
     onTokenMetricsChange?: () => void,
+    getPortrait?: () => boolean,
 ) {
     const scene = computed(getScene);
     const browserMeasure = shallowRef<CardLineMeasure>();
@@ -20,12 +21,20 @@ export function useDiagramSceneViewport(
     const tokenMetrics = shallowRef<Record<string, number>>({});
     const effectiveMetrics = computed(() => ({ ...tokenMetrics.value, ...props.metrics }));
     const measureLines = computed(() => props.measureLines ?? cardLineMeasurer(measure.value));
+    function measureForNode(node: SceneNodeModel): CardLineMeasure {
+        return props.measureLines !== undefined && (node.kind === 'card' || node.collapsed)
+            ? cardMeasureFromLines(props.measureLines, node.collapsed, measure.value) : measure.value;
+    }
 
     const figureEl = shallowRef<HTMLElement>();
     const controlsEl = shallowRef<HTMLElement>();
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
+    // Responsive card packing leaves authored compositions on their nominal layout.
+    const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
+        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
+    const portrait = computed(() => getPortrait?.() === true);
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();
     const measuredFrameHeight = shallowRef<number>();
@@ -179,11 +188,20 @@ export function useDiagramSceneViewport(
                 ? Math.max(0, windowHeight.value - controlsHeight.value)
                 : undefined)
         : undefined);
-    const isFlowScene = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1'));
-    const effectiveMaxDisplayScale = computed(() => isFlowScene.value ? 1 : maxDisplayScale.value);
+    // Flow, lifecycle and sequence drawings are authored at their reading size:
+    // the camera never enlarges them, and the frame takes the drawing's height
+    // instead of the fixed card-scene aspect ratio.
+    const isFlowScene = computed(() => props.document.profileRefs.length === 1 && (props.document.profileRefs[0] === 'process@1' || props.document.profileRefs[0] === 'dataflow@1' || props.document.profileRefs[0] === 'state@1'));
+    const ownsSequence = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
+    const ownsFrameHeight = computed(() => isFlowScene.value || ownsSequence.value);
+    const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : maxDisplayScale.value);
+    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && props.hints?.composition === undefined
+        ? resolveMinReadableScale(minReadableScale.value, effectiveMaxDisplayScale.value)
+        : undefined);
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
+        ...(portrait.value ? { portrait: true } : {}),
         ...(fullscreenViewHeight.value === undefined ? {} : { viewHeight: fullscreenViewHeight.value }),
         ...(viewAll.value ? { unconstrained: true } : {}),
         ...(effectiveMaxDisplayScale.value === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale.value }),
@@ -193,7 +211,7 @@ export function useDiagramSceneViewport(
     const fitInput = computed(() => ({
         ...(cameraBounds.value === undefined ? {} : { bounds: cameraBounds.value }),
         ...sceneFitInput.value,
-        ...(isFlowScene.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined
+        ...(ownsFrameHeight.value && !fullscreen.value && !props.fitToWindow && !viewAll.value && cameraBounds.value !== undefined
             ? { viewHeight: Math.max(1, cameraBounds.value.height + 16) }
             : {}),
     }));
@@ -470,8 +488,8 @@ export function useDiagramSceneViewport(
         const lineHeight = edgeLabelLineHeight.value * size / (effectiveMetrics.value.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE);
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
-    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : isFlowScene.value ? '' : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
-    return { figureEl, controlsEl, frameEl, viewportEl, measure, measureLines, effectiveMetrics, r7Mode, token,
+    const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${portrait.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
+    return { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, portraitScale,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
         setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera };
