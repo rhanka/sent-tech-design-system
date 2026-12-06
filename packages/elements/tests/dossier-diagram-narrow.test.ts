@@ -25,6 +25,8 @@ import {
   PRESENTATION_EXTENSION_NAMESPACE,
 } from "../src/focus-diagrams/diagram-source.js";
 import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
+import { prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
+import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const fixtures = join(here, "fixtures");
@@ -216,24 +218,30 @@ const r7FoldScene = {
 };
 
 describe("r7 rapport parity in the static dossier kit (defect B)", () => {
-  it("keeps the 3.5/2 and 5/2 world-unit rapport folded and expanded, narrow and wide", () => {
-    const out = renderDossierDiagramSvg({ id: "r7-ratio", alt: "r7 rapport", scene: r7FoldScene });
-    const variants = [out.narrow.expandedSvg, out.narrow.foldedSvg, out.wide.expandedSvg, out.wide.foldedSvg];
-    for (const svg of variants) {
-      expect(svg).toContain('data-connector-mode="r7"');
-      expect(svg).toContain('stroke-width="3.5"');
-      for (const match of svg.matchAll(/<[^>]+(?:data-connector-mode="r7"|data-scene-leader="[^"]+"|data-legend-swatch="[^"]+")[^>]*>/g)) {
-        expect(match[0]).not.toContain("non-scaling-stroke");
-      }
+  // The narrow variant of this scene asks for 390 px and the engine paints it
+  // 969 px wide (expanded) and 600 px (folded): the cross-zone link leaves the
+  // column, so the host would squeeze the drawing to 40 % of its designed size
+  // — the same defect as the owner's 1251 px dossier. Refusing it is the
+  // contract; the wide variants below keep the rapport this suite pins.
+  it("refuses the narrow variant of this scene instead of painting it scaled down", () => {
+    expect(() => renderDossierDiagramSvg({ id: "r7-ratio", alt: "r7 rapport", scene: r7FoldScene }))
+      .toThrowError(/viewbox-over-target-width/);
+  });
+
+  it("keeps the 3.5/2 and 5/2 world-unit rapport in the wide variants", () => {
+    const scene = readDossierScene("r7-ratio", r7FoldScene);
+    const wide = prepareDossierDiagram("r7-ratio", "r7 rapport", scene);
+    expect(wide.expanded.svg).toContain('data-connector-mode="r7"');
+    expect(wide.expanded.svg).toContain('stroke-width="3.5"');
+    for (const match of wide.expanded.svg.matchAll(/<[^>]+(?:data-connector-mode="r7"|data-scene-leader="[^"]+"|data-legend-swatch="[^"]+")[^>]*>/g)) {
+      expect(match[0]).not.toContain("non-scaling-stroke");
     }
-    // The emphasis link is zone-internal: 5 px in expanded states only.
-    expect(out.narrow.expandedSvg).toContain('stroke-width="5"');
-    expect(out.wide.expandedSvg).toContain('stroke-width="5"');
-    expect(out.narrow.foldedSvg).not.toContain('stroke-width="5"');
-    expect(out.wide.foldedSvg).not.toContain('stroke-width="5"');
+    // The emphasis link is zone-internal: 5 px in the expanded state only.
+    expect(wide.expanded.svg).toContain('stroke-width="5"');
+    expect(wide.folded.svg).not.toContain('stroke-width="5"');
     // Folding hides the zone-internal emphasis link; the resting link stays.
-    expect(out.wide.foldedSvg).not.toContain("occurrence:r.core.deep");
-    expect(out.wide.foldedSvg).toContain("occurrence:r.core.edge");
+    expect(wide.folded.svg).not.toContain("occurrence:r.core.deep");
+    expect(wide.folded.svg).toContain("occurrence:r.core.edge");
   });
 
   it("marks the dense narrow-expanded grants scene for the scroll frame instead of shrinking it", () => {
