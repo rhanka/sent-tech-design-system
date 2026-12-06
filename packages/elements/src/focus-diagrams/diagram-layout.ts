@@ -3,7 +3,6 @@ import {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
   lowerLayoutHintsV2,
-  parentOccurrenceOf,
   shippedSceneBindings,
   shippedSceneRegistry,
   type SceneDocument,
@@ -86,13 +85,19 @@ export function diagramGeometryDiagnostics(
   const zoneByEntity = new Map(zones.map((zone) => [zone.entity, zone] as const));
   // Containment comes from the view's own fold groups, never from proximity: a
   // card laid out beside its frame is exactly what must refuse.
+  const parentOf = (id: SceneOccurrenceRef): SceneOccurrenceRef | undefined => {
+    const occurrence = view.entityOccurrences[id];
+    const group = occurrence?.group === undefined ? undefined : view.groups[occurrence.group];
+    const parent = group?.occurrence;
+    return parent === undefined || view.entityOccurrences[parent] === undefined ? undefined : parent;
+  };
   const homeOf = (occurrence: SceneOccurrenceRef): (typeof zones)[number] | undefined => {
     const seen = new Set<string>();
     for (let current: SceneOccurrenceRef | undefined = occurrence; current !== undefined && !seen.has(current);) {
       seen.add(current);
       const direct = zoneByOccurrence.get(current);
       if (direct !== undefined) return direct;
-      current = parentOccurrenceOf(view, current);
+      current = parentOf(current);
     }
     return undefined;
   };
