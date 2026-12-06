@@ -236,4 +236,19 @@ describe("import gate on the read-back entry points (CE-22)", () => {
     const hostile = `<svg xmlns="http://www.w3.org/2000/svg"><wrap:g/></svg>`;
     expect(() => fromOfficeSvg(hostile, baseline)).toThrow(/xmlns-prefix-undeclared/);
   });
+
+  it("extracts elements and manifest from namespace-prefixed SVG trees", () => {
+    const prefixed =
+      '<s:svg xmlns:s="http://www.w3.org/2000/svg">' +
+      '<s:metadata id="sentropic-engram">{"schema":"sentropic.diagram-vector/1","revision":9,"elements":[]}</s:metadata>' +
+      '<s:g id="engram-a" data-engram-kind="card"><s:title>a</s:title><s:rect x="11" y="21" width="100" height="50"/></s:g>' +
+      "</s:svg>";
+    expect(readOfficeManifest(prefixed)?.revision).toBe(9);
+    const elements = readOfficeElements(prefixed);
+    expect(elements).toHaveLength(1);
+    expect(elements[0]!.id).toBe("a");
+    const diff = fromOfficeSvg(prefixed, { digest: "", revision: 9, elements: [{ id: "a", kind: "card", bbox: { x: 10, y: 20, width: 102, height: 52 } }] });
+    expect(diff.verified).toBe(true);
+    expect(diff.changes).toEqual([]);
+  });
 });

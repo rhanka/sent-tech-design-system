@@ -86,6 +86,16 @@ describe("presentation XML namespace policy", () => {
   it("refuses an event handler attribute in any namespace", () => {
     refused(`<svg ${SVG}><g ns1:onclick="alert(1)" xmlns:ns1="http://acme.test/ns"/></svg>`, "import-xml-executable-attribute", "onclick");
   });
+
+  it("refuses event handlers hidden after a quoted '>' in a prior attribute", () => {
+    refused(`<svg ${SVG}><g data-note="a>b" onclick="alert(1)"/></svg>`, "import-xml-executable-attribute", "onclick");
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}><g data-note="a>b"/></svg>`)).not.toThrow();
+  });
+
+  it("refuses blocked elements regardless of ASCII casing", () => {
+    refused(`<svg ${SVG}><SCRIPT>alert(1)</SCRIPT></svg>`, "import-xml-executable-element", "SCRIPT");
+    refused(`<svg ${SVG}><ForeignObject><div/></ForeignObject></svg>`, "import-xml-executable-element", "ForeignObject");
+  });
 });
 
 describe("active references", () => {
@@ -95,6 +105,14 @@ describe("active references", () => {
       "import-external-reference-forbidden",
       "javascript:",
     );
+  });
+
+  it("refuses vbscript:, uppercase HREF, formaction, and <style> external urls/@import", () => {
+    refused(`<svg ${SVG}><a HREF="vbscript:msgbox(1)">x</a></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g formaction="https://evil.test/submit"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style>@import "https://evil.test/x.css";</style></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style>rect { fill: url(https://evil.test/x.svg#p); }</style></svg>`, "import-external-reference-forbidden");
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}><style>rect { fill: url(#grad); }</style></svg>`)).not.toThrow();
   });
 
   it("refuses an external image rather than fetching it", () => {
@@ -134,7 +152,7 @@ describe("O(N) framing guards", () => {
     refused(`<svg ${SVG}>${" ".repeat(IMPORT_XML_LIMITS.maxBytes + 1)}</svg>`, "import-xml-too-large");
   });
 
-  it("refuses an entity declaration and an external DTD", () => {
+  it("refuses an entity declaration and an external DTD, while allowing the standard W3C SVG 1.1 PUBLIC doctype", () => {
     refused(
       '<!DOCTYPE svg [<!ENTITY lol "lol"><!ENTITY lol2 "&lol;&lol;">]><svg xmlns="http://www.w3.org/2000/svg"/>',
       "import-xml-entity-forbidden",
@@ -145,10 +163,35 @@ describe("O(N) framing guards", () => {
       "import-xml-entity-forbidden",
       "SYSTEM",
     );
+    refused(
+      '<!DOCTYPE svg PUBLIC "-//Evil//DTD SVG//EN" "http://evil.test/svg.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+      "import-xml-entity-forbidden",
+      "PUBLIC",
+    );
+    expect(() =>
+      assertOfficeSvgImportable(
+        '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd"><svg xmlns="http://www.w3.org/2000/svg"/>',
+      ),
+    ).not.toThrow();
   });
 
-  it("refuses a duplicate element id and a duplicate data-engram-id", () => {
+  it("refuses an attribute exceeding the text byte cap and keeps CDATA un-decoded", () => {
+    const big = "a".repeat(IMPORT_XML_LIMITS.maxTextBytes + 1);
+    refused(`<svg ${SVG}><g data-big="${big}"/></svg>`, "import-xml-too-much-text");
+    const doc = parsePresentationXml(`<svg ${SVG}><desc><![CDATA[&lt;script&gt;]]></desc></svg>`);
+    expect(doc.children[0]!.text).toBe("&lt;script&gt;");
+  });
+
+  it("refuses out-of-range numeric character references and NUL bytes cleanly", () => {
+    refused(`<svg ${SVG}><text>&#99999999;</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>&#x110000;</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>&#0;</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}>\u0000</svg>`, "import-xml-syntax");
+  });
+
+  it("refuses a duplicate element id, xml:id, and a duplicate data-engram-id", () => {
     refused(`<svg ${SVG}><g id="engram-a"/><g id="engram-a"/></svg>`, "import-duplicate-id", "engram-a");
+    refused(`<svg ${SVG}><g xml:id="engram-a"/><g xml:id="engram-a"/></svg>`, "import-duplicate-id", "engram-a");
     refused(`<svg ${SVG}><g data-engram-id="occurrence:e.parser"/><g data-engram-id="occurrence:e.parser"/></svg>`, "import-duplicate-id");
   });
 });
@@ -177,6 +220,7 @@ describe("untrusted <metadata> manifest", () => {
 
   it("refuses a manifest that is not JSON at all", () => {
     refused(withMetadata("{not json"), "import-metadata-invalid");
+    refused(withMetadata("not-json"), "import-metadata-invalid");
   });
 });
 
@@ -192,9 +236,10 @@ describe("import format gate", () => {
     expect(classifyImportFormat("plan.pptx")).toEqual({ kind: "archive" });
   });
 
-  it("refuses any other extension with unsupported-import-format", () => {
+  it("refuses any other extension or extensionless name with unsupported-import-format", () => {
     expect(classifyImportFormat("plan.pdf")).toEqual({ kind: "refused", code: "unsupported-import-format" });
     expect(classifyImportFormat("plan")).toEqual({ kind: "refused", code: "unsupported-import-format" });
+    expect(classifyImportFormat("svg")).toEqual({ kind: "refused", code: "unsupported-import-format" });
   });
 
   it("builds one refusal with its code in the message", () => {
