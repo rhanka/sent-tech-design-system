@@ -111,6 +111,36 @@ describe("Focus process@1 lowering and validation bridge (L1d)", () => {
     );
   });
 
+  it("lowers Mermaid dotted links (-.->, -.-, -. label .->) to a dashed proposed edge and renders the dash", () => {
+    const source = [
+      "flowchart LR",
+      'intake["Intake"]',
+      'triage["Triage"]',
+      'review["Review"]',
+      "intake -->|Submit| triage",
+      "triage -.->|Expedite| review",
+      "triage -. skipped .-> intake",
+      "intake -.- review",
+    ].join("\n");
+    const lowered = resolveDossierScene(makeFlowchartSection("flow-dotted", source) as never) as unknown as SceneDocument;
+    expect(lowered.profileRefs).toEqual(["process@1"]);
+    const relations = lowered.relations as Record<string, { readonly attributes: Record<string, unknown> }>;
+    const exception = { kind: { kind: "enum", value: "exception" } };
+    // A solid link stays plain: label only, no proposal kind.
+    expect(relations["relation:intake.triage"]?.attributes).toEqual({ label: { kind: "text", value: "Submit" } });
+    // Every dotted spelling states a proposal; `|label|` and the middle form keep their text.
+    expect(relations["relation:triage.review"]?.attributes).toEqual({ label: { kind: "text", value: "Expedite" }, ...exception });
+    expect(relations["relation:triage.intake"]?.attributes).toEqual({ label: { kind: "text", value: "skipped" }, ...exception });
+    // `-.-` names its target only: it never swallows the next word as a label.
+    expect(relations["relation:intake.review"]?.attributes).toEqual(exception);
+    expect(validateSceneDocument(lowered, { registry: shippedSceneRegistry, bindings: shippedSceneBindings })).toEqual([]);
+    const prep = prepareDossierDiagram("flow-dotted", "Dotted flow", readDossierScene("flow-dotted", lowered));
+    expect(prep.expanded.svg).toContain('data-edge-stroke="dashed"');
+    // A solid arrow still requires its `|label|`: dotted links alone may omit one.
+    expect(() => resolveDossierScene(makeFlowchartSection("flow-solid-bare", 'flowchart LR\na["A"]\nb["B"]\na --> b') as never))
+      .toThrow(expect.objectContaining({ code: "diagram-source-unsupported" }));
+  });
+
   it("refuses malformed nested objects and undeclared extra keys with DossierDiagramError instead of TypeError or passthrough", () => {
     const validProcess = resolveDossierScene(makeFlowchartSection("valid", 'flowchart LR\na["A"]\nb["B"]\na -->|Go| b') as never);
     const cases: Record<string, unknown>[] = [

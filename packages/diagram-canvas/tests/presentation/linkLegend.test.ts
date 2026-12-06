@@ -777,4 +777,37 @@ describe("automatic link-style legend (DE-2 step 4)", () => {
     expect(base.swatches?.find(row => row.key === "entity:key-core")?.fill).toBe(resolveLegendKeySwatch(undefined).fill);
     expect(long.rect.width).toBeGreaterThan(base.rect.width);
   });
+
+  it("entity status: a proposed card is dashed with the « Proposé » mark, an existing one stays solid", () => {
+    const { document, presentation } = multiStyleFixture();
+    const presWithStatus = {
+      ...presentation,
+      entities: {
+        ...presentation.entities,
+        "occurrence:e.ext": { form: "card", text: { title: "External", body: "Peer" }, status: "proposed" },
+        "occurrence:e.b": { form: "card", text: { title: "Beta", body: "Service B" }, status: "existing" },
+      },
+    } as unknown as ScenePresentation;
+    const rendered = renderSceneSvg({
+      document,
+      presentation: presWithStatus,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      measureLines,
+      collapsed: [],
+    });
+    expect(rendered.svg).toContain('data-legend-mark="proposed"');
+    const cardSvg = (entity: string): string => {
+      const start = rendered.svg.indexOf(`data-entity="${entity}"`);
+      expect(start, entity).toBeGreaterThan(-1);
+      return rendered.svg.slice(start, rendered.svg.indexOf("</svg>", start));
+    };
+    // The proposed card carries the dash and the flag; the existing card neither.
+    expect(cardSvg("entity:ext")).toContain('data-proposed="true"');
+    expect(cardSvg("entity:ext")).toContain('stroke-dasharray="var(--st-component-diagramCard-proposedDashArray, 4 5)"');
+    expect(cardSvg("entity:b")).not.toContain("data-proposed");
+    expect(cardSvg("entity:b")).not.toContain("stroke-dasharray");
+    expect(collectLegendEntityMarks(rendered.scene.nodes, presWithStatus, "fr").map((mark) => mark.label))
+      .toEqual(["Proposé"]);
+  });
 });

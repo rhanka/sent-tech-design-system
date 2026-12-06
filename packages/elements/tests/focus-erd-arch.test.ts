@@ -286,6 +286,75 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     expect(prep.expanded.svg).toContain("Links");
   });
 
+  it("accepts entity status existing|proposed and dashes only the proposed card, with the « Proposé » mark", () => {
+    const scene = (entities: Record<string, unknown>) => ({
+      documentId: "document:entity-status",
+      schemaVersion: { major: 1, minor: 1 },
+      revision: 0,
+      profileRefs: ["generic@2"],
+      typeDefinitions: {},
+      ports: {},
+      resources: {},
+      extensions: [
+        makeExt(PRESENTATION_EXTENSION_NAMESPACE, {
+          anatomy: "v2",
+          legend: "right",
+          entities: {
+            "entity:kept": { text: { kicker: "Existing", body: "Ships today" }, status: "existing" },
+            ...entities,
+          },
+          relations: {
+            "relation:kept.next": { strokeStyle: "solid", arrowhead: "arrow" },
+            "relation:next.ext": { strokeStyle: "dashed", arrowhead: "arrow" },
+          },
+        }),
+      ],
+      entities: {
+        "entity:kept": { id: "entity:kept", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Kept" } } },
+        "entity:next": { id: "entity:next", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "Next" } } },
+        "entity:ext": { id: "entity:ext", profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: "External" } } },
+      },
+      relations: {
+        "relation:kept.next": { id: "relation:kept.next", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:kept" }, { role: "target", target: "entity:next" }], attributes: { label: { kind: "text", value: "calls" } } },
+        "relation:next.ext": { id: "relation:next.ext", profile: "generic@2", type: "link", endpoints: [{ role: "source", target: "entity:next" }, { role: "target", target: "entity:ext" }], attributes: { label: { kind: "text", value: "proposes" } } },
+      },
+    });
+    const proposed = scene({
+      "entity:next": { text: { kicker: "Next", body: "Planned" }, status: "proposed" },
+      "entity:ext": { text: { kicker: "External", body: "Planned peer" }, status: "proposed" },
+    });
+    const prep = prepareDossierDiagram("entity-status", "Entity status", readDossierScene("entity-status", proposed));
+    expect(prep.expanded.svg).toContain('data-legend-mark="proposed"');
+    const cardSvg = (entity: string): string => {
+      const start = prep.expanded.svg.indexOf(`data-entity="${entity}"`);
+      expect(start, entity).toBeGreaterThan(-1);
+      return prep.expanded.svg.slice(start, prep.expanded.svg.indexOf("</svg>", start));
+    };
+    for (const proposedEntity of ["entity:next", "entity:ext"]) {
+      expect(cardSvg(proposedEntity), proposedEntity).toContain('data-proposed="true"');
+      expect(cardSvg(proposedEntity), proposedEntity).toContain("stroke-dasharray");
+    }
+    // Explicit `existing` and an absent status stay solid.
+    expect(cardSvg("entity:kept")).not.toContain("data-proposed");
+    expect(cardSvg("entity:kept")).not.toContain("stroke-dasharray");
+    // A proposed zone dashes its frame the same way.
+    const zoneScene = scene({
+      "entity:next": { text: { kicker: "Next", body: "Planned" } },
+      "entity:ext": { form: "container", text: { kicker: "Group", title: "External", subtitle: "Proposed zone" }, status: "proposed" },
+    });
+    const zonePrep = prepareDossierDiagram("entity-status-zone", "Entity status zone", readDossierScene("entity-status-zone", zoneScene));
+    expect(zonePrep.expanded.svg).toContain('data-entity="entity:ext"');
+    expect(zonePrep.expanded.svg).toContain('var(--st-component-diagramZone-proposedDashArray, 4 5)');
+    // Anything else than the two closed words is refused, not silently ignored.
+    for (const bad of ["planned", "", true]) {
+      const refusal = () => readDossierScene("entity-status-bad", scene({ "entity:next": { text: { kicker: "Next" }, status: bad } }));
+      expect(refusal, String(bad)).toThrow(expect.objectContaining({
+        code: "diagram-source-unsupported",
+        message: expect.stringContaining("status on entity:next"),
+      }));
+    }
+  });
+
   it.each([undefined, "right"] as const)("renders an ArchiMate grouping with legend request %s", async (legend) => {
     const presPayload = {
       anatomy: "v2",

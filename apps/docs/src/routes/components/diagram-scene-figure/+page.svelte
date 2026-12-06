@@ -5,6 +5,7 @@
   import type { DiagramSceneCamera, DiagramSceneFigureProps } from "@sentropic/design-system-svelte";
   import type { LayoutResult } from "@sentropic/diagram-canvas";
   import SceneEventLog from "$lib/diagram-scenes/SceneEventLog.svelte";
+  import { sceneLabels } from "$lib/diagram-scenes/sceneLabels";
   import { locale } from "$lib/locale.svelte";
   import { buildDiagramFamilyNav } from "$lib/docs-navigation";
   import { emptySceneEventLog, logFold, logLayout, logNote, logScenario, logSelect, logStep } from "$lib/diagram-scenes/eventLog";
@@ -122,8 +123,8 @@
         hints={overviewHints as unknown as DiagramSceneFigureProps["hints"]}
         {registry}
         {bindings}
+        labels={sceneLabels}
         {collapsed}
-        defaultFolds={overviewContainers.slice(0, 1)}
         {legend}
         {scenario}
         {activeStep}
@@ -170,8 +171,9 @@
 
     <h3>Parcourir un scénario numéroté</h3>
     <p>
-      Ouvrez le conteneur <strong>Services</strong> : ses trois cartes numérotent le
-      scénario <strong>{overviewScenarioLabel}</strong>. « Étape suivante » / « Étape
+      Le conteneur <strong>Services</strong> est ouvert à l'ouverture de la page : ses trois
+      cartes numérotent le scénario <strong>{overviewScenarioLabel}</strong>. Repliez-le puis
+      dépliez-le pour voir que les badges suivent son état. « Étape suivante » / « Étape
       précédente » avancent pas à pas sur les cartes, le badge de l'étape prend le focus,
       le dernier pas renvoie au premier ; chaque pas émet <code>onStepChange</code> et
       chaque clic sur un badge émet aussi une étape. La page contrôle le filtre
@@ -180,7 +182,7 @@
     </p>
     <p class="sceneStatus" data-scene-step>
       {#if activeStep === null || activeStepReading === null}
-        <span class="sceneStatus-hint">Aucune étape active — ouvrez « Services » puis cliquez « Étape suivante ».</span>
+        <span class="sceneStatus-hint">Aucune étape active — cliquez « Étape suivante ».</span>
       {:else}
         <strong>onStepChange :</strong>
         <code>&#123; relation: "{activeStep}", ordinal: {activeStepReading.ordinal} &#125;</code>
@@ -248,7 +250,7 @@
         <tr><td><code>bindings</code></td><td><code>ExecutorProfileBindings</code></td><td>—</td></tr>
         <tr><td><code>view</code> / <code>hints</code></td><td><code>SceneView</code> / <code>LayoutHints</code></td><td>synthétisée / —</td></tr>
         <tr><td><code>collapsed</code></td><td><code>SceneOccurrenceRef[]</code></td><td>non contrôlé</td></tr>
-        <tr><td><code>defaultFolds</code> / <code>foldPresets</code></td><td><code>SceneOccurrenceRef[]</code></td><td><code>[]</code></td></tr>
+        <tr><td><code>defaultFolds</code> / <code>foldPresets</code></td><td><code>SceneOccurrenceRef[]</code></td><td><code>[]</code> — <code>defaultFolds</code> est ignoré quand la page contrôle <code>collapsed</code></td></tr>
         <tr><td><code>legend</code></td><td><code>"right" | "none"</code></td><td><code>"right"</code></td></tr>
         <tr><td><code>depthParityStart</code></td><td><code>0 | 1</code></td><td><code>0</code></td></tr>
         <tr><td><code>fitToWindow</code> / <code>compact</code></td><td><code>boolean</code></td><td><code>false</code></td></tr>
@@ -280,68 +282,3 @@
     </ul>
   </section>
 </div>
-
-<style>
-  .docs-badge {
-    border: 1px solid var(--docs-line);
-    border-radius: 999px;
-    color: var(--docs-muted);
-    font-size: var(--docs-text-xs, 0.75rem);
-    padding: 0.125rem 0.5rem;
-  }
-
-  .sceneFrame {
-    border: 1px solid var(--docs-line);
-    border-radius: var(--st-radius-md, 0.5rem);
-    overflow: hidden;
-    width: 100%;
-  }
-
-  .sceneFrame--phone {
-    max-width: 390px;
-  }
-
-  .sceneStatus {
-    font-size: var(--docs-text-sm, 0.875rem);
-  }
-
-  .sceneStatus-hint {
-    color: var(--docs-muted);
-  }
-
-  .sceneButton {
-    background: var(--st-semantic-surface-default, #fff);
-    border: 1px solid var(--st-semantic-border-strong, #cbd5e1);
-    border-radius: var(--st-radius-sm, 0.25rem);
-    color: var(--st-semantic-text-primary, #0f172a);
-    cursor: pointer;
-    font-size: var(--docs-text-sm, 0.875rem);
-    padding: 0.375rem 0.75rem;
-  }
-
-  .sceneButton:hover {
-    background: var(--st-semantic-surface-hover, #f1f5f9);
-  }
-
-  .sceneA11y {
-    font-size: var(--docs-text-sm, 0.875rem);
-    max-width: 68ch;
-  }
-
-  .sceneFamilies {
-    font-size: var(--docs-text-sm, 0.875rem);
-    margin: 0;
-    padding-left: 1.25rem;
-  }
-
-  .sceneFamilies li + li {
-    margin-top: 0.25rem;
-  }
-
-  kbd {
-    border: 1px solid var(--docs-line);
-    border-radius: 0.25rem;
-    font-size: 0.8em;
-    padding: 0 0.25rem;
-  }
-</style>
