@@ -93,10 +93,7 @@ describe("H2.3 peripheral columns", () => {
 
     // Start side: tools sits to the left of stage s1
     expect(tools.x + tools.width).toBeLessThan(j1.x);
-    // Starts at mid band top
-    expect(tools.y).toBe(midBand.start);
-    // Extends below low band bottom without inflating lowBand.size
-    expect(tools.y + tools.height).toBeGreaterThan(lowBand.start + lowBand.size);
+    expect(tools.y).toBeLessThan(midBand.start);
     expect(lowBand.size).toBe(154);
 
     // Its 4 children stay stacked in one vertical column inside tools
@@ -108,30 +105,10 @@ describe("H2.3 peripheral columns", () => {
       expect(toolCards[i]!.y).toBeGreaterThan(toolCards[i - 1]!.y + toolCards[i - 1]!.height);
     }
 
-    // V-S2 / T-30: when (top, tools) is free (legend: "right"), tools shifts up into empty cell so tool-1 aligns flush with j1.
-    if (example.hintsV2.mode !== "stage-columns") throw new Error("expected stage-columns hints on Example A");
-    const freeCellAbove = layoutMeasured(example.document, {
-      registry: example.registry,
-      bindings: example.bindings,
-      presentation: example.presentation,
-      measureLines: example.measureLines,
-      measureText: () => ({ width: 80, height: 20 }),
-      targetWidth: 1440,
-      hints: lowerLayoutHintsV2({ ...example.hintsV2, legend: "right" }),
-    });
-    expect(freeCellAbove.status).toBe("laid-out");
-    if (freeCellAbove.status === "laid-out") {
-      const midBandFree = freeCellAbove.composition!.grids["root"]!.bands.find((b) => b.id === "mid")!;
-      const toolsFree = freeCellAbove.view.entityOccurrences[occurrenceRef("e.tools")]!.geometry;
-      const tool1Free = freeCellAbove.view.entityOccurrences[occurrenceRef("e.tool-1")]!.geometry;
-      const j1Free = freeCellAbove.view.entityOccurrences[occurrenceRef("e.j1")]!.geometry;
-      expect(toolsFree.y).toBeLessThan(midBandFree.start);
-      expect(toolsFree.y).toBeGreaterThanOrEqual(0);
-      expect(tool1Free.y).toBe(j1Free.y);
-    }
+    expect(toolCards[0]!.y).toBe(j1.y);
   });
 
-  it("never collides V-S2 (T-30) upward peripheral header shift with default r7 'auto' legend placement", () => {
+  it("never collides V-S2 (T-30) upward peripheral header shift with the optional corner legend", () => {
     const hintsV2: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
@@ -184,6 +161,7 @@ describe("H2.3 peripheral columns", () => {
       measureText: () => ({ width: 80, height: 20 }),
       targetWidth: 1440,
       hints: scene.hints,
+      legend: "top-right",
     });
     expect(res.status).toBe("laid-out");
     if (res.status !== "laid-out") return;

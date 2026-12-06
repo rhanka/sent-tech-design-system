@@ -105,6 +105,8 @@ describe("process stage lanes (synthetic 6 and 14 steps, 5 stages)", () => {
   it("gives every flagship role its own colour, shared by boxes and legend", () => {
     const doc = processStageFixture14();
     const rendered = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document: doc,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
@@ -142,6 +144,8 @@ describe("process stage lanes (synthetic 6 and 14 steps, 5 stages)", () => {
   it("honours the configurable category palette when present", () => {
     const doc = processStageFixture14();
     const rendered = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document: doc,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
@@ -165,6 +169,8 @@ describe("process stage lanes (synthetic 6 and 14 steps, 5 stages)", () => {
   it("renders centred cards without icon, thin labelled arrows and a role legend", () => {
     const doc = processStageFixture14();
     const rendered = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document: doc,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
@@ -183,6 +189,6 @@ describe("process stage lanes (synthetic 6 and 14 steps, 5 stages)", () => {
     expect(rendered.svg).not.toContain("st-diagramCard-icon");
     expect(rendered.svg).toContain('data-process-step-badge=""');
     expect(rendered.svg).toContain('data-connector-mode="r7"');
-    expect(rendered.svg).toContain('data-scene-legend');
+    expect(rendered.svg.match(/data-scene-legend=/g)).toHaveLength(1);
   });
 });

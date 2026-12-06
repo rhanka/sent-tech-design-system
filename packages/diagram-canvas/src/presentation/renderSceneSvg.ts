@@ -31,6 +31,7 @@ import {
   type SceneLayoutInput,
   type SceneNodeModel,
 } from './diagramSceneModel.js';
+import { legendIconGeometry, legendIconRect } from './linkLegend.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
@@ -137,16 +138,16 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
       const arrow=swatch.arrowPath===undefined?'':`<path d="${swatch.arrowPath}" fill="${escape(swatch.arrowFill??swatch.stroke)}"${swatch.arrowStroke===undefined?'':` stroke="${escape(swatch.arrowStroke)}" stroke-width="${swatch.arrowStrokeWidth??1.5}"`}/>`;
       const textX=cfg.padding+cfg.swatchWidth+cfg.swatchGap;
       const textY=entry.rowY+entry.rowHeight/2+cfg.fontSize*0.35;
-      return `<g data-legend-style="${escape(entry.key)}" data-edge-stroke="${escape(entry.strokeStyle)}" data-edge-arrowhead="${escape(entry.arrowhead)}" data-edge-emphasis="${escape(entry.emphasis)}"><g transform="translate(${cfg.padding} ${swatchY})"><path ${lineAttrs}/>${arrow}</g><text x="${textX}" y="${textY}" font-size="${cfg.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(entry.label)}</text></g>`;
+      return `<g data-legend-style="${escape(entry.key)}" data-edge-stroke="${escape(entry.strokeStyle)}" data-edge-arrowhead="${escape(entry.arrowhead)}" data-edge-emphasis="${escape(entry.emphasis)}"><g transform="translate(${cfg.padding} ${swatchY})"><path ${lineAttrs}/>${arrow}</g><text x="${textX}" y="${textY}" font-size="${cfg.fontSize}" fill="var(--st-semantic-text-primary, #172033)">${escape(entry.label)}</text></g>`;
     }).join('');
     const markRows=(marks??[]).map(mark=>{
       const swatchY=mark.rowY+(mark.rowHeight-cfg.swatchHeight)/2;
       const icon=mark.kind==='proposed'
         ?'<rect x="10" y="1" width="24" height="14" rx="4" fill="none" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5" stroke-dasharray="4 3"/>'
-        :'<rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5"/><text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">+</text>';
+        :'<rect x="12" y="1" width="20" height="14" rx="3" fill="var(--st-semantic-surface-subtle, #f8fafc)" stroke="var(--st-semantic-border-strong, #64748b)" stroke-width="1.5"/><text x="22" y="12" text-anchor="middle" font-size="11" font-weight="700" fill="var(--st-semantic-text-primary, #172033)">+</text>';
       const textX=cfg.padding+cfg.swatchWidth+cfg.swatchGap;
       const textY=mark.rowY+mark.rowHeight/2+cfg.fontSize*0.35;
-      return `<g data-legend-mark="${escape(mark.kind)}"><g transform="translate(${cfg.padding} ${swatchY})">${icon}</g><text x="${textX}" y="${textY}" font-size="${cfg.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(mark.label)}</text></g>`;
+      return `<g data-legend-mark="${escape(mark.kind)}"><g transform="translate(${cfg.padding} ${swatchY})">${icon}</g><text x="${textX}" y="${textY}" font-size="${cfg.fontSize}" fill="var(--st-semantic-text-primary, #172033)">${escape(mark.label)}</text></g>`;
     }).join('');
     return styleRows+markRows;
   };
@@ -206,27 +207,31 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`
     :'<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="var(--st-component-diagramScene-edgeStroke, #64748b)"/></marker>';
+  // Owner rule: ONE legend, in a corner of the figure, optional. The static
+  // target paints the same single slot as the live hosts: the folded icon when
+  // the legend is in icon mode (a static SVG cannot toggle, so the icon only
+  // hints at the panel), or the opened panel otherwise.
   const legend=(()=>{
-    const l=scene.linkLegend;
-    if(l!==undefined){
-      const r=l.rect;
-      const ruleY=l.padding+l.headerHeight-0.5;
-      const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
-      const rows=drawLegendRowsSvg(l.entries,l.entityMarks,l);
-      return `<g data-scene-legend="" data-legend-anchor="${escape(l.anchor)}" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+    const l=scene.legend;
+    if(l===undefined)return '';
+    const icon=legendIconGeometry(l.fontSize);
+    const iconRect=legendIconRect(l);
+    if(l.mode==='icon'){
+      const lines=icon.lines.map((line,index)=>`<path d="${line.d}" fill="none" stroke="var(--st-semantic-text-primary, #172033)" stroke-width="${index===0?2:1.6}"${line.dashArray===undefined?'':` stroke-dasharray="${line.dashArray}"`} stroke-linecap="round"/>`).join('');
+      return `<g data-scene-legend="" data-legend-mode="icon" data-legend-anchor="${escape(l.anchor)}" transform="translate(${iconRect.x} ${iconRect.y})"><rect data-legend-icon="" width="${iconRect.width}" height="${iconRect.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-semantic-surface-raised, #ffffff)" stroke="var(--st-semantic-border-subtle, #cbd5e1)" stroke-width="1.5"/>${lines}<title>${escape(l.title)}</title></g>`;
     }
-    const p=(scene as { processLegend?: { title: string; rect: { x: number; y: number; width: number; height: number }; anchor: string; entries: readonly { category: string; label: string; fill: string; stroke: string; rowY: number; rowHeight: number }[]; padding: number; headerHeight: number; rowHeight: number; rowGap: number; swatchWidth: number; swatchHeight: number; swatchGap: number; fontSize: number } }).processLegend;
-    if(p===undefined)return '';
-    const r=p.rect;
-    const ruleY=p.padding+p.headerHeight-0.5;
-    const titleY=p.padding+p.headerHeight/2+p.fontSize*0.35;
-    const rows=p.entries.map((entry)=>{
-      const swatchY=entry.rowY+(entry.rowHeight-p.swatchHeight)/2;
-      const textX=p.padding+p.swatchWidth+p.swatchGap;
-      const textY=entry.rowY+entry.rowHeight/2+p.fontSize*0.35;
-      return `<g data-process-role="${escape(entry.category)}"><rect x="${p.padding}" y="${swatchY}" width="${p.swatchWidth}" height="${p.swatchHeight}" rx="4" fill="${escape(entry.fill)}" stroke="${escape(entry.stroke)}" stroke-width="1.5"/><text x="${textX}" y="${textY}" font-size="${p.fontSize}" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(entry.label)}</text></g>`;
+    const r=l.rect;
+    const ruleY=l.padding+l.headerHeight-0.5;
+    const titleY=l.padding+l.headerHeight/2+l.fontSize*0.35;
+    const rows=drawLegendRowsSvg(l.entries,l.entityMarks,l);
+    const swatches=(l.swatches??[]).map(row=>{
+      const y=row.rowY+(row.rowHeight-l.swatchHeight)/2;
+      const textY=row.rowY+row.rowHeight/2+l.fontSize*0.35;
+      const attr=row.kind==='role'?'data-process-role':'data-legend-key';
+      return `<g ${attr}="${escape(row.key)}"><rect x="${l.padding+1}" y="${y}" width="${l.swatchWidth-2}" height="${l.swatchHeight}" rx="4" fill="${escape(row.fill)}" stroke="${escape(row.stroke)}" stroke-width="1.5"/><text x="${l.padding+l.swatchWidth+l.swatchGap}" y="${textY}" font-size="${l.fontSize}" fill="var(--st-semantic-text-primary, #172033)">${escape(row.label)}</text></g>`;
     }).join('');
-    return `<g data-scene-legend="" data-legend-anchor="${escape(p.anchor)}" data-process-legend="" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)" stroke-width="1.5"/><text x="${p.padding}" y="${titleY}" font-size="${p.fontSize}" font-weight="700" fill="var(--st-component-diagramScene-labelText, #172033)">${escape(p.title)}</text><path d="M${p.padding} ${ruleY}H${r.width-p.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${rows}</g>`;
+    const hasRoles=l.swatches?.some(row=>row.kind==='role')??false;
+    return `<g data-scene-legend="" data-legend-mode="expanded"${hasRoles?' data-process-legend=""':''} data-legend-anchor="${escape(l.anchor)}" transform="translate(${r.x} ${r.y})"><rect width="${r.width}" height="${r.height}" rx="${LINK_LEGEND_CORNER_RADIUS}" fill="var(--st-semantic-surface-raised, #ffffff)" stroke="var(--st-semantic-border-subtle, #cbd5e1)" stroke-width="1.5"/><text x="${l.padding}" y="${titleY}" font-size="${l.fontSize}" font-weight="700" fill="var(--st-semantic-text-primary, #172033)">${escape(l.title)}</text><path d="M${l.padding} ${ruleY}H${r.width-l.padding}" stroke="var(--st-semantic-border-subtle, #cbd5e1)"/>${rows}${swatches}</g>`;
   })();
   // Defect B scroll frame: a scene the readability floor cannot fit (fit pans)
   // keeps its native width inside the horizontally scrolling viewport instead

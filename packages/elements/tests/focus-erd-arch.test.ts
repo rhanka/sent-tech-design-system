@@ -471,11 +471,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
       expect(svg().querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(2);
       const legends = svg().querySelectorAll<HTMLElement>("[data-scene-legend]");
       expect(legends).toHaveLength(legend === undefined ? 0 : 1);
-      if (legend !== undefined) expect(legends[0]?.dataset.legendAnchor).toBe("right");
+      if (legend !== undefined) expect(legends[0]?.dataset.legendAnchor).toBe("top-right");
       const printImage = figure.querySelector<HTMLImageElement>("img[data-st-diagram-print]")!;
       const printed = decodeURIComponent(printImage.src.split(",")[1]!);
       expect([...printed.matchAll(/data-scene-legend=""/g)]).toHaveLength(legend === undefined ? 0 : 1);
-      if (legend !== undefined) expect(printed).toContain('data-legend-anchor="right"');
+      if (legend !== undefined) expect(printed).toContain('data-legend-anchor="top-right"');
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
       expect(foldButton.getAttribute("aria-label")).toContain("Replier");
@@ -674,6 +674,7 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
             { legendRef: "entity:legend", category: "routing", token: "st-feedback-warning" },
           ],
           palette: { compute: "category5" },
+          legend: "right",
           legends: { "occurrence:e.legend": { order: ["entity:key-a", "entity:key-b"] } },
           entities: {
             "occurrence:e.zone-a": { form: "container", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Zone A", kicker: "Group", subtitle: "Compute services" } },
@@ -692,7 +693,8 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-category5-accent");
     expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-category5-zoneSurface");
     expect(prepared.expanded.svg).toContain("var(--st-component-diagramTone-warning-accent");
-    expect(prepared.expanded.svg).toContain("var(--st-semantic-data-category5");
+    const swatch = prepared.expanded.scene.legend?.swatches?.find(row => row.key === "entity:key-a");
+    expect(swatch?.fill).toContain("var(--st-semantic-data-category5");
 
     const invalidPaletteScene = {
       ...structuredClone(toneScene),

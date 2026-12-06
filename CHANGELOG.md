@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Optional diagram corner legend
+
+- `@sentropic/diagram-canvas` 0.31.0 consolidates authored keys, connector styles, and process roles in a single measured corner legend. The scene starts without a legend. Static SVG supports the icon and expanded panel.
+- `@sentropic/design-system-svelte` 0.72.0 and `@sentropic/design-system-vue` 0.66.0-next.0 expose the corner and presentation mode. The icon opens by click or keyboard focus and closes by click, Escape, or blur.
+- Builds on the Focus proposed status lot already on the default branch; only the canvas moves. Workspace pins follow canvas 0.31.0.
+
 ## Unreleased — Focus proposed status (Diagram Canvas 0.30.0, Elements 0.21.0)
 
 - `diagram-presentation@2` accepts `status: "existing" | "proposed"` on an entity entry; any other value is refused instead of ignored. A proposed entity reaches the renderer as the neutral `proposed` flag, which dashes the card border and the zone frame and adds the localised `Proposé` / `Proposed` mark to the legend, so a dossier says what exists and what is proposed. `existing`, or an absent status, stays solid.

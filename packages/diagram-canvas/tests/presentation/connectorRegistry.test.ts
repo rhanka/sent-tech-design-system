@@ -111,6 +111,8 @@ describe("renderSceneSvg connector registries and fold preservation (DE-2 step 3
   it("paints dash patterns, arrowheads and emphasis independently while keeping default marker first", () => {
     const { document, presentation } = connectorFixture();
     const { svg, result, scene } = renderSceneSvg({
+      legend: "top-right",
+      legendMode: "expanded",
       document,
       presentation,
       registry: m3ProfileRegistry,
@@ -371,6 +373,8 @@ describe("renderSceneSvg connector registries and fold preservation (DE-2 step 3
     expect(second.status).toBe("laid-out");
     if (second.status !== "laid-out") return;
     const scene = resolveScene(second, {
+      legend: "top-right",
+      legendMode: "expanded",
       document,
       view: first.view,
       presentation: persistedPres,

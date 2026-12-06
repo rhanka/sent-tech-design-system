@@ -374,6 +374,12 @@ export function legendFindings({ legend, nodes, expectedAnchor = 'right', expect
       && legend.top < node.bottom - tolerance && legend.bottom > node.top + tolerance;
     if (overlaps) findings.push(`legend overlaps box ${node.id}`);
   }
+  if (expectedAnchor.startsWith('top-') && nodes.some(node => legend.bottom > node.top + tolerance)) {
+    findings.push('top corner legend must be above the drawing');
+  }
+  if (expectedAnchor.startsWith('bottom-') && nodes.some(node => legend.top < node.bottom - tolerance)) {
+    findings.push('bottom corner legend must be below the drawing');
+  }
   if (expectedAnchor === 'right' && nodes.length > 0 && legend.left < maxRight - tolerance) {
     findings.push(`right-anchored legend left ${legend.left} < functional right ${maxRight}`);
   }

@@ -8,7 +8,7 @@ import {
   type ViewDocument,
 } from "@sentropic/diagram-core";
 
-import { measureLegendProbe } from "../presentation/linkLegend.js";
+import { measureComposedLegendProbe, measureLegendProbe } from "../presentation/linkLegend.js";
 import { isR7ConnectorPresentation } from "../r7Mode.js";
 import { layoutDocument } from "./engine.js";
 import { digestOf, layoutFingerprint } from "./fingerprint.js";
@@ -151,7 +151,10 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     return digestWith(inputDigests, value, normalised);
   }
 
-  function measurerDigest(options: LayoutOptions, measured: boolean, flows: boolean, r7Routing: boolean): string {
+  function measurerDigest(
+    document: SemanticDocument, options: LayoutOptions, sourceView: ViewDocument | undefined,
+    measured: boolean, flows: boolean, r7Routing: boolean,
+  ): string {
     const fn = measured ? options.measureLines : options.measureText;
     if (fn === undefined) return "missing";
     const known = measurers.get(fn);
@@ -169,8 +172,10 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     const hasAuthoredLegend =
       r7Routing && Object.values(options.presentation?.entities ?? {}).some((entry) => entry.form === "legend");
     if (measured && (options.hints?.composition !== undefined || hasAuthoredLegend) && options.measureLines !== undefined) {
-      const legendProbe = measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels);
-      options.measureLines.checkpoint?.();
+      const legendProbe = options.hints?.composition === undefined
+        ? measureLegendProbe(options.measureLines, options.legendTitle, options.legendLabels)
+        : measureComposedLegendProbe(options.measureLines, document, options, sourceView);
+      options.measureLines!.checkpoint?.();
       return digest + digestOf(canonicalise(legendProbe));
     }
     return digest;
@@ -217,7 +222,9 @@ export function createLayoutCache(config: LayoutCacheOptions = {}, initialPlans:
     );
     // Invalid serialisable inputs still reach the engine's normal refusal path.
     if (!input.ok) return undefined;
-    const mDigest = measurerDigest(options, measured, Object.values(document.relations).some((r) => r.type === "flow-step"), r7Routing);
+    const mDigest = measurerDigest(
+      document, options, sourceView, measured, Object.values(document.relations).some((r) => r.type === "flow-step"), r7Routing,
+    );
     const base = digestOf(input.text) + mDigest;
     const composed = measured && options.hints?.composition !== undefined;
     // Include previousOrientation in the exact result key for composed scenes too (F-4):

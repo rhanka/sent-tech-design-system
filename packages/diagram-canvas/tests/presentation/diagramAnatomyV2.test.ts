@@ -841,7 +841,7 @@ describe("diagram anatomy v2 (DE-1)", () => {
     expect(localizedRows.join("\n")).not.toContain("· contains");
   });
 
-  it("should align v2 bodyInsetFromBar (W1-10), collapsed subtitle insets (W1-23), fallback-v1 SVG overflow attr (W1-19), and v2 legend-key width (W1-31) while keeping v1 frozen", () => {
+  it("should align v2 bodyInsetFromBar (W1-10), collapsed subtitle insets (W1-23), fallback-v1 SVG overflow attr (W1-19), and keep authored legend keys out of both anatomy grids", () => {
     // W1-10: v1 keeps bodyInsetFromBar 14 (−2px from headerInset 16); v2 sets 10 (−2px from headerInset 12).
     expect(CARD_GEOMETRY.bodyInsetFromBar).toBe(14);
     expect(CARD_GEOMETRY_V2.bodyInsetFromBar).toBe(10);
@@ -883,7 +883,7 @@ describe("diagram anatomy v2 (DE-1)", () => {
       expect(fbZoneSvg.svg).not.toContain("data-zone-overflow=");
     }
 
-    // W1-31: v2 legend-key width tracks compact legend width (352 - 32 = 320); v1 keeps 428 (460 - 32).
+    // Legend keys retain their metadata independently of card anatomy.
     const legendDoc = {
       documentId: "document:legend-v2-key-width",
       schemaVersion: CURRENT_SCHEMA_VERSION,
@@ -911,10 +911,7 @@ describe("diagram anatomy v2 (DE-1)", () => {
       resources: {},
       extensions: [],
     } as unknown as SceneDocument;
-    for (const [anatomy, expectedKeyWidth] of [
-      [undefined, 428],
-      ["v2", 320],
-    ] as const) {
+    for (const anatomy of [undefined, "v2"] as const) {
       const pres = {
         contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
         entities: {
@@ -940,8 +937,7 @@ describe("diagram anatomy v2 (DE-1)", () => {
       );
       expect(res.status, String(anatomy)).toBe("laid-out");
       if (res.status !== "laid-out") continue;
-      expect(res.view.entityOccurrences["occurrence:e.k1"]?.geometry.width).toBe(expectedKeyWidth);
-      expect(res.view.entityOccurrences["occurrence:e.rootKey"]?.geometry.width).toBe(expectedKeyWidth);
+      expect(res.measurements?.slots.some(slot => slot.role === "legend-label")).toBe(false);
     }
   });
 

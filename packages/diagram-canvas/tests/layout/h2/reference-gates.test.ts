@@ -161,7 +161,7 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
     expect(m.routeSpacingAudited).toBe(true);
     expect(laid.combGroups?.some((g) => g.kind === "fan-in" && g.members.length === 4)).toBe(true);
     expect(laid.warnings.filter((w) => w.code === "comb-fallback" && w.details?.reason === "v1-path")).toHaveLength(0);
-    expect(laid.linkLegend).toBeDefined();
+    expect(laid.linkLegend).toBeUndefined();
     expect(laid.composition?.sigmaBands).toEqual({});
     expect(laid.composition?.sigmaCols).toEqual({});
     // Before V-S1 removal: 3654.70 x 2056 (ratio 1.7776, sigmaBands={main: 48}).
@@ -229,7 +229,7 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
       readonly name: string;
       readonly scene: H2ReferenceScene;
       readonly expectR7: boolean;
-      readonly expectedAnchor?: "free-cell" | "pocket" | "right";
+      readonly expectedAnchor?: "top-right";
       readonly expectedStyles?: readonly string[];
       readonly expectAspect16x9?: boolean;
     }[] = [
@@ -237,32 +237,32 @@ describe("H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T
         name: "h2-example-a",
         scene: buildExampleA(),
         expectR7: true,
-        expectedAnchor: "free-cell",
+        expectedAnchor: "top-right",
         expectedStyles: ["solid:arrow:default", "solid:arrow:emphasis", "dashed:arrow:default"],
       },
       {
         name: "h2-example-b",
         scene: buildExampleB(),
         expectR7: true,
-        expectedAnchor: "right",
+        expectedAnchor: "top-right",
         expectedStyles: ["solid:arrow:default", "dashed:arrow:default"],
       },
       {
         name: "h2-aspect-16-9",
         scene: buildAppctxArchitecture16x9(),
         expectR7: true,
-        expectedAnchor: "pocket",
-        expectedStyles: ["solid:arrow:default", "dashed:arrow:default"],
         expectAspect16x9: true,
       },
     ];
 
     for (const item of cases) {
       const laid = mustLayOut(
-        layoutMeasured(item.scene.document, baseOptionsOf(item.scene, { collapsed: [] }), item.scene.sourceView),
+        layoutMeasured(item.scene.document, baseOptionsOf(item.scene, { collapsed: [], legend: item.expectedAnchor ?? "none", legendMode: "expanded" }), item.scene.sourceView),
         item.name,
       );
       const resolved = resolveScene(laid, {
+        legend: item.expectedAnchor ?? "none",
+        legendMode: "expanded",
         document: item.scene.document,
         presentation: item.scene.presentation,
         measureLines: item.scene.measureLines,

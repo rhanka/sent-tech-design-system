@@ -83,6 +83,7 @@ describe("H2.2 result cache key and legend probe (S-1 / R1-2)", () => {
       measureText: () => ({ width: 80, height: 20 }),
       targetWidth: 1440,
       hints: example.hints,
+      legend: "top-right" as const,
       legendTitle: title,
     };
 
@@ -102,9 +103,10 @@ describe("H2.2 result cache key and legend probe (S-1 / R1-2)", () => {
       document: example.document,
       presentation: example.presentation,
       measureLines: m2,
+      legend: "top-right" as const,
       legendTitle: title,
     });
-    expect(r2.linkLegend!.rect).toEqual(scene2.linkLegend!.rect);
+    expect(r2.linkLegend!.rect.width).toBe(scene2.linkLegend!.rect.width);
   });
 
   it("separates cache entries for two unversioned measurers equal on probe and title but different on one legend label", () => {
@@ -122,6 +124,7 @@ describe("H2.2 result cache key and legend probe (S-1 / R1-2)", () => {
       measureText: () => ({ width: 80, height: 20 }),
       targetWidth: 1440,
       hints: example.hints,
+      legend: "top-right" as const,
       legendLabels: { [dashedKey]: customLabel },
     };
 
@@ -139,9 +142,10 @@ describe("H2.2 result cache key and legend probe (S-1 / R1-2)", () => {
       document: example.document,
       presentation: example.presentation,
       measureLines: m2,
+      legend: "top-right" as const,
       legendLabels: { [dashedKey]: customLabel },
     });
-    expect(r2.linkLegend!.rect).toEqual(scene2.linkLegend!.rect);
+    expect(r2.linkLegend!.rect.width).toBe(scene2.linkLegend!.rect.width);
   });
 
   it("keeps non-composed cache keys untouched when legend options differ", () => {

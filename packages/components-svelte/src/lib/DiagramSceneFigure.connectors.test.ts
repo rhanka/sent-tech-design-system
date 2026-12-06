@@ -86,7 +86,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
         [crossEdge]: { strokeStyle: "dashed" as const, arrowhead: "arrow" as const, emphasis: "emphasis" as const },
       },
     };
-    const view = render(DiagramSceneFigure, { ...propsOf(fixture), presentation } as DiagramSceneFigureProps);
+    const view = render(DiagramSceneFigure, { ...propsOf(fixture), legend: "top-right", legendMode: "expanded", presentation } as DiagramSceneFigureProps);
     await tick();
 
     const markers = [...view.container.querySelectorAll("defs marker")];
@@ -117,7 +117,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     // Automatic link-style legend lists the 4 active styles in fixed canonical order on the right strip.
     const legendEl = () => view.container.querySelector<HTMLElement>("[data-scene-legend]");
     expect(legendEl()).not.toBeNull();
-    expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("right");
+    expect(legendEl()!.getAttribute("data-legend-anchor")).toBe("top-right");
     expect([...view.container.querySelectorAll("[data-legend-style]")].map((el) => el.getAttribute("data-legend-style"))).toEqual([
       "solid:arrow:default",
       "solid:none:emphasis",
@@ -254,7 +254,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     };
     for (const edgeLabelSize of [12, 18]) {
       const view = render(DiagramSceneFigure, {
-        ...propsOf(fixture),
+        ...propsOf(fixture), legend: "top-right", legendMode: "expanded",
         presentation,
         metrics: { edgeLabelSize },
       } as DiagramSceneFigureProps);
@@ -405,45 +405,79 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(seenSeeds.at(-1)).toEqual({ root: "columns" });
   });
 
-  it("DE3-L1a: renders exactly one legend on r7-authored-legend (unfolded and folded) and omits data-authored-legend on v1", async () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const props = {
-      document: r7.document,
+  it("should open the legend on the first tap of its unfocused button", async () => {
+    const { document: diagram, presentation } = r7AuthoredLegendFixture(false);
+    const { getByRole, queryByRole } = render(DiagramSceneFigure, {
+      document: diagram, presentation, registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings, measureLines: flowMeasure, legend: "top-right",
+    });
+    await tick();
+    const button = getByRole("button", { name: "Domain Legend" });
+    expect(document.activeElement).not.toBe(button);
+    expect(queryByRole("region", { name: "Domain Legend" })).toBeNull();
+
+    // Chromium focuses a tapped button after pointerup and before click.
+    await fireEvent.pointerDown(button, { pointerType: "touch" });
+    await fireEvent.pointerUp(button, { pointerType: "touch" });
+    button.focus();
+    await fireEvent.click(button, { detail: 1 });
+    await tick();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(getByRole("region", { name: "Domain Legend" })).toBeTruthy();
+  });
+
+  it("should offer one corner legend and open or close it by click and keyboard focus", async () => {
+    const fixture = r7AuthoredLegendFixture(false);
+    const props: DiagramSceneFigureProps = {
+      document: fixture.document,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
-      presentation: r7.presentation,
+      presentation: fixture.presentation,
       measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps;
-    const view = render(DiagramSceneFigure, props);
+    };
+    const off = render(DiagramSceneFigure, props);
     await tick();
-    expect(view.container.querySelectorAll("[data-authored-legend]")).toHaveLength(1);
-    expect(view.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
+    expect(off.container.querySelector("[data-scene-legend]")).toBeNull();
+    expect(off.container.querySelector('[data-scene-occurrence="occurrence:e.legend"]')).toBeNull();
+    off.unmount();
 
-    const coreToggle = view.container.querySelector<HTMLButtonElement>('[data-scene-occurrence="occurrence:e.zone-core"] button[aria-expanded="true"]')!;
-    await fireEvent.click(coreToggle);
+    const { container } = render(DiagramSceneFigure, { ...props, legend: "bottom-left" });
     await tick();
-    expect(view.container.querySelectorAll("[data-authored-legend]")).toHaveLength(1);
-    expect(view.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
-    view.unmount();
+    const button = container.querySelector<HTMLButtonElement>("button[data-legend-icon]")!;
+    const legends = () => container.querySelectorAll("[data-scene-legend]");
+    const panel = () => container.querySelector<HTMLElement>('[data-scene-legend] [role="region"]');
+    expect(legends()).toHaveLength(1);
+    expect(legends()[0]?.getAttribute("data-legend-anchor")).toBe("bottom-left");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(panel()).toBeNull();
+    await fireEvent.click(button);
+    await tick();
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(panel()?.querySelectorAll("[data-legend-key]")).toHaveLength(2);
+    expect(panel()?.textContent).toContain("Core Services");
+    expect(panel()?.querySelectorAll("[data-legend-style]").length).toBeGreaterThanOrEqual(2);
+    const contentBottom = Math.max(...Array.from(container.querySelectorAll<HTMLElement>("[data-scene-occurrence]"))
+      .map(node => parseFloat(node.style.top) + parseFloat(node.style.height)));
+    expect(parseFloat(panel()!.style.top)).toBeGreaterThan(contentBottom);
+    expect(legends()).toHaveLength(1);
+    await fireEvent.click(button);
+    await tick();
+    expect(panel()).toBeNull();
 
-    const v1View = render(DiagramSceneFigure, {
-      ...props,
-      presentation: {
-        ...r7.presentation,
-        contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
-        entities: Object.fromEntries(
-          Object.entries(r7.presentation.entities).map(([id, entry]) => {
-            const { anatomy: _ignored, ...rest } = entry as { anatomy?: unknown; form: string; text: unknown };
-            return [id, rest];
-          }),
-        ),
-        relations: {},
-      },
-    } as DiagramSceneFigureProps);
+    button.focus();
     await tick();
-    expect(v1View.container.querySelectorAll("[data-authored-legend]")).toHaveLength(0);
-    expect(v1View.container.querySelectorAll("[data-scene-legend]")).toHaveLength(0);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await fireEvent.keyDown(button, { key: "Escape" });
+    await tick();
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(button);
+    button.blur();
+    button.focus();
+    await tick();
+    expect(panel()).not.toBeNull();
+    button.blur();
+    await tick();
+    expect(panel()).toBeNull();
   });
 
   it("DE3-L2a: uses linkStroke for r7 default marker fill while preserving edgeStroke on v1", async () => {
@@ -469,57 +503,15 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     v1View.unmount();
   });
 
-  it("D2D M1 feedback & DE3-L1b: paints r7 legend swatches, combined link rows, omits fold toggle on legend, and renders conditional marks", async () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const view = render(DiagramSceneFigure, {
-      document: r7.document,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: r7.presentation,
-      measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps);
-    await tick();
-
-    const authored = view.container.querySelector<HTMLElement>("[data-authored-legend]")!;
-    expect(authored).not.toBeNull();
-    expect(view.container.querySelectorAll('[data-scene-kind="legend-key"] [data-legend-key-swatch]')).toHaveLength(2);
-    expect(view.container.querySelector('[data-scene-kind="legend-key"] .st-diagramSceneFigure-legendKey')?.textContent).toBe("Core Services");
-    expect(authored.querySelectorAll("[data-legend-style]").length).toBeGreaterThanOrEqual(2);
-    expect(authored.querySelector("button[aria-expanded]")).toBeNull();
-    expect(view.container.querySelectorAll('[data-scene-occurrence="occurrence:e.zone-core"] button[aria-expanded]')).toHaveLength(1);
-    view.unmount();
-
-    // v1 authored legend keeps old behavior: no swatches, no fold suppression regression.
-    const v1View = render(DiagramSceneFigure, {
-      document: r7.document,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: {
-        ...r7.presentation,
-        contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
-        entities: Object.fromEntries(
-          Object.entries(r7.presentation.entities).map(([id, entry]) => {
-            const { anatomy: _ignored, ...rest } = entry as { anatomy?: unknown; form: string; text: unknown };
-            return [id, rest];
-          }),
-        ),
-        relations: {},
-      },
-      measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps);
-    await tick();
-    expect(v1View.container.querySelectorAll("[data-legend-key-swatch]")).toHaveLength(0);
-    v1View.unmount();
-
-    // Automatic r7 legend renders proposed and folded-zone marks when >= 2 connector styles exist.
+  it("should show conditional marks in the chosen legend", async () => {
     const r7Folded = r7ConnectorsFixture(true);
     const markView = render(DiagramSceneFigure, {
       document: r7Folded.document,
       registry: m3ProfileRegistry,
       bindings: shippedExecutorBindings,
       collapsed: r7Folded.defaultFolds,
+      legend: "top-right",
+      legendMode: "expanded",
       measureLines: flowMeasure,
       presentation: {
         ...r7Folded.presentation,
@@ -532,30 +524,6 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     await tick();
     expect(markView.container.querySelector('[data-scene-legend] [data-legend-mark="proposed"]')).not.toBeNull();
     expect(markView.container.querySelector('[data-scene-legend] [data-legend-mark="folded-zone"]')).not.toBeNull();
-  });
-
-  it("PR #356 P1 #2: places .st-diagramSceneFigure-authoredCombined divider at topOffset - rowGap so first row aligns with topOffset", async () => {
-    const r7 = r7AuthoredLegendFixture(false);
-    const view = render(DiagramSceneFigure, {
-      document: r7.document,
-      registry: m3ProfileRegistry,
-      bindings: shippedExecutorBindings,
-      presentation: r7.presentation,
-      measureLines: flowMeasure,
-      collapsed: [],
-    } as DiagramSceneFigureProps);
-    await tick();
-    const combined = view.container.querySelector<HTMLElement>("[data-authored-legend] .st-diagramSceneFigure-authoredCombined")!;
-    expect(combined).not.toBeNull();
-    const rowGap = parseFloat(combined.style.getPropertyValue("--st-diagram-legend-row-gap"));
-    const topPx = parseFloat(combined.style.top);
-    const keyNodes = [...view.container.querySelectorAll<HTMLElement>('[data-scene-kind="legend-key"]')];
-    const authoredNode = view.container.querySelector<HTMLElement>("[data-authored-legend]")!;
-    const maxKeyRelBottom = Math.max(...keyNodes.map((el) => parseFloat(el.style.top) + parseFloat(el.style.height))) - parseFloat(authoredNode.style.top);
-    const headerGap = parseFloat(combined.style.getPropertyValue("--st-diagram-legend-header-gap"));
-    // Divider sits at maxKeyRelBottom + headerGap (= topOffset - rowGap), not topOffset.
-    expect(topPx).toBe(maxKeyRelBottom + headerGap);
-    expect(rowGap).toBe(6);
   });
 
   it("paints r7 category tones on cards and zones (expanded + folded) and respects view-level palette in Svelte host", async () => {
@@ -581,8 +549,7 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
     expect(zonePilotage.getAttribute("style")).toContain("--st-component-diagramTone-primary-zoneSurface");
     expect(zonePilotage.getAttribute("style")).toContain("--st-component-diagramTone-primary-zoneBorder");
 
-    const legendZone = view.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.legende"] .st-diagramZone--expanded')!;
-    expect(legendZone.getAttribute("style") ?? "").not.toContain("diagramTone");
+    expect(view.container.querySelector("[data-scene-legend]")).toBeNull();
     view.unmount();
 
     const overridden = render(DiagramSceneFigure, {
@@ -591,14 +558,16 @@ describe("DiagramSceneFigure connectors in nested zones — Svelte", () => {
       bindings: shippedExecutorBindings,
       presentation: fixture.presentation,
       hints: fixture.hints,
+      legend: "top-right",
+      legendMode: "expanded",
       palette: { "outil-metier": "category5", "stockage-trace": "#0f766e" },
       measureLines: flowMeasure,
       collapsed: fixture.defaultFolds.length > 0 ? fixture.defaultFolds : (["occurrence:e.zone-pilotage"] as never),
     } as DiagramSceneFigureProps);
     await tick();
 
-    const swatchOutil = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.key-outil"] [data-legend-key-swatch]')!;
-    expect(swatchOutil.getAttribute("style")).toContain("--st-semantic-data-category5");
+    const swatchOutil = overridden.container.querySelector<HTMLElement>('[data-legend-key="entity:key-outil"] rect')!;
+    expect(swatchOutil.getAttribute("fill")).toContain("--st-semantic-data-category5");
     const foldedZoneCard = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-pilotage"] .st-diagramCard')!;
     expect(foldedZoneCard.getAttribute("style")).toContain("--st-component-diagramTone-category5-accent");
     const zoneStockage = overridden.container.querySelector<HTMLElement>('[data-scene-occurrence="occurrence:e.zone-stockage"] .st-diagramZone--expanded')!;

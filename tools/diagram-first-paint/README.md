@@ -11,9 +11,9 @@ ontology whose class cards sit in two nested zones (with and without a route
 leaving the inner zone), three generic cards (v1 frozen and v2 compact 352×154),
 numbered flows with and without bundles, five r7 reference scenes
 (`r7-connectors`, `r7-connectors-folded`, `r7-nested-styles`, `r7-authored-legend`, `r7-category-tone`) exercising rounded
-elbows, link stroke widths, right-anchored link legends, single-legend authority, category tones on cards and zones, and live fold/unfold
+elbows, link stroke widths, opt-in corner legends, single-legend authority, category tones on cards and zones, and live fold/unfold
 legend updates, and four H2 `ds-layout-hints@2` composed scenes (`h2-example-a`
-with free-cell legend and fan-out comb, `h2-example-b` with inherited stage
+with a corner legend and fan-out comb, `h2-example-b` with inherited stage
 columns and fan-in comb, `h2-aspect-16-9` targeting `16:9 ± 2%`, and
 `h2-stacked-zones` verifying DE3-L7 horizontal centring inside widened stacked
 zones and nested sub-zones), at
