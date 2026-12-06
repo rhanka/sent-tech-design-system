@@ -186,7 +186,7 @@ describe("active references", () => {
     refused(`<svg ${SVG}><a href="#ok" ping="https://evil.test/track">x</a></svg>`, "import-external-reference-forbidden");
   });
 
-  it("refuses CSS /* inside strings from masking url(), expression(), -moz-binding, image-set(), and <style> descendant text", () => {
+  it("refuses CSS /* inside strings from masking url(), expression(), -moz-binding, image-set(), and <style> child elements", () => {
     refused(`<svg ${SVG}><g style="--a:'/*';fill:url(https://evil.test/x.svg#p);width:expression(alert(1))"/></svg>`, "import-xml-executable-attribute");
     refused(`<svg ${SVG}><g style="--a:'/*';fill:url(https://evil.test/x.svg#p)"/></svg>`, "import-external-reference-forbidden");
     refused(`<svg ${SVG}><g style="--a:'\\'/*';fill:url(https://evil.test/x.svg#p)"/></svg>`, "import-external-reference-forbidden");
@@ -195,7 +195,7 @@ describe("active references", () => {
     refused(`<svg ${SVG}><rect cursor="url('#a\\'/*'), url(https://evil.test/x.cur), url('#*/'), auto"/></svg>`, "import-external-reference-forbidden");
     refused(`<svg ${SVG}><g style="background-image:image-set('https://evil.test/a.png' 1x)"/></svg>`, "import-external-reference-forbidden");
     refused(`<svg ${SVG}><style>rect { fill: -webkit-image-set("https://evil.test/a.png" 1x); }</style></svg>`, "import-external-reference-forbidden");
-    refused(`<svg ${SVG}><style><tspan>@import "https://evil.test/x.css";</tspan></style></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style><tspan>@import "https://evil.test/x.css";</tspan></style></svg>`, "import-xml-syntax");
     refused(`<svg ${SVG}><g style="-moz-binding:url(#x)"/></svg>`, "import-xml-executable-attribute");
     refused(`<svg ${SVG}><style>rect { -moz-\\62 inding: url(#x); }</style></svg>`, "import-xml-executable-attribute");
   });
@@ -342,6 +342,40 @@ describe("O(N) framing guards", () => {
     refused(`<svg ${SVG}><desc><a><![CDATA[><script>alert(1)</script>]]></a></desc></svg>`, "import-xml-syntax");
     refused(`<svg ${SVG}><desc><style><!--</style><script>alert(1)</script>--></style></desc></svg>`, "import-xml-syntax");
     refused(`<svg ${SVG}><title><title><!--</title><script>alert(1)</script>--></title></title></svg>`, "import-xml-syntax");
+  });
+
+  it("refuses r4 UTF-16 case-fold index shift (23xİ) in guardCssUrls while keeping valid url(#grad) after İ", () => {
+    const pad = "İ".repeat(23);
+    refused(`<svg ${SVG}><g style="font-family:${pad};fill:url(https://evil.test/x.svg#ok)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style>.a{font-family:${pad}}rect{fill:url(https://evil.test/x.svg#ok)}</style></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g data-label="${pad} url(https://evil.test/x.svg#ok)"/></svg>`, "import-external-reference-forbidden");
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}><g style="font-family:İ;fill:url(#grad)"/></svg>`)).not.toThrow();
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}><style>.a{font-family:İ}rect{fill:url(#grad)}</style></svg>`)).not.toThrow();
+  });
+
+  it("refuses r4 child elements inside <style> (text/CDATA only in document order)", () => {
+    refused(`<svg ${SVG}><style>rect{fill:u<tspan>rl(https://evil.test/x.svg)</tspan>}</style></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><style><tspan>u</tspan>r<tspan>l(https://evil.test/x.svg)</tspan></style></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><style>rect{width:ex<tspan>pression</tspan>(alert(1))}</style></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><style>rect{background:im<tspan>age-set("https://evil.test/a.png" 1x)</tspan>}</style></svg>`, "import-xml-syntax");
+    expect(() =>
+      assertOfficeSvgImportable(`<svg ${SVG}><style>rect{fill:url(#a)}<![CDATA[circle{stroke:url(#b)}]]></style></svg>`),
+    ).not.toThrow();
+    refused(
+      `<svg ${SVG}><style>rect{fill:url(#a)}<![CDATA[circle{stroke:url(https://evil.test/x.svg)}]]></style></svg>`,
+      "import-external-reference-forbidden",
+    );
+  });
+
+  it("refuses r4 uppercase <DESC>/<TITLE>/<STYLE>/<METADATA> bypasses case-insensitively", () => {
+    refused(`<svg ${SVG}><DESC><a><![CDATA[><script>alert(1)</script>]]></a></DESC></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><TITLE><a><![CDATA[><script>alert(1)</script>]]></a></TITLE></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><STYLE><tspan>rect{}</tspan></STYLE></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><STYLE>rect{fill:url(https://evil.test/x.svg)}</STYLE></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><METADATA id="sentropic-engram">{"__proto__":{"polluted":true}}</METADATA></svg>`, "import-metadata-invalid");
+    expect(() =>
+      assertOfficeSvgImportable(`<svg ${SVG}><METADATA><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"/></METADATA></svg>`),
+    ).not.toThrow();
   });
 
   it("refuses r3 namespace masking, non-root default xmlns, non-SVG <style>, and non-fragment xlink:href", () => {
