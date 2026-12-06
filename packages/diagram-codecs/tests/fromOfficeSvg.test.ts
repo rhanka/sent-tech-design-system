@@ -201,8 +201,9 @@ describe("fromOfficeSvg", () => {
 });
 
 describe("presentation XML reader contract (CE-22)", () => {
-  it("no longer exports unguarded parseSvgXml publicly", () => {
+  it("no longer exports unguarded parseSvgXml publicly and re-exports isEngramMetadata", () => {
     expect("parseSvgXml" in codecs).toBe(false);
+    expect("isEngramMetadata" in codecs).toBe(true);
   });
 
   it("reads self-closing tags, comments, CDATA and entities in valid SVG", () => {
@@ -252,5 +253,28 @@ describe("import gate on the read-back entry points (CE-22)", () => {
     const diff = fromOfficeSvg(prefixed, { digest: "", revision: 9, elements: [{ id: "a", kind: "card", bbox: { x: 10, y: 20, width: 102, height: 52 } }] });
     expect(diff.verified).toBe(true);
     expect(diff.changes).toEqual([]);
+  });
+
+  it("refuses empty or ill-typed engram metadata with OfficeImportRefusal instead of returning undefined", () => {
+    const withMeta = (json: string): string => `<svg xmlns="http://www.w3.org/2000/svg"><metadata id="sentropic-engram">${json}</metadata></svg>`;
+    for (const bad of [" ", '{"schema":"x","elements":"bad"}', '{"schema":"x","elements":[{"id":"a"}]}']) {
+      expect(() => readOfficeManifest(withMeta(bad))).toThrow(OfficeImportRefusal);
+      expect(() => readOfficeManifest(withMeta(bad))).toThrow(/import-metadata-invalid/);
+      expect(() => fromOfficeSvg(withMeta(bad), baseline)).toThrow(OfficeImportRefusal);
+    }
+  });
+
+  it("handles a 256 KiB unclosed translate(1   … attribute in linear time (< 50 ms) without ReDoS", () => {
+    const prefix = "translate(1";
+    const bigTransform = prefix + " ".repeat(256 * 1024 - prefix.length);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg"><g id="engram-a" data-engram-kind="card">` +
+      `<title>a</title><g transform="${bigTransform}"><rect x="10" y="20" width="50" height="30"/></g></g></svg>`;
+    const t0 = performance.now();
+    const elements = readOfficeElements(svg);
+    const elapsed = performance.now() - t0;
+    expect(elapsed).toBeLessThan(50);
+    expect(elements).toHaveLength(1);
+    expect(elements[0]!.bbox).toEqual({ x: 10, y: 20, width: 50, height: 30 });
   });
 });

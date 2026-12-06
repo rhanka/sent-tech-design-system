@@ -56,6 +56,9 @@ const ALLOWED_NAMESPACES: ReadonlySet<string> = new Set([
 ]);
 const BLOCKED_ELEMENTS = new Set(["script", "foreignobject", "iframe", "object", "embed", "audio", "video", "applet", "set"]);
 const URI_ATTRIBUTES: ReadonlySet<string> = new Set(["href", "src", "action", "poster", "data", "formaction"]);
+const CSS_PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
+  "fill", "stroke", "cursor", "filter", "clip-path", "mask", "marker", "marker-start", "marker-mid", "marker-end",
+]);
 const SAFE_URI = /^(?:#|data:image\/(?:png|jpe?g|gif|webp|bmp)[;,])/i;
 const ENTITIES: Readonly<Record<string, string>> = { quot: '"', apos: "'", lt: "<", gt: ">", amp: "&" };
 const PROTOTYPE_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
@@ -158,73 +161,169 @@ function isHexCode(cp: number): boolean {
   return (cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x46) || (cp >= 0x61 && cp <= 0x66);
 }
 
-function decodeCss(input: string): string {
-  let out = "";
+function isCssWs(ch: string | undefined): boolean {
+  return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+}
+
+type CssToken =
+  | { readonly kind: "string"; readonly quote: '"' | "'"; readonly value: string }
+  | { readonly kind: "code"; readonly text: string };
+
+function decodeCssEscape(input: string, pos: number, inString: boolean): { readonly text: string; readonly nextPos: number } {
+  const next = input[pos]!;
+  if (next === "\n" || next === "\r" || next === "\f") {
+    if (!inString) return { text: "\\", nextPos: pos };
+    return { text: "", nextPos: pos + (next === "\r" && input[pos + 1] === "\n" ? 2 : 1) };
+  }
+  if (isHexCode(next.charCodeAt(0))) {
+    let hex = next;
+    let i = pos + 1;
+    for (; hex.length < 6 && i < input.length && isHexCode(input.charCodeAt(i)); i += 1) hex += input[i]!;
+    const ws = input[i];
+    if (ws === " " || ws === "\t" || ws === "\n" || ws === "\f") i += 1;
+    else if (ws === "\r") i += input[i + 1] === "\n" ? 2 : 1;
+    const cp = Number.parseInt(hex, 16);
+    const text = cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : "\ufffd";
+    return { text, nextPos: i };
+  }
+  return { text: next, nextPos: pos + 1 };
+}
+
+/**
+ * Single-pass CSS tokenizer honoring strings (`'...'` and `"..."` with escapes)
+ * before `/* ... * /` comments, so `/*` inside a string cannot mask trailing CSS.
+ */
+function decodeCss(input: string): readonly CssToken[] {
+  const tokens: CssToken[] = [];
+  let codeBuf = "";
+  const flushCode = (): void => {
+    if (codeBuf !== "") {
+      tokens.push({ kind: "code", text: codeBuf });
+      codeBuf = "";
+    }
+  };
+
   for (let i = 0; i < input.length; ) {
     const ch = input[i]!;
+    if (ch === '"' || ch === "'") {
+      flushCode();
+      const quote = ch;
+      i += 1;
+      let value = "";
+      while (i < input.length) {
+        const c = input[i]!;
+        if (c === quote) { i += 1; break; }
+        if (c === "\n" || c === "\r" || c === "\f") break;
+        if (c === "\\") {
+          i += 1;
+          if (i >= input.length) break;
+          const esc = decodeCssEscape(input, i, true);
+          value += esc.text;
+          i = esc.nextPos;
+          continue;
+        }
+        value += c;
+        i += 1;
+      }
+      tokens.push({ kind: "string", quote, value });
+      continue;
+    }
     if (ch === "/" && input[i + 1] === "*") {
       const end = input.indexOf("*/", i + 2);
       i = end === -1 ? input.length : end + 2;
       continue;
     }
-    if (ch === "\\") {
-      i += 1;
-      if (i >= input.length) break;
-      const next = input[i]!;
-      if (next === "\n" || next === "\r" || next === "\f") {
-        i += next === "\r" && input[i + 1] === "\n" ? 2 : 1;
-        continue;
-      }
-      if (isHexCode(next.charCodeAt(0))) {
-        let hex = next;
-        for (i += 1; hex.length < 6 && i < input.length && isHexCode(input.charCodeAt(i)); i += 1) hex += input[i]!;
-        const ws = input[i];
-        if (ws === " " || ws === "\t" || ws === "\n" || ws === "\f") i += 1;
-        else if (ws === "\r") i += input[i + 1] === "\n" ? 2 : 1;
-        const cp = Number.parseInt(hex, 16);
-        out += cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : "\ufffd";
-        continue;
-      }
-      out += next;
-      i += 1;
+    if (ch === "\\" && i + 1 < input.length) {
+      const esc = decodeCssEscape(input, i + 1, false);
+      codeBuf += esc.text;
+      i = esc.nextPos;
       continue;
     }
-    out += ch;
+    codeBuf += ch;
     i += 1;
   }
-  return out;
+  flushCode();
+  return tokens;
 }
 
-function guardCssUrls(decoded: string): void {
-  const matcher = /url\s*\(/gi;
-  let match: RegExpExecArray | null;
-  while ((match = matcher.exec(decoded)) !== null) {
-    let i = match.index + match[0].length;
-    while (i < decoded.length && isXmlWs(decoded[i])) i += 1;
-    const q = decoded[i];
-    let target: string;
-    if (q === '"' || q === "'") {
-      const close = decoded.indexOf(q, i + 1);
-      if (close === -1) throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
-      target = decoded.slice(i + 1, close).trim();
-    } else {
-      const close = decoded.indexOf(")", i);
-      if (close === -1) throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
-      target = decoded.slice(i, close).trim();
+function isSafeCssFragment(target: string): boolean {
+  return target.startsWith("#") && !/[\s"'()\\]/.test(target);
+}
+
+function checkCssImageSet(tokens: readonly CssToken[], startToken: number, startOffset: number): void {
+  let depth = 1;
+  let offset = startOffset;
+  for (let t = startToken; t < tokens.length; t += 1, offset = 0) {
+    const tok = tokens[t]!;
+    if (tok.kind === "string") {
+      const target = tok.value.trim();
+      if (!isSafeCssFragment(target)) {
+        throw new OfficeImportRefusal("import-external-reference-forbidden", `image-set(${target.slice(0, 80)})`);
+      }
+      continue;
     }
-    if (!target.startsWith("#") || /[\s"'()\\]/.test(target)) {
-      throw new OfficeImportRefusal("import-external-reference-forbidden", `url(${target.slice(0, 80)})`);
+    for (let i = offset; i < tok.text.length; i += 1) {
+      if (tok.text[i] === "(") depth += 1;
+      else if (tok.text[i] === ")") {
+        depth -= 1;
+        if (depth === 0) return;
+      }
+    }
+  }
+  throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed image-set(");
+}
+
+function guardCssUrls(tokens: readonly CssToken[]): void {
+  const urlMatcher = /url\s*\(/gi;
+  const imageSetMatcher = /(?:^|[^a-z0-9_-])(?:-webkit-)?image-set\s*\(/gi;
+  for (let t = 0; t < tokens.length; t += 1) {
+    const token = tokens[t]!;
+    if (token.kind !== "code") continue;
+    urlMatcher.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = urlMatcher.exec(token.text)) !== null) {
+      let i = match.index + match[0].length;
+      while (i < token.text.length && isCssWs(token.text[i])) i += 1;
+      let target: string;
+      if (i < token.text.length) {
+        const close = token.text.indexOf(")", i);
+        if (close === -1) throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
+        target = token.text.slice(i, close).trim();
+        urlMatcher.lastIndex = close + 1;
+      } else {
+        const strTok = tokens[t + 1];
+        const afterTok = tokens[t + 2];
+        if (strTok === undefined || strTok.kind !== "string" || afterTok === undefined || afterTok.kind !== "code") {
+          throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
+        }
+        let j = 0;
+        while (j < afterTok.text.length && isCssWs(afterTok.text[j])) j += 1;
+        if (afterTok.text[j] !== ")") throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
+        target = strTok.value.trim();
+      }
+      if (!isSafeCssFragment(target)) {
+        throw new OfficeImportRefusal("import-external-reference-forbidden", `url(${target.slice(0, 80)})`);
+      }
+    }
+    imageSetMatcher.lastIndex = 0;
+    while ((match = imageSetMatcher.exec(token.text)) !== null) {
+      checkCssImageSet(tokens, t, match.index + match[0].length);
     }
   }
 }
 
 function guardCss(rawCss: string): void {
-  const decoded = decodeCss(rawCss);
-  if (/@import(?![a-z0-9_-])/i.test(decoded)) throw new OfficeImportRefusal("import-external-reference-forbidden", "@import");
-  if (/(?:^|[^a-z0-9_-])(?:expression\s*\(|behavior\s*:)/i.test(decoded)) {
-    throw new OfficeImportRefusal("import-xml-executable-attribute", "CSS expression/behavior");
+  const tokens = decodeCss(rawCss);
+  for (const token of tokens) {
+    if (token.kind !== "code") continue;
+    if (/@import(?![a-z0-9_-])/i.test(token.text)) {
+      throw new OfficeImportRefusal("import-external-reference-forbidden", "@import");
+    }
+    if (/(?:^|[^a-z0-9_-])(?:expression\s*\(|(?:behavior|-moz-binding)\s*:)/i.test(token.text)) {
+      throw new OfficeImportRefusal("import-xml-executable-attribute", "CSS expression/behavior/-moz-binding");
+    }
   }
-  guardCssUrls(decoded);
+  guardCssUrls(tokens);
 }
 
 function resolveName(raw: string, scope: ReadonlyMap<string, string>, isAttr: boolean): { readonly uri: string | undefined; readonly local: string } {
@@ -264,7 +363,7 @@ function guardElement(node: PresentationNode, scope: ReadonlyMap<string, string>
     if (local !== "style" && URI_ATTRIBUTES.has(local) && (!SAFE_URI.test(plain) || /data:image\/svg\+xml/i.test(plain))) {
       throw new OfficeImportRefusal("import-external-reference-forbidden", `${local}="${plain.slice(0, 80)}"`);
     }
-    if (local === "style") guardCss(plain);
+    if (local === "style" || CSS_PRESENTATION_ATTRIBUTES.has(local)) guardCss(plain);
     else guardCssUrls(decodeCss(plain));
   }
 }
@@ -290,6 +389,23 @@ function scanDoctype(source: string, start: number): number {
     throw new OfficeImportRefusal("import-xml-entity-forbidden", ext ? `DOCTYPE ${ext}` : "DOCTYPE");
   }
   return end;
+}
+
+function normalizeAttrWhitespace(rawVal: string): string {
+  if (!rawVal.includes("\t") && !rawVal.includes("\n") && !rawVal.includes("\r")) return rawVal;
+  let out = "";
+  for (let i = 0; i < rawVal.length; i += 1) {
+    const ch = rawVal[i]!;
+    if (ch === "\r") {
+      if (rawVal[i + 1] === "\n") i += 1;
+      out += " ";
+    } else if (ch === "\n" || ch === "\t") {
+      out += " ";
+    } else {
+      out += ch;
+    }
+  }
+  return out;
 }
 
 function parseTagAttributes(
@@ -321,7 +437,7 @@ function parseTagAttributes(
     const rawVal = source.slice(pos + 1, valEnd);
     pos = valEnd + 1;
     if (rawVal.includes("<")) throw new OfficeImportRefusal("import-xml-syntax", `unescaped '<' in ${attr.qname}`);
-    const value = decodeEntities(rawVal);
+    const value = decodeEntities(normalizeAttrWhitespace(rawVal));
     if (value.length > IMPORT_XML_LIMITS.maxTextBytes) throw new OfficeImportRefusal("import-xml-too-much-text", attr.qname);
     if (Object.hasOwn(attrs, attr.qname)) throw new OfficeImportRefusal("import-xml-syntax", `duplicate attribute ${attr.qname}`);
     if (++attrCount > IMPORT_XML_LIMITS.maxAttributes) throw new OfficeImportRefusal("import-xml-too-many-attributes");
@@ -329,10 +445,31 @@ function parseTagAttributes(
   }
 }
 
+function assertValidXmlChars(source: string): void {
+  for (let i = 0; i < source.length; ) {
+    const code = source.charCodeAt(i);
+    if (code >= 0x20 && code < 0xd800) { i += 1; continue; }
+    if (code >= 0xe000 && code <= 0xfffd) { i += 1; continue; }
+    if (code === 0x09 || code === 0x0a || code === 0x0d) { i += 1; continue; }
+    if (code >= 0xd800 && code <= 0xdbff) {
+      const low = source.charCodeAt(i + 1);
+      if (low >= 0xdc00 && low <= 0xdfff) { i += 2; continue; }
+      throw new OfficeImportRefusal("import-xml-syntax", "lone surrogate");
+    }
+    throw new OfficeImportRefusal("import-xml-syntax", `invalid XML char U+${code.toString(16).toUpperCase().padStart(4, "0")}`);
+  }
+}
+
+function collectElementText(node: PresentationNode): string {
+  let out = node.text;
+  for (const child of node.children) out += collectElementText(child);
+  return out;
+}
+
 /** Parse and security-check an untrusted presentation XML string into a namespace-resolved tree. */
 export function parsePresentationXml(source: string): PresentationNode {
   if (source.length > IMPORT_XML_LIMITS.maxBytes) throw new OfficeImportRefusal("import-xml-too-large", `${source.length} bytes`);
-  if (source.includes("\u0000")) throw new OfficeImportRefusal("import-xml-syntax", "NUL byte");
+  assertValidXmlChars(source);
   let pos = source.startsWith("\uFEFF") ? 1 : 0;
   const bomOffset = pos;
   const len = source.length;
@@ -349,7 +486,9 @@ export function parsePresentationXml(source: string): PresentationNode {
       const raw = source.slice(pos, end);
       pos = end;
       if (stack.length === 1) {
-        if (raw.trim() !== "") throw new OfficeImportRefusal("import-xml-syntax", "text outside root");
+        for (let i = 0; i < raw.length; i += 1) {
+          if (!isXmlWs(raw[i])) throw new OfficeImportRefusal("import-xml-syntax", "text outside root");
+        }
         continue;
       }
       const top = stack[stack.length - 1]!;
@@ -358,8 +497,15 @@ export function parsePresentationXml(source: string): PresentationNode {
       continue;
     }
     if (source.startsWith("<!--", pos)) {
+      if (source.startsWith("<!-->", pos) || source.startsWith("<!--->", pos)) {
+        throw new OfficeImportRefusal("import-xml-syntax", "invalid comment");
+      }
       const end = source.indexOf("-->", pos + 4);
       if (end === -1) throw new OfficeImportRefusal("import-xml-syntax", "unclosed comment");
+      const body = source.slice(pos + 4, end);
+      if (body.includes("--") || body.endsWith("-")) {
+        throw new OfficeImportRefusal("import-xml-syntax", "invalid '--' in comment");
+      }
       pos = end + 3;
       continue;
     }
@@ -439,16 +585,14 @@ export function parsePresentationXml(source: string): PresentationNode {
     guardElement(node, scope);
     if (++elements > IMPORT_XML_LIMITS.maxElements) throw new OfficeImportRefusal("import-xml-too-many-elements", `${elements}`);
     top.node.children.push(node);
-    if (!selfClosing) {
-      if (stack.length > IMPORT_XML_LIMITS.maxDepth) throw new OfficeImportRefusal("import-xml-too-deep", `${stack.length}`);
-      stack.push({ node, scope });
-    }
+    if (stack.length > IMPORT_XML_LIMITS.maxDepth) throw new OfficeImportRefusal("import-xml-too-deep", `${stack.length}`);
+    if (!selfClosing) stack.push({ node, scope });
   }
   if (stack.length !== 1) throw new OfficeImportRefusal("import-xml-syntax", `unclosed element <${stack[stack.length - 1]!.node.qname}>`);
   const document = root.children[0];
   if (document === undefined) throw new OfficeImportRefusal("import-xml-syntax", "no document element");
   for (const node of presentationElements(document)) {
-    if (node.namespaceURI === SVG_NS && node.localName.toLowerCase() === "style") guardCss(node.text);
+    if (node.namespaceURI === SVG_NS && node.localName.toLowerCase() === "style") guardCss(collectElementText(node));
   }
   return document;
 }
@@ -459,13 +603,43 @@ export function* presentationElements(root: PresentationNode): Generator<Present
   for (const child of root.children) yield* presentationElements(child);
 }
 
-/** Shared predicate matching SVG `<metadata>` elements parsed as Engram manifests. */
-export function isEngramMetadata(attrs: Readonly<Record<string, string>>, text: string): boolean {
-  return attrs["id"] === "sentropic-engram" || text.includes('"schema"');
+function normalizeIdValue(name: string, value: string): string {
+  if (name !== "xml:id") return value;
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === " ") start += 1;
+  while (end > start && value[end - 1] === " ") end -= 1;
+  return value.slice(start, end).replace(/ +/g, " ");
 }
 
-function isValidCoord(v: unknown): boolean {
+/** Shared predicate matching SVG `<metadata>` elements parsed as Engram manifests. */
+export function isEngramMetadata(attrs: Readonly<Record<string, string>>, text: string): boolean {
+  return (
+    attrs["id"] === "sentropic-engram" ||
+    normalizeIdValue("xml:id", attrs["xml:id"] ?? "") === "sentropic-engram" ||
+    text.includes('"schema"')
+  );
+}
+
+/** Validated Engram manifest structure shared between security guard and reader. */
+export interface ValidatedEngramManifest {
+  readonly documentDigest: string | undefined;
+  readonly revision: string | number | undefined;
+  readonly elements: readonly {
+    readonly id: string;
+    readonly kind: string | undefined;
+    readonly bbox: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+  }[];
+}
+
+function isValidCoord(v: unknown): v is number {
   return typeof v === "number" && Number.isFinite(v) && Math.abs(v) <= MAX_COORDINATE;
+}
+
+function isValidBbox(v: unknown): v is { readonly x: number; readonly y: number; readonly width: number; readonly height: number } {
+  if (v === null || typeof v !== "object" || Array.isArray(v)) return false;
+  const b = v as Record<string, unknown>;
+  return isValidCoord(b["x"]) && isValidCoord(b["y"]) && isValidCoord(b["width"]) && isValidCoord(b["height"]);
 }
 
 function manifestIsUnsafe(value: unknown): boolean {
@@ -477,11 +651,7 @@ function manifestIsUnsafe(value: unknown): boolean {
     if (Array.isArray(cur)) { pending.push(...cur); continue; }
     for (const [k, v] of Object.entries(cur)) {
       if (PROTOTYPE_KEYS.has(k)) return true;
-      if (k === "bbox") {
-        if (v === null || typeof v !== "object" || Array.isArray(v)) return true;
-        const b = v as Record<string, unknown>;
-        if (!isValidCoord(b["x"]) || !isValidCoord(b["y"]) || !isValidCoord(b["width"]) || !isValidCoord(b["height"])) return true;
-      }
+      if (k === "bbox" && !isValidBbox(v)) return true;
       pending.push(v);
     }
     const box = cur as Partial<Record<"x" | "y" | "width" | "height", unknown>>;
@@ -490,13 +660,49 @@ function manifestIsUnsafe(value: unknown): boolean {
   return false;
 }
 
-function guardMetadata(node: PresentationNode): void {
-  if (node.namespaceURI !== SVG_NS || node.localName !== "metadata" || !isEngramMetadata(node.attrs, node.text)) return;
-  const body = node.text.trim();
-  if (body === "") return;
+/** Parse and validate an untrusted `<metadata>` Engram JSON manifest deterministically. */
+export function parseEngramManifest(rawText: string): ValidatedEngramManifest {
+  const body = rawText.trim();
+  if (body === "") throw new OfficeImportRefusal("import-metadata-invalid", "empty metadata manifest");
   let parsed: unknown;
   try { parsed = JSON.parse(body); } catch { throw new OfficeImportRefusal("import-metadata-invalid", "metadata is not JSON"); }
   if (manifestIsUnsafe(parsed)) throw new OfficeImportRefusal("import-metadata-invalid", "metadata manifest");
+  const obj = parsed as Record<string, unknown>;
+  const digest = obj["documentDigest"];
+  if (digest !== undefined && typeof digest !== "string") {
+    throw new OfficeImportRefusal("import-metadata-invalid", "documentDigest must be a string");
+  }
+  const revision = obj["revision"];
+  if (revision !== undefined && typeof revision !== "string" && (typeof revision !== "number" || !Number.isFinite(revision))) {
+    throw new OfficeImportRefusal("import-metadata-invalid", "revision must be a string or finite number");
+  }
+  const rawElements = obj["elements"];
+  if (rawElements !== undefined && !Array.isArray(rawElements)) {
+    throw new OfficeImportRefusal("import-metadata-invalid", "elements must be an array");
+  }
+  const elements: ValidatedEngramManifest["elements"][number][] = [];
+  for (const item of rawElements ?? []) {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) {
+      throw new OfficeImportRefusal("import-metadata-invalid", "manifest element must be an object");
+    }
+    const el = item as Record<string, unknown>;
+    if (typeof el["id"] !== "string") {
+      throw new OfficeImportRefusal("import-metadata-invalid", "manifest element missing id");
+    }
+    if (el["kind"] !== undefined && typeof el["kind"] !== "string") {
+      throw new OfficeImportRefusal("import-metadata-invalid", "manifest element kind must be a string");
+    }
+    if (!isValidBbox(el["bbox"])) {
+      throw new OfficeImportRefusal("import-metadata-invalid", "manifest element missing valid bbox");
+    }
+    elements.push({ id: el["id"], kind: el["kind"] as string | undefined, bbox: el["bbox"] });
+  }
+  return { documentDigest: digest, revision: revision as string | number | undefined, elements };
+}
+
+function guardMetadata(node: PresentationNode): void {
+  if (node.namespaceURI !== SVG_NS || node.localName !== "metadata" || !isEngramMetadata(node.attrs, node.text)) return;
+  parseEngramManifest(node.text);
 }
 
 /** Validate framing, prolog, namespaces, active sinks, metadata, and ID uniqueness; return the resolved tree. */
@@ -506,12 +712,16 @@ export function assertOfficeSvgImportable(source: string): PresentationNode {
   const ids = new Set<string>();
   for (const node of presentationElements(root)) {
     guardMetadata(node);
+    const elementIds = new Set<string>();
     for (const name of ["id", "xml:id", "data-engram-id"]) {
-      const value = node.attrs[name];
-      if (value !== undefined && value !== "") {
-        if (ids.has(value)) throw new OfficeImportRefusal("import-duplicate-id", `${name}="${value}"`);
-        ids.add(value);
-      }
+      const raw = node.attrs[name];
+      if (raw === undefined) continue;
+      const value = normalizeIdValue(name, raw);
+      if (value !== "") elementIds.add(value);
+    }
+    for (const value of elementIds) {
+      if (ids.has(value)) throw new OfficeImportRefusal("import-duplicate-id", value);
+      ids.add(value);
     }
   }
   return root;
