@@ -41,14 +41,19 @@ describe("presentation XML namespace policy", () => {
     expect(root.localName).toBe("svg");
   });
 
-  it("accepts our own export and the Inkscape/ODF/LibreOffice aliases", () => {
+  it("accepts our own export, LibreOffice/Inkscape data attributes, and non-SVG elements only inside <metadata>", () => {
     expect(() =>
       assertOfficeSvgImportable(
-        `<svg ${SVG} xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ooo="http://xml.openoffice.org/svg/export" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd">` +
-          '<sodipodi:namedview pagecolor="#fff"/><g ooo:slide="page1"><rect width="10" height="10"/>' +
+        `<svg ${SVG} xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:ooo="http://xml.openoffice.org/svg/export" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:cc="http://creativecommons.org/ns#" xmlns:dc="http://purl.org/dc/elements/1.1/">` +
+          '<metadata><rdf:RDF><cc:Work rdf:about=""><dc:title>Schema</dc:title></cc:Work></rdf:RDF></metadata>' +
+          '<g ooo:slide="page1" inkscape:label="layer1" sodipodi:insensitive="true"><rect width="10" height="10"/>' +
           '<a xlink:href="#legende"><text>lien</text></a></g></svg>',
       ),
     ).not.toThrow();
+    refused(
+      `<svg ${SVG} xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd"><sodipodi:namedview pagecolor="#fff"/></svg>`,
+      "import-xml-namespace-forbidden",
+    );
   });
 
   it("refuses a prefixed script even when the prefix is redefined on the element", () => {
@@ -109,7 +114,7 @@ describe("presentation XML namespace policy", () => {
 
   it("refuses comment/CDATA/PI masking and xml-stylesheet PI in document order", () => {
     refused(`<svg ${SVG}><desc><![CDATA[<!--]]></desc><script>alert(1)</script><desc><![CDATA[-->]]></desc></svg>`, "import-xml-executable-element", "script");
-    refused(`<svg ${SVG}><?pi <!-- ?><script>alert(1)</script><?pi --> ?></svg>`, "import-xml-executable-element", "script");
+    refused(`<svg ${SVG}><?pi <!-- ?><script>alert(1)</script><?pi --> ?></svg>`, "import-xml-syntax");
     refused(`<?xml-stylesheet href="https://evil.test/x.xsl" type="text/xsl"?><svg ${SVG}/>`, "import-external-reference-forbidden");
   });
 
@@ -299,6 +304,88 @@ describe("O(N) framing guards", () => {
     refused(`<svg ${SVG}><g id="a"/><g xml:id=" a "/></svg>`, "import-duplicate-id", "a");
     refused(`<svg ${SVG}><g xml:id="a  b"/><g id="a b"/></svg>`, "import-duplicate-id", "a b");
     expect(() => assertOfficeSvgImportable(`<svg ${SVG}><g id="a" xml:id="a"/></svg>`)).not.toThrow();
+  });
+
+  it("refuses r3 CSS url-token/comment confusion and enforces closed CSS rules", () => {
+    refused(`<svg ${SVG}><rect cursor="url(#a/*), url(https://evil.test/x.cur), url(#*/), auto"/></svg>`, "import-external-reference-forbidden");
+    refused(
+      `<svg ${SVG}><rect style="cursor:url(#a/*),auto;fill:url(https://evil.test/x.svg#p);width:expression(alert(1));mask:url(#*/)"/></svg>`,
+      "import-xml-executable-attribute",
+    );
+    refused(
+      `<svg ${SVG}><style>a{fill:url(#a/*)}rect{fill:url(https://evil.test/x.svg#p);background:image-set("https://evil.test/a.png" 1x)}b{fill:url(#*/)}</style></svg>`,
+      "import-external-reference-forbidden",
+    );
+    refused(`<svg ${SVG}><g style="background:red/*c*/image-set('https://evil.test/a.png' 1x)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="width:1px/*c*/expression(alert(1))"/></svg>`, "import-xml-executable-attribute");
+    refused(`<svg ${SVG}><g style="fill:url(#a )"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="fill:url(#1bad)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="fill:url('#a' extra)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="content:'@import'"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="background:javascript:alert(1)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="fill:foo\\\\bar"/></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><g style="fill:foo\\"/></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><g style="fill:/*c*/#fff"/></svg>`, "import-external-reference-forbidden");
+    expect(() =>
+      assertOfficeSvgImportable(`<svg ${SVG}><style>rect{fill:url('#Grad_1.2:3-4');stroke:url("#Grad_2")}</style></svg>`),
+    ).not.toThrow();
+  });
+
+  it("refuses r3 XML-vs-HTML5 desync PIs, comments with '<'/'>', and <desc>/<title> sub-elements", () => {
+    refused(`<svg ${SVG}><?pi ><script>alert(1)</script>?></svg>`, "import-xml-syntax");
+    refused(`<?pi ><script>alert(1)</script>?><svg ${SVG}/>`, "import-xml-syntax");
+    refused(`<?xml ><script>alert(1)</script>?><svg ${SVG}/>`, "import-xml-syntax");
+    refused(`<?xml version="1.0"?><?xml version="1.0"?><svg ${SVG}/>`, "import-xml-syntax");
+    refused(` <?xml version="1.0"?><svg ${SVG}/>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><!-- bad < comment --></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><!-- bad > comment --></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><desc><a><![CDATA[><script>alert(1)</script>]]></a></desc></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><desc><style><!--</style><script>alert(1)</script>--></style></desc></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><title><title><!--</title><script>alert(1)</script>--></title></title></svg>`, "import-xml-syntax");
+  });
+
+  it("refuses r3 namespace masking, non-root default xmlns, non-SVG <style>, and non-fragment xlink:href", () => {
+    refused(`<svg ${SVG}><style xmlns="http://www.w3.org/1999/xlink">@import "https://evil.test/x.css";</style></svg>`, "import-xml-namespace-forbidden");
+    refused(
+      `<svg ${SVG}><metadata xmlns="http://www.w3.org/1999/xlink" id="sentropic-engram">{"__proto__":{"polluted":true}}</metadata></svg>`,
+      "import-xml-namespace-forbidden",
+    );
+    refused(`<svg ${SVG}><g xmlns="http://www.w3.org/2000/svg"/></svg>`, "import-xml-namespace-forbidden");
+    refused(`<svg ${SVG}><metadata><x:style xmlns:x="http://xml.openoffice.org/svg/export">@import "https://evil.test/x.css";</x:style></metadata></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG} xmlns:xlink="http://www.w3.org/1999/xlink"><image xlink:href="data:image/png;base64,iVBORw0KGgo=" width="1" height="1"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG} xmlns:xlink="http://www.w3.org/1999/xlink"><a xlink:href="#ok" xlink:actuate="onLoad">x</a></svg>`, "import-xml-namespace-forbidden");
+  });
+
+  it("handles 62 nested <g> with 64 xmlns:* declarations and 24,937 <rect/> in under 100 ms (copy-on-write scope)", () => {
+    const xmlnsAttrs = Array.from({ length: 64 }, (_all, index) => `xmlns:ns${index}="urn:test:${index}"`).join(" ");
+    const open = `<g ${xmlnsAttrs}>`.repeat(62);
+    const close = "</g>".repeat(62);
+    const rects = "<rect/>".repeat(24_937);
+    const svg = `<svg ${SVG}>${open}${rects}${close}</svg>`;
+    const t0 = performance.now();
+    const doc = assertOfficeSvgImportable(svg);
+    expect(performance.now() - t0).toBeLessThan(100);
+    expect(doc.localName).toBe("svg");
+  });
+
+  it("imports a real LibreOffice SVG export fixture without false positives", () => {
+    const libreOfficeSvg =
+      '<?xml version="1.0" encoding="UTF-8"?>\n' +
+      '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' +
+      '<svg version="1.2" width="451.64mm" height="191.56mm" viewBox="0 0 45164 19156" preserveAspectRatio="xMidYMid" ' +
+      'xmlns="http://www.w3.org/2000/svg" xmlns:ooo="http://xml.openoffice.org/svg/export" ' +
+      'xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:presentation="http://sun.com/xmlns/staroffice/presentation" ' +
+      'xmlns:smil="http://www.w3.org/2001/SMIL20/" xmlns:anim="urn:oasis:names:tc:opendocument:xmlns:animation:1.0" ' +
+      'xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xml:space="preserve">' +
+      '<defs class="ClipPathGroup"><clipPath id="presentation_clip_path" clipPathUnits="userSpaceOnUse">' +
+      '<rect x="0" y="0" width="45164" height="19156"/></clipPath></defs>' +
+      '<defs class="TextShapeIndex"><g ooo:slide="id1" ooo:id-list="id3"/></defs>' +
+      '<g id="id1" class="Slide" clip-path="url(#presentation_clip_path)">' +
+      '<g id="id3"><rect class="BoundingBox" stroke="none" fill="none" x="0" y="0" width="45164" height="19156"/>' +
+      '<text class="SVGTextShape"><tspan font-family="Arial, sans-serif" font-size="582px" style="white-space: pre">Project</tspan></text>' +
+      "</g></g></svg>";
+    const doc = assertOfficeSvgImportable(libreOfficeSvg);
+    expect(doc.localName).toBe("svg");
   });
 });
 

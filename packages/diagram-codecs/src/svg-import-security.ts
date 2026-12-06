@@ -48,18 +48,25 @@ export const IMPORT_XML_LIMITS = {
 export const SVG_NS = "http://www.w3.org/2000/svg";
 const XML_NS = "http://www.w3.org/XML/1998/namespace";
 const XMLNS_NS = "http://www.w3.org/2000/xmlns/";
-const ALLOWED_NAMESPACES: ReadonlySet<string> = new Set([
-  SVG_NS, "http://www.w3.org/1999/xlink", XML_NS, XMLNS_NS,
-  "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "http://creativecommons.org/ns#",
+const XLINK_NS = "http://www.w3.org/1999/xlink";
+const ALLOWED_METADATA_NAMESPACES: ReadonlySet<string> = new Set([
+  SVG_NS, "http://www.w3.org/1999/02/22-rdf-syntax-ns#", "http://creativecommons.org/ns#",
   "http://purl.org/dc/elements/1.1/", "http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd",
   "http://www.inkscape.org/namespaces/inkscape", "http://xml.openoffice.org/svg/export",
 ]);
+const ALLOWED_DATA_ATTR_NAMESPACES: ReadonlySet<string> = new Set([
+  "http://www.inkscape.org/namespaces/inkscape", "http://sodipodi.sourceforge.net/DTD/sodipodi-0.0.dtd",
+  "http://xml.openoffice.org/svg/export", "http://www.w3.org/1999/02/22-rdf-syntax-ns#",
+  "http://purl.org/dc/elements/1.1/",
+]);
+const ALLOWED_XML_ATTRS: ReadonlySet<string> = new Set(["id", "space", "lang"]);
 const BLOCKED_ELEMENTS = new Set(["script", "foreignobject", "iframe", "object", "embed", "audio", "video", "applet", "set"]);
 const URI_ATTRIBUTES: ReadonlySet<string> = new Set(["href", "src", "action", "poster", "data", "formaction"]);
 const CSS_PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
   "fill", "stroke", "cursor", "filter", "clip-path", "mask", "marker", "marker-start", "marker-mid", "marker-end",
 ]);
 const SAFE_URI = /^(?:#|data:image\/(?:png|jpe?g|gif|webp|bmp)[;,])/i;
+const SAFE_CSS_URL_ID = /^#[A-Za-z_][A-Za-z0-9_.:-]*$/;
 const ENTITIES: Readonly<Record<string, string>> = { quot: '"', apos: "'", lt: "<", gt: ">", amp: "&" };
 const PROTOTYPE_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_COORDINATE = 1e6;
@@ -161,169 +168,89 @@ function isHexCode(cp: number): boolean {
   return (cp >= 0x30 && cp <= 0x39) || (cp >= 0x41 && cp <= 0x46) || (cp >= 0x61 && cp <= 0x66);
 }
 
-function isCssWs(ch: string | undefined): boolean {
-  return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
-}
-
-type CssToken =
-  | { readonly kind: "string"; readonly quote: '"' | "'"; readonly value: string }
-  | { readonly kind: "code"; readonly text: string };
-
-function decodeCssEscape(input: string, pos: number, inString: boolean): { readonly text: string; readonly nextPos: number } {
-  const next = input[pos]!;
-  if (next === "\n" || next === "\r" || next === "\f") {
-    if (!inString) return { text: "\\", nextPos: pos };
-    return { text: "", nextPos: pos + (next === "\r" && input[pos + 1] === "\n" ? 2 : 1) };
-  }
-  if (isHexCode(next.charCodeAt(0))) {
-    let hex = next;
-    let i = pos + 1;
-    for (; hex.length < 6 && i < input.length && isHexCode(input.charCodeAt(i)); i += 1) hex += input[i]!;
-    const ws = input[i];
-    if (ws === " " || ws === "\t" || ws === "\n" || ws === "\f") i += 1;
-    else if (ws === "\r") i += input[i + 1] === "\n" ? 2 : 1;
-    const cp = Number.parseInt(hex, 16);
-    const text = cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : "\ufffd";
-    return { text, nextPos: i };
-  }
-  return { text: next, nextPos: pos + 1 };
-}
-
-/**
- * Single-pass CSS tokenizer honoring strings (`'...'` and `"..."` with escapes)
- * before `/* ... * /` comments, so `/*` inside a string cannot mask trailing CSS.
- */
-function decodeCss(input: string): readonly CssToken[] {
-  const tokens: CssToken[] = [];
-  let codeBuf = "";
-  const flushCode = (): void => {
-    if (codeBuf !== "") {
-      tokens.push({ kind: "code", text: codeBuf });
-      codeBuf = "";
-    }
-  };
-
+/** Decode CSS escape sequences only (CSS Syntax §4.3.7); leaves unconsumed `\` intact so callers can refuse it. */
+function decodeCssEscapesOnly(input: string): string {
+  if (!input.includes("\\")) return input;
+  let out = "";
   for (let i = 0; i < input.length; ) {
     const ch = input[i]!;
-    if (ch === '"' || ch === "'") {
-      flushCode();
-      const quote = ch;
+    if (ch !== "\\") {
+      out += ch;
       i += 1;
-      let value = "";
-      while (i < input.length) {
-        const c = input[i]!;
-        if (c === quote) { i += 1; break; }
-        if (c === "\n" || c === "\r" || c === "\f") break;
-        if (c === "\\") {
-          i += 1;
-          if (i >= input.length) break;
-          const esc = decodeCssEscape(input, i, true);
-          value += esc.text;
-          i = esc.nextPos;
-          continue;
-        }
-        value += c;
-        i += 1;
-      }
-      tokens.push({ kind: "string", quote, value });
       continue;
     }
-    if (ch === "/" && input[i + 1] === "*") {
-      const end = input.indexOf("*/", i + 2);
-      i = end === -1 ? input.length : end + 2;
+    if (i + 1 >= input.length) {
+      out += "\\";
+      i += 1;
       continue;
     }
-    if (ch === "\\" && i + 1 < input.length) {
-      const esc = decodeCssEscape(input, i + 1, false);
-      codeBuf += esc.text;
-      i = esc.nextPos;
+    const next = input[i + 1]!;
+    if (next === "\n" || next === "\r" || next === "\f") {
+      out += "\\";
+      i += 1;
       continue;
     }
-    codeBuf += ch;
-    i += 1;
+    if (isHexCode(next.charCodeAt(0))) {
+      let hex = next;
+      let j = i + 2;
+      for (; hex.length < 6 && j < input.length && isHexCode(input.charCodeAt(j)); j += 1) hex += input[j]!;
+      const ws = input[j];
+      if (ws === " " || ws === "\t" || ws === "\n" || ws === "\f") j += 1;
+      else if (ws === "\r") j += input[j + 1] === "\n" ? 2 : 1;
+      const cp = Number.parseInt(hex, 16);
+      out += cp > 0 && cp <= 0x10ffff && (cp < 0xd800 || cp > 0xdfff) ? String.fromCodePoint(cp) : "\ufffd";
+      i = j;
+      continue;
+    }
+    out += next;
+    i += 2;
   }
-  flushCode();
-  return tokens;
+  return out;
 }
 
-function isSafeCssFragment(target: string): boolean {
-  return target.startsWith("#") && !/[\s"'()\\]/.test(target);
-}
-
-function checkCssImageSet(tokens: readonly CssToken[], startToken: number, startOffset: number): void {
-  let depth = 1;
-  let offset = startOffset;
-  for (let t = startToken; t < tokens.length; t += 1, offset = 0) {
-    const tok = tokens[t]!;
-    if (tok.kind === "string") {
-      const target = tok.value.trim();
-      if (!isSafeCssFragment(target)) {
-        throw new OfficeImportRefusal("import-external-reference-forbidden", `image-set(${target.slice(0, 80)})`);
-      }
-      continue;
-    }
-    for (let i = offset; i < tok.text.length; i += 1) {
-      if (tok.text[i] === "(") depth += 1;
-      else if (tok.text[i] === ")") {
-        depth -= 1;
-        if (depth === 0) return;
-      }
-    }
+function guardCssUrls(decoded: string): void {
+  const lower = decoded.toLowerCase();
+  if (lower.includes("image-set")) {
+    throw new OfficeImportRefusal("import-external-reference-forbidden", "image-set");
   }
-  throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed image-set(");
-}
-
-function guardCssUrls(tokens: readonly CssToken[]): void {
-  const urlMatcher = /url\s*\(/gi;
-  const imageSetMatcher = /(?:^|[^a-z0-9_-])(?:-webkit-)?image-set\s*\(/gi;
-  for (let t = 0; t < tokens.length; t += 1) {
-    const token = tokens[t]!;
-    if (token.kind !== "code") continue;
-    urlMatcher.lastIndex = 0;
-    let match: RegExpExecArray | null;
-    while ((match = urlMatcher.exec(token.text)) !== null) {
-      let i = match.index + match[0].length;
-      while (i < token.text.length && isCssWs(token.text[i])) i += 1;
-      let target: string;
-      if (i < token.text.length) {
-        const close = token.text.indexOf(")", i);
-        if (close === -1) throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
-        target = token.text.slice(i, close).trim();
-        urlMatcher.lastIndex = close + 1;
-      } else {
-        const strTok = tokens[t + 1];
-        const afterTok = tokens[t + 2];
-        if (strTok === undefined || strTok.kind !== "string" || afterTok === undefined || afterTok.kind !== "code") {
-          throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
-        }
-        let j = 0;
-        while (j < afterTok.text.length && isCssWs(afterTok.text[j])) j += 1;
-        if (afterTok.text[j] !== ")") throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
-        target = strTok.value.trim();
-      }
-      if (!isSafeCssFragment(target)) {
-        throw new OfficeImportRefusal("import-external-reference-forbidden", `url(${target.slice(0, 80)})`);
-      }
+  let pos = 0;
+  while (pos < lower.length) {
+    const idx = lower.indexOf("url(", pos);
+    if (idx === -1) break;
+    const close = decoded.indexOf(")", idx + 4);
+    if (close === -1) {
+      throw new OfficeImportRefusal("import-external-reference-forbidden", "unclosed url(");
     }
-    imageSetMatcher.lastIndex = 0;
-    while ((match = imageSetMatcher.exec(token.text)) !== null) {
-      checkCssImageSet(tokens, t, match.index + match[0].length);
+    let inner = decoded.slice(idx + 4, close);
+    if (inner.length >= 2 && ((inner.startsWith("'") && inner.endsWith("'")) || (inner.startsWith('"') && inner.endsWith('"')))) {
+      inner = inner.slice(1, -1);
     }
+    if (!SAFE_CSS_URL_ID.test(inner)) {
+      throw new OfficeImportRefusal("import-external-reference-forbidden", `url(${decoded.slice(idx + 4, Math.min(close, idx + 84))})`);
+    }
+    pos = close + 1;
   }
 }
 
 function guardCss(rawCss: string): void {
-  const tokens = decodeCss(rawCss);
-  for (const token of tokens) {
-    if (token.kind !== "code") continue;
-    if (/@import(?![a-z0-9_-])/i.test(token.text)) {
-      throw new OfficeImportRefusal("import-external-reference-forbidden", "@import");
-    }
-    if (/(?:^|[^a-z0-9_-])(?:expression\s*\(|(?:behavior|-moz-binding)\s*:)/i.test(token.text)) {
-      throw new OfficeImportRefusal("import-xml-executable-attribute", "CSS expression/behavior/-moz-binding");
-    }
+  const decoded = decodeCssEscapesOnly(rawCss);
+  const lower = decoded.toLowerCase();
+  if (lower.includes("expression") || lower.includes("behavior") || lower.includes("binding")) {
+    throw new OfficeImportRefusal("import-xml-executable-attribute", "CSS expression/behavior/binding");
   }
-  guardCssUrls(tokens);
+  if (decoded.includes("\\")) {
+    throw new OfficeImportRefusal("import-xml-syntax", "undecoded CSS escape");
+  }
+  if (decoded.includes("/*")) {
+    throw new OfficeImportRefusal("import-external-reference-forbidden", "CSS comment");
+  }
+  if (lower.includes("@")) {
+    throw new OfficeImportRefusal("import-external-reference-forbidden", "@");
+  }
+  if (lower.includes("javascript:")) {
+    throw new OfficeImportRefusal("import-external-reference-forbidden", "javascript:");
+  }
+  guardCssUrls(decoded);
 }
 
 function resolveName(raw: string, scope: ReadonlyMap<string, string>, isAttr: boolean): { readonly uri: string | undefined; readonly local: string } {
@@ -337,34 +264,53 @@ function resolveName(raw: string, scope: ReadonlyMap<string, string>, isAttr: bo
   return { uri, local: raw.slice(colon + 1) };
 }
 
-function guardElement(node: PresentationNode, scope: ReadonlyMap<string, string>): void {
+function guardElement(node: PresentationNode, scope: ReadonlyMap<string, string>, inMetadata: boolean): void {
   if (BLOCKED_ELEMENTS.has(node.localName.toLowerCase()) || /^animate/i.test(node.localName)) {
     throw new OfficeImportRefusal("import-xml-executable-element", node.localName);
   }
-  if (!ALLOWED_NAMESPACES.has(node.namespaceURI) || node.namespaceURI === XMLNS_NS) {
+  if (inMetadata) {
+    if (!ALLOWED_METADATA_NAMESPACES.has(node.namespaceURI)) {
+      throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${node.qname} in ${node.namespaceURI}`);
+    }
+  } else if (node.namespaceURI !== SVG_NS) {
     throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${node.qname} in ${node.namespaceURI}`);
   }
-  const seenResolved = new Set<string>();
-  for (const [name, value] of Object.entries(node.attrs)) {
+  let seenResolved: Set<string> | undefined;
+  for (const name in node.attrs) {
+    if (!Object.hasOwn(node.attrs, name)) continue;
+    const value = node.attrs[name]!;
     const resolved = resolveName(name, scope, true);
     if (resolved.uri === XMLNS_NS) continue;
     const local = resolved.local.toLowerCase();
     if (/^on[a-z]/i.test(local)) throw new OfficeImportRefusal("import-xml-executable-attribute", name);
+    const plain = value.trim();
     if (resolved.uri !== undefined) {
-      if (!ALLOWED_NAMESPACES.has(resolved.uri)) throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${name} in ${resolved.uri}`);
       const key = `${resolved.uri}\u0000${resolved.local}`;
+      seenResolved ??= new Set();
       if (seenResolved.has(key)) throw new OfficeImportRefusal("import-xml-syntax", `duplicate attribute ${name}`);
       seenResolved.add(key);
+      if (resolved.uri === XLINK_NS) {
+        if (local !== "href") throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${name} in ${resolved.uri}`);
+        if (!SAFE_CSS_URL_ID.test(plain)) {
+          throw new OfficeImportRefusal("import-external-reference-forbidden", `${local}="${plain.slice(0, 80)}"`);
+        }
+      } else if (resolved.uri === XML_NS) {
+        if (local === "base") throw new OfficeImportRefusal("import-external-reference-forbidden", name);
+        if (!ALLOWED_XML_ATTRS.has(local)) {
+          throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${name} in ${resolved.uri}`);
+        }
+      } else if (!ALLOWED_DATA_ATTR_NAMESPACES.has(resolved.uri)) {
+        throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${name} in ${resolved.uri}`);
+      }
     }
-    const plain = value.trim();
-    if ((resolved.uri === XML_NS && local === "base") || local === "ping") {
+    if (local === "ping") {
       throw new OfficeImportRefusal("import-external-reference-forbidden", name);
     }
-    if (local !== "style" && URI_ATTRIBUTES.has(local) && (!SAFE_URI.test(plain) || /data:image\/svg\+xml/i.test(plain))) {
+    if (local !== "style" && URI_ATTRIBUTES.has(local) && resolved.uri !== XLINK_NS && (!SAFE_URI.test(plain) || /data:image\/svg\+xml/i.test(plain))) {
       throw new OfficeImportRefusal("import-external-reference-forbidden", `${local}="${plain.slice(0, 80)}"`);
     }
     if (local === "style" || CSS_PRESENTATION_ATTRIBUTES.has(local)) guardCss(plain);
-    else guardCssUrls(decodeCss(plain));
+    else guardCssUrls(decodeCssEscapesOnly(plain));
   }
 }
 
@@ -408,21 +354,24 @@ function normalizeAttrWhitespace(rawVal: string): string {
   return out;
 }
 
+const EMPTY_ATTRS: Record<string, string> = Object.freeze({});
+
 function parseTagAttributes(
   source: string,
   startPos: number,
   qname: string,
-): { readonly attrs: Record<string, string>; readonly nextPos: number; readonly selfClosing: boolean } {
-  const attrs: Record<string, string> = {};
+): { readonly attrs: Record<string, string>; readonly nextPos: number; readonly selfClosing: boolean; readonly hasXmlns: boolean } {
+  let attrs: Record<string, string> | undefined;
   let attrCount = 0;
+  let hasXmlns = false;
   let pos = startPos;
   const len = source.length;
   while (true) {
     const wsStart = pos;
     while (pos < len && isXmlWs(source[pos])) pos += 1;
     if (pos >= len) throw new OfficeImportRefusal("import-xml-syntax", `unclosed tag <${qname}>`);
-    if (source[pos] === ">") return { attrs, nextPos: pos + 1, selfClosing: false };
-    if (source[pos] === "/" && source[pos + 1] === ">") return { attrs, nextPos: pos + 2, selfClosing: true };
+    if (source[pos] === ">") return { attrs: attrs ?? EMPTY_ATTRS, nextPos: pos + 1, selfClosing: false, hasXmlns };
+    if (source[pos] === "/" && source[pos + 1] === ">") return { attrs: attrs ?? EMPTY_ATTRS, nextPos: pos + 2, selfClosing: true, hasXmlns };
     if (pos === wsStart) throw new OfficeImportRefusal("import-xml-syntax", `malformed tag <${qname}>`);
     const attr = readQName(source, pos);
     pos = attr.end;
@@ -439,8 +388,10 @@ function parseTagAttributes(
     if (rawVal.includes("<")) throw new OfficeImportRefusal("import-xml-syntax", `unescaped '<' in ${attr.qname}`);
     const value = decodeEntities(normalizeAttrWhitespace(rawVal));
     if (value.length > IMPORT_XML_LIMITS.maxTextBytes) throw new OfficeImportRefusal("import-xml-too-much-text", attr.qname);
+    attrs ??= {};
     if (Object.hasOwn(attrs, attr.qname)) throw new OfficeImportRefusal("import-xml-syntax", `duplicate attribute ${attr.qname}`);
     if (++attrCount > IMPORT_XML_LIMITS.maxAttributes) throw new OfficeImportRefusal("import-xml-too-many-attributes");
+    if (attr.qname === "xmlns" || attr.qname.startsWith("xmlns:")) hasXmlns = true;
     Object.defineProperty(attrs, attr.qname, { value, enumerable: true, configurable: true, writable: true });
   }
 }
@@ -476,8 +427,11 @@ export function parsePresentationXml(source: string): PresentationNode {
   let elements = 0;
   let rootSeen = false;
   let seenDoctype = false;
-  const root: PresentationNode = { qname: "#document", namespaceURI: "#document", localName: "#document", attrs: {}, children: [], text: "" };
-  const stack: { node: PresentationNode; scope: ReadonlyMap<string, string> }[] = [{ node: root, scope: new Map([["xml", XML_NS]]) }];
+  const root: PresentationNode = { qname: "#document", namespaceURI: "#document", localName: "#document", attrs: EMPTY_ATTRS, children: [], text: "" };
+  const stack: { node: PresentationNode; scope: ReadonlyMap<string, string>; inMetadata: boolean }[] = [
+    { node: root, scope: new Map([["xml", XML_NS]]), inMetadata: false },
+  ];
+  const styleNodes: PresentationNode[] = [];
 
   while (pos < len) {
     if (source[pos] !== "<") {
@@ -503,8 +457,8 @@ export function parsePresentationXml(source: string): PresentationNode {
       const end = source.indexOf("-->", pos + 4);
       if (end === -1) throw new OfficeImportRefusal("import-xml-syntax", "unclosed comment");
       const body = source.slice(pos + 4, end);
-      if (body.includes("--") || body.endsWith("-")) {
-        throw new OfficeImportRefusal("import-xml-syntax", "invalid '--' in comment");
+      if (body.includes("--") || body.endsWith("-") || body.includes("<") || body.includes(">")) {
+        throw new OfficeImportRefusal("import-xml-syntax", "invalid comment");
       }
       pos = end + 3;
       continue;
@@ -528,8 +482,17 @@ export function parsePresentationXml(source: string): PresentationNode {
       }
       const target = source.slice(pos + 2, targetEnd);
       if (target.toLowerCase() === "xml-stylesheet") throw new OfficeImportRefusal("import-external-reference-forbidden", "xml-stylesheet");
-      if (target.toLowerCase() === "xml" && (target !== "xml" || rootSeen || pos !== bomOffset)) {
-        throw new OfficeImportRefusal("import-xml-syntax", "misplaced XML declaration");
+      const piBody = source.slice(targetEnd, end);
+      if (
+        target !== "xml" ||
+        rootSeen ||
+        seenDoctype ||
+        pos !== bomOffset ||
+        targetEnd === end ||
+        piBody.includes("<") ||
+        piBody.includes(">")
+      ) {
+        throw new OfficeImportRefusal("import-xml-syntax", `forbidden processing instruction <?${target}?>`);
       }
       pos = end + 2;
       continue;
@@ -563,36 +526,50 @@ export function parsePresentationXml(source: string): PresentationNode {
       if (rootSeen) throw new OfficeImportRefusal("import-xml-syntax", "multiple root elements");
       rootSeen = true;
     }
-    const { attrs, nextPos, selfClosing } = parseTagAttributes(source, nameEnd, qname);
+    const { attrs, nextPos, selfClosing, hasXmlns } = parseTagAttributes(source, nameEnd, qname);
     pos = nextPos;
     const top = stack[stack.length - 1]!;
-    const scope = new Map(top.scope);
-    for (const [k, v] of Object.entries(attrs)) {
-      if (k === "xmlns") {
-        if (v === XML_NS || v === XMLNS_NS) throw new OfficeImportRefusal("import-xml-namespace-forbidden", k);
-        scope.set("", v);
-      } else if (k.startsWith("xmlns:")) {
-        const prefix = k.slice(6);
-        if (prefix === "xmlns" || (prefix === "xml" && v !== XML_NS) || (prefix !== "xml" && v === XML_NS) || v === XMLNS_NS || v === "") {
-          throw new OfficeImportRefusal("import-xml-namespace-forbidden", k);
+    let scope = top.scope;
+    if (hasXmlns) {
+      const writable = new Map(scope);
+      for (const k in attrs) {
+        if (!Object.hasOwn(attrs, k)) continue;
+        const v = attrs[k]!;
+        if (k === "xmlns") {
+          if (stack.length > 1 || v !== SVG_NS) {
+            throw new OfficeImportRefusal("import-xml-namespace-forbidden", `${k}="${v}"`);
+          }
+          writable.set("", v);
+        } else if (k.startsWith("xmlns:")) {
+          const prefix = k.slice(6);
+          if (prefix === "xmlns" || (prefix === "xml" && v !== XML_NS) || (prefix !== "xml" && v === XML_NS) || v === XMLNS_NS || v === "") {
+            throw new OfficeImportRefusal("import-xml-namespace-forbidden", k);
+          }
+          writable.set(prefix, v);
         }
-        scope.set(prefix, v);
       }
+      scope = writable;
     }
     const resolved = resolveName(qname, scope, false);
     if (resolved.uri === undefined) throw new OfficeImportRefusal("xmlns-prefix-undeclared", qname);
     const node: PresentationNode = { qname, namespaceURI: resolved.uri, localName: resolved.local, attrs, children: [], text: "" };
-    guardElement(node, scope);
+    guardElement(node, scope, top.inMetadata);
+    if (top.node.namespaceURI === SVG_NS && (top.node.localName === "desc" || top.node.localName === "title")) {
+      throw new OfficeImportRefusal("import-xml-syntax", `nested element <${qname}> inside <${top.node.localName}>`);
+    }
     if (++elements > IMPORT_XML_LIMITS.maxElements) throw new OfficeImportRefusal("import-xml-too-many-elements", `${elements}`);
     top.node.children.push(node);
+    if (node.localName.toLowerCase() === "style") styleNodes.push(node);
     if (stack.length > IMPORT_XML_LIMITS.maxDepth) throw new OfficeImportRefusal("import-xml-too-deep", `${stack.length}`);
-    if (!selfClosing) stack.push({ node, scope });
+    if (!selfClosing) {
+      stack.push({ node, scope, inMetadata: top.inMetadata || (node.namespaceURI === SVG_NS && node.localName === "metadata") });
+    }
   }
   if (stack.length !== 1) throw new OfficeImportRefusal("import-xml-syntax", `unclosed element <${stack[stack.length - 1]!.node.qname}>`);
   const document = root.children[0];
   if (document === undefined) throw new OfficeImportRefusal("import-xml-syntax", "no document element");
-  for (const node of presentationElements(document)) {
-    if (node.namespaceURI === SVG_NS && node.localName.toLowerCase() === "style") guardCss(collectElementText(node));
+  for (const node of styleNodes) {
+    guardCss(collectElementText(node));
   }
   return document;
 }
@@ -708,13 +685,19 @@ function guardMetadata(node: PresentationNode): void {
 /** Validate framing, prolog, namespaces, active sinks, metadata, and ID uniqueness; return the resolved tree. */
 export function assertOfficeSvgImportable(source: string): PresentationNode {
   const root = parsePresentationXml(source);
-  if (!ALLOWED_NAMESPACES.has(root.namespaceURI)) throw new OfficeImportRefusal("import-xml-namespace-forbidden", root.namespaceURI);
+  if (root.namespaceURI !== SVG_NS) throw new OfficeImportRefusal("import-xml-namespace-forbidden", root.namespaceURI);
   const ids = new Set<string>();
-  for (const node of presentationElements(root)) {
-    guardMetadata(node);
+  const pending: PresentationNode[] = [root];
+  while (pending.length > 0) {
+    const node = pending.pop()!;
+    for (let i = node.children.length - 1; i >= 0; i -= 1) pending.push(node.children[i]!);
+    if (node.localName === "metadata") guardMetadata(node);
+    const rawId = node.attrs["id"];
+    const rawXmlId = node.attrs["xml:id"];
+    const rawEngramId = node.attrs["data-engram-id"];
+    if (rawId === undefined && rawXmlId === undefined && rawEngramId === undefined) continue;
     const elementIds = new Set<string>();
-    for (const name of ["id", "xml:id", "data-engram-id"]) {
-      const raw = node.attrs[name];
+    for (const [name, raw] of [["id", rawId], ["xml:id", rawXmlId], ["data-engram-id", rawEngramId]] as const) {
       if (raw === undefined) continue;
       const value = normalizeIdValue(name, raw);
       if (value !== "") elementIds.add(value);
