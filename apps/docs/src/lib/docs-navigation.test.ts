@@ -222,15 +222,27 @@ describe("docs navigation model", () => {
     const families = buildDiagramFamilyNav("fr");
     expect(families.map((item) => item.href)).toEqual([
       "/components/diagram-sequence",
-      "/components/diagram-architecture"
+      "/components/diagram-architecture",
+      "/components/diagram-archimate",
+      "/components/diagram-erd",
+      "/components/diagram-process",
+      "/components/diagram-dataflow"
     ]);
     expect(families.map((item) => item.label)).toEqual([
       "Diagramme de séquence",
-      "Diagramme d'architecture"
+      "Diagramme d'architecture",
+      "Diagramme ArchiMate",
+      "Diagramme entité-relation",
+      "Diagramme de processus",
+      "Diagramme de flux de données"
     ]);
     expect(buildDiagramFamilyNav("en").map((item) => item.label)).toEqual([
       "Sequence diagram",
-      "Architecture diagram"
+      "Architecture diagram",
+      "ArchiMate diagram",
+      "Entity-relationship diagram",
+      "Process diagram",
+      "Data flow diagram"
     ]);
     expect(families[0]?.external).toBeUndefined();
 
