@@ -48,11 +48,39 @@ interface DiagramBox {
 }
 
 interface DiagramGeometryDiagnostic {
-  readonly code: "card-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox";
+  readonly code: "card-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox" | "viewbox-over-target-width";
   readonly path: string;
   readonly message: string;
   readonly entityId?: string;
 }
+
+/**
+ * Margin the static renderer frames the scene bounds with, in world px
+ * (`bounds.width + 2 * margin`). The narrow layout budgets its own gutters — 380
+ * zone frame plus the 8 px bypass channel on each side — so the frame adds none.
+ */
+export const DIAGRAM_FRAME_MARGIN = 0;
+
+/**
+ * Width the viewBox of a narrow drawing may declare, in world px.
+ *
+ * This is the contract the variant promises the host, not a render budget. A
+ * phone view is painted inside a phone frame; a viewBox wider than that frame is
+ * the drawing the phone then scales down. Review 420 R2 measured exactly that on
+ * the owner's dossier: the column stacked, but the routing channels of the eight
+ * cross-zone numbered flows were laid in the gutters beside it, so the narrow
+ * variant declared a 1251 px viewBox and a 390 px phone painted it at 31 % — the
+ * owner's original complaint.
+ *
+ * The budget is the narrow column plus the two 8 px bypass channels the engine
+ * routes beside it (a folded span-2/3 bypass shares the 380..395 gutter of the
+ * 380 px zone frame, see the narrow folded note in `drawDossierDiagram`). No set
+ * of authored hints reaches it on a cross-zone dossier (the engine's sibling-zone
+ * gutter is a fixed 96 px token and its edge labels are laid in a 400 px band,
+ * both pinned in `@sentropic/diagram-canvas`), so the variant refuses such a
+ * drawing instead of shipping it scaled.
+ */
+export const FOCUS_NARROW_MAX_VIEWBOX_WIDTH = FOCUS_NARROW_TARGET_WIDTH + 10;
 
 const containsBox = (outer: DiagramBox, inner: DiagramBox, inset: number): boolean =>
   inner.x >= outer.x + inset - 0.5
@@ -71,15 +99,39 @@ const containsBox = (outer: DiagramBox, inner: DiagramBox, inset: number): boole
  * 885 px drawing announced as `data-viewport-width="390"` and painted at 30 %.
  * Measuring the finished scene keeps the refusal independent of which engine
  * (or engine snapshot) produced the drawing.
+ *
+ * Review 420 R2 added the last measure: a narrow variant whose viewBox is wider
+ * than the width it asked for. The owner's dossier stacked its zones on one
+ * column and still declared a 1251 px viewBox, because the routing channels of
+ * the cross-zone numbered flows were laid outside the column; the host scaled
+ * the drawing to 31 % instead of refusing it. The measure is the declared width
+ * {@link FOCUS_NARROW_MAX_VIEWBOX_WIDTH}, never the scale the frame applies
+ * afterwards.
  */
 export function diagramGeometryDiagnostics(
   drawing: SceneDrawing,
+  options?: { readonly targetWidth?: number },
 ): DiagramGeometryDiagnostic[] {
   const { scene } = drawing;
   const bounds = scene.bounds;
   const view = drawing.result.status === "laid-out" ? drawing.result.view : undefined;
   if (bounds === undefined || view === undefined) return [];
   const diagnostics: DiagramGeometryDiagnostic[] = [];
+  const targetWidth = options?.targetWidth;
+  if (targetWidth !== undefined) {
+    const budget = targetWidth <= FOCUS_NARROW_TARGET_WIDTH ? FOCUS_NARROW_MAX_VIEWBOX_WIDTH : targetWidth;
+    // The engine reports the painted extent (zones, cards, routes, labels) and
+    // the renderer frames it with one margin on each side.
+    const declaredWidth = bounds.width + 2 * DIAGRAM_FRAME_MARGIN;
+    if (declaredWidth > budget + 0.5) {
+      diagnostics.push({
+        code: "viewbox-over-target-width",
+        path: "scene.bounds",
+        message: `the drawing declares a ${Math.round(declaredWidth)} px viewBox for a ${targetWidth} px variant `
+          + `(at most ${budget} px): a routing channel or a label is laid outside the column`,
+      });
+    }
+  }
   const zones = scene.nodes.filter((node) => node.kind === "zone" && !node.collapsed);
   const zoneByOccurrence = new Map(zones.map((zone) => [zone.occurrence, zone] as const));
   const zoneByEntity = new Map(zones.map((zone) => [zone.entity, zone] as const));
@@ -478,13 +530,60 @@ export function prepareDossierDiagram(
   options?: { readonly targetWidth?: number },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
   const baseLayout = dossierDiagramLayout(scene);
-  const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
   const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
-  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined
-    ? { ...targetLayout, hints: narrowZoneStacks(targetLayout.hints, targetLayout.containers) }
-    : targetLayout;
-  const expanded = drawDossierDiagram(sectionId, title, layout, []);
-  if (expanded.scene.r7Connectors) {
+  const layout = narrowVariantLayout(targetLayout);
+  const expanded = drawChecked(sectionId, title, layout, []);
+  const folded = layout.containers.length === 0
+    ? expanded
+    : drawChecked(sectionId, title, layout, layout.containers);
+  return { layout, expanded, folded };
+}
+
+/**
+ * Layout of one variant: the authored layout, with the single-column stacks the
+ * narrow view expects.
+ *
+ * Narrow means the variant asked for a phone width (`targetWidth` at or below
+ * `FOCUS_NARROW_TARGET_WIDTH`). It gets the derived single-column stacks the
+ * owner report turned into a property of the variant, so the cards of a zone
+ * pile up inside the one frame the narrow view draws.
+ *
+ * Those stacks only govern the *inside* of a zone. The gutters between zones
+ * stay the engine's: a cross-zone flow routes in a channel the engine sizes from
+ * the flow-label band, outside the column (`diagramGeometryDiagnostics` refuses
+ * such a drawing rather than shipping it scaled). Routing those channels inside
+ * a 390 px column is a `@sentropic/diagram-canvas` change — `zoneGutter` is
+ * fixed in `resolveBoundaryGap` and `narrowZoneMax` pins zone frames to
+ * `targetWidth - 10` — not something this module can shape.
+ */
+function narrowVariantLayout(layout: DossierDiagramLayout): DossierDiagramLayout {
+  const targetWidth = layout.targetWidth;
+  const narrow = targetWidth !== undefined && targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
+  if (!narrow || layout.hints === undefined) return layout;
+  return { ...layout, hints: narrowZoneStacks(layout.hints, layout.containers) };
+}
+
+/**
+ * Draw one state of the narrow-aware layout and hold it to the contract the
+ * variant promises: the author's text on an r7 dossier, no blocking engine
+ * diagnostic, and — for a variant claiming a phone viewport — a drawing that
+ * fits that viewport with every card inside its frame.
+ *
+ * A drawing that cannot satisfy that is refused, never shipped as the phone
+ * view and scaled to a fraction of its designed size.
+ */
+function drawChecked(
+  sectionId: string,
+  title: string,
+  layout: DossierDiagramLayout,
+  collapsed: readonly SceneOccurrenceRef[],
+): DossierDiagramDrawing {
+  const drawn = drawDossierDiagram(sectionId, title, layout, collapsed);
+  // Narrow means the variant claimed a phone viewport, whether or not the engine
+  // restacked it: the host paints a phone-width frame either way.
+  const declaresViewport = layout.targetWidth !== undefined;
+  const narrow = declaresViewport && layout.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
+  if (drawn.scene.r7Connectors) {
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
       const description = form === "container" ? "subtitle" : "body";
@@ -495,33 +594,30 @@ export function prepareDossierDiagram(
       }
     }
   }
-  const folded = layout.containers.length === 0 ? expanded : drawDossierDiagram(sectionId, title, layout, layout.containers);
-  const diagnostics = folded === expanded ? expanded.diagnostics : [...expanded.diagnostics, ...folded.diagnostics];
   // Narrow phone column (defect A F1/F4): 380 px zones keep two-line titles,
   // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
   // budget (0..395, viewBox 399). Labels that still find no segment stay
   // unplaced rather than widening past 430 px; the viewBox governs.
   const blocking = narrow
-    ? diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
-    : diagnostics;
+    ? drawn.diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
+    : drawn.diagnostics;
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
       `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);
   }
-  // The narrow variant must fit the viewport it declares (owner report 03/12):
-  // cards stay inside their zone frame and the drawing inside the phone budget.
-  // A drawing that cannot satisfy that is refused, never shipped as the phone
-  // view and shrunk to a fraction of its designed size.
-  if (narrow) {
-    const geometry = [
-      ...diagramGeometryDiagnostics(expanded),
-      ...(folded === expanded ? [] : diagramGeometryDiagnostics(folded)),
-    ];
+  // A variant that declares a viewport must fit it; the card-containment sweep
+  // is the narrow one, the desktop grid legitimately scrolls. A process scene
+  // paints a time-space matrix the host pans at any width, so the width measure
+  // is the grid scenes' one.
+  if (declaresViewport && !isFlowScene(layout.document)) {
+    const geometry = diagramGeometryDiagnostics(drawn, { targetWidth: layout.targetWidth })
+      .filter(({ code }) => narrow || code === "viewbox-over-target-width");
     if (geometry.length !== 0) {
       throw new DossierDiagramError(sectionId, "diagram-layout-refused",
         `The DS narrow layout does not fit its viewport: ${[...new Set(geometry.map(({ code }) => code))].join(", ")}`,
         geometry);
     }
   }
-  return { layout, expanded, folded };
+  return drawn;
 }
+

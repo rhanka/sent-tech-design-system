@@ -21,7 +21,22 @@
  * `diag-narrow-five-zones-no-stacks-dossier.json` carries none, like the
  * owner's real dossier. The narrow variant must stack on one column either way;
  * an authored hint still wins over the derived order.
+ *
+ * Review 420 R2 left one defect open: the drawing itself stayed 1251 px wide on
+ * the owner's dossier because the routing channels of the cross-zone numbered
+ * flows were laid outside the single column, so a 390 px phone scaled it to
+ * 31 %. The suite therefore pins the viewBox width to the narrow width, not to a
+ * loose render budget: every edge and every label of the narrow variant lives
+ * inside that box. Routing those channels inside a 390 px column is a
+ * `@sentropic/diagram-canvas` change (zone gutters are fixed by
+ * `resolveBoundaryGap`, edge labels are laid in a 400 px band), so what this
+ * module can enforce is the refusal: a narrow drawing wider than the width it
+ * asked for never ships scaled down. The fixture below is the narrow column at
+ * its budget — its stacked zones span 0..380 with the folded bypass edges in the
+ * 15 px gutters beside them (bounds -8..388, viewBox 400) — and the guard admits
+ * it, while the displaced channel of the last test is refused.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,6 +60,22 @@ const AUTHORED = fixture("diag-narrow-five-zones-dossier.json");
 /** The owner-shaped fixture: the same scene with the `stacks` hints removed. */
 const DERIVED = fixture("diag-narrow-five-zones-no-stacks-dossier.json");
 
+/**
+ * Wide bytes pinned at the head that carries the latest desktop geometry (the
+ * published canvas 0.30.0 engine, not a hand-edited golden). The narrow fix
+ * owns the narrow variant; this pin fails the day a channel change leaks into
+ * the wide one.
+ */
+const WIDE_SHA256: Record<string, { readonly expanded: string; readonly folded: string }> = {
+  "authored stacks hints": { expanded: "e1d4146da3dfe210", folded: "aae7f489d1b90635" },
+  "no stacks hints (owner-shaped dossier)": { expanded: "3f0859123c6b825d", folded: "aae7f489d1b90635" },
+};
+
+/** First 16 hex digits of the drawing's SHA-256, to keep the pin readable. */
+function sha256(svg: string): string {
+  return createHash("sha256").update(svg, "utf8").digest("hex").slice(0, 16);
+}
+
 const sectionOf = (dossier: DossierFixture) => dossier.sections.find((section) => section.id === "architecture")!;
 
 interface Box {
@@ -59,11 +90,17 @@ interface Measured {
   readonly zones: readonly (Box & { readonly occurrence: string; readonly title?: string })[];
   readonly cards: readonly (Box & { readonly occurrence: string; readonly zone?: string })[];
   readonly labels: readonly (Box & { readonly occurrence: string })[];
+  readonly edges: readonly (Box & { readonly occurrence: string; readonly points: readonly { readonly x: number; readonly y: number }[] })[];
 }
 
 const TARGET_WIDTH = 390;
-/** Phone render budget of the static kit: a narrow variant is never wider. */
-const NARROW_BUDGET = 430;
+/**
+ * Widest viewBox a 390 px variant may declare, in world px: the narrow column,
+ * the 380 px zone frame and the folded bypass routes beside it, plus the margin
+ * the renderer adds on each side. A drawing past it is the owner's 1251 px
+ * viewBox painted at 31 % on a phone, which is the defect.
+ */
+const NARROW_BUDGET = 400;
 /** Zone frame padding the engine reserves around the cards it holds. */
 const MIN_ZONE_INSET = 4;
 
@@ -118,7 +155,22 @@ function measure(laid: Prepared): Measured {
       return { occurrence: String(node.occurrence), ...(zone === undefined ? {} : { zone }), ...node.rect };
     });
   const labels = laid.expanded.scene.labels.map((label) => ({ occurrence: String(label.occurrence), ...label.box }));
-  return { viewBox: box, zones, cards, labels };
+  const edges = laid.expanded.scene.edges.map((edge) => ({
+    occurrence: String(edge.occurrence),
+    points: edge.points,
+    // The route's painted extent: the bend boxes are built from its points.
+    ...extentOf(edge.points),
+  }));
+  return { viewBox: box, zones, cards, labels, edges };
+}
+
+/** Bounding box of a polyline; an empty route has no extent. */
+function extentOf(points: readonly { readonly x: number; readonly y: number }[]): Box {
+  const xs = points.map((point) => point.x);
+  const ys = points.map((point) => point.y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
 }
 
 /** Assert every card sits inside the frame that holds it, with the engine's padding. */
@@ -183,7 +235,16 @@ function expectInsideViewBox(measured: Measured): void {
     expect({ label: label.occurrence, left: label.x >= left - 0.5 }).toEqual({ label: label.occurrence, left: true });
     expect({ label: label.occurrence, right: label.x + label.width <= right + 0.5 }).toEqual({ label: label.occurrence, right: true });
   }
-  expect(measured.viewBox.width).toBeLessThanOrEqual(NARROW_BUDGET);
+  // A route that leaves the box is a flow the phone cannot follow, whichever
+  // way it left: the narrow variant routes its channels inside the drawing.
+  for (const edge of measured.edges) {
+    expect({ edge: edge.occurrence, left: edge.x >= left - 0.5 }).toEqual({ edge: edge.occurrence, left: true });
+    expect({ edge: edge.occurrence, top: edge.y >= top - 0.5 }).toEqual({ edge: edge.occurrence, top: true });
+    expect({ edge: edge.occurrence, right: edge.x + edge.width <= right + 0.5 }).toEqual({ edge: edge.occurrence, right: true });
+    expect({ edge: edge.occurrence, bottom: edge.y + edge.height <= bottom + 0.5 }).toEqual({ edge: edge.occurrence, bottom: true });
+  }
+  expect(measured.viewBox.x).toBeGreaterThanOrEqual(-8);
+  expect(measured.viewBox.x + measured.viewBox.width).toBeLessThanOrEqual(NARROW_BUDGET);
 }
 
 /** Assert no zone title escapes the frame that paints it. */
@@ -285,6 +346,31 @@ describe.each([
     expectInsideViewBox(measure(laidFrom(dossier, TARGET_WIDTH)));
   });
 
+  it("keeps the whole drawing, routing channels included, within the narrow width", () => {
+    // The open defect of review 420 R2: the column stacked, but the channels
+    // of the cross-zone numbered flows were laid outside it, so the drawing
+    // stayed 1251 px wide on the owner's dossier and a 390 px phone scaled it
+    // to 31 %. The narrow variant may use the gutters beside its 380 px column;
+    // it may not grow past the width it declares — and a drawing that cannot
+    // (the owner's, see the guard suite below) is refused by
+    // `prepareDossierDiagram` rather than shipped scaled down.
+    const measured = measure(laidFrom(dossier, TARGET_WIDTH));
+    expect(measured.viewBox.x + measured.viewBox.width).toBeLessThanOrEqual(NARROW_BUDGET);
+    // Every flow keeps a painted route: no channel is dropped to buy width.
+    expect(measured.edges.length).toBe(8);
+    for (const edge of measured.edges) expect(edge.points.length).toBeGreaterThanOrEqual(2);
+    expectInsideViewBox(measured);
+  });
+
+  it("refuses a width too narrow for its own column", () => {
+    // The variant announces a width the drawing cannot honour: at 395 px the
+    // engine stops restacking and draws the authored five-column grid (2844 px)
+    // while the host would paint a 395 px frame. The guard names it instead of
+    // painting it scaled down.
+    expect(() => laidFrom(dossier, TARGET_WIDTH + 5))
+      .toThrowError(/viewbox-over-target-width/);
+  });
+
   it("keeps every zone title inside the frame that paints it", () => {
     expectZoneTitlesInsideFrames(measure(laidFrom(dossier, TARGET_WIDTH)));
   });
@@ -295,7 +381,9 @@ describe.each([
 
   it("passes the geometry guard, and the guard still catches a displaced card", () => {
     const laid = laidFrom(dossier, TARGET_WIDTH);
-    expect(diagramGeometryDiagnostics(laid.expanded)).toEqual([]);
+    // The wider-than-requested viewBox is the channel defect: the guard knows
+    // the width the variant asked for, and the fix keeps the drawing inside it.
+    expect(diagramGeometryDiagnostics(laid.expanded, { targetWidth: TARGET_WIDTH })).toEqual([]);
 
     // The shipped defect: a card pushed into a second column past its frame.
     const { bounds } = laid.expanded.scene;
@@ -318,6 +406,14 @@ describe.each([
   it("keeps the same scene accepted on the wide signal", () => {
     // The guard is a narrow-view guard: the desktop layout legitimately scrolls.
     expect(() => laidFrom(dossier)).not.toThrow();
+  });
+
+  it("leaves the wide drawing byte-identical", () => {
+    // The whole narrow fix is a property of the narrow variant: the desktop
+    // variant is pinned by its bytes, so a channel change cannot leak into it.
+    const wide = laidFrom(dossier);
+    expect(sha256(wide.expanded.svg)).toBe(WIDE_SHA256[_label]!.expanded);
+    expect(sha256(wide.folded.svg)).toBe(WIDE_SHA256[_label]!.folded);
   });
 });
 
@@ -358,5 +454,29 @@ describe("narrow geometry guard: every edge, and the real refusal branch", () =>
     // the zone frames, so the guard must turn that into a refusal.
     expect(() => prepareDossierDiagram(section.id, section.alt, scene, { targetWidth: 40 }))
       .toThrowError(/does not fit its viewport|refused the scene|reported/i);
+  });
+
+  it("reports a drawing wider than the width the variant asked for", () => {
+    const laid = laidFrom(DERIVED, TARGET_WIDTH);
+    const { bounds } = laid.expanded.scene;
+    if (bounds === undefined) throw new Error("the laid-out scene carries no bounds");
+    // Review 420 R2: the owner's narrow drawing is 1251 px wide while asking
+    // for 390. Widening the box past the asked width, keeping every box
+    // inside it, is the channel defect the guard has to name.
+    const stretching = (growth: number) => ({
+      ...laid.expanded,
+      scene: {
+        ...laid.expanded.scene,
+        bounds: { ...bounds, x: bounds.x - growth / 2, width: bounds.width + growth },
+      },
+    });
+    const inBudget = diagramGeometryDiagnostics(stretching(0), { targetWidth: TARGET_WIDTH });
+    expect(inBudget).toEqual([]);
+    const codes = [...new Set(diagramGeometryDiagnostics(stretching(300), { targetWidth: TARGET_WIDTH })
+      .map((diagnostic) => diagnostic.code))];
+    expect(codes).toEqual(["viewbox-over-target-width"]);
+    // Without a target width the guard stays the narrower-only check the wide
+    // variant already runs: the desktop drawing legitimately scrolls.
+    expect(diagramGeometryDiagnostics(stretching(300))).toEqual([]);
   });
 });
