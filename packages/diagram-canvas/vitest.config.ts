@@ -1,6 +1,22 @@
 import { configDefaults, defineConfig } from "vitest/config";
 
 const cachePerformance = "tests/layout/cache-performance.test.ts";
+// Wall-time budgets: measured in a serialised fork so that the parallel layout
+// sweeps of the `unit` group cannot inflate them (see the DC-2b note below).
+const measuredPerformance = "tests/layout/{cache-performance,fold-click-perf}.test.ts";
+const labelDetourEquality = "tests/layout/label-detour-equivalence.test.ts";
+// Opt in to the original exhaustive oracle sweep in five isolated forks.
+const fullEquality = process.env["SENTROPIC_FOLD_EQUALITY_FULL"] === "1";
+const equalityProjects = Array.from({ length: fullEquality ? 5 : 1 }, (_, index) => ({
+  extends: true as const,
+  test: {
+    name: fullEquality ? `label-detour-equality-${index + 1}` : "label-detour-equality",
+    include: [labelDetourEquality],
+    pool: "forks" as const,
+    env: { SENTROPIC_FOLD_EQUALITY_BATCH: fullEquality ? String(index) : "" },
+    sequence: { groupOrder: 2 },
+  },
+}));
 
 export default defineConfig({
   root: new URL(".", import.meta.url).pathname,
@@ -23,7 +39,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "cache-performance",
-          include: [cachePerformance],
+          include: [measuredPerformance],
           pool: "forks",
           maxWorkers: 1,
           fileParallelism: false,
@@ -35,10 +51,11 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["tests/**/*.test.ts"],
-          exclude: [...configDefaults.exclude, cachePerformance],
+          exclude: [...configDefaults.exclude, cachePerformance, "tests/layout/fold-click-perf.test.ts", labelDetourEquality],
           sequence: { groupOrder: 2 },
         },
       },
+      ...equalityProjects,
     ],
   },
 });

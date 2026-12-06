@@ -27,6 +27,8 @@ export * from "./layout/index.js";
 
 export * from "./presentation/erd.js";
 export * from "./presentation/process.js";
+export * from "./presentation/sequence.js";
+export * from "./presentation/lifecycle.js";
 export { connectorPath, parseConnectorPath, simplifyElbowPoints, DEFAULT_EDGE_CORNER_RADIUS } from "./presentation/connectorPath.js";
 export {
   CONNECTOR_HEAD_SPECS,

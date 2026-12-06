@@ -1,5 +1,7 @@
 import { renderErdCardSvg } from './erd.js';
 import { renderProcessBoxSvg } from './process.js';
+import { renderSequenceSvg, sequenceGeometry } from './sequence.js';
+import { renderStateBoxSvg } from './lifecycle.js';
 /** Standalone server-side SVG, consuming exactly the scene model used by the framework hosts. */
 import { diagramToneCssDefaults } from './categoryTone.js';
 import {
@@ -31,24 +33,34 @@ import {
 } from './diagramSceneModel.js';
 import { legendIconGeometry, legendIconRect } from './linkLegend.js';
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
-import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
+import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
 const escape = (text:string) => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: CardLineMeasure; title?: string; fitToWindow?: boolean; windowHeight?: number } = {}) {
   const fallback=sceneCardMeasure(defaultCardMeasure);
-  const measureFor=(folded:boolean):CardLineMeasure=>options.measure??(input.measureLines===undefined?fallback:(text,role,availableWidth,allocatedLines)=>{
-    const measured=input.measureLines!({text,role,availableWidth,allocatedLines,folded});
-    return {lines:measured.lines,tooWide:measured.width>availableWidth,lineWidths:measured.lines.map(()=>measured.width)};
-  });
+  const measureFor=(folded:boolean):CardLineMeasure=>options.measure??(input.measureLines===undefined?fallback:cardMeasureFromLines(input.measureLines,folded));
   const measure=measureFor(false);
   const measuredInput={...input,measureLines:options.measure===undefined?input.measureLines??cardLineMeasurer(measure):cardLineMeasurer(measure)};
   const result=layoutScene(measuredInput);
   if(result.status!=='laid-out') throw new Error('Scene refused: '+JSON.stringify(result.refusals));
   const viewportWidth=input.targetWidth??1440;
-  const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false};
-  const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1');
+  const viewport={viewWidth:viewportWidth,windowHeight:options.windowHeight??900,fitToWindow:options.fitToWindow??false,...(result.fit.narrowCards?{portrait:true,...(input.minReadableScale===undefined?{}:{minReadableScale:input.minReadableScale})}:{})};
+  // sequence@1 paints its own time-space matrix: lifelines, message rows,
+  // activations and frames are geometry, not routed connectors.
+  if(input.document.profileRefs.length===1&&input.document.profileRefs[0]==='sequence@1'){
+    // Same resolved measurer the layout used, so a wrapped header or label
+    // never disagrees with the box the layout sized from it.
+    const lines=measuredInput.measureLines;
+    const geometry=sequenceGeometry(input.document,lines===undefined?undefined:(request)=>({width:lines(request).width}));
+    const svg=renderSequenceSvg(input.document,geometry);
+    // The scene model stays part of the result for every profile: its bounds
+    // are the drawing, which is what a host camera frames.
+    const scene=resolveSceneAtPaintZoom(result,measuredInput,{...viewport,maxDisplayScale:1},true);
+    return {svg,result,scene};
+  }
+  const isProcess=input.document.profileRefs.length===1&&(input.document.profileRefs[0]==='process@1'||input.document.profileRefs[0]==='dataflow@1'||input.document.profileRefs[0]==='state@1');
   const resolvedViewport=isProcess?{...viewport,maxDisplayScale:1}:viewport;
   // Defect B (rapport fixe + défilement): r7 heads, label clearances and
   // cutouts sized at the actual paint zoom (shared helper, also used by the
@@ -144,6 +156,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const measure=measureFor(node.collapsed);
     if(node.kind==='erd'&&node.erd!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderErdCardSvg(node.erd)}</g>`;
     if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderProcessBoxSvg(node.processBox)}</g>`;
+    if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderStateBoxSvg(node.stateBox)}</g>`;
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
     const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,props);
@@ -154,7 +167,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
       }
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
-    const toneOverrides={...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
+    const toneOverrides={...(result.fit.narrowCards ? { completeText: true } : {}),...(node.tone===undefined?{}:{tone:node.tone}),...(node.tonePaint===undefined?{}:{tonePaint:node.tonePaint})};
     const rendered=projected.kind==='zone'?renderZoneSvg({...projected.props,...toneOverrides,autoSize:true},{measure}):renderCardSvg({...projected.props,...toneOverrides,autoSize:true,height:node.rect.height},measure);
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;
@@ -187,8 +200,8 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
       ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
-    const isProcessLabel = isProcess && !label.bundle && label.erd !== true;
-    const pillRx = isProcessLabel ? ` rx="${b.height / 2}"` : "";
+    const isPill = (isProcess || scene.r7Connectors) && !label.bundle && label.erd !== true;
+    const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
     return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors

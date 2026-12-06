@@ -19,6 +19,7 @@ on:
       # The example's own build and checks run in apps-script-demo.yml.
       - "examples/**"
       - "docs/engines-coverage/**"
+      - "docs/eval-lineage/**"
       - "docs/graph-dataviz-*"
       - "package.json"
       - "package-lock.json"
@@ -37,6 +38,7 @@ on:
       # The example's own build and checks run in apps-script-demo.yml.
       - "examples/**"
       - "docs/engines-coverage/**"
+      - "docs/eval-lineage/**"
       - "docs/graph-dataviz-*"
       - "package.json"
       - "package-lock.json"
@@ -73,11 +75,19 @@ jobs:
       - run: npm ci
       - name: Build diagram dependencies
         run: node scripts/ensure-theme-dists.mjs --workspaces="@sentropic/design-system-svelte,@sentropic/design-system-vue"
-      - name: Diagram first paint (52 real DOM cases, no skips)
+      - name: Diagram first paint (real DOM cases, no skips)
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
           DIAGRAM_ARTIFACTS: ${{ runner.temp }}/diagram-first-paint
         run: node tools/diagram-first-paint/browser.mjs
+      # sequence@1 paints its own SVG layer in both hosts. jsdom has no layout,
+      # so only a real browser sees a zero-sized layer or a frame that clips
+      # the messages; the shard `test` tasks run vitest, which excludes
+      # *.browser.test.mjs.
+      - name: Sequence host surface (Svelte and Vue, 1440 px and 390 px)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: node packages/diagram-canvas/tests/browser/sequence-host.browser.test.mjs
       - name: Upload first paint failures
         if: ${{ failure() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -96,7 +106,7 @@ jobs:
   # pull request that reaches this workflow, instead of at tag time.
   elements-browser-suite:
     name: elements browser suite
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -121,6 +131,25 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: node packages/elements/tests/browser/chromium-suite.mjs
+      - name: Set up Chrome for the evaluation lineage screenshots
+        id: setup-lineage-chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: "159.0.8154.6"
+      - name: Prepare the evaluation lineage fonts
+        run: bash packages/elements/tests/browser/eval-lineage-fonts.sh
+      - name: Verify evaluation lineage on all four hosts
+        id: eval-lineage
+        env:
+          CHROME_BIN: ${{ steps.setup-lineage-chrome.outputs.chrome-path }}
+        run: node packages/elements/tests/browser/eval-lineage.mjs --verify-goldens
+      - name: Upload mismatched evaluation lineage screenshots
+        if: ${{ failure() && steps.eval-lineage.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: eval-lineage-actual
+          path: tmp/eval-lineage-actual
+          if-no-files-found: ignore
 
   # Deliberately NOT sharded and NOT gated on the affected-workspace plan: the
   # package this catches is the one nobody thought to select. It needs no build
@@ -345,6 +374,33 @@ jobs:
           npm --workspace @sentropic/design-system-review-core run build
           node packages/review-core/tests/browser/two-origin.browser.test.mjs
 
+      # Fold-click witness (Diagram Canvas): the workspace `npm test` runs
+      # vitest only, which excludes *.browser.test.mjs, so this real Chromium
+      # run — both live hosts, click-to-feedback and click-to-geometry on the
+      # congested fixture — happened outside CI and the PR reported its numbers
+      # without a gate behind them. Guarded on the `test` task and on the
+      # diagram-canvas workspace so only the owning shard pays for Chrome.
+      # `contains()` on the comma-separated workspace list is unambiguous —
+      # `@sentropic/diagram-canvas` is the only workspace name holding that
+      # substring. The two hosts are built first: the page mounts the Svelte and
+      # Vue figures from their sources, and their sibling dists are what those
+      # sources import.
+      - name: Set up Chrome for the fold-click witness
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
+        id: setup-chrome-fold-click
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+
+      - name: Browser witness fold click (diagram-canvas)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/diagram-canvas')
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome-fold-click.outputs.chrome-path }}
+        run: |
+          node scripts/ensure-theme-dists.mjs --workspaces="@sentropic/design-system-svelte,@sentropic/design-system-vue"
+          node packages/diagram-canvas/tests/browser/fold-click.browser.test.mjs
+
       - name: pack-smoke
         if: matrix.task == 'pack-smoke'
         env:
@@ -407,3 +463,16 @@ jobs:
       - name: Dataviz docs lot gate (over the built site)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
         run: node --test scripts/verify-dataviz-docs-lot1.test.mjs
+
+      - name: Set up Chrome for the timeline documentation
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        id: setup-chrome-timeline
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      - name: Verify swimlane layout in the documentation
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-docs')
+        env:
+          TIMELINE_CHROMIUM_PATH: ${{ steps.setup-chrome-timeline.outputs.chrome-path }}
+        run: node --test --test-name-pattern='swimlane fills the preview' scripts/verify-dataviz-docs-lot1.test.mjs

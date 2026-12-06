@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { tick } from "svelte";
 import { describe, expect, it } from "vitest";
 import { baseDigest, canonicalJson } from "@sentropic/focus/editing";
 import {
@@ -191,13 +192,13 @@ describe("Focus erd@1 lowering, validation bridge, and table fallback (L2a)", ()
     try {
       mounted.render(doc, { views, manifest });
       const figure = host.querySelector('[data-anchor-id="erd-multi"]')!;
-      const svg = figure.querySelector(".st-dossier__diagramViewport > svg")!;
+      const svg = figure.querySelector(".st-diagramSceneFigure-world")!;
       expect(svg.querySelectorAll("[data-erd-field]")).toHaveLength(8);
       expect(svg.querySelectorAll("[data-erd-marker]")).toHaveLength(4);
-      expect(figure.querySelector("button[aria-expanded]")).toBeNull();
+      expect(figure.querySelectorAll(".st-diagramErd-toggle[aria-expanded]")).toHaveLength(3);
       const details = figure.querySelector("details.st-diagramErdTable");
       expect(details).not.toBeNull();
-      expect(details?.querySelector("summary")?.hasAttribute("data-review-passthrough")).toBe(true);
+      expect(details?.querySelector("summary")?.closest("[data-review-passthrough]")).not.toBeNull();
       expect(details?.querySelectorAll("[data-erd-table-field]")).toHaveLength(8);
       expect(details?.querySelectorAll("[data-erd-table-relation]")).toHaveLength(2);
     } finally {
@@ -212,6 +213,11 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     const presPayload = {
       anatomy: "v2",
       align: "center",
+      entities: {
+        "entity:edge": { text: { kicker: "Ingress", body: "Routes traffic" } },
+        "entity:svc": { text: { kicker: "Service", body: "Processes requests" } },
+        "entity:store": { text: { kicker: "Storage", body: "Keeps records" } },
+      },
       relations: {
         "relation:edge.api.svc": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
         "relation:edge.svc.store": { strokeStyle: "dashed", arrowhead: "arrow" },
@@ -280,10 +286,17 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     expect(prep.expanded.svg).toContain("Links");
   });
 
-  it("renders archimate@2 with grouping fold/expand, opt-in diagram-presentation@2, and ds-layout-hints@2 via mountDossier", () => {
+  it.each([undefined, "right"] as const)("renders an ArchiMate grouping with legend request %s", async (legend) => {
     const presPayload = {
       anatomy: "v2",
       align: "center",
+      ...(legend === undefined ? {} : { legend }),
+      entities: {
+        "entity:platform": { text: { kicker: "Group", subtitle: "Entry services" } },
+        "occurrence:e.gw": { text: { kicker: "Component", body: "Receives traffic" } },
+        "entity:svc": { text: { kicker: "Service", body: "Checks access" } },
+        "entity:data": { text: { kicker: "Data", body: "Stores sessions" } },
+      },
       relations: {
         "relation:gw.svc": { strokeStyle: "solid", arrowhead: "arrow", emphasis: "emphasis" },
         "relation:svc.data": { strokeStyle: "dotted", arrowhead: "arrow" },
@@ -385,20 +398,65 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
     try {
       mounted.render(doc, { views, manifest });
       const figure = host.querySelector('[data-anchor-id="arch-a2"]')!;
-      const svg = () => figure.querySelector(".st-dossier__diagramViewport > svg")!;
-      expect(svg().querySelectorAll('[data-connector-mode="r7"]')).toHaveLength(2);
-      expect(svg().querySelector('[data-scene-legend=""]')).toBeNull();
+      const svg = () => figure.querySelector(".st-diagramSceneFigure-world")!;
+      expect(svg().querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(2);
+      const legends = svg().querySelectorAll<HTMLElement>("[data-scene-legend]");
+      expect(legends).toHaveLength(legend === undefined ? 0 : 1);
+      if (legend !== undefined) expect(legends[0]?.dataset.legendAnchor).toBe("top-right");
+      const printImage = figure.querySelector<HTMLImageElement>("img[data-st-diagram-print]")!;
+      const printed = decodeURIComponent(printImage.src.split(",")[1]!);
+      expect([...printed.matchAll(/data-scene-legend=""/g)]).toHaveLength(legend === undefined ? 0 : 1);
+      if (legend !== undefined) expect(printed).toContain('data-legend-anchor="top-right"');
       expect(svg().textContent).toContain("Gateway");
       const foldButton = figure.querySelector<HTMLButtonElement>('button[aria-expanded="true"]')!;
-      expect(foldButton.textContent).toBe("Fold containers");
+      expect(foldButton.getAttribute("aria-label")).toContain("Replier");
       foldButton.click();
-      expect(foldButton.getAttribute("aria-expanded")).toBe("false");
+      await tick();
+      expect(figure.querySelector('button[aria-expanded="false"]')).not.toBeNull();
       expect(svg().textContent).not.toContain("Gateway");
     } finally {
       mounted.destroy();
       host.remove();
     }
   }, 15_000);
+
+  it.each([
+    ["node", undefined, "kicker"],
+    ["node", { body: "Accepts requests" }, "kicker"],
+    ["node", { kicker: "Service", body: " " }, "body"],
+    ["node", { kicker: "Service", title: "   ", body: "Accepts requests" }, "title"],
+    ["container", { subtitle: "Entry services" }, "kicker"],
+    ["container", { kicker: "Group", body: "Wrong field" }, "subtitle"],
+    ["container", { kicker: "Group", title: "   ", subtitle: "Entry services" }, "title"],
+  ] as const)("refuses r7 %s text %j without %s", (type, text, missing) => {
+    const scene = readDossierScene("incomplete-r7", {
+      documentId: "document:incomplete-r7",
+      schemaVersion: { major: 1, minor: 1 },
+      revision: 0,
+      profileRefs: ["generic@2"],
+      typeDefinitions: {},
+      entities: {
+        "entity:incomplete": {
+          id: "entity:incomplete", profile: "generic@2", type,
+          attributes: { name: { kind: "text", value: "Incomplete" } },
+        },
+      },
+      relations: {},
+      ports: {},
+      resources: {},
+      extensions: [makeExt(PRESENTATION_EXTENSION_NAMESPACE, {
+        anatomy: "v2",
+        ...(text === undefined ? {} : { entities: { "entity:incomplete": { text } } }),
+      })],
+    });
+    expect(() => prepareDossierDiagram("incomplete-r7", "Incomplete", scene)).toThrow(
+      expect.objectContaining({
+        sectionId: "incomplete-r7",
+        code: "diagram-layout-refused",
+        message: expect.stringMatching(new RegExp(`occurrence:e\\.incomplete.*${missing}`)),
+      }),
+    );
+  });
 
   it("refuses extensions on generic@1, tampered hashes, invalid ds-layout-hints@2, and keeps ecosystem:overview view bytes unchanged", () => {
     const ecosystem = resolveDossierScene(makeDiagramSection("eco", "ecosystem:overview") as never) as unknown as SceneDocument;
@@ -550,9 +608,9 @@ describe("Focus generic@2, archimate@2, opt-in diagram-presentation@2, and ds-la
           legend: "right",
           legends: { "occurrence:e.legend": { order: ["entity:key-a", "entity:key-b"] } },
           entities: {
-            "occurrence:e.zone-a": { form: "container", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Zone A" } },
-            "occurrence:e.node-a": { form: "card", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Worker A" } },
-            "occurrence:e.node-b": { form: "card", anatomy: "v2", categoryRef: "entity:key-b", text: { title: "Broker B" } },
+            "occurrence:e.zone-a": { form: "container", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Zone A", kicker: "Group", subtitle: "Compute services" } },
+            "occurrence:e.node-a": { form: "card", anatomy: "v2", categoryRef: "entity:key-a", text: { title: "Worker A", kicker: "Compute", body: "Runs jobs" } },
+            "occurrence:e.node-b": { form: "card", anatomy: "v2", categoryRef: "entity:key-b", text: { title: "Broker B", kicker: "Routing", body: "Delivers messages" } },
             "occurrence:e.legend": { form: "legend", anatomy: "v2", text: { title: "Légende" } },
             "occurrence:e.key-a": { form: "legend-key", text: { title: "Compute" } },
             "occurrence:e.key-b": { form: "legend-key", text: { title: "Routing" } },

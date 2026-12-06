@@ -8,8 +8,8 @@ const { mkdir, writeFile, mkdtemp, rm } = await import('node:fs/promises');
 const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
-const { cases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
-const { segmentInterval, exposedSegments, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
+const { viewportCases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
+const { segmentInterval, exposedSegments, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -28,6 +28,7 @@ const parity = new Map();
 // layout, SVG paint or the computed transform, never layout-engine fixtures.
 function measure() {
   const figure = document.querySelector('.st-diagramSceneFigure');
+  const portrait = figure.dataset.layoutTarget === 'narrow';
   const frame = figure.querySelector('.st-diagramSceneFigure-viewport');
   const extent = figure.querySelector('.st-diagramSceneFigure-extent');
   const world = figure.querySelector('.st-diagramSceneFigure-world');
@@ -38,12 +39,27 @@ function measure() {
   const matrix = new DOMMatrixReadOnly(getComputedStyle(world).transform);
   const transform = [matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f];
   const scale = Math.hypot(matrix.a, matrix.b);
+  const layer = world.querySelector('.st-diagramSceneFigure-edges');
+  const r7LinkLabel = '[data-scene-label][data-connector-mode="r7"]';
+  const processConnectors = layer?.hasAttribute('data-process-connectors');
+  const above = element => layer !== null
+    && (layer.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
   const labels = [...figure.querySelectorAll('[data-scene-label],.st-diagramSceneFigure-label')]
-    .map(element => ({
-      id: element.dataset.sceneLabel ?? element.textContent,
-      isEdgeLabel: element.hasAttribute('data-scene-label'),
-      ...box(element),
-    }));
+    .map(element => {
+      const style = getComputedStyle(element);
+      return {
+        id: element.dataset.sceneLabel ?? element.textContent,
+        isEdgeLabel: element.hasAttribute('data-scene-label'),
+        carrier: portrait ? element.dataset.sceneLabel : undefined,
+        ...(!portrait && !processConnectors && element.matches(r7LinkLabel) ? {
+          r7LinkLabel: true,
+          opaquePill: above(element) && /^rgb\([^/]+\)$/.test(style.backgroundColor)
+            && style.opacity === '1' && (parseFloat(style.borderTopLeftRadius) > 0
+              || element.querySelector('.st-diagramSceneFigure-bundleHeader') !== null),
+        } : {}),
+        ...box(element),
+      };
+    });
   // Include actual text ink, which can overflow its allocated label/card box.
   const walker = document.createTreeWalker(world, NodeFilter.SHOW_TEXT);
   const paintsText = text => {
@@ -61,11 +77,15 @@ function measure() {
     if (!text.textContent.trim() || text.parentElement.closest('defs,title,desc,[hidden]') || !paintsText(text)) continue;
     const range = document.createRange();
     range.selectNodeContents(text);
-    const carrier = text.parentElement.closest('[data-flow-badge]')?.dataset.flowBadge;
-    const isEdgeLabel = text.parentElement.closest('[data-scene-label]') !== null;
+    const edgeLabel = text.parentElement.closest('[data-scene-label]');
+    const carrier = text.parentElement.closest('[data-flow-badge]')?.dataset.flowBadge
+      ?? (portrait ? edgeLabel?.dataset.sceneLabel : undefined);
+    const isEdgeLabel = edgeLabel !== null;
+    const pill = text.parentElement.closest(r7LinkLabel)?.dataset.sceneLabel;
     for (const r of range.getClientRects()) labels.push({ id: text.textContent,
       left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height,
       isEdgeLabel,
+      ...(pill === undefined ? {} : { pill }),
       ...(carrier === undefined ? {} : { carrier }) });
   }
   const parsePathPoints = d => {
@@ -117,6 +137,7 @@ function measure() {
     const pullbackWorld = rawPullback === undefined ? 0 : (Number(rawPullback) || 0);
     return {
       id: element.dataset.sceneEdge,
+      combCarrier: element.dataset.combCarrier,
       d,
       nonScaling,
       stroke,
@@ -129,6 +150,14 @@ function measure() {
       ...(targetDock === undefined ? {} : { targetDock }),
       pullbackWorld,
     };
+  });
+  const leaders = [...figure.querySelectorAll('[data-scene-leader]')].map(element => {
+    const matrix = element.getScreenCTM();
+    const point = length => {
+      const { x, y } = element.getPointAtLength(length).matrixTransform(matrix);
+      return { x, y };
+    };
+    return { id: element.dataset.sceneLeader, start: point(0), end: point(element.getTotalLength()) };
   });
   const heads = [...figure.querySelectorAll('[data-connector-part="head"]')].map(element => {
     const r = box(element);
@@ -144,10 +173,7 @@ function measure() {
   // inside the zone, which the connector check below reports. Keep a
   // conservative opaque interior (excluding rounded corners), so hidden route
   // portions cannot cause a clearance failure against the text painted over them.
-  const layer = world.querySelector('.st-diagramSceneFigure-edges');
-  const above = element => layer !== null
-    && (layer.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
-  // The connector layer is masked over the footer text of the expanded zones.
+  // The connector layer is masked underneath zone footers and on-route labels.
   const group = layer?.querySelector('[data-scene-connectors]');
   const groupMatrix = group?.getScreenCTM();
   const cutouts = groupMatrix == null ? [] : [...layer.querySelectorAll('mask rect[data-scene-cutout]')].map(rect => {
@@ -176,7 +202,8 @@ function measure() {
   const occluders = [...surfaces, ...cutouts];
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
-  return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'), scale, transform, world: box(world), frame: frameBox, scrollbars,
+  return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
+    portrait, scale, transform, world: box(world), frame: frameBox, scrollbars, leaders,
     viewport: { ...frameBox, right: frameBox.right - scrollbars[0], bottom: frameBox.bottom - scrollbars[1],
       width: frameBox.width - scrollbars[0], height: frameBox.height - scrollbars[1] },
     // The rendered extent includes all scene bounds and the two 1 px paint
@@ -246,7 +273,7 @@ function measure() {
       }),
     },
     relations: window.__relations ?? null,
-    labels, paths, heads, occluders };
+    labels, paths, leaders, heads, occluders };
 }
 
 async function settle(page) {
@@ -312,7 +339,7 @@ function parityGeometry(state) {
         y: (point.y - state.world.top) / state.scale })) })) };
 }
 
-function check(state, scene) {
+function check(state, scene, viewportWidth) {
   assert.equal(state.refused, null, 'scene must render');
   const counts = expectedVisibleCounts(scene);
   assert.ok(state.nodes.length >= counts.minNodes, `must render at least ${counts.minNodes} nodes`);
@@ -341,8 +368,8 @@ function check(state, scene) {
   }
   const worldWidth = (state.content.width - 2) / state.scale;
   const worldHeight = (state.content.height - 2) / state.scale;
-  const unclampedFit = Math.min((state.viewport.width - 2) / worldWidth,
-    (state.viewport.height - 2) / worldHeight);
+  const widthFit = (state.viewport.width - 2) / worldWidth;
+  const unclampedFit = Math.min(widthFit, (state.viewport.height - 2) / worldHeight);
   assert.ok(Number.isFinite(unclampedFit) && unclampedFit > 0, 'finite geometric fit');
   const overflow = [state.content.width > state.viewport.width + 0.5,
     state.content.height > state.viewport.height + 0.5];
@@ -360,7 +387,10 @@ function check(state, scene) {
   }
   assert.ok(state.outerScroll[0] <= state.outerScroll[1] && state.outerScroll[2] <= state.outerScroll[3],
     `outer frame overflows: ${state.outerScroll}`);
-  if (state.fitToWindow || unclampedFit >= 0.30) {
+  if (state.portrait && !state.fitToWindow) {
+    if (widthFit >= 0.30) assert.equal(overflow[0], false, 'portrait framing fits the width at readable scale');
+    if (overflow[0]) assert.equal(state.scale, 0.30, 'wide portrait content stops at the readability floor');
+  } else if (state.fitToWindow || unclampedFit >= 0.30) {
     assert.deepEqual(overflow, [false, false], `feasible fit ${unclampedFit} must not scroll`);
   } else {
     assert.equal(state.scale, 0.30, 'infeasible fit must stop at the readability floor');
@@ -381,6 +411,22 @@ function check(state, scene) {
   // joins: a label never floats between two cards without its line.
   assert.deepEqual(connectorFindings({ paths: state.paths, labels: state.connectorLabels, nodes: state.nodes,
     occluders: state.occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
+  if (state.portrait) {
+    for (const label of state.labels.filter(label => label.id === label.carrier)) {
+      const route = state.paths.find(path => path.id === label.carrier)?.points ?? [];
+      const leader = state.leaders.find(path => path.id === label.carrier);
+      const anchor = leader === undefined ? label : {
+        left: leader.start.x - epsilon, right: leader.start.x + epsilon,
+        top: leader.start.y - epsilon, bottom: leader.start.y + epsilon,
+      };
+      assert.ok(route.slice(1).some((point, i) => segmentInterval(anchor, route[i], point) !== undefined),
+        `label ${label.id} must attach to its own connector`);
+      if (leader !== undefined) {
+        assert.ok(segmentDistance(label, leader.end, leader.end) <= epsilon,
+          `leader must reach label ${label.id}`);
+      }
+    }
+  }
   assert.ok(state.legendCount <= 1, 'single legend slot');
   if (state.legend !== null) {
     assert.deepEqual(combinedLegendFindings({ legend: null, authoredLegends: [state.legend],
@@ -404,7 +450,7 @@ function check(state, scene) {
     const expectedStyles = expectedLegendStyles(scene);
     if (expectedStyles !== null) {
       assert.deepEqual(legendFindings({ legend: state.legend, nodes: state.nodes,
-        expectedAnchor: expectedLegendAnchor(scene) ?? 'top-right', expectedStyles }), [], 'r7 link legend order and anchor');
+        expectedAnchor: expectedLegendAnchor(scene, viewportWidth) ?? 'top-right', expectedStyles }), [], 'r7 link legend order and anchor');
     }
     if (scene === 'r7-category-tone' || scene.startsWith('r7-category-tone--folded')) {
       assert.deepEqual(categoryToneFindings(state.tonePaint), [], 'r7 category tones match legend swatches');
@@ -414,7 +460,7 @@ function check(state, scene) {
     assert.deepEqual(verticalEconomyFindings({ nodes: state.nodes, scale: state.scale, maxVerticalGap: 144 }),
       [], 'h2 vertical economy: no empty vertical band gap > 144 px');
     const expectedStyles = expectedLegendStyles(scene);
-    const expectedAnchor = expectedLegendAnchor(scene);
+    const expectedAnchor = expectedLegendAnchor(scene, viewportWidth);
     if (expectedStyles !== null) {
       assert.deepEqual(roundedElbowFindings({ paths: state.paths, maxRadius: 16 }), [], 'h2 rounded elbow radius cap');
       assert.deepEqual(linkStrokeWidthFindings({ paths: state.paths, emphasisWidth: 5 }), [], 'h2 link stroke widths');
@@ -455,20 +501,49 @@ function check(state, scene) {
   // Label placement reserves the non-scaling stroke in world units at 0.45.
   // Below that scale the actual stroke uses more of the projected clearance.
   const strokeReserveScale = Math.min(1, state.scale / 0.45);
+  const pills = new Map(state.labels.filter(label => label.r7LinkLabel).map(label => [label.id, label]));
+  const leaders = new Map(state.leaders.map(leader => [leader.id, leader]));
+  const centres = new Map();
+  for (const [id, pill] of pills) {
+    const own = visiblePaths.find(path => path.id === id);
+    assert.ok(own && pill.opaquePill, `label ${id} must paint an opaque pill above its connector`);
+    const leader = leaders.get(id);
+    if (leader !== undefined) {
+      const { x, y } = leader.start;
+      assert.ok(own.segments.some(([a, b]) =>
+        segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
+      `label ${id} leader must start on its own visible connector`);
+      assert.ok(segmentDistance(pill, leader.end, leader.end) <= epsilon, `label ${id} leader must reach its pill`);
+      continue;
+    }
+    const x = (pill.left + pill.right) / 2, y = (pill.top + pill.bottom) / 2;
+    assert.ok(own.segments.some(([a, b]) => (a.x === b.x || a.y === b.y)
+      && segmentDistance({ left: x, right: x, top: y, bottom: y }, a, b) <= epsilon),
+    `label ${id} must be centred on a straight visible run of its connector`);
+    centres.set(id, own);
+  }
   for (const label of state.labels) {
     assert.ok(label.left >= state.frame.left - epsilon && label.top >= state.frame.top - epsilon
       && label.right <= state.frame.left + state.scroll[0] + epsilon
       && label.bottom <= state.frame.top + state.scroll[2] + epsilon,
     `label unreachable within scroll extent: ${label.id}`);
+    const pill = pills.get(label.pill ?? label.id);
+    const own = pill === undefined ? undefined : centres.get(pill.id);
     for (const path of visiblePaths) {
-      // A numbered badge intentionally straddles its carrier. Keep its ink
-      // in containment/parity checks and enforce clearance to every other
-      // connector; ordinary connector labels have no carrier exemption.
-      if (label.carrier === path.id) continue;
+      // Badges, portrait labels and verified on-route pills can cover their own carrier.
+      if (label.carrier === path.id || own === path) continue;
       const strokeShortfall = path.nonScaling ? path.stroke * (1 - strokeReserveScale) : 0;
       const minimumGap = Math.max(0, state.clearance - strokeShortfall);
       for (const [a, b] of path.segments) {
         const distance = segmentDistance(label, a, b) - path.stroke;
+        if (distance + epsilon < minimumGap && own?.combCarrier !== undefined
+          && own.combCarrier === path.combCarrier) {
+          const reach = minimumGap + path.stroke;
+          // The comb can cover a coincident piece of its shared track. A
+          // distinct branch still has to clear the capsule and the text.
+          if (sharedTrackCovers({ left: label.left - reach, top: label.top - reach,
+            right: label.right + reach, bottom: label.bottom + reach }, a, b, own.segments, epsilon)) continue;
+        }
         assert.ok(distance + epsilon >= minimumGap,
           `label ${label.id} clearance ${distance} < ${minimumGap} at connector ${path.id}`);
       }
@@ -485,8 +560,8 @@ try {
     ignoreDefaultArgs: ['--hide-scrollbars'],
     args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   for (const framework of ['svelte', 'vue']) {
-    for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
-      for (const scene of cases) {
+    for (const { viewport, scenes } of viewportCases) {
+      for (const scene of scenes) {
         const name = `${framework}-${scene}-${viewport.width}x${viewport.height}`;
         const page = await browser.newPage();
         const errors = [];
@@ -501,6 +576,12 @@ try {
           await page.goto(url, { waitUntil: 'load' });
           await settle(page);
           initial = await page.evaluate(measure);
+          if (scene === 'three-cards' && viewport.width !== 1440) {
+            assert.equal(initial.portrait, true, 'phone figure uses portrait layout');
+            const rows = new Map();
+            for (const node of initial.nodes) rows.set(node.top, (rows.get(node.top) ?? 0) + 1);
+            assert.deepEqual([...rows.values()].sort(), [1, 2], 'phone cards use two rows');
+          }
           // Preserve the untouched state even if the later comparison fails.
           // Capturing beyond the viewport hides classic scrollbars in Chrome
           // and changes the geometry before the Ajuster comparison.
@@ -511,8 +592,8 @@ try {
           await settle(page);
           after = await page.evaluate(measure);
           assert.deepEqual(errors, [], 'no browser runtime errors');
-          check(initial, scene);
-          check(after, scene);
+          check(initial, scene, viewport.width);
+          check(after, scene, viewport.width);
           assert.deepEqual(after.camera, initial.camera, 'initial camera must equal state after Ajuster');
           for (let i = 0; i < initial.transform.length; i++) {
             assert.ok(Math.abs(after.transform[i] - initial.transform[i]) <= 1e-3,
@@ -536,14 +617,14 @@ try {
             await settle(page);
             const folded = await page.evaluate(measure);
             const foldStateName = targets.length > 1 ? `${scene}--folded:${targetId}` : `${scene}--folded`;
-            check(folded, foldStateName);
+            check(folded, foldStateName, viewport.width);
             const expand = await page.$(`[data-scene-occurrence="${targetId}"] button[aria-expanded="false"]`);
             assert.ok(expand, `${name} folded zone toggle for ${targetId} must remain interactive`);
             await expand.click();
             await settle(page);
             const unfolded = await page.evaluate(measure);
             // REQ-R7-18 / REQ-R7-30: verify automatic refit on unfold BEFORE any Ajuster click.
-            check(unfolded, scene);
+            check(unfolded, scene, viewport.width);
             equalGeometry(parityGeometry(unfolded), current, `${name} automatic unfold refit (${targetId})`);
             const refit = await page.$('button::-p-text(Ajuster)');
             assert.ok(refit, 'Ajuster button must exist after unfold');
@@ -566,7 +647,7 @@ try {
                 styleOf('[data-edge-stroke="dashed"] [data-legend-swatch]').strokeDasharray,
               ];
             }), ['24px', '11px, 7px', '11px, 7px'], 'resolved label size and shared dash theme override');
-            check(await page.evaluate(measure), scene);
+            check(await page.evaluate(measure), scene, viewport.width);
           }
           if (scene === 'r7-authored-legend' && viewport.width === 390) {
             await page.setViewport({ ...viewport, deviceScaleFactor: 1, hasTouch: true });
@@ -599,7 +680,7 @@ try {
       }
     }
   }
-  const expected = 2 * 2 * cases.length;
+  const expected = 2 * viewportCases.reduce((count, { scenes }) => count + scenes.length, 0);
   assert.equal(completed, expected, `All ${expected} cases must pass; failures: ${failures.join(', ')}`);
 } finally {
   await browser?.close();

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { createLiveFoldLayout } from "@sentropic/diagram-canvas/liveFoldLayout";
   import { getDiagramGlyph } from "./diagram-icons/registry.js";
   import { tick, untrack } from "svelte";
   import { Maximize2, Minimize2, Minus, Plus, Scan } from "@lucide/svelte";
@@ -6,13 +7,18 @@
     renderDataFlowTable,
     renderErdCardSvg, renderErdTable,
     renderProcessBoxSvg, renderProcessTable,
+    renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
+    renderStateBoxSvg, renderStateTable,
     clampZoom,
     createLayoutCache,
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
+    NARROW_FIT_ASPECT,
+    isNarrowLayoutWidth,
     isR7ConnectorPresentation,
     legendIconGeometry,
     legendIconStyle,
+    resolveMinReadableScale,
     type DiagramLegendOption,
     type LegendMode,
     zoomReadout,
@@ -22,6 +28,7 @@
     type LayoutResult,
     type LineMeasurer,
     type ProcessBoxModel,
+    type StateBoxModel,
     type Rect,
     type RowPackOptions,
   } from "@sentropic/diagram-canvas";
@@ -36,6 +43,7 @@
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
   import {
     cardLineMeasurer,
+    cardMeasureFromLines,
     sceneCardMeasure,
     defaultCardMeasure,
     projectCardProps,
@@ -60,10 +68,10 @@
     type SceneLayoutCache,
     DEFAULT_SCENE_TARGET_WIDTH,
     displayedRects,
+    foldTransitionMs,
     layoutScene,
     linkLegendBoxStyle,
     linkLegendSwatchGeometry,
-    parseDurationMs,
     parseEasing,
     parseScale,
     rectsOf,
@@ -83,7 +91,7 @@
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
-    type SceneOrientations,
+    type SceneLayoutInput,
     type ScenePresentation,
     type SceneView,
   } from "@sentropic/diagram-canvas/diagramSceneModel";
@@ -109,7 +117,8 @@
    * orientation record back so a level keeps its orientation inside the
    * hysteresis band (O-4), reclamps the zoom into the new range, then
    * moves every box from its displayed to its new rectangle over the
-   * `diagramScene.transitionDuration` token with the
+   * `cameraTransitionMs` override or the `diagramScene.transitionDuration`
+   * token capped at 100 ms, with the
    * `foundation.motion.easing` token. Under `prefers-reduced-motion:
    * reduce`, read at toggle time, the new geometry applies at once. A
    * toggle during a transition retargets from the displayed rectangles.
@@ -223,6 +232,10 @@
     onLayout?: (result: LayoutResult) => void;
     onCameraChange?: (camera: DiagramSceneCamera) => void;
     layoutCache?: SceneLayoutCache;
+    /** Additional collapsed sets to precompute when idle, in priority order. */
+    foldPresets?: readonly (readonly SceneOccurrenceRef[])[];
+    /** Fold camera transition in milliseconds. Defaults to the theme duration capped at 100 ms. Set to 0 to disable. */
+    cameraTransitionMs?: number;
     contentSize?: DiagramSceneSize;
     onSizeChange?: (size: DiagramSceneSize) => void;
   }
@@ -267,6 +280,8 @@
     onLayout,
     onCameraChange,
     layoutCache,
+    foldPresets = [],
+    cameraTransitionMs,
     contentSize = $bindable({ width: 0, height: 0 }),
     onSizeChange,
     flows,
@@ -315,100 +330,122 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
+  // Responsive card packing leaves authored compositions on their nominal layout.
+  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
+    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
   const lineMeasurer = $derived<LineMeasurer>(measureLines ?? cardLineMeasurer(effectiveMeasure));
+  function measureForCard(folded: boolean): CardLineMeasure {
+    return measureLines === undefined ? effectiveMeasure : cardMeasureFromLines(measureLines, folded, effectiveMeasure);
+  }
   const r7Mode = $derived(isR7ConnectorPresentation(presentation, view, semanticDocument));
+  let maxDisplayScale = $state<number>();
+  let minReadableScale = $state<number>();
+  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1" || semanticDocument.profileRefs[0] === "state@1"));
+  // sequence@1 is a time-space matrix, not a card scene: it paints its own SVG
+  // from the shared geometry so the live host and renderSceneSvg stay identical.
+  const isSequence = $derived(semanticDocument.profileRefs.length === 1 && semanticDocument.profileRefs[0] === "sequence@1");
+  // Flow, lifecycle and sequence drawings are authored at their reading size:
+  // the camera never enlarges them, and the frame takes the drawing's height
+  // instead of the fixed card-scene aspect ratio.
+  const ownsFrameHeight = $derived(isFlowScene || isSequence);
+  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : maxDisplayScale);
 
-  // O-4: the orientation record last emitted, fed back to the next layout
-  // call. Deliberately not reactive state: it is an input of the next pass,
-  // never a reason to run one. A different document starts with no record.
-  // Returning to a previously visited fold state with the same layout inputs
-  // reuses its initial orientation seed so folding back restores the frame.
-  let previousOrientation: SceneOrientations | undefined;
-  let orientationDocument: string | undefined;
-  let orientationInputTuple: readonly unknown[] | undefined;
-  const orientationSeedByFold = new Map<string, SceneOrientations | undefined>();
+  const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
+  const portraitScale = $derived(narrow && hints?.composition === undefined
+    ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
+    : undefined);
 
-  const layoutResult = $derived.by<LayoutResult>(() => {
-    if (orientationDocument !== semanticDocument.documentId) {
-      orientationDocument = semanticDocument.documentId;
-      previousOrientation = undefined;
-      orientationInputTuple = undefined;
-      orientationSeedByFold.clear();
-    }
-    const nextInputs: readonly unknown[] = [
-      semanticDocument,
-      semanticDocument.revision,
-      view,
-      presentation,
-      JSON.stringify(hints ?? null),
-      JSON.stringify(effectiveMetrics),
-      JSON.stringify(rowPack ?? null),
-      targetWidth,
-      lineMeasurer,
-      lineMeasurer.version,
-      JSON.stringify(flowOptions),
-      JSON.stringify(flowTokens),
-      iconBindings,
-      strictIcons,
-      depthParityStart,
-    ];
-    const sameNonFoldInputs =
-      orientationInputTuple !== undefined &&
-      orientationInputTuple.length === nextInputs.length &&
-      nextInputs.every((value, index) => Object.is(value, orientationInputTuple![index]));
-    if (!sameNonFoldInputs) {
-      orientationInputTuple = nextInputs;
-      orientationSeedByFold.clear();
-    }
-    const foldKey = [...collapsedNow].sort().join("\0");
-    const orientationSeed = orientationSeedByFold.has(foldKey)
-      ? orientationSeedByFold.get(foldKey)
-      : previousOrientation;
-    if (!orientationSeedByFold.has(foldKey)) {
-      orientationSeedByFold.set(foldKey, orientationSeed);
-    }
-    const result = layoutScene({
-      cache: layoutCache ?? ownedCache,
-      document: semanticDocument,
-      ...(view === undefined ? {} : { view }),
-      registry,
-      flows: flowOptions,
-      flowTokens,
-      ...(bindings === undefined ? {} : { bindings }),
-      presentation,
-      ...(iconBindings === undefined ? {} : { iconBindings }),
-      strictIcons,
-      ...(depthParityStart === undefined ? {} : { depthParityStart }),
-      resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
-      measureLines: lineMeasurer,
-      collapsed: collapsedNow,
-      ...(hints === undefined ? {} : { hints }),
-      ...(legend === undefined ? {} : { legend }),
+  const layoutKeys = $derived([
+    semanticDocument,
+    semanticDocument.revision,
+    view,
+    presentation,
+    JSON.stringify(hints ?? null),
+    JSON.stringify(effectiveMetrics),
+    JSON.stringify(rowPack ?? null),
+    layoutWidth,
+    portraitScale,
+    lineMeasurer,
+    lineMeasurer.version,
+    JSON.stringify(flowOptions),
+    JSON.stringify(flowTokens),
+    iconBindings,
+    strictIcons,
+    depthParityStart,
+    registry,
+    resolveGlyph,
+    bindings,
+    legend,
+    legendMode,
+    strings.legend,
+    legendLabels,
+    palette,
+  ]);
+
+  const layoutInput = $derived<SceneLayoutInput>({
+    cache: layoutCache ?? ownedCache,
+    document: semanticDocument,
+    ...(view === undefined ? {} : { view }),
+    registry,
+    flows: flowOptions,
+    flowTokens,
+    ...(bindings === undefined ? {} : { bindings }),
+    presentation,
+    ...(iconBindings === undefined ? {} : { iconBindings }),
+    strictIcons,
+    ...(depthParityStart === undefined ? {} : { depthParityStart }),
+    resolveGlyph: resolveGlyph as typeof getDiagramGlyph,
+    measureLines: lineMeasurer,
+    collapsed: collapsedNow,
+    ...(hints === undefined ? {} : { hints }),
+    ...(legend === undefined ? {} : { legend }),
     ...(legendMode === undefined ? {} : { legendMode }),
-      ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
-      ...(legendLabels === undefined ? {} : { legendLabels }),
-      ...(palette === undefined ? {} : { palette }),
-      metrics: effectiveMetrics,
-      ...(rowPack === undefined ? {} : { rowPack }),
-      ...(targetWidth === undefined ? {} : { targetWidth }),
-      ...(orientationSeed === undefined ? {} : { previousOrientation: orientationSeed }),
-    });
-    if (result.status === "laid-out" && result.orientations !== undefined) {
-      previousOrientation = result.orientations;
-    }
-    return result;
+    ...(strings.legend === undefined ? {} : { legendTitle: strings.legend }),
+    ...(legendLabels === undefined ? {} : { legendLabels }),
+    ...(palette === undefined ? {} : { palette }),
+    metrics: effectiveMetrics,
+    ...(rowPack === undefined ? {} : { rowPack }),
+    ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
+    ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
   });
+
+  let layoutRevision = $state(0);
+  const liveLayout = createLiveFoldLayout(
+    layoutScene,
+    () => new Worker(new URL("./diagramLayout.worker.js", import.meta.url), { type: "module" }) as unknown as ReturnType<Parameters<typeof createLiveFoldLayout>[1]>,
+    (run, continuation) => {
+      const idle = continuation ? undefined : window.requestIdleCallback?.(run, { timeout: 500 });
+      if (idle !== undefined) return () => window.cancelIdleCallback(idle);
+      const timer = setTimeout(run, continuation ? 0 : 40);
+      return () => clearTimeout(timer);
+    },
+    () => { layoutRevision += 1; },
+    data => $state.snapshot(data) as typeof data,
+  );
+  $effect(() => {
+    if (typeof Worker !== "undefined") untrack(() => liveLayout.start());
+    return () => liveLayout.dispose();
+  });
+  const layoutPass = $derived.by(() => {
+    void layoutRevision;
+    // Returning to a fold restores its original orientation and camera fit.
+    return liveLayout.read(layoutInput, layoutKeys, true);
+  });
+  const layoutResult = $derived(layoutPass.result);
+  $effect(() => {
+    if (!layoutPass.pending) liveLayout.prewarm(layoutInput, foldPresets, true);
+  });
+
+  const portrait = $derived(layoutResult.status === "laid-out" && layoutResult.fit.narrowCards === true);
 
   let viewWidth = $state<number>();
   let windowHeight = $state<number>();
   let measuredFrameHeight = $state<number>();
   let controlsHeight = $state(0);
   let scrollbarHeight = $state(0);
-  let maxDisplayScale = $state<number>();
-  let minReadableScale = $state<number>();
   let viewAll = $state(false);
   let nativeFullscreen = $state(false);
   let fallbackFullscreen = $state(false);
@@ -425,13 +462,12 @@
           : undefined
       : undefined,
   );
-  const isFlowScene = $derived(semanticDocument.profileRefs.length === 1 && (semanticDocument.profileRefs[0] === "process@1" || semanticDocument.profileRefs[0] === "dataflow@1"));
-  const effectiveMaxDisplayScale = $derived(isFlowScene ? 1 : maxDisplayScale);
   const sceneFitInput = $derived({
     // Before the frame is measured (server render, hidden mount) the fit
     // box is the nominal 16:9 box of the layout target width.
     viewWidth: frameWidth ?? targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     windowHeight: windowHeight ?? Number.POSITIVE_INFINITY,
+    ...(portrait ? { portrait: true } : {}),
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
@@ -874,7 +910,7 @@
   const fitInput = $derived({
     ...(cameraBounds === undefined ? {} : { bounds: cameraBounds }),
     ...sceneFitInput,
-    ...(isFlowScene && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
+    ...(ownsFrameHeight && !fullscreen && !fitToWindow && !viewAll && cameraBounds !== undefined
       ? { viewHeight: Math.max(1, cameraBounds.height + 16) }
       : {}),
   });
@@ -1249,7 +1285,7 @@
       }
       // T-3: the reduced-motion preference is read at toggle time.
       const reduced = typeof window.matchMedia === "function" && window.matchMedia(REDUCED_MOTION_QUERY).matches;
-      duration = reduced ? 0 : parseDurationMs(tokenValue(TOKEN_TRANSITION_DURATION));
+      duration = reduced ? 0 : foldTransitionMs(cameraTransitionMs, tokenValue(TOKEN_TRANSITION_DURATION));
       if (duration <= 0) {
         settle();
         return;
@@ -1280,22 +1316,29 @@
   const rectOf = (node: SceneNodeModel): Rect => displayed.get(node.occurrence) ?? node.rect;
   const entering = (node: SceneNodeModel): boolean => origin !== undefined && !origin.has(node.occurrence);
 
-  function toggleFold(node: SceneNodeModel): void {
-    const next = node.collapsed
-      ? collapsedNow.filter((id) => id !== node.occurrence)
-      : [...collapsedNow, node.occurrence];
-    if (collapsed === undefined) foldState = next;
-    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !node.collapsed });
-    // The toggle button is re-created by the fold: give the focus back to it.
-    const element = viewportEl;
-    if (element === undefined) return;
-    void tick().then(() => {
-      for (const candidate of element.querySelectorAll<HTMLElement>("[data-scene-occurrence]")) {
-        if (candidate.dataset["sceneOccurrence"] !== node.occurrence) continue;
+  let pendingFoldFocus = $state<SceneOccurrenceRef>();
+  $effect(() => {
+    if (layoutPass.pending || pendingFoldFocus === undefined) return;
+    const occurrence = pendingFoldFocus;
+    pendingFoldFocus = undefined;
+    // The effect runs after the settled layout has replaced the toggle in the DOM.
+    untrack(() => {
+      for (const candidate of viewportEl?.querySelectorAll<HTMLElement>("[data-scene-occurrence]") ?? []) {
+        if (candidate.dataset["sceneOccurrence"] !== occurrence) continue;
         candidate.querySelector<HTMLElement>("button[aria-expanded]")?.focus({ preventScroll: true });
         return;
       }
     });
+  });
+
+  function toggleFold(node: SceneNodeModel): void {
+    const wasCollapsed = collapsedNow.includes(node.occurrence);
+    const next = wasCollapsed
+      ? collapsedNow.filter((id) => id !== node.occurrence)
+      : [...collapsedNow, node.occurrence];
+    pendingFoldFocus = node.occurrence;
+    if (collapsed === undefined) foldState = next;
+    onFoldChange?.(next, { occurrence: node.occurrence, collapsed: !wasCollapsed });
   }
 
   const cardPropsOf = (node: SceneNodeModel) => {
@@ -1309,6 +1352,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
           height: node.rect.height,
         }
       : undefined;
@@ -1331,6 +1375,7 @@
           ...(node.tone === undefined ? {} : { tone: node.tone }),
           ...(node.tonePaint === undefined ? {} : { tonePaint: node.tonePaint }),
           autoSize: true,
+          ...(portrait ? { completeText: true } : {}),
           height: rect.height,
         }
       : undefined;
@@ -1339,8 +1384,20 @@
   const erdTable = $derived(semanticDocument.profileRefs.includes("erd@1") ? renderErdTable(semanticDocument) : "");
   const processTable = $derived(semanticDocument.profileRefs.includes("process@1") ? renderProcessTable(semanticDocument) : "");
   const dataFlowTable = $derived(semanticDocument.profileRefs.includes("dataflow@1") ? renderDataFlowTable(semanticDocument) : "");
+  const sequenceGeometryFor = $derived(isSequence ? sequenceGeometry(semanticDocument, (request) => ({ width: lineMeasurer(request).width })) : undefined);
+  const sequenceSvg = $derived(
+    sequenceGeometryFor === undefined
+      ? ""
+      : renderSequenceSvg(semanticDocument, sequenceGeometryFor),
+  );
+  const sequenceTable = $derived(
+    sequenceGeometryFor === undefined ? "" : renderSequenceTable(semanticDocument, sequenceGeometryFor),
+  );
+  const stateTable = $derived(semanticDocument.profileRefs.includes("state@1") ? renderStateTable(semanticDocument) : "");
   const processBoxCardSvg = (box: ProcessBoxModel): string =>
     `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramProcessCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderProcessBoxSvg(box)}</svg>`;
+  const stateBoxCardSvg = (box: StateBoxModel): string =>
+    `<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramStateCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ${box.width} ${box.height}" style="font-family:var(--st-font-sans, Inter, system-ui, sans-serif)">${renderStateBoxSvg(box)}</svg>`;
 
   const edgeCornerRadius = $derived(effectiveMetrics.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
   const pathOf = (points: readonly { readonly x: number; readonly y: number }[], endTrim = 0): string =>
@@ -1366,7 +1423,7 @@
     return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
   });
   const viewportStyle = $derived(
-    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : isFlowScene ? "" : `aspect-ratio:${FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
+    `height:${viewportHeight}px;${fullscreen ? "" : fitToWindow ? "max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;" : ownsFrameHeight ? "" : `aspect-ratio:${portrait ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom};--st-diagram-label-line-height:${edgeLabelLineHeight}px${metricPaintVars}${overviewLabelPaintVars}${flowSteps.length > 0 ? `;--st-diagramSceneFigure-flowHit:${flowHitSize(zoom, flowTokens)}px` : ""}`,
   );
   const worldStyle = $derived(
     `transform:translate(${placement.translateX}px,${placement.translateY}px) scale(${zoom})`,
@@ -1379,10 +1436,12 @@
   class={`st-diagramSceneFigure${compact ? " st-diagramSceneFigure--compact" : ""}${fitToWindow ? " st-diagramSceneFigure--fitToWindow" : ""}${fullscreen ? " st-diagramSceneFigure--fullscreen" : ""}${fallbackFullscreen ? " st-diagramSceneFigure--fullscreenFallback" : ""}`}
   aria-label={label ?? title}
   data-zoom={zoom}
+  data-layout-target={portrait ? "narrow" : undefined}
   data-zoom-readout={readout}
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
   data-fullscreen={fullscreenMode}
+  data-scene-layout-pending={layoutPass.pending ? "" : undefined}
   data-scene-refused={layoutResult.status === "refused" ? layoutResult.refusals[0]?.code : undefined}
   onkeydown={onFigureKeydown}
 >
@@ -1444,7 +1503,7 @@
       tabindex="0"
       aria-label={strings.viewport}
       aria-keyshortcuts={flowSteps.length > 0 ? "+ - 0 [ ] Escape" : "+ - 0"}
-      aria-busy={animating}
+      aria-busy={animating || layoutPass.pending}
       data-pans={placement.overflowX || placement.overflowY ? "true" : "false"}
       style={viewportStyle}
       onkeydown={onKeydown}
@@ -1464,7 +1523,15 @@
         style={`width:${placement.contentWidth}px;height:${placement.contentHeight}px`}
       >
         <div class="st-diagramSceneFigure-world" style={worldStyle} data-flow-active={flowHighlight !== undefined && (flowHighlight.primary.size > 0 || flowHighlight.dimmed.size > 0) ? "true" : undefined}>
-          {#if scene !== undefined}
+          {#if isSequence && sequenceSvg !== "" && sequenceGeometryFor !== undefined}
+            <div
+              class="st-diagramSceneFigure-sequence"
+              data-sequence-scene=""
+              data-sequence-width={sequenceGeometryFor.width}
+              data-sequence-height={sequenceGeometryFor.height}
+              style={sequenceSceneStyle(sequenceGeometryFor)}
+            >{@html sequenceSvg}</div>
+          {:else if scene !== undefined}
             {#snippet sceneNode(node: SceneNodeModel)}
               {@const rect = rectOf(node)}
               <div
@@ -1479,15 +1546,17 @@
                   <div class="st-diagramErd-svg">{@html renderErdCardSvg(node.erd)}</div>
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
+                {:else if node.kind === "state" && node.stateBox}
+                  <div class="st-diagramState-svg">{@html stateBoxCardSvg(node.stateBox)}</div>
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
                   {#if cardProps !== undefined}
-                    <DiagramCard {...cardProps} measure={effectiveMeasure} onSelect={(event) => selectNode(node, event)} />
+                    <DiagramCard {...cardProps} measure={measureForCard(false)} onSelect={(event) => selectNode(node, event)} />
                   {/if}
                 {:else if node.kind === "zone"}
                   {@const zoneProps = zonePropsOf(node, rect)}
                   {#if zoneProps !== undefined}
-                    <DiagramZone {...zoneProps} measure={effectiveMeasure} onSelect={(event) => selectNode(node, event)} onToggle={() => toggleFold(node)} />
+                    <DiagramZone {...zoneProps} measure={node.collapsed ? measureForCard(true) : effectiveMeasure} onSelect={(event) => selectNode(node, event)} onToggle={() => toggleFold(node)} />
                   {/if}
                 {:else}
                   <div class="st-diagramSceneFigure-label" data-entity={node.entity}>{node.text}</div>
@@ -1514,7 +1583,7 @@
               <g data-scene-connectors="" mask={connectorMask === undefined ? undefined : `url(#${maskId})`}>
               {#each scene.edges as edge (edge.occurrence)}
                 {#if edge.r7}
-                  <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
+                  <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-comb-carrier={edge.combCarrier} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
                   {#if edge.head !== undefined}
                     <path class="st-diagramSceneFigure-edgeHead" data-connector-part="head" data-head-for={edge.occurrence} data-edge-emphasis={edge.emphasis} d={edge.head.path} fill={edge.emphasis === "emphasis" ? "var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))" : scene.processConnectors ? "var(--st-component-diagramScene-edgeStroke, #64748b)" : "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"} />
                   {/if}
@@ -1534,9 +1603,9 @@
               {#each scene.labels as edgeLabel (edgeLabel.occurrence)}
                 {#if edgeLabel.leader}
                   {#if scene.r7Connectors && !edgeLabel.erd}
-                    <path class="st-diagramSceneFigure-edge" data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
+                    <path class="st-diagramSceneFigure-edge" data-scene-leader={edgeLabel.occurrence} data-connector-mode="r7" d={pathOf(edgeLabel.leader)} />
                   {:else}
-                    <polyline class="st-diagramSceneFigure-edge" points={pointsOf(edgeLabel.leader)} />
+                    <polyline class="st-diagramSceneFigure-edge" data-scene-leader={portrait ? edgeLabel.occurrence : undefined} points={pointsOf(edgeLabel.leader)} />
                   {/if}
                 {/if}
               {/each}
@@ -1555,11 +1624,12 @@
               <div
                 class="st-diagramSceneFigure-edgeLabel"
                 data-scene-label={edgeLabel.occurrence}
+                data-on-route={edgeLabel.onRoute ? "" : undefined}
                 data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
                 data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}
-                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
+                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
               >
                 {#if edgeLabel.bundle !== undefined}
                   <strong class="st-diagramSceneFigure-bundleHeader">{edgeLabel.bundle.header}</strong>
@@ -1674,6 +1744,8 @@
   {#if erdTable}<div class="st-diagramErd-fallback">{@html erdTable}</div>{/if}
   {#if processTable}<div class="st-diagramProcess-fallback">{@html processTable}</div>{/if}
   {#if dataFlowTable}<div class="st-diagramDataFlow-fallback">{@html dataFlowTable}</div>{/if}
+  {#if sequenceTable}<div class="st-diagramSequence-fallback">{@html sequenceTable}</div>{/if}
+  {#if stateTable}<div class="st-diagramState-fallback">{@html stateTable}</div>{/if}
 </figure>
 
 <style>
@@ -1702,7 +1774,16 @@
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
   .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
+  .st-diagramState-svg { height: 100%; width: 100%; }
+  .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+  /* The sequence layer is a positioned block inside the absolute world: its
+     own width/height come from the geometry, so the drawing surface is never
+     the 0 × 0 of an `inset: 0` box with no sized ancestor. */
+  /* The SVG is injected through {@html}, so it is unscoped: only the layer's own
+     box can be sized here, and the drawing sets its own intrinsic width/height. */
+  .st-diagramSceneFigure-sequence { position: relative; display: block; }
+  .st-diagramSequence-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramDataFlow-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
   .st-diagramErd-toggle:focus-visible { outline: var(--st-component-diagramErd-strokeWidth) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramErd-strokeWidth)); }
   .st-diagramSceneFigure {
@@ -1713,6 +1794,13 @@
     grid-template-columns: minmax(0, 1fr) auto;
     margin: 0;
     min-width: 0;
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
   }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
@@ -1769,6 +1857,12 @@
   .st-diagramSceneFigure:fullscreen:has(.st-diagramSceneFigure-flowNavigator) {
     grid-template-rows: auto auto minmax(0, 1fr);
   }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption) {
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-layout-target="narrow"]:is(.st-diagramSceneFigure--fullscreen, :fullscreen):has(> figcaption):has(.st-diagramSceneFigure-flowNavigator) {
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+  }
   .st-diagramSceneFigure--fullscreenFallback {
     position: fixed;
     z-index: var(--st-component-diagramScene-fullscreenZIndex, var(--st-component-overlay-zIndex, 90));
@@ -1811,6 +1905,9 @@
   .st-diagramSceneFigure-viewport:focus-visible {
     box-shadow: inset 0 0 0 var(--st-component-diagramCard-borderWidth) var(--st-component-iconButton-focusRing, var(--st-semantic-border-interactive));
     outline: none;
+  }
+  [data-scene-layout-pending] .st-diagramSceneFigure-viewport {
+    cursor: progress;
   }
   .st-diagramSceneFigure-extent {
     min-height: 100%;
@@ -1891,7 +1988,9 @@
     position: absolute;
     white-space: nowrap;
   }
-  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"] {
+  /* Fitted-overview label sizing: r7 connectors and ERD role labels (12 px floor). */
+  .st-diagramSceneFigure-edgeLabel[data-connector-mode="r7"],
+  .st-diagramSceneFigure-edgeLabel[data-erd-label] {
     font-size: var(--st-diagram-overview-edge-label-size, var(--st-diagram-edge-label-size, var(--st-component-diagramScene-edgeLabelSize, var(--st-component-diagramScene-edgeLabelFontSize, 18px))));
     --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, 22px));
     line-height: var(--st-diagram-edge-label-line-height);

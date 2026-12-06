@@ -57,12 +57,13 @@ for (const [file, prefix, publishName, packageCount] of [
   ["dataviz-publish.yml", "dataviz-v", "Publish Dataviz packages in dependency order", 5],
   ["dataviz-publish.yml", "dataviz-v", "Publish Dataviz packages in dependency order", 4],
   ["dataviz-publish.yml", "dataviz-vue-v", "Publish Dataviz packages in dependency order", 1],
+  ["dataviz-publish.yml", "dataviz-svelte-v", "Publish Dataviz packages in dependency order", 1],
 ]) {
   const workflow = readFileSync(new URL(`../.github/workflows/${file}`, import.meta.url), "utf8");
   const publish = stepBody(workflow, publishName);
   const verify = stepBody(workflow, "Wait for npm propagation");
   const install = file === 'dataviz-publish.yml' ? stepBody(workflow, 'Install published packages') : null;
-  const selected = packageCount === 1 ? ['vue'] : packageCount === 4
+  const selected = packageCount === 1 ? [prefix === 'dataviz-svelte-v' ? 'svelte' : 'vue'] : packageCount === 4
     ? ['core', 'svelte', 'react', 'angular'] : ['core', 'svelte', 'react', 'vue', 'angular'];
   const selection = { PACKAGES: selected.map(name => `@sentropic/dataviz-${name}`).join(' ') };
 
@@ -113,7 +114,7 @@ for (const [file, prefix, publishName, packageCount] of [
       assert.equal(result.status, 0, result.stderr);
       for (const name of selected) assert(result.log.includes(`@sentropic/dataviz-${name}@${version}`));
       if (!selected.includes('vue')) assert(!result.log.includes('@sentropic/dataviz-vue@'));
-      if (packageCount === 1) assert(!result.log.includes('@sentropic/dataviz-core@'));
+      assert.equal(result.log.trim().split(/\s+/).filter(arg => arg.startsWith('@sentropic/dataviz-')).length, packageCount);
     });
   }
 
@@ -136,7 +137,7 @@ for (const [file, prefix, publishName, packageCount] of [
     });
   }
 
-  if (file === 'dataviz-publish.yml' && packageCount === 1) {
+  if (prefix === 'dataviz-vue-v') {
     for (const gate of ['scripts/verify-deps-published.mjs', 'scripts/dataviz-vue-registry-packed.mjs']) {
       test(`Vue-only publication stops before npm when ${gate} fails`, () => {
         const result = runStep(publish, { ...selection, TAG: 'dataviz-vue-v0.6.0-next.0',

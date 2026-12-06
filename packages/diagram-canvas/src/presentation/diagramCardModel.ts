@@ -197,9 +197,14 @@ export function baselineOf(top: number, size: number): number {
   return top + (size === 24 ? 22 : size);
 }
 
+export interface LegacyFooterCaption {
+  /** Preserve the historical one-line allocation for this caption. */
+  readonly legacyFooterCaption?: boolean;
+}
+
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
-export interface CardPresentationInput {
+export interface CardPresentationInput extends LegacyFooterCaption {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -255,7 +260,9 @@ export interface DiagramCardTonePaint {
   readonly zoneBorder?: string;
 }
 
-export interface DiagramCardProps {
+export interface DiagramCardProps extends LegacyFooterCaption {
+  /** Wrap every populated slot and grow the card vertically for portrait layout. */
+  readonly completeText?: boolean;
   /** Legacy sizing hints; component cards keep the fixed token geometry (A14). */
   readonly autoSize?: boolean;
   readonly height?: number;
@@ -372,7 +379,7 @@ export function projectCardProps(
       ...(detailCount === 0 ? {} : { detailCount }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
-        : { footer: presentation.text.footer }),
+        : { footer: presentation.text.footer, ...(presentation.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}) }),
       ...(icon === undefined ? {} : { icon }),
       ...(icon === undefined || opts.resolveGlyph === undefined
         ? {}
@@ -830,6 +837,20 @@ export function cardLineMeasurer(
   }, { version: (measure as { readonly version?: string }).version ?? DEFAULT_CARD_MEASURER_VERSION });
 }
 
+/** Use the scene's line metrics, optionally retaining an existing measurer for other slots. */
+export function cardMeasureFromLines(
+  measure: (request: CardMeasureRequest & { folded: boolean }) => CardLineLayout,
+  folded: boolean,
+  otherSlots?: CardLineMeasure,
+): CardLineMeasure {
+  return (text, role, availableWidth, allocatedLines) => {
+    if (role !== "footer" && otherSlots !== undefined) return otherSlots(text, role, availableWidth, allocatedLines);
+    const layout = measure({ text, role, availableWidth, allocatedLines, folded });
+    return { lines: layout.lines, lineWidths: layout.lines.map(() => layout.width),
+      tooWide: layout.width > availableWidth || (role === "footer" && layout.overflow) };
+  };
+}
+
 export interface LaidOutLine {
   readonly text: string;
   /** Anchor x: start edge for `"start"`, centre for `"middle"` (align variant). */
@@ -910,6 +931,18 @@ export function headerSlotGeometry(opts: {
 }
 
 
+/** Wrap an unbroken identifier too, keeping every measured line. */
+function wrapCompleteSlot(text: string, role: Parameters<CardLineMeasure>[1], width: number, measure: CardLineMeasure): readonly string[] {
+  const measured = measure(text, role, width, Number.MAX_SAFE_INTEGER);
+  if (!measured.tooWide) return measured.lines;
+
+  const wrapper = createCardMeasure((line) => {
+    const result = measure(line, role, Number.MAX_SAFE_INTEGER, 1);
+    return result.lineWidths?.[0] ?? line.length * CARD_GEOMETRY[role].size;
+  }, "complete-slot", true);
+  return wrapper(text, role, width, Number.MAX_SAFE_INTEGER).lines;
+}
+
 /** Fixed-slot truncation shared by cards and zones (owner A14). */
 export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number,
   measure: CardLineMeasure, report: (diagnostic: { neededPx: number; allocatedPx: number; text: string; severity: "info"; reason: "truncated"; hiddenLength: number }) => void): string[] {
@@ -932,6 +965,35 @@ export function truncateSlot(text: string, role: "kicker" | "title" | "body" | "
       text, severity: 'info', reason: 'truncated', hiddenLength: Math.max(1, text.length - lines.join(' ').replaceAll('…', '').length) });
   }
   return lines;
+}
+
+/** Wrap a package name at a separator when both lines fit, then try a character break.
+ *  Shared by cards and by unfolded zones, so a caption reads the same folded or
+ *  not: a marked historical caption is the only case that keeps the one-line
+ *  allocation. */
+function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): readonly string[] {
+  const fits = ({ lines, tooWide, lineWidths }: CardMeasuredText) =>
+    lines.length <= 1 && !tooWide && (lineWidths?.[0] ?? 0) <= width;
+  const singleLine = (line: string) => measure(line, "footer", width, 1);
+  const original = singleLine(text);
+  if (fits(original)) return original.lines;
+
+  const source = text.trim();
+  const split = (offset: number) => [source.slice(0, offset).trimEnd(), source.slice(offset).trimStart()] as const;
+  let offset = 0;
+  let preferred = 0;
+  let hyphen = 0;
+  for (const char of source) {
+    const next = offset + char.length;
+    const [first, second] = split(next);
+    if (!fits(singleLine(first))) break;
+    offset = next;
+    if ((char === "/" || char === "·") && fits(singleLine(second))) preferred = next;
+    if (char === "-" && hyphen === 0 && fits(singleLine(second))) hyphen = next;
+  }
+  const [first, second] = split(preferred || hyphen || offset);
+  if (first !== "" && second !== "" && fits(singleLine(second))) return [first, second];
+  return wrapCompleteSlot(text, "footer", width, measure);
 }
 
 /** Full, untruncated text for tooltips, assistive technology and fallbacks. */
@@ -1007,6 +1069,7 @@ function cardHeaderText(
   width: number,
   hasIcon: boolean,
   toggle: boolean,
+  completeText = false,
 ): { readonly headerTextX: number; readonly headerTextWidth: number } {
   const contentRight = width - base.borderWidth - base.padding;
   const headerTextX = hasIcon ? base.headerInset + base.iconSize + base.iconTextGap : base.headerInset;
@@ -1014,11 +1077,10 @@ function cardHeaderText(
   // (290 px with the icon — the hrpn folded-card title width 356 − 66);
   // the 66 px reservation covers the +/− control's inline-end room. A
   // complete box wider than the anatomy gives its extra width to the text.
-  const headerTextWidth = toggle
-    ? hasIcon
-      ? base.foldedHeaderTextWidth + (width - base.width)
-      : contentRight - base.toggleAllocation - headerTextX
-    : contentRight - headerTextX;
+  const toggleWidth = completeText ? base.toggleBoxSize + 2 * base.toggleInset : base.toggleAllocation;
+  const headerTextWidth = toggle && hasIcon && !completeText
+    ? base.foldedHeaderTextWidth + (width - base.width)
+    : contentRight - headerTextX - (toggle ? toggleWidth : 0);
   return { headerTextX, headerTextWidth };
 }
 
@@ -1063,7 +1125,7 @@ function completeCardBox(
   const linesOf = (text: string | undefined, role: "kicker" | "title" | "body", width: number): number =>
     text === undefined ? 0 : wrapSlot(text, role, width, measure).length;
   const countAt = (width: number) => {
-    const { headerTextWidth } = cardHeaderText(base, width, hasIcon, toggle);
+    const { headerTextWidth } = cardHeaderText(base, width, hasIcon, toggle, props.completeText);
     const { bodyWidth } = cardBodyText(base, width, anatomy, bodyMode);
     return {
       kicker: linesOf(props.kicker, "kicker", headerTextWidth),
@@ -1113,14 +1175,15 @@ function layoutCardAt(
   const g: CardGeometry = complete ? { ...base, ...completeCardBox(props, measure, anatomy, hasIcon, toggle, bodyMode) } : base;
   const contentTop = g.borderWidth + g.padding;
   const contentRight = g.width - g.borderWidth - g.padding;
-  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle);
+  const { headerTextX, headerTextWidth } = cardHeaderText(base, g.width, hasIcon, toggle, props.completeText);
   const headerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
 
-  const fitSlot = (text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number, slot: string = role) =>
-    complete && role !== "footer"
-      ? wrapSlot(text, role, width, measure)
-      : truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot, entityId: props.entityId }));
+  const fitSlot = (text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number, slot: string = role) => {
+    if (props.completeText) return wrapCompleteSlot(text, role, width, measure);
+    if (complete && role !== "footer") return wrapSlot(text, role, width, measure);
+    return truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "card-overflow", slot, entityId: props.entityId }));
+  };
 
   if (missing) {
     diagnostics.push({
@@ -1133,6 +1196,14 @@ function layoutCardAt(
   }
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
+  const footerWidth = contentRight - g.headerInset;
+  const footerTexts = props.footer === undefined ? []
+    : props.legacyFooterCaption === true && !props.completeText
+      ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
+      : wrapCardFooter(props.footer, footerWidth, measure);
+  const footerHeight = lineBoxHeight(g.footer.size);
+  // Grow by the additional line boxes while keeping the rule in place.
+  const extraFooterLines = Math.max(0, footerTexts.length - g.allocatedLines.footer);
   // Reserve one body line when content is present; the title still has a
   // maximum of two lines. This keeps every populated card readable at 200.
   const footerReserve = props.footer === undefined ? g.borderWidth + g.padding
@@ -1184,16 +1255,19 @@ function layoutCardAt(
   }
   const bodySlot = subtitleMode ? "collapsed-subtitle" : "body";
   const bodySourceText = props.body.join("\n");
-  const footerHeight = lineBoxHeight(g.footer.size);
-  const footerBottom = g.height - g.borderWidth - g.footerBottomInset;
+  const completeBody = props.completeText ? wrapCompleteSlot(bodySourceText, "body", bodyWidth, measure) : undefined;
+  const completeHeight = bodyY + (completeBody?.length ?? 0) * bodyHeight
+    + (props.footer === undefined
+      ? g.borderWidth + g.padding
+      : footerReserve + extraFooterLines * footerHeight);
+  const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
+  const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
   // above the footer block (§5.4). No footer: no rule (DH-04).
   let footerLines: LaidOutLine[] = [];
   let ruleY: number | undefined;
   if (props.footer !== undefined) {
-    const footerWidth = contentRight - g.headerInset;
-    const footerTexts = fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer);
     const footerAnchor: "start" | "middle" = align === "center" ? "middle" : "start";
     const footerLineX = footerAnchor === "middle" ? g.headerInset + footerWidth / 2 : g.headerInset;
     const footerBlockHeight = footerTexts.length * footerHeight;
@@ -1209,9 +1283,9 @@ function layoutCardAt(
     ruleY = footerBottom - footerBlockHeight - g.ruleHeight - g.ruleMargin;
   }
   const bodyAreaBottom =
-    ruleY === undefined ? g.height - g.borderWidth - g.padding : ruleY - g.ruleMargin;
+    ruleY === undefined ? height - g.borderWidth - g.padding : ruleY - g.ruleMargin;
   const bodyBudget = Math.max(0, Math.floor((bodyAreaBottom - bodyY) / bodyHeight));
-  const bodyTexts = fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot);
+  const bodyTexts = completeBody ?? fitSlot(bodySourceText, "body", bodyWidth, bodyBudget, bodySlot);
   // The line block is centred vertically inside the remaining body area on
   // every card (owner card-body-centring) — leaf lines exactly like the
   // collapsed-zone subtitle (§6.2.1). A block that fills the area keeps the
@@ -1268,7 +1342,7 @@ function layoutCardAt(
 
   return {
     icon: { name: props.icon!, glyph: props.iconGlyph! },
-    box: { width: g.width, height: g.height },
+    box: { width: g.width, height },
     contentTop,
     contentRight,
     ...(iconBox === undefined ? {} : { iconBox }),
@@ -1304,7 +1378,7 @@ function layoutCardAt(
 export function layoutCard(props: DiagramCardProps, measure: CardLineMeasure): CardLayout {
   const align = resolveDiagramAlign(props.anatomy, props.align);
   const primary = layoutCardAt(props, measure, props.anatomy, align);
-  if (props.anatomy !== "v2") return primary;
+  if (props.completeText || props.anatomy !== "v2") return primary;
   if (props.complete !== undefined) {
     // Owner 02/12: a complete (folded container) v2 box stays compact only
     // when its full text fits the compact box untouched; otherwise it falls
@@ -1469,7 +1543,9 @@ export interface DiagramZoneToggle {
   readonly onToggle?: () => void;
 }
 
-export interface DiagramZoneProps {
+export interface DiagramZoneProps extends LegacyFooterCaption {
+  /** Wrap every populated slot for portrait layout. */
+  readonly completeText?: boolean;
   readonly containerPadding?: number;
   readonly autoSize?: boolean;
   /**
@@ -1547,12 +1623,14 @@ export function zoneCollapsedCardProps(props: DiagramZoneProps): DiagramCardProp
   return {
     ...(props.autoSize === undefined ? {} : { autoSize: props.autoSize }),
     ...(props.height === undefined ? {} : { height: props.height }),
+    ...(props.completeText === undefined ? {} : { completeText: props.completeText }),
     ...(props.anatomy === undefined ? {} : { anatomy: props.anatomy }),
     entityId: props.entityId,
     ...(props.kicker === undefined ? {} : { kicker: props.kicker }),
     title: props.title,
     body,
     ...(props.footer === undefined ? {} : { footer: props.footer }),
+    ...(props.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}),
     ...(props.icon === undefined ? {} : { icon: props.icon }),
     ...(props.iconGlyph === undefined ? {} : { iconGlyph: props.iconGlyph }),
     ...(props.tone === undefined ? {} : { tone: props.tone }),
@@ -1758,7 +1836,8 @@ export function layoutZone(
   const headerLineX = align === "center" ? headerTextX + headerTextWidth / 2 : headerTextX;
 
   const fitSlot = (text: string, role: "kicker" | "title" | "body" | "footer", width: number, budget: number, slot: string = role) =>
-    truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "zone-overflow", slot, entityId: props.entityId }));
+    props.completeText ? wrapCompleteSlot(text, role, width, measure)
+      : truncateSlot(text, role, width, budget, measure, diagnostic => diagnostics.push({ ...diagnostic, code: "zone-overflow", slot, entityId: props.entityId }));
 
   // The subtitle box occupies exactly its shared line boxes.
   const subtitleLineHeight = lineBoxHeight(g.subtitle.size);
@@ -1881,12 +1960,18 @@ export function layoutZone(
   // wrapped as measured, pinned bottom-up at the frame bottom like the
   // card, with its own rule ruleMargin above the footer block. Measured
   // before the default height so an auto-sized frame reserves the footer.
+  // Owner 03/12: the unfolded footer follows the same two-line wrapping as
+  // the card and the folded frame; only an explicitly marked historical
+  // caption keeps the frozen one-line allocation and truncates.
   const footerHeight = lineBoxHeight(g.footer.size);
   const footerX = x + g.contentInsetInline;
   const footerWidth = x + width - g.contentInsetInline - footerX;
   const footerMeasured =
     props.footer === undefined ? undefined : measure(props.footer, "footer", footerWidth, g.allocatedLines.footer);
-  const footerTexts = fitSlot(props.footer ?? "", "footer", footerWidth, g.allocatedLines.footer);
+  const footerTexts = props.footer === undefined ? []
+    : props.legacyFooterCaption === true
+      ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
+      : wrapCardFooter(props.footer, footerWidth, measure);
   const footerBlockHeight = footerTexts.length * footerHeight;
 
   // Frame height (review pass 2, item 9; pass 3, item 9): the supplied box,
@@ -1976,7 +2061,7 @@ export function layoutZone(
 }
 
 /** Presentation-shaped zone input (structural subset of `EntityPresentation`). */
-export interface ZonePresentationInput {
+export interface ZonePresentationInput extends LegacyFooterCaption {
   readonly form: "card" | "container" | "legend" | "legend-key";
   readonly text: {
     readonly title?: string;
@@ -2085,7 +2170,7 @@ export function projectZoneProps(
       ...(description === undefined ? {} : { description }),
       ...(presentation.text.footer === undefined || presentation.text.footer === ""
         ? {}
-        : { footer: presentation.text.footer }),
+        : { footer: presentation.text.footer, ...(presentation.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}) }),
       ...(icon === undefined ? {} : { icon }),
       ...(icon === undefined || opts.resolveGlyph === undefined
         ? {}

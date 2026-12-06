@@ -19,7 +19,7 @@ import {
   type ViewDocument,
   type ViewRef,
 } from "@sentropic/diagram-core";
-import type { AlignPinned, AnatomyPinned, DepthPinned } from "../presentation/diagramCardModel.js";
+import type { AlignPinned, AnatomyPinned, DepthPinned, LegacyFooterCaption } from "../presentation/diagramCardModel.js";
 
 import type { LayoutHints } from "./hints.js";
 import type { LineMeasurer } from "./measure.js";
@@ -198,6 +198,11 @@ export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
 /** L-R7: the phone range, in CSS px. It no longer forces a direction — L-R5 chooses at every width — but `fit.phone` still reports it. */
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
+
+/** Select the portrait layout from a positive figure width through 480 CSS px. */
+export function isNarrowLayoutWidth(width: number): boolean {
+  return width > 0 && width <= 480;
+}
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;
 
@@ -214,7 +219,7 @@ export interface LayoutOptions {
    * absent pins keep the frozen behaviour.
    */
   readonly presentation?: DiagramPresentation & {
-    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned>>;
+    readonly entities: Readonly<Record<string, EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned & LegacyFooterCaption>>;
     /**
      * Word-addressed connector styles keyed by relation occurrence id or
      * semantic relation id (DE-2). Closed registry words only, never raw geometry.
@@ -237,6 +242,8 @@ export interface LayoutOptions {
    * exactly this value and re-lays out when it changes.
    */
   readonly targetWidth: number;
+  /** Effective host readability floor for automatic portrait packing. */
+  readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
   readonly viewId?: ViewRef;
   readonly metrics?: Partial<LayoutMetrics>;
@@ -289,12 +296,14 @@ export interface LayoutFit {
   /** Finalized width `B` at scale 1, world units: the union width, not the placement width. */
   readonly width: number;
   readonly height: number;
-  /** `presentation.camera.zoom` of the produced view: 1, or down to {@link MIN_ZOOM}. */
+  /** `presentation.camera.zoom` of the produced view, bounded by the target’s readability floor. */
   readonly zoom: number;
-  /** True when the drawing is still wider than the target at {@link MIN_ZOOM}: the host pans inside the canvas. */
+  /** True when the drawing exceeds the target width at its readability floor. */
   readonly pans: boolean;
   /** True when the target width is at most {@link PHONE_MAX_WIDTH}. */
   readonly phone: boolean;
+  /** Portrait card layout uses fully wrapped, content-sized cards. */
+  readonly narrowCards?: true;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */

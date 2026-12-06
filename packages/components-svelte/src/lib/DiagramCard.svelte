@@ -47,12 +47,14 @@
   let {
     entityId,
     autoSize,
+    completeText,
     height,
     kicker,
     title,
     body,
     detailCount,
     footer,
+    legacyFooterCaption,
     icon,
     iconGlyph,
     tone,
@@ -74,6 +76,7 @@
     layoutCard(
       {
         entityId,
+        ...(completeText ? { completeText: true } : {}),
         ...(autoSize === undefined ? {} : { autoSize }),
         ...(height === undefined ? {} : { height }),
         ...(kicker === undefined ? {} : { kicker }),
@@ -81,6 +84,7 @@
         body,
         ...(detailCount === undefined ? {} : { detailCount }),
         ...(footer === undefined ? {} : { footer }),
+        ...(legacyFooterCaption ? { legacyFooterCaption: true } : {}),
         ...(icon === undefined ? {} : { icon }),
         ...(iconGlyph === undefined ? {} : { iconGlyph }),
         ...(tone === undefined ? {} : { tone }),

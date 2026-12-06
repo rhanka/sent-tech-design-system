@@ -209,6 +209,14 @@ test("verify.yml keeps the repository guards wired to scripts/run-script-guards.
   );
 });
 
+test("the Elements browser job compares evaluation lineage against the committed screenshots", () => {
+  const { strippedText } = scanWorkflow(readWorkflow("verify.yml"));
+  const browserSuite = strippedText.split("\n  elements-browser-suite:\n")[1]?.split(/\n  [\w-]+:\n/)[0];
+  assert.match(browserSuite, /^\s+run: node packages\/elements\/tests\/browser\/eval-lineage\.mjs --verify-goldens\s*$/m);
+  const filters = pullRequestPathFilters(strippedText).map(globToRegExp);
+  assert.ok(filters.some((pattern) => pattern.test("docs/eval-lineage/360x640-light.png")));
+});
+
 // --- 3. every publish workflow is Trusted Publishing (OIDC); a token secret,
 // when it appears, is declared three times over ---------------------------
 //
@@ -296,6 +304,12 @@ const DECLARED_TOKEN_BOOTSTRAPS = {
     // `npm publish`. The package is new in lot E2 (PLAN-r3 §E2) and cannot
     // declare a trusted publisher before it exists on the registry.
     removeWhen: "@sentropic/diagram-codecs has had a first successful npm publish",
+  },
+  "citation-core-publish.yml": {
+    // Remove this entry — and the bootstrap step/secret it names in the
+    // workflow — the day @sentropic/design-system-citation-core has a first
+    // successful `npm publish`. Measured E404 (never published) on 2026-12-05.
+    removeWhen: "@sentropic/design-system-citation-core has had a first successful npm publish",
   },
 };
 
@@ -504,6 +518,7 @@ test("the AC-L7a tarball guard runs in a built CI job and pack-smoke shards cove
     "@sentropic/design-system-elements",
     "@sentropic/design-system-rich-text",
     "@sentropic/design-system-review-core",
+    "@sentropic/design-system-citation-core",
     "@sentropic/diagram-core",
     "@sentropic/diagram-canvas",
   ]) {

@@ -305,6 +305,33 @@ export function buildComponentNavGroups(locale: Locale = "fr"): ComponentNavGrou
   }));
 }
 
+/**
+ * Diagram pages that document a FAMILY rather than a component, and so are
+ * deliberately absent from the components catalog: the index gate
+ * (`@sentropic/design-system-component-index`) refuses a catalog row that no
+ * Svelte barrel exports, and a docs page is not a component.
+ *
+ * They stay reachable through a supplementary list, linked from the overview
+ * page (`/components/diagram-scene-figure`, section « Familles ») and from no
+ * other navigation entry. `diagram-coverage.test.ts` holds the overview page
+ * to linking every one of them.
+ */
+const DOCS_DIAGRAM_FAMILIES: readonly { slug: string; label: Record<Locale, string> }[] = [
+  { slug: "diagram-sequence", label: { fr: "Diagramme de séquence", en: "Sequence diagram" } },
+  { slug: "diagram-architecture", label: { fr: "Diagramme d'architecture", en: "Architecture diagram" } }
+];
+
+const DIAGRAM_FAMILY_LABELS: Record<string, Record<Locale, string>> = Object.fromEntries(
+  DOCS_DIAGRAM_FAMILIES.map((family) => [family.slug, family.label] as const)
+);
+
+export function buildDiagramFamilyNav(locale: Locale = "fr"): DocsNavItem[] {
+  return DOCS_DIAGRAM_FAMILIES.map((family) => ({
+    label: family.label[locale],
+    href: `/components/${family.slug}`
+  }));
+}
+
 export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): DocsNavItem[] {
   if (pathname === "/") {
     return [{ label: ROOT_LABEL[locale], href: "/" }];
@@ -329,12 +356,13 @@ export function resolveBreadcrumb(pathname: string, locale: Locale = "fr"): Docs
     const component = COMPONENTS.find(
       (entry) => entry.slug === slug || entry.groupSlug === slug
     );
+    const familyLabel = slug === undefined ? undefined : DIAGRAM_FAMILY_LABELS[slug]?.[locale];
 
     return [
       { label: ROOT_LABEL[locale], href: "/" },
       { label: COMPONENTS_LABEL[locale], href: "/components" },
       {
-        label: component?.name ?? COMPONENT_FALLBACK_LABEL[locale],
+        label: component?.name ?? familyLabel ?? COMPONENT_FALLBACK_LABEL[locale],
         href: pathname
       }
     ];

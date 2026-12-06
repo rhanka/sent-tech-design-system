@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/dataviz-svelte",
       "path": "packages/dataviz-svelte/src/lib/UrlSync.svelte",
-      "version": "0.5.1"
+      "version": "0.8.0"
     }
   ],
   "description": {
     "en": "Store ↔ URL binding: declarative deep-linking of dashboard state.",
     "fr": "Liaison store ↔ URL : deep-linking déclaratif de l’état dashboard."
   },
-  "digest": "sha256:b7db4ae16c07f2c6ff7aea352985d6a15f800a69dea0616710487080b36bca52",
+  "digest": "sha256:5e46a54a9f6a62d07554d660a3d05f07e1fce1f5d99c18722da82d96a351f0ab",
   "displayName": "UrlSync",
   "format": "component-entry/v1",
   "frameworks": [],

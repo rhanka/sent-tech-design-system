@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { MIN_EDGE_LABEL_CSS_PX } from "@sentropic/diagram-canvas";
 import { describe, expect, it } from "vitest";
 import {
   LAYOUT_HINTS_EXTENSION_NAMESPACE,
@@ -48,6 +49,12 @@ const r7FoldScene = {
   extensions: [
     makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, {
       anatomy: "v2",
+      entities: {
+        "entity:zone": { text: { kicker: "Group", subtitle: "Core services" } },
+        "entity:core": { text: { kicker: "Service", body: "Serves requests" } },
+        "entity:deep": { text: { kicker: "Worker", body: "Runs jobs" } },
+        "entity:plain": { text: { kicker: "Gateway", body: "Routes traffic" } },
+      },
       relations: {
         "relation:core.edge": { strokeStyle: "solid", arrowhead: "arrow" },
         "relation:core.deep": { strokeStyle: "solid", arrowhead: "none", emphasis: "emphasis" },
@@ -132,15 +139,12 @@ describe("live-host stroke ratio parity (static dossier kit)", () => {
       // World-unit paint: shaft and card border scale together, ratio 3.5/2 resting.
       expect((3.5 * zoom) / (2 * zoom)).toBeCloseTo(1.75, 10);
       expect((5 * zoom) / (2 * zoom)).toBeCloseTo(2.5, 10);
-      // Readable floor at the final size, otherwise the scroll frame (native scale + pan).
+      // R7 may enlarge the SVG label font to keep it readable at the applied zoom.
+      const labelSizes = [...svg.matchAll(/<g data-scene-label="[^"]+"[^>]* font-size="([^"]+)"/g)]
+        .map((match) => Number(match[1]) * zoom);
+      expect(labelSizes.length).toBeGreaterThan(0);
       const pans = svg.includes('data-pans="true"');
-      const labels = [...svg.matchAll(/<g data-scene-label="([^"]+)"[^>]*>/g)];
-      expect(labels.length).toBeGreaterThan(0);
-      for (const [tag, label] of labels) {
-        const fontSize = Number(tag.match(/ font-size="([^"]+)"/)?.[1]);
-        expect(fontSize, label).toBeGreaterThan(0);
-        expect(fontSize * zoom >= 8 || pans, label).toBe(true);
-      }
+      if (!pans) expect(Math.min(...labelSizes)).toBeGreaterThanOrEqual(MIN_EDGE_LABEL_CSS_PX);
       if (zoom < 0.3) expect(pans).toBe(true);
     }
   });

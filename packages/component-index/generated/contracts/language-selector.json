@@ -1,8 +1,8 @@
 {
   "componentId": "language-selector",
   "contractSource": "derived",
-  "digest": "sha256:cd1164f73a487ccdcb07301a69c317074f98008c88dce3e1dfec1b6a25969a9a",
-  "entryDigest": "sha256:49c56f55123de412cef37dc9067d95b803e6b5c686bbaf4fe77c27372d9041e7",
+  "digest": "sha256:12e0cb5ecba99521d887126d64e6a7547c93a8a2ad421142de651b27d407b682",
+  "entryDigest": "sha256:da9e87bc32fc32eac18387de0689fd5ae96f11a0af93dd7e17c344dfc628c7b7",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/LanguageSelector.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LanguageSelectorProps",
-        "version": "0.64.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -334,7 +334,7 @@
         "declarationPath": "packages/components-vue/dist/LanguageSelector.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LanguageSelectorProps",
-        "version": "0.57.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

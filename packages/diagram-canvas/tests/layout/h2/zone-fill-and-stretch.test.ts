@@ -186,7 +186,7 @@ describe("DE3-L7 widened stacked zones centring & refused-diagnostic invariant",
     );
   });
 
-  it("keeps zones widened solely by their own header floor unshifted (offsetX === 0)", () => {
+  it("keeps zones whose header exceeds their content unshifted (offsetX === 0)", () => {
     const headerOnlyHints: DsLayoutHintsV2 = {
       vocabulary: "ds-layout-hints@2",
       mode: "stage-columns",
@@ -220,8 +220,13 @@ describe("DE3-L7 widened stacked zones centring & refused-diagnostic invariant",
     if (res.status !== "laid-out") return;
     const zone = res.view.entityOccurrences[occurrenceRef("e.hdr-zone")]!.geometry;
     const card = res.view.entityOccurrences[occurrenceRef("e.card-1")]!.geometry;
-    expect(zone.width).toBeGreaterThan(card.width + 32);
+    // H2.6 (d): the over-long header wraps at the content width instead of
+    // widening the zone, so the box stays exactly content + 2 × 16 and the
+    // wrapped title is re-measured at that width.
+    expect(zone.width).toBe(card.width + 32);
     expect(card.x).toBe(zone.x + 16);
+    const header = res.measurements?.headers.find((entry) => entry.occurrence === occurrenceRef("e.hdr-zone"));
+    expect(header?.title.lines.length).toBeGreaterThan(1);
   });
 
   it("refuses align: stretch on column stacks containing cards at BOTH validation and layout with explicit diagnostics", () => {

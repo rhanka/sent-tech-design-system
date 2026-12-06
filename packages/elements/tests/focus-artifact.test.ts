@@ -84,14 +84,14 @@ it.each([
   if ("sources" in doc) {
     expect.soft(node.querySelector('[data-anchor-id="build-log"]')?.textContent).toContain("Build log");
     expect.soft(node.querySelector('img[alt="Rendered preview"]')?.getAttribute("src")).toMatch(/^data:image\/png;base64,/);
-    expect.soft(node.querySelector('[data-anchor-id="annex:measurements"] td')?.textContent).toBe("Builds");
+    expect.soft(node.querySelector('[data-anchor-id="annex:measurements"] th[scope="row"]')?.textContent).toBe("Builds");
     expect.soft(node.querySelectorAll("a[download]")).toHaveLength(doc.sources.length);
   }
   const controls = node.querySelectorAll<HTMLButtonElement>("[data-option-id]");
   expect(controls).toHaveLength(actions);
   if (actions > 0) {
     expect(node.textContent).toContain("Identify every existing rendering path.");
-    expect(node.querySelector('[data-anchor-id="diagram-1"] svg')?.textContent).toContain("h2a");
+    expect(node.querySelector('[data-anchor-id="diagram-1"] .st-diagramSceneFigure-world')?.textContent).toContain("h2a");
     const ownerLabels = Array.from(owner.querySelectorAll(".focus-option > strong"), (label) => label.textContent);
     expect(Array.from(controls, (control) => control.querySelector(".st-dossier__optionLabel")?.textContent))
       .toEqual(ownerLabels);

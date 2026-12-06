@@ -9,7 +9,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/TimePicker.svelte",
-      "version": "0.64.0"
+      "version": "0.72.0"
     },
     {
       "channel": "source",
@@ -25,7 +25,7 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/TimePicker.vue",
-      "version": "0.57.0-next.0"
+      "version": "0.66.0-next.0"
     },
     {
       "channel": "source",
@@ -40,7 +40,7 @@
     "en": "Time selection from slots generated at a fixed step.",
     "fr": "Sélection d'une heure parmi des créneaux générés par pas."
   },
-  "digest": "sha256:6f39ca4497ba1d83dd60cd24d5c3eccfec9b78a49f2e20b1618cdae51ae90421",
+  "digest": "sha256:a15089a515532dfe275f833aadd32adaa82ba9bfaf99228f842ab38e238ce6cf",
   "displayName": "TimePicker",
   "format": "component-entry/v1",
   "frameworks": [

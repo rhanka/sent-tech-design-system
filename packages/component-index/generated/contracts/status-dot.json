@@ -1,8 +1,8 @@
 {
   "componentId": "status-dot",
   "contractSource": "derived",
-  "digest": "sha256:d0dc9fd8e64c23d27f40baeec184cba1cbe1d5079353dddce2c35e09a164d2d4",
-  "entryDigest": "sha256:5ff17e8e8750db659b087b8234bbd6d459fc8282672a3a4f47283d15754634e1",
+  "digest": "sha256:45469e7bc5f07f74e15674a64ffe826af9b9ec8ce489ff956dceb9ac3792e8e9",
+  "entryDigest": "sha256:2ebd7f7ca9c4bf23d8f846a6161e533264a9786c46d6c627d88dd525e75c3717",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -173,7 +173,7 @@
         "declarationPath": "packages/components-svelte/dist/StatusDot.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StatusDotProps",
-        "version": "0.64.0"
+        "version": "0.72.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -229,7 +229,7 @@
         "declarationPath": "packages/components-vue/dist/StatusDot.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StatusDotProps",
-        "version": "0.57.0-next.0"
+        "version": "0.66.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

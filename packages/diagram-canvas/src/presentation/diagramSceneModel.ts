@@ -10,9 +10,12 @@ import {
   processProfile,
   representativeOf,
   resolveArrowhead,
+  sequenceProfile,
   resolveDashPattern,
   resolveLinkEmphasis,
   shippedExecutorBindings,
+  stateProfile,
+  STATE_PROFILE_ID,
   uml2Profile,
   validateDocument,
   type ArrowheadKind,
@@ -23,11 +26,13 @@ import {
   type StrokeStyle,
 } from "@sentropic/diagram-core";
 import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
+import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { measureErdCard, renderErdMarkerSvg, erdText, wrapErdText, placeErdRoleLabels, ERD_GEOMETRY, type ErdCard } from "./erd.js";
 import { measureProcessBox, PROCESS_BOX_GEOMETRY, type ProcessBoxModel } from "./process.js";
+import { measureState, stateTransitionLabel, type StateBoxModel } from "./lifecycle.js";
 import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
 /**
  * `DiagramSceneFigure` — the pure half of the scene host (DC-2a lot L4,
@@ -57,6 +62,7 @@ import {
   DEFAULT_MIN_READABLE_SCALE,
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
+  MIN_ERD_EDGE_LABEL_CSS_PX,
   diagramAnatomyOf, isR7ConnectorPresentation,
   layoutFolded,
   layoutMeasured,
@@ -81,7 +87,7 @@ import {
 } from "../index.js";
 
 import { measureBundleLabel, type BundleLabelGroup } from "../layout/bundleLabel.js";
-import { LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
+import { edgeLabelPlacement, LABEL_CLEARANCE_REFERENCE_SCALE } from "../layout/labels.js";
 import {
   resolveCategoryTokenToPaint,
   resolveDirectDiagramTone,
@@ -112,7 +118,7 @@ import {
   type SceneLinkLegend,
   type SceneLinkLegendAnchor,
 } from "./linkLegend.js";
-import { clearSceneLabels } from "./sceneLabelClearance.js";
+import { attachPortraitLabels, clearSceneLabels, placeSceneLinkLabels } from "./sceneLabelClearance.js";
 import { assignProcessCategorySwatches, processCategorySlotSwatch, type ProcessCategorySwatch } from "./process.js";
 export interface ProcessRoleLegendEntry {
   readonly category: string;
@@ -137,10 +143,9 @@ export interface ProcessRoleLegend {
   readonly swatchGap: number;
   readonly fontSize: number;
 }
-import type { EntityPresentation } from "@sentropic/diagram-core";
-import type { AlignPinned, AnatomyPinned, DepthPinned, DiagramAnatomy } from "./diagramCardModel.js";
+import type { DiagramAnatomy } from "./diagramCardModel.js";
 
-import { DEFAULT_EDGE_CORNER_RADIUS } from "./connectorPath.js";
+import { connectorPath, DEFAULT_EDGE_CORNER_RADIUS, parseConnectorPath } from "./connectorPath.js";
 import { connectorStrokeWidth } from "./connectorStyle.js";
 import {
   computeNeighborArrivalSpacing,
@@ -239,6 +244,7 @@ export type SceneView = NonNullable<Parameters<typeof layoutMeasured>[2]>;
 /** An occurrence id of a view (`occurrence:…`). */
 export type SceneOccurrenceRef = NonNullable<LayoutOptions["collapsed"]>[number];
 export type ScenePresentation = NonNullable<LayoutOptions["presentation"]>;
+type SceneEntityPresentation = ScenePresentation["entities"][string];
 export type SceneLaidOut = Extract<LayoutResult, { readonly status: "laid-out" }>;
 export type SceneOrientations = Readonly<Record<string, LevelOrientation>>;
 
@@ -305,7 +311,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
     if (entry.form !== "card" && entry.form !== "container" && entry.form !== "legend") return [id, withViewAnatomy(id, entry)];
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
-    if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1") {
+    if (entity?.profile === "erd@1" || entity?.profile === "process@1" || entity?.profile === "dataflow@1" || entity?.profile === "state@1") {
       return [id, withViewAnatomy(id, entry)];
     }
     const binding = bindings[entity === undefined ? "" : entity.profile + ":" + entity.type] ?? bindings[entity?.type ?? ""];
@@ -362,7 +368,7 @@ export function resolveScenePresentation(document: SceneDocument, presentation: 
    * attributes). Missing presentation slots inherit the semantic name,
    * kicker and description. Authored presentation text takes precedence.
    */
-  const withDomainText = (id: string, entry: EntityPresentation): EntityPresentation => {
+  const withDomainText = (id: string, entry: SceneEntityPresentation): SceneEntityPresentation => {
     if (entry.form !== "container") return entry;
     const entityId = view?.entityOccurrences[id]?.entity ?? id.replace(/^occurrence:e\./, "entity:");
     const entity = document.entities[entityId];
@@ -444,6 +450,7 @@ export interface SceneLayoutInput {
   readonly flowTokens?: LayoutOptions["flowTokens"];
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
+  readonly minReadableScale?: number;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -479,6 +486,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.metrics === undefined ? {} : { metrics: input.metrics }),
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
+    ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -509,7 +517,7 @@ export function collapsedOccurrencesOf(view: SceneView | undefined): SceneOccurr
   return found;
 }
 
-export type SceneNodeKind = "card" | "zone" | "legend-key" | "label" | "erd" | "process";
+export type SceneNodeKind = "card" | "zone" | "legend-key" | "label" | "erd" | "process" | "state";
 
 export interface SceneNodeModel {
   readonly occurrence: SceneOccurrenceRef;
@@ -518,7 +526,8 @@ export interface SceneNodeModel {
   /** Zones only: drawn as the atomic card (collapsed) or as the frame. */
   readonly collapsed: boolean;
   readonly rect: Rect;
-  readonly presentation?: EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned;
+  readonly z?: number;
+  readonly presentation?: SceneEntityPresentation;
   /** Text of a node with no card form (L-R12 label) or of a legend key. */
   readonly text: string;
   /** Resolved category fill & stroke swatch for `r7` `legend-key` items. */
@@ -531,6 +540,7 @@ export interface SceneNodeModel {
   readonly combinedLegend?: AuthoredCombinedLegend;
   readonly erd?: ErdCard;
   readonly processBox?: ProcessBoxModel;
+  readonly stateBox?: StateBoxModel;
 }
 
 /**
@@ -550,13 +560,18 @@ export interface SceneNodeModel {
  */
 export type ScenePaintPlane = "frame" | "box";
 
-export function scenePaintPlane(node: Pick<SceneNodeModel, "kind" | "collapsed" | "processBox">): ScenePaintPlane {
+export function scenePaintPlane(
+  node: Pick<SceneNodeModel, "kind" | "collapsed" | "processBox"> & { readonly stateBox?: StateBoxModel; readonly z?: number },
+): ScenePaintPlane {
   if (node.kind === "process" && node.processBox?.kind === "lane") return "frame";
+  if (node.kind === "state" && node.stateBox?.variant === "composite" && (node.z ?? 0) < 0) return "frame";
   return node.kind === "zone" && !node.collapsed ? "frame" : "box";
 }
 
 /** The nodes of one paint plane, in the scene's own bottom-to-top order. */
-export function sceneNodesOnPlane<T extends Pick<SceneNodeModel, "kind" | "collapsed" | "processBox">>(
+export function sceneNodesOnPlane<
+  T extends Pick<SceneNodeModel, "kind" | "collapsed" | "processBox"> & { readonly stateBox?: StateBoxModel; readonly z?: number },
+>(
   nodes: readonly T[],
   plane: ScenePaintPlane,
 ): readonly T[] {
@@ -601,6 +616,7 @@ export interface SceneEdgeModel {
   readonly flow?: FlowStep;
   readonly bundle?: FlowBundle;
   readonly occurrence: SceneOccurrenceRef;
+  readonly combCarrier?: string;
   readonly points: readonly Vec2[];
   readonly markers?: string;
   /** True when this edge uses the r7 rounded-elbow / dedicated link-token connector path (REQ-R7-11..17). */
@@ -623,7 +639,11 @@ export interface SceneLabelModel {
   readonly bundle?: { readonly header: string; readonly groups: readonly BundleLabelGroup[] };
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
+  readonly onRoute?: true;
 }
+
+type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
+const labelPlacementByLayout = new WeakMap<SceneLaidOut, Map<string, SceneLabelPlacement>>();
 
 export interface SceneBadgeModel { readonly id: string; readonly occurrence: SceneOccurrenceRef; readonly kind: "step" | "count"; readonly text: string; readonly box: Rect; readonly target: Visible }
 export interface SceneModel {
@@ -697,10 +717,12 @@ export function resolveScene(
   viewport?: Omit<SceneCameraInput, "bounds">,
 ): SceneModel {
   let scene = resolveSceneAtZoom(result, input);
-  if (!viewport?.fitToWindow || !scene.r7Connectors) return scene;
+  const erdOverview = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
+  if (!viewport?.fitToWindow || (!scene.r7Connectors && !erdOverview)) return scene;
 
   const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-  let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
+  const labelFloor = erdOverview ? MIN_ERD_EDGE_LABEL_CSS_PX : MIN_EDGE_LABEL_CSS_PX;
+  let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, labelFloor / labelSize);
   // Enlarging labels can extend the bounds. Repeat only when the resulting
   // fit needs more clearance, with a bound for extremely small viewports.
   for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
@@ -751,7 +773,8 @@ export function resolveSceneAtZoom(
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
   const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
-  const isFlowDoc = isProcessDoc || isDataflowDoc;
+  const isStateDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "state@1";
+  const isFlowDoc = isProcessDoc || isDataflowDoc || isStateDoc;
   const processDirection: "left-to-right" | "top-to-bottom" =
     result.fit.direction === "top-to-bottom" ? "top-to-bottom" : "left-to-right";
   const processNumbered = isProcessDoc ? (parseProcessFlowExtension(input.document)?.numbered ?? true) : false;
@@ -762,7 +785,7 @@ export function resolveSceneAtZoom(
       )
     : undefined;
   const laneBandIndexByEntity = new Map<string, number>();
-  if (isFlowDoc) {
+  if (isFlowDoc && !isStateDoc) {
     rawNodes
       .filter((n) => {
         const laneType = input.document.entities[n.entity]?.type;
@@ -814,14 +837,15 @@ export function resolveSceneAtZoom(
     return resolveLegendCategoryToken(resolved.presentation.categoryTokens, parentLegend, category);
   };
   const nodes: SceneNodeModel[] = rawNodes.map((node) => {
-    const presentation = resolved.presentation.entities[node.occurrence] as (EntityPresentation & AnatomyPinned & AlignPinned & DepthPinned) | undefined;
+    const presentation = resolved.presentation.entities[node.occurrence];
     const form = presentation?.form;
     const titled = presentation?.text.title !== undefined && presentation.text.title !== "";
     const entity = input.document.entities[node.entity];
     const erd = entity?.profile === "erd@1";
+    const isState = entity?.profile === "state@1";
     const isProcess = entity?.profile === "process@1" || entity?.profile === "dataflow@1";
     const kind: SceneNodeKind =
-      erd ? "erd" : isProcess ? "process" : form === "legend-key"
+      erd ? "erd" : isState ? "state" : isProcess ? "process" : form === "legend-key"
         ? "legend-key"
         : !titled
           ? "label"
@@ -841,6 +865,14 @@ export function resolveSceneAtZoom(
           ...(bandIdx === undefined ? {} : { bandIndex: bandIdx }),
           measureLines: input.measureLines,
           categorySwatches: processCategorySwatches,
+        })
+      : undefined;
+    const stateBox = isState
+      ? measureState(input.document, node.entity as EntityRef, {
+          width: node.rect.width,
+          height: node.rect.height,
+          direction: processDirection,
+          measureLines: input.measureLines,
         })
       : undefined;
     const keyFallbackName = r7Connectors && kind === "legend-key" ? readEntityAttr(node.entity, "name") : undefined;
@@ -883,12 +915,14 @@ export function resolveSceneAtZoom(
       collapsed: (kind === "zone" || kind === "erd") && collapsed.has(node.occurrence),
       ...(erd ? { erd: measureErdCard(input.document, node.entity as EntityRef, collapsed.has(node.occurrence), input.measureLines) } : {}),
       ...(processBox === undefined ? {} : { processBox }),
+      ...(stateBox === undefined ? {} : { stateBox }),
       rect: node.rect,
+      z: node.z,
       ...(presentation === undefined ? {} : { presentation }),
       ...(swatch === undefined ? {} : { swatch }),
       ...(resolvedTone === undefined ? {} : { tone: resolvedTone }),
       ...(resolvedTonePaint === undefined ? {} : { tonePaint: resolvedTonePaint }),
-      text: processBox?.title ?? (presentation?.text.title || undefined) ?? (presentation?.text.body || undefined) ?? keyFallbackName ?? "",
+      text: processBox?.title ?? stateBox?.title ?? (presentation?.text.title || undefined) ?? (presentation?.text.body || undefined) ?? keyFallbackName ?? "",
     };
   });
 
@@ -914,8 +948,11 @@ export function resolveSceneAtZoom(
   // a 2% margin — a label sized exactly at the floor would otherwise render
   // a fraction under it in a live frame.
   const edgeLabelFloorSlip = 1.02;
-  const overviewEdgeLabelSize = r7Connectors && paintZoom !== undefined && baseLabelSize * paintZoom < MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip
-    ? Math.ceil(MIN_EDGE_LABEL_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
+  // Readability floor of the fitted overview: r7 keeps the DC-2a 8 px
+  // reference; ERD role labels hold 12 px (owner report of 02/12).
+  const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
+    ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
   // Head clearance is computed at the paint zoom: r7 shafts and heads are
@@ -999,7 +1036,9 @@ export function resolveSceneAtZoom(
   const labelLines = new Map<string, readonly string[]>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
+  const combCarriers = new Map<string, string>();
   for (const comb of result.combGroups ?? []) {
+    for (const member of comb.members) combCarriers.set(member, comb.carrier);
     if (comb.label !== undefined) combCarrierLabels.set(String(comb.carrier), comb.label);
     if (comb.kind === "fan-in") {
       for (const member of comb.members) {
@@ -1007,6 +1046,10 @@ export function resolveSceneAtZoom(
       }
     }
   }
+  const placeLinkLabels = r7Connectors && !isFlowDoc;
+  const unplacedLabelIds = new Set(placeLinkLabels
+    ? result.warnings.flatMap(warning => warning.code === "label-unplaced" ? warning.refs : [])
+    : []);
   for (const id of Object.keys(view.relationOccurrences).sort(byCodeUnit)) {
     if (!visibleEdges.has(id)) continue;
     const occurrence = view.relationOccurrences[id]!;
@@ -1033,10 +1076,12 @@ export function resolveSceneAtZoom(
     const rawEmphasis = occurrence.emphasis ?? relStyle?.emphasis;
     const resolvedEmphasis = rawEmphasis === undefined ? undefined : resolveLinkEmphasis(rawEmphasis)?.emphasis;
     const isR7Edge = r7Connectors && markers === undefined && flow === undefined;
+    const combCarrier = combCarriers.get(id);
     edges.push({
       ...(markers === undefined ? {} : { markers }),
       ...(isR7Edge ? { r7: true as const } : {}),
       occurrence: occurrence.id,
+      ...(combCarrier === undefined ? {} : { combCarrier }),
       points,
       directed: flow !== undefined,
       arrows: result.arrowBoxes?.[occurrence.id] ?? [],
@@ -1046,10 +1091,12 @@ export function resolveSceneAtZoom(
       ...(isR7Edge && effectiveArrowhead !== undefined && effectiveArrowhead !== "arrow" ? { arrowhead: effectiveArrowhead } : {}),
       ...(isR7Edge && resolvedEmphasis === "emphasis" ? { emphasis: resolvedEmphasis } : {}),
     });
-    if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined) continue;
+    if (result.labelBoxes !== undefined && result.labelBoxes[id] === undefined && !unplacedLabelIds.has(id)) continue;
     const label = result.edgeBundles?.[id]?.label ?? combCarrierLabels.get(id) ?? (semantic?.profile === 'erd@1'
       ? ['fromRole','toRole'].map(role => erdText(semantic.attributes,role)).filter(Boolean).join(' / ') || edgeLabelOf(input.document, occurrence.relation)
-      : edgeLabelOf(input.document, occurrence.relation));
+      : semantic?.profile === STATE_PROFILE_ID
+        ? stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
+        : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
     const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
       text: label,
@@ -1068,9 +1115,26 @@ export function resolveSceneAtZoom(
     const box = item.kind === "edge" ? item.bounds : item.rect;
     bounds = bounds === undefined ? box : rectUnion(bounds, box);
   }
-  const placements = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
+  // sequence@1 paints its own time-space matrix. The view only carries the
+  // participant headers and the frames, so the camera would frame the header
+  // row and clip every lifeline and message under it: it frames the drawing.
+  if (input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "sequence@1") {
+    bounds = { x: 0, y: 0, width: result.fit.width, height: result.fit.height };
+  }
+  let placements: ReadonlyMap<string, { readonly box: Rect } | undefined> = erd ? placeErdRoleLabels(entries, blockers, margin) : result.labelBoxes === undefined
     ? placeEdgeLabels(entries, blockers, margin)
     : new Map(Object.entries(result.labelBoxes).map(([id, box]) => [id, { box }]));
+  // A missed layout slot still needs a measured pill for paint-time placement.
+  // Layout warnings identify misses without reviving intentionally shared labels.
+  if (unplacedLabelIds.size > 0) {
+    const placementsWithFallbacks = new Map(placements);
+    for (const entry of entries) {
+      if (!unplacedLabelIds.has(entry.id) || placements.get(entry.id) !== undefined) continue;
+      const seed = edgeLabelPlacement(entry.route, entry.size);
+      if (seed !== undefined) placementsWithFallbacks.set(entry.id, seed);
+    }
+    placements = placementsWithFallbacks;
+  }
   // A label is the label of a drawn connector: a placement whose relation has
   // no route in this scene is dropped, so a label never paints without a line.
   const labelled = new Set(entries.map((entry) => entry.id));
@@ -1111,6 +1175,7 @@ export function resolveSceneAtZoom(
       ? { ...input.metrics, linkStrokeWidth: 2.5, linkRelatedStrokeWidth: 2.5, linkEmphasisStrokeWidth: 2.5 }
       : input.metrics;
   const r7Arrivals: { readonly edgeIdx: number; readonly arrival: EdgeArrivalSegment; readonly strokeWidthCss: number }[] = [];
+  const headInputs = new Map<string, Omit<Parameters<typeof resolveConnectorHead>[0], "points">>();
   for (let idx = 0; idx < edges.length; idx += 1) {
     const edge = edges[idx]!;
     if (!edge.r7 || edge.arrowhead === "none") continue;
@@ -1132,13 +1197,9 @@ export function resolveSceneAtZoom(
         strokeWidthCss: item.strokeWidthCss,
       });
       const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
-      const head = resolveConnectorHead({
-        points: edge.points,
-        cssSpec,
-        cornerRadius,
-        clearanceZoom,
-        neighborSpacing,
-      });
+      const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
+      headInputs.set(edge.occurrence, headInput);
+      const head = resolveConnectorHead({ ...headInput, points: edge.points });
       if (head !== undefined) {
         edges[item.edgeIdx] = { ...edge, head };
         bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
@@ -1185,35 +1246,140 @@ export function resolveSceneAtZoom(
       height: cutoutBottom - cutoutTop,
     });
   }
-  const allBlockers = [
+  const labelBlockers = [
     ...blockers,
     ...badges.map(badge => badge.box),
     ...edges.flatMap(edge => edge.arrows.map(arrow => arrow.box)),
-    ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box]),
   ];
-  // Narrow phone column (defect A F1 expanded labels): the paint-zoom
-  // clearance pushes edge labels outside the stacked column (-182..591 for a
-  // 0..380 column), so the viewBox stays ~785 wide. Constrain the clearing
-  // search to the pre-label content bounds instead: displaced labels land on
-  // a link segment inside the column, so the union below is a no-op for
-  // stacked scenes; labels the column cannot clear keep their layout
-  // placement (still covered by the union, as wide). Wide passes no limit.
-  const narrowPhone = result.fit.phone;
-  const clearLimit = narrowPhone ? bounds : undefined;
-  const clearedLabels = r7Connectors
+  // Prefer on-route positions inside the stacked phone column.
+  const clearLimit = result.fit.phone ? bounds : undefined;
+  const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
+  let linkLabels: SceneLabelPlacement | undefined;
+  if (placeLinkLabels && labels.length > 0) {
+    const connectors = edges.map(edge => {
+      const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
+        view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
+      const [source, target] = endpoints;
+      const targetAncestors = new Set(flowAncestors[target ?? ""]);
+      const enclosingZone = (flowAncestors[source ?? ""] ?? []).find(id => targetAncestors.has(id));
+      const zone = nodes.find(node => node.occurrence === enclosingZone);
+      const routeBounds = rectFromPoints(edge.points);
+      return {
+        occurrence: edge.occurrence,
+        ...(edge.combCarrier === undefined ? {} : { combCarrier: edge.combCarrier }),
+        pairKey: endpoints.sort(byCodeUnit).join("|"),
+        points: edge.points,
+        strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
+        cornerRadius: edge.r7 ? cornerRadius : 0,
+        ...(edge.r7 ? {} : { fixed: true as const }),
+        ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
+        ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
+          ? {} : { within: zone.rect }),
+      };
+    });
+    // Link labels are placed on their own routes even in portrait: parallel
+    // labelled links need their tracks spread before a pill fits on each one,
+    // and the shared-lane shortcut of the wide path would hide that geometry.
+    const shapes = [...labelBlockers, ...connectorCutouts];
+    const placementOptions = {
+      ...(clearLimit === undefined ? {} : { limit: clearLimit }),
+      ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
+      ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
+    };
+    // A live fold revisit reuses the layout. Reuse its pill geometry when
+    // the paint zoom and all placement inputs still match.
+    const key = JSON.stringify([labels, connectors, shapes, margin, pillPadding, placementOptions]);
+    let memo = labelPlacementByLayout.get(result);
+    if (memo === undefined) {
+      memo = new Map();
+      labelPlacementByLayout.set(result, memo);
+    }
+    linkLabels = memo.get(key);
+    if (linkLabels === undefined) {
+      linkLabels = placeSceneLinkLabels(labels, connectors, shapes, margin, pillPadding, placementOptions);
+      if (memo.size >= 8) memo.delete(memo.keys().next().value!);
+      memo.set(key, linkLabels);
+    }
+  }
+  for (const [index, edge] of edges.entries()) {
+    const rerouted = linkLabels?.rerouted.get(edge.occurrence);
+    if (rerouted === undefined) continue;
+    const { head: _head, ...previous } = edge;
+    const { points, head } = rerouted;
+    edges[index] = { ...previous, points, ...(head === undefined ? {} : { head }) };
+    const routeBounds = rectFromPoints(points);
+    if (routeBounds !== undefined) bounds = bounds === undefined ? routeBounds : rectUnion(bounds, routeBounds);
+    if (head !== undefined) bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
+  }
+  const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
+    ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
+    : 0;
+  const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
+  const clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
+    ? attachPortraitLabels(labels, edges.map(edge => ({
+      occurrence: edge.occurrence,
+      points: edge.points,
+      paintPoints: edge.r7
+        ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
+        : edge.points,
+      extraMargin: routeExtraMargin(edge),
+    })), allBlockers, paintClearance, cornerRadius, bounds)
+    : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance, cornerRadius,
-      edges.map(edge => edge.r7
-        ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
-        : 0),
+      edges.map(routeExtraMargin),
       clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
       paintClearance,
       0,
       undefined,
-      clearLimit);
+      clearLimit));
+  if (result.fit.narrowCards) {
+    // On r7, opaque pills already paint above the SVG connector layer. Omit
+    // the mask cutout when a zoomed pill covers enough of any painted edge
+    // that the remaining exposed stroke would drop near the visibility floor.
+    const clippedLength = (a: Vec2, b: Vec2, box: Rect): number => {
+      const dx = b.x - a.x, dy = b.y - a.y;
+      let t0 = 0, t1 = 1;
+      for (const [p, q] of [
+        [-dx, a.x - box.x], [dx, box.x + box.width - a.x],
+        [-dy, a.y - box.y], [dy, box.y + box.height - a.y],
+      ] as const) {
+        if (p === 0) { if (q < 0) return 0; }
+        else {
+          const r = q / p;
+          if (p < 0) { if (r > t1) return 0; if (r > t0) t0 = r; }
+          else { if (r < t0) return 0; if (r < t1) t1 = r; }
+        }
+      }
+      return t1 > t0 ? (t1 - t0) * Math.hypot(dx, dy) : 0;
+    };
+    const paintedEdges = linkLabels === undefined ? [] : edges.map(edge => ({
+      painted: parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld)),
+    })).map(({ painted }) => ({
+      painted,
+      total: painted.slice(1).reduce((sum, pt, idx) => sum + Math.hypot(pt.x - painted[idx]!.x, pt.y - painted[idx]!.y), 0),
+    }));
+    const hidesTooMuch = (label: SceneLabelModel): boolean => {
+      if (linkLabels === undefined) return false;
+      for (const { painted, total } of paintedEdges) {
+        if (total <= 0) continue;
+        let covered = 0;
+        for (let i = 1; i < painted.length; i += 1) {
+          covered += clippedLength(painted[i - 1]!, painted[i]!, label.box);
+        }
+        if (covered > 0 && (covered >= total * 0.30 || total - covered < Math.min(22, total * 0.65))) {
+          return true;
+        }
+      }
+      return false;
+    };
+    connectorCutouts.push(
+      ...clearedLabels.filter(label => label.leader === undefined && !hidesTooMuch(label)).map(label => label.box),
+    );
+  }
   const clearedLabelBoxes = clearedLabels.map(({ box }) => ({
     x: box.x - margin,
     y: box.y - margin,
@@ -1340,6 +1506,7 @@ export function sceneTextRows(
 export interface SceneCameraInput {
   readonly bounds?: Rect;
   readonly viewWidth: number;
+  readonly portrait?: boolean;
   readonly windowHeight: number;
   readonly viewHeight?: number;
   readonly scrollbarHeight?: number;
@@ -1404,6 +1571,7 @@ export function sceneFit(input: SceneCameraInput): CameraFit {
     ...(input.bounds === undefined ? {} : { bounds: input.bounds }),
     viewWidth: input.viewWidth,
     windowHeight: input.windowHeight,
+    ...(input.portrait ? { portrait: true } : {}),
     ...(input.viewHeight === undefined ? {} : { viewHeight: input.viewHeight }),
     ...(input.scrollbarHeight === undefined ? {} : { scrollbarHeight: input.scrollbarHeight }),
     ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
@@ -1470,6 +1638,12 @@ export function parseDurationMs(value: string | undefined): number {
   if (match === null) return 0;
   const amount = Number(match[1]) * (match[2] === "s" ? 1000 : 1);
   return Number.isFinite(amount) && amount > 0 ? amount : 0;
+}
+
+/** A consumer can override the capped theme duration or disable animation with zero. */
+export function foldTransitionMs(override: number | undefined, token: string | undefined): number {
+  if (override !== undefined && Number.isFinite(override)) return Math.max(0, override);
+  return Math.min(100, parseDurationMs(token));
 }
 
 /** A unitless number token value; `undefined` when absent or unreadable. */
@@ -1638,6 +1812,8 @@ export const shippedSceneRegistry: LayoutOptions["registry"] = createProfileRegi
   erdProfile,
   processProfile,
   dataflowProfile,
+  sequenceProfile,
+  stateProfile,
 ]);
 
 let cachedSceneBindings: NonNullable<LayoutOptions["bindings"]> | undefined;

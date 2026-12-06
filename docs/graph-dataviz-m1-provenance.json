@@ -47,8 +47,8 @@
       "gitBlob": "ace049eeddcc4467ac0e103cde9466d7eb0805aa",
       "sha256": "2e336ec40b2a4febb1b1cef53ca2e411fb6817fbb55ba9fe99ace6db83949092",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "ee524b7089899b21170b80f509189bb1c52a9b73779211f2161655ee6db8c7cf",
-      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points"
+      "destinationSha256": "9876c14a189b8c71b286be7338d78834a5917ea1562c3aea051366ecc1ad65d6",
+      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256; diagram-vue: add engine and presentation public entry points. GL-0 reserves version 0.4.0. GL-3 reserves 0.5.0."
     },
     {
       "repository": "graphify",
@@ -216,7 +216,9 @@
       "destination": "packages/graph/src/webgl-boxes.ts",
       "gitBlob": "1c6ce6ee0c0d761e2b6bc9db42b61a40520da863",
       "sha256": "36a6e9b48a51a8c647a3c1d5fd029827c5e704365aedf33905f1060f2ab79855",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "ee836d9144ab93b6268c6bb70f229224a898d6f2f88257209e043203b79ce617",
+      "note": "GL-0 adds positioned frames and atlas text to the box renderer."
     },
     {
       "repository": "graphify",
@@ -225,7 +227,9 @@
       "destination": "packages/graph/src/webgl-edges.ts",
       "gitBlob": "e3831a7829df518dc7d751b075a7a09d6b59a5cc",
       "sha256": "5b1fdc67a49ff61f7ecb7ad7c017f1667311a83e334c3ea7d004e5a3944960ac",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "d8fa2495ada13abc437e4fa3eb01866777b9781f0041d8aa5675eba31cb1b195",
+      "note": "GL-3 adds positioned connector paint."
     },
     {
       "repository": "graphify",
@@ -279,7 +283,9 @@
       "destination": "packages/graph/tests/golden/README.md",
       "gitBlob": "7c13a79269cef72a6144b6f7f3d9d79cf240b572",
       "sha256": "d255d04a29f2ae4145c28bd396af463e11b57fb844f6c7039bf1676d03dc9888",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "1cf8af50f64836f5a6b48edc0fca366830963ef7e3df07efb272004c18d1af95",
+      "note": "GL-0 records the SVG comparison and measured tolerances. GL-3 records the connector comparison and tolerances."
     },
     {
       "repository": "graphify",
@@ -380,6 +386,16 @@
       "gitBlob": "a6f5ba9cf616a7eefc8ecd83ce548d3fd1c215f4",
       "sha256": "153cb518985ee6f1d2373cc916410bdff3819dccb4c69dddb3fcdbfc4187ee43",
       "status": "copied-byte-identical"
+    },
+    {
+      "destination": "packages/graph/tests/golden/r7-primitives.mjs",
+      "sha256": "1e3db83eccc008ec7248f22335c0107c4260fe8e2b588acff112d10edf6dcaf4",
+      "status": "local-r7-primitive-golden"
+    },
+    {
+      "destination": "packages/graph/tests/golden/r7-primitives.test.ts",
+      "sha256": "9a5dbd66177cfc3d0f2aac1e6e1b7a3e97bea419f0793e9ab52e56c8737e7a90",
+      "status": "local-r7-primitive-golden"
     },
     {
       "repository": "graphify",
@@ -534,7 +550,9 @@
       "destination": "packages/graph/tests/webgl-edges.test.ts",
       "gitBlob": "f1235cba81ecaf9468c72efd3643a0daba371f0c",
       "sha256": "a39ee56179177c77b8585ebc320ec3d6708c78de4d7f7a8686b99192f026637e",
-      "status": "copied-byte-identical"
+      "status": "adapted-r7-positioned-primitives",
+      "destinationSha256": "76f103d1f21dc37dea1d44bcb64347cae9808a01a710089bbb0e343d5ac8075e",
+      "note": "GL-3 adds a uniform to the WebGL test double."
     },
     {
       "repository": "graphify",
@@ -575,8 +593,8 @@
       "gitBlob": "6a01365faf5073a5bda974bb40b05a4771aed03e",
       "sha256": "0fdd1271a3812c07ae93678d2b84dc7cbced8c055e530c75525aeddf50efd53c",
       "status": "adapted-gd-m2-processing",
-      "destinationSha256": "68bf2c6294d07423c37e1ce399fadd42bd5d455fbaf4703a51ee2a7c7af6dc23",
-      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256"
+      "destinationSha256": "15d463937a184cbdbb827479fc551cd18ab30b1ae768ed5dc6f7ea008e4274fb",
+      "note": "GD-M2-PROCESSING: LayoutOutcome/toPositions/force-fa2/hierarchy-aware adaptation; prior M1 source hash kept in sha256 GL-3 resolves the r7 fixture's Diagram Core imports from source."
     },
     {
       "repository": "graphify",
@@ -3593,8 +3611,8 @@
       "gitBlob": "f32a53f263658fb563ecc81febd33693dfe3bc43",
       "sha256": "4de2b350a549668ad67d5972bdc237539dcbcc03e133e835eea3d47657bb0da8",
       "status": "adapted-packaging-only",
-      "destinationSha256": "5adbdf8c32c7834e4594df20e01c1fef183f4155ebb588ccd1ae9359ddfde45d",
-      "note": "svelte devDep pinned to exact 5.55.7 (single runtime; ^ resolved a nested 5.57.1 breaking 60 tests); vitest devDep range moved to ^4.1.11 by the security bump in #42; @sentropic/design-system-themes dependency bumped to 0.12.0 by the diagram geometry tokens release (pin only); DC-2c.1: align local tokens/themes and Svelte dependency pins with the new minor versions; diagram-core 0.2.0 release repair: align the framework dependency pin with the repaired canvas/core closure.; diagram initial fit: host patch dependency pin; card body centring: align the design-system-svelte pin with 0.41.5; DE-1: align @sentropic/design-system-themes (0.15.0) and @sentropic/design-system-svelte (0.42.0) pins; review-kit release: align @sentropic/design-system-svelte pin with 0.43.0; r7 v1 regressions fix: align @sentropic/design-system-svelte pin with 0.43.1; align @sentropic/design-system-themes pin with 0.15.1; DE-2: align workspace dependency pins (themes 0.16.0 / svelte 0.44.0 / vue 0.41.0-next.10); R7 view-all: align workspace dependency pins (tokens/themes 0.16.1, diagram-canvas 0.4.1, svelte 0.44.1, vue 0.41.0-next.12); H2.10: align @sentropic/design-system-svelte pin with 0.45.0; Archify L1e: align @sentropic/design-system-svelte pin with 0.46.0; DE3-M1: align @sentropic/design-system-themes (0.17.0) and @sentropic/design-system-svelte (0.47.0) pins; Survey kit 0.48.0: align @sentropic/design-system-svelte pin with 0.48.0; Survey v2 0.49.0: align @sentropic/design-system-svelte pin with 0.49.0; DE-3 M2: align workspace dependency pins (themes 0.18.0, svelte 0.50.0, vue 0.44.0-next.0); DE-3 M3: align workspace dependency pins (themes 0.19.0, svelte 0.51.0, vue 0.45.0-next.0); pane lane: align workspace dependency pins (svelte 0.52.0, vue 0.46.0-next.0); AN-L3: align workspace dependency pins (themes 0.20.0, svelte 0.52.0, vue 0.46.0-next.0); pane lane: align workspace dependency pins (svelte 0.53.0, vue 0.47.0-next.0); L4d (merge with main): align svelte 0.53.0, vue 0.47.0-next.0, themes 0.20.0 pins; pane lane: align workspace dependency pins (svelte 0.54.0, vue 0.48.0-next.0); process stage lanes + dataflow@1 merge: align @sentropic/design-system-svelte pin with 0.54.0; Engram pivot M1 merge with main: align @sentropic/design-system-svelte pin with 0.55.0; pane lane: align workspace dependency pins (svelte 0.56.0, vue 0.50.0-next.0); narrow+stroke: align @sentropic/design-system-svelte pin with 0.57.0; bridge PR2: align @sentropic/design-system-svelte pin with 0.58.0; r7 category tone: align @sentropic/design-system-svelte pin with 0.59.0; live-host stroke ratio: align @sentropic/design-system-svelte pin with 0.60.0; combobox callbacks: align @sentropic/design-system-svelte pin with 0.61.0; complete container cards: align themes 0.21.0 and host 0.63.0 pins; align @sentropic/design-system-svelte to 0.64.0 for the diagram corner legend"
+      "destinationSha256": "a8164ecca52b1c6e12fd3de13a9567db0dbf98c2441b5d576116d93d21f6822a",
+      "note": "svelte devDep pinned to exact 5.55.7 (single runtime; ^ resolved a nested 5.57.1 breaking 60 tests); vitest devDep range moved to ^4.1.11 by the security bump in #42; @sentropic/design-system-themes dependency bumped to 0.12.0 by the diagram geometry tokens release (pin only); DC-2c.1: align local tokens/themes and Svelte dependency pins with the new minor versions; diagram-core 0.2.0 release repair: align the framework dependency pin with the repaired canvas/core closure.; diagram initial fit: host patch dependency pin; card body centring: align the design-system-svelte pin with 0.41.5; DE-1: align @sentropic/design-system-themes (0.15.0) and @sentropic/design-system-svelte (0.42.0) pins; review-kit release: align @sentropic/design-system-svelte pin with 0.43.0; r7 v1 regressions fix: align @sentropic/design-system-svelte pin with 0.43.1; align @sentropic/design-system-themes pin with 0.15.1; DE-2: align workspace dependency pins (themes 0.16.0 / svelte 0.44.0 / vue 0.41.0-next.10); R7 view-all: align workspace dependency pins (tokens/themes 0.16.1, diagram-canvas 0.4.1, svelte 0.44.1, vue 0.41.0-next.12); H2.10: align @sentropic/design-system-svelte pin with 0.45.0; Archify L1e: align @sentropic/design-system-svelte pin with 0.46.0; DE3-M1: align @sentropic/design-system-themes (0.17.0) and @sentropic/design-system-svelte (0.47.0) pins; Survey kit 0.48.0: align @sentropic/design-system-svelte pin with 0.48.0; Survey v2 0.49.0: align @sentropic/design-system-svelte pin with 0.49.0; DE-3 M2: align workspace dependency pins (themes 0.18.0, svelte 0.50.0, vue 0.44.0-next.0); DE-3 M3: align workspace dependency pins (themes 0.19.0, svelte 0.51.0, vue 0.45.0-next.0); pane lane: align workspace dependency pins (svelte 0.52.0, vue 0.46.0-next.0); AN-L3: align workspace dependency pins (themes 0.20.0, svelte 0.52.0, vue 0.46.0-next.0); pane lane: align workspace dependency pins (svelte 0.53.0, vue 0.47.0-next.0); L4d (merge with main): align svelte 0.53.0, vue 0.47.0-next.0, themes 0.20.0 pins; pane lane: align workspace dependency pins (svelte 0.54.0, vue 0.48.0-next.0); process stage lanes + dataflow@1 merge: align @sentropic/design-system-svelte pin with 0.54.0; Engram pivot M1 merge with main: align @sentropic/design-system-svelte pin with 0.55.0; pane lane: align workspace dependency pins (svelte 0.56.0, vue 0.50.0-next.0); narrow+stroke: align @sentropic/design-system-svelte pin with 0.57.0; bridge PR2: align @sentropic/design-system-svelte pin with 0.58.0; r7 category tone: align @sentropic/design-system-svelte pin with 0.59.0; live-host stroke ratio: align @sentropic/design-system-svelte pin with 0.60.0; combobox callbacks: align @sentropic/design-system-svelte pin with 0.61.0; complete container cards: align themes 0.21.0 and host 0.63.0 pins; decision timelines: align @sentropic/design-system-svelte with 0.66.0 Fold layout update: align @sentropic/design-system-svelte with 0.67.0.; portrait cards: align framework dependency pin with 0.68.0; two-line package footers: align Svelte 0.69.0; site marketing primitives: align @sentropic/design-system-svelte (0.70.0) and @sentropic/design-system-themes (0.22.0) pins; dossier diagram preset: align @sentropic/design-system-svelte pin with 0.70.0; on-link labels: align design-system-svelte with 0.71.0; lifecycle state@1: align @sentropic/design-system-svelte with 0.72.0 and bump Dataviz Svelte to 0.8.0; sequence@1: same lot, Svelte 0.72.0 pin and Dataviz Svelte 0.8.0"
     },
     {
       "repository": "dataviz",
@@ -5160,8 +5178,8 @@
       "gitBlob": "37ccd602549793c12fd19e42346463b87a7c2871",
       "sha256": "e8e244536e6a0eb76d4639356d298e83c891f647a08f80baece3bc067d820ae8",
       "status": "adapted-vue-vapor",
-      "destinationSha256": "e2f02ec19aa69f063e252efe2e7aa02c85d0407707262119c570f5efc735a557",
-      "note": "Vue Vapor SFC port: dual Classic/Vapor builds, exports, published declaration parity and exact Vue toolchain 3.6.0-rc.15; consumer peer ^3.5 || ^3.6.0-0. Current runtime pins: design-system-themes 0.15.1 and design-system-vue 0.41.0-next.9, whose diagram-canvas 0.3.1 -> diagram-core 0.4.1 closure awaits public npm. PR 282 final review: exclude cache markers/maps and enforce source/dist control-byte safety during build. Card body centring: align the design-system-vue pin with 0.41.0-next.7. DE-1: align design-system-themes (0.15.0) and design-system-vue (0.41.0-next.8) pins. r7 v1 regressions fix: align design-system-themes (0.15.1) and design-system-vue (0.41.0-next.9) pins. Upstream identity retained; DE-2: align workspace dependency pins (themes 0.16.0 / svelte 0.44.0 / vue 0.41.0-next.11); R7 view-all: align workspace dependency pins (tokens/themes 0.16.1, diagram-canvas 0.41.1, svelte 0.44.1, vue 0.41.0-next.12); H2.10: align @sentropic/design-system-vue pin with 0.41.0-next.13; elements 0.3.2: align @sentropic/design-system-vue pin with 0.41.0-next.15; elements 0.3.3: align @sentropic/design-system-vue pin with 0.41.0-next.16; Archify L1e: align @sentropic/design-system-vue pin with 0.42.0-next.0; DE3-M1: align @sentropic/design-system-themes (0.17.0) and @sentropic/design-system-vue (0.43.0-next.0) pins; DE-3 M2: align workspace dependency pins (themes 0.18.0, svelte 0.50.0, vue 0.44.0-next.0); DE-3 M3: align workspace dependency pins (themes 0.19.0, svelte 0.51.0, vue 0.45.0-next.0); pane lane: align workspace dependency pins (svelte 0.52.0, vue 0.46.0-next.0); AN-L3: align workspace dependency pins (themes 0.20.0, svelte 0.52.0, vue 0.46.0-next.0); pane lane: align workspace dependency pins (svelte 0.53.0, vue 0.47.0-next.0); L4d (merge with main): align svelte 0.53.0, vue 0.47.0-next.0, themes 0.20.0 pins; pane lane: align workspace dependency pins (svelte 0.54.0, vue 0.48.0-next.0); process stage lanes + dataflow@1 merge: align @sentropic/design-system-vue pin with 0.48.0-next.0; pane lane: align workspace dependency pins (svelte 0.56.0, vue 0.50.0-next.0); narrow+stroke: align @sentropic/design-system-vue pin with 0.51.0-next.0; r7 category tone: align @sentropic/design-system-vue pin with 0.52.0-next.0; live-host stroke ratio: align @sentropic/design-system-vue pin with 0.53.0-next.0; combobox callbacks: align @sentropic/design-system-vue pin with 0.54.0-next.0; complete container cards: align themes 0.21.0 and host 0.56.0-next.0 pins; align @sentropic/design-system-vue to 0.57.0-next.0 for the diagram corner legend"
+      "destinationSha256": "1d5257ddb40e91ac14b27fdf9a2670037b2a08281f33fd3e2af8750b101731ce",
+      "note": "Vue Vapor SFC port: dual Classic/Vapor builds, exports, published declaration parity and exact Vue toolchain 3.6.0-rc.15; consumer peer ^3.5 || ^3.6.0-0. Current runtime pins: design-system-themes 0.15.1 and design-system-vue 0.41.0-next.9, whose diagram-canvas 0.3.1 -> diagram-core 0.4.1 closure awaits public npm. PR 282 final review: exclude cache markers/maps and enforce source/dist control-byte safety during build. Card body centring: align the design-system-vue pin with 0.41.0-next.7. DE-1: align design-system-themes (0.15.0) and design-system-vue (0.41.0-next.8) pins. r7 v1 regressions fix: align design-system-themes (0.15.1) and design-system-vue (0.41.0-next.9) pins. Upstream identity retained; DE-2: align workspace dependency pins (themes 0.16.0 / svelte 0.44.0 / vue 0.41.0-next.11); R7 view-all: align workspace dependency pins (tokens/themes 0.16.1, diagram-canvas 0.41.1, svelte 0.44.1, vue 0.41.0-next.12); H2.10: align @sentropic/design-system-vue pin with 0.41.0-next.13; elements 0.3.2: align @sentropic/design-system-vue pin with 0.41.0-next.15; elements 0.3.3: align @sentropic/design-system-vue pin with 0.41.0-next.16; Archify L1e: align @sentropic/design-system-vue pin with 0.42.0-next.0; DE3-M1: align @sentropic/design-system-themes (0.17.0) and @sentropic/design-system-vue (0.43.0-next.0) pins; DE-3 M2: align workspace dependency pins (themes 0.18.0, svelte 0.50.0, vue 0.44.0-next.0); DE-3 M3: align workspace dependency pins (themes 0.19.0, svelte 0.51.0, vue 0.45.0-next.0); pane lane: align workspace dependency pins (svelte 0.52.0, vue 0.46.0-next.0); AN-L3: align workspace dependency pins (themes 0.20.0, svelte 0.52.0, vue 0.46.0-next.0); pane lane: align workspace dependency pins (svelte 0.53.0, vue 0.47.0-next.0); L4d (merge with main): align svelte 0.53.0, vue 0.47.0-next.0, themes 0.20.0 pins; pane lane: align workspace dependency pins (svelte 0.54.0, vue 0.48.0-next.0); process stage lanes + dataflow@1 merge: align @sentropic/design-system-vue pin with 0.48.0-next.0; pane lane: align workspace dependency pins (svelte 0.56.0, vue 0.50.0-next.0); narrow+stroke: align @sentropic/design-system-vue pin with 0.51.0-next.0; r7 category tone: align @sentropic/design-system-vue pin with 0.52.0-next.0; live-host stroke ratio: align @sentropic/design-system-vue pin with 0.53.0-next.0; combobox callbacks: align @sentropic/design-system-vue pin with 0.54.0-next.0; complete container cards: align themes 0.21.0 and host 0.56.0-next.0 pins; decision timelines: align @sentropic/design-system-vue with 0.59.0-next.0 Fold layout update: align @sentropic/design-system-vue with 0.60.0-next.0.; portrait cards: align framework dependency pin with 0.61.0-next.0; live Focus diagrams: align @sentropic/design-system-vue with 0.62.0-next.0 and publish Dataviz Vue 0.8.0-next.0; two-line package footers: align Vue 0.63.0-next.0 and Dataviz Vue 0.9.0-next.0; site marketing primitives: align @sentropic/design-system-themes (0.22.0) and @sentropic/design-system-vue (0.64.0-next.0) pins; on-link labels: align design-system-vue with 0.65.0-next.0 and publish Dataviz Vue 0.10.0-next.0; lifecycle state@1: align @sentropic/design-system-vue with 0.66.0-next.0 and bump Dataviz Vue to 0.11.0-next.0; sequence@1: same lot, Vue 0.66.0-next.0 pin and Dataviz Vue 0.11.0-next.0"
     },
     {
       "repository": "dataviz",

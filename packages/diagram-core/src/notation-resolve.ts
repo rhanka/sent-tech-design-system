@@ -47,6 +47,7 @@ import { archimate2Profile, ARCHIMATE2_PROFILE_ID } from "./profiles/archimate2.
 import { archimate2Notation } from "./profiles/archimate2-notation.js";
 import { DATAFLOW_PROFILE_ID, dataflowNotation } from "./profiles/dataflow.js";
 import { PROCESS_PROFILE_ID, processNotation } from "./profiles/process.js";
+import { STATE_PROFILE_ID, stateNotation } from "./profiles/state.js";
 import { relationBaseType } from "./relation-types.js";
 import { createTypeResolver, type TypeResolver } from "./resolver.js";
 import type { ViewDocument } from "./view.js";
@@ -869,11 +870,13 @@ export function notationAllowsHolds(
 /** Return the embedded notation block (`diagram-notation@1` or `@2`) for a shipped profile, if any. */
 export function notationForProfile(profileId: typeof PROCESS_PROFILE_ID): NotationBlock;
 export function notationForProfile(profileId: typeof DATAFLOW_PROFILE_ID): NotationBlock;
+export function notationForProfile(profileId: typeof STATE_PROFILE_ID): NotationBlock;
 export function notationForProfile(profileId: typeof ARCHIMATE2_PROFILE_ID): NotationBlockV2;
 export function notationForProfile(profileId: ProfileId): AnyNotationBlock | undefined;
 export function notationForProfile(profileId: ProfileId): AnyNotationBlock | undefined {
   if (profileId === PROCESS_PROFILE_ID) return processNotation;
   if (profileId === DATAFLOW_PROFILE_ID) return dataflowNotation;
+  if (profileId === STATE_PROFILE_ID) return stateNotation;
   if (profileId === ARCHIMATE2_PROFILE_ID) return archimate2Notation;
   return undefined;
 }

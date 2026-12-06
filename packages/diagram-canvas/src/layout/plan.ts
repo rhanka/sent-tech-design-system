@@ -411,6 +411,9 @@ export function buildLayoutKeyRecord(args: {
   return {
     fingerprint: args.fingerprint,
     ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
+    ...(args.includeTargetWidth && options.minReadableScale !== undefined
+      ? { minReadableScale: options.minReadableScale }
+      : {}),
     metrics: {
       ...Object.fromEntries(
         (

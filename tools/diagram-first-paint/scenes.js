@@ -1,5 +1,12 @@
 export const cases = ['architecture-folded', 'architecture-unfolded', 'ontology-folded', 'ontology-unfolded', 'nested-zones', 'nested-zones-outside', 'three-cards', 'three-cards-compact', 'numbered-flows', 'numbered-flows-bundled', 'r7-connectors', 'r7-connectors-folded', 'r7-nested-styles', 'r7-authored-legend', 'r7-category-tone', 'h2-example-a', 'h2-example-b', 'h2-aspect-16-9', 'h2-stacked-zones'];
 
+export const viewportCases = [
+  { viewport: { width: 1440, height: 900 }, scenes: cases },
+  { viewport: { width: 390, height: 844 }, scenes: cases },
+  { viewport: { width: 414, height: 736 }, scenes: ['three-cards'] },
+  { viewport: { width: 432, height: 768 }, scenes: ['three-cards'] },
+];
+
 /** Expected canonical link-style legend entries for the r7 and H2 reference scenes (and their folded states). */
 export function expectedLegendStyles(name) {
   if (name.startsWith('h2-aspect-16-9')) return [];
@@ -32,7 +39,7 @@ export function expectedLegendStyles(name) {
 }
 
 /** Expected legend anchor for scenes asserting a link-style legend in first-paint. */
-export function expectedLegendAnchor(name) {
+export function expectedLegendAnchor(name, viewportWidth) {
   if (name?.startsWith('r7-authored-legend') || name?.startsWith('r7-category-tone')) return 'top-right';
   return name && (expectedLegendStyles(name)?.length ?? 0) >= 2 ? 'top-right' : null;
 }
