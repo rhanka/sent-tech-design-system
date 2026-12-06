@@ -3,6 +3,7 @@
 ## Unreleased — Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
 - `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, lot `CE-22`): add `assertOfficeSvgImportable`, `parsePresentationXml`, `presentationElements`, `classifyImportFormat`, `refuseImport`, `OfficeImportRefusal`, `isEngramMetadata`, and `IMPORT_XML_LIMITS` in `svg-import-security.ts` with a single-pass linear XML tokenizer, lexical `xmlns`/`xmlns:*` `(namespaceURI, localName)` resolution, closed presentation namespace allowlist, `O(N)` XML bounds, refusal of `<!ENTITY>`/external or internal-subset DOCTYPE/unclosed constructs, blocked executable elements/attributes, CSS escape/comment decoding + external URI/`<style>` checks, duplicate `id`/`xml:id`/`data-engram-id` refusal, `.emf`/`.wmf` export-only refusal (`emf-is-export-only`), and `<metadata>` JSON validation. `fromOfficeSvg`, `readOfficeElements`, and `readOfficeManifest` validate and traverse the resolved tree directly; the unguarded legacy `parseSvgXml` export is deprecated and removed from the public API.
+- `@sentropic/diagram-codecs` (`0.10.0`, follow-up): iterate `<metadata>` JSON arrays in `manifestIsUnsafe` with an explicit loop and declared entry caps (`import-metadata-invalid`) instead of spreading onto the call stack, and look up `ENTITIES` with `Object.hasOwn` on a null-prototype object so `Object.prototype` names (`&__proto__;`, `&constructor;`, `&toString;`, `&valueOf;`) refuse as `import-xml-syntax`.
 
 ## Unreleased — Focus proposed status (Diagram Canvas 0.30.0, Elements 0.21.0)
 

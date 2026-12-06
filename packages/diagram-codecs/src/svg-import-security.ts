@@ -67,9 +67,13 @@ const CSS_PRESENTATION_ATTRIBUTES: ReadonlySet<string> = new Set([
 ]);
 const SAFE_URI = /^(?:#|data:image\/(?:png|jpe?g|gif|webp|bmp)[;,])/i;
 const SAFE_CSS_URL_ID = /^#[A-Za-z_][A-Za-z0-9_.:-]*$/;
-const ENTITIES: Readonly<Record<string, string>> = { quot: '"', apos: "'", lt: "<", gt: ">", amp: "&" };
+const ENTITIES: Readonly<Record<string, string>> = Object.freeze(
+  Object.assign(Object.create(null) as Record<string, string>, { quot: '"', apos: "'", lt: "<", gt: ">", amp: "&" }),
+);
 const PROTOTYPE_KEYS: ReadonlySet<string> = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_COORDINATE = 1e6;
+const MAX_MANIFEST_ENTRIES = IMPORT_XML_LIMITS.maxElements;
+const MAX_MANIFEST_TOTAL_ENTRIES = IMPORT_XML_LIMITS.maxElements * 4;
 const W3C_SVG_DOCTYPE =
   /^<!DOCTYPE\s+svg\s+PUBLIC\s+"-\/\/W3C\/\/DTD SVG 1\.[01]\/\/EN"\s+"http:\/\/www\.w3\.org\/Graphics\/SVG\/1\.[01]\/DTD\/svg1[01]\.dtd"\s*>$/i;
 
@@ -113,7 +117,7 @@ function decodeEntities(text: string): string {
       if (!/^\d+$/.test(dec)) throw new OfficeImportRefusal("import-xml-syntax", `&${ref};`);
       out += fromCodePointSafe(Number(dec));
     } else {
-      const ch = ENTITIES[ref];
+      const ch = Object.hasOwn(ENTITIES, ref) ? ENTITIES[ref] : undefined;
       if (ch === undefined) throw new OfficeImportRefusal("import-xml-syntax", `&${ref};`);
       out += ch;
     }
@@ -622,11 +626,20 @@ function isValidBbox(v: unknown): v is { readonly x: number; readonly y: number;
 function manifestIsUnsafe(value: unknown): boolean {
   if (value === null || typeof value !== "object" || Array.isArray(value)) return true;
   const pending: unknown[] = [value];
+  let visited = 0;
   while (pending.length > 0) {
     const cur = pending.pop();
     if (cur === null || typeof cur !== "object") continue;
-    if (Array.isArray(cur)) { pending.push(...cur); continue; }
-    for (const [k, v] of Object.entries(cur)) {
+    if (Array.isArray(cur)) {
+      if (cur.length > MAX_MANIFEST_ENTRIES || visited + cur.length > MAX_MANIFEST_TOTAL_ENTRIES) return true;
+      visited += cur.length;
+      for (let i = cur.length - 1; i >= 0; i -= 1) pending.push(cur[i]);
+      continue;
+    }
+    const entries = Object.entries(cur);
+    if (entries.length > MAX_MANIFEST_ENTRIES || visited + entries.length > MAX_MANIFEST_TOTAL_ENTRIES) return true;
+    visited += entries.length;
+    for (const [k, v] of entries) {
       if (PROTOTYPE_KEYS.has(k)) return true;
       if (k === "bbox" && !isValidBbox(v)) return true;
       pending.push(v);
