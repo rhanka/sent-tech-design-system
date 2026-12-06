@@ -36,5 +36,19 @@ export type {
 } from "./fromOfficeSvg.js";
 export { sha256Hex } from "./sha256.js";
 
+export {
+  assertOfficeSvgImportable,
+  classifyImportFormat,
+  IMPORT_XML_LIMITS,
+  OfficeImportRefusal,
+  parsePresentationXml,
+  presentationElements,
+  refuseImport,
+} from "./svg-import-security.js";
+export type {
+  OfficeImportRefusalCode,
+  PresentationNode,
+} from "./svg-import-security.js";
+
 /** Static SVG export, re-exporting `renderSceneSvg` from `@sentropic/diagram-canvas`. */
 export const toSvg = renderSceneSvg;

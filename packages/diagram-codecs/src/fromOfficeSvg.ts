@@ -12,6 +12,7 @@
  * their ids survived, but nothing proves they belong to this document.
  */
 
+import { assertOfficeSvgImportable } from "./svg-import-security.js";
 import { officeGroupId } from "./toOfficeSvg.js";
 import type { OfficeBaseline, OfficeElementKind, OfficeRect } from "./toOfficeSvg.js";
 
@@ -288,6 +289,7 @@ function engramIdOf(title: string | undefined, dataId: string | undefined): stri
  * `data-engram-id`; an `edge` group with no shape left was deleted.
  */
 export function readOfficeElements(source: string): readonly OfficeFoundElement[] {
+  assertOfficeSvgImportable(source);
   const document = parseSvgXml(source);
   const found: OfficeFoundElement[] = [];
   for (const group of descendants(document, "g")) {
@@ -314,6 +316,7 @@ export function readOfficeElements(source: string): readonly OfficeFoundElement[
 
 /** Read the `<metadata id="sentropic-engram">` manifest of a file, if any. */
 export function readOfficeManifest(source: string): OfficeReadManifest | undefined {
+  assertOfficeSvgImportable(source);
   const document = parseSvgXml(source);
   const metadata = descendants(document, "metadata").find(
     (node) => node.attrs["id"] === "sentropic-engram" || node.text.includes('"schema"'),
@@ -379,6 +382,7 @@ const PRODUCT_NAMES = new Set([
  * manifest); an expected element that no group claims is `deleted`.
  */
 export function fromOfficeSvg(source: string, baseline: OfficeBaseline): OfficeDiff {
+  assertOfficeSvgImportable(source);
   const manifest = readOfficeManifest(source);
   const found = readOfficeElements(source);
   const verified = manifest !== undefined;
