@@ -46,7 +46,12 @@ const DOCUMENTED: Readonly<Record<string, DocumentedFamily>> = {
   "generic@1": { slug: "diagram-scene-figure" },
   "generic@2": { slug: "diagram-architecture" },
   // sequence@1 has its own family page with a live scene.
-  "sequence@1": { slug: "diagram-sequence" }
+  "sequence@1": { slug: "diagram-sequence" },
+  // Lot B: one page per remaining rendered family.
+  "archimate@2": { slug: "diagram-archimate" },
+  "erd@1": { slug: "diagram-erd" },
+  "process@1": { slug: "diagram-process" },
+  "dataflow@1": { slug: "diagram-dataflow" }
 };
 
 /**
@@ -55,13 +60,9 @@ const DOCUMENTED: Readonly<Record<string, DocumentedFamily>> = {
  * rather than implied by an absent page.
  */
 const PENDING: Readonly<Record<string, PendingFamily>> = {
-  "archimate@1": { reason: "superseded by archimate@2", lot: "none (superseded)" },
-  "archimate@2": { reason: "component cards, layers and ArchiMate notation not documented yet", lot: "lot B" },
-  "erd@1": { reason: "tables, PK/FK/UK chips and crow's foot need their own anonymised scene", lot: "lot B" },
-  "process@1": { reason: "workflow boxes, swimlanes and step table need their own scene", lot: "lot B" },
+  "archimate@1": { reason: "superseded by archimate@2, which lot B documents", lot: "none (superseded)" },
+  "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "none yet" },
   "state@1": { reason: "lifecycle states, transitions and composite frames need their own scene", lot: "lot B" },
-  "dataflow@1": { reason: "numbered flows are specified in docs/DC2C_NUMBERED_FLOWS.md but have no page yet", lot: "lot B" },
-  "bpmn@1": { reason: "BpmnCanvas on main still relies on bpmn-js/bpmn-moddle; a page would ship bpmn-js in the docs bundle (bpmn-js exit)", lot: "lot B" },
   "uml@1": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" },
   "uml@2": { reason: "UML skeleton profile: no complete rendering to show yet", lot: "lot B" }
 };
@@ -214,9 +215,14 @@ describe("diagram family documentation coverage", () => {
     // The brief requires the scenario/flow-step navigation in each page's
     // Interactions section: a page that declares scenarios in its scene only
     // would pass a caption check, so the wiring is read from the source. The
-    // architecture page controls both the filter and the step; the overview
-    // page controls them too, on its own scene.
-    for (const slug of ["diagram-architecture", "diagram-scene-figure"]) {
+    // architecture and ArchiMate pages control both the filter and the step;
+    // the overview page controls them too, on its own scene.
+    //
+    // The other families paint their numbers themselves, from the layout, and
+    // their profiles declare neither `flow-step` nor `flow-scenario`: a page
+    // that passed the flow props would claim a navigation the document cannot
+    // carry. They document the painted numbering instead.
+    for (const slug of ["diagram-architecture", "diagram-scene-figure", "diagram-archimate"]) {
       const source = readFileSync(pagePath(slug), "utf8");
       for (const prop of ["{scenario}", "{activeStep}", "{onStepChange}", "{onScenarioChange}"]) {
         expect(source, `${slug} must pass ${prop} to the figure`).toContain(prop);
@@ -225,6 +231,13 @@ describe("diagram family documentation coverage", () => {
         /Parcourir un scénario numéroté/
       );
       expect(source, `${slug} must show the step the figure reported`).toContain("data-scene-step");
+    }
+    for (const slug of ["diagram-process", "diagram-dataflow", "diagram-erd"]) {
+      const source = readFileSync(pagePath(slug), "utf8");
+      expect(source, `${slug} must not pass a scenario filter its profile cannot carry`).not.toContain(
+        "{onScenarioChange}"
+      );
+      expect(source, `${slug} must say how its numbers are produced`).toMatch(/Lire les étapes numérotées|numérot/);
     }
   });
 
