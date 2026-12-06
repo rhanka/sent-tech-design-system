@@ -122,6 +122,15 @@ describe("presentation XML namespace policy", () => {
     refused(`<svg ${SVG}><g>`, "import-xml-syntax");
     refused(`<svg ${SVG}/><svg ${SVG}><style>@import "https://evil.test/x.css";</style></svg>`, "import-xml-syntax");
   });
+
+  it("refuses XML 1.0 §2.5 invalid comments including '--' and HTML5 abrupt/bang closures", () => {
+    refused(`<svg ${SVG}><!---><script>alert(1)</script>--></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><!-- --!><script>alert(1)</script>--></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><!--><script>alert(1)</script>--></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><!-- bad -- comment --></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><!-- bad ---></svg>`, "import-xml-syntax");
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}><!-- ok --><!----></svg>`)).not.toThrow();
+  });
 });
 
 describe("active references", () => {
@@ -171,13 +180,39 @@ describe("active references", () => {
     refused(`<svg ${SVG}><g xml:base="https://evil.test/"/></svg>`, "import-external-reference-forbidden");
     refused(`<svg ${SVG}><a href="#ok" ping="https://evil.test/track">x</a></svg>`, "import-external-reference-forbidden");
   });
+
+  it("refuses CSS /* inside strings from masking url(), expression(), -moz-binding, image-set(), and <style> descendant text", () => {
+    refused(`<svg ${SVG}><g style="--a:'/*';fill:url(https://evil.test/x.svg#p);width:expression(alert(1))"/></svg>`, "import-xml-executable-attribute");
+    refused(`<svg ${SVG}><g style="--a:'/*';fill:url(https://evil.test/x.svg#p)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="--a:'\\'/*';fill:url(https://evil.test/x.svg#p)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style>:root{--a:"/*"} rect{fill:url(https://evil.test/x.svg#p)}</style></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><rect cursor="url('#a/*'), url(https://evil.test/x.cur), url('#*/'), auto"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><rect cursor="url('#a\\'/*'), url(https://evil.test/x.cur), url('#*/'), auto"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="background-image:image-set('https://evil.test/a.png' 1x)"/></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style>rect { fill: -webkit-image-set("https://evil.test/a.png" 1x); }</style></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><style><tspan>@import "https://evil.test/x.css";</tspan></style></svg>`, "import-external-reference-forbidden");
+    refused(`<svg ${SVG}><g style="-moz-binding:url(#x)"/></svg>`, "import-xml-executable-attribute");
+    refused(`<svg ${SVG}><style>rect { -moz-\\62 inding: url(#x); }</style></svg>`, "import-xml-executable-attribute");
+  });
+
+  it("applies CSS guards to presentation attributes accepting url(), while keeping #fragments", () => {
+    for (const attr of ["fill", "stroke", "cursor", "filter", "clip-path", "mask", "marker-start", "marker-mid", "marker-end", "marker"]) {
+      refused(`<svg ${SVG}><path ${attr}="url(https://evil.test/x.svg#p)"/></svg>`, "import-external-reference-forbidden");
+      refused(`<svg ${SVG}><path ${attr}="expression(alert(1))"/></svg>`, "import-xml-executable-attribute");
+      expect(() => assertOfficeSvgImportable(`<svg ${SVG}><path ${attr}="url(#ok)"/></svg>`)).not.toThrow();
+    }
+  });
 });
 
 describe("O(N) framing guards", () => {
-  it("refuses a document past the depth cap and accepts one at the cap", () => {
+  it("refuses a document past the depth cap (including self-closing tags) and accepts one at the cap", () => {
     const nested = (depth: number): string => `<svg ${SVG}>${"<g>".repeat(depth)}${"</g>".repeat(depth)}</svg>`;
     refused(nested(IMPORT_XML_LIMITS.maxDepth + 1), "import-xml-too-deep");
+    refused(`<svg ${SVG}>${"<g>".repeat(IMPORT_XML_LIMITS.maxDepth - 1)}<rect/>${"</g>".repeat(IMPORT_XML_LIMITS.maxDepth - 1)}</svg>`, "import-xml-too-deep");
     expect(() => assertOfficeSvgImportable(nested(IMPORT_XML_LIMITS.maxDepth - 1))).not.toThrow();
+    expect(() =>
+      assertOfficeSvgImportable(`<svg ${SVG}>${"<g>".repeat(IMPORT_XML_LIMITS.maxDepth - 2)}<rect/>${"</g>".repeat(IMPORT_XML_LIMITS.maxDepth - 2)}</svg>`),
+    ).not.toThrow();
   });
 
   it("refuses a document past the element or attribute cap", () => {
@@ -238,17 +273,32 @@ describe("O(N) framing guards", () => {
     expect(doc.children[0]!.text).toBe("&lt;script&gt;");
   });
 
-  it("refuses out-of-range numeric character references and NUL bytes cleanly", () => {
+  it("refuses out-of-range numeric character references, invalid raw XML 1.0 chars, and non-XML whitespace outside root", () => {
     refused(`<svg ${SVG}><text>&#99999999;</text></svg>`, "import-xml-syntax");
     refused(`<svg ${SVG}><text>&#x110000;</text></svg>`, "import-xml-syntax");
     refused(`<svg ${SVG}><text>&#0;</text></svg>`, "import-xml-syntax");
     refused(`<svg ${SVG}>\u0000</svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\u0001</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\u000b</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\u001f</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\ufffe</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\uffff</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\ud800</text></svg>`, "import-xml-syntax");
+    refused(`<svg ${SVG}><text>\udc00</text></svg>`, "import-xml-syntax");
+    refused(`\u00a0<svg ${SVG}/>`, "import-xml-syntax");
+    refused(`<svg ${SVG}/>\u00a0`, "import-xml-syntax");
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}>\t\n\r<text>\ud83d\ude00</text></svg>`)).not.toThrow();
   });
 
-  it("refuses a duplicate element id, xml:id, and a duplicate data-engram-id", () => {
+  it("refuses a duplicate element id, xml:id, and a duplicate data-engram-id with XML 1.0 §3.3.3 normalization", () => {
     refused(`<svg ${SVG}><g id="engram-a"/><g id="engram-a"/></svg>`, "import-duplicate-id", "engram-a");
     refused(`<svg ${SVG}><g xml:id="engram-a"/><g xml:id="engram-a"/></svg>`, "import-duplicate-id", "engram-a");
     refused(`<svg ${SVG}><g data-engram-id="occurrence:e.parser"/><g data-engram-id="occurrence:e.parser"/></svg>`, "import-duplicate-id");
+    refused(`<svg ${SVG}><g id="a b"/><g id="a\nb"/></svg>`, "import-duplicate-id", "a b");
+    refused(`<svg ${SVG}><g id="a b"/><g id="a\tb"/></svg>`, "import-duplicate-id", "a b");
+    refused(`<svg ${SVG}><g id="a"/><g xml:id=" a "/></svg>`, "import-duplicate-id", "a");
+    refused(`<svg ${SVG}><g xml:id="a  b"/><g id="a b"/></svg>`, "import-duplicate-id", "a b");
+    expect(() => assertOfficeSvgImportable(`<svg ${SVG}><g id="a" xml:id="a"/></svg>`)).not.toThrow();
   });
 });
 
@@ -277,9 +327,13 @@ describe("untrusted <metadata> manifest", () => {
     refused(withMetadata('{"elements":[{"id":"a","bbox":"not-a-box"}]}'), "import-metadata-invalid");
   });
 
-  it("refuses a manifest that is not JSON at all", () => {
+  it("refuses a manifest that is not JSON at all, empty sentropic-engram metadata, or wrong element types", () => {
     refused(withMetadata("{not json"), "import-metadata-invalid");
     refused(withMetadata("not-json"), "import-metadata-invalid");
+    refused(withMetadata(" "), "import-metadata-invalid");
+    refused(withMetadata(""), "import-metadata-invalid");
+    refused(withMetadata('{"schema":"x","elements":"bad"}'), "import-metadata-invalid");
+    refused(withMetadata('{"schema":"x","elements":[{"id":"a"}]}'), "import-metadata-invalid");
   });
 });
 

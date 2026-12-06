@@ -12,7 +12,7 @@
  * their ids survived, but nothing proves they belong to this document.
  */
 
-import { assertOfficeSvgImportable, isEngramMetadata, SVG_NS, type PresentationNode } from "./svg-import-security.js";
+import { assertOfficeSvgImportable, isEngramMetadata, parseEngramManifest, SVG_NS, type PresentationNode } from "./svg-import-security.js";
 import { officeGroupId } from "./toOfficeSvg.js";
 import type { OfficeBaseline, OfficeElementKind, OfficeRect } from "./toOfficeSvg.js";
 
@@ -134,10 +134,71 @@ function shapePoints(shape: XmlNode): readonly (readonly [number, number])[] {
   return [];
 }
 
-/** `translate(x y)` of a `transform` attribute, as a shift. */
+function isAsciiDigit(code: number): boolean {
+  return code >= 0x30 && code <= 0x39;
+}
+
+function isCssSpace(ch: string | undefined): boolean {
+  return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+}
+
+function parseNumberAt(source: string, start: number): { readonly value: number; readonly nextPos: number } | undefined {
+  let i = start;
+  if (source[i] === "-") i += 1;
+  let digits = 0;
+  while (i < source.length && isAsciiDigit(source.charCodeAt(i))) {
+    digits += 1;
+    i += 1;
+  }
+  if (source[i] === ".") {
+    i += 1;
+    while (i < source.length && isAsciiDigit(source.charCodeAt(i))) {
+      digits += 1;
+      i += 1;
+    }
+  }
+  if (digits === 0) return undefined;
+  const value = Number(source.slice(start, i));
+  return Number.isFinite(value) ? { value, nextPos: i } : undefined;
+}
+
+/** `translate(x y)` of a `transform` attribute, as a shift (linear `O(N)` parser). */
 function translation(transform: string | undefined): readonly [number, number] {
-  const move = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)?\s*\)/.exec(transform ?? "");
-  return move === null ? [0, 0] : [Number(move[1]), Number(move[2] ?? 0)];
+  if (transform === undefined) return [0, 0];
+  let searchFrom = 0;
+  while (searchFrom < transform.length) {
+    const idx = transform.indexOf("translate(", searchFrom);
+    if (idx === -1) return [0, 0];
+    let i = idx + "translate(".length;
+    while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    const xNum = parseNumberAt(transform, i);
+    if (xNum === undefined) {
+      searchFrom = Math.max(idx + "translate(".length, i);
+      continue;
+    }
+    i = xNum.nextPos;
+    const sepStart = i;
+    while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    if (transform[i] === ")") return [xNum.value, 0];
+    if (transform[i] === ",") {
+      i += 1;
+      while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    }
+    if (i === sepStart) {
+      searchFrom = i;
+      continue;
+    }
+    const yNum = parseNumberAt(transform, i);
+    if (yNum === undefined) {
+      searchFrom = i;
+      continue;
+    }
+    i = yNum.nextPos;
+    while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    if (transform[i] === ")") return [xNum.value, yNum.value];
+    searchFrom = i;
+  }
+  return [0, 0];
 }
 
 /**
@@ -262,26 +323,16 @@ export function readOfficeManifest(source: string): OfficeReadManifest | undefin
 function manifestFromTree(document: XmlNode): OfficeReadManifest | undefined {
   const metadata = descendants(document, "metadata").find((node) => isEngramMetadata(node.attrs, node.text));
   if (metadata === undefined) return undefined;
-  try {
-    const parsed = JSON.parse(metadata.text) as {
-      documentDigest?: unknown;
-      revision?: unknown;
-      elements?: readonly { id?: unknown; kind?: unknown; bbox?: unknown }[];
-    };
-    return {
-      digest: typeof parsed.documentDigest === "string" ? parsed.documentDigest : undefined,
-      revision: typeof parsed.revision === "string" || typeof parsed.revision === "number" ? parsed.revision : undefined,
-      elements: (parsed.elements ?? [])
-        .filter((element) => typeof element.id === "string")
-        .map((element) => ({
-          id: element.id as string,
-          kind: element.kind as OfficeElementKind,
-          bbox: element.bbox as OfficeRect,
-        })),
-    };
-  } catch {
-    return undefined;
-  }
+  const parsed = parseEngramManifest(metadata.text);
+  return {
+    digest: parsed.documentDigest,
+    revision: parsed.revision,
+    elements: parsed.elements.map((element) => ({
+      id: element.id,
+      kind: element.kind as OfficeElementKind,
+      bbox: element.bbox,
+    })),
+  };
 }
 
 function differs(before: OfficeRect, after: OfficeRect): boolean {

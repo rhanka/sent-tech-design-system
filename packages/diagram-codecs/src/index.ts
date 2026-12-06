@@ -40,6 +40,7 @@ export {
   assertOfficeSvgImportable,
   classifyImportFormat,
   IMPORT_XML_LIMITS,
+  isEngramMetadata,
   OfficeImportRefusal,
   parsePresentationXml,
   presentationElements,
