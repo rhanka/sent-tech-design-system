@@ -12,7 +12,7 @@
  * their ids survived, but nothing proves they belong to this document.
  */
 
-import { assertOfficeSvgImportable, SVG_NS, type PresentationNode } from "./svg-import-security.js";
+import { assertOfficeSvgImportable, isEngramMetadata, SVG_NS, type PresentationNode } from "./svg-import-security.js";
 import { officeGroupId } from "./toOfficeSvg.js";
 import type { OfficeBaseline, OfficeElementKind, OfficeRect } from "./toOfficeSvg.js";
 
@@ -60,86 +60,13 @@ export interface OfficeReadManifest {
   readonly elements: readonly { readonly id: string; readonly kind: OfficeElementKind; readonly bbox: OfficeRect }[];
 }
 
-/** Minimal XML element of the tolerant scanner. */
+/** Minimal XML element projected from the validated presentation tree. */
 interface XmlNode {
   tag: string;
   attrs: Readonly<Record<string, string>>;
   children: XmlNode[];
   /** Concatenated text of the direct text children. */
   text: string;
-}
-
-function decodeEntities(text: string): string {
-  return text
-    .replaceAll("&quot;", '"')
-    .replaceAll("&apos;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replace(/&#(\d+);/g, (_all, code: string) => String.fromCodePoint(Number(code)))
-    .replaceAll("&amp;", "&");
-}
-
-/** Parse the attributes of an opening tag, double- and single-quoted. */
-function parseAttributes(source: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  for (const found of source.matchAll(/([A-Za-z_:][-A-Za-z0-9_:.]*)="([^"]*)"/g)) {
-    attrs[found[1]!] = decodeEntities(found[2]!);
-  }
-  for (const found of source.matchAll(/([A-Za-z_:][-A-Za-z0-9_:.]*)='([^']*)'/g)) {
-    if (attrs[found[1]!] === undefined) attrs[found[1]!] = decodeEntities(found[2]!);
-  }
-  return attrs;
-}
-
-/**
- * Tolerant XML scan. Comments, processing instructions, doctype and CDATA are
- * stripped first, then each remaining tag is read with a single branch: a
- * close tag carries only its name, an open tag carries its attributes and,
- * optionally, the self-closing slash. There is no group to pick between, so no
- * guesswork. A close tag closes the nearest matching ancestor, and a document
- * that breaks halfway still yields everything read before the break.
- */
-export function parseSvgXml(source: string): XmlNode {
-  const root: XmlNode = { tag: "#document", attrs: {}, children: [], text: "" };
-  const stack: XmlNode[] = [root];
-  // CDATA goes through a placeholder: re-injecting its text would feed markup
-  // it deliberately escapes back into the tag scanner.
-  const cdata: string[] = [];
-  const cleaned = source
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_all, body: string) => {
-      cdata.push(decodeEntities(body));
-      return `\u0000${cdata.length - 1}\u0000`;
-    })
-    .replace(/<\?[\s\S]*?\?>/g, "")
-    .replace(/<!DOCTYPE[^>]*>/gi, "");
-  const restoreCdata = (text: string, bodies: readonly string[]): string =>
-    text.replace(/\u0000(\d+)\u0000/g, (_all, index: string) => bodies[Number(index)] ?? "");
-  const token = /<(\/?)([A-Za-z_:][-A-Za-z0-9_:.]*)([^>]*?)(\/?)>/g;
-  let match: RegExpExecArray | null;
-  let cursor = 0;
-  while ((match = token.exec(cleaned)) !== null) {
-    const top = stack[stack.length - 1]!;
-    const between = cleaned.slice(cursor, match.index);
-    if (between !== "") top.text += decodeEntities(restoreCdata(between, cdata));
-    cursor = match.index + match[0].length;
-    const name = match[2]!;
-    if (match[1] === "/") {
-      for (let index = stack.length - 1; index > 0; index -= 1) {
-        if (stack[index]!.tag === name) {
-          stack.length = index;
-          break;
-        }
-      }
-      continue;
-    }
-    const node: XmlNode = { tag: name, attrs: parseAttributes(match[3]!), children: [], text: "" };
-    top.children.push(node);
-    if (match[4] !== "/") stack.push(node);
-  }
-  const tail = cleaned.slice(cursor);
-  if (tail !== "") stack[stack.length - 1]!.text += decodeEntities(restoreCdata(tail, cdata));
-  return root;
 }
 
 function findChild(node: XmlNode, tag: string): XmlNode | undefined {
@@ -333,9 +260,7 @@ export function readOfficeManifest(source: string): OfficeReadManifest | undefin
 }
 
 function manifestFromTree(document: XmlNode): OfficeReadManifest | undefined {
-  const metadata = descendants(document, "metadata").find(
-    (node) => node.attrs["id"] === "sentropic-engram" || node.text.includes('"schema"'),
-  );
+  const metadata = descendants(document, "metadata").find((node) => isEngramMetadata(node.attrs, node.text));
   if (metadata === undefined) return undefined;
   try {
     const parsed = JSON.parse(metadata.text) as {

@@ -26,7 +26,7 @@ export type {
   OfficeSvgResult,
   ToOfficeSvgOptions,
 } from "./toOfficeSvg.js";
-export { fromOfficeSvg, parseSvgXml, readOfficeElements, readOfficeManifest } from "./fromOfficeSvg.js";
+export { fromOfficeSvg, readOfficeElements, readOfficeManifest } from "./fromOfficeSvg.js";
 export type {
   OfficeChange,
   OfficeChangeKind,
