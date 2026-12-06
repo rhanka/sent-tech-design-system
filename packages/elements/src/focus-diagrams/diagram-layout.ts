@@ -3,6 +3,7 @@ import {
   DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   layoutScene,
   lowerLayoutHintsV2,
+  parentOccurrenceOf,
   shippedSceneBindings,
   shippedSceneRegistry,
   type SceneDocument,
@@ -36,6 +37,90 @@ const layoutFailures = new Set([
   "channel-capacity-exceeded",
   "docking-overflow",
 ]);
+
+/** Zone frame padding the engine reserves on each side of the cards it holds. */
+const ZONE_CARD_INSET = 4;
+
+interface DiagramBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface DiagramGeometryDiagnostic {
+  readonly code: "card-outside-zone" | "zone-outside-viewbox";
+  readonly path: string;
+  readonly message: string;
+  readonly entityId?: string;
+}
+
+const containsBox = (outer: DiagramBox, inner: DiagramBox, inset: number): boolean =>
+  inner.x >= outer.x + inset - 0.5
+  && inner.y >= outer.y - 0.5
+  && inner.x + inner.width <= outer.x + outer.width - inset + 0.5
+  && inner.y + inner.height <= outer.y + outer.height + 0.5;
+
+/**
+ * Geometry guard over the drawn scene (narrow view, owner report 03/12).
+ *
+ * The engine's own sweep only reports the overflow it models inside a card or a
+ * zone; it never checks that a card stays inside the frame that holds it, nor
+ * that the drawing fits the viewport the variant claims. Both failures shipped
+ * to the owner as a phone view: zone frames sized for one column with the cards
+ * left on two, a second column past the frame and past the viewport, and an
+ * 885 px drawing announced as `data-viewport-width="390"` and painted at 30 %.
+ * Measuring the finished scene keeps the refusal independent of which engine
+ * (or engine snapshot) produced the drawing.
+ */
+export function diagramGeometryDiagnostics(
+  drawing: SceneDrawing,
+): DiagramGeometryDiagnostic[] {
+  const { scene } = drawing;
+  const bounds = scene.bounds;
+  const view = drawing.result.status === "laid-out" ? drawing.result.view : undefined;
+  if (bounds === undefined || view === undefined) return [];
+  const diagnostics: DiagramGeometryDiagnostic[] = [];
+  const zones = scene.nodes.filter((node) => node.kind === "zone" && !node.collapsed);
+  const zoneByOccurrence = new Map(zones.map((zone) => [zone.occurrence, zone] as const));
+  const zoneByEntity = new Map(zones.map((zone) => [zone.entity, zone] as const));
+  // Containment comes from the view's own fold groups, never from proximity: a
+  // card laid out beside its frame is exactly what must refuse.
+  const homeOf = (occurrence: SceneOccurrenceRef): (typeof zones)[number] | undefined => {
+    const seen = new Set<string>();
+    for (let current: SceneOccurrenceRef | undefined = occurrence; current !== undefined && !seen.has(current);) {
+      seen.add(current);
+      const direct = zoneByOccurrence.get(current);
+      if (direct !== undefined) return direct;
+      current = parentOccurrenceOf(view, current);
+    }
+    return undefined;
+  };
+  for (const node of scene.nodes) {
+    if (node.kind !== "card") continue;
+    const zone = homeOf(node.occurrence) ?? zoneByEntity.get(node.entity);
+    if (zone === undefined) continue;
+    if (containsBox(zone.rect, node.rect, ZONE_CARD_INSET)) continue;
+    diagnostics.push({
+      code: "card-outside-zone",
+      path: `nodes.${node.occurrence}`,
+      entityId: node.entity,
+      message: `card ${node.occurrence} leaves the frame of ${zone.occurrence} `
+        + `(${node.rect.x}..${node.rect.x + node.rect.width} vs ${zone.rect.x}..${zone.rect.x + zone.rect.width})`,
+    });
+  }
+  const right = bounds.x + bounds.width;
+  for (const zone of zones) {
+    if (zone.rect.x + zone.rect.width <= right + 0.5) continue;
+    diagnostics.push({
+      code: "zone-outside-viewbox",
+      path: `nodes.${zone.occurrence}`,
+      entityId: zone.entity,
+      message: `zone ${zone.occurrence} ends at ${zone.rect.x + zone.rect.width}, past the viewBox right edge ${right}`,
+    });
+  }
+  return diagnostics;
+}
 
 const PRESENTATION_CONTRACT_PIN: SceneLayoutInput["presentation"]["contractPin"] = {
   id: "diagram-presentation",
@@ -339,6 +424,21 @@ export function prepareDossierDiagram(
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
       `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);
+  }
+  // The narrow variant must fit the viewport it declares (owner report 03/12):
+  // cards stay inside their zone frame and the drawing inside the phone budget.
+  // A drawing that cannot satisfy that is refused, never shipped as the phone
+  // view and shrunk to a fraction of its designed size.
+  if (narrow) {
+    const geometry = [
+      ...diagramGeometryDiagnostics(expanded),
+      ...(folded === expanded ? [] : diagramGeometryDiagnostics(folded)),
+    ];
+    if (geometry.length !== 0) {
+      throw new DossierDiagramError(sectionId, "diagram-layout-refused",
+        `The DS narrow layout does not fit its viewport: ${[...new Set(geometry.map(({ code }) => code))].join(", ")}`,
+        geometry);
+    }
   }
   return { layout, expanded, folded };
 }
