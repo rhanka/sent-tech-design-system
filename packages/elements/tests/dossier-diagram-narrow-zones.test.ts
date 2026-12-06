@@ -9,9 +9,18 @@
  *
  * This suite pins the geometry contract instead of a byte-for-byte drawing:
  * in the narrow variant every card box sits inside its own zone frame (inside
- * its padding), every zone frame stays inside the viewBox, no edge path or
- * label intrudes on a card it does not attach to, and a scene whose geometry
- * cannot satisfy that is refused rather than silently exported.
+ * its padding), every zone frame stays inside the viewBox on all four edges, no
+ * zone title escapes its frame, no edge path or label intrudes on a card it
+ * does not attach to, and a scene whose geometry cannot satisfy that is refused
+ * rather than silently exported.
+ *
+ * Both fixtures share the owner's shape (five zones, two to four cards each,
+ * numbered cross-zone flows, long identifiers). They differ in one respect
+ * only, the one review 420 turned up: `diag-narrow-five-zones-dossier.json`
+ * carries authored `stacks` hints per zone, while
+ * `diag-narrow-five-zones-no-stacks-dossier.json` carries none, like the
+ * owner's real dossier. The narrow variant must stack on one column either way;
+ * an authored hint still wins over the derived order.
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -23,12 +32,20 @@ import { parentOccurrenceOf, type SceneOccurrenceRef } from "@sentropic/diagram-
 import { diagramGeometryDiagnostics, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const dossier = JSON.parse(
-  readFileSync(join(here, "fixtures", "diag-narrow-five-zones-dossier.json"), "utf8"),
-) as { readonly sections: readonly { readonly id: string; readonly alt: string; readonly scene: unknown }[] };
+interface DossierFixture {
+  readonly sections: readonly { readonly id: string; readonly alt: string; readonly scene: unknown }[];
+}
 
-const ARCHITECTURE = dossier.sections.find((section) => section.id === "architecture")!;
+const here = dirname(fileURLToPath(import.meta.url));
+const fixture = (name: string): DossierFixture =>
+  JSON.parse(readFileSync(join(here, "fixtures", name), "utf8")) as DossierFixture;
+
+/** The authored hints fixture: every zone declares `stacks: { axis: "column" }`. */
+const AUTHORED = fixture("diag-narrow-five-zones-dossier.json");
+/** The owner-shaped fixture: the same scene with the `stacks` hints removed. */
+const DERIVED = fixture("diag-narrow-five-zones-no-stacks-dossier.json");
+
+const sectionOf = (dossier: DossierFixture) => dossier.sections.find((section) => section.id === "architecture")!;
 
 interface Box {
   readonly x: number;
@@ -39,8 +56,9 @@ interface Box {
 
 interface Measured {
   readonly viewBox: Box;
-  readonly zones: readonly (Box & { readonly occurrence: string })[];
+  readonly zones: readonly (Box & { readonly occurrence: string; readonly title?: string })[];
   readonly cards: readonly (Box & { readonly occurrence: string; readonly zone?: string })[];
+  readonly labels: readonly (Box & { readonly occurrence: string })[];
 }
 
 const TARGET_WIDTH = 390;
@@ -49,21 +67,23 @@ const NARROW_BUDGET = 430;
 /** Zone frame padding the engine reserves around the cards it holds. */
 const MIN_ZONE_INSET = 4;
 
-function laidAt(targetWidth?: number) {
-  const scene = readDossierScene(ARCHITECTURE.id, ARCHITECTURE.scene);
-  return prepareDossierDiagram(ARCHITECTURE.id, ARCHITECTURE.alt, scene, {
+function laidFrom(dossier: DossierFixture, targetWidth?: number) {
+  const section = sectionOf(dossier);
+  const scene = readDossierScene(section.id, section.scene);
+  return prepareDossierDiagram(section.id, section.alt, scene, {
     ...(targetWidth === undefined ? {} : { targetWidth }),
   });
 }
 
-const occurrences = () => ({ laid: laidAt(TARGET_WIDTH) });
+/** A `Prepared` as `prepareDossierDiagram` returns it. */
+type Prepared = ReturnType<typeof laidFrom>;
 
 /**
  * Zone and card boxes, read from the drawn scene model. A card's zone comes from
  * the view's own fold groups (`parentOccurrenceOf`), not from proximity: a card
  * laid out beside its frame is exactly the defect under test.
  */
-function measure(laid: ReturnType<typeof occurrences>["laid"]): Measured {
+function measure(laid: Prepared): Measured {
   // The painted bounds are the viewBox source: renderSceneSvg frames them.
   const box = laid.expanded.scene.bounds;
   if (box === undefined) throw new Error("the laid-out scene carries no bounds");
@@ -71,7 +91,11 @@ function measure(laid: ReturnType<typeof occurrences>["laid"]): Measured {
   if (view === undefined) throw new Error("the drawing was not laid out");
   const zones = laid.expanded.scene.nodes
     .filter((node) => node.kind === "zone" && !node.collapsed)
-    .map((node) => ({ occurrence: String(node.occurrence), ...node.rect }));
+    .map((node) => ({
+      occurrence: String(node.occurrence),
+      ...(node.presentation?.text?.title === undefined ? {} : { title: node.presentation.text.title }),
+      ...node.rect,
+    }));
   const zoneOf = (occurrence: string): string | undefined => {
     const seen = new Set<string>();
     for (let current: SceneOccurrenceRef | undefined = occurrence as SceneOccurrenceRef; current !== undefined && !seen.has(current);) {
@@ -87,129 +111,187 @@ function measure(laid: ReturnType<typeof occurrences>["laid"]): Measured {
       const zone = zoneOf(String(node.occurrence));
       return { occurrence: String(node.occurrence), ...(zone === undefined ? {} : { zone }), ...node.rect };
     });
-  return { viewBox: box, zones, cards };
+  const labels = laid.expanded.scene.labels.map((label) => ({ occurrence: String(label.occurrence), ...label.box }));
+  return { viewBox: box, zones, cards, labels };
 }
 
-describe("narrow five-zone dossier: cards stay inside their zone", () => {
+/** Assert every card sits inside the frame that holds it, with the engine's padding. */
+function expectCardsInsideZones(measured: Measured): void {
+  // Every card is attributable to a zone: a card outside every frame is a card
+  // that escaped its zone, which is the defect itself.
+  const orphans = measured.cards.filter((card) => card.zone === undefined).map((card) => card.occurrence);
+  expect(orphans).toEqual([]);
+  for (const card of measured.cards) {
+    const zone = measured.zones.find((frame) => frame.occurrence === card.zone)!;
+    expect({ card: card.occurrence, left: card.x >= zone.x + MIN_ZONE_INSET }).toEqual({ card: card.occurrence, left: true });
+    expect({ card: card.occurrence, top: card.y >= zone.y }).toEqual({ card: card.occurrence, top: true });
+    expect({ card: card.occurrence, right: card.x + card.width <= zone.x + zone.width - MIN_ZONE_INSET + 0.5 })
+      .toEqual({ card: card.occurrence, right: true });
+    expect({ card: card.occurrence, bottom: card.y + card.height <= zone.y + zone.height + 0.5 })
+      .toEqual({ card: card.occurrence, bottom: true });
+  }
+}
+
+/** Assert one column per zone: a shared left edge, strictly increasing tops, no overlap. */
+function expectSingleColumnPerZone(measured: Measured): void {
+  let stackedZones = 0;
+  for (const zone of measured.zones) {
+    const inZone = measured.cards.filter((card) => card.zone === zone.occurrence);
+    if (inZone.length < 2) continue;
+    stackedZones += 1;
+    const lefts = [...new Set(inZone.map((card) => Math.round(card.x)))];
+    expect({ zone: zone.occurrence, lefts }).toEqual({ zone: zone.occurrence, lefts: [lefts[0]!] });
+    const tops = inZone.map((card) => card.y).sort((a, b) => a - b);
+    for (let index = 1; index < tops.length; index += 1) {
+      expect({ zone: zone.occurrence, increasing: tops[index]! > tops[index - 1]! })
+        .toEqual({ zone: zone.occurrence, increasing: true });
+    }
+    // A stacked column shares its left edge AND its width: a card left at its
+    // authored width would leave the frame a second column cannot explain.
+    const widths = [...new Set(inZone.map((card) => Math.round(card.width)))];
+    expect(widths.length).toBe(1);
+    expect(inZone[0]!.x + inZone[0]!.width).toBeLessThanOrEqual(zone.x + zone.width - MIN_ZONE_INSET + 0.5);
+  }
+  expect(stackedZones).toBeGreaterThanOrEqual(5);
+}
+
+/** Assert every zone frame, card and label stays inside all four viewBox edges. */
+function expectInsideViewBox(measured: Measured): void {
+  const left = measured.viewBox.x;
+  const top = measured.viewBox.y;
+  const right = measured.viewBox.x + measured.viewBox.width;
+  const bottom = measured.viewBox.y + measured.viewBox.height;
+  for (const zone of measured.zones) {
+    expect({ zone: zone.occurrence, left: zone.x >= left - 0.5 }).toEqual({ zone: zone.occurrence, left: true });
+    expect({ zone: zone.occurrence, top: zone.y >= top - 0.5 }).toEqual({ zone: zone.occurrence, top: true });
+    expect({ zone: zone.occurrence, right: zone.x + zone.width <= right + 0.5 }).toEqual({ zone: zone.occurrence, right: true });
+    expect({ zone: zone.occurrence, bottom: zone.y + zone.height <= bottom + 0.5 }).toEqual({ zone: zone.occurrence, bottom: true });
+  }
+  for (const card of measured.cards) {
+    expect({ card: card.occurrence, left: card.x >= left - 0.5 }).toEqual({ card: card.occurrence, left: true });
+    expect({ card: card.occurrence, top: card.y >= top - 0.5 }).toEqual({ card: card.occurrence, top: true });
+    expect({ card: card.occurrence, right: card.x + card.width <= right + 0.5 }).toEqual({ card: card.occurrence, right: true });
+    expect({ card: card.occurrence, bottom: card.y + card.height <= bottom + 0.5 }).toEqual({ card: card.occurrence, bottom: true });
+  }
+  for (const label of measured.labels) {
+    expect({ label: label.occurrence, left: label.x >= left - 0.5 }).toEqual({ label: label.occurrence, left: true });
+    expect({ label: label.occurrence, right: label.x + label.width <= right + 0.5 }).toEqual({ label: label.occurrence, right: true });
+  }
+  expect(measured.viewBox.width).toBeLessThanOrEqual(NARROW_BUDGET);
+}
+
+/** Assert no zone title escapes the frame that paints it. */
+function expectZoneTitlesInsideFrames(measured: Measured): void {
+  const titled = measured.zones.filter((zone) => zone.title !== undefined);
+  expect(titled.length).toBeGreaterThanOrEqual(5);
+  for (const zone of titled) {
+    expect(zone.title!.trim().length).toBeGreaterThan(0);
+    // The header is painted inside the frame's own box: a title that needs more
+    // room than the frame gives it is clipped, which is the shipped defect.
+    const labels = measured.labels.filter((label) => label.occurrence.includes(zone.occurrence));
+    for (const label of labels) {
+      expect({ zone: zone.occurrence, label: label.occurrence, right: label.x + label.width <= zone.x + zone.width + 0.5 })
+        .toEqual({ zone: zone.occurrence, label: label.occurrence, right: true });
+      expect({ zone: zone.occurrence, label: label.occurrence, bottom: label.y + label.height <= zone.y + zone.height + 0.5 })
+        .toEqual({ zone: zone.occurrence, label: label.occurrence, bottom: true });
+    }
+  }
+}
+
+/** Assert no edge geometry or label lands on a card it does not attach to. */
+function expectNoIntrusion(laid: Prepared): void {
+  const scene = laid.expanded.scene;
+  const cardBoxes = scene.nodes
+    .filter((node) => node.kind === "card")
+    .map((node) => ({ occurrence: node.occurrence, entity: node.entity, ...node.rect }));
+
+  /** Shrink a box so a route that only touches a border is not an intrusion. */
+  const inner = (box: Box, inset: number): Box => ({
+    x: box.x + inset,
+    y: box.y + inset,
+    width: box.width - 2 * inset,
+    height: box.height - 2 * inset,
+  });
+  const contains = (box: Box, point: { readonly x: number; readonly y: number }): boolean =>
+    point.x > box.x && point.x < box.x + box.width && point.y > box.y && point.y < box.y + box.height;
+  const intersects = (a: Box, b: Box): boolean =>
+    a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+  // Cards an edge attaches to: the occurrences its route docks on.
+  const docked = new Map<string, ReadonlySet<string>>();
+  for (const edge of scene.edges) {
+    const points = edge.points;
+    const ends = [points[0], points[points.length - 1]].filter((point) => point !== undefined);
+    const attached = new Set(
+      cardBoxes
+        .filter((card) => ends.some((end) => contains(inner(card, -MIN_ZONE_INSET), end)))
+        .map((card) => card.occurrence),
+    );
+    docked.set(edge.occurrence, attached);
+  }
+
+  // Edges: a route crossing a card it does not dock on runs over its text.
+  for (const edge of scene.edges) {
+    const attached = docked.get(edge.occurrence) ?? new Set<string>();
+    for (const card of cardBoxes) {
+      if (attached.has(card.occurrence)) continue;
+      const box = inner(card, MIN_ZONE_INSET * 3);
+      if (box.width <= 0 || box.height <= 0) continue;
+      const crossing = edge.points.filter((point) => contains(box, point));
+      expect({ edge: edge.occurrence, card: card.occurrence, crossing: crossing.length }).toEqual({
+        edge: edge.occurrence,
+        card: card.occurrence,
+        crossing: 0,
+      });
+    }
+  }
+
+  // Labels: a label box painted over a card hides its text.
+  for (const label of scene.labels) {
+    for (const card of cardBoxes) {
+      const box = inner(card, MIN_ZONE_INSET * 3);
+      if (box.width <= 0 || box.height <= 0) continue;
+      expect({ label: label.occurrence, card: card.occurrence, crossing: intersects(label.box, box) }).toEqual({
+        label: label.occurrence,
+        card: card.occurrence,
+        crossing: false,
+      });
+    }
+  }
+}
+
+describe.each([
+  ["authored stacks hints", AUTHORED],
+  ["no stacks hints (owner-shaped dossier)", DERIVED],
+])("narrow five-zone dossier with %s", (_label, dossier) => {
   it("keeps every card box inside the zone frame that holds it, with padding", () => {
-    const { laid } = occurrences();
-    const measured = measure(laid);
+    const measured = measure(laidFrom(dossier, TARGET_WIDTH));
     expect(measured.zones.length).toBeGreaterThanOrEqual(5);
     expect(measured.cards.length).toBeGreaterThanOrEqual(10);
-
-    // Every card is attributable to a zone: a card outside every frame is a
-    // card that escaped its zone, which is the defect itself.
-    const orphans = measured.cards.filter((card) => card.zone === undefined).map((card) => card.occurrence);
-    expect(orphans).toEqual([]);
-
-    for (const card of measured.cards) {
-      const zone = measured.zones.find((frame) => frame.occurrence === card.zone)!;
-      expect(card.x).toBeGreaterThanOrEqual(zone.x + MIN_ZONE_INSET);
-      expect(card.y).toBeGreaterThanOrEqual(zone.y);
-      expect(card.x + card.width).toBeLessThanOrEqual(zone.x + zone.width - MIN_ZONE_INSET + 0.5);
-      expect(card.y + card.height).toBeLessThanOrEqual(zone.y + zone.height + 0.5);
-    }
+    expectCardsInsideZones(measured);
   });
 
   it("stacks the cards of one zone on a single column", () => {
-    const { laid } = occurrences();
-    const measured = measure(laid);
-    for (const zone of measured.zones) {
-      const inZone = measured.cards.filter((card) => card.zone === zone.occurrence);
-      if (inZone.length < 2) continue;
-      // One column: a shared left edge, strictly increasing tops, no overlap.
-      const lefts = [...new Set(inZone.map((card) => Math.round(card.x)))];
-      expect(lefts).toHaveLength(1);
-      const tops = inZone.map((card) => card.y).sort((a, b) => a - b);
-      for (let index = 1; index < tops.length; index += 1) {
-        expect(tops[index]).toBeGreaterThan(tops[index - 1]!);
-      }
-    }
+    expectSingleColumnPerZone(measure(laidFrom(dossier, TARGET_WIDTH)));
   });
 
-  it("keeps every zone frame inside the viewBox and the viewBox inside the phone budget", () => {
-    const { laid } = occurrences();
-    const measured = measure(laid);
-    const right = measured.viewBox.x + measured.viewBox.width;
-    for (const zone of measured.zones) {
-      expect(zone.x).toBeGreaterThanOrEqual(measured.viewBox.x);
-      expect(zone.x + zone.width).toBeLessThanOrEqual(right + 0.5);
-    }
-    for (const card of measured.cards) {
-      expect(card.x + card.width).toBeLessThanOrEqual(right + 0.5);
-    }
-    expect(measured.viewBox.width).toBeLessThanOrEqual(NARROW_BUDGET);
+  it("keeps every zone, card and label inside all four viewBox edges", () => {
+    expectInsideViewBox(measure(laidFrom(dossier, TARGET_WIDTH)));
+  });
+
+  it("keeps every zone title inside the frame that paints it", () => {
+    expectZoneTitlesInsideFrames(measure(laidFrom(dossier, TARGET_WIDTH)));
   });
 
   it("places no edge geometry or label on a card it does not attach to", () => {
-    const { laid } = occurrences();
-    const scene = laid.expanded.scene;
-    const cardBoxes = scene.nodes
-      .filter((node) => node.kind === "card")
-      .map((node) => ({ occurrence: node.occurrence, entity: node.entity, ...node.rect }));
-
-    /** Shrink a box so a route that only touches a border is not an intrusion. */
-    const inner = (box: Box, inset: number): Box => ({
-      x: box.x + inset,
-      y: box.y + inset,
-      width: box.width - 2 * inset,
-      height: box.height - 2 * inset,
-    });
-    const contains = (box: Box, point: { readonly x: number; readonly y: number }): boolean =>
-      point.x > box.x && point.x < box.x + box.width && point.y > box.y && point.y < box.y + box.height;
-    const intersects = (a: Box, b: Box): boolean =>
-      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
-    // Cards an edge attaches to: the occurrences its route docks on.
-    const docked = new Map<string, ReadonlySet<string>>();
-    for (const edge of scene.edges) {
-      const points = edge.points;
-      const ends = [points[0], points[points.length - 1]].filter((point) => point !== undefined);
-      const attached = new Set(
-        cardBoxes
-          .filter((card) => ends.some((end) => contains(inner(card, -MIN_ZONE_INSET), end)))
-          .map((card) => card.occurrence),
-      );
-      docked.set(edge.occurrence, attached);
-    }
-
-    // Edges: a route crossing a card it does not dock on runs over its text.
-    for (const edge of scene.edges) {
-      const attached = docked.get(edge.occurrence) ?? new Set<string>();
-      for (const card of cardBoxes) {
-        if (attached.has(card.occurrence)) continue;
-        const box = inner(card, MIN_ZONE_INSET * 3);
-        if (box.width <= 0 || box.height <= 0) continue;
-        const crossing = edge.points.filter((point) => contains(box, point));
-        expect({ edge: edge.occurrence, card: card.occurrence, crossing: crossing.length }).toEqual({
-          edge: edge.occurrence,
-          card: card.occurrence,
-          crossing: 0,
-        });
-      }
-    }
-
-    // Labels: a label box painted over a card hides its text.
-    for (const label of scene.labels) {
-      for (const card of cardBoxes) {
-        const box = inner(card, MIN_ZONE_INSET * 3);
-        if (box.width <= 0 || box.height <= 0) continue;
-        expect({ label: label.occurrence, card: card.occurrence, crossing: intersects(label.box, box) }).toEqual({
-          label: label.occurrence,
-          card: card.occurrence,
-          crossing: false,
-        });
-      }
-    }
+    expectNoIntrusion(laidFrom(dossier, TARGET_WIDTH));
   });
-});
 
-describe("narrow five-zone dossier: overflowing geometry is refused, never exported", () => {
-  it("reports a card left outside its zone frame, and one frame past the viewBox", () => {
-    const { laid } = occurrences();
+  it("passes the geometry guard, and the guard still catches a displaced card", () => {
+    const laid = laidFrom(dossier, TARGET_WIDTH);
     expect(diagramGeometryDiagnostics(laid.expanded)).toEqual([]);
 
-    // The owner's drawing: a card pushed into a second column past its frame.
+    // The shipped defect: a card pushed into a second column past its frame.
     const { bounds } = laid.expanded.scene;
     if (bounds === undefined) throw new Error("the laid-out scene carries no bounds");
     const displaced = {
@@ -227,25 +309,48 @@ describe("narrow five-zone dossier: overflowing geometry is refused, never expor
     expect(diagnostics.length).toBe(laid.expanded.scene.nodes.filter((node) => node.kind === "card").length);
   });
 
-  it("refuses through prepareDossierDiagram when the guard finds overflow", () => {
-    const { laid } = occurrences();
-    const zone = laid.expanded.scene.nodes.find((node) => node.kind === "zone")!;
-    const displaced = {
+  it("keeps the same scene accepted on the wide signal", () => {
+    // The guard is a narrow-view guard: the desktop layout legitimately scrolls.
+    expect(() => laidFrom(dossier)).not.toThrow();
+  });
+});
+
+describe("narrow geometry guard: every edge, and the real refusal branch", () => {
+  it("reports a zone past any of the four viewBox edges, not only the right one", () => {
+    const laid = laidFrom(DERIVED, TARGET_WIDTH);
+    const { bounds } = laid.expanded.scene;
+    if (bounds === undefined) throw new Error("the laid-out scene carries no bounds");
+    const firstZone = laid.expanded.scene.nodes.find((node) => node.kind === "zone")!;
+
+    const displacedTo = (delta: { readonly dx?: number; readonly dy?: number }) => ({
       ...laid.expanded,
       scene: {
         ...laid.expanded.scene,
         nodes: laid.expanded.scene.nodes.map((node) =>
-          node.kind === "zone" ? { ...node, rect: { ...node.rect, width: 40 } } : node),
+          node.kind === "zone" && node.occurrence === firstZone.occurrence
+            ? { ...node, rect: { ...node.rect, x: node.rect.x + (delta.dx ?? 0), y: node.rect.y + (delta.dy ?? 0) } }
+            : node),
       },
-    };
-    expect(zone.rect.width).toBeGreaterThan(40);
-    // The zone boundary itself cannot hold its cards any more.
-    expect(diagramGeometryDiagnostics(displaced).length).toBeGreaterThan(0);
+    });
+    const codesOf = (drawing: ReturnType<typeof displacedTo>) =>
+      [...new Set(diagramGeometryDiagnostics(drawing).map((diagnostic) => diagnostic.code))];
+
+    // East: the edge the first guard covered.
+    expect(codesOf(displacedTo({ dx: bounds.x + bounds.width }))).toContain("zone-outside-viewbox");
+    // West, north, south: a frame painted outside the declared viewport.
+    expect(codesOf(displacedTo({ dx: -bounds.width }))).toContain("zone-outside-viewbox");
+    expect(codesOf(displacedTo({ dy: -(bounds.y + bounds.height) }))).toContain("zone-outside-viewbox");
+    expect(codesOf(displacedTo({ dy: bounds.y + bounds.height }))).toContain("zone-outside-viewbox");
   });
 
-  it("keeps the same scene accepted on the wide signal", () => {
-    // The guard is a narrow-view guard: the desktop layout legitimately scrolls.
-    const scene = readDossierScene(ARCHITECTURE.id, ARCHITECTURE.scene);
-    expect(() => prepareDossierDiagram(ARCHITECTURE.id, ARCHITECTURE.alt, scene)).not.toThrow();
+  it("refuses through prepareDossierDiagram when the page width cannot hold the cards", () => {
+    // A drawing that cannot stack in the phone budget must refuse, not shrink:
+    // drive the real narrow branch with the authored hints fixture.
+    const section = sectionOf(AUTHORED);
+    const scene = readDossierScene(section.id, section.scene);
+    // A target width too small for a single card column: the engine cannot fit
+    // the zone frames, so the guard must turn that into a refusal.
+    expect(() => prepareDossierDiagram(section.id, section.alt, scene, { targetWidth: 40 }))
+      .toThrowError(/does not fit its viewport|refused the scene|reported/i);
   });
 });
