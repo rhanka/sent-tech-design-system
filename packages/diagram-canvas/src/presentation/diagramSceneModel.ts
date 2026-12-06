@@ -33,7 +33,7 @@ import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
 import { measureErdCard, renderErdMarkerSvg, erdText, wrapErdText, placeErdRoleLabels, ERD_GEOMETRY, type ErdCard } from "./erd.js";
 import { measureProcessBox, PROCESS_BOX_GEOMETRY, type ProcessBoxModel } from "./process.js";
 import { measureState, stateTransitionLabel, type StateBoxModel } from "./lifecycle.js";
-import type { EntityRef, ErdCardinality } from "@sentropic/diagram-core";
+import type { EntityPresentation, EntityRef, ErdCardinality } from "@sentropic/diagram-core";
 /**
  * `DiagramSceneFigure` — the pure half of the scene host (DC-2a lot L4,
  * SPEC_EVOL_DC2A §4.3, §5, §6.7, Appendix D).
