@@ -234,6 +234,16 @@ const LEGEND_ANCHORS = new Set<LinkLegendAnchor>(["right", "bottom", "free-cell"
 const STROKE_STYLES = new Set(["solid", "dashed", "dotted"]);
 const ARROWHEAD_KINDS = new Set(["arrow", "none"]);
 const LINK_EMPHASIS_KINDS = new Set(["default", "emphasis"]);
+/** Existing vs proposed entity status (owner 05/12: a dossier must say what exists and what is proposed). */
+const ENTITY_STATUSES = new Set<"existing" | "proposed">(["existing", "proposed"]);
+
+/**
+ * The authored `status` word, projected onto the renderer-neutral `proposed`
+ * card flag: `proposed` dashes the box, `existing` (or absent) stays solid.
+ */
+export function readEntityProposed(status: unknown): true | undefined {
+  return status === "proposed" ? true : undefined;
+}
 
 export interface FocusPresentationExtension {
   readonly anatomy?: "v1" | "v2";
@@ -244,6 +254,7 @@ export interface FocusPresentationExtension {
     readonly align?: "left" | "center";
     readonly icon?: string;
     readonly categoryRef?: string;
+    readonly status?: "existing" | "proposed";
     readonly text?: {
       readonly title?: string;
       readonly kicker?: string;
@@ -299,7 +310,7 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "text"])) {
+          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
@@ -316,6 +327,9 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
       }
       if (entry.categoryRef !== undefined && (typeof entry.categoryRef !== "string" || !entry.categoryRef.startsWith("entity:"))) {
         refuse(`Invalid diagram-presentation@2 categoryRef on ${key}`);
+      }
+      if (entry.status !== undefined && (typeof entry.status !== "string" || !ENTITY_STATUSES.has(entry.status as "existing" | "proposed"))) {
+        refuse(`Invalid diagram-presentation@2 status on ${key}`);
       }
       if (entry.text !== undefined) {
         if (!closed(entry.text, ["title", "kicker", "body", "detail", "subtitle", "footer"]) ||
@@ -572,21 +586,34 @@ function parseFlowchart(source: string, id: string, refuse: Refuse): Record<stri
   let edgeCount = 0;
   for (const line of lines) {
     const node = /^([a-z][a-z0-9_-]*)\["([^"<>\n]+)"\]$/.exec(line);
-    const edge = /^([a-z][a-z0-9_-]*) -->\|([^|<>\n]+)\| ([a-z][a-z0-9_-]*)$/.exec(line);
+    // Solid `a -->|label| b` and the Mermaid dotted links that state a
+    // proposal: `a -.->|label| b`, `a -.- b` and `a -. label .-> b`.
+    const arrow = /^([a-z][a-z0-9_-]*)\s*(-->|-\.-+>|-\.-)\s*(?:\|([^|<>\n]+)\|)?\s*([a-z][a-z0-9_-]*)$/.exec(line);
+    const middle = /^([a-z][a-z0-9_-]*) -\. (.+?) \.(?:-+)?>(?: )?([a-z][a-z0-9_-]*)$/.exec(line);
     if (node !== null) {
       const entityId = `entity:${node[1]}`;
       if (Object.hasOwn(entities, entityId)) refuse(`Duplicate diagram node: ${node[1]}`);
       entities[entityId] = { id: entityId, profile: "process@1", type: "step", attributes: { name: { kind: "text", value: node[2] } } };
-    } else if (edge !== null) {
+    } else if ((arrow !== null && (arrow[2] !== "-->" || arrow[3] !== undefined)) || middle !== null) {
+      const from = arrow !== null ? arrow[1]! : middle![1]!;
+      const to = arrow !== null ? arrow[4]! : middle![3]!;
+      const label = arrow !== null ? arrow[3] : middle![2];
+      // A dotted link states a proposal. The process document validates no
+      // presentation block, so the proposal rides the transition `kind` the
+      // profile already paints dashed (`exception`).
+      const proposed = arrow === null || arrow[2] !== "-->";
       edgeCount += 1;
-      const pairKey = `${edge[1]}.${edge[3]}`;
+      const pairKey = `${from}.${to}`;
       const ordinal = (pairCounts.get(pairKey) ?? 0) + 1;
       pairCounts.set(pairKey, ordinal);
       const relationId = ordinal === 1 ? `relation:${pairKey}` : `relation:${pairKey}.${ordinal}`;
       relations[relationId] = {
         id: relationId, profile: "process@1", type: "transition",
-        endpoints: [{ role: "source", target: `entity:${edge[1]}` }, { role: "target", target: `entity:${edge[3]}` }],
-        attributes: { label: { kind: "text", value: edge[2] } },
+        endpoints: [{ role: "source", target: `entity:${from}` }, { role: "target", target: `entity:${to}` }],
+        attributes: {
+          ...(label === undefined ? {} : { label: { kind: "text", value: label } }),
+          ...(proposed ? { kind: { kind: "enum", value: "exception" } } : {}),
+        },
       };
     } else {
       refuse(`Unsupported flowchart line: ${line}`);
