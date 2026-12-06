@@ -16,7 +16,8 @@ import {
   PROJECTED_CHAIN_WINDOW_HEIGHT,
   projectedChainFixture,
 } from "../../diagram-canvas/test-support/projectedChainFixture.js";
-import { canonicalSceneJson, fromOfficeSvg, officeGroupId, parseSvgXml, readOfficeElements, readOfficeManifest, toOfficeSvg } from "../src/index.js";
+import * as codecs from "../src/index.js";
+import { canonicalSceneJson, fromOfficeSvg, officeGroupId, parsePresentationXml, readOfficeElements, readOfficeManifest, toOfficeSvg } from "../src/index.js";
 import { OfficeImportRefusal } from "../src/svg-import-security.js";
 
 function resolve(collapsed: readonly SceneOccurrenceRef[] = []): SceneModel {
@@ -199,26 +200,27 @@ describe("fromOfficeSvg", () => {
   });
 });
 
-describe("parseSvgXml", () => {
-  it("reads a tolerant document: self-closing tags, comments, CDATA and entities", () => {
-    const node = parseSvgXml(
-      '<?xml version="1.0"?><!-- c --><a x="1" y=\'2\'><b/><![CDATA[<raw>]]><c>&amp;&lt;</c></a>',
-    );
-    expect(node.children[0]!.tag).toBe("a");
-    expect(node.children[0]!.attrs).toEqual({ x: "1", y: "2" });
-    expect(node.children[0]!.children.map((child) => child.tag)).toEqual(["b", "c"]);
-    expect(node.children[0]!.children[1]!.text).toBe("&<");
+describe("presentation XML reader contract (CE-22)", () => {
+  it("no longer exports unguarded parseSvgXml publicly", () => {
+    expect("parseSvgXml" in codecs).toBe(false);
   });
 
-  it("survives a truncated document and still returns what it read", () => {
+  it("reads self-closing tags, comments, CDATA and entities in valid SVG", () => {
+    const node = parsePresentationXml(
+      '<?xml version="1.0"?><!-- c --><svg xmlns="http://www.w3.org/2000/svg" x="1" y=\'2\'><g/><desc><![CDATA[<raw>]]></desc><text>&amp;&lt;</text></svg>',
+    );
+    expect(node.localName).toBe("svg");
+    expect(node.attrs).toEqual({ xmlns: "http://www.w3.org/2000/svg", x: "1", y: "2" });
+    expect(node.children.map((child) => child.localName)).toEqual(["g", "desc", "text"]);
+    expect(node.children[1]!.text).toBe("<raw>");
+    expect(node.children[2]!.text).toBe("&<");
+  });
+
+  it("refuses a truncated document deterministically instead of partially parsing it", () => {
     const truncated =
       '<svg xmlns="http://www.w3.org/2000/svg"><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti';
-    const node = parseSvgXml(truncated);
-    const found = readOfficeElements(truncated);
-    expect(node).toBeDefined();
-    expect(found).toHaveLength(1);
-    expect(found[0]!.id).toBe("x");
-    expect(found[0]!.bbox).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+    expect(() => readOfficeElements(truncated)).toThrow(OfficeImportRefusal);
+    expect(() => readOfficeElements(truncated)).toThrow(/import-xml-syntax/);
   });
 });
 
