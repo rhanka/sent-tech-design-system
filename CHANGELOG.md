@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — Focus origin and 16:9 composition (Diagram Canvas 0.31.0, Elements 0.22.0)
+
+- `diagram-presentation@2` accepts an optional closed `origin: { repo, path? }` field (capped non-empty single-line strings) on entity entries for `generic@2` and `archimate@2` cards. `@sentropic/diagram-canvas` `0.31.0` renders it via the `footer` text role as one muted line (`repo · path`), left-truncating `path` with `…` at 360 px while keeping `repo` intact and the full value in `<title>`/`aria-description`/`aria-label`, and strips transient `origin` before `validateView`.
+- `diagram-presentation@2` accepts `aspect: "16:9" | "free"` and Focus `generic@2` / `archimate@2` wide views default to `"16:9"` when no authored composition hints conflict; the narrow view (`< 900 px`) always stays `"free"` and single-column.
+- Focus `process@1` validation (`diagram-source.ts`) refuses workflows modelling exchanges between distinct actors (steps attributed across `>= 2` lanes, or `>= 2` actor-named nodes with message verbs or actor majority) and points to `sequence@1`, keeping single-actor and single-lane step workflows accepted.
+
 ## Unreleased — Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
 - `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, lot `CE-22`): add `assertOfficeSvgImportable`, `parsePresentationXml`, `presentationElements`, `classifyImportFormat`, `refuseImport`, `OfficeImportRefusal`, `isEngramMetadata`, and `IMPORT_XML_LIMITS` in `svg-import-security.ts` with a single-pass linear XML tokenizer, lexical `xmlns`/`xmlns:*` `(namespaceURI, localName)` resolution, closed presentation namespace allowlist, `O(N)` XML bounds, refusal of `<!ENTITY>`/external or internal-subset DOCTYPE/unclosed constructs, blocked executable elements/attributes, CSS escape/comment decoding + external URI/`<style>` checks, duplicate `id`/`xml:id`/`data-engram-id` refusal, `.emf`/`.wmf` export-only refusal (`emf-is-export-only`), and `<metadata>` JSON validation. `fromOfficeSvg`, `readOfficeElements`, and `readOfficeManifest` validate and traverse the resolved tree directly; the unguarded legacy `parseSvgXml` export is deprecated and removed from the public API.

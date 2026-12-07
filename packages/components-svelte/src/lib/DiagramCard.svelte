@@ -67,6 +67,7 @@
     surface,
     complete,
     foldedWidth,
+    origin,
     measure = defaultCardMeasure,
     onSelect,
     onDiagnostic,
@@ -96,6 +97,7 @@
         ...(anatomy === undefined ? {} : { anatomy }),
         ...(complete === undefined ? {} : { complete }),
         ...(foldedWidth === undefined ? {} : { foldedWidth }),
+        ...(origin === undefined ? {} : { origin }),
       },
       measure,
     ),
@@ -198,7 +200,10 @@
       <div class="st-diagramCard-rule" aria-hidden="true"></div>
     {/if}
     {#if layout.footerLines.length > 0}
-      <div class="st-diagramCard-footer">
+      <div
+        class={layout.footerLines.every((line) => line.secondary) ? "st-diagramCard-footer st-diagramCard-footer--muted" : "st-diagramCard-footer"}
+        style={layout.footerLines.every((line) => line.secondary) ? "color:var(--st-component-diagramCard-secondaryText, var(--st-semantic-text-secondary));font-weight:var(--st-component-diagramCard-bodyFontWeight, 400)" : undefined}
+      >
         {#each layout.footerLines as line, footerIndex (footerIndex)}
           <span class="st-diagramCard-footerLine" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
         {/each}

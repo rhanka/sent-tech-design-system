@@ -167,4 +167,31 @@ describe("card package footer", () => {
     expect(after.svg).toMatch(/class="st-diagramCard-footer"[^>]*>@sentropic\/engram\/<\/text>/u);
     expect(after.svg).toMatch(/class="st-diagramCard-footer"[^>]*>memory-substrate<\/text>/u);
   });
+
+  it("renders origin as one muted line with left-truncated path and full accessible text", () => {
+    const path = "packages/design-system/src/components/diagram-scene-figure/nested/deep/path/file.ts";
+    const projected = projectCardProps(
+      {
+        form: "card",
+        anatomy: "v2",
+        text: { kicker: "Service", title: "Core API", body: "Routes traffic" },
+        origin: { repo: "sentropic", path },
+      },
+      { entityId: "origin-card" },
+    );
+    if (projected.kind !== "card") throw new Error("card refused");
+    const rendered = renderCardSvg(projected.props, measure);
+    if (rendered.kind !== "rendered") throw new Error("card refused");
+    expect(rendered.layout.box.width).toBe(CARD_GEOMETRY_V2.width);
+    expect(rendered.layout.diagnostics).toEqual([]);
+    expect(rendered.layout.footerLines).toHaveLength(1);
+    const footerLine = rendered.layout.footerLines[0]!;
+    expect(footerLine.secondary).toBe(true);
+    expect(footerLine.text.startsWith("sentropic · \u2026")).toBe(true);
+    expect(footerLine.text.endsWith("file.ts")).toBe(true);
+    expect(rendered.svg).toContain("st-diagramCard-footer--muted");
+    expect(rendered.svg).toContain("var(--st-component-diagramCard-secondaryText, var(--st-semantic-text-secondary))");
+    expect(rendered.svg).toContain(`<title>Service\nCore API\nRoutes traffic\nsentropic · ${path}</title>`);
+    expect(rendered.svg).toContain(`aria-description="Service\nCore API\nRoutes traffic\nsentropic · ${path}"`);
+  });
 });
