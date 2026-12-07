@@ -253,7 +253,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
       ["packages/diagram-canvas", "0.30.0", "diagram-canvas", "Focus proposed status", "Focus proposed status"],
-      ["packages/elements", "0.21.0", "elements", "Focus proposed status", "Focus proposed status"],
+      ["packages/elements", "0.22.0", "elements", "Narrow two-up in zones and nested subgraphs", "Narrow two-up in zones and nested subgraphs"],
       ["packages/components-svelte", "0.72.0", "svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/components-vue", "0.66.0-next.0", "vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],

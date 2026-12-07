@@ -25,6 +25,10 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Narrow two-up in zones and nested subgraphs
+
+Minor bump of `@sentropic/design-system-elements` (`0.21.0` → `0.22.0`, tag `elements-v0.22.0`; `@sentropic/design-system-vue` peer updated to `0.22.0`) restoring two-up sibling cards inside narrow zones/subgraphs when two fit at the readability threshold and containing nested subgraphs inside parent frames.
+
 ### Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
 Minor bump of `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, tag `diagram-codecs-v0.10.0`) adding the namespace-aware XML/SVG import security guard (`svg-import-security.ts`, lot `CE-22`) while keeping `@sentropic/diagram-canvas@0.30.0` pinned.

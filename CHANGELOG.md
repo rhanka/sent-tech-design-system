@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Narrow two-up in zones and nested subgraphs (Elements 0.22.0)
+
+- `@sentropic/design-system-elements` `0.22.0`:
+  - `narrowZoneStacks` keeps two sibling cards per row inside zones/subgraphs when two cards fit inside the zone frame at the `0.30` readability threshold, falling back to a single column otherwise (`diag-narrow-five-zones-no-stacks-dossier.json` unchanged and valid) and skipping containers with authored `stacks` or `grids`.
+  - Nested containers/subgraphs keep inner frames inside their parent frames at narrow width (`390` px), with `diagramGeometryDiagnostics` checking `zone-outside-zone` and `parseFlowchart` lowering untyped `subgraph` flowcharts to nested `generic@1` containers.
+  - `drawDossierDiagram` preserves `completeText: true` for `narrowCards: true` cards so wrapping cards are not falsely refused as `card-overflow`.
+
 ## Unreleased — Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
 - `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, lot `CE-22`): add `assertOfficeSvgImportable`, `parsePresentationXml`, `presentationElements`, `classifyImportFormat`, `refuseImport`, `OfficeImportRefusal`, `isEngramMetadata`, and `IMPORT_XML_LIMITS` in `svg-import-security.ts` with a single-pass linear XML tokenizer, lexical `xmlns`/`xmlns:*` `(namespaceURI, localName)` resolution, closed presentation namespace allowlist, `O(N)` XML bounds, refusal of `<!ENTITY>`/external or internal-subset DOCTYPE/unclosed constructs, blocked executable elements/attributes, CSS escape/comment decoding + external URI/`<style>` checks, duplicate `id`/`xml:id`/`data-engram-id` refusal, `.emf`/`.wmf` export-only refusal (`emf-is-export-only`), and `<metadata>` JSON validation. `fromOfficeSvg`, `readOfficeElements`, and `readOfficeManifest` validate and traverse the resolved tree directly; the unguarded legacy `parseSvgXml` export is deprecated and removed from the public API.
