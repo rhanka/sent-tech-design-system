@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased — review-core 0.2.2 (deferred agent self-start)
+
+- `@sentropic/design-system-review-core` (`0.2.1` → `0.2.2`):
+  - The browser agent no longer starts immediately when the bundle is inlined in `<head>`: while `document.readyState` is `"loading"`, the single start defers to `DOMContentLoaded` (`{ once: true }`), so the review root exists by then; once the document is `"interactive"` or `"complete"` it starts immediately. A start-once flag keeps a duplicate event from starting the agent twice.
+  - The `dist/agent.js` bundle bytes carry no `<script`, `</script` or `<!--` sequence, so inlining them in a `<head>` script block cannot break the tag.
+  - Tests: new `agent-defer` suite (loading defers to `DOMContentLoaded` then starts exactly once; interactive/complete start immediately, once) plus the `agent-asset` inline-safe-bytes assertion on the built bundle.
+- Tag `review-core-v0.2.2` on the merged default-branch commit (publish before the next `svelte`/`elements` bumps, which move their exact core pins onto `0.2.2`).
+
 ## Unreleased — Kernel K1–K3 for BPMN coverage (Diagram Core 0.20.0)
 
 - `@sentropic/diagram-core` (`0.19.0` → `0.20.0`, lot `CE-48`): complete kernel mechanisms K1–K3 (`SPEC_EVOL_GD_BPMN_MODDLE_COVERAGE.md:283-338`) — K1 `<profileId>#<typeId>` `TypeRef` supertypes, `supplants` (`replaces`/`redefines`), depth-first left-to-right folding, and `StructSchema.targetTypes` subsumption; K2 typed `reference.targetTypes` with optional `allowExternal`; K3 XML `NCName` `LOCAL_ID` (retaining legacy leading digits from `origin/main` while enforcing strict `NCName` in `isExportableLocalId`), non-exported `~<base32>` synthesized keys (`isSynthesizedLocalId`), `global-id-space` `xsd:ID` uniqueness (`validateGlobalIdSpace`), and `external-reference` scalar + `external-import-namespace` (`external-reference-import-missing`) import validation. `diagram-canvas` and `apps/docs` pin `@sentropic/diagram-core@0.20.0`.
