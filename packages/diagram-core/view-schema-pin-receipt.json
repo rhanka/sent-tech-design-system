@@ -38,7 +38,7 @@
     "files": {
       "packages/diagram-core/src/view.ts": "3051c1cde1d7562027a2eccc9bc142714d6bf3cf7dcc3a30117c45caab90948e",
       "packages/diagram-core/src/fold.ts": "1f457d090dbbe8fdec5b2c808089595f4adc6b874cb1ad6b39aecef758016f3a",
-      "packages/diagram-core/src/validate.ts": "9bec37426c15988f96adcd1218801124a884c8d74428ff9b4bca0dfa9274d80c"
+      "packages/diagram-core/src/validate.ts": "84ef564437bc4fd7f5cf133a7e9d060c0dbe8af1d9a16e21c33a80c6141aa3e0"
     }
   },
   "presentation": {
