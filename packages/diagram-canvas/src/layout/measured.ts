@@ -912,8 +912,10 @@ function layoutMeasuredPass(
     ]);
   }
   const measure = options.measureLines;
-  // Staged composition retains its authored grid and existing phone restack.
-  const narrowCards = isNarrowLayoutWidth(options.targetWidth) && options.hints?.composition === undefined;
+  // The phone restack is selected by the target width alone: an authored
+  // composition is linearised by `narrowRestackActive` below, so its leaf
+  // levels take the same portrait card rows. Wide is untouched.
+  const narrowCards = isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
@@ -1341,15 +1343,19 @@ function layoutMeasuredPass(
   // below are gated on `narrowRestackActive`, so wide stays byte-identical.
   // Tiny scenes (two visible roots or fewer) keep the authored layout: there
   // is no multi-zone stack to win back, and forcing vertical docks obstructs
-  // their short links (defect B r7 scene).
+  // their short links (defect B r7 scene). A composition that carries no
+  // stage columns at all linearises its bands instead, so the gate is the
+  // authored root grid, not its column count.
   const narrowRestackActive =
     options.targetWidth <= PHONE_MAX_WIDTH &&
     composition?.grids.root !== undefined &&
-    Array.isArray(composition.grids.root.stage_columns) &&
-    composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
   // Reserve the phone column for zones and its padded interior for leaves.
-  const narrowZoneMax = options.targetWidth - 10;
+  // A cross-zone channel that has to run beside the single column needs its
+  // clearance and one route track on each side, so the column reserves those
+  // two gutters inside the phone budget instead of overflowing past it.
+  const narrowSideGutter = routeSpacing + borderClearance;
+  const narrowZoneMax = options.targetWidth - 10 - 2 * narrowSideGutter;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
@@ -2023,7 +2029,10 @@ function layoutMeasuredPass(
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
       if (narrowCards && run.mode !== "columns") {
         orientation = "rows";
-        const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
+        // The phone column is a real width budget, not the readability floor
+        // scaled up: pairing two cards at the 0.30 floor would push the drawn
+        // scene far past the target (defect A).
+        const width = (narrowRestackActive ? narrowLeafMax : (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale) - chromeWidth;
         shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
           const leftZone = itemHasZone(item);
@@ -2869,8 +2878,9 @@ function layoutMeasuredPass(
      * framed scene gains exactly the share and the drawing stays centred.
      */
     const rootReserve = rootGridLayout?.columns.find((col) => col.id === "__aspect_reserve__")?.size ?? 0;
-    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
-    else seatRun(rootRun, 0, 0);
+    const narrowSeatX = narrowRestackActive ? narrowSideGutter : 0;
+    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve + narrowSeatX, 0);
+    else seatRun(rootRun, narrowSeatX, 0);
 
     // Bodies and labels through the same measurer.
     const slots: SlotMeasurement[] = [];
@@ -3655,7 +3665,7 @@ function layoutMeasuredPass(
       // side mirrors the Y lanes above. Narrow restack disables them: side
       // detours are exactly what widens the phone viewBox.
       const lanesX = narrowRestackActive
-        ? 0
+        ? (markSizes.length > 0 ? 1 : 0)
         : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareX / pitchX));
       for (let lane = 1; lane <= lanesX; lane += 1) {
         outerLanesX.push(left - edgeClearance - lane * pitchX, right + edgeClearance + lane * pitchX);
