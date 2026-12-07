@@ -22,12 +22,11 @@ import { digestProfile, stableStringify } from "./bindings.js";
 import type { SemanticDocument, TypeDefinition } from "./document.js";
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import {
-  deleteSupplantedEntries,
-  findSupplantedKeys,
-  mergeAttributeOrigins,
+  foldInheritedAttributes,
   resolveEntityTypeRef,
-  type AttributeOriginEntry,
+  type AttributeOrigin,
   type EntityTypeDeclaration,
+  type FoldedAttributes,
   type Profile,
   type ProfileId,
   type ProfileRegistry,
@@ -199,10 +198,7 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
     // entered twice and no call recurses, so a 5 000-deep additive chain
     // resolves without a stack overflow (§5.1, §3.4).
     const ancestryPreOrder: string[] = [];
-    const nodeResults = new Map<
-      string,
-      { readonly kind: ChainNode["kind"]; readonly entries: Map<string, AttributeOriginEntry[]>; readonly supplanted: Set<string> }
-    >();
+    const nodeResults = new Map<string, FoldedAttributes & { readonly kind: ChainNode["kind"] }>();
     const containerTextDefaults = new Set<string>();
     const seen = new Set<string>();
     const path: string[] = [];
@@ -222,85 +218,43 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
       node.kind === "definition" ? [node.definition.baseType] : (node.decl.supertypes ?? []);
     const processFrame = (frame: Frame): void => {
       const { id, node, owner, resolvedBases } = frame;
-      let entries: Map<string, AttributeOriginEntry[]>;
-      let supplanted: Set<string>;
-      if (resolvedBases.length === 1) {
-        const onlyBaseId = resolvedBases[0] as string;
-        const baseResult = nodeResults.get(onlyBaseId);
-        if (baseResult === undefined) {
-          entries = new Map();
-          supplanted = new Set();
-        } else if (node.kind === "definition" && baseResult.kind === "definition") {
-          // Single-parent definition chains transfer ownership in O(1) to keep 5000-deep chains linear.
-          entries = baseResult.entries;
-          supplanted = baseResult.supplanted;
-          nodeResults.delete(onlyBaseId);
-        } else {
-          supplanted = new Set(baseResult.supplanted);
-          entries = new Map();
-          mergeAttributeOrigins(entries, baseResult.entries, supplanted);
-        }
-      } else {
-        supplanted = new Set();
-        for (const baseId of resolvedBases) {
-          const baseResult = nodeResults.get(baseId);
-          if (baseResult === undefined) continue;
-          for (const key of baseResult.supplanted) supplanted.add(key);
-        }
-        entries = new Map();
-        for (const baseId of resolvedBases) {
-          const baseResult = nodeResults.get(baseId);
-          if (baseResult !== undefined) mergeAttributeOrigins(entries, baseResult.entries, supplanted);
-        }
-      }
-
+      let folded: FoldedAttributes;
       if (node.kind === "definition") {
+        const onlyBaseId = resolvedBases[0];
+        const base = onlyBaseId === undefined ? undefined : nodeResults.get(onlyBaseId);
+        if (base !== undefined && base.kind === "definition") {
+          // Single-parent definition chains transfer ownership in O(1) to keep 5000-deep chains linear.
+          folded = base;
+          nodeResults.delete(onlyBaseId as string);
+        } else {
+          folded = foldInheritedAttributes(base === undefined ? [] : [base], [], owner, id);
+        }
         for (const schema of node.definition.attributes) {
-          if (entries.has(schema.name) && !containerTextDefaults.has(schema.name)) {
+          if (folded.entries.has(schema.name) && !containerTextDefaults.has(schema.name)) {
             throw new RedeclarationThrown(node.definition.id, schema.name, node.definition.baseType);
           }
         }
         for (const schema of node.definition.attributes) {
           containerTextDefaults.delete(schema.name);
-          entries.set(schema.name, [
-            { originProfileId: owner.id, originTypeId: node.definition.id, owner, schema },
-          ]);
+          folded.entries.set(schema.name, [{ owner, typeId: node.definition.id, schema }]);
         }
       } else {
         if (node.decl.container === true) container = true;
         if (node.decl.foldable === true) foldable = true;
-        for (const schema of node.decl.attributes) {
-          if (schema.supplants === undefined) continue;
-          for (const key of findSupplantedKeys(schema.supplants, owner, entries)) supplanted.add(key);
+        const parents: FoldedAttributes[] = [];
+        for (const baseId of resolvedBases) {
+          const base = nodeResults.get(baseId);
+          if (base !== undefined) parents.push(base);
         }
-        deleteSupplantedEntries(entries, supplanted);
-        // Detect conflicts among surviving inherited branches before folding own attributes.
-        for (const [name, list] of entries) {
-          if (list.length > 1 && new Set(list.map((e) => stableStringify(e.schema))).size > 1) {
-            throw new ProfileConflictThrown(node.decl.id, name);
-          }
-        }
-        // A profile subtype redeclaring an inherited attribute with an
-        // incompatible schema refuses resolution unless it declares `supplants`.
-        for (const schema of node.decl.attributes) {
-          const existing = entries.get(schema.name);
-          if (existing !== undefined) {
-            const schemaStr = stableStringify(schema);
-            if (existing.some((e) => stableStringify(e.schema) !== schemaStr)) {
-              throw new ProfileConflictThrown(node.decl.id, schema.name);
-            }
-          } else {
-            entries.set(schema.name, [
-              { originProfileId: owner.id, originTypeId: node.decl.id, owner, schema },
-            ]);
-          }
-        }
+        folded = foldInheritedAttributes(parents, node.decl.attributes, owner, node.decl.id, (name) => {
+          throw new ProfileConflictThrown(node.decl.id, name);
+        });
       }
       if (node.kind === "profile" && node.decl.id === "container" && profileDigest === GENERIC2_RESOLUTION_DIGEST) {
         containerTextDefaults.add("kicker");
         containerTextDefaults.add("description");
       }
-      nodeResults.set(id, { kind: node.kind, entries, supplanted });
+      nodeResults.set(id, { kind: node.kind, ...folded });
       seen.add(id);
     };
 

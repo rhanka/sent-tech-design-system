@@ -257,56 +257,36 @@ function validateAttributeBag(
   return diagnostics;
 }
 
-function matchesImportConstraint(
-  constraints: readonly ProfileConstraint[],
-  targetOwner: Profile,
-  ancestry: readonly string[],
-  fields: Readonly<Record<string, AttributeValue>>,
-  namespace: string,
-  constraintOwner: Profile,
-  registry: ProfileRegistry,
-): boolean {
-  return constraints.some((c) => {
-    if (c.kind !== "external-import-namespace") return false;
-    if (!matchesTargetTypes(constraintOwner, [c.importType], targetOwner, ancestry, registry)) return false;
-    const attr = fields[c.namespaceAttribute];
-    return attr?.kind === "text" && attr.value === namespace;
-  });
-}
-
 function checkExternalReferenceImport(
   document: SemanticDocument,
   context: AttributeContext,
   namespace: string,
   location: string,
 ): readonly Diagnostic[] {
+  const matches = (
+    constraints: readonly ProfileConstraint[],
+    owner: Profile,
+    targetOwner: Profile,
+    ancestry: readonly string[],
+    fields: Readonly<Record<string, AttributeValue>>,
+  ): boolean =>
+    constraints.some(
+      (c) =>
+        c.kind === "external-import-namespace" &&
+        matchesTargetTypes(owner, [c.importType], targetOwner, ancestry, context.registry) &&
+        fields[c.namespaceAttribute]?.kind === "text" &&
+        (fields[c.namespaceAttribute] as { readonly value: string }).value === namespace,
+    );
   const matchesStruct = (entityOwner: Profile, value: AttributeValue): boolean => {
     if (value.kind !== "struct") return false;
     const hit = resolveEntityTypeRef(entityOwner, value.type, context.registry);
     const structOwner = hit?.owner ?? entityOwner;
-    const structTypeId = hit?.decl.id ?? value.type;
-    const res = context.resolver.resolve(structOwner, structTypeId);
+    const res = context.resolver.resolve(structOwner, hit?.decl.id ?? value.type);
     if (
       res.ok &&
-      (matchesImportConstraint(
-        entityOwner.constraints,
-        structOwner,
-        res.resolved.ancestry,
-        value.fields,
-        namespace,
-        entityOwner,
-        context.registry,
-      ) ||
-        (structOwner !== entityOwner &&
-          matchesImportConstraint(
-            structOwner.constraints,
-            structOwner,
-            res.resolved.ancestry,
-            value.fields,
-            namespace,
-            structOwner,
-            context.registry,
-          )))
+      (entityOwner === structOwner ? [entityOwner] : [entityOwner, structOwner]).some((cOwner) =>
+        matches(cOwner.constraints, cOwner, structOwner, res.resolved.ancestry, value.fields),
+      )
     ) {
       return true;
     }
@@ -315,22 +295,11 @@ function checkExternalReferenceImport(
   const matched = Object.values(document.entities).some((entity) => {
     const owner = context.registry.get(entity.profile);
     if (owner === undefined) return false;
-    const resolution = context.resolver.resolve(owner, entity.type);
-    if (
-      resolution.ok &&
-      matchesImportConstraint(
-        owner.constraints,
-        owner,
-        resolution.resolved.ancestry,
-        entity.attributes,
-        namespace,
-        owner,
-        context.registry,
-      )
-    ) {
-      return true;
-    }
-    return Object.values(entity.attributes).some((attr) => matchesStruct(owner, attr));
+    const res = context.resolver.resolve(owner, entity.type);
+    return (
+      (res.ok && matches(owner.constraints, owner, owner, res.resolved.ancestry, entity.attributes)) ||
+      Object.values(entity.attributes).some((attr) => matchesStruct(owner, attr))
+    );
   });
   return matched
     ? []
