@@ -12,6 +12,7 @@ import {
   classifyImportFormat,
   IMPORT_XML_LIMITS,
   OfficeImportRefusal,
+  parseEngramManifest,
   parsePresentationXml,
   refuseImport,
 } from "../src/svg-import-security.js";
@@ -295,6 +296,14 @@ describe("O(N) framing guards", () => {
     expect(() => assertOfficeSvgImportable(`<svg ${SVG}>\t\n\r<text>\ud83d\ude00</text></svg>`)).not.toThrow();
   });
 
+  it.each(["__proto__", "constructor", "toString", "valueOf"])(
+    "refuses Object.prototype property %s as an undeclared XML entity",
+    (name) => {
+      refused(`<svg ${SVG}><text>&${name};</text></svg>`, "import-xml-syntax", `&${name};`);
+      refused(`<svg ${SVG}><g data-label="&${name};"/></svg>`, "import-xml-syntax", `&${name};`);
+    },
+  );
+
   it("refuses a duplicate element id, xml:id, and a duplicate data-engram-id with XML 1.0 §3.3.3 normalization", () => {
     refused(`<svg ${SVG}><g id="engram-a"/><g id="engram-a"/></svg>`, "import-duplicate-id", "engram-a");
     refused(`<svg ${SVG}><g xml:id="engram-a"/><g xml:id="engram-a"/></svg>`, "import-duplicate-id", "engram-a");
@@ -455,6 +464,26 @@ describe("untrusted <metadata> manifest", () => {
     refused(withMetadata(""), "import-metadata-invalid");
     refused(withMetadata('{"schema":"x","elements":"bad"}'), "import-metadata-invalid");
     refused(withMetadata('{"schema":"x","elements":[{"id":"a"}]}'), "import-metadata-invalid");
+  });
+
+  it("refuses the 131,050-entry manifest array deterministically without overflowing the call stack", () => {
+    const payload = `{"schema":"x","elements":[${Array(131_050).fill(0).join(",")}]}`;
+    expect(Buffer.byteLength(payload, "utf8")).toBe(262_127);
+    refused(withMetadata(payload), "import-metadata-invalid");
+  });
+
+  it("refuses manifest arrays and objects exceeding the declared entry cap", () => {
+    const overArray = `{"schema":"x","extra":[${Array(IMPORT_XML_LIMITS.maxElements + 1).fill(0).join(",")}]}`;
+    refused(withMetadata(overArray), "import-metadata-invalid");
+    const overObject = `{${Array.from({ length: IMPORT_XML_LIMITS.maxElements + 1 }, (_all, i) => `"k${i}":0`).join(",")}}`;
+    let caught: unknown;
+    try {
+      parseEngramManifest(overObject);
+    } catch (error) {
+      caught = error;
+    }
+    expect(caught).toBeInstanceOf(OfficeImportRefusal);
+    expect((caught as OfficeImportRefusal).code).toBe("import-metadata-invalid");
   });
 });
 
