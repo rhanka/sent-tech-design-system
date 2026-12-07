@@ -1357,6 +1357,13 @@ function layoutMeasuredPass(
   const narrowSideGutter = routeSpacing + borderClearance;
   const narrowZoneMax = options.targetWidth - 10 - 2 * narrowSideGutter;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
+  // A leaf narrower than the cap was sized by the stacked column, not by its
+  // authored row; the widest such box (filled in `sizeBox`) tells the router
+  // whether this pass laid the leaves out as one phone column at all. A shape
+  // whose leaves keep their authored width is no stacked column: it keeps its
+  // wide `within`, since a short private link between cards is already
+  // confined by the boxes it joins.
+  const narrowLeafDrawn = { width: 0 };
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2401,6 +2408,11 @@ function layoutMeasuredPass(
           measured = sceneBoxAt(occurrence, cap, true);
         }
         const size = { width: Math.min(measured.width, cap), height: measured.height };
+        // Stacked evidence for the router: a leaf box narrower than its
+        // authored cap (a column-driven width) or one the cap clamped.
+        if (narrowRestackActive && !folded && (measured.width > narrowLeafMax || size.width < narrowLeafMax)) {
+          narrowLeafDrawn.width = Math.max(narrowLeafDrawn.width, size.width);
+        }
         outerWidths.set(id, size.width);
         packedSizes.set(id, size);
         return size;
@@ -3018,21 +3030,21 @@ function layoutMeasuredPass(
       const inner = shared === undefined ? undefined : innerOf(shared);
       if (inner !== undefined) withinOf.set(edge.occurrence as unknown as RelationRef, inner);
     }
-    // Narrow restack (defect A F1): folded span-2/3 bypasses stay inside the
-    // stacked column plus one clearance gutter (0..335 for 320 px zones).
-    // Without a shared container `within` stays undefined and the router
-    // escapes to x≈550 to place labels. Expanded span-1 needs no bypass, so
-    // it keeps `undefined` (free lanes, 392 px viewBox). Wide keeps it too.
-    if (narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
+    // Narrow restack (defect A F1): every route and label of the stacked
+    // column is confined to the column plus one clearance gutter on each side.
+    // The zones always draw with a side gutter reserved (`narrowSideGutter`),
+    // and a container-serving link had no `within` at all, so its label detour
+    // escaped to x≈-183 and widened the phone scene to 563 px. A shape that
+    // keeps full-width rows under the restack is not a stacked column; it keeps
+    // its wide `within` (shared container interior, or none).
+    const narrowColumn = narrowRestackActive && narrowLeafDrawn.width > 0 && narrowLeafDrawn.width <= narrowLeafMax + 1e-4;
+    if (narrowColumn && rects.size > 0) {
       const minX = Math.min(...[...rects.values()].map((rect) => rect.x));
       const maxRight = Math.max(...[...rects.values()].map((rect) => rect.x + rect.width));
       const minY = Math.min(...[...rects.values()].map((rect) => rect.y));
       const maxBottom = Math.max(...[...rects.values()].map((rect) => rect.y + rect.height));
       const narrowWithin: Rect = { x: minX - borderClearance, y: minY, width: maxRight - minX + 2 * borderClearance, height: maxBottom - minY };
-      for (const edge of drawnEdges) {
-        if (topRootOf(edge.source.entity) === topRootOf(edge.target.entity)) continue;
-        withinOf.set(edge.occurrence as unknown as RelationRef, narrowWithin);
-      }
+      for (const edge of drawnEdges) withinOf.set(edge.occurrence as unknown as RelationRef, narrowWithin);
     }
     // Free space a label needs above and under it to be probed in a lane at
     // its base gap: the lane is then widened to the label thickness plus its
