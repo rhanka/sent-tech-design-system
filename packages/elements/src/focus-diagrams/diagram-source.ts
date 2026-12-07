@@ -229,6 +229,32 @@ function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse
   );
 }
 
+/**
+ * Native component location on a card (owner 16/12).
+ *
+ * An architecture card names where its component actually lives: a repository
+ * plus an optional path inside it (« sentropic · packages/cluster-mesh »,
+ * « k8s · deploy/k8s/base »). The field is a closed object next to the text
+ * kicker/title/body/footer slots; the renderer paints it as one muted footer
+ * line, so measurement and folding already account for it.
+ */
+export const ORIGIN_REPO_MAX_LENGTH = 80;
+export const ORIGIN_PATH_MAX_LENGTH = 200;
+
+export interface FocusEntityOrigin {
+  readonly repo: string;
+  readonly path?: string;
+}
+
+const nonEmptyCapped = (value: unknown, max: number): boolean =>
+  typeof value === "string" && value.trim() !== "" && value.length <= max;
+
+/** Card footer line for an origin, or `undefined` when the card declares none. */
+export function formatEntityOrigin(origin: FocusEntityOrigin | undefined): string | undefined {
+  if (origin === undefined) return undefined;
+  return origin.path === undefined ? origin.repo : `${origin.repo} · ${origin.path}`;
+}
+
 const ICON_KEY_PATTERN = /^[a-z][a-z0-9-]*$/;
 const LEGEND_ANCHORS = new Set<LinkLegendAnchor>(["right", "bottom", "free-cell", "auto", "none"]);
 const STROKE_STYLES = new Set(["solid", "dashed", "dotted"]);
@@ -248,6 +274,12 @@ export function readEntityProposed(status: unknown): true | undefined {
 export interface FocusPresentationExtension {
   readonly anatomy?: "v1" | "v2";
   readonly align?: "left" | "center";
+  /**
+   * Nominal composition aspect of the WIDE (>= 900 px) view. `generic@2` and
+   * `archimate@2` scenes default to `"16:9"`; the narrow phone column always
+   * stays `"free"` (single column) whatever this word says.
+   */
+  readonly aspect?: "16:9" | "free";
   readonly entities?: Readonly<Record<string, {
     readonly form?: "card" | "container" | "legend" | "legend-key";
     readonly anatomy?: "v1" | "v2";
@@ -255,6 +287,7 @@ export interface FocusPresentationExtension {
     readonly icon?: string;
     readonly categoryRef?: string;
     readonly status?: "existing" | "proposed";
+    readonly origin?: FocusEntityOrigin;
     readonly text?: {
       readonly title?: string;
       readonly kicker?: string;
@@ -275,7 +308,7 @@ export interface FocusPresentationExtension {
 }
 
 function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusPresentationExtension {
-  if (!closed(raw, ["anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
+  if (!closed(raw, ["anatomy", "align", "aspect", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
     refuse("Unsupported diagram-presentation@2 extension payload");
   }
   if (raw.anatomy !== undefined && raw.anatomy !== "v1" && raw.anatomy !== "v2") {
@@ -283,6 +316,9 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
   }
   if (raw.align !== undefined && raw.align !== "left" && raw.align !== "center") {
     refuse("Invalid diagram-presentation@2 align");
+  }
+  if (raw.aspect !== undefined && raw.aspect !== "16:9" && raw.aspect !== "free") {
+    refuse("Invalid diagram-presentation@2 aspect: expected \"16:9\" or \"free\"");
   }
   if (raw.legend !== undefined && (typeof raw.legend !== "string" || !LEGEND_ANCHORS.has(raw.legend as LinkLegendAnchor))) {
     refuse("Invalid diagram-presentation@2 legend anchor");
@@ -310,7 +346,7 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
+          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "origin", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
@@ -330,6 +366,15 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
       }
       if (entry.status !== undefined && (typeof entry.status !== "string" || !ENTITY_STATUSES.has(entry.status as "existing" | "proposed"))) {
         refuse(`Invalid diagram-presentation@2 status on ${key}`);
+      }
+      if (entry.origin !== undefined) {
+        // Closed set of keys, non-empty capped strings: the card footer needs a
+        // repo it can always paint whole and a path it may truncate.
+        if (!closed(entry.origin, ["repo", "path"]) ||
+            !nonEmptyCapped(entry.origin.repo, ORIGIN_REPO_MAX_LENGTH) ||
+            (entry.origin.path !== undefined && !nonEmptyCapped(entry.origin.path, ORIGIN_PATH_MAX_LENGTH))) {
+          refuse(`Invalid diagram-presentation@2 origin on ${key}: expected { repo, path? } with non-empty strings (repo <= ${ORIGIN_REPO_MAX_LENGTH}, path <= ${ORIGIN_PATH_MAX_LENGTH})`);
+        }
       }
       if (entry.text !== undefined) {
         if (!closed(entry.text, ["title", "kicker", "body", "detail", "subtitle", "footer"]) ||
