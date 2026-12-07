@@ -16,7 +16,9 @@ import {
   PROJECTED_CHAIN_WINDOW_HEIGHT,
   projectedChainFixture,
 } from "../../diagram-canvas/test-support/projectedChainFixture.js";
-import { canonicalSceneJson, fromOfficeSvg, officeGroupId, parseSvgXml, readOfficeElements, toOfficeSvg } from "../src/index.js";
+import * as codecs from "../src/index.js";
+import { canonicalSceneJson, fromOfficeSvg, officeGroupId, parsePresentationXml, readOfficeElements, readOfficeManifest, toOfficeSvg } from "../src/index.js";
+import { OfficeImportRefusal } from "../src/svg-import-security.js";
 
 function resolve(collapsed: readonly SceneOccurrenceRef[] = []): SceneModel {
   const fixture = projectedChainFixture();
@@ -198,23 +200,81 @@ describe("fromOfficeSvg", () => {
   });
 });
 
-describe("parseSvgXml", () => {
-  it("reads a tolerant document: self-closing tags, comments, CDATA and entities", () => {
-    const node = parseSvgXml(
-      '<?xml version="1.0"?><!-- c --><a x="1" y=\'2\'><b/><![CDATA[<raw>]]><c>&amp;&lt;</c></a>',
-    );
-    expect(node.children[0]!.tag).toBe("a");
-    expect(node.children[0]!.attrs).toEqual({ x: "1", y: "2" });
-    expect(node.children[0]!.children.map((child) => child.tag)).toEqual(["b", "c"]);
-    expect(node.children[0]!.children[1]!.text).toBe("&<");
+describe("presentation XML reader contract (CE-22)", () => {
+  it("no longer exports unguarded parseSvgXml publicly and re-exports isEngramMetadata", () => {
+    expect("parseSvgXml" in codecs).toBe(false);
+    expect("isEngramMetadata" in codecs).toBe(true);
   });
 
-  it("survives a truncated document and still returns what it read", () => {
-    const node = parseSvgXml('<svg><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti');
-    const found = readOfficeElements('<svg><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti');
-    expect(node).toBeDefined();
-    expect(found).toHaveLength(1);
-    expect(found[0]!.id).toBe("x");
-    expect(found[0]!.bbox).toEqual({ x: 0, y: 0, width: 1, height: 1 });
+  it("reads self-closing tags, comments, CDATA and entities in valid SVG", () => {
+    const node = parsePresentationXml(
+      '<?xml version="1.0"?><!-- c --><svg xmlns="http://www.w3.org/2000/svg" x="1" y=\'2\'><g/><desc><![CDATA[<raw>]]></desc><text>&amp;&lt;</text></svg>',
+    );
+    expect(node.localName).toBe("svg");
+    expect(node.attrs).toEqual({ xmlns: "http://www.w3.org/2000/svg", x: "1", y: "2" });
+    expect(node.children.map((child) => child.localName)).toEqual(["g", "desc", "text"]);
+    expect(node.children[1]!.text).toBe("<raw>");
+    expect(node.children[2]!.text).toBe("&<");
+  });
+
+  it("refuses a truncated document deterministically instead of partially parsing it", () => {
+    const truncated =
+      '<svg xmlns="http://www.w3.org/2000/svg"><g id="engram-x"><title>x</title><rect width="1" height="1"/></g><g><ti';
+    expect(() => readOfficeElements(truncated)).toThrow(OfficeImportRefusal);
+    expect(() => readOfficeElements(truncated)).toThrow(/import-xml-syntax/);
+  });
+});
+
+describe("import gate on the read-back entry points (CE-22)", () => {
+  const baseline = { digest: "d", revision: 1, elements: [] };
+
+  it("refuses an untrusted file carrying a prefixed script before diffing it", () => {
+    const hostile = `<svg xmlns="http://www.w3.org/2000/svg"><x:script xmlns:x="http://www.w3.org/2000/svg">alert(1)</x:script></svg>`;
+    expect(() => fromOfficeSvg(hostile, baseline)).toThrow(OfficeImportRefusal);
+    expect(() => readOfficeElements(hostile)).toThrow(OfficeImportRefusal);
+    expect(() => readOfficeManifest(hostile)).toThrow(OfficeImportRefusal);
+  });
+
+  it("refuses an undeclared prefix instead of silently skipping the element", () => {
+    const hostile = `<svg xmlns="http://www.w3.org/2000/svg"><wrap:g/></svg>`;
+    expect(() => fromOfficeSvg(hostile, baseline)).toThrow(/xmlns-prefix-undeclared/);
+  });
+
+  it("extracts elements and manifest from namespace-prefixed SVG trees", () => {
+    const prefixed =
+      '<s:svg xmlns:s="http://www.w3.org/2000/svg">' +
+      '<s:metadata id="sentropic-engram">{"schema":"sentropic.diagram-vector/1","revision":9,"elements":[]}</s:metadata>' +
+      '<s:g id="engram-a" data-engram-kind="card"><s:title>a</s:title><s:rect x="11" y="21" width="100" height="50"/></s:g>' +
+      "</s:svg>";
+    expect(readOfficeManifest(prefixed)?.revision).toBe(9);
+    const elements = readOfficeElements(prefixed);
+    expect(elements).toHaveLength(1);
+    expect(elements[0]!.id).toBe("a");
+    const diff = fromOfficeSvg(prefixed, { digest: "", revision: 9, elements: [{ id: "a", kind: "card", bbox: { x: 10, y: 20, width: 102, height: 52 } }] });
+    expect(diff.verified).toBe(true);
+    expect(diff.changes).toEqual([]);
+  });
+
+  it("refuses empty or ill-typed engram metadata with OfficeImportRefusal instead of returning undefined", () => {
+    const withMeta = (json: string): string => `<svg xmlns="http://www.w3.org/2000/svg"><metadata id="sentropic-engram">${json}</metadata></svg>`;
+    for (const bad of [" ", '{"schema":"x","elements":"bad"}', '{"schema":"x","elements":[{"id":"a"}]}']) {
+      expect(() => readOfficeManifest(withMeta(bad))).toThrow(OfficeImportRefusal);
+      expect(() => readOfficeManifest(withMeta(bad))).toThrow(/import-metadata-invalid/);
+      expect(() => fromOfficeSvg(withMeta(bad), baseline)).toThrow(OfficeImportRefusal);
+    }
+  });
+
+  it("handles a 256 KiB unclosed translate(1   … attribute in linear time (< 50 ms) without ReDoS", () => {
+    const prefix = "translate(1";
+    const bigTransform = prefix + " ".repeat(256 * 1024 - prefix.length);
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg"><g id="engram-a" data-engram-kind="card">` +
+      `<title>a</title><g transform="${bigTransform}"><rect x="10" y="20" width="50" height="30"/></g></g></svg>`;
+    const t0 = performance.now();
+    const elements = readOfficeElements(svg);
+    const elapsed = performance.now() - t0;
+    expect(elapsed).toBeLessThan(50);
+    expect(elements).toHaveLength(1);
+    expect(elements[0]!.bbox).toEqual({ x: 10, y: 20, width: 50, height: 30 });
   });
 });
