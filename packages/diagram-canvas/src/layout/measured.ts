@@ -234,8 +234,10 @@ function formOf(presentation: DiagramPresentation, occurrence: OccurrenceRef): D
 
 /**
  * Strip transient canvas-only stamps (`anatomy`, `depth`, `depthParityStart`,
- * `legacyFooterCaption`, and `align` under `@1`) before persisting `presentation.diagram` on the
- * emitted `ViewDocument`, so every laid-out view passes `validateView`.
+ * `legacyFooterCaption`, `origin`, and `align` under `@1`) before persisting
+ * `presentation.diagram` on the emitted `ViewDocument`, so every laid-out view
+ * passes `validateView`. `origin` is a host stamp like the others: it is
+ * consumed into the card footer slot and has no place in the persisted diagram.
  */
 function persistableDiagramPresentation(
   presentation: DiagramPresentation & { readonly relations?: Readonly<Record<string, RelationPresentation>> },
@@ -248,7 +250,7 @@ function persistableDiagramPresentation(
     const record = entry as unknown as Record<string, unknown>;
     const cleanEntry: Record<string, unknown> = {};
     for (const [field, value] of Object.entries(record)) {
-      if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption") continue;
+      if (field === "anatomy" || field === "depth" || field === "depthParityStart" || field === "legacyFooterCaption" || field === "origin") continue;
       if (field === "align" && !allowsAlign) continue;
       cleanEntry[field] = value;
     }

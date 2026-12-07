@@ -10,7 +10,7 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
 import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
-import { DossierDiagramError, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
+import { DossierDiagramError, formatEntityOrigin, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
 
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
@@ -194,12 +194,31 @@ const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): strin
 
 type DossierDiagramLayout = Omit<SceneLayoutInput, "collapsed"> & { containers: SceneOccurrenceRef[] };
 
+/**
+ * Wide-view nominal composition aspect of a `generic@2` / `archimate@2` scene.
+ *
+ * The wide view composes toward 16:9 by default; the presentation may override
+ * it with `aspect: "free"`. The narrow phone column (< 900 px) always stays
+ * `"free"`: a single column has no horizontal room for aspect slack.
+ */
+const WIDE_VIEW_PHONE_MAX_WIDTH = 900;
+
+function compositionAspect(
+  scene: SceneDocument,
+  presExt: ReturnType<typeof readFocusPresentationExtension>,
+  targetWidth: number | undefined,
+): "16:9" | "free" {
+  if (isFlowScene(scene) || isSequenceScene(scene)) return "free";
+  if (targetWidth !== undefined && targetWidth < WIDE_VIEW_PHONE_MAX_WIDTH) return "free";
+  return presExt?.aspect ?? "16:9";
+}
+
 type SceneDrawing = ReturnType<typeof renderSceneSvg>;
 type DossierDiagramDrawing = SceneDrawing & {
   diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
 };
 
-export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
+export function dossierDiagramLayout(scene: SceneDocument, targetWidth?: number): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -217,7 +236,16 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           const anatomy = override?.anatomy ?? defaultAnatomy;
           const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
           const title = override?.text?.title ?? defaultTitleForEntity(entity);
-          const text = override?.text === undefined ? { title } : { title, ...override.text };
+          // The native origin paints in the existing footer text role, so
+          // measurement, trunking and folding already account for it. An
+          // authored footer wins: the origin is the default line, not a
+          // second one.
+          const origin = formatEntityOrigin(override?.origin);
+          const text = {
+            title,
+            ...(origin !== undefined && override?.text?.footer === undefined ? { footer: origin } : {}),
+            ...override?.text,
+          };
           return [
             occ,
             {
@@ -255,6 +283,15 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     ...(presExt?.relations === undefined ? {} : { relations: presExt.relations }),
   };
   const hints = hintsExt === undefined ? undefined : lowerLayoutHintsV2(hintsExt);
+  const aspect = compositionAspect(scene, presExt, targetWidth);
+  // A composition aspect only reaches the engine through a composed hints
+  // object: declare `stage-columns` with no grid so the measured path applies
+  // the aspect word while the packing stays automatic. Authored hints keep
+  // their own composition and their explicit `aspect`.
+  const composedHints: typeof hints = hints?.composition !== undefined
+    ? hints
+    : { composition: { grids: { root: { transverse_bands: [] } }, stacks: {}, aspect, fanIn: "separate", fanOut: "separate", legend: "host" } };
+  const hintsInPlay = hints?.composition !== undefined || aspect === "16:9" ? composedHints : hints;
   return {
     document: scene,
     registry: focusSceneRegistry,
@@ -262,7 +299,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     presentation,
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
-    ...(hints === undefined ? {} : { hints }),
+    ...(hintsInPlay === undefined ? {} : { hints: hintsInPlay }),
     legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
@@ -316,7 +353,7 @@ export function prepareDossierDiagram(
   scene: SceneDocument,
   options?: { readonly targetWidth?: number },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
-  const baseLayout = dossierDiagramLayout(scene);
+  const baseLayout = dossierDiagramLayout(scene, options?.targetWidth);
   const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
