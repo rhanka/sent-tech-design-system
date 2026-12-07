@@ -320,4 +320,37 @@ describe("struct attribute values in attribute-equals", () => {
     expect(visible.has(OCC_B)).toBe(false);
     expect(exclusions).toContainEqual({ occurrence: OCC_B, kind: "entity", reason: "not-included" });
   });
+
+  it("never leaks '#undefined' for an external-reference without a string local name", () => {
+    const document = sampleDocument();
+    const holder = document.entities[ENTITY_B];
+    if (holder === undefined) throw new Error("unreachable");
+    const withMalformedExt = {
+      ...document,
+      entities: {
+        ...document.entities,
+        [ENTITY_B]: {
+          ...holder,
+          attributes: {
+            ...holder.attributes,
+            ext: { kind: "external-reference", namespace: "http://example.com" } as unknown as AttributeValue,
+          },
+        },
+      },
+    };
+    const view = sampleView({
+      filters: [
+        {
+          id: "f1",
+          kind: "attribute-equals",
+          attribute: "ext",
+          value: "http://example.com#undefined",
+          mode: "include",
+        },
+      ],
+    });
+    const { visible, exclusions } = evaluateVisibility({ document: withMalformedExt, view });
+    expect(visible.has(OCC_B)).toBe(false);
+    expect(exclusions).toContainEqual({ occurrence: OCC_B, kind: "entity", reason: "not-included" });
+  });
 });
