@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:79bd7eef62e22efb9cda214d18dd4dabe9c18eaa09ff78577b5f8b7323ff05a5",
-  "entryDigest": "sha256:47f25417b852887fac67d9cc6f2832828c3e6cfc638f0e5aea485015362b0b6e",
+  "digest": "sha256:6c71eb6fdf2ecba77b6775f29d0f619f2974027a3ea85c7f2b7d2efc46d86584",
+  "entryDigest": "sha256:fb0983591d2f330773012073401943aae8004c7b3a0b1e5381dce9039d17bc78",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -141,6 +141,21 @@
               "entityId",
               "neededPx",
               "slot"
+            ],
+            "type": "object"
+          },
+          "CardOrigin": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo"
             ],
             "type": "object"
           },
@@ -289,6 +304,10 @@
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
+          },
+          "origin": {
+            "$ref": "#/$defs/CardOrigin",
+            "description": "Native component location rendered as one muted left-truncated footer line."
           },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
@@ -461,6 +480,21 @@
             ],
             "type": "object"
           },
+          "CardOrigin": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo"
+            ],
+            "type": "object"
+          },
           "DiagramCardToggle": {
             "additionalProperties": false,
             "properties": {
@@ -606,6 +640,10 @@
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
+          },
+          "origin": {
+            "$ref": "#/$defs/CardOrigin",
+            "description": "Native component location rendered as one muted left-truncated footer line."
           },
           "proposed": {
             "description": "Neutral status prop: `true` draws the border dashed (owner criterion:\na proposed state is always dashed), independently of `tone` — the tint\nstays host-supplied legend meaning.",
