@@ -29,7 +29,7 @@
     },
     {
       "channel": "source",
-      "digest": "sha256:0c46ad4d15a8244473888e700f8d9b2fedf111c0935cca32355bd9d53fd8e4c8",
+      "digest": "sha256:929221acd16780b7d907bc53739cc136a33953a43d6027c5e344c02c1f466bf1",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/FileUploader.ts",
@@ -40,7 +40,7 @@
     "en": "File upload with progress states.",
     "fr": "Téléversement de fichiers avec états de progression."
   },
-  "digest": "sha256:727f56002137297d92dce49bfd52a5c5b6250ad3e2fdf1b3c47e7bef1a7845df",
+  "digest": "sha256:77f9449ea052c42ec6b164b544694d45d4b6dff7794779536f35f0ac215d0850",
   "displayName": "FileUploader",
   "format": "component-entry/v1",
   "frameworks": [

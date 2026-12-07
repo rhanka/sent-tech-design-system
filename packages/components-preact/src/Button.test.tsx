@@ -98,4 +98,20 @@ describe("Button (Preact)", () => {
     unmount();
     expect(refB.current).toBeNull();
   });
+
+  it("renders a leading decorative icon (aria-hidden) before children when icon is provided", () => {
+    render(
+      <Button icon="upload">
+        <span>Importer</span>
+      </Button>,
+    );
+    const button = screen.getByRole("button", { name: "Importer" });
+    const svg = button.querySelector("svg.st-icon");
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(button.firstElementChild).toBe(svg);
+
+    const plain = render(<Button>Plain</Button>);
+    expect(plain.container.querySelector("svg.st-icon")).toBeNull();
+  });
 });

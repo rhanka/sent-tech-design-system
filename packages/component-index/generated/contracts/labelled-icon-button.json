@@ -1,8 +1,8 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:3fbd744561bc7f40d34d5c2353bec3ebd99c61ba72dd6b7b686f7cafb496a6db",
-  "entryDigest": "sha256:83309c870d42d71b687cfbc93ff94a865519a5bb2e6bd97f79557375fa80d138",
+  "digest": "sha256:783f5999f12556d841ebd5d3de7de59ae520cdfa16f09ae1f6e660a9423db7b8",
+  "entryDigest": "sha256:be4275d718963f799292cc481a01266012d86b841c102dd23b73e099a4d1c4ea",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -80,13 +80,11 @@
           "icon": {
             "description": "DS icon rendered inside the button.",
             "enum": [
-              "target",
-              "code",
-              "scale",
               "settings",
               "eye",
               "eye-off",
               "layers",
+              "target",
               "close",
               "chevron-down",
               "chevron-right",
@@ -107,6 +105,7 @@
               "check-circle-2",
               "clock",
               "cloud",
+              "code",
               "cog",
               "compass",
               "dollar-sign",
@@ -137,6 +136,7 @@
               "phone",
               "receipt",
               "rocket",
+              "scale",
               "scan-search",
               "search",
               "shield",
@@ -208,7 +208,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:61a8ad487ba9f0ff5455d8adada59b3bb71c22c990db2465e8e981d4f35a4aff",
+        "declarationDigest": "sha256:0cbc2a143c517a79a5117c7543163377ed7309a4987a3da822248e9cd640499d",
         "declarationPath": "packages/components-svelte/dist/LabelledIconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LabelledIconButtonProps",
@@ -264,12 +264,12 @@
           "icon": {
             "enum": [
               "x",
-              "close",
-              "layers",
               "settings",
               "eye",
               "eye-off",
+              "layers",
               "target",
+              "close",
               "chevron-down",
               "chevron-right",
               "comment",
@@ -337,7 +337,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c2fb7467a4942fceae2b4c3102c39e758a372407271064e7547420d35b283953",
+        "declarationDigest": "sha256:6fdcb605409b8d726e40506936ec7810cb8bb9270b574c3ae56b4e24b46dfbd8",
         "declarationPath": "packages/components-vue/dist/LabelledIconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LabelledIconButtonProps",

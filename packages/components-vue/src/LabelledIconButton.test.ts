@@ -60,4 +60,24 @@ describe('LabelledIconButton (CA-L1)', () => {
     expect(onClick).toHaveBeenCalledTimes(1);
     expect(onclick.mock.calls[0][0]).toBe(onClick.mock.calls[0][0]);
   });
+
+  it('falls back to label when tooltipContent is empty or whitespace-only', async () => {
+    const view = mount(LabelledIconButton, { props: { label, icon: 'comment', tooltipContent: '' } });
+    expect(view.get('[role="tooltip"]').text()).toBe(label);
+    await view.setProps({ tooltipContent: '   ' });
+    expect(view.get('[role="tooltip"]').text()).toBe(label);
+  });
+
+  it('warns in dev when label is empty or whitespace-only', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      const view = mount(LabelledIconButton, { props: { label: '', icon: 'comment' } });
+      expect(warn).toHaveBeenCalled();
+      warn.mockClear();
+      await view.setProps({ label: '   ' });
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

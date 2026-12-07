@@ -1,7 +1,7 @@
 {
   "componentId": "search",
   "contractSource": "derived",
-  "digest": "sha256:6c085993f6cc4c0d65116e84f326c3be6e9d54cb5ea90c2aaa502e92740d71a7",
+  "digest": "sha256:8abe398a9dbf0434d17df1eee52cc9282a4a3e5fe36452958b9eba20e1010086",
   "entryDigest": "sha256:e654f367beee4d0903b3285bd4c3925c1c31039d433530fe675b692cd268f7cd",
   "format": "component-contract/v1",
   "frameworks": {
@@ -193,7 +193,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SearchProps",

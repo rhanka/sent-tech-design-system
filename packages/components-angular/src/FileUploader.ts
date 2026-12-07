@@ -177,7 +177,7 @@ export class FileUploader {
     return classNames(
       "st-button",
       "st-button--secondary",
-      `st-button--${this.size}`,
+      `st-button--${this.size ?? "md"}`,
       "st-fileUploader__trigger",
     );
   }

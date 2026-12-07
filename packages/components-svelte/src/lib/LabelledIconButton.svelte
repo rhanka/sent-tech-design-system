@@ -4,8 +4,9 @@
   /**
    * Icon-first action button: secondary and repeated actions use
    * LabelledIconButton (icon + tooltip + accessible name, never icon-only
-   * without a name); visible text labels stay reserved for the single primary
-   * action of a surface and for state labels.
+   * without a name); the single primary action of a surface pairs a leading
+   * icon (`Button` with `icon`) with a visible text label; state labels stay
+   * textual.
    */
   export type LabelledIconButtonProps = {
     /** Hover/focus label AND accessible name. The two are the same string by contract. */
@@ -52,9 +53,21 @@
     ariaKeyshortcuts,
     tooltipContent
   }: LabelledIconButtonProps = $props();
+
+  $effect(() => {
+    if (typeof label !== "string" || label.trim().length === 0) {
+      const nodeEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } })
+        .process?.env?.NODE_ENV;
+      if (nodeEnv !== "production") {
+        console.warn("[LabelledIconButton] `label` must be a non-empty string (accessible name and tooltip require text).");
+      }
+    }
+  });
+
+  const resolvedTooltipContent = $derived(tooltipContent?.trim() ? tooltipContent : label);
 </script>
 
-<Tooltip content={tooltipContent ?? label} placement={tooltipPlacement} class={className}>
+<Tooltip content={resolvedTooltipContent} placement={tooltipPlacement} class={className}>
   <IconButton
     aria-label={label}
     {size}

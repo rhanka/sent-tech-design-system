@@ -4,9 +4,11 @@
 
   /**
    * Icon-only button primitive with a mandatory `aria-label` and a >= 44 x 44 px
-   * hit area at every visual size (`sm`, `md`, `lg`). For secondary and repeated
-   * UI actions (icon-first rule), prefer {@link LabelledIconButton} so the
-   * tooltip and accessible name stay paired.
+   * hit area at every visual size (`sm`, `md`, `lg`). Keep at least a `0.75rem`
+   * (12 px) gap between adjacent `sm` buttons in compact groups so hit targets do
+   * not overlap. For secondary and repeated UI actions (icon-first rule),
+   * prefer {@link LabelledIconButton} so the tooltip and accessible name stay
+   * paired.
    */
   type IconButtonProps = Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
     "aria-label": string;

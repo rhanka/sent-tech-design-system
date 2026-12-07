@@ -22,6 +22,21 @@ describe("IconButton — touch target & README parity", () => {
     expect(beforeMatch![1]).toMatch(/position:\s*absolute/);
     expect(beforeMatch![1]).toMatch(/min-width:\s*2\.75rem/);
     expect(beforeMatch![1]).toMatch(/min-height:\s*2\.75rem/);
+    expect(beforeMatch![1]).toMatch(/left:\s*50%/);
+    expect(beforeMatch![1]).toMatch(/top:\s*50%/);
+    expect(beforeMatch![1]).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+
+    const messageActionsCss =
+      compile(readFileSync(resolve("src/lib/MessageActions.svelte"), "utf8"), {
+        css: "external",
+        filename: "MessageActions.svelte"
+      }).css?.code ?? "";
+    const maMatch = messageActionsCss.match(/\.st-messageActions(?:\.svelte-[a-z0-9]+)?\s*\{([^}]*)\}/);
+    expect(maMatch).toBeTruthy();
+    const gapMatch = maMatch![1].match(/gap:\s*([0-9.]+)rem/);
+    expect(gapMatch).toBeTruthy();
+    // Adjacent sm (2rem) IconButtons with 2.75rem ::before need >= 0.75rem gap to avoid hit-area overlap.
+    expect(Number(gapMatch![1])).toBeGreaterThanOrEqual(0.75);
 
     const style = document.createElement("style");
     style.textContent = iconButtonCss.replace(/\.svelte-[a-z0-9]+/g, "");

@@ -1,7 +1,7 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:8701d9671b4e2b7d3c78ee8a0dfd79033860797f4caccff067e64a81cb7085db",
+  "digest": "sha256:9002a0b836b8b02aa01546f2623b632ed9a01f75876feda23ef74e5d13e81221",
   "entryDigest": "sha256:975864ab7f2ed3d46bc0dda67bbe406bcef7fd5d8c6e98f6fc6bd2d65fb7fa65",
   "format": "component-contract/v1",
   "frameworks": {
@@ -130,7 +130,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TagProps",

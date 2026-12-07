@@ -1,7 +1,7 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:3b4843ecc0578a80ed9d9af489f8accc8cb220d48082917a7f91095d3c831dc6",
+  "digest": "sha256:8771a526cde6f02adcb1669c92e7fb419ffbd324a65f978c943c8af6d320968a",
   "entryDigest": "sha256:3420f14c8531637800d1b96d4a66d36a0992973058382842bdf703b2adf47dab",
   "format": "component-contract/v1",
   "frameworks": {
@@ -120,9 +120,9 @@
           },
           "tone": {
             "enum": [
+              "link",
               "primary",
               "secondary",
-              "link",
               "muted",
               "inverse"
             ]
@@ -210,9 +210,9 @@
           },
           "tone": {
             "enum": [
+              "link",
               "primary",
               "secondary",
-              "link",
               "muted",
               "inverse"
             ]
@@ -291,9 +291,9 @@
           },
           "tone": {
             "enum": [
+              "link",
               "primary",
               "secondary",
-              "link",
               "muted",
               "inverse"
             ]

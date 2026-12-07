@@ -1,7 +1,7 @@
 {
   "componentId": "dataviz-data-image",
   "contractSource": "derived",
-  "digest": "sha256:ae741cc57e967df2fe208ce915be5a1dc6bf00b4d9a74fc675ff2bed5657071f",
+  "digest": "sha256:158511a06393a06352a68c5a53043c87fc6c2c37395b29fa5f0a7311e669991e",
   "entryDigest": "sha256:88e385e69507a69196934e0ad7fcb1abe52e90cd052f9cd543dfbf9aab660fe7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -170,7 +170,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b8247f0c4b85a944b7f95dd6870c89f2081c1e9e7047fecaa75cf7c0ff938c5f",
+        "declarationDigest": "sha256:8fcb6e0d91f5dad9bdb5dcc364134206e3aa7ce625f868b8bde3e9f8a39a3fa6",
         "declarationPath": "packages/components-react/dist/DataImage.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DataImageProps",
