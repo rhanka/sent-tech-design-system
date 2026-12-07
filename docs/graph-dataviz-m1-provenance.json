@@ -2062,8 +2062,8 @@
       "gitBlob": "546b6243e5eff9d9bec2a03c1b96c4cc2ce25441",
       "sha256": "a44c704dbcacbcf93081f4f488c5b285de14f469cdc9459768fb246a29553800",
       "status": "adapted-packaging-only",
-      "destinationSha256": "c3a58c5d32171581ef937b839dbdc28cce04b2558dad9457fbb7ea99c8cf8c0e",
-      "note": "@sentropic/design-system-themes dependency bumped to 0.12.0 by the diagram geometry tokens release (pin only); DC-2c.1: align local tokens/themes and Svelte dependency pins with the new minor versions; DE-1: align @sentropic/design-system-themes pin with 0.15.0; r7 v1 regressions fix: align @sentropic/design-system-themes pin with 0.15.1; DE-2: align workspace dependency pins (themes 0.16.0 / svelte 0.44.0 / vue 0.41.0-next.10); R7 view-all: align workspace dependency pins (tokens/themes 0.16.1, diagram-canvas 0.4.1, svelte 0.44.1, vue 0.41.0-next.12)"
+      "destinationSha256": "cf28906def49369bf7a4070038e9c543c829f10378848149a99960f3da261d48",
+      "note": "@sentropic/design-system-themes dependency bumped to 0.12.0 by the diagram geometry tokens release (pin only); DC-2c.1: align local tokens/themes and Svelte dependency pins with the new minor versions; DE-1: align @sentropic/design-system-themes pin with 0.15.0; r7 v1 regressions fix: align @sentropic/design-system-themes pin with 0.15.1; DE-2: align workspace dependency pins (themes 0.16.0 / svelte 0.44.0 / vue 0.41.0-next.10); R7 view-all: align workspace dependency pins (tokens/themes 0.16.1, diagram-canvas 0.4.1, svelte 0.44.1, vue 0.41.0-next.12); icon-first buttons: align @sentropic/design-system-react pin with 0.41.0"
     },
     {
       "repository": "dataviz",
