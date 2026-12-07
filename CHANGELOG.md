@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Narrow hinted diagrams (Diagram Canvas 0.31.0)
+
+- `@sentropic/diagram-canvas` `0.31.0`: a narrow target width now restacks a scene that carries composition hints, exactly as it already restacked a hint-free one. `narrowCards` no longer requires the absence of hints, and `narrowRestackActive` only needs a composed root grid with more than two root entries, not several `stage_columns`. `narrowRestackGridForPhone` linearises the grid in the author's reading order (stage columns left to right, bands in a column) instead of `visibleOrder`, and the card rows take `narrowLeafMax` as their width while the restack is active. At `targetWidth = 390` the owner-shaped five-zone dossier drops from 871 px (authored hints) and 506 px (hints plus per-zone `stacks: column`) to 340 px, one column with stacked zones and stacked cards; the hint-free reference stays at 1084.78 px. Wide layouts never reach those branches, so golden and paint suites are unchanged.
+- Cross-zone channels and flow labels are confined to the stacked column, so a restacked phone scene does not widen its own viewBox.
+- Pins move with the canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.31.0`. No other version changes; `package-lock.json` follows.
+- Tests: the measured widths at 390 px pinned before/after in `tests/layout/narrowHintedWidth.test.ts`, and the column geometry in `tests/layout/narrowComposedRestack.test.ts`.
+
 ## Unreleased — Focus proposed status (Diagram Canvas 0.30.0, Elements 0.21.0)
 
 - `diagram-presentation@2` accepts `status: "existing" | "proposed"` on an entity entry; any other value is refused instead of ignored. A proposed entity reaches the renderer as the neutral `proposed` flag, which dashes the card border and the zone frame and adds the localised `Proposé` / `Proposed` mark to the legend, so a dossier says what exists and what is proposed. `existing`, or an absent status, stays solid.

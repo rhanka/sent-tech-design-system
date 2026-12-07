@@ -287,11 +287,14 @@ async function settle(page) {
   await page.evaluate(() => document.fonts.ready);
   // Observe stable painted geometry across frames, without ever fitting or
   // resizing the page. Do not wait for a passing assertion to hide bad state.
+  // The budget covers the whole first-paint cycle, including a font re-measure
+  // that re-lays out the scene a second time: it costs about 1.1 s locally and
+  // crossed 2 s on the CI runner, which made a phone case flaky.
   await page.evaluate(async measureSource => {
     const snapshot = (0, eval)(`(${measureSource})`);
     let previous;
     let stable = 0;
-    const deadline = performance.now() + 2000;
+    const deadline = performance.now() + 8000;
     while (performance.now() < deadline) {
       await new Promise(requestAnimationFrame);
       const state = JSON.stringify(snapshot());
