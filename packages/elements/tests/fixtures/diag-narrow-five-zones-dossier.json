@@ -1,0 +1,553 @@
+{
+  "schemaVersion": 2,
+  "ref": "decision:zone-enroulement-relu",
+  "subject": "Cinq zones, deux cartes par zone, flux numérotés entre zones",
+  "title": "Enrôlement de sites (forme anonymisée)",
+  "cursor": "revision:zone-enroulement-relu-1",
+  "sections": [
+    {
+      "kind": "diagram",
+      "id": "architecture",
+      "targetRef": "architecture",
+      "syntax": "mermaid",
+      "source": "flowchart LR\n  zdesk[\"Poste de l'owner\"]\n  zhub[\"h2a\"]\n  zmesh[\"cluster-mesh\"]\n  zmemory[\"engram\"]\n  zsites[\"Sites externes\"]",
+      "alt": "Cinq zones reliées par huit flux numérotés, deux cartes par zone.",
+      "citationRefs": [],
+      "scene": {
+        "documentId": "document:zone-enroulement-relu",
+        "schemaVersion": {
+          "major": 1,
+          "minor": 1
+        },
+        "revision": 0,
+        "profileRefs": [
+          "generic@2"
+        ],
+        "typeDefinitions": {},
+        "ports": {},
+        "resources": {},
+        "extensions": [
+          {
+            "namespace": "sentropic:diagram-presentation",
+            "schemaVersion": "2",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:dcd263574143b762",
+            "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:extviewer\":{\"icon\":\"window\",\"text\":{\"kicker\":\"Existe\",\"body\":\"Extension sans session\"}},\"entity:localnav\":{\"icon\":\"workstation\",\"text\":{\"kicker\":\"Proposé\",\"body\":\"Navigateur local isolé\"}},\"entity:mandate\":{\"icon\":\"document\",\"text\":{\"kicker\":\"Existe\",\"body\":\"Mandats signés d'identité\"}},\"entity:sessionrole\":{\"icon\":\"people\",\"text\":{\"kicker\":\"Proposé\",\"body\":\"Rôles d'org et outils\"}},\"entity:mandateverifier\":{\"icon\":\"check\",\"text\":{\"kicker\":\"Existe\",\"body\":\"Vérifie mandat et port\"}},\"entity:rightskeeper\":{\"icon\":\"shield\",\"text\":{\"kicker\":\"Proposé\",\"body\":\"Droits d'org et preuves\"}},\"entity:connectorhost\":{\"icon\":\"server\",\"text\":{\"kicker\":\"Existe\",\"body\":\"Hôte connecteurs et sortie\"}},\"entity:sessionbridge\":{\"icon\":\"link\",\"text\":{\"kicker\":\"Proposé\",\"body\":\"Recopie et bac à sable\"}},\"entity:factextractor\":{\"icon\":\"robot\",\"text\":{\"kicker\":\"Existe\",\"body\":\"Extraction et synthèse\"}},\"entity:memoryprovenance\":{\"icon\":\"brain\",\"text\":{\"kicker\":\"Proposé\",\"body\":\"Faits filtrés de capture\"}}},\"relations\":{}}"
+          },
+          {
+            "namespace": "sentropic:ds-layout-hints",
+            "schemaVersion": "2",
+            "scope": {
+              "kind": "document"
+            },
+            "validation": "validated",
+            "contentHash": "fnv1a64:a8c71972ee1b5252",
+            "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"desk\",\"hub\",\"mesh\",\"memory\",\"sites\"],\"transverse_bands\":[{\"id\":\"tier\",\"items\":[\"entity:zdesk\",\"entity:zhub\",\"entity:zmesh\",\"entity:zmemory\",\"entity:zsites\"]}],\"cells\":{\"entity:zdesk\":{\"column\":\"desk\"},\"entity:zhub\":{\"column\":\"hub\"},\"entity:zmesh\":{\"column\":\"mesh\"},\"entity:zmemory\":{\"column\":\"memory\"},\"entity:zsites\":{\"column\":\"sites\"}}}},\"stacks\":{\"entity:zdesk\":{\"axis\":\"column\"},\"entity:zhub\":{\"axis\":\"column\"},\"entity:zmesh\":{\"axis\":\"column\"},\"entity:zmemory\":{\"axis\":\"column\"},\"entity:zsites\":{\"axis\":\"column\"}},\"legend\":\"none\"}"
+          }
+        ],
+        "entities": {
+          "entity:zdesk": {
+            "id": "entity:zdesk",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Poste de l'owner"
+              }
+            }
+          },
+          "entity:zhub": {
+            "id": "entity:zhub",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "h2a"
+              }
+            }
+          },
+          "entity:zmesh": {
+            "id": "entity:zmesh",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "cluster-mesh"
+              }
+            }
+          },
+          "entity:zmemory": {
+            "id": "entity:zmemory",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "engram"
+              }
+            }
+          },
+          "entity:zsites": {
+            "id": "entity:zsites",
+            "profile": "generic@2",
+            "type": "container",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "Sites externes"
+              }
+            }
+          },
+          "entity:extviewer": {
+            "id": "entity:extviewer",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "ui/chrome-ext"
+              }
+            }
+          },
+          "entity:localnav": {
+            "id": "entity:localnav",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "sentropic-browser-helper"
+              }
+            }
+          },
+          "entity:mandate": {
+            "id": "entity:mandate",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "H2AMandate"
+              }
+            }
+          },
+          "entity:sessionrole": {
+            "id": "entity:sessionrole",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "H2ADelegationChainV1"
+              }
+            }
+          },
+          "entity:mandateverifier": {
+            "id": "entity:mandateverifier",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "h2a-mandate-verifier"
+              }
+            }
+          },
+          "entity:rightskeeper": {
+            "id": "entity:rightskeeper",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "cluster-mesh-policy-decider"
+              }
+            }
+          },
+          "entity:connectorhost": {
+            "id": "entity:connectorhost",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "connector-host"
+              }
+            }
+          },
+          "entity:sessionbridge": {
+            "id": "entity:sessionbridge",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "SessionBridgePortV1"
+              }
+            }
+          },
+          "entity:factextractor": {
+            "id": "entity:factextractor",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "engram-capture"
+              }
+            }
+          },
+          "entity:memoryprovenance": {
+            "id": "entity:memoryprovenance",
+            "profile": "generic@2",
+            "type": "node",
+            "attributes": {
+              "name": {
+                "kind": "text",
+                "value": "MemoryProvenanceV1"
+              }
+            }
+          }
+        },
+        "relations": {
+          "relation:in-extviewer": {
+            "id": "relation:in-extviewer",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zdesk"
+              },
+              {
+                "role": "child",
+                "target": "entity:extviewer"
+              }
+            ]
+          },
+          "relation:in-localnav": {
+            "id": "relation:in-localnav",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zdesk"
+              },
+              {
+                "role": "child",
+                "target": "entity:localnav"
+              }
+            ]
+          },
+          "relation:in-mandate": {
+            "id": "relation:in-mandate",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zhub"
+              },
+              {
+                "role": "child",
+                "target": "entity:mandate"
+              }
+            ]
+          },
+          "relation:in-sessionrole": {
+            "id": "relation:in-sessionrole",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zhub"
+              },
+              {
+                "role": "child",
+                "target": "entity:sessionrole"
+              }
+            ]
+          },
+          "relation:in-mandateverifier": {
+            "id": "relation:in-mandateverifier",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zmesh"
+              },
+              {
+                "role": "child",
+                "target": "entity:mandateverifier"
+              }
+            ]
+          },
+          "relation:in-rightskeeper": {
+            "id": "relation:in-rightskeeper",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zmesh"
+              },
+              {
+                "role": "child",
+                "target": "entity:rightskeeper"
+              }
+            ]
+          },
+          "relation:in-connectorhost": {
+            "id": "relation:in-connectorhost",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zmemory"
+              },
+              {
+                "role": "child",
+                "target": "entity:connectorhost"
+              }
+            ]
+          },
+          "relation:in-sessionbridge": {
+            "id": "relation:in-sessionbridge",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zmemory"
+              },
+              {
+                "role": "child",
+                "target": "entity:sessionbridge"
+              }
+            ]
+          },
+          "relation:in-factextractor": {
+            "id": "relation:in-factextractor",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zsites"
+              },
+              {
+                "role": "child",
+                "target": "entity:factextractor"
+              }
+            ]
+          },
+          "relation:in-memoryprovenance": {
+            "id": "relation:in-memoryprovenance",
+            "profile": "generic@2",
+            "type": "contains",
+            "attributes": {},
+            "endpoints": [
+              {
+                "role": "parent",
+                "target": "entity:zsites"
+              },
+              {
+                "role": "child",
+                "target": "entity:memoryprovenance"
+              }
+            ]
+          },
+          "relation:f1": {
+            "id": "relation:f1",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "1. mandat signé"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:mandate"
+              },
+              {
+                "role": "target",
+                "target": "entity:mandateverifier"
+              }
+            ]
+          },
+          "relation:f2": {
+            "id": "relation:f2",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "2. preuve humaine"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:extviewer"
+              },
+              {
+                "role": "target",
+                "target": "entity:mandate"
+              }
+            ]
+          },
+          "relation:f3": {
+            "id": "relation:f3",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "3. rôle org signé"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:sessionrole"
+              },
+              {
+                "role": "target",
+                "target": "entity:rightskeeper"
+              }
+            ]
+          },
+          "relation:f4": {
+            "id": "relation:f4",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "4. bail local"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:localnav"
+              },
+              {
+                "role": "target",
+                "target": "entity:sessionbridge"
+              }
+            ]
+          },
+          "relation:f5": {
+            "id": "relation:f5",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "5. lecture API"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:connectorhost"
+              },
+              {
+                "role": "target",
+                "target": "entity:factextractor"
+              }
+            ]
+          },
+          "relation:f6": {
+            "id": "relation:f6",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "6. capture attestée"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:factextractor"
+              },
+              {
+                "role": "target",
+                "target": "entity:memoryprovenance"
+              }
+            ]
+          },
+          "relation:f7": {
+            "id": "relation:f7",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "7. mémoire filtrée"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:memoryprovenance"
+              },
+              {
+                "role": "target",
+                "target": "entity:mandateverifier"
+              }
+            ]
+          },
+          "relation:f8": {
+            "id": "relation:f8",
+            "profile": "generic@2",
+            "type": "link",
+            "attributes": {
+              "label": {
+                "kind": "text",
+                "value": "8. retour au poste"
+              }
+            },
+            "endpoints": [
+              {
+                "role": "source",
+                "target": "entity:mandateverifier"
+              },
+              {
+                "role": "target",
+                "target": "entity:extviewer"
+              }
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "interactions": [],
+  "amendmentTrace": []
+}

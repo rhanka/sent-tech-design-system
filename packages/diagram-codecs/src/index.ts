@@ -26,7 +26,7 @@ export type {
   OfficeSvgResult,
   ToOfficeSvgOptions,
 } from "./toOfficeSvg.js";
-export { fromOfficeSvg, parseSvgXml, readOfficeElements, readOfficeManifest } from "./fromOfficeSvg.js";
+export { fromOfficeSvg, readOfficeElements, readOfficeManifest } from "./fromOfficeSvg.js";
 export type {
   OfficeChange,
   OfficeChangeKind,
@@ -35,6 +35,21 @@ export type {
   OfficeReadManifest,
 } from "./fromOfficeSvg.js";
 export { sha256Hex } from "./sha256.js";
+
+export {
+  assertOfficeSvgImportable,
+  classifyImportFormat,
+  IMPORT_XML_LIMITS,
+  isEngramMetadata,
+  OfficeImportRefusal,
+  parsePresentationXml,
+  presentationElements,
+  refuseImport,
+} from "./svg-import-security.js";
+export type {
+  OfficeImportRefusalCode,
+  PresentationNode,
+} from "./svg-import-security.js";
 
 /** Static SVG export, re-exporting `renderSceneSvg` from `@sentropic/diagram-canvas`. */
 export const toSvg = renderSceneSvg;
