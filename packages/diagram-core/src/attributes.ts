@@ -147,7 +147,12 @@ function validateScalar(
   attributeName: string,
 ): readonly Diagnostic[] {
   if (value.kind === "external-reference" && (schema.kind === "external-reference" || (schema.kind === "reference" && schema.allowExternal === true))) {
-    if (typeof value.namespace !== "string" || value.namespace.length === 0 || !isExportableLocalId(value.local)) {
+    if (
+      typeof value.namespace !== "string" ||
+      value.namespace.length === 0 ||
+      typeof value.local !== "string" ||
+      !isExportableLocalId(value.local)
+    ) {
       return [diagnostic({ code: "malformed-ref", path, message: "external-reference requires a non-empty namespace URI and an XML NCName local name" })];
     }
     return [];
@@ -482,10 +487,24 @@ export function externalReferencesOf(
   schema: AttributeSchema,
   value: AttributeValue,
 ): readonly { readonly namespace: string; readonly local: string; readonly index?: number }[] {
+  const slot = schema.kind === "collection" ? schema.item : schema;
+  const admitsExternal =
+    slot.kind === "external-reference" || (slot.kind === "reference" && slot.allowExternal === true);
+  if (!admitsExternal) return [];
+  const isValidExternal = (
+    item: ScalarAttributeValue,
+  ): item is { readonly kind: "external-reference"; readonly namespace: string; readonly local: string } =>
+    item.kind === "external-reference" &&
+    typeof item.namespace === "string" &&
+    item.namespace.length > 0 &&
+    isExportableLocalId(item.local);
   if (schema.kind === "collection" && value.kind === "collection" && Array.isArray(value.items)) {
-    return value.items.flatMap((item, index) => item.kind === "external-reference" ? [{ namespace: item.namespace, local: item.local, index }] : []);
+    return value.items.flatMap((item, index) =>
+      isValidExternal(item) ? [{ namespace: item.namespace, local: item.local, index }] : [],
+    );
   }
-  return value.kind === "external-reference" ? [{ namespace: value.namespace, local: value.local }] : [];
+  if (value.kind === "collection" || value.kind === "struct") return [];
+  return isValidExternal(value) ? [{ namespace: value.namespace, local: value.local }] : [];
 }
 
 /** Convenience constructors, so fixtures and tests read as data, not as casts. */

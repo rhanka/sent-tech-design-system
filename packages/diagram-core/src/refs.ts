@@ -64,10 +64,12 @@ const SYNTHESIZED_ID = /^~[a-z2-7]+$/;
 const LOCAL_ID = new RegExp(`^(?:[${NCNAME_START}0-9][${NCNAME_CHAR}]*|~[a-z2-7]+)$`, "u");
 
 /** True for a local id that may appear in exported XML (strict XML `NCName` / `xsd:ID`). */
-export const isExportableLocalId = (localId: string): boolean => EXPORTABLE_LOCAL_ID.test(localId);
+export const isExportableLocalId = (localId: string): boolean =>
+  typeof localId === "string" && EXPORTABLE_LOCAL_ID.test(localId);
 
 /** True for a `~<base32>` key synthesized for an id-less composition. */
-export const isSynthesizedLocalId = (localId: string): boolean => SYNTHESIZED_ID.test(localId);
+export const isSynthesizedLocalId = (localId: string): boolean =>
+  typeof localId === "string" && SYNTHESIZED_ID.test(localId);
 
 export class RefFormatError extends Error {
   readonly kind: RefKind;
@@ -86,7 +88,7 @@ export class RefFormatError extends Error {
 }
 
 function makeRef<K extends RefKind>(kind: K, localId: string): Ref<K> {
-  if (!LOCAL_ID.test(localId)) throw new RefFormatError(kind, localId);
+  if (typeof localId !== "string" || !LOCAL_ID.test(localId)) throw new RefFormatError(kind, localId);
   return `${kind}:${localId}` as Ref<K>;
 }
 

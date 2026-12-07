@@ -283,14 +283,92 @@ export const roleOf = (
  * A profile whose hierarchy names a role it does not declare would make
  * `hierarchy-cycle` unreachable, which is worse than a loud refusal.
  */
-export const supplantedAttributeOf = (schema: AttributeSchema): string | undefined => {
-  if (schema.supplants === undefined) return undefined;
-  const sep = schema.supplants.lastIndexOf("#");
-  return sep >= 0 ? schema.supplants.slice(sep + 1) : schema.supplants;
-};
+export interface AttributeOriginEntry {
+  readonly originProfileId: ProfileId;
+  readonly originTypeId: string;
+  readonly owner: Profile;
+  readonly schema: AttributeSchema;
+}
 
-export const supplantedAttributesOf = (attributes: readonly AttributeSchema[]): ReadonlySet<string> =>
-  new Set(attributes.flatMap((s) => { const t = supplantedAttributeOf(s); return t === undefined ? [] : [t]; }));
+export const supplantOriginKey = (originProfileId: ProfileId, originTypeId: string, attrName: string): string =>
+  `${originProfileId}#${originTypeId}\0${attrName}`;
+
+export function parseSupplants(
+  supplants: string,
+): { readonly typeRef: string; readonly attribute: string } | undefined {
+  const sep = supplants.lastIndexOf("#");
+  if (sep <= 0 || sep === supplants.length - 1) return undefined;
+  return { typeRef: supplants.slice(0, sep), attribute: supplants.slice(sep + 1) };
+}
+
+/**
+ * Resolve which inherited attribute entries a `supplants: "<Type>#<prop>"`
+ * declaration targets. Unqualified names match `currentOwner` first, or a
+ * unique ancestor profile declaring `<Type>`; non-existent or disjoint-branch
+ * targets match nothing so real conflicts surface.
+ */
+export function findSupplantedKeys(
+  supplants: string,
+  currentOwner: Profile,
+  inherited: ReadonlyMap<string, readonly AttributeOriginEntry[]>,
+): readonly string[] {
+  const parsed = parseSupplants(supplants);
+  if (parsed === undefined) return [];
+  const candidates = inherited.get(parsed.attribute);
+  if (candidates === undefined || candidates.length === 0) return [];
+  if (parsed.typeRef.includes("#")) {
+    return candidates
+      .filter((entry) => `${entry.originProfileId}#${entry.originTypeId}` === parsed.typeRef)
+      .map((entry) => supplantOriginKey(entry.originProfileId, entry.originTypeId, entry.schema.name));
+  }
+  const sameProfile = candidates.filter(
+    (entry) => entry.originProfileId === currentOwner.id && entry.originTypeId === parsed.typeRef,
+  );
+  if (sameProfile.length > 0) {
+    return sameProfile.map((entry) => supplantOriginKey(entry.originProfileId, entry.originTypeId, entry.schema.name));
+  }
+  const byType = candidates.filter((entry) => entry.originTypeId === parsed.typeRef);
+  const distinctProfiles = new Set(byType.map((entry) => entry.originProfileId));
+  if (distinctProfiles.size !== 1) return [];
+  return byType.map((entry) => supplantOriginKey(entry.originProfileId, entry.originTypeId, entry.schema.name));
+}
+
+export function deleteSupplantedEntries(
+  entries: Map<string, AttributeOriginEntry[]>,
+  supplantedKeys: ReadonlySet<string>,
+): void {
+  for (const [name, list] of entries) {
+    const remaining = list.filter(
+      (entry) => !supplantedKeys.has(supplantOriginKey(entry.originProfileId, entry.originTypeId, entry.schema.name)),
+    );
+    if (remaining.length === 0) entries.delete(name);
+    else if (remaining.length !== list.length) entries.set(name, remaining);
+  }
+}
+
+export function mergeAttributeOrigins(
+  target: Map<string, AttributeOriginEntry[]>,
+  source: ReadonlyMap<string, readonly AttributeOriginEntry[]>,
+  supplantedKeys: ReadonlySet<string>,
+): void {
+  for (const [name, list] of source) {
+    for (const entry of list) {
+      if (supplantedKeys.has(supplantOriginKey(entry.originProfileId, entry.originTypeId, entry.schema.name))) {
+        continue;
+      }
+      const existing = target.get(name);
+      if (existing === undefined) {
+        target.set(name, [entry]);
+      } else if (
+        !existing.some(
+          (seen) => seen.originProfileId === entry.originProfileId && seen.originTypeId === entry.originTypeId,
+        )
+      ) {
+        existing.push(entry);
+      }
+    }
+  }
+}
 
 /** Resolve a local or `<profileId>#<typeId>` type reference against `currentProfile` or `registry`. */
 export function resolveEntityTypeRef(
@@ -595,6 +673,39 @@ function validateM3Declarations(
       case "collection-unique":
         requireEntityType(seenEntityTypes, constraint.entityType, constraintPath, diagnostics);
         break;
+      case "external-import-namespace": {
+        const hit = resolveEntityTypeRef(profile, constraint.importType, registry);
+        if (hit === undefined) {
+          requireEntityType(seenEntityTypes, constraint.importType, constraintPath, diagnostics);
+          break;
+        }
+        const ancestry = profileAncestry(hit.owner, hit.decl.id, registry);
+        const hasNamespaceAttr =
+          constraint.namespaceAttribute.length > 0 &&
+          ancestry.some((ancestorId) => {
+            const resolved = resolveEntityTypeRef(hit.owner, ancestorId, registry, hit.owner.id);
+            return resolved?.decl.attributes.some(
+              (attr) => attr.name === constraint.namespaceAttribute && attr.kind === "text",
+            );
+          });
+        if (!hasNamespaceAttr) {
+          diagnostics.push(
+            diagnostic({
+              code: "type-definition-conflict",
+              path: constraintPath,
+              message: `external-import-namespace names attribute ${constraint.namespaceAttribute} on ${constraint.importType}, which is not declared as a text attribute`,
+              refs: [],
+              details: {
+                check: "external-import-namespace-invalid",
+                importType: constraint.importType,
+                attribute: constraint.namespaceAttribute,
+              },
+            }),
+          );
+        }
+        break;
+      }
+      case "global-id-space":
       case "acyclic-hierarchy":
       case "max-entities-of-type":
         break;
@@ -844,8 +955,11 @@ function validateSupertypes(profile: Profile, registry?: ProfileRegistry): reado
   // an unknown or cyclic edge. Lets a shared DAG skip re-traversal while
   // still propagating invalidity to every descendant root.
   const memoBroken = new Map<string, boolean>();
-  // Memoized inherited schemas per type id (ancestors only, base-first).
-  const memoInherited = new Map<string, Map<string, AttributeSchema[]>>();
+  // Memoized effective schemas + supplanted origin keys per type id (ancestors + own).
+  const memoEffective = new Map<
+    string,
+    { readonly entries: Map<string, AttributeOriginEntry[]>; readonly supplanted: Set<string> }
+  >();
 
   const reportUnknown = (holderId: string, superId: string, index: number): void => {
     if (reportedUnknown.has(superId)) return;
@@ -953,19 +1067,20 @@ function validateSupertypes(profile: Profile, registry?: ProfileRegistry): reado
     return rootBroken;
   };
 
-  const inheritedOf = (rootId: string): Map<string, AttributeSchema[]> => {
-    const cached = memoInherited.get(rootId);
+  const effectiveOf = (
+    rootId: string,
+  ): { readonly entries: Map<string, AttributeOriginEntry[]>; readonly supplanted: Set<string> } => {
+    const cached = memoEffective.get(rootId);
     if (cached !== undefined) return cached;
     // Postorder over the reachable subgraph, base-first: every base resolves
     // before the node that refines it. Shared ancestors are visited once.
-    const reachable: string[] = [];
     const seen = new Set<string>([rootId]);
     const order: string[] = [];
     const stack: { readonly id: string; next: number; readonly supers: readonly string[] }[] = [];
     const rootDeclared = byId.get(rootId);
     if (rootDeclared === undefined) {
-      const empty = new Map<string, AttributeSchema[]>();
-      memoInherited.set(rootId, empty);
+      const empty = { entries: new Map<string, AttributeOriginEntry[]>(), supplanted: new Set<string>() };
+      memoEffective.set(rootId, empty);
       return empty;
     }
     stack.push({ id: rootId, next: 0, supers: rootDeclared.supertypes ?? [] });
@@ -977,43 +1092,57 @@ function validateSupertypes(profile: Profile, registry?: ProfileRegistry): reado
         const hit = lookup(frame.id, superId);
         if (hit === undefined || seen.has(hit.id)) continue;
         seen.add(hit.id);
-        reachable.push(hit.id);
         stack.push({ id: hit.id, next: 0, supers: hit.decl.supertypes ?? [] });
       } else {
         order.push(frame.id);
         stack.pop();
       }
     }
-    // `order` is base-first and ends with the root; drop the root itself so
-    // only ancestors contribute, then fold them base-first in declaration
-    // order through the memoized per-node maps.
     for (const id of order) {
-      if (memoInherited.has(id)) continue;
+      if (memoEffective.has(id)) continue;
       const declared = byId.get(id);
       if (declared === undefined) continue;
-      const merged = new Map<string, AttributeSchema[]>();
+      const owner = ownerOf.get(id) ?? profile;
+      const supplanted = new Set<string>();
+      const parentCanonicalIds: string[] = [];
       for (const superId of declared.supertypes ?? []) {
         const hit = lookup(id, superId);
         if (hit === undefined) continue;
-        const parentInherited = memoInherited.get(hit.id);
-        if (parentInherited !== undefined) {
-          for (const [name, schemas] of parentInherited) {
-            const existing = merged.get(name);
-            if (existing === undefined) merged.set(name, [...schemas]);
-            else existing.push(...schemas);
-          }
-        }
-        for (const schema of hit.decl.attributes) {
-          const supplanted = supplantedAttributeOf(schema);
-          if (supplanted !== undefined) merged.delete(supplanted);
-          const existing = merged.get(schema.name);
-          if (existing === undefined || supplanted === schema.name) merged.set(schema.name, [schema]);
-          else existing.push(schema);
+        parentCanonicalIds.push(hit.id);
+        const parentEff = memoEffective.get(hit.id);
+        if (parentEff !== undefined) {
+          for (const key of parentEff.supplanted) supplanted.add(key);
         }
       }
-      memoInherited.set(id, merged);
+      const merged = new Map<string, AttributeOriginEntry[]>();
+      for (const parentId of parentCanonicalIds) {
+        const parentEff = memoEffective.get(parentId);
+        if (parentEff !== undefined) mergeAttributeOrigins(merged, parentEff.entries, supplanted);
+      }
+      for (const schema of declared.attributes) {
+        if (schema.supplants === undefined) continue;
+        for (const key of findSupplantedKeys(schema.supplants, owner, merged)) supplanted.add(key);
+      }
+      deleteSupplantedEntries(merged, supplanted);
+      for (const schema of declared.attributes) {
+        const entry: AttributeOriginEntry = {
+          originProfileId: owner.id,
+          originTypeId: declared.id,
+          owner,
+          schema,
+        };
+        const existing = merged.get(schema.name);
+        if (existing === undefined) merged.set(schema.name, [entry]);
+        else existing.push(entry);
+      }
+      memoEffective.set(id, { entries: merged, supplanted });
     }
-    return memoInherited.get(rootId) ?? new Map<string, AttributeSchema[]>();
+    return (
+      memoEffective.get(rootId) ?? {
+        entries: new Map<string, AttributeOriginEntry[]>(),
+        supplanted: new Set<string>(),
+      }
+    );
   };
 
   for (const type of profile.entityTypes) {
@@ -1039,15 +1168,10 @@ function validateSupertypes(profile: Profile, registry?: ProfileRegistry): reado
         }),
       );
     }
-    const inherited = inheritedOf(type.id);
-    const own = new Map(type.attributes.map((schema) => [schema.name, schema] as const));
-    const ownSupplanted = supplantedAttributesOf(type.attributes);
-    for (const [name, candidates] of inherited) {
-      if (ownSupplanted.has(name)) continue;
-      const compared = [...candidates.map((schema) => stableStringify(schema))];
-      const ownSchema = own.get(name);
-      if (ownSchema !== undefined) compared.push(stableStringify(ownSchema));
-      if (new Set(compared).size > 1) {
+    const { entries } = effectiveOf(type.id);
+    for (const [name, candidates] of entries) {
+      const distinct = new Set(candidates.map((candidate) => stableStringify(candidate.schema)));
+      if (distinct.size > 1) {
         diagnostics.push(
           diagnostic({
             code: "attribute-conflict",
