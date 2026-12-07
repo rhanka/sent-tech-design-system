@@ -74,12 +74,25 @@ export function narrowRestackGridForPhone(
   if (stageCols === undefined || stageCols.length <= 1) return grid;
   if (visibleOrder.length === 0) return grid;
   const singleCol = stageCols[0]!;
-  const bands = visibleOrder.map((entity, index) => ({
+  // Reading order of the authored grid: stage columns left to right, and
+  // inside one stage the authored band order. A placed cell names its column;
+  // anything the grid leaves unplaced keeps its `visibleOrder` position after.
+  const rank = (entity: EntityRef): number => {
+    const cell = grid.cells?.[entity];
+    const column = cell?.column === undefined ? -1 : stageCols.indexOf(cell.column);
+    const band = grid.transverse_bands.findIndex((candidate) => candidate.items.includes(entity));
+    return (column < 0 ? stageCols.length : column) * (grid.transverse_bands.length + 1) + (band < 0 ? grid.transverse_bands.length : band);
+  };
+  const authoredOrder = [...visibleOrder]
+    .map((entity, index) => ({ entity, index, rank: rank(entity) }))
+    .sort((left, right) => left.rank - right.rank || left.index - right.index)
+    .map((entry) => entry.entity);
+  const bands = authoredOrder.map((entity, index) => ({
     id: `n${index}`,
     items: [entity],
   }));
   const cells = {} as Record<EntityRef, LayoutCell>;
-  for (const entity of visibleOrder) {
+  for (const entity of authoredOrder) {
     cells[entity] = { column: singleCol };
   }
   // Peripheral columns keep their items but restart at the top: `from_band`

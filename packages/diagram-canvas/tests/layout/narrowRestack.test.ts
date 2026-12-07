@@ -28,7 +28,9 @@ describe("narrow single-column restack (defect A F1)", () => {
     };
     const restacked = narrowRestackGridForPhone(grid, [fed, projet, voies, service]);
     expect(restacked.stage_columns).toEqual(["c0"]);
-    expect(restacked.transverse_bands.map((band) => band.items)).toEqual([[fed], [projet], [voies], [service]]);
+    // Reading order of the authored grid: column c0 (fed, voies) before column
+    // c1 (projet, service), the band order kept inside a column.
+    expect(restacked.transverse_bands.map((band) => band.items)).toEqual([[fed], [voies], [projet], [service]]);
     for (const entity of [fed, projet, voies, service]) {
       expect(restacked.cells?.[entity]).toEqual({ column: "c0" });
     }
