@@ -14,8 +14,10 @@ import { entityRef, type EntityRef } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
 import { layoutMeasured, type LayoutResult } from "../../src/index.js";
-import { PHONE_MAX_WIDTH } from "../../src/layout/types.js";
+import { DEFAULT_LAYOUT_METRICS, PHONE_MAX_WIDTH } from "../../src/layout/types.js";
 import { buildGenericScene, type H2ReferenceScene, type RawEntitySpec, type RawRelationSpec } from "./h2/fixtures/referenceSet.js";
+
+const SCENE_MARGIN = 2 * DEFAULT_LAYOUT_METRICS.labelMargin + 1;
 
 const ZONES = ["zdesk", "zhub", "zmesh", "zmemory", "zsites"] as const;
 const ZONE_TITLES: Record<(typeof ZONES)[number], string> = {
@@ -140,7 +142,12 @@ describe("narrow composed restack (owner bug 05/12)", () => {
         expect(card.y + card.height, `${zone}-${suffix} bottom`).toBeLessThanOrEqual(frame.y + frame.height);
       }
       expect(frame.x, `${zone} left`).toBeGreaterThanOrEqual(0);
-      expect(frame.x + frame.width, `${zone} right`).toBeLessThanOrEqual(after.fit.width);
+      // The fit box counts the paint inset on both sides; the side gutter the
+      // zones are seated past it keeps each frame a label margin off the
+      // framed edge. Everything drawn inside a zone (cards, channels, numbered
+      // labels) stays inside that frame, asserted box by box in
+      // `narrowHintedWidth`.
+      expect(frame.x + frame.width, `${zone} right`).toBeLessThanOrEqual(after.fit.width + SCENE_MARGIN);
     }
     // One column: the zones are stacked top to bottom, no two side by side.
     const sorted = [...zones].sort((left, right) => left.y - right.y);

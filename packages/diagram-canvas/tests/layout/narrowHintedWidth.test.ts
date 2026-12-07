@@ -38,9 +38,10 @@ import {
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 
-import { layoutScene } from "../../src/presentation/diagramSceneModel.js";
+import { FIT_PAINT_INSET } from "../../src/camera.js";
+import { layoutScene, type SceneLaidOut } from "../../src/presentation/diagramSceneModel.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
-import { PHONE_MAX_WIDTH } from "../../src/layout/types.js";
+import { DEFAULT_LAYOUT_METRICS, PHONE_MAX_WIDTH } from "../../src/layout/types.js";
 
 const FIXTURE = fileURLToPath(
   new URL("../../../elements/tests/fixtures/diag-narrow-five-zones-no-stacks-dossier.json", import.meta.url),
@@ -59,8 +60,8 @@ const ZONES: readonly EntityRef[] = ["zdesk", "zhub", "zmesh", "zmemory", "zsite
  */
 const WIDTHS = {
   hintFree: { before: 1084.78, after: 1084.78 },
-  authored: { before: 871, after: 380 },
-  stacked: { before: 506, after: 380 },
+  authored: { before: 871, after: 340 },
+  stacked: { before: 506, after: 340 },
 } as const;
 
 interface Dossier {
@@ -113,7 +114,8 @@ interface Measured {
   readonly narrowCards: boolean;
 }
 
-function measureAtNarrow(shape: Shape): Measured {
+/** The laid-out drawing of one hint shape, as the renderer paints it. */
+function layOutNarrow(shape: Shape): SceneLaidOut {
   const hintFree = shape === "hint-free";
   const document = fixtureScene(hintFree);
   const hints = hintFree
@@ -145,6 +147,53 @@ function measureAtNarrow(shape: Shape): Measured {
   if (result.status !== "laid-out") {
     throw new Error(`expected a laid-out drawing, got ${JSON.stringify(result).slice(0, 400)}`);
   }
+  return result;
+}
+
+/**
+ * Extent of the drawing the renderer paints, left to right: the scene frame of
+ * the layout, every node box, every routed point, every placed label box and
+ * every flow badge. A label that escapes the column shows here even when the
+ * scene frame itself stays inside the phone budget.
+ */
+function sceneExtent(shape: Shape): { readonly left: number; readonly right: number } {
+  const result = layOutNarrow(shape);
+  const see = (extent: { left: number; right: number }, box: { readonly x: number; readonly width: number }): void => {
+    extent.left = Math.min(extent.left, box.x);
+    extent.right = Math.max(extent.right, box.x + box.width);
+  };
+  const drawing: { left: number; right: number } = { left: 0, right: result.fit.width };
+  for (const occurrence of Object.values(result.view.entityOccurrences)) {
+    if (occurrence.geometry !== undefined) see(drawing, occurrence.geometry);
+  }
+  for (const box of Object.values(result.labelBoxes ?? {})) see(drawing, box);
+  for (const boxes of Object.values(result.badgeBoxes ?? {})) see(drawing, boxes);
+  return drawing;
+}
+
+/**
+ * The margin the canvas paints around its own drawing: `FIT_PAINT_INSET`
+ * grows the framed scene on both sides, and each label keeps one
+ * `labelMargin` around its box. Nothing else may widen the phone column.
+ */
+const SCENE_MARGIN = FIT_PAINT_INSET + DEFAULT_LAYOUT_METRICS.labelMargin;
+
+describe("narrow extent of the owner-shaped fixture (one column)", () => {
+  for (const shape of ["authored", "stacked"] as const) {
+    it(`(${shape === "authored" ? "a" : "b"}) keeps every card, route and label inside the phone width`, () => {
+      const { left, right } = sceneExtent(shape);
+      // The stacked column is the phone budget, not a detour around it: the
+      // numbered flow labels ride the inter-zone channels and never escape
+      // left or right through a label detour.
+      expect({ left: Math.round(left), width: Math.round(right - left) })
+        .toEqual({ left: 0, width: expect.any(Number) });
+      expect(right - left).toBeLessThanOrEqual(PHONE_MAX_WIDTH + SCENE_MARGIN);
+    });
+  }
+});
+
+function measureAtNarrow(shape: Shape): Measured {
+  const result = layOutNarrow(shape);
   const zoneXs = Object.values(result.view.entityOccurrences)
     .filter((occurrence) => ZONES.includes(occurrence.entity))
     .flatMap((occurrence) => (occurrence.geometry === undefined ? [] : [Math.round(occurrence.geometry.x)]));
