@@ -10,7 +10,7 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
 import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
-import { DossierDiagramError, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
+import { DossierDiagramError, formatEntityOrigin, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
 
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
@@ -313,12 +313,34 @@ const defaultTitleForEntity = (entity: SceneDocument["entities"][string]): strin
 
 type DossierDiagramLayout = Omit<SceneLayoutInput, "collapsed"> & { containers: SceneOccurrenceRef[] };
 
+/**
+ * Wide-view nominal composition aspect of a `generic@2` / `archimate@2` scene.
+ *
+ * The wide view composes toward 16:9 by default; the presentation may override
+ * it with `aspect: "free"`. The narrow phone column (< 900 px) always stays
+ * `"free"`: a single column has no horizontal room for aspect slack.
+ */
+const WIDE_VIEW_PHONE_MAX_WIDTH = 900;
+
+const isArchV2Scene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.some((ref) => ref === "generic@2" || ref === "archimate@2");
+
+function compositionAspect(
+  scene: SceneDocument,
+  presExt: ReturnType<typeof readFocusPresentationExtension>,
+  targetWidth: number | undefined,
+): "16:9" | "free" {
+  if (!isArchV2Scene(scene)) return "free";
+  if (targetWidth !== undefined && targetWidth < WIDE_VIEW_PHONE_MAX_WIDTH) return "free";
+  return presExt?.aspect ?? "16:9";
+}
+
 type SceneDrawing = ReturnType<typeof renderSceneSvg>;
 type DossierDiagramDrawing = SceneDrawing & {
   diagnostics: (CardDiagnostic | ZoneDiagnostic | SceneDrawing["result"]["warnings"][number])[];
 };
 
-export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout {
+export function dossierDiagramLayout(scene: SceneDocument, targetWidth?: number): DossierDiagramLayout {
   const processScene = isFlowScene(scene);
   const presExt = processScene ? undefined : readFocusPresentationExtension(scene);
   const hintsExt = processScene ? undefined : readFocusHintsExtension(scene);
@@ -336,7 +358,18 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           const anatomy = override?.anatomy ?? defaultAnatomy;
           const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
           const title = override?.text?.title ?? defaultTitleForEntity(entity);
-          const text = override?.text === undefined ? { title } : { title, ...override.text };
+          // The native origin paints in the existing footer text role, so
+          // measurement, trunking and folding already account for it. An
+          // authored footer wins: the origin is the default line, not a
+          // second one.
+          const origin = override?.origin;
+          const originText = formatEntityOrigin(origin);
+          const hasOriginFooter = origin !== undefined && override?.text?.footer === undefined;
+          const text = {
+            title,
+            ...(hasOriginFooter && originText !== undefined ? { footer: originText } : {}),
+            ...override?.text,
+          };
           return [
             occ,
             {
@@ -344,6 +377,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
               text,
               ...(anatomy === undefined ? {} : { anatomy }),
               ...(align === undefined ? {} : { align }),
+              ...(hasOriginFooter ? { origin } : {}),
               ...(override?.icon === undefined ? {} : { icon: override.icon }),
               ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),
               // `status: "proposed"` reaches the renderer as the neutral
@@ -374,6 +408,46 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     ...(presExt?.relations === undefined ? {} : { relations: presExt.relations }),
   };
   const hints = hintsExt === undefined ? undefined : lowerLayoutHintsV2(hintsExt);
+  const aspect = compositionAspect(scene, presExt, targetWidth);
+  const narrowViewport = targetWidth !== undefined && targetWidth < WIDE_VIEW_PHONE_MAX_WIDTH;
+  // A composition aspect reaches the engine through `hints.composition`:
+  // - With authored `stage-columns` hints: keep them, applying a narrow-view
+  //   `"free"` override (< 900 px) or an explicit `presentation.aspect` when
+  //   the hints themselves did not pin `aspect`.
+  // - Without authored composition hints on `generic@2` / `archimate@2`: wide
+  //   defaults to `"16:9"` (unless `presentation.aspect` is `"free"`), while
+  //   `"free"` / narrow (< 900 px) leaves `hints` unset so `measured` keeps
+  //   single-column `narrowCards` packing.
+  const authoredComposition = hints?.composition;
+  const containedChildren = new Set(
+    Object.values(scene.relations)
+      .filter((rel) => rel.type === "contains")
+      .flatMap((rel) => rel.endpoints.filter((ep) => ep.role === "child").map((ep) => ep.target)),
+  );
+  const rootEntityIds = Object.values(scene.entities)
+    .filter((entity) => !containedChildren.has(entity.id))
+    .map((entity) => entity.id);
+  const narrowRootGrid = narrowViewport && rootEntityIds.length > 0
+    ? {
+        stage_columns: ["col"] as const,
+        transverse_bands: rootEntityIds.map((id, index) => ({ id: `row-${index}`, items: [id] })),
+        cells: Object.fromEntries(rootEntityIds.map((id) => [id, { column: "col" }])),
+      }
+    : { transverse_bands: [] };
+  const composedHints: typeof hints = authoredComposition !== undefined
+    ? {
+        ...hints,
+        composition: {
+          ...authoredComposition,
+          aspect: narrowViewport
+            ? "free"
+            : hintsExt?.mode === "stage-columns" && hintsExt.aspect !== undefined
+              ? authoredComposition.aspect
+              : (presExt?.aspect ?? authoredComposition.aspect),
+        },
+      }
+    : { composition: { grids: { root: narrowRootGrid }, stacks: {}, aspect, fanIn: "separate", fanOut: "separate", legend: "host" } };
+  const hintsInPlay = authoredComposition !== undefined || isArchV2Scene(scene) ? composedHints : hints;
   return {
     document: scene,
     registry: focusSceneRegistry,
@@ -381,7 +455,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     presentation,
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
-    ...(hints === undefined ? {} : { hints }),
+    ...(hintsInPlay === undefined ? {} : { hints: hintsInPlay }),
     legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
@@ -477,7 +551,7 @@ export function prepareDossierDiagram(
   scene: SceneDocument,
   options?: { readonly targetWidth?: number },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
-  const baseLayout = dossierDiagramLayout(scene);
+  const baseLayout = dossierDiagramLayout(scene, options?.targetWidth);
   const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
   const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined

@@ -150,6 +150,149 @@ export const WORKFLOW_CALL_VERBS: readonly string[] = [
 const COMPONENT_TERM_SET = new Set<string>(WORKFLOW_COMPONENT_TERMS);
 const CALL_VERB_SET = new Set<string>(WORKFLOW_CALL_VERBS);
 
+/**
+ * Actor-exchange guard vocabularies (deterministic, French + English).
+ *
+ * A `process@1` workflow models sequential steps for a single actor/lane.
+ * Exchanges between distinct actors (multiple attributed lanes, or >= 2
+ * actor-named nodes communicating via message verbs) must use `sequence@1`.
+ */
+export const WORKFLOW_ACTOR_TERMS: readonly string[] = [
+  "client",
+  "clients",
+  "utilisateur",
+  "utilisateurs",
+  "user",
+  "users",
+  "acteur",
+  "acteurs",
+  "actor",
+  "actors",
+  "agent",
+  "agents",
+  "operateur",
+  "operateurs",
+  "operator",
+  "operators",
+  "administrateur",
+  "administrateurs",
+  "admin",
+  "admins",
+  "valideur",
+  "valideurs",
+  "approbateur",
+  "approbateurs",
+  "approver",
+  "approvers",
+  "reviewer",
+  "reviewers",
+  "back office",
+  "front office",
+  "guichet",
+  "prestataire",
+  "prestataires",
+  "fournisseur",
+  "fournisseurs",
+  "vendor",
+  "vendors",
+  "customer",
+  "customers",
+  "merchant",
+  "merchants",
+  "conducteur",
+  "conductor",
+  "conductors",
+  "emetteur",
+  "destinataire",
+  "sender",
+  "receiver",
+  "recipient",
+  "expediteur",
+  "owner",
+  "moderateur",
+  "moderator",
+  "auditeur",
+  "auditor",
+  "tiers",
+  "partenaire",
+  "partner",
+  "banque",
+  "bank",
+  "support",
+  "service client",
+  "demandeur",
+  "requerant",
+  "requester",
+  "subscriber",
+  "publisher",
+  "participant",
+];
+
+export const WORKFLOW_MESSAGE_VERBS: readonly string[] = [
+  "envoie",
+  "envoyer",
+  "send",
+  "sends",
+  "sent",
+  "transmet",
+  "transmettre",
+  "transmit",
+  "transmits",
+  "forward",
+  "forwards",
+  "demande",
+  "demander",
+  "request",
+  "requests",
+  "repond",
+  "repondre",
+  "reply",
+  "replies",
+  "respond",
+  "responds",
+  "notifie",
+  "notifier",
+  "notify",
+  "notifies",
+  "acquitte",
+  "acquitter",
+  "ack",
+  "acks",
+  "acknowledge",
+  "acknowledges",
+  "delege",
+  "deleguer",
+  "delegate",
+  "delegates",
+  "recoit",
+  "recevoir",
+  "receive",
+  "receives",
+  "signe",
+  "signer",
+  "sign",
+  "signs",
+  "invite",
+  "inviter",
+  "partage",
+  "partager",
+  "share",
+  "shares",
+  "escalade",
+  "escalate",
+  "relaye",
+  "relay",
+  "poste",
+  "post",
+  "emet",
+  "emettre",
+  "emit",
+  "emits",
+];
+
+const ACTOR_TERM_SET = new Set<string>(WORKFLOW_ACTOR_TERMS);
+const MESSAGE_VERB_SET = new Set<string>(WORKFLOW_MESSAGE_VERBS);
+
 function normalizeFamilyText(value: string): string {
   return value
     .normalize("NFD")
@@ -165,18 +308,16 @@ function familyTokens(value: string): readonly string[] {
   return normalized === "" ? [] : normalized.split(" ");
 }
 
-function matchesComponentTerm(text: string): boolean {
+function matchesTermList(text: string, terms: readonly string[], termSet: ReadonlySet<string>): boolean {
   const tokens = familyTokens(text);
-  if (tokens.some((token) => COMPONENT_TERM_SET.has(token))) return true;
-  // Phrases (e.g. "base de donnees") never match a single token.
+  if (tokens.some((token) => termSet.has(token))) return true;
+  // Multi-word phrases (e.g. "base de donnees", "back office") never match a single token.
   const joined = ` ${tokens.join(" ")} `;
-  return WORKFLOW_COMPONENT_TERMS.some(
-    (term) => term.includes(" ") && joined.includes(` ${normalizeFamilyText(term)} `),
-  );
+  return terms.some((term) => term.includes(" ") && joined.includes(` ${normalizeFamilyText(term)} `));
 }
 
-function matchesCallVerb(text: string): boolean {
-  return familyTokens(text).some((token) => CALL_VERB_SET.has(token));
+function matchesWordSet(text: string, wordSet: ReadonlySet<string>): boolean {
+  return familyTokens(text).some((token) => wordSet.has(token));
 }
 
 function textAttribute(record: unknown): string {
@@ -210,13 +351,16 @@ function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse
     if (!isRecord(entity)) continue;
     const labelText = textAttribute(entity["attributes"]);
     const kindText = typeof entity["type"] === "string" ? entity["type"] : "";
-    if (matchesComponentTerm(labelText) || matchesComponentTerm(kindText)) {
+    if (
+      matchesTermList(labelText, WORKFLOW_COMPONENT_TERMS, COMPONENT_TERM_SET) ||
+      matchesTermList(kindText, WORKFLOW_COMPONENT_TERMS, COMPONENT_TERM_SET)
+    ) {
       matched += 1;
     }
   }
   const majority = matched * 2 > entities.length;
   const hasCallVerb = relations.some(
-    (relation) => isRecord(relation) && matchesCallVerb(textAttribute(relation["attributes"])),
+    (relation) => isRecord(relation) && matchesWordSet(textAttribute(relation["attributes"]), CALL_VERB_SET),
   );
   if (!majority && !hasCallVerb) return;
 
@@ -227,6 +371,86 @@ function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse
     `Workflow (process@1) describes components (${reason}); ` +
       "use an architecture scene (generic@2 + diagram-presentation@2) with component cards and named call arrows",
   );
+}
+
+/**
+ * Refuse a `process@1` scene that models exchanges between distinct actors.
+ *
+ * Deterministic criteria (any of):
+ * 1. Steps are attributed across >= 2 distinct lanes (`inLane` relations).
+ * 2. >= 2 nodes match the actor vocabulary AND either a relation label uses a
+ *    message-exchange verb or a strict majority of nodes are actors.
+ *
+ * Single-actor workflows (0 lanes, or all steps in 1 lane) stay accepted.
+ */
+function checkActorExchangeGuard(scene: Record<string, unknown>, refuse: Refuse): void {
+  const entities = isRecord(scene["entities"]) ? Object.values(scene["entities"]) : [];
+  const relations = isRecord(scene["relations"]) ? Object.values(scene["relations"]) : [];
+  if (entities.length === 0) return;
+
+  const attributedLanes = new Set<string>();
+  for (const relation of relations) {
+    if (!isRecord(relation) || relation["type"] !== "inLane" || !Array.isArray(relation["endpoints"])) continue;
+    for (const endpoint of relation["endpoints"]) {
+      if (isRecord(endpoint) && endpoint["role"] === "lane" && typeof endpoint["target"] === "string") {
+        attributedLanes.add(endpoint["target"]);
+      }
+    }
+  }
+  const multiLane = attributedLanes.size >= 2;
+
+  const nodeEntities = entities.filter((entity) => isRecord(entity) && entity["type"] !== "lane");
+  let actorNodes = 0;
+  for (const entity of nodeEntities) {
+    if (!isRecord(entity)) continue;
+    const labelText = textAttribute(entity["attributes"]);
+    if (matchesTermList(labelText, WORKFLOW_ACTOR_TERMS, ACTOR_TERM_SET)) {
+      actorNodes += 1;
+    }
+  }
+  const hasMessageVerb = relations.some(
+    (relation) => isRecord(relation) && matchesWordSet(textAttribute(relation["attributes"]), MESSAGE_VERB_SET),
+  );
+  const actorMajority = nodeEntities.length > 0 && actorNodes * 2 > nodeEntities.length;
+  const actorExchange = actorNodes >= 2 && (hasMessageVerb || actorMajority);
+
+  if (!multiLane && !actorExchange) return;
+
+  const reason = multiLane
+    ? `${attributedLanes.size} lanes carry attributed steps`
+    : hasMessageVerb
+      ? `${actorNodes} actor nodes with message edges`
+      : `${actorNodes}/${nodeEntities.length} nodes are actors`;
+  refuse(
+    `Workflow (process@1) describes exchanges between actors (${reason}); ` +
+      "use sequence@1 instead of process@1 (criterion: >= 2 lanes with attributed steps, or >= 2 actor nodes with message edges or actor majority)",
+  );
+}
+
+/**
+ * Native component location on a card (owner 16/12).
+ *
+ * An architecture card names where its component actually lives: a repository
+ * plus an optional path inside it (« sentropic · packages/cluster-mesh »,
+ * « k8s · deploy/k8s/base »). The field is a closed object next to the text
+ * kicker/title/body/footer slots; the renderer paints it as one muted footer
+ * line, so measurement and folding already account for it.
+ */
+export const ORIGIN_REPO_MAX_LENGTH = 80;
+export const ORIGIN_PATH_MAX_LENGTH = 200;
+
+export interface FocusEntityOrigin {
+  readonly repo: string;
+  readonly path?: string;
+}
+
+const nonEmptyCapped = (value: unknown, max: number): boolean =>
+  typeof value === "string" && value.trim() !== "" && !/[\r\n]/.test(value) && value.length <= max;
+
+/** Card footer line for an origin, or `undefined` when the card declares none. */
+export function formatEntityOrigin(origin: FocusEntityOrigin | undefined): string | undefined {
+  if (origin === undefined) return undefined;
+  return origin.path === undefined ? origin.repo : `${origin.repo} · ${origin.path}`;
 }
 
 const ICON_KEY_PATTERN = /^[a-z][a-z0-9-]*$/;
@@ -248,6 +472,12 @@ export function readEntityProposed(status: unknown): true | undefined {
 export interface FocusPresentationExtension {
   readonly anatomy?: "v1" | "v2";
   readonly align?: "left" | "center";
+  /**
+   * Nominal composition aspect of the WIDE (>= 900 px) view. `generic@2` and
+   * `archimate@2` scenes default to `"16:9"`; the narrow phone column always
+   * stays `"free"` (single column) whatever this word says.
+   */
+  readonly aspect?: "16:9" | "free";
   readonly entities?: Readonly<Record<string, {
     readonly form?: "card" | "container" | "legend" | "legend-key";
     readonly anatomy?: "v1" | "v2";
@@ -255,6 +485,7 @@ export interface FocusPresentationExtension {
     readonly icon?: string;
     readonly categoryRef?: string;
     readonly status?: "existing" | "proposed";
+    readonly origin?: FocusEntityOrigin;
     readonly text?: {
       readonly title?: string;
       readonly kicker?: string;
@@ -275,7 +506,7 @@ export interface FocusPresentationExtension {
 }
 
 function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusPresentationExtension {
-  if (!closed(raw, ["anatomy", "align", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
+  if (!closed(raw, ["anatomy", "align", "aspect", "entities", "relations", "legends", "categoryTokens", "legend", "legendTitle", "legendLabels", "palette", "depthParityStart"])) {
     refuse("Unsupported diagram-presentation@2 extension payload");
   }
   if (raw.anatomy !== undefined && raw.anatomy !== "v1" && raw.anatomy !== "v2") {
@@ -283,6 +514,9 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
   }
   if (raw.align !== undefined && raw.align !== "left" && raw.align !== "center") {
     refuse("Invalid diagram-presentation@2 align");
+  }
+  if (raw.aspect !== undefined && raw.aspect !== "16:9" && raw.aspect !== "free") {
+    refuse("Invalid diagram-presentation@2 aspect: expected \"16:9\" or \"free\"");
   }
   if (raw.legend !== undefined && (typeof raw.legend !== "string" || !LEGEND_ANCHORS.has(raw.legend as LinkLegendAnchor))) {
     refuse("Invalid diagram-presentation@2 legend anchor");
@@ -310,7 +544,7 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
     if (!isRecord(raw.entities)) refuse("Invalid diagram-presentation@2 entities");
     for (const [key, entry] of Object.entries(raw.entities)) {
       if ((!key.startsWith("occurrence:") && !key.startsWith("entity:")) ||
-          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "text"])) {
+          !closed(entry, ["form", "anatomy", "align", "icon", "categoryRef", "status", "origin", "text"])) {
         refuse(`Invalid diagram-presentation@2 entity entry: ${key}`);
       }
       if (entry.form !== undefined && !["card", "container", "legend", "legend-key"].includes(String(entry.form))) {
@@ -330,6 +564,15 @@ function checkPresentationExtensionPayload(raw: unknown, refuse: Refuse): FocusP
       }
       if (entry.status !== undefined && (typeof entry.status !== "string" || !ENTITY_STATUSES.has(entry.status as "existing" | "proposed"))) {
         refuse(`Invalid diagram-presentation@2 status on ${key}`);
+      }
+      if (entry.origin !== undefined) {
+        // Closed set of keys, non-empty capped strings: the card footer needs a
+        // repo it can always paint whole and a path it may truncate.
+        if (!closed(entry.origin, ["repo", "path"]) ||
+            !nonEmptyCapped(entry.origin.repo, ORIGIN_REPO_MAX_LENGTH) ||
+            (entry.origin.path !== undefined && !nonEmptyCapped(entry.origin.path, ORIGIN_PATH_MAX_LENGTH))) {
+          refuse(`Invalid diagram-presentation@2 origin on ${key}: expected { repo, path? } with non-empty strings (repo <= ${ORIGIN_REPO_MAX_LENGTH}, path <= ${ORIGIN_PATH_MAX_LENGTH})`);
+        }
       }
       if (entry.text !== undefined) {
         if (!closed(entry.text, ["title", "kicker", "body", "detail", "subtitle", "footer"]) ||
@@ -569,6 +812,7 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   }
   if (soleProfile === "process@1") {
     checkWorkflowFamilyGuard(scene, refuse);
+    checkActorExchangeGuard(scene, refuse);
   }
 }
 

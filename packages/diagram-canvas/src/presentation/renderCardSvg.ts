@@ -216,11 +216,14 @@ export function renderCardContent(
     );
   }
   if (layout.footerLines.length > 0) {
+    const mutedFooter = layout.footerLines.every((line) => line.secondary);
     parts.push(
       textLines(
         layout.footerLines,
-        "st-diagramCard-footer",
-        "var(--st-component-diagramCard-text, var(--st-semantic-text-primary))",
+        mutedFooter ? "st-diagramCard-footer st-diagramCard-footer--muted" : "st-diagramCard-footer",
+        mutedFooter
+          ? "var(--st-component-diagramCard-secondaryText, var(--st-semantic-text-secondary))"
+          : "var(--st-component-diagramCard-text, var(--st-semantic-text-primary))",
         "",
       ),
     );

@@ -1,7 +1,7 @@
 {
   "componentId": "web-frame",
   "contractSource": "derived",
-  "digest": "sha256:1a852aab92449a43b1c41edc3df6f8ee392c23a1e17f51c47e7f01e03bd648f2",
+  "digest": "sha256:e9badbd2d20f5740bb9bbe6c170c27227da2cf6f78c9345d634b6c61ad00370d",
   "entryDigest": "sha256:c094beca8618c68f30017df44a7206e3f4b744684962db3cae7748c8b8a378c4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -260,9 +260,9 @@
               },
               "referrerPolicy": {
                 "enum": [
+                  "origin",
                   "no-referrer",
                   "no-referrer-when-downgrade",
-                  "origin",
                   "origin-when-cross-origin",
                   "same-origin",
                   "strict-origin",
