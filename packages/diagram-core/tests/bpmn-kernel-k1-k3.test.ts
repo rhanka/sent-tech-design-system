@@ -384,7 +384,7 @@ describe("K3 - external-reference scalar kind and import validation", () => {
     ],
     portTypes: [],
     relationTypes: [],
-    constraints: [{ kind: "external-reference-import", importType: "Import", namespaceAttribute: "namespace" }],
+    constraints: [{ kind: "external-import-namespace", importType: "Import", namespaceAttribute: "namespace" }],
     limits: {},
     notes: [],
   };
