@@ -25,9 +25,19 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Narrow two-up equal widths in canvas
+
+Minor bump of `@sentropic/diagram-canvas` (`0.30.0` → `0.31.0`, tag `diagram-canvas-v0.31.0`), the next minor above `origin/main` (no version is reused), carrying the `measured.ts` narrow two-up equal widths, zone containment and readable phone fit so the published Elements `0.22.0` carries the fix through its exact pin. The exact pins move with it: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.31.0`, and `package-lock.json` follows. Elements stays `0.22.0`.
+
+Publish order after merge (each waiting for the previous `post-publish-check` to turn green; `scripts/verify-deps-published.mjs` fails closed on unpublished pins, so the order below is mandatory):
+
+1. `diagram-core-v0.20.0` (`diagram-core-publish.yml`) — already on `main`, unpublished.
+2. `diagram-canvas-v0.31.0` (`diagram-canvas-publish.yml`)
+3. `elements-v0.22.0` (`elements-publish.yml`)
+
 ### Narrow two-up in zones and nested subgraphs
 
-Minor bump of `@sentropic/design-system-elements` (`0.21.0` → `0.22.0`, tag `elements-v0.22.0`; `@sentropic/design-system-vue` peer updated to `0.22.0`) restoring two-up sibling cards inside narrow zones/subgraphs when two fit at the readability threshold and containing nested subgraphs inside parent frames.
+Minor bump of `@sentropic/design-system-elements` (`0.21.0` → `0.22.0`, tag `elements-v0.22.0`; `@sentropic/design-system-vue` peer updated to `0.22.0`) restoring two-up sibling cards inside narrow zones/subgraphs when two fit at the readability threshold and containing nested subgraphs inside parent frames. It pins `@sentropic/diagram-canvas@0.31.0`, so it publishes after `diagram-canvas-v0.31.0` (see above).
 
 ### Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
