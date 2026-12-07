@@ -1,8 +1,8 @@
 {
   "componentId": "calendar-heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:93fd92d4a72b727c34e5325a9e381d860a8b7eaff7175bd97201ab5eba18f975",
-  "entryDigest": "sha256:f50165e80c38e83f12b9176db1a85870a1d041b3bc8161874b80f388f6866edf",
+  "digest": "sha256:b45037f238bff0a795f690743cf800bff68732b613388acdafc33c4c405ea244",
+  "entryDigest": "sha256:68b2c5357ab6238a2e8da5c835deef15b2d438fddce8a50ffdc856ac1cea062c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -67,7 +67,7 @@
         "declarationPath": "packages/components-angular/dist/CalendarHeatmapChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CalendarHeatmapChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -145,7 +145,7 @@
         "declarationPath": "packages/components-react/dist/CalendarHeatmapChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CalendarHeatmapChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -217,7 +217,7 @@
         "declarationPath": "packages/components-svelte/dist/CalendarHeatmapChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CalendarHeatmapChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -290,7 +290,7 @@
         "declarationPath": "packages/components-vue/dist/CalendarHeatmapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CalendarHeatmapChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

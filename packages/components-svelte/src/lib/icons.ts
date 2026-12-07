@@ -78,6 +78,17 @@ import {
   Wrench,
   Zap,
 } from "@lucide/svelte";
+import {
+  Copy,
+  Ellipsis,
+  History,
+  Link as LinkIcon,
+  ListChecks,
+  RotateCcw,
+  Trash,
+  Upload,
+  UserPlus,
+} from "@lucide/svelte";
 import type { Component } from "svelte";
 
 /** Props a canonical glyph accepts. Kept minimal so the dynamic component type
@@ -178,6 +189,16 @@ const GLYPHS = {
   workflow: Workflow,
   wrench: Wrench,
   zap: Zap,
+  // Icon-first UI action set (additive).
+  upload: Upload,
+  copy: Copy,
+  link: LinkIcon,
+  trash: Trash,
+  "more-horizontal": Ellipsis,
+  history: History,
+  "rotate-ccw": RotateCcw,
+  "user-plus": UserPlus,
+  "list-checks": ListChecks,
 };
 
 /** A canonical DS icon name accepted by {@link Icon}. */

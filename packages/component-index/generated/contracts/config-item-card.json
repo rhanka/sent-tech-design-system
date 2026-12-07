@@ -1,8 +1,8 @@
 {
   "componentId": "config-item-card",
   "contractSource": "derived",
-  "digest": "sha256:1766df738cb3f7e4792a04e2570a3d735e496dcaae8e16364c22ca617c35a755",
-  "entryDigest": "sha256:8fbdbb57c9617a2f43f74ca72fe32e0887f672866985328eb94b2401a01c5f08",
+  "digest": "sha256:57d569935df6e2db89ad161075fd5c4b509a326c96cda2dc88c09b7383ac6b1f",
+  "entryDigest": "sha256:c11829261aa6ee72e1fdb123e69d25ae6e3c75f3b2f08abe5a1b07e099b2cbe9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -108,7 +108,7 @@
         "declarationPath": "packages/components-angular/dist/ConfigItemCard.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ConfigItemCardProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -233,7 +233,7 @@
         "declarationPath": "packages/components-react/dist/ConfigItemCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ConfigItemCardProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -307,8 +307,8 @@
               "sourceLevel": {
                 "description": "Provenance : `code`/`admin` = système (verrouillé), `user` = personnalisé.",
                 "enum": [
-                  "user",
                   "code",
+                  "user",
                   "admin"
                 ]
               },
@@ -358,7 +358,7 @@
         "declarationPath": "packages/components-svelte/dist/ConfigItemCard.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ConfigItemCardProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -499,7 +499,7 @@
         "declarationPath": "packages/components-vue/dist/ConfigItemCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ConfigItemCardProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

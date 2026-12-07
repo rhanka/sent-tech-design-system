@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Icon-first buttons, FileUploader trigger parity, and UI action icons (Svelte 0.73.0, Vue 0.67.0-next.0, React 0.41.0, Angular 0.41.0)
+
+- `@sentropic/design-system-svelte` (`0.72.0` → `0.73.0`), `@sentropic/design-system-vue` (`0.66.0-next.0` → `0.67.0-next.0`), `@sentropic/design-system-react` (`0.40.0` → `0.41.0`), and `@sentropic/design-system-angular` (`0.40.0` → `0.41.0`):
+  - **Interaction principle & docs**: codify the icon-first rule in `docs/principles/interaction.md` (reconciled with line 6: secondary and repeated actions use `LabelledIconButton` with icon + tooltip + accessible name; visible text labels stay reserved for the single primary action of a surface and state labels) and document it on `IconButton`/`LabelledIconButton`.
+  - **`FileUploader` trigger**: render through `Button` (`variant="secondary"`, default `size="md"`, optional `size?: "sm" | "md" | "lg"`) and remove `.st-fileUploader__trigger` density/typography CSS overrides so height, padding, and font size match `Button` at every size.
+  - **`IconButton` touch target**: guarantee a ≥ 44 × 44 px (`2.75rem`) hit area via `::before` across all sizes (`sm`, `md`, `lg`) while preserving visual box sizes.
+  - **`Icon` UI action set**: add `upload`, `copy`, `link`, `trash`, `more-horizontal`, `history`, `rotate-ccw`, `user-plus`, and `list-checks` using the existing Lucide source (`@lucide/svelte`, `lucide-react`, `lucide-preact`, and inline Lucide node data in Vue and Angular, with `<svg:rect>` support in Angular `Icon` for `copy`).
+  - **Svelte README**: remove the unexported `@sentropic/design-system-svelte/styles.css` import from `packages/components-svelte/README.md` (and `apps/docs` getting-started) and document the real exports (`package.json`) plus `ThemeProvider` CSS scoping.
+
 ## Unreleased — Kernel K1–K3 for BPMN coverage (Diagram Core 0.20.0)
 
 - `@sentropic/diagram-core` (`0.19.0` → `0.20.0`, lot `CE-48`): complete kernel mechanisms K1–K3 (`SPEC_EVOL_GD_BPMN_MODDLE_COVERAGE.md:283-338`) — K1 `<profileId>#<typeId>` `TypeRef` supertypes, `supplants` (`replaces`/`redefines`), depth-first left-to-right folding, and `StructSchema.targetTypes` subsumption; K2 typed `reference.targetTypes` with optional `allowExternal`; K3 XML `NCName` `LOCAL_ID` (retaining legacy leading digits from `origin/main` while enforcing strict `NCName` in `isExportableLocalId`), non-exported `~<base32>` synthesized keys (`isSynthesizedLocalId`), `global-id-space` `xsd:ID` uniqueness (`validateGlobalIdSpace`), and `external-reference` scalar + `external-import-namespace` (`external-reference-import-missing`) import validation. `diagram-canvas` and `apps/docs` pin `@sentropic/diagram-core@0.20.0`.

@@ -204,8 +204,8 @@ describe("cascade control review regressions", () => {
 
   it("version: ships the specified Angular minor", () => {
     for (const path of ["../../dataviz-angular/package.json", "../../../apps/docs/package.json"]) {
-      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")).dependencies["@sentropic/design-system-angular"]).toBe("0.40.0");
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")).dependencies["@sentropic/design-system-angular"]).toBe("0.41.0");
     }
-    expect(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version).toBe("0.40.0");
+    expect(JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")).version).toBe("0.41.0");
   });
 });

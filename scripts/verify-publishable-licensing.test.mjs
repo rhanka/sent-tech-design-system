@@ -21,7 +21,7 @@ import { fileURLToPath } from "node:url";
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
 
-import { NOTICES_FILENAME, publishableWorkspaces } from "./generate-third-party-notices.mjs";
+import { generateAll, NOTICES_FILENAME, publishableWorkspaces } from "./generate-third-party-notices.mjs";
 import { collectViolations } from "./verify-publishable-licensing.mjs";
 
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
@@ -190,5 +190,14 @@ test("the gate fails when committed notices drift from the lockfile", () => {
         `expected a stale-notices violation, got: ${JSON.stringify(violations)}`,
       );
     },
+  );
+});
+
+test("generateAll counts quoted JSON \"d\": keys such as components-vue/src/icon-data.ts", () => {
+  const vue = generateAll(root).find((entry) => entry.dir === "packages/components-vue");
+  assert.ok(vue, "expected generated notices for packages/components-vue");
+  assert.ok(
+    vue.content.includes("`src/icon-data.ts`"),
+    `expected \`src/icon-data.ts\` in components-vue notices`,
   );
 });

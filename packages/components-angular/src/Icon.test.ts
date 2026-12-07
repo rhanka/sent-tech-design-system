@@ -13,6 +13,23 @@ describe("Icon (angular)", () => {
     }
   });
 
+  it("includes and resolves node data for every icon-first UI action icon name", () => {
+    const UI_ACTION_ICONS = [
+      "upload", "copy", "link", "trash", "more-horizontal",
+      "history", "rotate-ccw", "user-plus", "list-checks",
+    ] as const;
+    for (const name of UI_ACTION_ICONS) {
+      expect(ICON_NAMES).toContain(name);
+      const component = new Icon();
+      component.name = name as IconName;
+      expect(component.nodes, `expected node data for icon "${name}"`).toBeTruthy();
+      expect((component.nodes ?? []).length).toBeGreaterThan(0);
+    }
+    const copy = new Icon();
+    copy.name = "copy" as IconName;
+    expect((copy.nodes ?? []).map((n) => n[0])).toEqual(["rect", "path"]);
+  });
+
   it("returns null nodes for an unknown name", () => {
     const component = new Icon();
     component.name = "does-not-exist" as IconName;
