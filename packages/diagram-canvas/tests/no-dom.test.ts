@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.30.0");
+    expect(manifest.version).toBe("0.31.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -252,7 +252,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.30.0", "diagram-canvas", "Focus proposed status", "Focus proposed status"],
+      ["packages/diagram-canvas", "0.31.0", "diagram-canvas", "Narrow hinted diagrams", "Narrow hinted diagrams"],
       ["packages/elements", "0.21.0", "elements", "Focus proposed status", "Focus proposed status"],
       ["packages/components-svelte", "0.72.0", "svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/components-vue", "0.66.0-next.0", "vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],

@@ -25,6 +25,18 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Narrow hinted diagrams
+
+A minor bump for the narrow restack of diagrams that carry composition hints:
+`@sentropic/diagram-canvas` `0.30.0` → `0.31.0` (tag
+`diagram-canvas-v0.31.0`), the next minor above `origin/main`, no version
+reused. The exact pins move with it: `apps/docs`, `components-svelte`,
+`components-vue`, `diagram-codecs` and `elements` pin canvas `0.31.0`.
+`package-lock.json` follows. No other package changes version, so the lot
+publishes one tag:
+
+1. `diagram-canvas-v0.31.0` (`diagram-canvas-publish.yml`)
+
 ### Focus proposed status
 
 Minor bumps for the existing-vs-proposed entity status and the dotted Mermaid
