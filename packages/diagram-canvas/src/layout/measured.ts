@@ -912,8 +912,10 @@ function layoutMeasuredPass(
     ]);
   }
   const measure = options.measureLines;
-  // Staged composition retains its authored grid and existing phone restack.
-  const narrowCards = isNarrowLayoutWidth(options.targetWidth) && options.hints?.composition === undefined;
+  // The phone restack is selected by the target width alone: an authored
+  // composition is linearised by `narrowRestackActive` below, so its leaf
+  // levels take the same portrait card rows. Wide is untouched.
+  const narrowCards = isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
@@ -1341,16 +1343,27 @@ function layoutMeasuredPass(
   // below are gated on `narrowRestackActive`, so wide stays byte-identical.
   // Tiny scenes (two visible roots or fewer) keep the authored layout: there
   // is no multi-zone stack to win back, and forcing vertical docks obstructs
-  // their short links (defect B r7 scene).
+  // their short links (defect B r7 scene). A composition that carries no
+  // stage columns at all linearises its bands instead, so the gate is the
+  // authored root grid, not its column count.
   const narrowRestackActive =
     options.targetWidth <= PHONE_MAX_WIDTH &&
     composition?.grids.root !== undefined &&
-    Array.isArray(composition.grids.root.stage_columns) &&
-    composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
   // Reserve the phone column for zones and its padded interior for leaves.
-  const narrowZoneMax = options.targetWidth - 10;
+  // A cross-zone channel that has to run beside the single column needs its
+  // clearance and one route track on each side, so the column reserves those
+  // two gutters inside the phone budget instead of overflowing past it.
+  const narrowSideGutter = routeSpacing + borderClearance;
+  const narrowZoneMax = options.targetWidth - 10 - 2 * narrowSideGutter;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
+  // A leaf narrower than the cap was sized by the stacked column, not by its
+  // authored row; the widest such box (filled in `sizeBox`) tells the router
+  // whether this pass laid the leaves out as one phone column at all. A shape
+  // whose leaves keep their authored width is no stacked column: it keeps its
+  // wide `within`, since a short private link between cards is already
+  // confined by the boxes it joins.
+  const narrowLeafDrawn = { width: 0 };
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2023,7 +2036,10 @@ function layoutMeasuredPass(
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
       if (narrowCards && run.mode !== "columns") {
         orientation = "rows";
-        const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
+        // The phone column is a real width budget, not the readability floor
+        // scaled up: pairing two cards at the 0.30 floor would push the drawn
+        // scene far past the target (defect A).
+        const width = (narrowRestackActive ? narrowLeafMax : (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale) - chromeWidth;
         shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
           const leftZone = itemHasZone(item);
@@ -2392,6 +2408,11 @@ function layoutMeasuredPass(
           measured = sceneBoxAt(occurrence, cap, true);
         }
         const size = { width: Math.min(measured.width, cap), height: measured.height };
+        // Stacked evidence for the router: a leaf box narrower than its
+        // authored cap (a column-driven width) or one the cap clamped.
+        if (narrowRestackActive && !folded && (measured.width > narrowLeafMax || size.width < narrowLeafMax)) {
+          narrowLeafDrawn.width = Math.max(narrowLeafDrawn.width, size.width);
+        }
         outerWidths.set(id, size.width);
         packedSizes.set(id, size);
         return size;
@@ -2869,8 +2890,9 @@ function layoutMeasuredPass(
      * framed scene gains exactly the share and the drawing stays centred.
      */
     const rootReserve = rootGridLayout?.columns.find((col) => col.id === "__aspect_reserve__")?.size ?? 0;
-    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve, 0);
-    else seatRun(rootRun, 0, 0);
+    const narrowSeatX = narrowRestackActive ? narrowSideGutter : 0;
+    if (rootGridLayout !== undefined) seatComposedGrid(rootGridLayout, rootReserve + narrowSeatX, 0);
+    else seatRun(rootRun, narrowSeatX, 0);
 
     // Bodies and labels through the same measurer.
     const slots: SlotMeasurement[] = [];
@@ -3008,21 +3030,21 @@ function layoutMeasuredPass(
       const inner = shared === undefined ? undefined : innerOf(shared);
       if (inner !== undefined) withinOf.set(edge.occurrence as unknown as RelationRef, inner);
     }
-    // Narrow restack (defect A F1): folded span-2/3 bypasses stay inside the
-    // stacked column plus one clearance gutter (0..335 for 320 px zones).
-    // Without a shared container `within` stays undefined and the router
-    // escapes to x≈550 to place labels. Expanded span-1 needs no bypass, so
-    // it keeps `undefined` (free lanes, 392 px viewBox). Wide keeps it too.
-    if (narrowRestackActive && rects.size > 0 && collapsedOccurrences.size > 0) {
+    // Narrow restack (defect A F1): every route and label of the stacked
+    // column is confined to the column plus one clearance gutter on each side.
+    // The zones always draw with a side gutter reserved (`narrowSideGutter`),
+    // and a container-serving link had no `within` at all, so its label detour
+    // escaped to x≈-183 and widened the phone scene to 563 px. A shape that
+    // keeps full-width rows under the restack is not a stacked column; it keeps
+    // its wide `within` (shared container interior, or none).
+    const narrowColumn = narrowRestackActive && narrowLeafDrawn.width > 0 && narrowLeafDrawn.width <= narrowLeafMax + 1e-4;
+    if (narrowColumn && rects.size > 0) {
       const minX = Math.min(...[...rects.values()].map((rect) => rect.x));
       const maxRight = Math.max(...[...rects.values()].map((rect) => rect.x + rect.width));
       const minY = Math.min(...[...rects.values()].map((rect) => rect.y));
       const maxBottom = Math.max(...[...rects.values()].map((rect) => rect.y + rect.height));
       const narrowWithin: Rect = { x: minX - borderClearance, y: minY, width: maxRight - minX + 2 * borderClearance, height: maxBottom - minY };
-      for (const edge of drawnEdges) {
-        if (topRootOf(edge.source.entity) === topRootOf(edge.target.entity)) continue;
-        withinOf.set(edge.occurrence as unknown as RelationRef, narrowWithin);
-      }
+      for (const edge of drawnEdges) withinOf.set(edge.occurrence as unknown as RelationRef, narrowWithin);
     }
     // Free space a label needs above and under it to be probed in a lane at
     // its base gap: the lane is then widened to the label thickness plus its
@@ -3655,7 +3677,7 @@ function layoutMeasuredPass(
       // side mirrors the Y lanes above. Narrow restack disables them: side
       // detours are exactly what widens the phone viewBox.
       const lanesX = narrowRestackActive
-        ? 0
+        ? (markSizes.length > 0 ? 1 : 0)
         : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareX / pitchX));
       for (let lane = 1; lane <= lanesX; lane += 1) {
         outerLanesX.push(left - edgeClearance - lane * pitchX, right + edgeClearance + lane * pitchX);
