@@ -572,7 +572,7 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   }
 }
 
-/** Accept the same declaration and labelled-edge grammar as the portable h2a builder. */
+/** Accept the same declaration and labelled-edge grammar as the portable h2a builder, plus nested subgraphs. */
 function parseFlowchart(source: string, id: string, refuse: Refuse): Record<string, unknown> {
   const lines = source.trim().split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("%%"));
   const header = /^flowchart (LR|TB|TD)$/.exec(lines.shift() ?? "");
@@ -580,59 +580,131 @@ function parseFlowchart(source: string, id: string, refuse: Refuse): Record<stri
     refuse("Unsupported diagram: use ecosystem:<scene> or the documented Mermaid flowchart profile");
   }
   const direction = header[1];
-  const entities: Record<string, unknown> = {};
-  const relations: Record<string, unknown> = {};
-  const pairCounts = new Map<string, number>();
-  let edgeCount = 0;
+  const parsedNodes: { readonly id: string; readonly name: string; readonly parentSubgraph?: string }[] = [];
+  const parsedSubgraphs: { readonly id: string; readonly name: string; readonly parentSubgraph?: string }[] = [];
+  const parsedEdges: { readonly from: string; readonly to: string; readonly label?: string; readonly proposed: boolean; readonly bareSolid: boolean }[] = [];
+  const seenIds = new Set<string>();
+  const subgraphStack: string[] = [];
+
   for (const line of lines) {
+    const subgraphStart = /^subgraph\s+([a-z][a-z0-9_-]*)(?:\s*\["([^"<>\n]+)"\]|\s*\[([^\]"<>\n]+)\])?$/.exec(line);
     const node = /^([a-z][a-z0-9_-]*)\["([^"<>\n]+)"\]$/.exec(line);
     // Solid `a -->|label| b` and the Mermaid dotted links that state a
     // proposal: `a -.->|label| b`, `a -.- b` and `a -. label .-> b`.
     const arrow = /^([a-z][a-z0-9_-]*)\s*(-->|-\.-+>|-\.-)\s*(?:\|([^|<>\n]+)\|)?\s*([a-z][a-z0-9_-]*)$/.exec(line);
     const middle = /^([a-z][a-z0-9_-]*) -\. (.+?) \.(?:-+)?>(?: )?([a-z][a-z0-9_-]*)$/.exec(line);
-    if (node !== null) {
-      const entityId = `entity:${node[1]}`;
-      if (Object.hasOwn(entities, entityId)) refuse(`Duplicate diagram node: ${node[1]}`);
-      entities[entityId] = { id: entityId, profile: "process@1", type: "step", attributes: { name: { kind: "text", value: node[2] } } };
-    } else if ((arrow !== null && (arrow[2] !== "-->" || arrow[3] !== undefined)) || middle !== null) {
+    if (subgraphStart !== null) {
+      const subId = subgraphStart[1]!;
+      const label = subgraphStart[2] ?? subgraphStart[3] ?? subId;
+      if (seenIds.has(subId)) refuse(`Duplicate diagram node: ${subId}`);
+      seenIds.add(subId);
+      const parentSubgraph = subgraphStack.at(-1);
+      parsedSubgraphs.push({ id: subId, name: label, ...(parentSubgraph === undefined ? {} : { parentSubgraph }) });
+      subgraphStack.push(subId);
+    } else if (line === "end") {
+      if (subgraphStack.length === 0) refuse("Unexpected end outside subgraph");
+      subgraphStack.pop();
+    } else if (node !== null) {
+      const nodeId = node[1]!;
+      if (seenIds.has(nodeId)) refuse(`Duplicate diagram node: ${nodeId}`);
+      seenIds.add(nodeId);
+      const parentSubgraph = subgraphStack.at(-1);
+      parsedNodes.push({ id: nodeId, name: node[2]!, ...(parentSubgraph === undefined ? {} : { parentSubgraph }) });
+    } else if (arrow !== null || middle !== null) {
       const from = arrow !== null ? arrow[1]! : middle![1]!;
       const to = arrow !== null ? arrow[4]! : middle![3]!;
       const label = arrow !== null ? arrow[3] : middle![2];
-      // A dotted link states a proposal. The process document validates no
-      // presentation block, so the proposal rides the transition `kind` the
-      // profile already paints dashed (`exception`).
+      const bareSolid = arrow !== null && arrow[2] === "-->" && arrow[3] === undefined;
       const proposed = arrow === null || arrow[2] !== "-->";
-      edgeCount += 1;
-      const pairKey = `${from}.${to}`;
-      const ordinal = (pairCounts.get(pairKey) ?? 0) + 1;
-      pairCounts.set(pairKey, ordinal);
-      const relationId = ordinal === 1 ? `relation:${pairKey}` : `relation:${pairKey}.${ordinal}`;
-      relations[relationId] = {
-        id: relationId, profile: "process@1", type: "transition",
-        endpoints: [{ role: "source", target: `entity:${from}` }, { role: "target", target: `entity:${to}` }],
-        attributes: {
-          ...(label === undefined ? {} : { label: { kind: "text", value: label } }),
-          ...(proposed ? { kind: { kind: "enum", value: "exception" } } : {}),
-        },
-      };
+      parsedEdges.push({ from, to, ...(label === undefined ? {} : { label }), proposed, bareSolid });
     } else {
       refuse(`Unsupported flowchart line: ${line}`);
     }
   }
-  if (Object.keys(entities).length === 0 || Object.keys(entities).length > 80 || edgeCount > 160) {
+  if (subgraphStack.length > 0) {
+    refuse(`Unclosed subgraph in flowchart: ${subgraphStack.at(-1)}`);
+  }
+
+  const hasSubgraphs = parsedSubgraphs.length > 0;
+  if (!hasSubgraphs) {
+    const bare = parsedEdges.find((edge) => edge.bareSolid);
+    if (bare !== undefined) {
+      refuse(`Unsupported flowchart line: ${bare.from} --> ${bare.to}`);
+    }
+  }
+
+  const totalEntities = parsedNodes.length + parsedSubgraphs.length;
+  if (totalEntities === 0 || totalEntities > 80 || parsedEdges.length > 160) {
     refuse("Diagram needs 1–80 nodes and at most 160 edges");
   }
+
+  const profile = hasSubgraphs ? "generic@1" : "process@1";
+  const entities: Record<string, unknown> = {};
+  const relations: Record<string, unknown> = {};
+
+  for (const sub of parsedSubgraphs) {
+    const entityId = `entity:${sub.id}`;
+    entities[entityId] = { id: entityId, profile, type: "container", attributes: { name: { kind: "text", value: sub.name } } };
+    if (sub.parentSubgraph !== undefined) {
+      const relId = `relation:contains.${sub.parentSubgraph}.${sub.id}`;
+      relations[relId] = {
+        id: relId,
+        profile,
+        type: "contains",
+        endpoints: [{ role: "parent", target: `entity:${sub.parentSubgraph}` }, { role: "child", target: entityId }],
+        attributes: {},
+      };
+    }
+  }
+  for (const item of parsedNodes) {
+    const entityId = `entity:${item.id}`;
+    entities[entityId] = {
+      id: entityId,
+      profile,
+      type: hasSubgraphs ? "node" : "step",
+      attributes: { name: { kind: "text", value: item.name } },
+    };
+    if (item.parentSubgraph !== undefined) {
+      const relId = `relation:contains.${item.parentSubgraph}.${item.id}`;
+      relations[relId] = {
+        id: relId,
+        profile,
+        type: "contains",
+        endpoints: [{ role: "parent", target: `entity:${item.parentSubgraph}` }, { role: "child", target: entityId }],
+        attributes: {},
+      };
+    }
+  }
+
+  const pairCounts = new Map<string, number>();
+  for (const edge of parsedEdges) {
+    const pairKey = `${edge.from}.${edge.to}`;
+    const ordinal = (pairCounts.get(pairKey) ?? 0) + 1;
+    pairCounts.set(pairKey, ordinal);
+    const relationId = ordinal === 1 ? `relation:${pairKey}` : `relation:${pairKey}.${ordinal}`;
+    relations[relationId] = {
+      id: relationId,
+      profile,
+      type: hasSubgraphs ? "link" : "transition",
+      endpoints: [{ role: "source", target: `entity:${edge.from}` }, { role: "target", target: `entity:${edge.to}` }],
+      attributes: {
+        ...(edge.label === undefined ? {} : { label: { kind: "text", value: edge.label } }),
+        ...(!hasSubgraphs && edge.proposed ? { kind: { kind: "enum", value: "exception" } } : {}),
+      },
+    };
+  }
+
   return {
     documentId: `document:${id}`,
     schemaVersion: { major: 1, minor: 1 },
     revision: 0,
-    profileRefs: ["process@1"],
+    profileRefs: [profile],
     typeDefinitions: {},
     entities,
     relations,
     ports: {},
     resources: {},
-    extensions: direction === "TB" || direction === "TD" ? [createProcessDirectionExtension("TB")] : [],
+    extensions: !hasSubgraphs && (direction === "TB" || direction === "TD") ? [createProcessDirectionExtension("TB")] : [],
   };
 }
 
