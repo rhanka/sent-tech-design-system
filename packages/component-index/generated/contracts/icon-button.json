@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:72fe4f29f1ad62a3a796bd41dc381164f9f3abec04bcf69b4c7e925bb4672e8d",
-  "entryDigest": "sha256:6273478503a90ea29f9679c3f3028832175a2eb0d9122feac9c3b09dfa44683e",
+  "digest": "sha256:252080edf0ea4b3127a620c89c1f62263254b55db920e62920e733c57b723163",
+  "entryDigest": "sha256:7cd560281bc86e89065fe6b637eeebe1126ebf66fc351094191a615bc146d63a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -59,7 +59,7 @@
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -99,11 +99,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -171,11 +171,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e5f3791707ac5c9fb1fb54232200ec1db93dc168899262f6246139fd13c914cd",
+        "declarationDigest": "sha256:4864a7bd081131316da3283ec7c2b31f05c3e6998c2a6c93b43da0d420be41aa",
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -228,11 +228,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:de2a241b181c48fc111fda58e53ab25fea5ccf3050909e587b8348d8fff00122",
+        "declarationDigest": "sha256:0dfd6d141028a5148274d11b22603baacf192a8d9a028245e4837a43a222c808",
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

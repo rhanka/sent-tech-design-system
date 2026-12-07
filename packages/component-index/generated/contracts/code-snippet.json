@@ -1,8 +1,8 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:e851550a17495174e2407da975815b82ab3ff3bac0809544ef9a6d7db523edba",
-  "entryDigest": "sha256:e771b8d04763cb9e930745a6d3ce5eca878fcc162e7d7689f940da1c45b5a37d",
+  "digest": "sha256:3397b9ea2bd779da0ce1d7e8bc78c649e09bad029d448fcab170bb09ac671056",
+  "entryDigest": "sha256:d0aa8c6a43ac1362a15487504fc5fe3c2afd64db2f8d432c0b5ec31413b1f8d9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -50,7 +50,7 @@
         "declarationPath": "packages/components-angular/dist/CodeSnippet.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CodeSnippetProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -97,11 +97,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CodeSnippetProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -151,7 +151,7 @@
         "declarationPath": "packages/components-svelte/dist/CodeSnippet.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CodeSnippetProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -198,11 +198,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:50499b9f6cf197690000c96b1a461a68eac7001afaf5cbb9cec147010d0a7e29",
+        "declarationDigest": "sha256:299c229005d69130057cbe0512f184b88b8425ba17b55f1296de021de5b43675",
         "declarationPath": "packages/components-vue/dist/CodeSnippet.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CodeSnippetProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

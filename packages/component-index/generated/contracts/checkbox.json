@@ -1,8 +1,8 @@
 {
   "componentId": "checkbox",
   "contractSource": "derived",
-  "digest": "sha256:b55b79c4cbaca2ea7cee623ba7cb8ee2c3151bb89526306451e2992ca03c169a",
-  "entryDigest": "sha256:8511c440db6e379e0da28c16f2eb10a36b5cf91dc0e7f53f67fb876923362a61",
+  "digest": "sha256:33d887c9d001f8eda7e49165e9026b35c494610e35b8cb770c3d1826c4cf5590",
+  "entryDigest": "sha256:d870009e883f5725d1990fdbb06f916adec69c28ff251c09f50b78466df9b713",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -83,7 +83,7 @@
         "declarationPath": "packages/components-angular/dist/Checkbox.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CheckboxProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [
@@ -146,11 +146,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CheckboxProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -213,7 +213,7 @@
         "declarationPath": "packages/components-svelte/dist/Checkbox.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CheckboxProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -296,11 +296,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:797f277baa78784b8461fe0777fc9bea39bd949aad9468a211c29b9c3251a5d8",
+        "declarationDigest": "sha256:c218675b6e797e4669ed517284e1a7ee43a749667494a9b3504fcd56061d1d3b",
         "declarationPath": "packages/components-vue/dist/Checkbox.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CheckboxProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [

@@ -81,7 +81,17 @@
     users: { fr: "Équipe, utilisateurs.", en: "Team, users." },
     workflow: { fr: "Processus, flux.", en: "Process, flow." },
     wrench: { fr: "Maintenance, outil.", en: "Maintenance, tool." },
-    zap: { fr: "Rapidité, énergie.", en: "Speed, energy." }
+    zap: { fr: "Rapidité, énergie.", en: "Speed, energy." },
+    // Icon-first UI action set (additive).
+    upload: { fr: "Téléverser, importer un fichier.", en: "Upload, import a file." },
+    copy: { fr: "Copier dans le presse-papier.", en: "Copy to clipboard." },
+    link: { fr: "Lien, copier le lien.", en: "Link, copy link." },
+    trash: { fr: "Supprimer, mettre à la corbeille.", en: "Delete, move to trash." },
+    "more-horizontal": { fr: "Plus d'actions (menu contextuel).", en: "More actions (overflow menu)." },
+    history: { fr: "Historique, versions précédentes.", en: "History, previous versions." },
+    "rotate-ccw": { fr: "Rétablir, annuler la modification.", en: "Restore, revert change." },
+    "user-plus": { fr: "Ajouter une personne, inviter.", en: "Add a person, invite." },
+    "list-checks": { fr: "Vérifier la liste, contrôle.", en: "Review checklist, verify items." }
   };
 
   const SITE_SET_NOTE = {

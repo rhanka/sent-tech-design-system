@@ -1,8 +1,8 @@
 {
   "componentId": "display-settings",
   "contractSource": "derived",
-  "digest": "sha256:6a2cc0646d393ae693d8aa734d11d4f8eb76cf194b9e4c156bdaa39a0b2e12d0",
-  "entryDigest": "sha256:7dcedebb290667bb3e1d233d24ac189b973eaa691dd711b001c7119dc31d9a9a",
+  "digest": "sha256:be7ebf846331eb3783b328694e65c26484b889ba393c802f3d6e8199bea21423",
+  "entryDigest": "sha256:cb8022eccc95216ed9879fd37c691c53d9a206e442d0eeec105a7d9a2fe5066d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -94,7 +94,7 @@
         "declarationPath": "packages/components-angular/dist/DisplaySettings.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DisplaySettingsProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -197,7 +197,7 @@
         "declarationPath": "packages/components-react/dist/DisplaySettings.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DisplaySettingsProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -299,7 +299,7 @@
         "declarationPath": "packages/components-svelte/dist/DisplaySettings.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DisplaySettingsProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -397,11 +397,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:435420b4dbf43050955c97a0585844eeb8c33017dd11022841b17392a1d6ccb1",
+        "declarationDigest": "sha256:282050ec2698d75bf0530ce806b00b80e9415a842bd0b2a3fc6b69fa6bc34331",
         "declarationPath": "packages/components-vue/dist/DisplaySettings.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DisplaySettingsProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "alert",
   "contractSource": "derived",
-  "digest": "sha256:1c9e7cad0d8155d40eba85c15218e0f7487092eb7a9922c8f23edca0e5722f60",
-  "entryDigest": "sha256:d9ccd829d3a55af439b0f384c886fc44808f9c0ea553a8484057167ece8b3708",
+  "digest": "sha256:f7f9b98be887206c9e7dc399cb6e6ad6ef73e180a34bd01e34cd26327e21928a",
+  "entryDigest": "sha256:5cafc8f94000e73998ddeee7b86240fd19af45caa1d3023c50c9023749ae0624",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -65,7 +65,7 @@
         "declarationPath": "packages/components-angular/dist/Alert.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AlertProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -118,11 +118,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AlertProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -181,7 +181,7 @@
         "declarationPath": "packages/components-svelte/dist/Alert.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AlertProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -257,11 +257,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:06b56a183f5ee21c3dc474256bd1351456906c28787f9560b7c2245288096fa1",
+        "declarationDigest": "sha256:bfa7041a673b57d08ae76552eb4a41e678ac4a5d71acc6ec8f07061674211c2b",
         "declarationPath": "packages/components-vue/dist/Alert.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AlertProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

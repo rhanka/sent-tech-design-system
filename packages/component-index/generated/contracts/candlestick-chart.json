@@ -1,8 +1,8 @@
 {
   "componentId": "candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:18dfa3e64cd9f72c2155dcbaebf619698659de1ee1f27b982334454a8a51584f",
-  "entryDigest": "sha256:b0c5d4b2f86a4f624b5b07bfa72df79554a728687d653a78abad140a748d9de9",
+  "digest": "sha256:cb1c80a88219c1f7508a29e4928a5fefb525997b2694f60e0745c8d4ca56623a",
+  "entryDigest": "sha256:f496ac1cfa342f1b71292fada269d5a3e6cab7dd6c93c11fe5d2f644121801b6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -307,7 +307,7 @@
         "declarationPath": "packages/components-angular/dist/CandlestickChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CandlestickChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -636,7 +636,7 @@
         "declarationPath": "packages/components-react/dist/CandlestickChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CandlestickChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -955,7 +955,7 @@
         "declarationPath": "packages/components-svelte/dist/CandlestickChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CandlestickChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1283,11 +1283,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6c417330c5117de46f8c3e6964d32cc5df313093fa682c345b92b748f659564c",
+        "declarationDigest": "sha256:9c51a543fc726136ea9aa45f7c0a1fdee5ba45492a77079e30e0f44fd075231a",
         "declarationPath": "packages/components-vue/dist/CandlestickChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CandlestickChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "tile",
   "contractSource": "derived",
-  "digest": "sha256:360d02dda9d8c68c56b336febe4f83fcfa8525295ff768b6a60a220947a3e1f5",
-  "entryDigest": "sha256:f0ff97bab2f12f8689ac7223cd6f047a2672618b5fa9b44d7f9658843e25aab6",
+  "digest": "sha256:55703a00361e6ea23aee67a5cf1821be49ca40be5bf34df58f0a15eb3ea65674",
+  "entryDigest": "sha256:aa1a49bc458dc855f6f84fc6596899d076be309e9657e11a241de747e74f337b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -79,7 +79,7 @@
         "declarationPath": "packages/components-angular/dist/Tile.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TileProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -145,11 +145,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/Tile.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [
@@ -321,11 +321,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e5e8388c1acb4fe66cbea171600ae8bcf88a2084f56f227b11149d61021e77ff",
+        "declarationDigest": "sha256:8a6ca5ef17537f1503facefb3d49abaddaa5e4ba48ea06f489f22dfc3f871a85",
         "declarationPath": "packages/components-vue/dist/Tile.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

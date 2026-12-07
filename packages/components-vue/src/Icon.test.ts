@@ -49,6 +49,19 @@ describe("Icon — canonical DS icon set", () => {
     }
   });
 
+  it("includes and renders every icon-first UI action icon name", () => {
+    const UI_ACTION_ICONS = [
+      "upload", "copy", "link", "trash", "more-horizontal",
+      "history", "rotate-ccw", "user-plus", "list-checks"
+    ] as const;
+    for (const name of UI_ACTION_ICONS) {
+      expect(ICON_NAMES).toContain(name);
+      const wrapper = mount(Icon, { props: { name: name as keyof typeof ICONS } });
+      expect(wrapper.find("svg").exists(), `expected an <svg> for icon "${name}"`).toBe(true);
+      wrapper.unmount();
+    }
+  });
+
   it("defaults to size 18 and stroke-width 2.25 (DS-standard)", () => {
     const wrapper = mount(Icon, { props: { name: "settings" } });
     const svg = wrapper.find("svg");

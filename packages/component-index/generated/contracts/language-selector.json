@@ -1,8 +1,8 @@
 {
   "componentId": "language-selector",
   "contractSource": "derived",
-  "digest": "sha256:12e0cb5ecba99521d887126d64e6a7547c93a8a2ad421142de651b27d407b682",
-  "entryDigest": "sha256:da9e87bc32fc32eac18387de0689fd5ae96f11a0af93dd7e17c344dfc628c7b7",
+  "digest": "sha256:e2442edc3abbfe5e0105ff54156592fa8fb71ba50f64c3b9909750d94d520e2c",
+  "entryDigest": "sha256:3a1ece275d0686dcbbd2da0924b86b6513cc9cd01e4f471722a0a57ad531b6a1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -79,7 +79,7 @@
         "declarationPath": "packages/components-angular/dist/LanguageSelector.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LanguageSelectorProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -148,11 +148,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LanguageSelectorProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -228,7 +228,7 @@
         "declarationPath": "packages/components-svelte/dist/LanguageSelector.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LanguageSelectorProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -330,11 +330,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7bebce1b1e1edad2bdda8bb9934beb3176b0f2badc27c7c18880c04f72b58ffd",
+        "declarationDigest": "sha256:f134b0fab5ceb5585e946daa3aeeac7eb9bc85533db1521a575764dcc3eff703",
         "declarationPath": "packages/components-vue/dist/LanguageSelector.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LanguageSelectorProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

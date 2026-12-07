@@ -1,8 +1,8 @@
 {
   "componentId": "side-nav",
   "contractSource": "derived",
-  "digest": "sha256:c9686fbd266adde63c3ff1aa87d3d8d0199fbadb0bb78104b8d851e91096a52f",
-  "entryDigest": "sha256:4f502d6f2b0f17e39f9e45f32387cc0d43e2e0bdec1649f777fc4b8c2d23ed71",
+  "digest": "sha256:fc40cf6ee0f9d203b388ce8c5183db3a8a2966bd597b760b48e2cf0a037b1589",
+  "entryDigest": "sha256:6efb0c47c051a5b0cfa5e647c7b28d1a241b4d870f70b8e80f0fd19d9d8870c2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -69,7 +69,7 @@
         "declarationPath": "packages/components-angular/dist/SideNav.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SideNavProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -137,11 +137,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SideNavProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-svelte/dist/SideNav.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SideNavProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -295,11 +295,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:79e233361e573734e19f33591e09603d1237655cbb4b7f60621bab2a98ecb48b",
+        "declarationDigest": "sha256:77c97fd5179e17b76eb08195b76733e15ea999d61e9bc95b5dbe4e8408007b8a",
         "declarationPath": "packages/components-vue/dist/SideNav.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SideNavProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

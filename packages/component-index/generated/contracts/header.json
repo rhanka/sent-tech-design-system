@@ -1,8 +1,8 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:20c3d13becdd8dc276edf910253943c7ae0f221e428e23333337361c866e9b54",
-  "entryDigest": "sha256:cbdb3f2d86903e04a80a2590b01b19d864cde0448c6175cbb9630d3c100b5397",
+  "digest": "sha256:ffad726b1cba2607e88d9758000d7772c67e190c98c7a6b8dbd12a4739002ec7",
+  "entryDigest": "sha256:89ae98872fade6af80a981c3f9a11a7099971c69a583ab010a716ea5b53a6d73",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -104,7 +104,7 @@
         "declarationPath": "packages/components-angular/dist/Header.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "HeaderProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -208,11 +208,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HeaderProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -321,7 +321,7 @@
         "declarationPath": "packages/components-svelte/dist/Header.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "HeaderProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -445,11 +445,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:3a6b3ab7d8d5c6b591bda20e0b6874ff07ef0b934bec617b5354a8311a7bfd7c",
+        "declarationDigest": "sha256:10e86681209514a0a2f156f02ac56b5d147d5c91aa5ca7284668d259585b567f",
         "declarationPath": "packages/components-vue/dist/Header.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeaderProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

@@ -1,8 +1,8 @@
 {
   "componentId": "streamgraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:c254dc4507fe365abc09636779da66919063bc9edd51296823864ee94536f2c5",
-  "entryDigest": "sha256:dc553ebc2fd658b0bbcc7ee43fc0ccf1e5260e2931e2bf9196ade6ce276ae3b3",
+  "digest": "sha256:04922eebb0e42c97b04fcddf9534943ae14e028b3158bfb6e2b49dbc8a05f794",
+  "entryDigest": "sha256:eecd024dd6308c7eced28c21885a3d8667d8088fc5729ed68802776739acdf8d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -98,7 +98,7 @@
         "declarationPath": "packages/components-angular/dist/StreamgraphChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StreamgraphChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -207,7 +207,7 @@
         "declarationPath": "packages/components-react/dist/StreamgraphChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StreamgraphChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -310,7 +310,7 @@
         "declarationPath": "packages/components-svelte/dist/StreamgraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StreamgraphChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -410,11 +410,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:38bb7859874fdf022fe2033d6ccdffd2e91cadf6aaaed6a9bf1d1b2413cb6c54",
+        "declarationDigest": "sha256:bd80233733429daca24ce13559e3ed1f7d48f5c5cd899cc17dcbce95a56539cc",
         "declarationPath": "packages/components-vue/dist/StreamgraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StreamgraphChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

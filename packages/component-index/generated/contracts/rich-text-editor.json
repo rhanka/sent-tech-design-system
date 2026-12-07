@@ -1,8 +1,8 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:0b4ed9b330a4a7c6deb392593b376926855db6551655f56babd6cb0bdbc0ed3b",
-  "entryDigest": "sha256:b78643b3c4f3765222153f4f52c86c9dd1b86c554fb2d1fa564892f347fdefa0",
+  "digest": "sha256:035acaf1a2812b91fb3f8c983746e909f589be75d68931b3ec351fef41836b4c",
+  "entryDigest": "sha256:cb4067d651c4d08d2ee38322e338dc5564c81d34ac256e033fe57be604420f48",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RichTextEditorProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/RichTextEditor.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RichTextEditorProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -1708,7 +1708,7 @@
         "declarationPath": "packages/components-svelte/dist/rich-text-editor/RichTextEditor.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RichTextEditorProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -3449,11 +3449,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:695ee75b55421f71264e0115a06c13cfd5b1ea4ec5ad86703913d3d836a5a065",
+        "declarationDigest": "sha256:cd4b9d08096e52705c2a4996afe55106416a2204569b52e28dea0b45d5651627",
         "declarationPath": "packages/components-vue/dist/rich-text-editor/RichTextEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RichTextEditorProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

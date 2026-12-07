@@ -1,8 +1,8 @@
 {
   "componentId": "agent-row",
   "contractSource": "derived",
-  "digest": "sha256:bc322357a126cb3b5380ceb8773a7a753addd81fbc4499967e5695554097508b",
-  "entryDigest": "sha256:36ae8c1cce95a93e2a4bd2044c26a977bf4186ae53ba1d0774b2b73d9d385068",
+  "digest": "sha256:94842c9a61be9c4c2d836866b61cb2aa0aa1939c968b07a8ef49d06e38cc0ac0",
+  "entryDigest": "sha256:f197aec1ceb8f170daafe43ea567a29b60c05e128a8e289a304fe690dad98947",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AgentRowProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/AgentRow.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AgentRowProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -142,7 +142,7 @@
         "declarationPath": "packages/components-svelte/dist/AgentRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AgentRowProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -279,11 +279,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2c42e16c8437be64314347c6b6199b7b8974308b9b40c95fb6562eab0b81c4e0",
+        "declarationDigest": "sha256:57f384d6d557e3c0f8c259442db0932f0d33edca33e27e20901563e6ce975be5",
         "declarationPath": "packages/components-vue/dist/AgentRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AgentRowProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

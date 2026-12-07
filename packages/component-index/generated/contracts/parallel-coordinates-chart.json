@@ -1,8 +1,8 @@
 {
   "componentId": "parallel-coordinates-chart",
   "contractSource": "derived",
-  "digest": "sha256:b421e9516793425f607233cde440f2543e2286be07d20be2fc4c84ce2be449b0",
-  "entryDigest": "sha256:5652935d0ac557f71b0d9ac81ba2e9e6c75c57de7af67c14fd2746a6e6528238",
+  "digest": "sha256:f85290e61e85cf70211d32df23f919494e51e17b484258e6ff9e388765ad9e08",
+  "entryDigest": "sha256:3ead9221c13190a1f29d140e7611ecb71fd28af89149acc1b8e6710f71283c26",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -97,7 +97,7 @@
         "declarationPath": "packages/components-angular/dist/ParallelCoordinatesChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ParallelCoordinatesChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -206,7 +206,7 @@
         "declarationPath": "packages/components-react/dist/ParallelCoordinatesChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ParallelCoordinatesChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -309,7 +309,7 @@
         "declarationPath": "packages/components-svelte/dist/ParallelCoordinatesChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ParallelCoordinatesChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -409,11 +409,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7f03443a7cbfb992a807ddee1c5817fed8460e31209e379059e0ff49577bdc5b",
+        "declarationDigest": "sha256:994a782ac95e2fd1081fdeb88629a0669705bdc22a0c26e240a9726744c46d26",
         "declarationPath": "packages/components-vue/dist/ParallelCoordinatesChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ParallelCoordinatesChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

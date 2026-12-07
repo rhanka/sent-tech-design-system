@@ -1,8 +1,8 @@
 {
   "componentId": "trace-waterfall-chart",
   "contractSource": "derived",
-  "digest": "sha256:6a48c4123ba5dbac9cee433d8490d9c956730b787660094ec449ec469545946b",
-  "entryDigest": "sha256:41d4eee2cd085e01515887048760088d603d8ae9c1ed5c6483f5091f78dece8e",
+  "digest": "sha256:9067705c7f958a0a4af5d3c28bdc60f14948865a371c85584b696fe953502cc7",
+  "entryDigest": "sha256:b3472674c2df51b66e61ecb86b391d135bdb164bf049e4cae2a65dac8ff4fb69",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -87,7 +87,7 @@
         "declarationPath": "packages/components-angular/dist/TraceWaterfallChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -184,7 +184,7 @@
         "declarationPath": "packages/components-react/dist/TraceWaterfallChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -275,7 +275,7 @@
         "declarationPath": "packages/components-svelte/dist/TraceWaterfallChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -363,11 +363,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8d06cc4e845b1441766a71115eb3b6b38efb0ac0aa4780fa842cc7b6fd0de092",
+        "declarationDigest": "sha256:3505813f368ca5c61177d047ea6e8d14992ddf1dcd73d8d44855f0da26aa52d4",
         "declarationPath": "packages/components-vue/dist/TraceWaterfallChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TraceWaterfallChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

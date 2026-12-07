@@ -14,16 +14,23 @@ import {
   Eye,
   EyeOff,
   File as FileIcon,
+  History,
   Layers,
+  Link as LinkIcon,
+  ListChecks,
   LoaderCircle,
+  RotateCcw,
   Search as SearchIcon,
   Send,
   Settings,
   Target,
+  Trash,
   Upload,
+  UserPlus,
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Button } from "./Button.js";
 import { classNames } from "./classNames.js";
 import { Portal } from "./Portal.js";
 import {
@@ -1424,6 +1431,7 @@ export type FileUploaderProps = React.HTMLAttributes<HTMLDivElement> & {
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
+  size?: Size;
   items?: FileUploadItem[];
   /** Trigger button text. Defaults to "Choose file(s)" based on `multiple`. */
   triggerLabel?: React.ReactNode;
@@ -1458,6 +1466,7 @@ export function FileUploader({
   accept,
   multiple = false,
   disabled = false,
+  size = "md",
   items = [],
   triggerLabel,
   dropzoneLabel = "Drag and drop files here",
@@ -1525,9 +1534,9 @@ export function FileUploader({
           <span className="st-fileUploader__affordance" aria-hidden="true">
             <Upload size={18} strokeWidth={2} aria-hidden="true" />
           </span>
-          <button type="button" className="st-fileUploader__trigger" disabled={disabled} onClick={openPicker}>
+          <Button variant="secondary" size={size} type="button" className="st-fileUploader__trigger" disabled={disabled} onClick={openPicker}>
             {effectiveTriggerLabel}
-          </button>
+          </Button>
           <span className="st-fileUploader__hint">{dropzoneLabel}</span>
         </div>
       </div>
@@ -3361,6 +3370,15 @@ export const ICONS = {
   "chevron-down": ChevronDown,
   "chevron-right": ChevronRight,
   "circle-dashed": CircleDashed,
+  upload: Upload,
+  copy: Copy,
+  link: LinkIcon,
+  trash: Trash,
+  "more-horizontal": Ellipsis,
+  history: History,
+  "rotate-ccw": RotateCcw,
+  "user-plus": UserPlus,
+  "list-checks": ListChecks,
 } as const;
 
 export type IconName = keyof typeof ICONS;

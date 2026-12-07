@@ -1,6 +1,7 @@
 import { CircleAlert, CircleCheck, File as FileIcon, LoaderCircle, Upload, X } from "lucide-preact";
 import type { HTMLAttributes } from "preact";
 import { useId, useRef, useState } from "preact/hooks";
+import { Button } from "./Button.js";
 import { classNames } from "./classNames.js";
 import type { ComponentChildren } from "./runtime.js";
 import { useValue } from "./signals.js";
@@ -32,6 +33,7 @@ export type FileUploaderProps = HTMLAttributes<HTMLDivElement> & {
   accept?: string;
   multiple?: boolean;
   disabled?: MaybeSignal<boolean>;
+  size?: "sm" | "md" | "lg";
   /** Plain value, or a signal in the Preact build (read at the edge). */
   items?: MaybeSignal<FileUploadItem[]>;
   /** Trigger button text. Defaults to "Choose file(s)" based on `multiple`. */
@@ -73,6 +75,7 @@ export function FileUploader({
   accept,
   multiple = false,
   disabled: disabledInput = false,
+  size = "md",
   items: itemsInput = [],
   triggerLabel,
   dropzoneLabel = "Drag and drop files here",
@@ -143,9 +146,9 @@ export function FileUploader({
           <span className="st-fileUploader__affordance" aria-hidden="true">
             <Upload size={18} strokeWidth={2} aria-hidden="true" />
           </span>
-          <button type="button" className="st-fileUploader__trigger" disabled={disabled} onClick={openPicker}>
+          <Button variant="secondary" size={size} type="button" className="st-fileUploader__trigger" disabled={disabled} onClick={openPicker}>
             {effectiveTriggerLabel}
-          </button>
+          </Button>
           <span className="st-fileUploader__hint">{dropzoneLabel}</span>
         </div>
       </div>

@@ -1,8 +1,8 @@
 {
   "componentId": "sunburst-chart",
   "contractSource": "derived",
-  "digest": "sha256:19a8fbcd8c2f660a5b85f67cf9fac95d4d565e2a79c43a6ebe0512617f602a7d",
-  "entryDigest": "sha256:4444378135f537203318cad431947152564f49b5ae15e3edf38b317b9c61588d",
+  "digest": "sha256:13f11a791362cf7b67a3f8b4a92dff24c088f820b7a9944e06a0b01b9043bfeb",
+  "entryDigest": "sha256:ac1a5b6f3372bf81b1f98663d748a771cb058f5501f76003450b79d34a8f4e7a",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/SunburstChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SunburstChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -169,7 +169,7 @@
         "declarationPath": "packages/components-react/dist/SunburstChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SunburstChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -252,7 +252,7 @@
         "declarationPath": "packages/components-svelte/dist/SunburstChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SunburstChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -332,11 +332,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1dbc7eeb382435a35368aa1b0904fa7f640d091019fa9f3f057328d496313d8b",
+        "declarationDigest": "sha256:1af1033c84e328a9fe0941e5f6e5b6a14e4be5037564d882c6bcb7bdbfa2f0b4",
         "declarationPath": "packages/components-vue/dist/SunburstChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SunburstChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

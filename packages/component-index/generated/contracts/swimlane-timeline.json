@@ -1,8 +1,8 @@
 {
   "componentId": "swimlane-timeline",
   "contractSource": "derived",
-  "digest": "sha256:0eabc853a371f9f783d1bb78e3be448db8ab30fc5a081594e7ebfe96234d8fab",
-  "entryDigest": "sha256:bc4598c33123f06b8236f1f16a9b2053a74b82d11ef828afce37c163c59aad98",
+  "digest": "sha256:bd9fca30c60b3ba91de65e21861adbef4cd271bf1f65b9cc3b3047b12d859045",
+  "entryDigest": "sha256:37f11320387a0ccd187620cf3ba295c7a5f5b28726439b93b1f1c37372f08d08",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/SwimlaneTimeline.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SwimlaneTimelineProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/SwimlaneTimeline.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SwimlaneTimelineProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -257,7 +257,7 @@
         "declarationPath": "packages/components-svelte/dist/timelineStatus.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SwimlaneTimelineProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -466,11 +466,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f8269c8aa88970d45a7c291ba5c8ed37e3568f26517694d76e6044270d6ec411",
+        "declarationDigest": "sha256:c84a16c4b6c82efe03cb15377749f1cbbc0fe0d8abe24a536c4f7c4e4a33a244",
         "declarationPath": "packages/components-vue/dist/SwimlaneTimeline.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SwimlaneTimelineProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

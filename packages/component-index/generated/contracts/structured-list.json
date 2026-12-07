@@ -1,8 +1,8 @@
 {
   "componentId": "structured-list",
   "contractSource": "derived",
-  "digest": "sha256:53e21362ebf7e2a931d82b33d5c5382529c626fe051b0c98d107ca8186bc8328",
-  "entryDigest": "sha256:a408ed41d0241c3f9fe22a589b1e68941969d79c6fd6f025173b540d66e51e54",
+  "digest": "sha256:f82dbc4675bf256fa69c7d7d3e19dfb1d4a1955af2250cbf2826647f8c26ad41",
+  "entryDigest": "sha256:311e255ae616e4b76e50e8af478aef00723811a7df4b5039a2b5df887f53004d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/StructuredList.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "StructuredListProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -148,11 +148,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StructuredListProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -220,7 +220,7 @@
         "declarationPath": "packages/components-svelte/dist/StructuredList.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "StructuredListProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -344,11 +344,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:64d986cbbcec6b4edbdbb6fd6709fd52e17d927f71645686febebdf05253d954",
+        "declarationDigest": "sha256:bccf415906017be18a861c4576d560b37309253a36be59becc2255bea8f6bde9",
         "declarationPath": "packages/components-vue/dist/StructuredList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StructuredListProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

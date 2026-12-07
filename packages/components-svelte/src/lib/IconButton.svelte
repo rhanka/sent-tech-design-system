@@ -2,6 +2,12 @@
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
 
+  /**
+   * Icon-only button primitive with a mandatory `aria-label` and a >= 44 x 44 px
+   * hit area at every visual size (`sm`, `md`, `lg`). For secondary and repeated
+   * UI actions (icon-first rule), prefer {@link LabelledIconButton} so the
+   * tooltip and accessible name stay paired.
+   */
   type IconButtonProps = Omit<HTMLButtonAttributes, "class" | "type" | "aria-label"> & {
     "aria-label": string;
     size?: "sm" | "md" | "lg";
@@ -52,10 +58,23 @@
     font: inherit;
     justify-content: center;
     padding: 0;
+    position: relative;
     transition:
       background-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       border-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+  }
+
+  .st-iconButton::before {
+    content: "";
+    height: 100%;
+    left: 50%;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 100%;
   }
 
   .st-iconButton--sm {

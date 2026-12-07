@@ -813,3 +813,50 @@ describe("DatePicker controlled contract (Svelte parity)", () => {
     expect(document.querySelector(".st-datepicker__panel")).toBeNull();
   });
 });
+
+describe("FileUploader trigger & IconButton touch target", () => {
+  it("renders FileUploader trigger through Button with matching classes and no .st-fileUploader__trigger override", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    for (const size of ["sm", "md", "lg"] as const) {
+      const uploader = render(<FileUploader label="Docs" {...(size === "md" ? {} : { size } as Record<string, unknown>)} />);
+      const trigger = uploader.container.querySelector(".st-fileUploader__trigger") as HTMLButtonElement;
+      const buttonView = render(<Button variant="secondary" size={size}>Label</Button>);
+      const button = buttonView.container.querySelector("button") as HTMLButtonElement;
+      for (const cls of ["st-button", "st-button--secondary", `st-button--${size}`]) {
+        expect(button.classList.contains(cls)).toBe(true);
+        expect(trigger.classList.contains(cls)).toBe(true);
+      }
+      uploader.unmount();
+      buttonView.unmount();
+    }
+    const styles = readFileSync(resolve("src/styles.css"), "utf8");
+    expect(styles).not.toMatch(/\.st-fileUploader__trigger\s*\{/);
+  });
+
+  it("provides a >= 44 x 44 px hit area via ::before on IconButton at every size", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const styles = readFileSync(resolve("src/styles.css"), "utf8");
+    const beforeMatch = styles.match(/\.st-iconButton::before\s*\{([^}]*)\}/);
+    expect(beforeMatch).toBeTruthy();
+    expect(beforeMatch![1]).toMatch(/position:\s*absolute/);
+    expect(beforeMatch![1]).toMatch(/min-width:\s*2\.75rem/);
+    expect(beforeMatch![1]).toMatch(/min-height:\s*2\.75rem/);
+    const style = document.createElement("style");
+    style.textContent = styles;
+    document.head.append(style);
+    try {
+      for (const size of ["sm", "md", "lg"] as const) {
+        const { container, unmount } = render(<IconButton aria-label={`Action ${size}`} size={size}>X</IconButton>);
+        const btn = container.querySelector("button") as HTMLButtonElement;
+        expect(btn.matches(".st-iconButton")).toBe(true);
+        expect(btn.classList.contains(`st-iconButton--${size}`)).toBe(true);
+        expect(getComputedStyle(btn).position).toBe("relative");
+        unmount();
+      }
+    } finally {
+      style.remove();
+    }
+  });
+});
