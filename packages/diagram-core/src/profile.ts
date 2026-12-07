@@ -178,6 +178,7 @@ export type ProfileConstraint =
       readonly scope?: UniqueAttributeScope;
     }
   | { readonly kind: "max-entities-of-type"; readonly entityType: string; readonly max: number }
+  | { readonly kind: "global-id-space" }
   | AddedConstraint;
 
 export interface ProfileLimits {

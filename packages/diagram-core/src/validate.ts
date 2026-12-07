@@ -68,6 +68,15 @@ import {
   type UniqueAttributeScope,
 } from "./profile.js";
 import {
+  isDocumentRef,
+  isEntityRef,
+  isOccurrenceRef,
+  isPortRef,
+  isRelationRef,
+  isResourceRef,
+  isSynthesizedLocalId,
+  isViewRef,
+  localIdOf,
   parseRef,
   refKindOf,
   type EntityRef,
@@ -75,6 +84,8 @@ import {
   type PortRef,
   type RefKind,
   type RelationRef,
+  type ResourceRef,
+  type ViewRef,
 } from "./refs.js";
 import { createTypeResolver, type TypeResolver } from "./resolver.js";
 import {
@@ -828,9 +839,11 @@ function validateConstraints(
 
 function isAddedConstraint(constraint: ProfileConstraint): constraint is AddedConstraint {
   switch (constraint.kind) {
+    case "erd-keys":
     case "acyclic-hierarchy":
     case "unique-attribute":
     case "max-entities-of-type":
+    case "global-id-space":
       return false;
     default:
       return true;
@@ -2672,8 +2685,82 @@ export function validateView(
 }
 
 /** Document and views together: what a transaction validates before it commits. */
+/**
+ * K3.2: Global `xsd:ID` uniqueness across all id-bearing namespaces (`document`,
+ * `entity`, `relation`, `port`, `resource`, `view`, and `occurrence`), skipping
+ * synthesized `~<base32>` keys which are never emitted as XML `id`s.
+ */
+export function validateGlobalIdSpace(state: DiagramState): readonly Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const seen = new Map<string, string>();
+  const note = (localId: string, where: string): void => {
+    if (isSynthesizedLocalId(localId)) return;
+    const previous = seen.get(localId);
+    if (previous !== undefined) {
+      diagnostics.push(
+        diagnostic({
+          code: "duplicate-id",
+          path: where,
+          message: `local id ${localId} is already used in ${previous}; entity, relation, port, resource, document, view and occurrence ids share one xsd:ID space`,
+          refs: [localId],
+          details: { previous },
+        }),
+      );
+      return;
+    }
+    seen.set(localId, where);
+  };
+  const document = state.document;
+  if (isDocumentRef(document.documentId)) note(localIdOf(document.documentId), "documentId");
+  for (const key of Object.keys(document.entities).sort()) {
+    const entity = document.entities[key] as Entity;
+    if (isEntityRef(entity.id)) note(localIdOf(entity.id), `entities.${key}`);
+  }
+  for (const key of Object.keys(document.relations).sort()) {
+    const relation = document.relations[key] as Relation;
+    if (isRelationRef(relation.id)) note(localIdOf(relation.id), `relations.${key}`);
+  }
+  for (const key of Object.keys(document.ports).sort()) {
+    const port = document.ports[key] as SemanticPort;
+    if (isPortRef(port.id)) note(localIdOf(port.id), `ports.${key}`);
+  }
+  for (const key of Object.keys(document.resources).sort()) {
+    const resource = document.resources[key] as NonNullable<(typeof document.resources)[string]>;
+    if (isResourceRef(resource.id)) note(localIdOf(resource.id), `resources.${key}`);
+  }
+  for (const key of Object.keys(state.views).sort()) {
+    const view = state.views[key] as ViewDocument;
+    if (isViewRef(view.viewId)) note(localIdOf(view.viewId), `views.${key}`);
+    for (const occurrenceKey of Object.keys(view.entityOccurrences).sort()) {
+      const occurrence = view.entityOccurrences[occurrenceKey] as NonNullable<(typeof view.entityOccurrences)[string]>;
+      if (isOccurrenceRef(occurrence.id)) {
+        note(localIdOf(occurrence.id), `views.${key}.entityOccurrences.${occurrenceKey}`);
+      }
+    }
+    for (const occurrenceKey of Object.keys(view.portOccurrences).sort()) {
+      const occurrence = view.portOccurrences[occurrenceKey] as NonNullable<(typeof view.portOccurrences)[string]>;
+      if (isOccurrenceRef(occurrence.id)) {
+        note(localIdOf(occurrence.id), `views.${key}.portOccurrences.${occurrenceKey}`);
+      }
+    }
+    for (const occurrenceKey of Object.keys(view.relationOccurrences).sort()) {
+      const occurrence = view.relationOccurrences[occurrenceKey] as NonNullable<(typeof view.relationOccurrences)[string]>;
+      if (isOccurrenceRef(occurrence.id)) {
+        note(localIdOf(occurrence.id), `views.${key}.relationOccurrences.${occurrenceKey}`);
+      }
+    }
+  }
+  return diagnostics;
+}
+
 export function validateState(state: DiagramState, options: ValidationOptions): readonly Diagnostic[] {
-  const diagnostics: Diagnostic[] = [...validateDocument(state.document, options)];
+  const enforcesGlobalIds = state.document.profileRefs.some((id) =>
+    options.registry.get(id)?.constraints.some((constraint) => constraint.kind === "global-id-space"),
+  );
+  const diagnostics: Diagnostic[] = [
+    ...validateDocument(state.document, options),
+    ...(enforcesGlobalIds ? validateGlobalIdSpace(state) : []),
+  ];
   for (const key of Object.keys(state.views).sort()) {
     const view = state.views[key] as ViewDocument;
     if (view.viewId !== key) {
