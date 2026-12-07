@@ -22,9 +22,11 @@ import { digestProfile, stableStringify } from "./bindings.js";
 import type { SemanticDocument, TypeDefinition } from "./document.js";
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
 import {
-  entityTypeOf,
+  deleteSupplantedEntries,
+  findSupplantedKeys,
+  mergeAttributeOrigins,
   resolveEntityTypeRef,
-  supplantedAttributesOf,
+  type AttributeOriginEntry,
   type EntityTypeDeclaration,
   type Profile,
   type ProfileId,
@@ -48,6 +50,8 @@ export interface ResolvedType {
   readonly foldable: boolean;
   /** Whether the queried id itself is an abstract profile type. */
   readonly abstract: boolean;
+  /** Declaring profile per effective attribute name, for cross-profile K2/K6 resolution. */
+  readonly schemaOwners?: Readonly<Record<string, Profile>>;
 }
 
 export type TypeResolution =
@@ -195,7 +199,10 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
     // entered twice and no call recurses, so a 5 000-deep additive chain
     // resolves without a stack overflow (§5.1, §3.4).
     const ancestryPreOrder: string[] = [];
-    const inheritedSchemas = new Map<string, AttributeSchema>();
+    const nodeResults = new Map<
+      string,
+      { readonly kind: ChainNode["kind"]; readonly entries: Map<string, AttributeOriginEntry[]>; readonly supplanted: Set<string> }
+    >();
     const containerTextDefaults = new Set<string>();
     const seen = new Set<string>();
     const path: string[] = [];
@@ -208,51 +215,101 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
       readonly owner: Profile;
       readonly node: ChainNode;
       readonly bases: readonly string[];
+      readonly resolvedBases: string[];
       nextBase: number;
     }
     const basesOf = (node: ChainNode): readonly string[] =>
       node.kind === "definition" ? [node.definition.baseType] : (node.decl.supertypes ?? []);
     const processFrame = (frame: Frame): void => {
-      const { id, node } = frame;
-      const declaredAttributes = node.kind === "profile" ? node.decl.attributes : node.definition.attributes;
-      const supplanted = supplantedAttributesOf(declaredAttributes);
+      const { id, node, owner, resolvedBases } = frame;
+      let entries: Map<string, AttributeOriginEntry[]>;
+      let supplanted: Set<string>;
+      if (resolvedBases.length === 1) {
+        const onlyBaseId = resolvedBases[0] as string;
+        const baseResult = nodeResults.get(onlyBaseId);
+        if (baseResult === undefined) {
+          entries = new Map();
+          supplanted = new Set();
+        } else if (node.kind === "definition" && baseResult.kind === "definition") {
+          // Single-parent definition chains transfer ownership in O(1) to keep 5000-deep chains linear.
+          entries = baseResult.entries;
+          supplanted = baseResult.supplanted;
+          nodeResults.delete(onlyBaseId);
+        } else {
+          supplanted = new Set(baseResult.supplanted);
+          entries = new Map();
+          mergeAttributeOrigins(entries, baseResult.entries, supplanted);
+        }
+      } else {
+        supplanted = new Set();
+        for (const baseId of resolvedBases) {
+          const baseResult = nodeResults.get(baseId);
+          if (baseResult === undefined) continue;
+          for (const key of baseResult.supplanted) supplanted.add(key);
+        }
+        entries = new Map();
+        for (const baseId of resolvedBases) {
+          const baseResult = nodeResults.get(baseId);
+          if (baseResult !== undefined) mergeAttributeOrigins(entries, baseResult.entries, supplanted);
+        }
+      }
+
       if (node.kind === "definition") {
         for (const schema of node.definition.attributes) {
-          if (inheritedSchemas.has(schema.name) && !containerTextDefaults.has(schema.name)) {
+          if (entries.has(schema.name) && !containerTextDefaults.has(schema.name)) {
             throw new RedeclarationThrown(node.definition.id, schema.name, node.definition.baseType);
           }
+        }
+        for (const schema of node.definition.attributes) {
+          containerTextDefaults.delete(schema.name);
+          entries.set(schema.name, [
+            { originProfileId: owner.id, originTypeId: node.definition.id, owner, schema },
+          ]);
         }
       } else {
         if (node.decl.container === true) container = true;
         if (node.decl.foldable === true) foldable = true;
+        for (const schema of node.decl.attributes) {
+          if (schema.supplants === undefined) continue;
+          for (const key of findSupplantedKeys(schema.supplants, owner, entries)) supplanted.add(key);
+        }
+        deleteSupplantedEntries(entries, supplanted);
+        // Detect conflicts among surviving inherited branches before folding own attributes.
+        for (const [name, list] of entries) {
+          if (list.length > 1 && new Set(list.map((e) => stableStringify(e.schema))).size > 1) {
+            throw new ProfileConflictThrown(node.decl.id, name);
+          }
+        }
         // A profile subtype redeclaring an inherited attribute with an
         // incompatible schema refuses resolution unless it declares `supplants`.
         for (const schema of node.decl.attributes) {
-          if (supplanted.has(schema.name)) continue;
-          const inherited = inheritedSchemas.get(schema.name);
-          if (inherited !== undefined && stableStringify(inherited) !== stableStringify(schema)) {
-            throw new ProfileConflictThrown(node.id, schema.name);
+          const existing = entries.get(schema.name);
+          if (existing !== undefined) {
+            const schemaStr = stableStringify(schema);
+            if (existing.some((e) => stableStringify(e.schema) !== schemaStr)) {
+              throw new ProfileConflictThrown(node.decl.id, schema.name);
+            }
+          } else {
+            entries.set(schema.name, [
+              { originProfileId: owner.id, originTypeId: node.decl.id, owner, schema },
+            ]);
           }
         }
       }
-      for (const name of supplanted) inheritedSchemas.delete(name);
-      for (const schema of declaredAttributes) {
-        const replacesContainerDefault = node.kind === "definition" && containerTextDefaults.delete(schema.name);
-        if (replacesContainerDefault || supplanted.has(schema.name) || !inheritedSchemas.has(schema.name)) {
-          inheritedSchemas.set(schema.name, schema);
-        }
-      }
-      if (node.kind === "profile" && node.id === "container" && profileDigest === GENERIC2_RESOLUTION_DIGEST) {
+      if (node.kind === "profile" && node.decl.id === "container" && profileDigest === GENERIC2_RESOLUTION_DIGEST) {
         containerTextDefaults.add("kicker");
         containerTextDefaults.add("description");
       }
+      nodeResults.set(id, { kind: node.kind, entries, supplanted });
       seen.add(id);
     };
 
     try {
       const rootId = rootNode.kind === "profile" ? rootNode.id : typeId;
       const rootOwner = rootNode.kind === "profile" ? rootNode.owner : profile;
-      const stack: Frame[] = [{ id: rootId, owner: rootOwner, node: rootNode, bases: basesOf(rootNode), nextBase: 0 }];
+      const stack: Frame[] = [
+        { id: rootId, owner: rootOwner, node: rootNode, bases: basesOf(rootNode), resolvedBases: [], nextBase: 0 },
+      ];
       path.push(rootId);
       onPath.add(rootId);
       ancestryPreOrder.push(rootId);
@@ -268,12 +325,20 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
             throw new UnknownBaseThrown(frame.id, baseId);
           }
           const canonicalBaseId = base.kind === "profile" ? base.id : baseId;
+          frame.resolvedBases.push(canonicalBaseId);
           if (seen.has(canonicalBaseId)) continue;
           if (onPath.has(canonicalBaseId)) {
             throw new CycleThrown([...path.slice(path.indexOf(canonicalBaseId)), canonicalBaseId]);
           }
           const baseOwner = base.kind === "profile" ? base.owner : frame.owner;
-          stack.push({ id: canonicalBaseId, owner: baseOwner, node: base, bases: basesOf(base), nextBase: 0 });
+          stack.push({
+            id: canonicalBaseId,
+            owner: baseOwner,
+            node: base,
+            bases: basesOf(base),
+            resolvedBases: [],
+            nextBase: 0,
+          });
           path.push(canonicalBaseId);
           onPath.add(canonicalBaseId);
           ancestryPreOrder.push(canonicalBaseId);
@@ -340,9 +405,22 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
       throw thrown;
     }
 
+    const rootKey = rootNode.kind === "profile" ? rootNode.id : typeId;
+    const rootResult = nodeResults.get(rootKey);
+    const schemas: AttributeSchema[] = [];
+    const schemaOwners: Record<string, Profile> = {};
+    if (rootResult !== undefined) {
+      for (const [name, list] of rootResult.entries) {
+        const winner = list[0];
+        if (winner === undefined) continue;
+        schemas.push(winner.schema);
+        schemaOwners[name] = winner.owner;
+      }
+    }
     const ancestry = ancestryPreOrder;
-    const familyType = ancestry.find((id) => entityTypeOf(profile, id) !== undefined) ?? typeId;
-    const startDeclared = entityTypeOf(profile, typeId);
+    const familyType =
+      ancestry.find((id) => resolveEntityTypeRef(profile, id, registry, profile.id) !== undefined) ?? typeId;
+    const startDeclared = rootNode.kind === "profile" ? rootNode.decl : undefined;
     return {
       ok: true,
       resolved: {
@@ -350,10 +428,11 @@ export function createTypeResolver(document: SemanticDocument, registry?: Profil
         typeId,
         ancestry,
         familyType,
-        schemas: [...inheritedSchemas.values()],
+        schemas,
         container,
         foldable,
         abstract: startDeclared?.abstract === true,
+        schemaOwners,
       },
     };
   };
