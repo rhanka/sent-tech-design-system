@@ -21,7 +21,15 @@ import type { AttributeSchema } from "./attributes.js";
 import { digestProfile, stableStringify } from "./bindings.js";
 import type { SemanticDocument, TypeDefinition } from "./document.js";
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
-import { entityTypeOf, type Profile, type ProfileId } from "./profile.js";
+import {
+  entityTypeOf,
+  resolveEntityTypeRef,
+  supplantedAttributesOf,
+  type EntityTypeDeclaration,
+  type Profile,
+  type ProfileId,
+  type ProfileRegistry,
+} from "./profile.js";
 import { generic2Profile } from "./profiles/generic2.js";
 
 const GENERIC2_RESOLUTION_DIGEST = digestProfile(generic2Profile);
@@ -53,7 +61,7 @@ export interface TypeResolver {
 }
 
 type ChainNode =
-  | { readonly kind: "profile"; readonly id: string }
+  | { readonly kind: "profile"; readonly id: string; readonly owner: Profile; readonly decl: EntityTypeDeclaration }
   | { readonly kind: "definition"; readonly definition: TypeDefinition };
 
 class CycleThrown {
@@ -121,7 +129,7 @@ function sameProfileShape(cached: CachedProfileDigest, profile: Profile): boolea
   );
 }
 
-export function createTypeResolver(document: SemanticDocument): TypeResolver {
+export function createTypeResolver(document: SemanticDocument, registry?: ProfileRegistry): TypeResolver {
   let revision = document.revision;
   let cache = new Map<string, TypeResolution>();
   let profileDigests = new Map<Profile, CachedProfileDigest>();
@@ -153,18 +161,22 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
     return digest;
   };
 
-  const nodeOf = (profile: Profile, id: string): ChainNode | undefined => {
-    if (entityTypeOf(profile, id) !== undefined) return { kind: "profile", id };
+  const nodeOf = (rootProfile: Profile, currentOwner: Profile, id: string): ChainNode | undefined => {
+    const resolved = resolveEntityTypeRef(currentOwner, id, registry, rootProfile.id);
+    if (resolved !== undefined) {
+      return { kind: "profile", id: resolved.canonicalId, owner: resolved.owner, decl: resolved.decl };
+    }
     const definition = document.typeDefinitions[id];
     // A refinement belongs to exactly one owning context: a definition filed
     // under another profile is not resolvable here. There is no admitted join
     // in this lot, so a cross-owner base refuses at the use site.
-    if (definition !== undefined && definition.profile === profile.id) return { kind: "definition", definition };
+    if (definition !== undefined && definition.profile === currentOwner.id) return { kind: "definition", definition };
     return undefined;
   };
 
   const resolveInto = (profile: Profile, typeId: string, profileDigest: string): TypeResolution => {
-    if (nodeOf(profile, typeId) === undefined) {
+    const rootNode = nodeOf(profile, profile, typeId);
+    if (rootNode === undefined) {
       return {
         ok: false,
         diagnostic: diagnostic({
@@ -182,7 +194,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
     // redeclaration sees the full inherited schema set. No frame is ever
     // entered twice and no call recurses, so a 5 000-deep additive chain
     // resolves without a stack overflow (§5.1, §3.4).
-    const ancestryBaseFirst: string[] = [];
+    const ancestryPreOrder: string[] = [];
     const inheritedSchemas = new Map<string, AttributeSchema>();
     const containerTextDefaults = new Set<string>();
     const seen = new Set<string>();
@@ -193,16 +205,17 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
 
     interface Frame {
       readonly id: string;
+      readonly owner: Profile;
       readonly node: ChainNode;
       readonly bases: readonly string[];
       nextBase: number;
     }
     const basesOf = (node: ChainNode): readonly string[] =>
-      node.kind === "definition"
-        ? [node.definition.baseType]
-        : ((entityTypeOf(profile, node.id)?.supertypes ?? []) as readonly string[]);
+      node.kind === "definition" ? [node.definition.baseType] : (node.decl.supertypes ?? []);
     const processFrame = (frame: Frame): void => {
       const { id, node } = frame;
+      const declaredAttributes = node.kind === "profile" ? node.decl.attributes : node.definition.attributes;
+      const supplanted = supplantedAttributesOf(declaredAttributes);
       if (node.kind === "definition") {
         for (const schema of node.definition.attributes) {
           if (inheritedSchemas.has(schema.name) && !containerTextDefaults.has(schema.name)) {
@@ -210,67 +223,60 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
           }
         }
       } else {
-        const declared = entityTypeOf(profile, node.id);
-        if (declared?.container === true) {
-          container = true;
-        }
-        if (declared?.foldable === true) {
-          foldable = true;
-        }
+        if (node.decl.container === true) container = true;
+        if (node.decl.foldable === true) foldable = true;
         // A profile subtype redeclaring an inherited attribute with an
-        // incompatible schema refuses resolution instead of silently
-        // retaining the first schema; the caller reports the typed refusal
-        // and skips the follow-on value checks for that chain.
-        const ownAttributes = declared?.attributes ?? [];
-        for (const schema of ownAttributes) {
+        // incompatible schema refuses resolution unless it declares `supplants`.
+        for (const schema of node.decl.attributes) {
+          if (supplanted.has(schema.name)) continue;
           const inherited = inheritedSchemas.get(schema.name);
           if (inherited !== undefined && stableStringify(inherited) !== stableStringify(schema)) {
             throw new ProfileConflictThrown(node.id, schema.name);
           }
         }
       }
-      const declaredAttributes =
-        node.kind === "profile"
-          ? (entityTypeOf(profile, node.id)?.attributes ?? [])
-          : node.definition.attributes;
+      for (const name of supplanted) inheritedSchemas.delete(name);
       for (const schema of declaredAttributes) {
         const replacesContainerDefault = node.kind === "definition" && containerTextDefaults.delete(schema.name);
-        if (replacesContainerDefault || !inheritedSchemas.has(schema.name)) {
+        if (replacesContainerDefault || supplanted.has(schema.name) || !inheritedSchemas.has(schema.name)) {
           inheritedSchemas.set(schema.name, schema);
         }
       }
-      // Older documents could declare these two attributes on the first
-      // refinement that needed them. Preserve those schemas and inherit the
-      // profile defaults everywhere else.
       if (node.kind === "profile" && node.id === "container" && profileDigest === GENERIC2_RESOLUTION_DIGEST) {
         containerTextDefaults.add("kicker");
         containerTextDefaults.add("description");
       }
       seen.add(id);
-      ancestryBaseFirst.push(id);
     };
 
     try {
-      const root = nodeOf(profile, typeId) as ChainNode;
-      const stack: Frame[] = [{ id: typeId, node: root, bases: basesOf(root), nextBase: 0 }];
-      path.push(typeId);
-      onPath.add(typeId);
+      const rootId = rootNode.kind === "profile" ? rootNode.id : typeId;
+      const rootOwner = rootNode.kind === "profile" ? rootNode.owner : profile;
+      const stack: Frame[] = [{ id: rootId, owner: rootOwner, node: rootNode, bases: basesOf(rootNode), nextBase: 0 }];
+      path.push(rootId);
+      onPath.add(rootId);
+      ancestryPreOrder.push(rootId);
       while (stack.length > 0) {
         const frame = stack[stack.length - 1] as Frame;
         if (frame.nextBase < frame.bases.length) {
           const baseId = frame.bases[frame.nextBase] as string;
           frame.nextBase += 1;
-          if (seen.has(baseId)) continue;
-          if (onPath.has(baseId)) {
-            throw new CycleThrown([...path.slice(path.indexOf(baseId)), baseId]);
-          }
-          const base = nodeOf(profile, baseId);
+          const base = nodeOf(profile, frame.owner, baseId);
           if (base === undefined) {
+            if (seen.has(baseId)) continue;
+            if (onPath.has(baseId)) throw new CycleThrown([...path.slice(path.indexOf(baseId)), baseId]);
             throw new UnknownBaseThrown(frame.id, baseId);
           }
-          stack.push({ id: baseId, node: base, bases: basesOf(base), nextBase: 0 });
-          path.push(baseId);
-          onPath.add(baseId);
+          const canonicalBaseId = base.kind === "profile" ? base.id : baseId;
+          if (seen.has(canonicalBaseId)) continue;
+          if (onPath.has(canonicalBaseId)) {
+            throw new CycleThrown([...path.slice(path.indexOf(canonicalBaseId)), canonicalBaseId]);
+          }
+          const baseOwner = base.kind === "profile" ? base.owner : frame.owner;
+          stack.push({ id: canonicalBaseId, owner: baseOwner, node: base, bases: basesOf(base), nextBase: 0 });
+          path.push(canonicalBaseId);
+          onPath.add(canonicalBaseId);
+          ancestryPreOrder.push(canonicalBaseId);
         } else {
           processFrame(frame);
           stack.pop();
@@ -334,7 +340,7 @@ export function createTypeResolver(document: SemanticDocument): TypeResolver {
       throw thrown;
     }
 
-    const ancestry = [...ancestryBaseFirst].reverse();
+    const ancestry = ancestryPreOrder;
     const familyType = ancestry.find((id) => entityTypeOf(profile, id) !== undefined) ?? typeId;
     const startDeclared = entityTypeOf(profile, typeId);
     return {

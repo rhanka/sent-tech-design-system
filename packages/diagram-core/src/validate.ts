@@ -20,6 +20,7 @@ import {
   validateProcessFlowExtension,
 } from "./profiles/process.js";
 import {
+  externalReferencesOf,
   referencesOf,
   validateAttributeValue,
   type AttributeSchema,
@@ -68,14 +69,7 @@ import {
   type UniqueAttributeScope,
 } from "./profile.js";
 import {
-  isDocumentRef,
-  isEntityRef,
-  isOccurrenceRef,
-  isPortRef,
-  isRelationRef,
-  isResourceRef,
   isSynthesizedLocalId,
-  isViewRef,
   localIdOf,
   parseRef,
   refKindOf,
@@ -84,8 +78,6 @@ import {
   type PortRef,
   type RefKind,
   type RelationRef,
-  type ResourceRef,
-  type ViewRef,
 } from "./refs.js";
 import { createTypeResolver, type TypeResolver } from "./resolver.js";
 import {
@@ -217,6 +209,12 @@ function validateAttributeBag(
         diagnostics.push(...checkReferenceTargetType(document, context, slot, found.raw, location));
       }
     }
+    for (const found of externalReferencesOf(schema, value)) {
+      const location = found.index === undefined ? `${path}.${name}` : `${path}.${name}[${found.index}]`;
+      if (context !== undefined) {
+        diagnostics.push(...checkExternalReferenceImport(document, context, found.namespace, location));
+      }
+    }
   }
 
   for (const schema of schemas) {
@@ -233,6 +231,29 @@ function validateAttributeBag(
   }
 
   return diagnostics;
+}
+
+function checkExternalReferenceImport(
+  document: SemanticDocument,
+  context: AttributeContext,
+  namespace: string,
+  location: string,
+): readonly Diagnostic[] {
+  const matched = Object.values(document.entities).some((entity) => {
+    const owner = context.registry.get(entity.profile);
+    const resolution = owner === undefined ? undefined : context.resolver.resolve(owner, entity.type);
+    return (
+      resolution?.ok === true &&
+      owner!.constraints.some((c) => {
+        if (c.kind !== "external-reference-import" || !resolution.resolved.ancestry.includes(c.importType)) return false;
+        const attr = entity.attributes[c.namespaceAttribute];
+        return attr?.kind === "text" && attr.value === namespace;
+      })
+    );
+  });
+  return matched
+    ? []
+    : [diagnostic({ code: "external-reference-import-missing", path: location, message: `external reference namespace ${namespace} has no matching document import`, refs: [namespace], details: { namespace } })];
 }
 
 /** K2: a resolved entity reference must sit inside the declared target types. */
@@ -292,7 +313,10 @@ function validateStructValue(
       }),
     ];
   }
-  if (schema.targetTypes.length > 0 && !schema.targetTypes.includes(value.type)) {
+  if (
+    schema.targetTypes.length > 0 &&
+    !schema.targetTypes.some((type) => resolution.resolved.ancestry.includes(type))
+  ) {
     return [
       diagnostic({
         code: "struct-type-not-allowed",
@@ -332,6 +356,10 @@ function validateStructValue(
       const slot: ScalarSchema | undefined =
         fieldSchema.kind === "collection" ? (fieldSchema.item as ScalarSchema) : (fieldSchema as ScalarSchema);
       diagnostics.push(...checkReferenceTargetType(document, context, slot, found.raw, location));
+    }
+    for (const found of externalReferencesOf(fieldSchema, fieldValue)) {
+      const location = found.index === undefined ? fieldPath : `${fieldPath}[${found.index}]`;
+      diagnostics.push(...checkExternalReferenceImport(document, context, found.namespace, location));
     }
   }
   for (const fieldSchema of effective) {
@@ -844,6 +872,7 @@ function isAddedConstraint(constraint: ProfileConstraint): constraint is AddedCo
     case "unique-attribute":
     case "max-entities-of-type":
     case "global-id-space":
+    case "external-reference-import":
       return false;
     default:
       return true;
@@ -1802,7 +1831,7 @@ export function validateDocument(document: SemanticDocument, options: Validation
   }
   const adapterOf = (id: ProfileId): DeclarationAdapter =>
     adapterFor(options.bindings, id) ?? LEGACY_CONSTRAINTS_ADAPTER;
-  const resolver = createTypeResolver(document);
+  const resolver = createTypeResolver(document, options.registry);
 
   const profiles: Profile[] = [];
   for (const id of document.profileRefs) {
@@ -1819,7 +1848,7 @@ export function validateDocument(document: SemanticDocument, options: Validation
       continue;
     }
     profiles.push(profile);
-    diagnostics.push(...validateProfile(profile, adapterOf(id)));
+    diagnostics.push(...validateProfile(profile, adapterOf(id), options.registry));
   }
 
   const emittedDefinitionPaths = new Set<string>();
@@ -2685,70 +2714,41 @@ export function validateView(
 }
 
 /** Document and views together: what a transaction validates before it commits. */
-/**
- * K3.2: Global `xsd:ID` uniqueness across all id-bearing namespaces (`document`,
- * `entity`, `relation`, `port`, `resource`, `view`, and `occurrence`), skipping
- * synthesized `~<base32>` keys which are never emitted as XML `id`s.
- */
+/** K3.2: Global `xsd:ID` uniqueness across id-bearing namespaces, skipping `~<base32>` keys. */
 export function validateGlobalIdSpace(state: DiagramState): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const seen = new Map<string, string>();
-  const note = (localId: string, where: string): void => {
+  const note = (value: string, expected: RefKind, where: string): void => {
+    if (refKindOf(value) !== expected) return;
+    const localId = localIdOf(value as Parameters<typeof localIdOf>[0]);
     if (isSynthesizedLocalId(localId)) return;
     const previous = seen.get(localId);
     if (previous !== undefined) {
-      diagnostics.push(
-        diagnostic({
-          code: "duplicate-id",
-          path: where,
-          message: `local id ${localId} is already used in ${previous}; entity, relation, port, resource, document, view and occurrence ids share one xsd:ID space`,
-          refs: [localId],
-          details: { previous },
-        }),
-      );
+      diagnostics.push(diagnostic({
+        code: "duplicate-id", path: where, refs: [localId], details: { previous },
+        message: `local id ${localId} is already used in ${previous}; ids share one xsd:ID space`,
+      }));
       return;
     }
     seen.set(localId, where);
   };
-  const document = state.document;
-  if (isDocumentRef(document.documentId)) note(localIdOf(document.documentId), "documentId");
-  for (const key of Object.keys(document.entities).sort()) {
-    const entity = document.entities[key] as Entity;
-    if (isEntityRef(entity.id)) note(localIdOf(entity.id), `entities.${key}`);
-  }
-  for (const key of Object.keys(document.relations).sort()) {
-    const relation = document.relations[key] as Relation;
-    if (isRelationRef(relation.id)) note(localIdOf(relation.id), `relations.${key}`);
-  }
-  for (const key of Object.keys(document.ports).sort()) {
-    const port = document.ports[key] as SemanticPort;
-    if (isPortRef(port.id)) note(localIdOf(port.id), `ports.${key}`);
-  }
-  for (const key of Object.keys(document.resources).sort()) {
-    const resource = document.resources[key] as NonNullable<(typeof document.resources)[string]>;
-    if (isResourceRef(resource.id)) note(localIdOf(resource.id), `resources.${key}`);
-  }
+  const doc = state.document;
+  note(doc.documentId, "document", "documentId");
+  const groups: [string, RefKind, Readonly<Record<string, { readonly id: string }>>][] = [
+    ["entities", "entity", doc.entities], ["relations", "relation", doc.relations],
+    ["ports", "port", doc.ports], ["resources", "resource", doc.resources],
+  ];
   for (const key of Object.keys(state.views).sort()) {
     const view = state.views[key] as ViewDocument;
-    if (isViewRef(view.viewId)) note(localIdOf(view.viewId), `views.${key}`);
-    for (const occurrenceKey of Object.keys(view.entityOccurrences).sort()) {
-      const occurrence = view.entityOccurrences[occurrenceKey] as NonNullable<(typeof view.entityOccurrences)[string]>;
-      if (isOccurrenceRef(occurrence.id)) {
-        note(localIdOf(occurrence.id), `views.${key}.entityOccurrences.${occurrenceKey}`);
-      }
-    }
-    for (const occurrenceKey of Object.keys(view.portOccurrences).sort()) {
-      const occurrence = view.portOccurrences[occurrenceKey] as NonNullable<(typeof view.portOccurrences)[string]>;
-      if (isOccurrenceRef(occurrence.id)) {
-        note(localIdOf(occurrence.id), `views.${key}.portOccurrences.${occurrenceKey}`);
-      }
-    }
-    for (const occurrenceKey of Object.keys(view.relationOccurrences).sort()) {
-      const occurrence = view.relationOccurrences[occurrenceKey] as NonNullable<(typeof view.relationOccurrences)[string]>;
-      if (isOccurrenceRef(occurrence.id)) {
-        note(localIdOf(occurrence.id), `views.${key}.relationOccurrences.${occurrenceKey}`);
-      }
-    }
+    note(view.viewId, "view", `views.${key}`);
+    groups.push(
+      [`views.${key}.entityOccurrences`, "occurrence", view.entityOccurrences],
+      [`views.${key}.portOccurrences`, "occurrence", view.portOccurrences],
+      [`views.${key}.relationOccurrences`, "occurrence", view.relationOccurrences],
+    );
+  }
+  for (const [prefix, expected, record] of groups) {
+    for (const key of Object.keys(record).sort()) note((record[key] as { readonly id: string }).id, expected, `${prefix}.${key}`);
   }
   return diagnostics;
 }

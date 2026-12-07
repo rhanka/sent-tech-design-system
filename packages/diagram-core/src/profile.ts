@@ -179,6 +179,7 @@ export type ProfileConstraint =
     }
   | { readonly kind: "max-entities-of-type"; readonly entityType: string; readonly max: number }
   | { readonly kind: "global-id-space" }
+  | { readonly kind: "external-reference-import"; readonly importType: string; readonly namespaceAttribute: string }
   | AddedConstraint;
 
 export interface ProfileLimits {
@@ -282,9 +283,36 @@ export const roleOf = (
  * A profile whose hierarchy names a role it does not declare would make
  * `hierarchy-cycle` unreachable, which is worse than a loud refusal.
  */
+export const supplantedAttributeOf = (schema: AttributeSchema): string | undefined => {
+  if (schema.supplants === undefined) return undefined;
+  const sep = schema.supplants.lastIndexOf("#");
+  return sep >= 0 ? schema.supplants.slice(sep + 1) : schema.supplants;
+};
+
+export const supplantedAttributesOf = (attributes: readonly AttributeSchema[]): ReadonlySet<string> =>
+  new Set(attributes.flatMap((s) => { const t = supplantedAttributeOf(s); return t === undefined ? [] : [t]; }));
+
+/** Resolve a local or `<profileId>#<typeId>` type reference against `currentProfile` or `registry`. */
+export function resolveEntityTypeRef(
+  currentProfile: Profile,
+  ref: string,
+  registry?: ProfileRegistry,
+  rootProfileId: ProfileId = currentProfile.id,
+): { readonly owner: Profile; readonly decl: EntityTypeDeclaration; readonly canonicalId: string } | undefined {
+  const sep = ref.indexOf("#");
+  const targetProfileId = sep > 0 ? (ref.slice(0, sep) as ProfileId) : currentProfile.id;
+  const targetTypeId = sep > 0 ? ref.slice(sep + 1) : ref;
+  const owner = targetProfileId === currentProfile.id ? currentProfile : registry?.get(targetProfileId);
+  const decl = owner === undefined ? undefined : entityTypeOf(owner, targetTypeId);
+  return owner === undefined || decl === undefined
+    ? undefined
+    : { owner, decl, canonicalId: owner.id === rootProfileId ? targetTypeId : `${owner.id}#${targetTypeId}` };
+}
+
 export function validateProfile(
   profile: Profile,
   adapter: DeclarationAdapter = "legacy-constraints@1",
+  registry?: ProfileRegistry,
 ): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const path = `profiles.${profile.id}`;
@@ -382,7 +410,7 @@ export function validateProfile(
     // checks below; the retained native run ignores them exactly as before.
   }
 
-  diagnostics.push(...validateM3Declarations(profile, seenEntityTypes, adapter));
+  diagnostics.push(...validateM3Declarations(profile, seenEntityTypes, adapter, registry));
   diagnostics.push(...validateChainPredicates(profile));
 
   return diagnostics;
@@ -400,6 +428,7 @@ function validateM3Declarations(
   profile: Profile,
   seenEntityTypes: Readonly<Set<string>>,
   adapter: DeclarationAdapter,
+  registry?: ProfileRegistry,
 ): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const path = `profiles.${profile.id}`;
@@ -437,7 +466,7 @@ function validateM3Declarations(
     });
   });
 
-  diagnostics.push(...validateSupertypes(profile));
+  diagnostics.push(...validateSupertypes(profile, registry));
 
   profile.constraints.forEach((constraint, index) => {
     const constraintPath = `${path}.constraints[${index}]`;
@@ -605,18 +634,20 @@ function requireHierarchy(profile: Profile, hierarchyId: string, constraintPath:
 }
 
 /** A profile type with its transitive supertypes, self-first, cycle-guarded. */
-function profileAncestry(profile: Profile, typeId: string): readonly string[] {
+function profileAncestry(profile: Profile, typeId: string, registry?: ProfileRegistry): readonly string[] {
   const ancestry: string[] = [typeId];
   const seen = new Set<string>([typeId]);
-  const stack: string[] = [typeId];
+  const stack: { readonly id: string; readonly owner: Profile }[] = [{ id: typeId, owner: profile }];
   while (stack.length > 0) {
-    const current = stack.pop() as string;
-    const declared = profile.entityTypes.find((type) => type.id === current);
-    for (const superId of declared?.supertypes ?? []) {
-      if (seen.has(superId)) continue;
-      seen.add(superId);
-      ancestry.push(superId);
-      stack.push(superId);
+    const current = stack.pop() as { readonly id: string; readonly owner: Profile };
+    const resolved = resolveEntityTypeRef(current.owner, current.id, registry, profile.id);
+    for (const superId of resolved?.decl.supertypes ?? []) {
+      const next = resolveEntityTypeRef(current.owner, superId, registry, profile.id);
+      const nextId = next?.canonicalId ?? superId;
+      if (seen.has(nextId)) continue;
+      seen.add(nextId);
+      ancestry.push(nextId);
+      if (next !== undefined) stack.push({ id: nextId, owner: next.owner });
     }
   }
   return ancestry;
@@ -790,10 +821,18 @@ function qualifyScalarShape(
 }
 
 /** K1 declaration resolution, depth-first left-to-right over declared supertypes. */
-function validateSupertypes(profile: Profile): readonly Diagnostic[] {
+function validateSupertypes(profile: Profile, registry?: ProfileRegistry): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const path = `profiles.${profile.id}`;
   const byId = new Map(profile.entityTypes.map((type) => [type.id, type] as const));
+  const ownerOf = new Map(profile.entityTypes.map((type) => [type.id, profile] as const));
+  const lookup = (holderId: string, ref: string): { readonly id: string; readonly decl: EntityTypeDeclaration } | undefined => {
+    const hit = resolveEntityTypeRef(ownerOf.get(holderId) ?? profile, ref, registry, profile.id);
+    if (hit === undefined) return undefined;
+    byId.set(hit.canonicalId, hit.decl);
+    ownerOf.set(hit.canonicalId, hit.owner);
+    return { id: hit.canonicalId, decl: hit.decl };
+  };
 
   // An invalid edge (unknown parent, cycle) is reported once per profile, and
   // its invalidity propagates: a type whose transitive closure contains a
@@ -873,20 +912,21 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
         const superId = frame.supers[frame.next] as string;
         const edgeIndex = frame.next;
         frame.next += 1;
-        const declared = byId.get(superId);
-        if (declared === undefined) {
+        const hit = lookup(frame.id, superId);
+        if (hit === undefined) {
           frame.broken = true;
           rootBroken = true;
           reportUnknown(frame.id, superId, edgeIndex);
           continue;
         }
-        if (onTrail.has(superId)) {
+        const canonical = hit.id;
+        if (onTrail.has(canonical)) {
           frame.broken = true;
           rootBroken = true;
-          reportCycle(frame.id, trail.slice(trail.indexOf(superId)));
+          reportCycle(frame.id, trail.slice(trail.indexOf(canonical)));
           continue;
         }
-        const known = memoBroken.get(superId);
+        const known = memoBroken.get(canonical);
         if (known !== undefined) {
           if (known) {
             frame.broken = true;
@@ -894,9 +934,9 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
           }
           continue;
         }
-        trail.push(superId);
-        onTrail.add(superId);
-        stack.push({ id: superId, supers: declared.supertypes ?? [], next: 0, broken: false });
+        trail.push(canonical);
+        onTrail.add(canonical);
+        stack.push({ id: canonical, supers: hit.decl.supertypes ?? [], next: 0, broken: false });
       } else {
         memoBroken.set(frame.id, frame.broken);
         stack.pop();
@@ -934,12 +974,11 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
       if (frame.next < frame.supers.length) {
         const superId = frame.supers[frame.next] as string;
         (frame as { next: number }).next += 1;
-        if (seen.has(superId)) continue;
-        const declared = byId.get(superId);
-        if (declared === undefined) continue;
-        seen.add(superId);
-        reachable.push(superId);
-        stack.push({ id: superId, next: 0, supers: declared.supertypes ?? [] });
+        const hit = lookup(frame.id, superId);
+        if (hit === undefined || seen.has(hit.id)) continue;
+        seen.add(hit.id);
+        reachable.push(hit.id);
+        stack.push({ id: hit.id, next: 0, supers: hit.decl.supertypes ?? [] });
       } else {
         order.push(frame.id);
         stack.pop();
@@ -954,7 +993,9 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
       if (declared === undefined) continue;
       const merged = new Map<string, AttributeSchema[]>();
       for (const superId of declared.supertypes ?? []) {
-        const parentInherited = memoInherited.get(superId);
+        const hit = lookup(id, superId);
+        if (hit === undefined) continue;
+        const parentInherited = memoInherited.get(hit.id);
         if (parentInherited !== undefined) {
           for (const [name, schemas] of parentInherited) {
             const existing = merged.get(name);
@@ -962,11 +1003,11 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
             else existing.push(...schemas);
           }
         }
-        const parent = byId.get(superId);
-        if (parent === undefined) continue;
-        for (const schema of parent.attributes) {
+        for (const schema of hit.decl.attributes) {
+          const supplanted = supplantedAttributeOf(schema);
+          if (supplanted !== undefined) merged.delete(supplanted);
           const existing = merged.get(schema.name);
-          if (existing === undefined) merged.set(schema.name, [schema]);
+          if (existing === undefined || supplanted === schema.name) merged.set(schema.name, [schema]);
           else existing.push(schema);
         }
       }
@@ -984,7 +1025,7 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
     if (broken) continue;
     if (
       type.foldable === false &&
-      profileAncestry(profile, type.id)
+      profileAncestry(profile, type.id, registry)
         .slice(1)
         .some((ancestorId) => byId.get(ancestorId)?.foldable === true)
     ) {
@@ -1000,7 +1041,9 @@ function validateSupertypes(profile: Profile): readonly Diagnostic[] {
     }
     const inherited = inheritedOf(type.id);
     const own = new Map(type.attributes.map((schema) => [schema.name, schema] as const));
+    const ownSupplanted = supplantedAttributesOf(type.attributes);
     for (const [name, candidates] of inherited) {
+      if (ownSupplanted.has(name)) continue;
       const compared = [...candidates.map((schema) => stableStringify(schema))];
       const ownSchema = own.get(name);
       if (ownSchema !== undefined) compared.push(stableStringify(ownSchema));

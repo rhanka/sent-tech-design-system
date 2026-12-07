@@ -6,11 +6,21 @@ import { describe, expect, it } from "vitest";
 import {
   GENERIC_PROFILE_ID,
   createProfileRegistry,
+  createTypeResolver,
+  defaultProfileRegistry,
   entityRef,
+  externalReference,
   isExportableLocalId,
   isSynthesizedLocalId,
+  portRef,
+  structValue,
+  text,
+  validateAttributeValue,
+  validateDocument,
   validateGlobalIdSpace,
+  validateProfile,
   validateState,
+  SCOPED_CONSTRAINTS_ADAPTER,
   type Entity,
   type Profile,
   type SemanticDocument,
@@ -19,21 +29,8 @@ import { distinctErrorCodes, readFixture, stateOf } from "./fixtures.js";
 import { baseDocument, ent, scopedOptions } from "./m3-helpers.js";
 
 const base = stateOf(readFixture("valid/generic-state.json"));
-const registry = createProfileRegistry([
-  ...Array.from(
-    ["generic@1", "bpmn@1", "archimate@1", "uml@1"] as const,
-    (id) =>
-      // Use defaultProfileRegistry entries via validateState below where needed.
-      ({ id, name: id, version: 1, completeness: "skeleton", entityTypes: [], portTypes: [], relationTypes: [], constraints: [], limits: {}, notes: [] }) as unknown as Profile,
-  ),
-]);
-void registry;
-
-import { defaultProfileRegistry } from "../src/index.js";
-
-const defaultRegistry = defaultProfileRegistry;
 const codesOf = (document: SemanticDocument): readonly string[] =>
-  distinctErrorCodes(validateState({ document, views: base.views }, { registry: defaultRegistry }));
+  distinctErrorCodes(validateState({ document, views: base.views }, { registry: defaultProfileRegistry }));
 
 const rawEntity = (id: string, type = "node"): Entity =>
   ({
@@ -41,7 +38,7 @@ const rawEntity = (id: string, type = "node"): Entity =>
     profile: GENERIC_PROFILE_ID,
     type,
     attributes: { name: { kind: "text", value: id } },
-  }) as Entity;
+  }) as unknown as Entity;
 
 const withEntity = (id: string, type = "node"): SemanticDocument => ({
   ...base.document,
@@ -95,17 +92,17 @@ describe("K3 - global xsd:ID uniqueness across namespaces", () => {
   };
 
   it("refuses cross-namespace local id collision when global-id-space is active", () => {
-    const doc = {
+    const doc: SemanticDocument = {
       ...baseDocument(["global-id@2"]),
       entities: { "entity:dup": ent("dup", "global-id@2", "item") },
       ports: {
         "port:dup": {
-          id: "port:dup" as const,
-          profile: "global-id@2" as const,
+          id: portRef("dup"),
+          profile: "global-id@2",
           type: "p",
-          owner: "entity:dup" as const,
+          owner: entityRef("dup"),
           name: "dup",
-          direction: "out" as const,
+          direction: "out",
           attributes: {},
         },
       },
@@ -170,5 +167,278 @@ describe("K2 - typed reference.targetTypes with subsumption", () => {
     expect(
       distinctErrorCodes(validateState({ document: docWithTarget("entity:other"), views: {} }, scopedOptions([k2Profile]))),
     ).toEqual(["reference-target-type"]);
+  });
+
+  it("checks reference.targetTypes on each item of a collection attribute", () => {
+    const listProfile: Profile = {
+      ...k2Profile,
+      id: "k2-list@2",
+      entityTypes: [
+        ...k2Profile.entityTypes,
+        {
+          id: "list-holder",
+          label: "List holder",
+          attributes: [
+            {
+              name: "refs",
+              kind: "collection",
+              item: { kind: "reference", refKind: "entity", targetTypes: ["base-target"] },
+              maxItems: 10,
+            },
+          ],
+        },
+      ],
+    };
+    const doc: SemanticDocument = {
+      ...baseDocument(["k2-list@2"]),
+      entities: {
+        "entity:sub": ent("sub", "k2-list@2", "sub-target"),
+        "entity:other": ent("other", "k2-list@2", "other"),
+        "entity:holder": ent("holder", "k2-list@2", "list-holder", {
+          refs: {
+            kind: "collection",
+            items: [
+              { kind: "reference", value: "entity:sub" },
+              { kind: "reference", value: "entity:other" },
+            ],
+          },
+        }),
+      },
+    };
+    expect(distinctErrorCodes(validateDocument(doc, scopedOptions([listProfile])))).toEqual(["reference-target-type"]);
+  });
+});
+
+describe("K1 - TypeRef, supplants and struct subsumption", () => {
+  const diProfile: Profile = {
+    id: "di@2",
+    name: "di",
+    version: 2,
+    completeness: "complete",
+    entityTypes: [
+      {
+        id: "Diagram",
+        label: "Diagram",
+        abstract: true,
+        attributes: [{ name: "rootElement", kind: "text", maxLength: 50 }],
+      },
+      {
+        id: "Shape",
+        label: "Shape",
+        abstract: true,
+        attributes: [{ name: "bounds", kind: "text", maxLength: 20 }],
+      },
+    ],
+    portTypes: [],
+    relationTypes: [],
+    constraints: [],
+    limits: {},
+    notes: [],
+  };
+
+  const bpmndiProfile: Profile = {
+    id: "bpmndi@2",
+    name: "bpmndi",
+    version: 2,
+    completeness: "complete",
+    entityTypes: [
+      {
+        id: "BPMNDiagram",
+        label: "BPMN Diagram",
+        supertypes: ["di@2#Diagram"],
+        attributes: [{ name: "plane", kind: "text", maxLength: 80, supplants: "Diagram#rootElement" }],
+      },
+      {
+        id: "BPMNShape",
+        label: "BPMN Shape",
+        supertypes: ["bpmndi@2#ShapeBase", "di@2#Shape"],
+        attributes: [{ name: "bounds", kind: "text", maxLength: 100, supplants: "Shape#bounds" }],
+      },
+      {
+        id: "ShapeBase",
+        label: "Shape Base",
+        abstract: true,
+        attributes: [{ name: "label", kind: "text", maxLength: 60 }],
+      },
+      {
+        id: "Expression",
+        label: "Expression",
+        abstract: true,
+        attributes: [{ name: "body", kind: "text" }],
+      },
+      {
+        id: "FormalExpression",
+        label: "Formal Expression",
+        supertypes: ["Expression"],
+        attributes: [{ name: "language", kind: "text" }],
+      },
+      {
+        id: "SequenceFlow",
+        label: "Sequence Flow",
+        attributes: [{ name: "condition", kind: "struct", targetTypes: ["Expression"] }],
+      },
+    ],
+    portTypes: [],
+    relationTypes: [],
+    constraints: [],
+    limits: {},
+    notes: [],
+  };
+
+  it("resolves cross-profile and same-profile TypeRef supertypes depth-first", () => {
+    const reg = createProfileRegistry([diProfile, bpmndiProfile]);
+    expect(validateProfile(bpmndiProfile, SCOPED_CONSTRAINTS_ADAPTER, reg)).toEqual([]);
+    const resolver = createTypeResolver(baseDocument(["di@2", "bpmndi@2"]), reg);
+    const shapeRes = resolver.resolve(bpmndiProfile, "BPMNShape");
+    expect(shapeRes.ok).toBe(true);
+    if (!shapeRes.ok) return;
+    expect(shapeRes.resolved.ancestry).toEqual(["BPMNShape", "ShapeBase", "di@2#Shape"]);
+    expect(shapeRes.resolved.schemas).toEqual([
+      { name: "label", kind: "text", maxLength: 60 },
+      { name: "bounds", kind: "text", maxLength: 100, supplants: "Shape#bounds" },
+    ]);
+  });
+
+  it("replaces an inherited attribute of a different name when supplants is declared", () => {
+    const reg = createProfileRegistry([diProfile, bpmndiProfile]);
+    const resolver = createTypeResolver(baseDocument(["di@2", "bpmndi@2"]), reg);
+    const diagRes = resolver.resolve(bpmndiProfile, "BPMNDiagram");
+    expect(diagRes.ok).toBe(true);
+    if (!diagRes.ok) return;
+    expect(diagRes.resolved.schemas.map((s) => s.name)).toEqual(["plane"]);
+
+    const withPlane: SemanticDocument = {
+      ...baseDocument(["di@2", "bpmndi@2"]),
+      entities: { "entity:d1": ent("d1", "bpmndi@2", "BPMNDiagram", { plane: text("P1") }) },
+    };
+    expect(validateDocument(withPlane, scopedOptions([diProfile, bpmndiProfile]))).toEqual([]);
+
+    const withSupplanted: SemanticDocument = {
+      ...baseDocument(["di@2", "bpmndi@2"]),
+      entities: { "entity:d1": ent("d1", "bpmndi@2", "BPMNDiagram", { rootElement: text("R1") }) },
+    };
+    expect(distinctErrorCodes(validateDocument(withSupplanted, scopedOptions([diProfile, bpmndiProfile])))).toEqual([
+      "attribute-not-in-schema",
+    ]);
+  });
+
+  it("still refuses conflicting inherited schemas without supplants", () => {
+    const conflicting: Profile = {
+      id: "conflict@2",
+      name: "conflict",
+      version: 2,
+      completeness: "complete",
+      entityTypes: [
+        { id: "A", label: "A", abstract: true, attributes: [{ name: "x", kind: "text" }] },
+        { id: "B", label: "B", supertypes: ["A"], attributes: [{ name: "x", kind: "boolean" }] },
+      ],
+      portTypes: [],
+      relationTypes: [],
+      constraints: [],
+      limits: {},
+      notes: [],
+    };
+    expect(distinctErrorCodes(validateProfile(conflicting, SCOPED_CONSTRAINTS_ADAPTER))).toEqual(["attribute-conflict"]);
+  });
+
+  it("accepts a subtype of StructSchema.targetTypes by subsumption", () => {
+    const doc: SemanticDocument = {
+      ...baseDocument(["di@2", "bpmndi@2"]),
+      entities: {
+        "entity:sf1": ent("sf1", "bpmndi@2", "SequenceFlow", {
+          condition: structValue("FormalExpression", { body: text("x > 0"), language: text("FEEL") }),
+        }),
+      },
+    };
+    expect(validateDocument(doc, scopedOptions([diProfile, bpmndiProfile]))).toEqual([]);
+  });
+});
+
+describe("K3 - external-reference scalar kind and import validation", () => {
+  const importProfile: Profile = {
+    id: "ext-test@2",
+    name: "ext-test",
+    version: 2,
+    completeness: "complete",
+    entityTypes: [
+      {
+        id: "Import",
+        label: "Import",
+        attributes: [{ name: "namespace", kind: "text", required: true }],
+      },
+      {
+        id: "SubImport",
+        label: "SubImport",
+        supertypes: ["Import"],
+        attributes: [],
+      },
+      {
+        id: "Call",
+        label: "Call",
+        attributes: [
+          { name: "external", kind: "external-reference" },
+          { name: "flexRef", kind: "reference", refKind: "entity", allowExternal: true },
+          { name: "calledElement", kind: "text" },
+        ],
+      },
+    ],
+    portTypes: [],
+    relationTypes: [],
+    constraints: [{ kind: "external-reference-import", importType: "Import", namespaceAttribute: "namespace" }],
+    limits: {},
+    notes: [],
+  };
+
+  it("builds and validates external-reference shape (non-empty namespace and NCName local)", () => {
+    const val = externalReference("http://example.com/bpmn", "OrderProcess");
+    expect(val).toEqual({ kind: "external-reference", namespace: "http://example.com/bpmn", local: "OrderProcess" });
+    expect(validateAttributeValue({ name: "ext", kind: "external-reference" }, val, "at")).toEqual([]);
+    expect(
+      distinctErrorCodes(
+        validateAttributeValue(
+          { name: "ext", kind: "external-reference" },
+          externalReference("", "OrderProcess"),
+          "at",
+        ),
+      ),
+    ).toEqual(["malformed-ref"]);
+    expect(
+      distinctErrorCodes(
+        validateAttributeValue(
+          { name: "ext", kind: "external-reference" },
+          externalReference("http://example.com/bpmn", "~chz3nq"),
+          "at",
+        ),
+      ),
+    ).toEqual(["malformed-ref"]);
+  });
+
+  it("accepts external-reference when a matching Import exists and refuses without one", () => {
+    const validDoc: SemanticDocument = {
+      ...baseDocument(["ext-test@2"]),
+      entities: {
+        "entity:imp1": ent("imp1", "ext-test@2", "SubImport", {
+          namespace: text("http://example.com/imported"),
+        }),
+        "entity:c1": ent("c1", "ext-test@2", "Call", {
+          external: externalReference("http://example.com/imported", "_Process_1"),
+          flexRef: externalReference("http://example.com/imported", "Événement_Ext"),
+          calledElement: text("SomeExternalProcessId"),
+        }),
+      },
+    };
+    expect(validateDocument(validDoc, scopedOptions([importProfile]))).toEqual([]);
+
+    const missingImportDoc: SemanticDocument = {
+      ...baseDocument(["ext-test@2"]),
+      entities: {
+        "entity:c1": ent("c1", "ext-test@2", "Call", {
+          external: externalReference("http://example.com/missing", "OrderProcess"),
+        }),
+      },
+    };
+    expect(distinctErrorCodes(validateDocument(missingImportDoc, scopedOptions([importProfile])))).toEqual([
+      "external-reference-import-missing",
+    ]);
   });
 });
