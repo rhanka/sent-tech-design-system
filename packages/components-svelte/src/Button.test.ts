@@ -38,5 +38,7 @@ describe("Button", () => {
 
     const withoutIcon = render(Button, { props: { children: text("Plain") } });
     expect(withoutIcon.container.querySelector("svg.st-icon")).toBeNull();
+    // Exact text match: absent icon must not leave a leading whitespace node before children.
+    expect(withoutIcon.container.querySelector("button")?.textContent).toBe("Plain");
   });
 });

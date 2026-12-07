@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:42e9d7dcceb386f71510b4571dd74b06120fb26bf2c0a9d04eb252135dba9001",
-  "entryDigest": "sha256:8f63cea6f6ed34b25dfb333790cfa604848823f4e976cbe084454e43b3718a59",
+  "digest": "sha256:da8dc9ebc0efe06a76660f93459910a4b124aae6b49c52277ca9ea657964cb71",
+  "entryDigest": "sha256:a4446f517e17b52a5a0a0160f022561c96203b6e14aec679cbb10c39318c2063",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

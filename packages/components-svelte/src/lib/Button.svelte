@@ -33,10 +33,7 @@
 </script>
 
 <button {...rest} class={classes()} {type} {disabled}>
-  {#if icon}
-    <Icon name={icon} />
-  {/if}
-  {@render children?.()}
+  {#if icon}<Icon name={icon} />{/if}{@render children?.()}
 </button>
 
 <style>
