@@ -5,42 +5,42 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:2d80b826faa918933d28a3714376c8d123f8f812eee7c148c8274682dabfab61",
+      "digest": "sha256:bd801f98a46ecc23e3f664b23259a0b8ef3da04fd8580a83615a3866e9a28771",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Button.svelte",
-      "version": "0.72.0"
+      "version": "0.73.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:97f2b6bfdb0f08553eb2c309afe79d168b36445d5da2cfd2214bce2c356ecc43",
+      "digest": "sha256:843dabcf79c9f8bfe40384ee7721d3039503de8f2aa8e06d39a70152601ac6f0",
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/Button.tsx",
-      "version": "0.40.0"
+      "version": "0.41.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:33e8055871d4863a32d1df566a7b11d82317c60901b0297339bf813cf9de4965",
+      "digest": "sha256:ea3e1e8a08235f05ca4c4dd200a48638806a0bce7c4508c82d739a0cb94a761e",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/Button.vue",
-      "version": "0.66.0-next.0"
+      "version": "0.67.0-next.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:760d8e14b0f16aa125fca5d9e975e77e4dfcee6d20e9ca4a81572a3887491bd4",
+      "digest": "sha256:32d10805abc299a4cdfefe23b6067433410a053196b14d83edbbd6d41b875fa0",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/Button.ts",
-      "version": "0.40.0"
+      "version": "0.41.0"
     }
   ],
   "description": {
     "en": "Primary, secondary, ghost, or destructive action.",
     "fr": "Action primaire, secondaire, fantôme ou destructive."
   },
-  "digest": "sha256:10da45e00379f118792eb36ed683a7ed4c983465938cc91ff9a0f6a359ab8dc5",
+  "digest": "sha256:a4446f517e17b52a5a0a0160f022561c96203b6e14aec679cbb10c39318c2063",
   "displayName": "Button",
   "format": "component-entry/v1",
   "frameworks": [

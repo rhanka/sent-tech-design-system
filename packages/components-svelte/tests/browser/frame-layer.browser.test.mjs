@@ -218,8 +218,8 @@ async function main() {
   const installedSvelte = installed[`node_modules/${components}`];
   if (installedCore?.version !== "0.2.1") fail("core-version", `expected 0.2.1, got ${installedCore?.version}`);
   else ok("one effective review-core version (0.2.1)");
-  if (installedSvelte?.version !== "0.72.0") fail("svelte-version", `expected 0.72.0, got ${installedSvelte?.version}`);
-  else ok("installed svelte archive is 0.72.0");
+  if (installedSvelte?.version !== "0.73.0") fail("svelte-version", `expected 0.73.0, got ${installedSvelte?.version}`);
+  else ok("installed svelte archive is 0.73.0");
   if (installed[`node_modules/${components}/node_modules/${core}`] !== undefined) {
     fail("core-version", "nested review-core copy under the svelte package");
   } else {

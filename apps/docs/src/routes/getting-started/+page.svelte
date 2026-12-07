@@ -60,13 +60,12 @@
     <h3>{fr ? "Utilisation" : "Usage"}</h3>
     <p>
       {fr
-        ? "Importez le CSS une fois au niveau racine, puis utilisez les composants dans vos fichiers Svelte."
-        : "Import the CSS once at the root level, then use the components in your Svelte files."}
+        ? "Enveloppez votre application dans ThemeProvider (chaque composant Svelte embarque son propre CSS scopé)."
+        : "Wrap your app in ThemeProvider (each Svelte component ships its own scoped CSS)."}
     </p>
     <pre class="gs-code"><code>{`<!-- App.svelte ou +layout.svelte -->
 <script>
   import { ThemeProvider, Button, Card } from "@sentropic/design-system-svelte";
-  import "@sentropic/design-system-svelte/styles.css";
 </` + `script>
 
 <ThemeProvider>

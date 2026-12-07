@@ -29,7 +29,7 @@
   },
   "dependencies": {
     "@sentropic/dataviz-core": "0.5.1",
-    "@sentropic/design-system-react": "0.37.0",
+    "@sentropic/design-system-react": "0.41.0",
     "@sentropic/design-system-themes": "0.16.1",
     "jspdf": "^4.2.1",
     "svg2pdf.js": "^2.7.0"

@@ -4,6 +4,14 @@ import { classNames } from './classNames.js';
 export type IconButtonSize = 'sm' | 'md' | 'lg';
 export type IconButtonVariant = 'secondary' | 'danger' | 'ghost';
 
+/**
+ * Icon-only button primitive requiring an accessible `aria-label` and providing
+ * a >= 44 x 44 px hit area at every visual size (`sm`, `md`, `lg`). Keep at
+ * least a `0.75rem` (12 px) gap between adjacent `sm` buttons in compact groups
+ * so hit targets do not overlap. For secondary and repeated UI actions
+ * (icon-first rule), prefer {@link LabelledIconButton} so the tooltip and
+ * accessible name stay paired.
+ */
 export type IconButtonProps = {
   size?: IconButtonSize;
   variant?: IconButtonVariant;

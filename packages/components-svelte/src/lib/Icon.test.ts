@@ -263,8 +263,21 @@ describe("Icon — site marketing set (additive)", () => {
       "settings", "eye", "eye-off", "layers", "target", "close", "chevron-down", "chevron-right",
       "comment", "circle-dashed"
     ]);
-    expect(ICON_NAMES.slice(10)).toEqual(SITE_SET);
+    expect(ICON_NAMES.slice(10, 10 + SITE_SET.length)).toEqual(SITE_SET);
     expect([...SITE_SET].sort()).toEqual(SITE_SET);
+  });
+
+  it("includes the icon-first UI action icons and renders an <svg> for each", () => {
+    const UI_ACTION_ICONS = [
+      "upload", "copy", "link", "trash", "more-horizontal",
+      "history", "rotate-ccw", "user-plus", "list-checks"
+    ] as const;
+    for (const name of UI_ACTION_ICONS) {
+      expect(ICON_NAMES).toContain(name);
+      const { container, unmount } = render(Icon, { props: { name: name as keyof typeof ICONS } });
+      expect(container.querySelector("svg"), `expected an <svg> for icon "${name}"`).toBeTruthy();
+      unmount();
+    }
   });
 
   it("maps legacy lucide aliases to their canonical glyphs", async () => {
