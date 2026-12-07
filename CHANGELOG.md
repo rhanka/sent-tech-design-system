@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — Narrow two-up equal widths in canvas (Diagram Canvas 0.31.0)
+
+- `@sentropic/diagram-canvas` `0.31.0` (carries the `measured.ts` fix to the published Elements `0.22.0`):
+  - `narrowCards` no longer requires the absence of composition hints, so narrow zones/subgraphs keep two-up sibling cards at equal widths and stay inside the zone frame at the `0.30` readability threshold instead of forcing one-per-row.
+  - Top-bottom flowcharts (`TB`) stack one card per row on the measured path so triage sits below intake; left-to-right (`LR`) keeps the two-up `narrowCardRows`. Wide (`1440`) layouts are unchanged.
+- Pins move with the canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.31.0`. Elements stays `0.22.0`; `package-lock.json` follows.
+
 ## Unreleased — Narrow two-up in zones and nested subgraphs (Elements 0.22.0)
 
 - `@sentropic/design-system-elements` `0.22.0`:
