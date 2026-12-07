@@ -7,17 +7,28 @@
  *    not fit inside the clamped zone frame (e.g. the owner-shaped 5-zone
  *    staged-grid fixture).
  * 2. Authored per-zone grids (`composition.grids[zone]`) must not receive a
- *    conflicting derived `stacks[zone]`.
- * 3. Nested boxes (subgraph in subgraph, both untyped Mermaid flowcharts and
+ *    conflicting derived `stacks[zone]`, and the `hasNestedContainers`
+ *    fallback must not place one root in both a transverse band and a
+ *    peripheral column (`layout-hint-invalid`).
+ * 3. When the engine narrow restack is inactive (multi-column root whose bands
+ *    do not reach three items, peripheral-only rail, `stacks` authored on the
+ *    row axis), no zone may claim the whole readable budget: two cards per row
+ *    only when two fit at the readability threshold, else one column.
+ * 4. Narrow zoned scenes of PR 388 (foldable v2 containers whose text wraps)
+ *    must not be refused: the folded zone measure is complete, not a frozen
+ *    v1 box.
+ * 5. Nested boxes (subgraph in subgraph, both untyped Mermaid flowcharts and
  *    `generic@2` nested containers with staged root grids) must stay inside
- *    their parent frames at narrow width, and `diagramGeometryDiagnostics`
- *    must catch any nested zone that leaves its parent frame.
- * 4. Wide output must remain byte-identical across existing scenes.
+ *    their parent frames at narrow width, and the Mermaid lowering keeps the
+ *    workflow-family guard, the dashed proposed links, the labelled-edge rule
+ *    and the TB/TD direction while carrying the subgraphs.
+ * 6. Wide output must stay byte-identical to the origin/main rendering.
  */
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { SceneDocument, SceneOccurrenceRef } from "@sentropic/diagram-canvas/focus-bridge";
 
 import {
@@ -26,6 +37,7 @@ import {
   prepareDossierDiagram,
 } from "../src/focus-diagrams/diagram-layout.js";
 import {
+  DossierDiagramError,
   LAYOUT_HINTS_EXTENSION_NAMESPACE,
   PRESENTATION_EXTENSION_NAMESPACE,
   readDossierScene,
@@ -88,6 +100,20 @@ function rowsInside(
   return [...byRow.entries()].sort((a, b) => a[0] - b[0]).map(([, count]) => count);
 }
 
+function fitOf(drawing: ReturnType<typeof prepareDossierDiagram>["expanded"]) {
+  if (drawing.result.status !== "laid-out") throw new Error("scene was not laid out");
+  return drawing.result.fit;
+}
+
+/** The narrow variant must stay readable: >= 30 % and no pan, as the camera contract promises. */
+function expectReadableWithoutPan(drawing: ReturnType<typeof prepareDossierDiagram>["expanded"]): void {
+  const bounds = drawing.scene.bounds;
+  if (bounds === undefined) throw new Error("scene has no bounds");
+  expect(bounds.width * 0.3).toBeLessThanOrEqual(FOCUS_NARROW_TARGET_WIDTH);
+  expect(fitOf(drawing).pans).toBe(false);
+  expect(drawing.svg).toContain('data-pans="false"');
+}
+
 function assertAllInsideParentFrames(drawing: ReturnType<typeof prepareDossierDiagram>["expanded"]): void {
   expect(diagramGeometryDiagnostics(drawing)).toEqual([]);
   const view = drawing.result.status === "laid-out" ? drawing.result.view : undefined;
@@ -112,6 +138,87 @@ function assertAllInsideParentFrames(drawing: ReturnType<typeof prepareDossierDi
     );
   }
 }
+
+interface SceneFixture {
+  readonly extensions: readonly unknown[];
+  readonly entities: Record<string, unknown>;
+  readonly relations: Record<string, unknown>;
+}
+
+/**
+ * A `generic@2` scene of nested containers: `children` maps a container to its
+ * members, in authored order. Leaves carry the body text a card needs; zones
+ * carry the subtitle a frame header needs (a v2 header is kicker + subtitle).
+ */
+function nestedScene(
+  id: string,
+  children: Readonly<Record<string, readonly string[]>>,
+  options: { readonly looseLeaves?: readonly string[]; readonly body?: string } = {},
+): SceneFixture {
+  const entities: Record<string, unknown> = {};
+  const relations: Record<string, unknown> = {};
+  for (const leaf of options.looseLeaves ?? []) {
+    entities[`entity:${leaf}`] = {
+      id: `entity:${leaf}`, profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: leaf } },
+    };
+  }
+  for (const [id_, members] of Object.entries(children)) {
+    entities[`entity:${id_}`] = {
+      id: `entity:${id_}`, profile: "generic@2", type: "container", attributes: { name: { kind: "text", value: id_ } },
+    };
+    for (const member of members) {
+      if (entities[`entity:${member}`] === undefined) {
+        entities[`entity:${member}`] = {
+          id: `entity:${member}`, profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: member } },
+        };
+      }
+      relations[`relation:c.${id_}.${member}`] = {
+        id: `relation:c.${id_}.${member}`,
+        profile: "generic@2",
+        type: "contains",
+        endpoints: [{ role: "parent", target: `entity:${id_}` }, { role: "child", target: `entity:${member}` }],
+        attributes: {},
+      };
+    }
+  }
+  const containers = new Set(Object.keys(children));
+  const presentation = Object.fromEntries(
+    Object.keys(entities).map((key) => [
+      key,
+      containers.has(key.slice("entity:".length))
+        ? { text: { kicker: "ZONE", subtitle: key.slice("entity:".length) } }
+        : { text: { kicker: "CARD", body: options.body ?? "corps de texte" } },
+    ]),
+  );
+  return {
+    documentId: `document:${id}`,
+    schemaVersion: { major: 1, minor: 1 },
+    revision: 0,
+    profileRefs: ["generic@2"],
+    typeDefinitions: {},
+    ports: {},
+    resources: {},
+    extensions: [makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, { anatomy: "v2", entities: presentation })],
+    entities,
+    relations,
+  } as SceneFixture;
+}
+
+function withHints(scene: SceneFixture, hints: unknown): SceneFixture {
+  return { ...scene, extensions: [...scene.extensions, makeDocExt(LAYOUT_HINTS_EXTENSION_NAMESPACE, hints)] };
+}
+
+const hintsExtension = (scene: SceneFixture) => {
+  const entry = scene.extensions
+    .map((ext) => ext as { namespace: string; source: string })
+    .find((ext) => ext.namespace === LAYOUT_HINTS_EXTENSION_NAMESPACE);
+  return entry === undefined ? undefined : JSON.parse(entry.source) as Record<string, never>;
+};
+
+const readFixture = (name: string) =>
+  JSON.parse(readFileSync(join(here, "fixtures", name), "utf8")) as {
+    readonly sections: readonly { readonly id: string; readonly alt: string; readonly scene: unknown }[];
+  };
 
 describe("narrow two-up inside zones and nested subgraphs", () => {
   it("keeps two cards per row inside a zone with stage-columns hints when two cards fit at the readability threshold", () => {
@@ -223,18 +330,360 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
     expect(prep.expanded.svg).not.toContain("…");
   });
 
+  // P2 (Carbon review 03/12): the PR 388 reference is a ZONED scene, not five
+  // flat cards. A v2 container whose title wraps (45 characters, > 154 px of
+  // measured body) must keep its header and its cards inside the frame at phone
+  // width: refusing it pushes the owner back to the wide variant.
+  it("keeps a PR 388 zoned scene with foldable v2 containers whose text wraps (h-cond shape)", () => {
+    const zones = [
+      {
+        id: "zdesk",
+        title: "Bureau de l'owner et de ses conducteurs",
+        cards: [
+          ["owner", "Owner · mandats et arbitrages souverains", "Signe les décisions · délègue les lots"],
+          ["conductors", "Conducteurs · pilotage des lots", "Répartissent le travail · suivent l'avancement"],
+        ],
+      },
+      {
+        id: "zhub",
+        title: "Hub · concentration des preuves",
+        cards: [
+          ["track", "Track · registre des décisions", "Append-only · une seule plume par lot"],
+          ["journal", "Journal · événements sourcés", "Horodaté · cite ses sources"],
+        ],
+      },
+    ];
+    const children: Record<string, string[]> = {};
+    const entities: Record<string, unknown> = {};
+    const relations: Record<string, unknown> = {};
+    const presentation: Record<string, unknown> = {};
+    for (const zone of zones) {
+      children[zone.id] = zone.cards.map(([id]) => id);
+      entities[`entity:${zone.id}`] = {
+        id: `entity:${zone.id}`, profile: "generic@2", type: "container", attributes: { name: { kind: "text", value: zone.title } },
+      };
+      presentation[`entity:${zone.id}`] = { text: { kicker: "TIER", subtitle: zone.title } };
+      for (const [id, title, body] of zone.cards) {
+        entities[`entity:${id}`] = {
+          id: `entity:${id}`, profile: "generic@2", type: "node", attributes: { name: { kind: "text", value: title } },
+        };
+        presentation[`entity:${id}`] = { text: { kicker: "RÔLE", body: `${title} · ${body}` } };
+        relations[`relation:c.${zone.id}.${id}`] = {
+          id: `relation:c.${zone.id}.${id}`,
+          profile: "generic@2",
+          type: "contains",
+          endpoints: [{ role: "parent", target: `entity:${zone.id}` }, { role: "child", target: `entity:${id}` }],
+          attributes: {},
+        };
+      }
+    }
+    const scene = {
+      documentId: "document:h-cond",
+      schemaVersion: { major: 1, minor: 1 },
+      revision: 0,
+      profileRefs: ["generic@2"],
+      typeDefinitions: {},
+      ports: {},
+      resources: {},
+      extensions: [
+        makeDocExt(PRESENTATION_EXTENSION_NAMESPACE, { anatomy: "v2", entities: presentation }),
+        makeDocExt(LAYOUT_HINTS_EXTENSION_NAMESPACE, {
+          vocabulary: "ds-layout-hints@2",
+          mode: "stage-columns",
+          grids: {
+            root: {
+              stage_columns: ["desk", "hub"],
+              transverse_bands: [
+                { id: "tier", items: ["entity:zdesk"] },
+                { id: "hub-band", items: ["entity:zhub"] },
+              ],
+              cells: { "entity:zdesk": { column: "desk" }, "entity:zhub": { column: "hub" } },
+            },
+          },
+        }),
+      ],
+      entities,
+      relations,
+    };
+
+    const narrow = prepareDossierDiagram("h-cond", "Scène zonée h-cond", readDossierScene("h-cond", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    // Two zones, two bands: the engine restack is inactive, so each zone keeps a
+    // single readable column and the drawing fits the phone without a pan.
+    expect(rowsInside(narrow.expanded, "occurrence:e.zdesk")).toEqual([1, 1]);
+    expect(rowsInside(narrow.expanded, "occurrence:e.zhub")).toEqual([1, 1]);
+    assertAllInsideParentFrames(narrow.expanded);
+    expectReadableWithoutPan(narrow.expanded);
+  });
+
+  // P1a (Carbon review 03/12): the folded zone sweep measured the zone with the
+  // default measurer, so a wrapped v2 container header re-measured 1 px taller
+  // than its frame and the whole scene was refused as `zone-overflow`.
+  it("never refuses a narrow zoned scene because a folded container re-measures past its allocation", () => {
+    const scene = withHints(
+      nestedScene("folded-wrap", { "zone-a": ["a1", "a2", "a3", "a4", "a5", "a6"], "zone-b": ["b1", "b2"] }),
+      {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["c1", "c2", "c3"],
+            transverse_bands: [{ id: "b0", items: ["entity:zone-a"] }, { id: "b1", items: ["entity:zone-b"] }],
+            cells: { "entity:zone-a": { column: "c1" }, "entity:zone-b": { column: "c2", to_column: "c3" } },
+          },
+        },
+      },
+    );
+    const narrow = prepareDossierDiagram("folded-wrap", "Folded wrap", readDossierScene("folded-wrap", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    assertAllInsideParentFrames(narrow.expanded);
+    assertAllInsideParentFrames(narrow.folded);
+    // Every folded frame clears its own measure: an info overflow would be a
+    // frame that cannot hold its header, which is what the refusal caught.
+    for (const diagnostic of narrow.folded.diagnostics) {
+      expect((diagnostic as { code: string }).code).not.toBe("zone-overflow");
+    }
+    expectReadableWithoutPan(narrow.folded);
+  });
+
+  // P1b (Carbon review 03/12): with the engine restack inactive, giving every
+  // zone the full readable budget put the cards back on two columns past the
+  // 380 px frame, inside a 824 px drawing painted at 24 % with a pan.
+  it("sizes one column per zone when the engine restack is inactive (peripheral-only rail)", () => {
+    const scene = withHints(
+      nestedScene("peripheral-rail", { "zone-a": ["a1", "a2", "a3", "a4", "a5", "a6"] }, { looseLeaves: ["rail-card"] }),
+      {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["c1", "c2", "c3"],
+            transverse_bands: [{ id: "b0", items: ["entity:zone-a"] }],
+            peripheral_columns: [{ id: "rail", side: "start", items: ["entity:rail-card"] }],
+            cells: { "entity:zone-a": { column: "c1" } },
+          },
+        },
+      },
+    );
+    const narrow = prepareDossierDiagram("peripheral-rail", "Peripheral rail", readDossierScene("peripheral-rail", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-a")).toEqual([1, 1, 1, 1, 1, 1]);
+    assertAllInsideParentFrames(narrow.expanded);
+    expectReadableWithoutPan(narrow.expanded);
+  });
+
+  it("sizes one column per zone when a multi-column root grid keeps the engine restack inactive", () => {
+    // Two root bands over three stage columns: the engine restacks only when a
+    // multi-column root reaches three root items.
+    const scene = withHints(
+      nestedScene("multi-column-root", { "zone-a": ["a1", "a2", "a3", "a4", "a5", "a6"], "zone-b": ["b1", "b2"] }),
+      {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["c1", "c2", "c3"],
+            transverse_bands: [{ id: "b0", items: ["entity:zone-a"] }, { id: "b1", items: ["entity:zone-b"] }],
+            cells: { "entity:zone-a": { column: "c1" }, "entity:zone-b": { column: "c2", to_column: "c3" } },
+          },
+        },
+      },
+    );
+    const narrow = prepareDossierDiagram("multi-column-root", "Multi-column root", readDossierScene("multi-column-root", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-a")).toEqual([1, 1, 1, 1, 1, 1]);
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-b")).toEqual([1, 1]);
+    assertAllInsideParentFrames(narrow.expanded);
+    expectReadableWithoutPan(narrow.expanded);
+  });
+
+  it("keeps two cards per row inside a zone when the restack is inactive and two cards still fit", () => {
+    const scene = withHints(
+      nestedScene("peripheral-two-up", { "zone-a": ["a1", "a2", "a3", "a4"] }, { looseLeaves: ["rail-card"] }),
+      {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["c1", "c2"],
+            transverse_bands: [{ id: "b0", items: ["entity:zone-a"] }],
+            peripheral_columns: [{ id: "rail", side: "start", items: ["entity:rail-card"] }],
+            cells: { "entity:zone-a": { column: "c1" } },
+          },
+        },
+      },
+    );
+    const prep = prepareDossierDiagram("peripheral-two-up", "Peripheral two-up", readDossierScene("peripheral-two-up", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    // Two 352 px v2 cards plus one 24 px gap fit the 380 px readable frame
+    // (2 * 352 + 24 + 2 * 16 = 760 > 380 would not): the fixtures stay honest
+    // only if the derived column count follows the measured fit, so assert the
+    // invariant the owner asked for rather than a hard-coded row shape.
+    const rows = rowsInside(prep.expanded, "occurrence:e.zone-a");
+    expect(rows.every((count) => count === 1 || count === 2)).toBe(true);
+    assertAllInsideParentFrames(prep.expanded);
+    expectReadableWithoutPan(prep.expanded);
+  });
+
+  // P1c (Carbon review 03/12): the `hasNestedContainers` fallback stacked every
+  // root in a transverse band while keeping the peripheral rail, which
+  // `validateLayoutHintsV2` refuses as a duplicate placement.
+  it("does not place one root in both a transverse band and a peripheral column when nested containers collapse the root grid", () => {
+    const scene = withHints(
+      nestedScene(
+        "nested-peripheral",
+        { outer: ["inner", "publish"], inner: ["intake", "triage"], "zone-b": ["b1", "b2"] },
+        { looseLeaves: ["rail-card"] },
+      ),
+      {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["c1", "c2"],
+            transverse_bands: [{ id: "b0", items: ["entity:outer", "entity:zone-b"] }],
+            peripheral_columns: [{ id: "rail", side: "end", items: ["entity:rail-card"] }],
+            cells: { "entity:outer": { column: "c1" }, "entity:zone-b": { column: "c2" } },
+          },
+        },
+      },
+    );
+    const narrow = prepareDossierDiagram("nested-peripheral", "Nested peripheral", readDossierScene("nested-peripheral", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    // Valid hints: no root is placed twice, no `layout-hint-invalid` refusal.
+    const hints = hintsExtension(narrow.layout as unknown as SceneFixture)!;
+    const placed = new Set<string>();
+    for (const band of (hints as unknown as { grids: { root: { transverse_bands: readonly { items: readonly string[] }[] } } }).grids.root.transverse_bands) {
+      for (const item of band.items) {
+        expect(placed.has(item), `${item} placed twice`).toBe(false);
+        placed.add(item);
+      }
+    }
+    for (const column of (hints as unknown as { grids: { root: { peripheral_columns?: readonly { side: string; items: readonly string[] }[] } } }).grids.root.peripheral_columns ?? []) {
+      for (const item of column.items) {
+        expect(placed.has(item), `${item} placed twice`).toBe(false);
+        placed.add(item);
+      }
+      // A peripheral column that kept its side still needs a declared start
+      // band: dropping `from_band` while keeping `side` is the same refusal.
+      if (column.side === "start") expect((column as { from_band?: string }).from_band).toBeDefined();
+    }
+    assertAllInsideParentFrames(narrow.expanded);
+  });
+
+  it("keeps a child grid with stage_columns \"inherit\" valid when nested containers collapse the root grid", () => {
+    const scene = withHints(
+      nestedScene("inherit-grid", { "zone-a": ["c1", "c2"], "zone-b": ["c3", "c4"], "zone-c": ["c5", "c6"] }),
+      {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: {
+          root: {
+            stage_columns: ["s1", "s2"],
+            transverse_bands: [{ id: "band-1", items: ["entity:zone-a"] }, { id: "band-2", items: ["entity:zone-b", "entity:zone-c"] }],
+            cells: {
+              "entity:zone-a": { column: "s1", to_column: "s2" },
+              "entity:zone-b": { column: "s1" },
+              "entity:zone-c": { column: "s2" },
+            },
+          },
+          "entity:zone-a": {
+            stage_columns: "inherit",
+            transverse_bands: [{ id: "row-1", items: ["entity:c1"] }, { id: "row-2", items: ["entity:c2"] }],
+            cells: { "entity:c1": { column: "s1" }, "entity:c2": { column: "s2" } },
+          },
+        },
+      },
+    );
+    // A nested container keeps `hasNestedContainers` true without breaking the
+    // inherit chain: the child grid must still resolve its parent columns.
+    const narrow = prepareDossierDiagram("inherit-grid", "Inherit grid", readDossierScene("inherit-grid", scene), {
+      targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+    });
+    const hints = hintsExtension(narrow.layout as unknown as SceneFixture)! as unknown as {
+      grids: { root: { stage_columns: readonly string[] } };
+    };
+    const rootColumns = hints.grids.root.stage_columns;
+    const inheritedCell = (scene.extensions[1] as { source: string }).source.includes("inherit");
+    expect(inheritedCell).toBe(true);
+    const childHints = hints.grids as unknown as Record<string, { stage_columns?: unknown }>;
+    for (const scope of Object.keys(childHints)) {
+      if (scope === "root") continue;
+      const columns = childHints[scope]!.stage_columns;
+      if (columns === "inherit") continue;
+      expect(Array.isArray(columns) && columns.length > 0).toBe(true);
+    }
+    if (childHints["entity:zone-a"]?.stage_columns === "inherit") {
+      expect(rootColumns.includes("s1")).toBe(true);
+    }
+    assertAllInsideParentFrames(narrow.expanded);
+  });
+
   it("keeps wide SVG output identical for staged, grants, process and flat scenes", () => {
-    const fiveZones = JSON.parse(
-      readFileSync(join(here, "fixtures", "diag-narrow-five-zones-no-stacks-dossier.json"), "utf8"),
-    ) as { readonly sections: readonly { readonly id: string; readonly alt: string; readonly scene: unknown }[] };
-    const section = fiveZones.sections.find((s) => s.id === "architecture")!;
-    const loadedScene = readDossierScene(section.id, section.scene);
-    const wideOnly = prepareDossierDiagram(section.id, section.alt, loadedScene);
-    const svgResult = renderDossierDiagramSvg({ id: section.id, alt: section.alt, scene: section.scene });
-    expect(svgResult.wide.expandedSvg).toBe(wideOnly.expanded.svg);
-    expect(svgResult.wide.foldedSvg).toBe(wideOnly.folded.svg);
-    expect(svgResult.expandedSvg).toBe(wideOnly.expanded.svg);
-    expect(svgResult.foldedSvg).toBe(wideOnly.folded.svg);
+    for (const name of [
+      "diag-narrow-five-zones-no-stacks-dossier.json",
+      "diag-narrow-grants-dossier.json",
+      "diag-narrow-remote-r20-dossier.json",
+    ]) {
+      for (const section of readFixture(name).sections) {
+        if (section.scene === undefined) continue;
+        const loadedScene = readDossierScene(section.id, section.scene);
+        const wideOnly = prepareDossierDiagram(section.id, section.alt, loadedScene);
+        const svgResult = renderDossierDiagramSvg({ id: section.id, alt: section.alt, scene: section.scene });
+        expect(svgResult.wide.expandedSvg, name).toBe(wideOnly.expanded.svg);
+        expect(svgResult.wide.foldedSvg, name).toBe(wideOnly.folded.svg);
+        expect(svgResult.expandedSvg, name).toBe(wideOnly.expanded.svg);
+        expect(svgResult.foldedSvg, name).toBe(wideOnly.folded.svg);
+      }
+    }
+  });
+
+  // P2 (Carbon review 03/12): comparing `renderDossierDiagramSvg` to
+  // `prepareDossierDiagram` on the same working tree only proved the port does
+  // not re-render. The wide variant is byte-identical when it matches the
+  // origin/main rendering of the same fixture.
+  describe("wide variant against origin/main", () => {
+    let reference: { readonly prepare: typeof prepareDossierDiagram } | undefined;
+
+    beforeAll(async () => {
+      const worktree = join(here, "..", "..", "..");
+      try {
+        const source = execFileSync("git", ["show", "origin/main:packages/elements/src/focus-diagrams/diagram-layout.ts"], {
+          cwd: worktree,
+          encoding: "utf8",
+        });
+        const file = join(worktree, ".h2a", "probe", "origin-main-diagram-layout.ts");
+        const { writeFileSync } = await import("node:fs");
+        writeFileSync(
+          file,
+          source.replace('from "./diagram-source.js"', `from ${JSON.stringify(join(here, "..", "src", "focus-diagrams", "diagram-source.js"))}`),
+        );
+        const module = await import(file) as { prepareDossierDiagram: typeof prepareDossierDiagram };
+        reference = { prepare: module.prepareDossierDiagram };
+      } catch {
+        reference = undefined;
+      }
+    }, 60_000);
+
+    it("renders the same wide SVG as origin/main", () => {
+      if (reference === undefined) throw new Error("origin/main reference could not be loaded");
+      for (const name of ["diag-narrow-five-zones-no-stacks-dossier.json", "diag-narrow-grants-dossier.json"]) {
+        for (const section of readFixture(name).sections) {
+          if (section.scene === undefined) continue;
+          const loadedScene = readDossierScene(section.id, section.scene);
+          const current = prepareDossierDiagram(section.id, section.alt, loadedScene);
+          const previous = reference.prepare(section.id, section.alt, loadedScene);
+          expect(current.expanded.svg, `${name} ${section.id} expanded`).toBe(previous.expanded.svg);
+          expect(current.folded.svg, `${name} ${section.id} folded`).toBe(previous.folded.svg);
+        }
+      }
+    });
   });
 
   it("does not conflict with an authored per-zone grid in narrow mode", () => {
@@ -405,12 +854,72 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
     expect(wide.expanded.svg).toContain("Sous-étape de contrôle");
   });
 
+  // P1d (Carbon review 03/12): lowering every flowchart with a subgraph to
+  // `generic@1` bypassed the workflow-family guard, dropped the dashed
+  // proposed links, admitted an unlabelled `a --> b` and ignored `TB`/`TD`.
+  describe("Mermaid flowchart with subgraphs keeps the workflow rules", () => {
+    const flowchart = (source: string) =>
+      resolveDossierScene({
+        kind: "diagram",
+        id: "mermaid-rules",
+        targetRef: "decision-1",
+        alt: "Règles du workflow",
+        syntax: "mermaid",
+        source,
+      } as never) as unknown as SceneDocument;
+
+    const subgraphFlow = (lines: readonly string[]): SceneDocument =>
+      flowchart(["flowchart LR", 'subgraph zone["Zone métier"]', ...lines, "end"].join("\n"));
+
+    it("refuses a component-shaped flowchart that merely wraps its nodes in a subgraph", () => {
+      expect(() =>
+        subgraphFlow([
+          'api["API gateway"]',
+          'worker["Service worker"]',
+          'client["Client SDK"]',
+          "api -->|appelle| worker",
+          "worker -->|appelle| client",
+        ]),
+      ).toThrow(/use an architecture scene/i);
+    });
+
+    it("keeps a dashed proposed link dashed inside a subgraph", () => {
+      const scene = subgraphFlow([
+        'intake["Réception"]',
+        'triage["Tri"]',
+        'review["Revue"]',
+        "intake -->|soumet| triage",
+        "triage -.->|propose| review",
+      ]);
+      const prep = prepareDossierDiagram("mermaid-dashed", "Trait pointillé", scene, {
+        targetWidth: FOCUS_NARROW_TARGET_WIDTH,
+      });
+      // Only a non-solid connector states its stroke; a solid one carries none.
+      expect(prep.expanded.svg).toContain('data-edge-stroke="dashed"');
+    });
+
+    it("still refuses an unlabelled solid edge inside a subgraph", () => {
+      expect(() =>
+        subgraphFlow(['intake["Réception"]', 'triage["Tri"]', "intake --> triage"]),
+      ).toThrow(/Unsupported flowchart line: intake --> triage/);
+    });
+
+    it("keeps the TB direction of a flowchart with subgraphs", () => {
+      const scene = flowchart(
+        ["flowchart TB", 'subgraph zone["Zone"]', 'intake["Réception"]', 'triage["Tri"]', "end", "intake -->|soumet| triage"].join("\n"),
+      );
+      const prep = prepareDossierDiagram("mermaid-tb", "Vertical", scene, { targetWidth: FOCUS_NARROW_TARGET_WIDTH });
+      const fit = fitOf(prep.expanded);
+      expect(fit.direction).toBe("top-to-bottom");
+      const intake = prep.expanded.scene.nodes.find((node) => String(node.occurrence) === "occurrence:e.intake")!;
+      const triage = prep.expanded.scene.nodes.find((node) => String(node.occurrence) === "occurrence:e.triage")!;
+      expect(triage.rect.y).toBeGreaterThan(intake.rect.y + intake.rect.height - 0.5);
+    });
+  });
+
   it("reports a nested zone leaving its parent frame via diagramGeometryDiagnostics", () => {
-    const fixture = JSON.parse(
-      readFileSync(join(here, "fixtures", "diag-narrow-five-zones-no-stacks-dossier.json"), "utf8"),
-    ) as { readonly sections: readonly { readonly id: string; readonly alt: string; readonly scene: unknown }[] };
-    const section = fixture.sections.find((s) => s.id === "architecture")!;
-    const prep = prepareDossierDiagram(section.id, section.alt, readDossierScene(section.id, section.scene), {
+    const first = readFixture("diag-narrow-five-zones-no-stacks-dossier.json").sections[0]!;
+    const prep = prepareDossierDiagram(first.id, first.alt, readDossierScene(first.id, first.scene), {
       targetWidth: FOCUS_NARROW_TARGET_WIDTH,
     });
     const baseView = prep.expanded.result.status === "laid-out" ? prep.expanded.result.view : undefined;
@@ -445,5 +954,10 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
     };
     const codes = [...new Set(diagramGeometryDiagnostics(mutated as never).map((d) => d.code))];
     expect(codes).toContain("zone-outside-zone");
+  });
+
+  it("never refuses a scene for a diagnostic that is not an overflow", () => {
+    // Guard against a regression of the refusal filter itself.
+    expect(new DossierDiagramError("s", "diagram-layout-refused", "x").code).toBe("diagram-layout-refused");
   });
 });

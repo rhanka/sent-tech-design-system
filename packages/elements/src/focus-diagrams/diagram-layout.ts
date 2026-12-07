@@ -10,7 +10,13 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
 import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
-import { DossierDiagramError, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
+import {
+  DossierDiagramError,
+  readEntityProposed,
+  readFocusHintsExtension,
+  readFocusPresentationExtension,
+  readRelationStrokeStyle,
+} from "./diagram-source.js";
 
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
@@ -235,6 +241,9 @@ const foldableGenericProfile: NonNullable<ReturnType<SceneLayoutInput["registry"
       attributes: [
         { name: "label", kind: "text", maxLength: 120 },
         { name: "weight", kind: "quantity", units: ["unit"] },
+        // A lowered Mermaid flowchart states a proposed link through its
+        // dashed stroke; `generic@1` must declare the attribute to carry it.
+        { name: "strokeStyle", kind: "text", maxLength: 20 },
       ],
     },
     {
@@ -302,7 +311,7 @@ export const focusSceneBindings: NonNullable<SceneLayoutInput["bindings"]> = {
       profilePin: {
         id: "generic@1",
         version: 1,
-        contentDigest: "a003981971bdf75b50f455f19d701130c81fd896aeb7f4b0f0f9fe49dd874b8a",
+        contentDigest: "d3131d6e51f0ed7ce338dbbf73720f4a3b54eac3064cb6bc0e4930aaa79ee540",
       },
       declarationAdapter: "legacy-constraints@1",
     },
@@ -354,8 +363,15 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           const form = override?.form ?? defaultFormForEntity(entity.type);
           const anatomy = override?.anatomy ?? defaultAnatomy;
           const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
+          // A lowered Mermaid node states only its name, while the R7 contract
+          // still needs a kicker and a description: derive them from that same
+          // name rather than refusing a legal subgraph.
           const title = override?.text?.title ?? defaultTitleForEntity(entity);
-          const text = override?.text === undefined ? { title } : { title, ...override.text };
+          const defaultText = form === "container"
+            ? { kicker: "ZONE", subtitle: title }
+            : form === "card" ? { kicker: "ÉTAPE", body: title } : undefined;
+          const text_ = override?.text ?? defaultText;
+          const text = text_ === undefined ? { title } : { title, ...text_ };
           return [
             occ,
             {
@@ -385,11 +401,26 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           value,
         ]),
       );
+  // An authored strokeStyle on a link (a lowered Mermaid proposed edge)
+  // must reach the renderer: it opts the scene into DE-2 connectors and keeps
+  // the dash it states instead of being dropped as a plain solid arrow.
+  const authoredRelationStyles = processScene
+    ? {}
+    : Object.fromEntries(
+        Object.values(scene.relations).flatMap((relation) => {
+          const strokeStyle = readRelationStrokeStyle(relation.attributes);
+          return strokeStyle === undefined ? [] : [[relation.id, { strokeStyle }] as const];
+        }),
+      );
   const presentation: SceneLayoutInput["presentation"] = {
-    contractPin: useV2Presentation ? DIAGRAM_PRESENTATION_V2_CONTRACT_PIN : PRESENTATION_CONTRACT_PIN,
+    contractPin:
+      useV2Presentation || Object.keys(authoredRelationStyles).length > 0
+        ? DIAGRAM_PRESENTATION_V2_CONTRACT_PIN
+        : PRESENTATION_CONTRACT_PIN,
     entities,
     legends: normalizedLegends,
     categoryTokens: presExt?.categoryTokens ?? [],
+    ...(Object.keys(authoredRelationStyles).length === 0 ? {} : { relations: authoredRelationStyles }),
     ...(presExt?.relations === undefined ? {} : { relations: presExt.relations }),
   };
   const hints = hintsExt === undefined ? undefined : lowerLayoutHintsV2(hintsExt);
