@@ -41,7 +41,7 @@ export interface DiagramCardProps extends DiagramCardData {
     /** One call per diagnostic the layout raises. */
     onDiagnostic?: (diagnostic: CardDiagnostic) => void;
 }
-const { autoSize = true, completeText, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, toggle, align, bodyMode, anatomy, surface, complete, foldedWidth, measure = defaultCardMeasure, } = defineProps<DiagramCardProps>();
+const { autoSize = true, completeText, height, entityId, kicker, title, body, detailCount, footer, legacyFooterCaption, icon, iconGlyph, tone, tonePaint, proposed, toggle, align, bodyMode, anatomy, surface, complete, foldedWidth, origin, measure = defaultCardMeasure, } = defineProps<DiagramCardProps>();
 /** Owner addendum 1: a folded zone keeps its depth background. Only zone-collapsed cards carry `surface`. W1-12: switch toggle hover token only on surface2. */
 const surfaceStyle = computed(() => surface === undefined ? "" : `;--st-component-diagramCard-surface:var(--st-component-diagramZone-${surface}, var(--st-semantic-surface-${surface === "surface1" ? "raised" : "subtle"}))${surface === "surface2" ? ";--st-component-control-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)));--st-component-iconButton-hoverBackground:var(--st-component-button-secondaryHoverBackground, var(--st-semantic-action-secondaryHover, var(--st-semantic-border-subtle)))" : ""}`);
 const resolvedTonePaint = computed(() => tonePaint ?? resolveDirectDiagramTone(tone));
@@ -82,6 +82,7 @@ const layout = computed(() => layoutCard({
     ...(anatomy === undefined ? {} : { anatomy }),
     ...(complete === undefined ? {} : { complete }),
     ...(foldedWidth === undefined ? {} : { foldedWidth }),
+    ...(origin === undefined ? {} : { origin }),
 }, measure));
 const overflowSlot = computed(() => layout.value.diagnostics.find((diagnostic) => diagnostic.code === "card-overflow" && diagnostic.reason !== "fallback-v1")?.slot);
 const unknownIcon = computed(() => layout.value.diagnostics.some((diagnostic) => diagnostic.code === "card-icon-unknown"));
@@ -116,7 +117,10 @@ const descriptionId = useId();
       <div class="st-diagramCard-rule" aria-hidden="true"></div>
     </template>
     <template v-if="layout.footerLines.length > 0">
-      <div class="st-diagramCard-footer">
+      <div
+        :class="layout.footerLines.every((line) => line.secondary) ? 'st-diagramCard-footer st-diagramCard-footer--muted' : 'st-diagramCard-footer'"
+        :style="layout.footerLines.every((line) => line.secondary) ? 'color:var(--st-component-diagramCard-secondaryText, var(--st-semantic-text-secondary));font-weight:var(--st-component-diagramCard-bodyFontWeight, 400)' : undefined"
+      >
         <template v-for="(line, footerIndex) in layout.footerLines" :key="footerIndex">
           <span class="st-diagramCard-footerLine" :style="`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`">{{ line.text }}</span>
         </template>

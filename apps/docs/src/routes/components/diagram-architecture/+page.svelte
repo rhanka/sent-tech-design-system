@@ -276,7 +276,12 @@
     </p>
     <p class="docs-demo-context">
       Options de dossier, composition <code>ds-layout-hints@2</code> et présélection
-      « dossier » : <code>docs/diagram-dossier-preset.md</code>.
+      « dossier » : <code>docs/diagram-dossier-preset.md</code>. En dossier Focus,
+      <code>origin</code> (<code>&#123; repo, path? &#125;</code>) s'affiche sur une
+      ligne discrète en pied de carte (chemin tronqué à gauche sous 360 px), la vue
+      large vise par défaut <code>16:9</code> (<code>aspect: "16:9" | "free"</code>,
+      colonne unique sous 900 px) et les échanges entre acteurs relèvent de
+      <code>sequence@1</code>.
     </p>
   </section>
 

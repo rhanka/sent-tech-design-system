@@ -155,6 +155,7 @@ export interface AnatomyPinned {
  */
 export interface AlignPinned {
   readonly align?: "left" | "center";
+  readonly origin?: CardOrigin;
 }
 
 /**
@@ -202,6 +203,12 @@ export interface LegacyFooterCaption {
   readonly legacyFooterCaption?: boolean;
 }
 
+/** Native component location rendered as a single muted footer line. */
+export interface CardOrigin {
+  readonly repo: string;
+  readonly path?: string;
+}
+
 /** Presentation-shaped input (structural subset of `EntityPresentation`,
  *  `diagram-presentation@1` — no import so this module stays dependency-free). */
 export interface CardPresentationInput extends LegacyFooterCaption {
@@ -228,6 +235,7 @@ export interface CardPresentationInput extends LegacyFooterCaption {
    * `"center"` centres title and body on both axes. Absent means `"left"`.
    */
   readonly align?: "left" | "center";
+  readonly origin?: CardOrigin;
 }
 
 /** Resolved glyph path data (structural twin of the `diagram-icons`
@@ -320,6 +328,8 @@ export interface DiagramCardProps extends LegacyFooterCaption {
   readonly complete?: "description" | "subtitle";
   /** Width already reserved by scene placement for a complete folded card. */
   readonly foldedWidth?: number;
+  /** Native component location rendered as one muted left-truncated footer line. */
+  readonly origin?: CardOrigin;
 }
 
 export type CardResolveResult =
@@ -340,6 +350,7 @@ export interface ProjectCardOptions {
    * `"left"`; centred scenes pass `"center"`.
    */
   readonly align?: "left" | "center";
+  readonly origin?: CardOrigin;
 }
 
 /**
@@ -367,6 +378,16 @@ export function projectCardProps(
     detailCount = 1;
   }
   const icon = presentation.icon ?? "base";
+  const authoredFooter = presentation.text.footer !== undefined && presentation.text.footer !== ""
+    ? presentation.text.footer
+    : undefined;
+  const originFooter = presentation.origin === undefined
+    ? undefined
+    : presentation.origin.path === undefined
+      ? presentation.origin.repo
+      : `${presentation.origin.repo} · ${presentation.origin.path}`;
+  const footer = authoredFooter ?? originFooter;
+  const useOrigin = presentation.origin !== undefined && (authoredFooter === undefined || authoredFooter === originFooter);
   return {
     kind: "card",
     props: {
@@ -377,9 +398,10 @@ export function projectCardProps(
       title,
       body: bodyLines,
       ...(detailCount === 0 ? {} : { detailCount }),
-      ...(presentation.text.footer === undefined || presentation.text.footer === ""
+      ...(footer === undefined
         ? {}
-        : { footer: presentation.text.footer, ...(presentation.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}) }),
+        : { footer, ...(authoredFooter !== undefined && presentation.legacyFooterCaption === true ? { legacyFooterCaption: true } : {}) }),
+      ...(useOrigin ? { origin: presentation.origin } : {}),
       ...(icon === undefined ? {} : { icon }),
       ...(icon === undefined || opts.resolveGlyph === undefined
         ? {}
@@ -996,6 +1018,32 @@ function wrapCardFooter(text: string, width: number, measure: CardLineMeasure): 
   return wrapCompleteSlot(text, "footer", width, measure);
 }
 
+/**
+ * Fit a native `origin` (`repo · path`) onto a single footer line.
+ * When `repo · path` exceeds `width`, truncate the path from the left with
+ * `…` (preferring a `/` segment boundary) and never clip `repo`.
+ */
+function fitOriginFooter(origin: CardOrigin, width: number, measure: CardLineMeasure): string {
+  const full = origin.path === undefined ? origin.repo : `${origin.repo} · ${origin.path}`;
+  const fits = (line: string): boolean => {
+    const value = measure(line, "footer", width, 1);
+    return !value.tooWide && value.lines.length <= 1 && (value.lineWidths?.[0] ?? width) <= width;
+  };
+  if (origin.path === undefined || fits(full)) return full;
+  const prefix = `${origin.repo} · \u2026`;
+  const path = origin.path;
+  for (let index = 0; index < path.length; index += 1) {
+    if (path[index] !== "/") continue;
+    const candidate = prefix + path.slice(index);
+    if (fits(candidate)) return candidate;
+  }
+  for (let index = 1; index < path.length; index += 1) {
+    const candidate = prefix + path.slice(index);
+    if (fits(candidate)) return candidate;
+  }
+  return prefix;
+}
+
 /** Full, untruncated text for tooltips, assistive technology and fallbacks. */
 export function cardFullText(props: { entityId?: string; title: string; body: readonly string[]; kicker?: string | undefined; footer?: string | undefined }): string {
   return [props.kicker, props.title, ...props.body, props.footer].filter(Boolean).join('\n');
@@ -1143,7 +1191,9 @@ function completeCardBox(
   }
   const header = headerSlotGeometry({ hasIcon, kickerLines: counts.kicker, titleLines: counts.title, iconSize: base.iconSize });
   const bodyTop = base.borderWidth + base.padding + header.blockHeight + base.gap;
-  const footerLines = props.footer === undefined ? 0 : Math.min(base.allocatedLines.footer, Math.max(1, wrapSlot(props.footer, "footer", width - base.borderWidth - base.padding - base.headerInset, measure).length));
+  const footerLines = props.footer === undefined ? 0
+    : props.origin !== undefined ? 1
+    : Math.min(base.allocatedLines.footer, Math.max(1, wrapSlot(props.footer, "footer", width - base.borderWidth - base.padding - base.headerInset, measure).length));
   const bottom = props.footer === undefined
     ? base.borderWidth + base.padding
     : base.borderWidth + base.footerBottomInset + footerLines * lineBoxHeight(base.footer.size) + base.ruleHeight + 2 * base.ruleMargin;
@@ -1197,10 +1247,13 @@ function layoutCardAt(
 
   const kickerTexts = props.kicker === undefined ? [] : fitSlot(props.kicker, "kicker", headerTextWidth, g.allocatedLines.kicker);
   const footerWidth = contentRight - g.headerInset;
+  const hasOriginFooter = props.origin !== undefined && props.footer !== undefined;
   const footerTexts = props.footer === undefined ? []
-    : props.legacyFooterCaption === true && !props.completeText
-      ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
-      : wrapCardFooter(props.footer, footerWidth, measure);
+    : hasOriginFooter
+      ? [fitOriginFooter(props.origin!, footerWidth, measure)]
+      : props.legacyFooterCaption === true && !props.completeText
+        ? fitSlot(props.footer, "footer", footerWidth, g.allocatedLines.footer)
+        : wrapCardFooter(props.footer, footerWidth, measure);
   const footerHeight = lineBoxHeight(g.footer.size);
   // Grow by the additional line boxes while keeping the rule in place.
   const extraFooterLines = Math.max(0, footerTexts.length - g.allocatedLines.footer);
@@ -1260,7 +1313,12 @@ function layoutCardAt(
     + (props.footer === undefined
       ? g.borderWidth + g.padding
       : footerReserve + extraFooterLines * footerHeight);
-  const height = props.completeText ? Math.max(g.height, props.height ?? 0, completeHeight) : g.height + extraFooterLines * footerHeight;
+  const originMinHeight = hasOriginFooter && props.body.length > 0
+    ? Math.ceil(bodyY + bodyHeight + footerReserve)
+    : 0;
+  const height = props.completeText
+    ? Math.max(g.height, props.height ?? 0, completeHeight)
+    : Math.max(g.height, originMinHeight) + extraFooterLines * footerHeight;
   const footerBottom = height - g.borderWidth - g.footerBottomInset;
   // Footer: wrapped as measured (never joined back), pinned bottom-up — the
   // last line's box bottom sits at footerBottom; the rule stays ruleMargin
@@ -1276,8 +1334,8 @@ function layoutCardAt(
       x: footerLineX,
       baseline: baselineOf(footerBottom - footerBlockHeight + index * footerHeight, g.footer.size),
       size: g.footer.size,
-      weight: g.footer.weight,
-      secondary: false,
+      weight: hasOriginFooter ? CARD_GEOMETRY.body.weight : g.footer.weight,
+      secondary: hasOriginFooter,
       anchor: footerAnchor,
     }));
     ruleY = footerBottom - footerBlockHeight - g.ruleHeight - g.ruleMargin;
@@ -1606,6 +1664,8 @@ export interface DiagramZoneProps extends LegacyFooterCaption {
   readonly width?: number;
   readonly height?: number;
   readonly foldedWidth?: number;
+  /** Native component location rendered as one muted left-truncated footer line. */
+  readonly origin?: CardOrigin;
 }
 
 /**

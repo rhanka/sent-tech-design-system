@@ -150,6 +150,149 @@ export const WORKFLOW_CALL_VERBS: readonly string[] = [
 const COMPONENT_TERM_SET = new Set<string>(WORKFLOW_COMPONENT_TERMS);
 const CALL_VERB_SET = new Set<string>(WORKFLOW_CALL_VERBS);
 
+/**
+ * Actor-exchange guard vocabularies (deterministic, French + English).
+ *
+ * A `process@1` workflow models sequential steps for a single actor/lane.
+ * Exchanges between distinct actors (multiple attributed lanes, or >= 2
+ * actor-named nodes communicating via message verbs) must use `sequence@1`.
+ */
+export const WORKFLOW_ACTOR_TERMS: readonly string[] = [
+  "client",
+  "clients",
+  "utilisateur",
+  "utilisateurs",
+  "user",
+  "users",
+  "acteur",
+  "acteurs",
+  "actor",
+  "actors",
+  "agent",
+  "agents",
+  "operateur",
+  "operateurs",
+  "operator",
+  "operators",
+  "administrateur",
+  "administrateurs",
+  "admin",
+  "admins",
+  "valideur",
+  "valideurs",
+  "approbateur",
+  "approbateurs",
+  "approver",
+  "approvers",
+  "reviewer",
+  "reviewers",
+  "back office",
+  "front office",
+  "guichet",
+  "prestataire",
+  "prestataires",
+  "fournisseur",
+  "fournisseurs",
+  "vendor",
+  "vendors",
+  "customer",
+  "customers",
+  "merchant",
+  "merchants",
+  "conducteur",
+  "conductor",
+  "conductors",
+  "emetteur",
+  "destinataire",
+  "sender",
+  "receiver",
+  "recipient",
+  "expediteur",
+  "owner",
+  "moderateur",
+  "moderator",
+  "auditeur",
+  "auditor",
+  "tiers",
+  "partenaire",
+  "partner",
+  "banque",
+  "bank",
+  "support",
+  "service client",
+  "demandeur",
+  "requerant",
+  "requester",
+  "subscriber",
+  "publisher",
+  "participant",
+];
+
+export const WORKFLOW_MESSAGE_VERBS: readonly string[] = [
+  "envoie",
+  "envoyer",
+  "send",
+  "sends",
+  "sent",
+  "transmet",
+  "transmettre",
+  "transmit",
+  "transmits",
+  "forward",
+  "forwards",
+  "demande",
+  "demander",
+  "request",
+  "requests",
+  "repond",
+  "repondre",
+  "reply",
+  "replies",
+  "respond",
+  "responds",
+  "notifie",
+  "notifier",
+  "notify",
+  "notifies",
+  "acquitte",
+  "acquitter",
+  "ack",
+  "acks",
+  "acknowledge",
+  "acknowledges",
+  "delege",
+  "deleguer",
+  "delegate",
+  "delegates",
+  "recoit",
+  "recevoir",
+  "receive",
+  "receives",
+  "signe",
+  "signer",
+  "sign",
+  "signs",
+  "invite",
+  "inviter",
+  "partage",
+  "partager",
+  "share",
+  "shares",
+  "escalade",
+  "escalate",
+  "relaye",
+  "relay",
+  "poste",
+  "post",
+  "emet",
+  "emettre",
+  "emit",
+  "emits",
+];
+
+const ACTOR_TERM_SET = new Set<string>(WORKFLOW_ACTOR_TERMS);
+const MESSAGE_VERB_SET = new Set<string>(WORKFLOW_MESSAGE_VERBS);
+
 function normalizeFamilyText(value: string): string {
   return value
     .normalize("NFD")
@@ -165,18 +308,16 @@ function familyTokens(value: string): readonly string[] {
   return normalized === "" ? [] : normalized.split(" ");
 }
 
-function matchesComponentTerm(text: string): boolean {
+function matchesTermList(text: string, terms: readonly string[], termSet: ReadonlySet<string>): boolean {
   const tokens = familyTokens(text);
-  if (tokens.some((token) => COMPONENT_TERM_SET.has(token))) return true;
-  // Phrases (e.g. "base de donnees") never match a single token.
+  if (tokens.some((token) => termSet.has(token))) return true;
+  // Multi-word phrases (e.g. "base de donnees", "back office") never match a single token.
   const joined = ` ${tokens.join(" ")} `;
-  return WORKFLOW_COMPONENT_TERMS.some(
-    (term) => term.includes(" ") && joined.includes(` ${normalizeFamilyText(term)} `),
-  );
+  return terms.some((term) => term.includes(" ") && joined.includes(` ${normalizeFamilyText(term)} `));
 }
 
-function matchesCallVerb(text: string): boolean {
-  return familyTokens(text).some((token) => CALL_VERB_SET.has(token));
+function matchesWordSet(text: string, wordSet: ReadonlySet<string>): boolean {
+  return familyTokens(text).some((token) => wordSet.has(token));
 }
 
 function textAttribute(record: unknown): string {
@@ -210,13 +351,16 @@ function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse
     if (!isRecord(entity)) continue;
     const labelText = textAttribute(entity["attributes"]);
     const kindText = typeof entity["type"] === "string" ? entity["type"] : "";
-    if (matchesComponentTerm(labelText) || matchesComponentTerm(kindText)) {
+    if (
+      matchesTermList(labelText, WORKFLOW_COMPONENT_TERMS, COMPONENT_TERM_SET) ||
+      matchesTermList(kindText, WORKFLOW_COMPONENT_TERMS, COMPONENT_TERM_SET)
+    ) {
       matched += 1;
     }
   }
   const majority = matched * 2 > entities.length;
   const hasCallVerb = relations.some(
-    (relation) => isRecord(relation) && matchesCallVerb(textAttribute(relation["attributes"])),
+    (relation) => isRecord(relation) && matchesWordSet(textAttribute(relation["attributes"]), CALL_VERB_SET),
   );
   if (!majority && !hasCallVerb) return;
 
@@ -226,6 +370,60 @@ function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse
   refuse(
     `Workflow (process@1) describes components (${reason}); ` +
       "use an architecture scene (generic@2 + diagram-presentation@2) with component cards and named call arrows",
+  );
+}
+
+/**
+ * Refuse a `process@1` scene that models exchanges between distinct actors.
+ *
+ * Deterministic criteria (any of):
+ * 1. Steps are attributed across >= 2 distinct lanes (`inLane` relations).
+ * 2. >= 2 nodes match the actor vocabulary AND either a relation label uses a
+ *    message-exchange verb or a strict majority of nodes are actors.
+ *
+ * Single-actor workflows (0 lanes, or all steps in 1 lane) stay accepted.
+ */
+function checkActorExchangeGuard(scene: Record<string, unknown>, refuse: Refuse): void {
+  const entities = isRecord(scene["entities"]) ? Object.values(scene["entities"]) : [];
+  const relations = isRecord(scene["relations"]) ? Object.values(scene["relations"]) : [];
+  if (entities.length === 0) return;
+
+  const attributedLanes = new Set<string>();
+  for (const relation of relations) {
+    if (!isRecord(relation) || relation["type"] !== "inLane" || !Array.isArray(relation["endpoints"])) continue;
+    for (const endpoint of relation["endpoints"]) {
+      if (isRecord(endpoint) && endpoint["role"] === "lane" && typeof endpoint["target"] === "string") {
+        attributedLanes.add(endpoint["target"]);
+      }
+    }
+  }
+  const multiLane = attributedLanes.size >= 2;
+
+  const nodeEntities = entities.filter((entity) => isRecord(entity) && entity["type"] !== "lane");
+  let actorNodes = 0;
+  for (const entity of nodeEntities) {
+    if (!isRecord(entity)) continue;
+    const labelText = textAttribute(entity["attributes"]);
+    if (matchesTermList(labelText, WORKFLOW_ACTOR_TERMS, ACTOR_TERM_SET)) {
+      actorNodes += 1;
+    }
+  }
+  const hasMessageVerb = relations.some(
+    (relation) => isRecord(relation) && matchesWordSet(textAttribute(relation["attributes"]), MESSAGE_VERB_SET),
+  );
+  const actorMajority = nodeEntities.length > 0 && actorNodes * 2 > nodeEntities.length;
+  const actorExchange = actorNodes >= 2 && (hasMessageVerb || actorMajority);
+
+  if (!multiLane && !actorExchange) return;
+
+  const reason = multiLane
+    ? `${attributedLanes.size} lanes carry attributed steps`
+    : hasMessageVerb
+      ? `${actorNodes} actor nodes with message edges`
+      : `${actorNodes}/${nodeEntities.length} nodes are actors`;
+  refuse(
+    `Workflow (process@1) describes exchanges between actors (${reason}); ` +
+      "use sequence@1 instead of process@1 (criterion: >= 2 lanes with attributed steps, or >= 2 actor nodes with message edges or actor majority)",
   );
 }
 
@@ -247,7 +445,7 @@ export interface FocusEntityOrigin {
 }
 
 const nonEmptyCapped = (value: unknown, max: number): boolean =>
-  typeof value === "string" && value.trim() !== "" && value.length <= max;
+  typeof value === "string" && value.trim() !== "" && !/[\r\n]/.test(value) && value.length <= max;
 
 /** Card footer line for an origin, or `undefined` when the card declares none. */
 export function formatEntityOrigin(origin: FocusEntityOrigin | undefined): string | undefined {
@@ -614,6 +812,7 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   }
   if (soleProfile === "process@1") {
     checkWorkflowFamilyGuard(scene, refuse);
+    checkActorExchangeGuard(scene, refuse);
   }
 }
 

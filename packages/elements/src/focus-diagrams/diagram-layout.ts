@@ -322,12 +322,15 @@ type DossierDiagramLayout = Omit<SceneLayoutInput, "collapsed"> & { containers: 
  */
 const WIDE_VIEW_PHONE_MAX_WIDTH = 900;
 
+const isArchV2Scene = (scene: SceneDocument): boolean =>
+  scene.profileRefs.some((ref) => ref === "generic@2" || ref === "archimate@2");
+
 function compositionAspect(
   scene: SceneDocument,
   presExt: ReturnType<typeof readFocusPresentationExtension>,
   targetWidth: number | undefined,
 ): "16:9" | "free" {
-  if (isFlowScene(scene) || isSequenceScene(scene)) return "free";
+  if (!isArchV2Scene(scene)) return "free";
   if (targetWidth !== undefined && targetWidth < WIDE_VIEW_PHONE_MAX_WIDTH) return "free";
   return presExt?.aspect ?? "16:9";
 }
@@ -359,10 +362,12 @@ export function dossierDiagramLayout(scene: SceneDocument, targetWidth?: number)
           // measurement, trunking and folding already account for it. An
           // authored footer wins: the origin is the default line, not a
           // second one.
-          const origin = formatEntityOrigin(override?.origin);
+          const origin = override?.origin;
+          const originText = formatEntityOrigin(origin);
+          const hasOriginFooter = origin !== undefined && override?.text?.footer === undefined;
           const text = {
             title,
-            ...(origin !== undefined && override?.text?.footer === undefined ? { footer: origin } : {}),
+            ...(hasOriginFooter && originText !== undefined ? { footer: originText } : {}),
             ...override?.text,
           };
           return [
@@ -372,6 +377,7 @@ export function dossierDiagramLayout(scene: SceneDocument, targetWidth?: number)
               text,
               ...(anatomy === undefined ? {} : { anatomy }),
               ...(align === undefined ? {} : { align }),
+              ...(hasOriginFooter ? { origin } : {}),
               ...(override?.icon === undefined ? {} : { icon: override.icon }),
               ...(override?.categoryRef === undefined ? {} : { categoryRef: override.categoryRef as SceneDocument["entities"][string]["id"] }),
               // `status: "proposed"` reaches the renderer as the neutral
@@ -403,14 +409,45 @@ export function dossierDiagramLayout(scene: SceneDocument, targetWidth?: number)
   };
   const hints = hintsExt === undefined ? undefined : lowerLayoutHintsV2(hintsExt);
   const aspect = compositionAspect(scene, presExt, targetWidth);
-  // A composition aspect only reaches the engine through a composed hints
-  // object: declare `stage-columns` with no grid so the measured path applies
-  // the aspect word while the packing stays automatic. Authored hints keep
-  // their own composition and their explicit `aspect`.
-  const composedHints: typeof hints = hints?.composition !== undefined
-    ? hints
-    : { composition: { grids: { root: { transverse_bands: [] } }, stacks: {}, aspect, fanIn: "separate", fanOut: "separate", legend: "host" } };
-  const hintsInPlay = hints?.composition !== undefined || aspect === "16:9" ? composedHints : hints;
+  const narrowViewport = targetWidth !== undefined && targetWidth < WIDE_VIEW_PHONE_MAX_WIDTH;
+  // A composition aspect reaches the engine through `hints.composition`:
+  // - With authored `stage-columns` hints: keep them, applying a narrow-view
+  //   `"free"` override (< 900 px) or an explicit `presentation.aspect` when
+  //   the hints themselves did not pin `aspect`.
+  // - Without authored composition hints on `generic@2` / `archimate@2`: wide
+  //   defaults to `"16:9"` (unless `presentation.aspect` is `"free"`), while
+  //   `"free"` / narrow (< 900 px) leaves `hints` unset so `measured` keeps
+  //   single-column `narrowCards` packing.
+  const authoredComposition = hints?.composition;
+  const containedChildren = new Set(
+    Object.values(scene.relations)
+      .filter((rel) => rel.type === "contains")
+      .flatMap((rel) => rel.endpoints.filter((ep) => ep.role === "child").map((ep) => ep.target)),
+  );
+  const rootEntityIds = Object.values(scene.entities)
+    .filter((entity) => !containedChildren.has(entity.id))
+    .map((entity) => entity.id);
+  const narrowRootGrid = narrowViewport && rootEntityIds.length > 0
+    ? {
+        stage_columns: ["col"] as const,
+        transverse_bands: rootEntityIds.map((id, index) => ({ id: `row-${index}`, items: [id] })),
+        cells: Object.fromEntries(rootEntityIds.map((id) => [id, { column: "col" }])),
+      }
+    : { transverse_bands: [] };
+  const composedHints: typeof hints = authoredComposition !== undefined
+    ? {
+        ...hints,
+        composition: {
+          ...authoredComposition,
+          aspect: narrowViewport
+            ? "free"
+            : hintsExt?.mode === "stage-columns" && hintsExt.aspect !== undefined
+              ? authoredComposition.aspect
+              : (presExt?.aspect ?? authoredComposition.aspect),
+        },
+      }
+    : { composition: { grids: { root: narrowRootGrid }, stacks: {}, aspect, fanIn: "separate", fanOut: "separate", legend: "host" } };
+  const hintsInPlay = authoredComposition !== undefined || isArchV2Scene(scene) ? composedHints : hints;
   return {
     document: scene,
     registry: focusSceneRegistry,
