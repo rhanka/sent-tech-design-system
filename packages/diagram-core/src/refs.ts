@@ -58,14 +58,15 @@ export type AnyRef = EntityRef | RelationRef | OccurrenceRef | PortRef | ViewRef
  */
 const NCNAME_START =
   "A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}";
-const NCNAME_CHAR = `${NCNAME_START}\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040`;
-const EXPORTABLE_LOCAL_ID = new RegExp(`^[${NCNAME_START}][${NCNAME_CHAR}]*$`, "u");
 const SYNTHESIZED_ID = /^~[a-z2-7]+$/;
-const LOCAL_ID = new RegExp(`^(?:[${NCNAME_START}0-9][${NCNAME_CHAR}]*|~[a-z2-7]+)$`, "u");
+const LOCAL_ID = new RegExp(
+  `^(?:[${NCNAME_START}0-9][${NCNAME_START}\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*|~[a-z2-7]+)$`,
+  "u",
+);
 
 /** True for a local id that may appear in exported XML (strict XML `NCName` / `xsd:ID`). */
 export const isExportableLocalId = (localId: string): boolean =>
-  typeof localId === "string" && EXPORTABLE_LOCAL_ID.test(localId);
+  typeof localId === "string" && LOCAL_ID.test(localId) && !/^[0-9~]/.test(localId);
 
 /** True for a `~<base32>` key synthesized for an id-less composition. */
 export const isSynthesizedLocalId = (localId: string): boolean =>

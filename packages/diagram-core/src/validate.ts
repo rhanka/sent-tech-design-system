@@ -169,14 +169,7 @@ export interface AttributeContext {
   readonly owner: Profile;
   readonly registry: ProfileRegistry;
   readonly resolver: TypeResolver;
-  readonly schemaOwners?: Readonly<Record<string, Profile>>;
-}
-
-function canonicalTypeRef(owner: Profile, ref: string, registry: ProfileRegistry): string {
-  const hit = resolveEntityTypeRef(owner, ref, registry);
-  if (hit !== undefined) return `${hit.owner.id}#${hit.decl.id}`;
-  const sep = ref.indexOf("#");
-  return sep > 0 ? ref : `${owner.id}#${ref}`;
+  readonly schemaOwners?: Readonly<Record<string, Profile>> | undefined;
 }
 
 function matchesTargetTypes(
@@ -186,8 +179,41 @@ function matchesTargetTypes(
   targetAncestry: readonly string[],
   registry: ProfileRegistry,
 ): boolean {
-  const canonicalAncestry = new Set(targetAncestry.map((id) => canonicalTypeRef(targetOwner, id, registry)));
-  return targetTypes.some((type) => canonicalAncestry.has(canonicalTypeRef(schemaOwner, type, registry)));
+  const canon = (owner: Profile, ref: string): string => {
+    const hit = resolveEntityTypeRef(owner, ref, registry);
+    return hit !== undefined ? `${hit.owner.id}#${hit.decl.id}` : ref.indexOf("#") > 0 ? ref : `${owner.id}#${ref}`;
+  };
+  const canonicalAncestry = new Set(targetAncestry.map((id) => canon(targetOwner, id)));
+  return targetTypes.some((type) => canonicalAncestry.has(canon(schemaOwner, type)));
+}
+
+function validateFieldValue(
+  schema: AttributeSchema,
+  value: AttributeValue,
+  path: string,
+  document: SemanticDocument,
+  context?: AttributeContext,
+): readonly Diagnostic[] {
+  const diagnostics: Diagnostic[] = [...validateAttributeValue(schema, value, path)];
+  if (schema.kind === "struct" && value.kind === "struct" && context !== undefined) {
+    diagnostics.push(...validateStructValue(schema, value, path, document, context));
+  }
+  for (const found of referencesOf(schema, value)) {
+    const location = found.index === undefined ? path : `${path}[${found.index}]`;
+    diagnostics.push(...resolveReference(document, found.raw, found.refKind, location));
+    if (context !== undefined) {
+      const slot: ScalarSchema | undefined =
+        schema.kind === "collection" ? (schema.item as ScalarSchema) : (schema as ScalarSchema);
+      diagnostics.push(...checkReferenceTargetType(document, context, slot, found.raw, location));
+    }
+  }
+  for (const found of externalReferencesOf(schema, value)) {
+    const location = found.index === undefined ? path : `${path}[${found.index}]`;
+    if (context !== undefined) {
+      diagnostics.push(...checkExternalReferenceImport(document, context, found.namespace, location));
+    }
+  }
+  return diagnostics;
 }
 
 function validateAttributeBag(
@@ -217,28 +243,8 @@ function validateAttributeBag(
       continue;
     }
     const attrContext =
-      context === undefined
-        ? undefined
-        : { ...context, owner: context.schemaOwners?.[name] ?? context.owner };
-    diagnostics.push(...validateAttributeValue(schema, value, `${path}.${name}`));
-    if (schema.kind === "struct" && value.kind === "struct" && attrContext !== undefined) {
-      diagnostics.push(...validateStructValue(schema, value, `${path}.${name}`, document, attrContext));
-    }
-    for (const found of referencesOf(schema, value)) {
-      const location = found.index === undefined ? `${path}.${name}` : `${path}.${name}[${found.index}]`;
-      diagnostics.push(...resolveReference(document, found.raw, found.refKind, location));
-      if (attrContext !== undefined) {
-        const slot: ScalarSchema | undefined =
-          schema.kind === "collection" ? (schema.item as ScalarSchema) : (schema as ScalarSchema);
-        diagnostics.push(...checkReferenceTargetType(document, attrContext, slot, found.raw, location));
-      }
-    }
-    for (const found of externalReferencesOf(schema, value)) {
-      const location = found.index === undefined ? `${path}.${name}` : `${path}.${name}[${found.index}]`;
-      if (attrContext !== undefined) {
-        diagnostics.push(...checkExternalReferenceImport(document, attrContext, found.namespace, location));
-      }
-    }
+      context === undefined ? undefined : { ...context, owner: context.schemaOwners?.[name] ?? context.owner };
+    diagnostics.push(...validateFieldValue(schema, value, `${path}.${name}`, document, attrContext));
   }
 
   for (const schema of schemas) {
@@ -263,43 +269,26 @@ function checkExternalReferenceImport(
   namespace: string,
   location: string,
 ): readonly Diagnostic[] {
-  const matches = (
-    constraints: readonly ProfileConstraint[],
-    owner: Profile,
-    targetOwner: Profile,
-    ancestry: readonly string[],
-    fields: Readonly<Record<string, AttributeValue>>,
-  ): boolean =>
-    constraints.some(
-      (c) =>
-        c.kind === "external-import-namespace" &&
-        matchesTargetTypes(owner, [c.importType], targetOwner, ancestry, context.registry) &&
-        fields[c.namespaceAttribute]?.kind === "text" &&
-        (fields[c.namespaceAttribute] as { readonly value: string }).value === namespace,
-    );
-  const matchesStruct = (entityOwner: Profile, value: AttributeValue): boolean => {
-    if (value.kind !== "struct") return false;
-    const hit = resolveEntityTypeRef(entityOwner, value.type, context.registry);
-    const structOwner = hit?.owner ?? entityOwner;
-    const res = context.resolver.resolve(structOwner, hit?.decl.id ?? value.type);
-    if (
+  const hasImport = (owner: Profile, typeId: string, fields: Readonly<Record<string, AttributeValue>>): boolean => {
+    const hit = resolveEntityTypeRef(owner, typeId, context.registry);
+    const tOwner = hit?.owner ?? owner;
+    const res = context.resolver.resolve(tOwner, hit?.decl.id ?? typeId);
+    const ok =
       res.ok &&
-      (entityOwner === structOwner ? [entityOwner] : [entityOwner, structOwner]).some((cOwner) =>
-        matches(cOwner.constraints, cOwner, structOwner, res.resolved.ancestry, value.fields),
-      )
-    ) {
-      return true;
-    }
-    return Object.values(value.fields).some((field) => matchesStruct(structOwner, field));
+      (owner === tOwner ? [owner] : [owner, tOwner]).some((p) =>
+        p.constraints.some(
+          (c) =>
+            c.kind === "external-import-namespace" &&
+            matchesTargetTypes(p, [c.importType], tOwner, res.resolved.ancestry, context.registry) &&
+            fields[c.namespaceAttribute]?.kind === "text" &&
+            (fields[c.namespaceAttribute] as { readonly value: string }).value === namespace,
+        ),
+      );
+    return ok || Object.values(fields).some((v) => v.kind === "struct" && hasImport(tOwner, v.type, v.fields));
   };
-  const matched = Object.values(document.entities).some((entity) => {
-    const owner = context.registry.get(entity.profile);
-    if (owner === undefined) return false;
-    const res = context.resolver.resolve(owner, entity.type);
-    return (
-      (res.ok && matches(owner.constraints, owner, owner, res.resolved.ancestry, entity.attributes)) ||
-      Object.values(entity.attributes).some((attr) => matchesStruct(owner, attr))
-    );
+  const matched = Object.values(document.entities).some((e) => {
+    const owner = context.registry.get(e.profile);
+    return owner !== undefined && hasImport(owner, e.type, e.attributes);
   });
   return matched
     ? []
@@ -406,23 +395,9 @@ function validateStructValue(
       owner: schemaOwners?.[name] ?? valueOwner,
       registry: context.registry,
       resolver: context.resolver,
-      ...(schemaOwners !== undefined ? { schemaOwners } : {}),
+      schemaOwners,
     };
-    diagnostics.push(...validateAttributeValue(fieldSchema, fieldValue, fieldPath));
-    if (fieldSchema.kind === "struct" && fieldValue.kind === "struct") {
-      diagnostics.push(...validateStructValue(fieldSchema, fieldValue, fieldPath, document, fieldContext));
-    }
-    for (const found of referencesOf(fieldSchema, fieldValue)) {
-      const location = found.index === undefined ? fieldPath : `${fieldPath}[${found.index}]`;
-      diagnostics.push(...resolveReference(document, found.raw, found.refKind, location));
-      const slot: ScalarSchema | undefined =
-        fieldSchema.kind === "collection" ? (fieldSchema.item as ScalarSchema) : (fieldSchema as ScalarSchema);
-      diagnostics.push(...checkReferenceTargetType(document, fieldContext, slot, found.raw, location));
-    }
-    for (const found of externalReferencesOf(fieldSchema, fieldValue)) {
-      const location = found.index === undefined ? fieldPath : `${fieldPath}[${found.index}]`;
-      diagnostics.push(...checkExternalReferenceImport(document, fieldContext, found.namespace, location));
-    }
+    diagnostics.push(...validateFieldValue(fieldSchema, fieldValue, fieldPath, document, fieldContext));
   }
   for (const fieldSchema of effective) {
     if (fieldSchema.required === true && value.fields[fieldSchema.name] === undefined) {
@@ -540,7 +515,7 @@ function validateScopedEntity(
     owner: profile,
     registry: options.registry,
     resolver,
-    ...(resolution.resolved.schemaOwners !== undefined ? { schemaOwners: resolution.resolved.schemaOwners } : {}),
+    schemaOwners: resolution.resolved.schemaOwners,
   });
 }
 
