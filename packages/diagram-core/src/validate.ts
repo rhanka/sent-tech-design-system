@@ -245,7 +245,7 @@ function checkExternalReferenceImport(
     return (
       resolution?.ok === true &&
       owner!.constraints.some((c) => {
-        if (c.kind !== "external-reference-import" || !resolution.resolved.ancestry.includes(c.importType)) return false;
+        if (c.kind !== "external-import-namespace" || !resolution.resolved.ancestry.includes(c.importType)) return false;
         const attr = entity.attributes[c.namespaceAttribute];
         return attr?.kind === "text" && attr.value === namespace;
       })
@@ -872,7 +872,7 @@ function isAddedConstraint(constraint: ProfileConstraint): constraint is AddedCo
     case "unique-attribute":
     case "max-entities-of-type":
     case "global-id-space":
-    case "external-reference-import":
+    case "external-import-namespace":
       return false;
     default:
       return true;

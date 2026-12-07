@@ -179,7 +179,7 @@ export type ProfileConstraint =
     }
   | { readonly kind: "max-entities-of-type"; readonly entityType: string; readonly max: number }
   | { readonly kind: "global-id-space" }
-  | { readonly kind: "external-reference-import"; readonly importType: string; readonly namespaceAttribute: string }
+  | { readonly kind: "external-import-namespace"; readonly importType: string; readonly namespaceAttribute: string }
   | AddedConstraint;
 
 export interface ProfileLimits {
