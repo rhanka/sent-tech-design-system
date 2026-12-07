@@ -45,7 +45,7 @@
  */
 
 import type { Entity, Relation, SemanticDocument, ViewDocument, ViewFilter } from "@sentropic/diagram-core";
-import type { AttributeValue, OccurrenceRef } from "@sentropic/diagram-core";
+import type { AttributeValue, OccurrenceRef, ScalarAttributeValue } from "@sentropic/diagram-core";
 
 /** Why an occurrence is not in the scene. Additive; never renamed in place. */
 export type ExclusionReason =
@@ -102,10 +102,13 @@ export interface SceneExclusion {
  * so it never matches an `attribute-equals` filter (matching it against the
  * string "undefined" would be a leak of the host language into the scene).
  */
+const scalarText = (item: ScalarAttributeValue): string =>
+  item.kind === "external-reference" ? `${item.namespace}#${item.local}` : String(item.value);
+
 function textsOf(value: AttributeValue): readonly string[] {
-  if (value.kind === "collection") return value.items.map((item) => String(item.value));
+  if (value.kind === "collection") return value.items.map(scalarText);
   if (value.kind === "struct") return [];
-  return [String(value.value)];
+  return [scalarText(value)];
 }
 
 function attributeMatches(
