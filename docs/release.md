@@ -36,6 +36,10 @@ Minor bumps across all four published component ports for the icon-first rule, `
 
 Exact pins move with them in `apps/docs`, `packages/artifact-shell`, `packages/elements`, `packages/dataviz-svelte`, `packages/dataviz-vue`, `packages/dataviz-angular`, `packages/components-preact`, and `package-lock.json`.
 
+### Kernel K1–K3 for BPMN coverage (Diagram Core 0.20.0)
+
+Minor bump of `@sentropic/diagram-core` (`0.19.0` → `0.20.0`, tag `diagram-core-v0.20.0`) delivering kernel mechanisms K1–K3 (`CE-48`). `@sentropic/diagram-canvas` (`0.30.0`) and `apps/docs` update their exact `@sentropic/diagram-core` pin to `0.20.0`.
+
 ### Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
 Minor bump of `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, tag `diagram-codecs-v0.10.0`) adding the namespace-aware XML/SVG import security guard (`svg-import-security.ts`, lot `CE-22`) while keeping `@sentropic/diagram-canvas@0.30.0` pinned.

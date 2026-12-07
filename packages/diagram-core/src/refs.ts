@@ -50,11 +50,27 @@ export type DocumentRef = Ref<"document">;
 export type AnyRef = EntityRef | RelationRef | OccurrenceRef | PortRef | ViewRef | ResourceRef | DocumentRef;
 
 /**
- * Local ids are deliberately narrow: the canonical serialisation sorts record
- * keys, ids appear in diagnostics and in fixtures, and a `:` inside a local id
- * would make the namespace prefix ambiguous.
+ * Local ids accept the XML 1.0 `NCName` production (`_BPMNShape_StartEvent_2`,
+ * `Événement_1`), legacy leading digits retained on `origin/main` (`1`..`4` in
+ * `flows.test.ts`), and the reserved synthesized `~<base32>` key for id-less
+ * compositions (K3). Only strict XML `NCName` ids are exportable as `xsd:ID`
+ * (`isExportableLocalId`); synthesized `~` keys are flagged non-exportable.
  */
-const LOCAL_ID = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+const NCNAME_START =
+  "A-Z_a-z\\u00C0-\\u00D6\\u00D8-\\u00F6\\u00F8-\\u02FF\\u0370-\\u037D\\u037F-\\u1FFF\\u200C-\\u200D\\u2070-\\u218F\\u2C00-\\u2FEF\\u3001-\\uD7FF\\uF900-\\uFDCF\\uFDF0-\\uFFFD\\u{10000}-\\u{EFFFF}";
+const SYNTHESIZED_ID = /^~[a-z2-7]+$/;
+const LOCAL_ID = new RegExp(
+  `^(?:[${NCNAME_START}0-9][${NCNAME_START}\\-.0-9\\u00B7\\u0300-\\u036F\\u203F-\\u2040]*|~[a-z2-7]+)$`,
+  "u",
+);
+
+/** True for a local id that may appear in exported XML (strict XML `NCName` / `xsd:ID`). */
+export const isExportableLocalId = (localId: string): boolean =>
+  typeof localId === "string" && LOCAL_ID.test(localId) && !/^[0-9~]/.test(localId);
+
+/** True for a `~<base32>` key synthesized for an id-less composition. */
+export const isSynthesizedLocalId = (localId: string): boolean =>
+  typeof localId === "string" && SYNTHESIZED_ID.test(localId);
 
 export class RefFormatError extends Error {
   readonly kind: RefKind;
@@ -62,8 +78,9 @@ export class RefFormatError extends Error {
 
   constructor(kind: RefKind, localId: string) {
     super(
-      `invalid ${kind} local id ${JSON.stringify(localId)}: expected /${LOCAL_ID.source}/ ` +
-        "(a reference is `<namespace>:<localId>`, so the local id may not contain `:`)",
+      `invalid ${kind} local id ${JSON.stringify(localId)}: expected an XML NCName ` +
+        "match (a reference is `<namespace>:<localId>`, so the local id may not contain `:`, " +
+        "and a synthesized `~<base32>` key is never exported)",
     );
     this.name = "RefFormatError";
     this.kind = kind;
@@ -72,7 +89,7 @@ export class RefFormatError extends Error {
 }
 
 function makeRef<K extends RefKind>(kind: K, localId: string): Ref<K> {
-  if (!LOCAL_ID.test(localId)) throw new RefFormatError(kind, localId);
+  if (typeof localId !== "string" || !LOCAL_ID.test(localId)) throw new RefFormatError(kind, localId);
   return `${kind}:${localId}` as Ref<K>;
 }
 
