@@ -1,8 +1,8 @@
 {
   "componentId": "autosave",
   "contractSource": "derived",
-  "digest": "sha256:27ca25589b3ed6dd57126b6b2d16d953142d9d65132517b4abad7dd598c51882",
-  "entryDigest": "sha256:888b732f3d5a9fe64eedb58ef8083d55b5a27fa36d8b3ce1bc335648a6a55832",
+  "digest": "sha256:ce9bd2cb6bd79078d2d1d8f271cc799a4ba09753c207f689a8b5c5b7f7a40782",
+  "entryDigest": "sha256:a4471b5c869ba4f8debf16b18274d8dffe053b785e932c8ff661633d83207d09",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -94,7 +94,7 @@
         "declarationPath": "packages/components-angular/dist/Autosave.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "AutosaveProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -187,11 +187,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AutosaveProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -288,7 +288,7 @@
         "declarationPath": "packages/components-svelte/dist/Autosave.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AutosaveProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -386,11 +386,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d5b10afe7bd53fee085ea4c41021bd344f4e7e0c3f7de5a673971a0b5c1972e9",
+        "declarationDigest": "sha256:21090f1c7620ed6a7b78b4c020ac4fd5a929b651b589a29240ebed60d4a0f032",
         "declarationPath": "packages/components-vue/dist/Autosave.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AutosaveProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

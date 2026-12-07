@@ -1,8 +1,8 @@
 {
   "componentId": "selection-chip",
   "contractSource": "derived",
-  "digest": "sha256:5db5cb419e8bb3310da7008f3ed276dc5cc59e6f6f38e1afe7d5b5d71d2600f0",
-  "entryDigest": "sha256:70bb83a857a2aa4c1ff6847d716f09e0a6b8cf849212e5217376555c2d789182",
+  "digest": "sha256:e4366d4bd271fe85d0ce48bf58578c16c22db08ffd3d1a9573e55e9acaa5bc53",
+  "entryDigest": "sha256:15f044b6ae7b1c943e19ddd8d76214fdc5e701ee7594e0f022ead16d4bbe61b3",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -57,7 +57,7 @@
         "declarationPath": "packages/components-angular/dist/SelectionChip.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SelectionChipProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -109,11 +109,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectionChipProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -169,7 +169,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectionChip.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectionChipProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -229,11 +229,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0d5ff30dc63f162313bf2b669ddbbc5510f47900f5283a494844e9916089bcff",
+        "declarationDigest": "sha256:ada451aeaab88cba66f2cb45b6fac6eca764c933d9a98d44a70b4cd8248cb020",
         "declarationPath": "packages/components-vue/dist/SelectionChip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectionChipProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

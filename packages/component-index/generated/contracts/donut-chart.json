@@ -1,8 +1,8 @@
 {
   "componentId": "donut-chart",
   "contractSource": "derived",
-  "digest": "sha256:8212d9547f4545787cbfe1484711ff70c160443b91047c87e6bff4499f411a44",
-  "entryDigest": "sha256:1322d34afcf464f04f4c6c1b4e9f82b4defeae8bf361fe63fd262a59b72a47fb",
+  "digest": "sha256:c8d0dde2a5729410bc81e5dbdf6d54f7c6b57bd8a9b512e99d06373f2f450fcd",
+  "entryDigest": "sha256:0ff623bc0323d762fc3086f6bfa54bd6c2ab17d00a43218ff906e46e3cad4347",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -112,7 +112,7 @@
         "declarationPath": "packages/components-angular/dist/DonutChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DonutChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-react/dist/DonutChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DonutChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -360,7 +360,7 @@
         "declarationPath": "packages/components-svelte/dist/DonutChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DonutChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -475,11 +475,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e5e49a46c884db620d5ee6076789376671fb7df668eb033d766641ea47f175a9",
+        "declarationDigest": "sha256:20f9752eedb8018d0561d3506eb8c55fb67158b6678443205a871703b5adc958",
         "declarationPath": "packages/components-vue/dist/DonutChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DonutChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

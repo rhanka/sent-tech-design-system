@@ -1,8 +1,8 @@
 {
   "componentId": "skip-link",
   "contractSource": "derived",
-  "digest": "sha256:b4930b7151de4d1d0250da35edb3105f11a3742e1ca26da5be504109a2b7eaee",
-  "entryDigest": "sha256:f1e30d358efc75bdbe99471f9238a8955bfafcf9586e9350683b467a750564ff",
+  "digest": "sha256:92a86379b9d3efded4e5e921f0b2ba61e3113ebeec6ed9d368e7a1ad1b2d3f42",
+  "entryDigest": "sha256:e976480511c0e209f61a70dcca9fe17c4e2fa7fd8c62606bbb92997169efa829",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -35,7 +35,7 @@
         "declarationPath": "packages/components-angular/dist/SkipLink.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SkipLinkProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -64,11 +64,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SkipLinkProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -112,7 +112,7 @@
         "declarationPath": "packages/components-svelte/dist/SkipLink.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SkipLinkProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -144,11 +144,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d5f3fb640170508be805dad5099daf6b8ee479b0ccb5205bdaa11d416d1cd265",
+        "declarationDigest": "sha256:01e174a94fae5a4dd5a112b00ff595bd878439d987c8398d9b7625f3e4094f52",
         "declarationPath": "packages/components-vue/dist/SkipLink.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SkipLinkProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

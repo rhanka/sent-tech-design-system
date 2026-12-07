@@ -1,8 +1,8 @@
 {
   "componentId": "inline-loading",
   "contractSource": "derived",
-  "digest": "sha256:6f3bf960adc5595d00f1a0afbda4d0a1f164a677c9e4cf6fed375593fd865eb7",
-  "entryDigest": "sha256:229affdda78991449101b2e9b11649ce0bff7aedd6c6081e0e86d703cf8387dc",
+  "digest": "sha256:96962becef225f39ea3d08bb256df99a34da949b6775127fea9ee6b09beb754c",
+  "entryDigest": "sha256:f1c0a304925f8735e6604703bcd4ef47c64ab25c62a9acd9776c7fb99c149c2b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -47,7 +47,7 @@
         "declarationPath": "packages/components-angular/dist/InlineLoading.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "InlineLoadingProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -91,11 +91,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "InlineLoadingProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-svelte/dist/InlineLoading.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "InlineLoadingProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -194,11 +194,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:0ec0ea255260c46b6da57bfe395cad5c2b0f0e74565b96bee85a52ac3ae8e4f9",
+        "declarationDigest": "sha256:7ab981792d5043d753400af99606516249bddacbbee84716bff373bf74f5ce2a",
         "declarationPath": "packages/components-vue/dist/InlineLoading.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "InlineLoadingProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

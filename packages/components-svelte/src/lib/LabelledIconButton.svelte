@@ -1,6 +1,12 @@
 <script lang="ts" module>
   import type { IconName } from "./icons.js";
 
+  /**
+   * Icon-first action button: secondary and repeated actions use
+   * LabelledIconButton (icon + tooltip + accessible name, never icon-only
+   * without a name); visible text labels stay reserved for the single primary
+   * action of a surface and for state labels.
+   */
   export type LabelledIconButtonProps = {
     /** Hover/focus label AND accessible name. The two are the same string by contract. */
     label: string;

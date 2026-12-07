@@ -1,8 +1,8 @@
 {
   "componentId": "combo-chart",
   "contractSource": "derived",
-  "digest": "sha256:1a34a4399a4281a8636947153b2a20d257f70ba0f9404e9b6481c141a125429e",
-  "entryDigest": "sha256:10d464b4104f8ef72129559aade73beda62224177779f8e0509b873d9d05a4c8",
+  "digest": "sha256:72deb768cc7405e428e6913420eba860314fec162ff4f09f540caa781f3e8039",
+  "entryDigest": "sha256:05320a05803f347d1b921dbb82288655280d7f21838988ff494cad61637671c6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -377,7 +377,7 @@
         "declarationPath": "packages/components-angular/dist/ComboChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ComboChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -777,7 +777,7 @@
         "declarationPath": "packages/components-react/dist/ComboChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComboChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1171,7 +1171,7 @@
         "declarationPath": "packages/components-svelte/dist/ComboChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComboChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1580,11 +1580,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:50de7d68c1991f18d48bf26cf747ca57e68d1b31369a27318214b19f42b527b0",
+        "declarationDigest": "sha256:7e4a7c8186262b6e67060a7ee1d3ab25799c546252d06a479f06ab1aa57d13b0",
         "declarationPath": "packages/components-vue/dist/ComboChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

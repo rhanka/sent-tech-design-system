@@ -1,8 +1,8 @@
 {
   "componentId": "tile-group",
   "contractSource": "derived",
-  "digest": "sha256:87651e75f3bf231cb9f1dfe927e6bf60c2531ffc6f573eb70920b15216a7a099",
-  "entryDigest": "sha256:e83b0f99312c660c697ec005f6f958bdf1735001e785fd671580f694c3c33916",
+  "digest": "sha256:21d593700d9a00645b37184ae561b47ddde63ac1e3043f22075c99bbebd3d495",
+  "entryDigest": "sha256:8edc69cf246fde88ad58f619d79c855b45354fce7f8cf3827379534afc3cbad2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -101,7 +101,7 @@
         "declarationPath": "packages/components-angular/dist/TileGroup.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TileGroupProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -199,11 +199,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileGroupProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -296,7 +296,7 @@
         "declarationPath": "packages/components-svelte/dist/TileGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TileGroupProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -462,11 +462,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ec4559bf564000efc31e3684d6b37beba7cd81a0247dca6f9482132da798d094",
+        "declarationDigest": "sha256:3f7d91c9d9f99b0b29b7768257e48d778c5e047de72e076620cadac275b70ced",
         "declarationPath": "packages/components-vue/dist/TileGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileGroupProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [

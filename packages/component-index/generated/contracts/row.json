@@ -1,8 +1,8 @@
 {
   "componentId": "row",
   "contractSource": "derived",
-  "digest": "sha256:8ea7e15c51dd9bc5114a9ced7cb00ba9809eaf2f2c5e7428ecbad5d961048e4e",
-  "entryDigest": "sha256:7f522a37ed0b917da052aa7d2455984a82935cdca87ba6ef7d55240ea09f8b0a",
+  "digest": "sha256:e408fc4020ba46eba7168075a7bb269443e24c7a87d77ffbaab7ff2fce6b0758",
+  "entryDigest": "sha256:6e85a8c59f853689916d5356221a5cc37063d768b7dd6426c6ea0ad404c0519b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -60,7 +60,7 @@
         "declarationPath": "packages/components-angular/dist/Row.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RowProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -124,7 +124,7 @@
         "declarationPath": "packages/components-react/dist/Row.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RowProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/Row.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RowProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -250,11 +250,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:757f4a11f7884e9744f1980bc453a6ba4eff1f4fe7413af316eef9d8103ebe25",
+        "declarationDigest": "sha256:44142ae844f54790f2399a68ec0cc378609c597b0d1627b068089580ba884a74",
         "declarationPath": "packages/components-vue/dist/Row.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RowProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

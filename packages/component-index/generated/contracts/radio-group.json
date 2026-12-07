@@ -1,8 +1,8 @@
 {
   "componentId": "radio-group",
   "contractSource": "derived",
-  "digest": "sha256:90c78fa26f5be2f872fd73042d19b57a014acb16b426795b2d28f1901e0bf9d5",
-  "entryDigest": "sha256:583a3640cd3a2a30a88617cefee783fcd15b9d1f3971428f648c29663de07c9b",
+  "digest": "sha256:78d7812ea6a3fb9fb307db02699146b5cc35c688d09eca8d6c899b7f259656a8",
+  "entryDigest": "sha256:4bb7ebc01e90813fc946398687de3ec67070294368251587d7d9579dd06bd57d",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -96,7 +96,7 @@
         "declarationPath": "packages/components-angular/dist/RadioGroup.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "RadioGroupProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -197,7 +197,7 @@
         "declarationPath": "packages/components-react/dist/RadioGroup.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RadioGroupProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -329,7 +329,7 @@
         "declarationPath": "packages/components-svelte/dist/RadioGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "RadioGroupProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -436,11 +436,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9664261ac1cabbb01e42cb41d8cd88486ac4668f6522d289cc214e0be3a5762a",
+        "declarationDigest": "sha256:ddf6da57c1ff0f6d8eb8733b42df05696f494e0136805242a687608bbc9d8491",
         "declarationPath": "packages/components-vue/dist/RadioGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadioGroupProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

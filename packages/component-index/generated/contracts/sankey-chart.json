@@ -1,8 +1,8 @@
 {
   "componentId": "sankey-chart",
   "contractSource": "derived",
-  "digest": "sha256:7a03bab014b22274182ab5b1ad08258bb5ea5a9de7d012bde385803b26042b05",
-  "entryDigest": "sha256:2ba569551ab73e133f29fcb8ccb92cafe5310f5bfd8c48a85e20c03db7e6769a",
+  "digest": "sha256:d69e732056df7daa8fb1cb87655b708678471473ac3542ff6680a430dbfc97d0",
+  "entryDigest": "sha256:ef46bd337b843b5082741e9138fe2ed59e4ddc6f2b649e7e8f5b740669d196dc",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -111,7 +111,7 @@
         "declarationPath": "packages/components-angular/dist/SankeyChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SankeyChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -234,7 +234,7 @@
         "declarationPath": "packages/components-react/dist/SankeyChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SankeyChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -351,7 +351,7 @@
         "declarationPath": "packages/components-svelte/dist/SankeyChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SankeyChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -465,11 +465,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6cdd7fe7bc972b7de5d67cacf8fbbac5a5a42306eb4e09f394f2912f52c060be",
+        "declarationDigest": "sha256:87847863f10ad77225726f03d68406192fcb7c17ba6a15661e397374dd9e2757",
         "declarationPath": "packages/components-vue/dist/SankeyChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SankeyChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

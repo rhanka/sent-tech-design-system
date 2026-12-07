@@ -1,8 +1,8 @@
 {
   "componentId": "variable-pie-chart",
   "contractSource": "derived",
-  "digest": "sha256:b9a10dee7e28ab8b19ebb3290ab611cda9b538d7b0212af92daff59c25ca303e",
-  "entryDigest": "sha256:a6f1431a900fe62bb6af63664e118342b1099eeb0220412111a894d066ff5abe",
+  "digest": "sha256:9c572307c7b9bd212d9a5b7147bde8d262162cf50b6e271bdc2847662e3047aa",
+  "entryDigest": "sha256:d1bc148bfe29c6a6f63db32e5e0590bbda4dbf6c4c359e4200f34b555a7f7109",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -77,7 +77,7 @@
         "declarationPath": "packages/components-angular/dist/VariablePieChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "VariablePieChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -165,7 +165,7 @@
         "declarationPath": "packages/components-react/dist/VariablePieChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "VariablePieChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -247,7 +247,7 @@
         "declarationPath": "packages/components-svelte/dist/VariablePieChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "VariablePieChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -326,11 +326,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:913ceeb10735b2c9c7869e12ba3d88e8af8f92f8bd350f5f8358e495ad30ce5c",
+        "declarationDigest": "sha256:db76e44bbed102ba2077f1adfb82299041d9a6c18b485299537eb23f0e843714",
         "declarationPath": "packages/components-vue/dist/VariablePieChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VariablePieChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

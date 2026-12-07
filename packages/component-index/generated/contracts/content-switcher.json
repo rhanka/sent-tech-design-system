@@ -1,8 +1,8 @@
 {
   "componentId": "content-switcher",
   "contractSource": "derived",
-  "digest": "sha256:b7935f91f5757d2d050fbf3df5343c74f9711b8d227ef80b716b0c028ec4b20f",
-  "entryDigest": "sha256:8942f991aa706188ec791e7c9c95e39560da070233d351ec6fb60f22dc6abc9f",
+  "digest": "sha256:ef0b4bec0af7fdc4f5d0dcc6597cc488c1ad6af5437d7f3460fbe5c81cb98ea8",
+  "entryDigest": "sha256:215af43c5f1a87c5f9270c9bb3b49639280b1662e963917ab38f180a43ff4955",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -86,7 +86,7 @@
         "declarationPath": "packages/components-angular/dist/ContentSwitcher.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ContentSwitcherProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -171,11 +171,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ContentSwitcherProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -256,7 +256,7 @@
         "declarationPath": "packages/components-svelte/dist/ContentSwitcher.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ContentSwitcherProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -366,11 +366,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f48cdf3ed502e739e46e8c25035103ff3170742923382882a8c920bea75bf399",
+        "declarationDigest": "sha256:0a4b8b498200ff3bc88c1e2193e2413db21a586e5505d251deccb9cbf16a2a6f",
         "declarationPath": "packages/components-vue/dist/ContentSwitcher.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ContentSwitcherProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

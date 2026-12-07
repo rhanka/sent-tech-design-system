@@ -1,8 +1,8 @@
 {
   "componentId": "organization-chart",
   "contractSource": "derived",
-  "digest": "sha256:d9472692fd75bac86b31da76e30c80c5032e3b52edd03690b7dd9040855d22d2",
-  "entryDigest": "sha256:9f56178eed759cc9048b9f3b86e73e7f8dd43dd1d21203675e51542dfebfc50c",
+  "digest": "sha256:9ef981aa78424004bad6a4995f50a8177c01d241335dde473dd44c416bd33f08",
+  "entryDigest": "sha256:5c71e93bce5a8e9c0dfacbeda8c9ec8cfe9492a9a476e6ec9bf0fc59e8ba0652",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -79,7 +79,7 @@
         "declarationPath": "packages/components-angular/dist/OrganizationChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "OrganizationChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -170,7 +170,7 @@
         "declarationPath": "packages/components-react/dist/OrganizationChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OrganizationChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -255,7 +255,7 @@
         "declarationPath": "packages/components-svelte/dist/OrganizationChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "OrganizationChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -336,11 +336,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:5070847fc8a50386ba375031d26669be1f7aec464b5e25cbd1a55312f52e1243",
+        "declarationDigest": "sha256:42b570f483f54824b5c6aca78d0683374e4932751999157adff5bef8a0dab90c",
         "declarationPath": "packages/components-vue/dist/OrganizationChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OrganizationChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

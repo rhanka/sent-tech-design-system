@@ -1,8 +1,8 @@
 {
   "componentId": "combobox",
   "contractSource": "derived",
-  "digest": "sha256:84ce79c99b07c472bf8782d429dfb2907033a17051c836916d4185b0655098b9",
-  "entryDigest": "sha256:a49304c32bc1ceb33836fa1471a9b769ae0b314a8b8427aecd23ecd5495ecf1a",
+  "digest": "sha256:769313b0ba350ff5bb508e83d2479cb338e9e640ac9f5cdc242ea8acaa7d5d6a",
+  "entryDigest": "sha256:70fcc041fa3837488cf62bfd31ca7b722c136f03887f536107e5ad896a866562",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -124,7 +124,7 @@
         "declarationPath": "packages/components-angular/dist/Combobox.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ComboboxProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -257,11 +257,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComboboxProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -404,7 +404,7 @@
         "declarationPath": "packages/components-svelte/dist/Combobox.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ComboboxProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -640,11 +640,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f0f23dc4a4b90260f7b260a46f8f3d470b1c4fddb20054e4c5cb533e454ce7e5",
+        "declarationDigest": "sha256:b2f0cdfd9195c9aea9ad5426d6bbc711174ce2f9ce0ec4000cbd0e0b32cef7f8",
         "declarationPath": "packages/components-vue/dist/Combobox.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboboxProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

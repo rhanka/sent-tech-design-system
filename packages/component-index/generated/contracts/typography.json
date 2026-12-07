@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:c77f6c2d9c8c31d721390da94e7e9be64eee599a8c5062a2b20b0c39c9225319",
-  "entryDigest": "sha256:be9bd3460d5f1d2a60a63aa882135e8406a62d2c64d5e22c29356bc8bdeddce7",
+  "digest": "sha256:3108d804d0218bcd58ec5b98a945bb09db494d075c07e6a56f2cc4aa23eacb9d",
+  "entryDigest": "sha256:3420f14c8531637800d1b96d4a66d36a0992973058382842bdf703b2adf47dab",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -33,9 +33,9 @@
             "enum": [
               "primary",
               "secondary",
+              "link",
               "muted",
-              "inverse",
-              "link"
+              "inverse"
             ]
           },
           "truncate": {
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/Typography.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TypographyProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -171,7 +171,7 @@
         "declarationPath": "packages/components-react/dist/Typography.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TypographyProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -212,9 +212,9 @@
             "enum": [
               "primary",
               "secondary",
+              "link",
               "muted",
-              "inverse",
-              "link"
+              "inverse"
             ]
           },
           "truncate": {
@@ -258,7 +258,7 @@
         "declarationPath": "packages/components-svelte/dist/Typography.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TypographyProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -293,9 +293,9 @@
             "enum": [
               "primary",
               "secondary",
+              "link",
               "muted",
-              "inverse",
-              "link"
+              "inverse"
             ]
           },
           "truncate": {
@@ -335,11 +335,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f0161e102d37d3369a74ec865b8acc27a8ccc464be3e665009e575546c7ac216",
+        "declarationDigest": "sha256:1eca7658e35bfa4fb4ff37a773c747b7aba0c4880d77cc974b9d2deb18150eb4",
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

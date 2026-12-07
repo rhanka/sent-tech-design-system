@@ -1,8 +1,8 @@
 {
   "componentId": "toggle",
   "contractSource": "derived",
-  "digest": "sha256:4c288dcbeddc03ef61074f77777bfc13474f939144cd97199a0fd9ed85d86a4e",
-  "entryDigest": "sha256:9798742f9173f58f15f5dea56a6ecad377e768e843befdd0ef72e3d083a3e46e",
+  "digest": "sha256:a9b421621f5c94ca8e5ff27a2a3689d29d229441fbb37e5706a8bc49d83877cf",
+  "entryDigest": "sha256:1a47a63186da8257e957b50b980a44f84bda9076f73a7d924af4edf3eaab4c2b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -83,7 +83,7 @@
         "declarationPath": "packages/components-angular/dist/Toggle.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ToggleProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -137,11 +137,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToggleProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -205,7 +205,7 @@
         "declarationPath": "packages/components-svelte/dist/Toggle.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ToggleProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -310,11 +310,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:67e95ad0da883b6baad20b53ee8c0ed444f0f7339217311b41fb9ecde17b3732",
+        "declarationDigest": "sha256:7fad4e64cf4898c49a884c8d5aab0dbeaec8ed1d8820b1220401f107e18bdaed",
         "declarationPath": "packages/components-vue/dist/Toggle.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToggleProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [

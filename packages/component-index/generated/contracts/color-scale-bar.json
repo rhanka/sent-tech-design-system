@@ -1,8 +1,8 @@
 {
   "componentId": "color-scale-bar",
   "contractSource": "derived",
-  "digest": "sha256:a77876e4527854743056f8d6c62ca78ee89d0e46f97f0ced3552ef47ec465fbb",
-  "entryDigest": "sha256:f942e215cab90fbce3b6e702baa4f3e8d93c988d812748bab51ca48650568482",
+  "digest": "sha256:1eeb6a7644167353ab03170e973147aca2de3f874d520d398ff56ea48a31324e",
+  "entryDigest": "sha256:b719ddae6df09d89ab89f2af49e899f58718013991eeb28abb0541fac40c6adb",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -55,7 +55,7 @@
         "declarationPath": "packages/components-angular/dist/ColorScaleBar.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ColorScaleBarProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -127,7 +127,7 @@
         "declarationPath": "packages/components-react/dist/ColorScaleBar.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ColorScaleBarProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -192,7 +192,7 @@
         "declarationPath": "packages/components-svelte/dist/ColorScaleBar.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ColorScaleBarProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -248,11 +248,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8c8def337c8a0aeda4ce6551564b6a2a75aaf5552e31ff83612d5e52a697ef01",
+        "declarationDigest": "sha256:9b4b91f381f3284d15f74cd1d8ce414301456cfe81bd36011c96f8d3e4635c4e",
         "declarationPath": "packages/components-vue/dist/ColorScaleBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColorScaleBarProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

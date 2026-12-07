@@ -1,8 +1,8 @@
 {
   "componentId": "scope-panel",
   "contractSource": "derived",
-  "digest": "sha256:aed92ad4d9363062ebc68df75a62dbe4cbd1dc152644f757db23f17684d74b1d",
-  "entryDigest": "sha256:ba0cf8230fc2f2e98078d1cb32d8a60f9de3c1ac3bcf42b9c1b175d6b5185fd7",
+  "digest": "sha256:afe246099c95c3512e94cc2c820aba02cebe265ddc0bc4cc35f32da2d019d04f",
+  "entryDigest": "sha256:e1c29cb9b97e5f862b5ea6608ff7bd78497cb8cc94e8207d6ecfca6ff363a12c",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/ScopePanel.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ScopePanelProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/ScopePanel.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ScopePanelProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -201,7 +201,7 @@
         "declarationPath": "packages/components-svelte/dist/ScopePanel.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ScopePanelProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -394,11 +394,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9ea168a30b154a99ad6f4c3e123e86725148a7aa78c25233c5cb7674b600a898",
+        "declarationDigest": "sha256:d16dd34509b9a30a4d4f257ca4529de962447d9b67e3ec675df6f63a78e5cf04",
         "declarationPath": "packages/components-vue/dist/ScopePanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ScopePanelProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

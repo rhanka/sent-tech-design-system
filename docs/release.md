@@ -25,6 +25,17 @@ Sent Tech Design System publishes twenty-four public npm packages from this priv
 
 The release model follows Graphify: GitHub Actions verifies the repo, packs the npm artifacts, guards the tag, publishes through npm Trusted Publishing, waits until npm registry propagation is visible, then installs the published packages back from npm.
 
+### Icon-first buttons, FileUploader trigger parity, and UI action icons
+
+Minor bumps across all four published component ports for the icon-first rule, `FileUploader` trigger `Button` parity, `IconButton` ≥ 44 × 44 px hit area, the nine UI action icons, and the Svelte README export fix:
+
+- `@sentropic/design-system-svelte` `0.72.0` → `0.73.0` (tag `svelte-v0.73.0`)
+- `@sentropic/design-system-vue` `0.66.0-next.0` → `0.67.0-next.0` (tag `vue-v0.67.0-next.0`)
+- `@sentropic/design-system-react` `0.40.0` → `0.41.0` (tag `react-v0.41.0`)
+- `@sentropic/design-system-angular` `0.40.0` → `0.41.0` (tag `angular-v0.41.0`)
+
+Exact pins move with them in `apps/docs`, `packages/artifact-shell`, `packages/elements`, `packages/dataviz-svelte`, `packages/dataviz-vue`, `packages/dataviz-angular`, `packages/components-preact`, and `package-lock.json`.
+
 ### Namespace-aware Office SVG import security guard (Diagram Codecs 0.10.0)
 
 Minor bump of `@sentropic/diagram-codecs` (`0.9.0` → `0.10.0`, tag `diagram-codecs-v0.10.0`) adding the namespace-aware XML/SVG import security guard (`svg-import-security.ts`, lot `CE-22`) while keeping `@sentropic/diagram-canvas@0.30.0` pinned.

@@ -26,6 +26,7 @@ export type FileUploaderProps = {
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
+  size?: "sm" | "md" | "lg";
   items?: FileUploadItem[];
   triggerLabel?: string;
   dropzoneLabel?: string;
@@ -80,7 +81,7 @@ function formatSize(bytes: number | undefined): string {
           <span class="st-fileUploader__affordance" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="m17 8-5-5-5 5"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path></svg></span>
           <button
             type="button"
-            class="st-fileUploader__trigger"
+            [class]="triggerClass"
             [disabled]="disabled"
             (click)="openPicker()"
           >
@@ -142,6 +143,7 @@ export class FileUploader {
   @NgInput() accept?: string;
   @NgInput() multiple = false;
   @NgInput() disabled = false;
+  @NgInput() size: "sm" | "md" | "lg" = "md";
   @NgInput() items?: FileUploadItem[];
   @NgInput() triggerLabel?: string;
   @NgInput() dropzoneLabel = "Drag and drop files here";
@@ -169,6 +171,15 @@ export class FileUploader {
 
   get hostClass(): string {
     return classNames("st-field", "st-fileUploader-field", this.classInput);
+  }
+
+  get triggerClass(): string {
+    return classNames(
+      "st-button",
+      "st-button--secondary",
+      `st-button--${this.size}`,
+      "st-fileUploader__trigger",
+    );
   }
 
   get dropzoneClass(): string {

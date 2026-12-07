@@ -1,8 +1,8 @@
 {
   "componentId": "switch",
   "contractSource": "derived",
-  "digest": "sha256:2d9006389439b15e218526ab360ff2fa09f558e8240a3cb83ff1525a319e5f82",
-  "entryDigest": "sha256:9a8d42744fdfc9cbbd2e9222dd0acedd42cc79571f80722b213ea962faf08f96",
+  "digest": "sha256:1d6440df47a8321352a4543e4aebddbf610034fc3b7db129bc49696fe1cc4a66",
+  "entryDigest": "sha256:9d830c8b776164891d9616caa33653bb51914c176911e12729eadf66a6b1a9f8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -58,7 +58,7 @@
         "declarationPath": "packages/components-angular/dist/Switch.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SwitchProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -98,11 +98,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SwitchProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-svelte/dist/Switch.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SwitchProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -238,11 +238,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:5a1c8065e6a27065d8d99a0f1d4798a9ce58bae8b90eff777c0327b5a9d6e7ca",
+        "declarationDigest": "sha256:3c92ec01ae9c2ab9b0fcf43db7f157ee650cb552d57dbac981c3c7ae655a93e7",
         "declarationPath": "packages/components-vue/dist/Switch.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SwitchProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [

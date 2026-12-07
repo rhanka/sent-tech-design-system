@@ -1,8 +1,8 @@
 {
   "componentId": "solid-gauge-chart",
   "contractSource": "derived",
-  "digest": "sha256:c0a20dece9b2c5b0d1f3386b924d87e559e3822464ef573d579d4d46337fbacb",
-  "entryDigest": "sha256:20cf843b89ea2f578b6d00a305efb405975ec39dba17ad996572ec35e6d57c80",
+  "digest": "sha256:a70bb83f2661739aca8c37ab3ac6701d63893bdb7e588467b308e301a97643f4",
+  "entryDigest": "sha256:ec545a66d6804a54133551654ac185e80b3ea33554938b9f5de85aee8c168776",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -99,7 +99,7 @@
         "declarationPath": "packages/components-angular/dist/SolidGaugeChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -216,7 +216,7 @@
         "declarationPath": "packages/components-react/dist/SolidGaugeChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -327,7 +327,7 @@
         "declarationPath": "packages/components-svelte/dist/SolidGaugeChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -427,11 +427,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d002a257f61224734b76a13f70baee5bd50d3c2c4e348aa27bd1f5f8f4cb16d1",
+        "declarationDigest": "sha256:f0d90a84f5c616e44cfb2b0b8fee7f89e696e764b0d24e7b5eb18751885210d7",
         "declarationPath": "packages/components-vue/dist/SolidGaugeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SolidGaugeChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

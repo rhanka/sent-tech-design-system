@@ -1,8 +1,8 @@
 {
   "componentId": "priority-matrix",
   "contractSource": "derived",
-  "digest": "sha256:57d5b2c243a46a52457c9c39506235f7d8a8a4066735c84cca9114ca20af04d9",
-  "entryDigest": "sha256:45e19763c0b06f2f3e7a39d4a3b28d39e77bb798b93fc7f5c6b6b130a316aa8d",
+  "digest": "sha256:95fcd05516387c166eb928b5075e46173b9d33047afa2392d4e2781261d53c4d",
+  "entryDigest": "sha256:27cdf82560a8ed0a6f63ec4bf4ed49e9e293a2669d8435b7ec5f1c060915a002",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -98,7 +98,7 @@
         "declarationPath": "packages/components-angular/dist/PriorityMatrix.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "PriorityMatrixProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -209,7 +209,7 @@
         "declarationPath": "packages/components-react/dist/PriorityMatrix.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PriorityMatrixProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -314,7 +314,7 @@
         "declarationPath": "packages/components-svelte/dist/PriorityMatrix.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "PriorityMatrixProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -416,11 +416,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6685be3d73782dfe756d99ca90ecfe7a593c6c76518582803f7de69a053b3274",
+        "declarationDigest": "sha256:bf00f01362b6073f577cd685fd7ed8dd5431b02cca5917022f5ecf5fa44cc210",
         "declarationPath": "packages/components-vue/dist/PriorityMatrix.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PriorityMatrixProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

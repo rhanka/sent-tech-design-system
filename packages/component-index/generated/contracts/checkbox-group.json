@@ -1,8 +1,8 @@
 {
   "componentId": "checkbox-group",
   "contractSource": "derived",
-  "digest": "sha256:cfa2346dcebac9b3e33bf42b918c43f1394ddca5e2dd8ce99aab0a234d268179",
-  "entryDigest": "sha256:fe42bc04040bca6878ba9dd87638cbe36a762b02bd6efa2cb957222ebeed0440",
+  "digest": "sha256:27f91faa9490f28f0bfb24670ea4c76776a656ea8af8ae2773e4c001e9ffc211",
+  "entryDigest": "sha256:fde157c7d3a6f639f1d4a33d739d04d257bc258597dd9911350bec5feb48dad5",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -106,7 +106,7 @@
         "declarationPath": "packages/components-angular/dist/CheckboxGroup.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "CheckboxGroupProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -213,7 +213,7 @@
         "declarationPath": "packages/components-react/dist/CheckboxGroup.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CheckboxGroupProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -375,7 +375,7 @@
         "declarationPath": "packages/components-svelte/dist/CheckboxGroup.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "CheckboxGroupProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -491,11 +491,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b92d8760050b7e0828c8351bd3401b0de86b15f6c2fc97335d0892afaae3e22c",
+        "declarationDigest": "sha256:b0f04d8c25188064e83305321a14b5b4aae4bdaff30ad0993dd8b967b538961a",
         "declarationPath": "packages/components-vue/dist/CheckboxGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CheckboxGroupProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

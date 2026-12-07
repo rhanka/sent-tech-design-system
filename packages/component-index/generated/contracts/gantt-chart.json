@@ -1,8 +1,8 @@
 {
   "componentId": "gantt-chart",
   "contractSource": "derived",
-  "digest": "sha256:078c7c639e475a2a4e06a0074f0b0544f4d978331809653f42efb354ccde3a20",
-  "entryDigest": "sha256:6616e86dda0235f3249fde02effb2e7813f42ba0456fe0d49004981d6f8863b3",
+  "digest": "sha256:a3260c6b109eff5add19cf0921ff98f834e2b4ed0a7d134e96c4be8f5896ef33",
+  "entryDigest": "sha256:149d49d3c4cd275214c436b56d6293d04afca6021af687ab426103ee75f35dca",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -71,7 +71,7 @@
         "declarationPath": "packages/components-angular/dist/GanttChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "GanttChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -153,7 +153,7 @@
         "declarationPath": "packages/components-react/dist/GanttChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "GanttChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -229,7 +229,7 @@
         "declarationPath": "packages/components-svelte/dist/GanttChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GanttChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -302,11 +302,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:fa9523452af0e2c77e4d4b38a44a9445e75de4844d2327986f10e089f1268bf7",
+        "declarationDigest": "sha256:58d1863204544d2b072df2784cafd1fb774a0eaf4fc775002bd0f5e91b665515",
         "declarationPath": "packages/components-vue/dist/GanttChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GanttChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

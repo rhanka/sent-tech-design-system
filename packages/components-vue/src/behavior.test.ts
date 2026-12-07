@@ -528,6 +528,32 @@ describe("Vue behavioral parity — batch 2", () => {
     it("has name IconButton", () => {
       expect(IconButton.name).toBe("IconButton");
     });
+
+    it("provides a >= 44 x 44 px hit area via ::before in styles.css at every size", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      const styles = readFileSync(resolve("src/styles.css"), "utf8");
+      const beforeMatch = styles.match(/\.st-iconButton::before\s*\{([^}]*)\}/);
+      expect(beforeMatch).toBeTruthy();
+      expect(beforeMatch![1]).toMatch(/position:\s*absolute/);
+      expect(beforeMatch![1]).toMatch(/min-width:\s*2\.75rem/);
+      expect(beforeMatch![1]).toMatch(/min-height:\s*2\.75rem/);
+      const style = document.createElement("style");
+      style.textContent = styles;
+      document.head.append(style);
+      try {
+        for (const size of ["sm", "md", "lg"] as const) {
+          const wrapper = mount(IconButton, { props: { size }, slots: { default: "x" } });
+          const btn = wrapper.find("button").element;
+          expect(btn.matches(".st-iconButton")).toBe(true);
+          expect(btn.classList.contains(`st-iconButton--${size}`)).toBe(true);
+          expect(getComputedStyle(btn).position).toBe("relative");
+          wrapper.unmount();
+        }
+      } finally {
+        style.remove();
+      }
+    });
   });
 
   // --- InlineLoading ---
@@ -1418,6 +1444,23 @@ describe("Vue behavioral parity — batch 3", () => {
 
     it("has name FileUploader", () => {
       expect(FileUploader.name).toBe("FileUploader");
+    });
+
+    it("renders trigger through Button with matching classes and no .st-fileUploader__trigger CSS override", async () => {
+      const { readFileSync } = await import("node:fs");
+      const { resolve } = await import("node:path");
+      for (const size of ["sm", "md", "lg"] as const) {
+        const uploader = mount(FileUploader, { props: size === "md" ? {} : { size } as never });
+        const trigger = uploader.find(".st-fileUploader__trigger");
+        const button = mount(Button, { props: { variant: "secondary", size } }).find("button");
+        for (const cls of ["st-button", "st-button--secondary", `st-button--${size}`]) {
+          expect(button.classes()).toContain(cls);
+          expect(trigger.classes()).toContain(cls);
+        }
+        uploader.unmount();
+      }
+      const styles = readFileSync(resolve("src/styles.css"), "utf8");
+      expect(styles).not.toMatch(/\.st-fileUploader__trigger\s*\{/);
     });
   });
 

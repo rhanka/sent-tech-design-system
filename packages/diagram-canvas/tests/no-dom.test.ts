@@ -254,8 +254,8 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const releases = [
       ["packages/diagram-canvas", "0.30.0", "diagram-canvas", "Focus proposed status", "Focus proposed status"],
       ["packages/elements", "0.21.0", "elements", "Focus proposed status", "Focus proposed status"],
-      ["packages/components-svelte", "0.72.0", "svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
-      ["packages/components-vue", "0.66.0-next.0", "vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
+      ["packages/components-svelte", "0.73.0", "svelte", "Icon-first buttons", "Icon-first buttons"],
+      ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
       ["packages/diagram-codecs", "0.10.0", "diagram-codecs", "Namespace-aware Office SVG import security guard", "Namespace-aware Office SVG import security guard"],
       ["packages/dataviz-svelte", "0.8.0", "dataviz-svelte", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],
       ["packages/dataviz-vue", "0.11.0-next.0", "dataviz-vue", "Sequence diagrams and lifecycle state machines", "Sequence diagrams and lifecycle state machines"],

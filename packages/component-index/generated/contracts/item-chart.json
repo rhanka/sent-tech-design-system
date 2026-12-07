@@ -1,8 +1,8 @@
 {
   "componentId": "item-chart",
   "contractSource": "derived",
-  "digest": "sha256:69303a374338fc8bf284481f9ab89aa02e2a726640ec670f9f0c73776cbc0048",
-  "entryDigest": "sha256:2f5fcda30047420ba9c97fc6e3d35d3c11c1a689cbdd5d57c3e2e108b078ad90",
+  "digest": "sha256:4205adf6b06103dacf12182a03935f65fe5710fd2b58a92d48261e4f7dd8c947",
+  "entryDigest": "sha256:e00e27602db3286130d979d35d5093925ce50bea5e4617e6a0ca5cda6db7f4b2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -73,7 +73,7 @@
         "declarationPath": "packages/components-angular/dist/ItemChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ItemChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -157,7 +157,7 @@
         "declarationPath": "packages/components-react/dist/ItemChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ItemChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -235,7 +235,7 @@
         "declarationPath": "packages/components-svelte/dist/ItemChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ItemChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -310,11 +310,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d6bf93324f95aaa148b2ea053f39778578a98406f7071bb87481b258acd7968d",
+        "declarationDigest": "sha256:ea75ec445a1190b29098514aa6584cfc9a4c3bae1ad212d8e378068fd5270a33",
         "declarationPath": "packages/components-vue/dist/ItemChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ItemChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

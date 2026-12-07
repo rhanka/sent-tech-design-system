@@ -1,8 +1,8 @@
 {
   "componentId": "notification",
   "contractSource": "derived",
-  "digest": "sha256:c7565e850b4ed8371b492b7751e90f576f2da79b3588a73dbd6ea665facaeac6",
-  "entryDigest": "sha256:8f39d2add5a7be98155eeab58425fb105b927ca8114f089667bbc71c52664eb7",
+  "digest": "sha256:5f1af73ba9e814e4d955e63441bbdbb00620d2e2642c87c4725bb29465d2646d",
+  "entryDigest": "sha256:9dc15bcb2ea2234c9a167f11ce5a2f75cb74bf4215733dc1b02adb9e55794474",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -62,7 +62,7 @@
         "declarationPath": "packages/components-angular/dist/Notification.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "NotificationProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -139,7 +139,7 @@
         "declarationPath": "packages/components-react/dist/Notification.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NotificationProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -211,7 +211,7 @@
         "declarationPath": "packages/components-svelte/dist/Notification.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "NotificationProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -276,11 +276,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7af4a15c03d321858f748f87e2b5a97f1b84fd5ac2cea2b0b98774af0129a2e6",
+        "declarationDigest": "sha256:85102814e161829663a3cee556ade47aa69b9a34c2df02d5a292e67ed7dbda7e",
         "declarationPath": "packages/components-vue/dist/Notification.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NotificationProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

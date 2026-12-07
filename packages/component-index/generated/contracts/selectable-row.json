@@ -1,8 +1,8 @@
 {
   "componentId": "selectable-row",
   "contractSource": "derived",
-  "digest": "sha256:fc52cb39efdae96d0d8a304abdcc5c4732666f28794441d84c4265bbdd5f25cd",
-  "entryDigest": "sha256:c75bb725c1807d82c4faa9956a3f5c015b9a1aa14bab6851bd4659d0dd645627",
+  "digest": "sha256:98e923c9afd41c25e2edfb79386884c925eac22b3257d60a428268447dd366bf",
+  "entryDigest": "sha256:c3bcbb227b0f5e9e8dcb58e6df7c508aa0f8501d74d4d6f46550d324d0336ac2",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -75,7 +75,7 @@
         "declarationPath": "packages/components-angular/dist/SelectableRow.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SelectableRowProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -164,7 +164,7 @@
         "declarationPath": "packages/components-react/dist/SelectableRow.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SelectableRowProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -239,7 +239,7 @@
         "declarationPath": "packages/components-svelte/dist/SelectableRow.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SelectableRowProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -321,11 +321,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9dec14d2f138a2bf05f72ecaff8f65cce0b6527d04b6703eed4b81aef0238770",
+        "declarationDigest": "sha256:482b8d86328af75344925c0782249a4dd882a734780eae31fc6cc6b8cad8b31a",
         "declarationPath": "packages/components-vue/dist/SelectableRow.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectableRowProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

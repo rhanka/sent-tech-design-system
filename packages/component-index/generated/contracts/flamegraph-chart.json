@@ -1,8 +1,8 @@
 {
   "componentId": "flamegraph-chart",
   "contractSource": "derived",
-  "digest": "sha256:21bfd901c09d87d823433d53071ee6d55e436a066ecd6325037e27131689cf98",
-  "entryDigest": "sha256:8a969dd7ece5a83cfa6a198b1270bf244212fe94bd71d659252de48411f2f508",
+  "digest": "sha256:263d38ddcbc5dbb723886af841f037429e75e9e77eab94898de197a70093b107",
+  "entryDigest": "sha256:0e09b75d656c93db00df251931868a46c3c9ddfdfd7bee9db391779ca081b69b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -67,7 +67,7 @@
         "declarationPath": "packages/components-angular/dist/FlamegraphChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "FlamegraphChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -144,7 +144,7 @@
         "declarationPath": "packages/components-react/dist/FlamegraphChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FlamegraphChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -215,7 +215,7 @@
         "declarationPath": "packages/components-svelte/dist/FlamegraphChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FlamegraphChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -283,11 +283,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6d4270f6e6eb4e5eb3121757c197d4eb1fcadf22e7154f75fbb2e4350d88aae4",
+        "declarationDigest": "sha256:2ec7a2278de08cb398d9a5b3e56b21ba0a33358f2a93a4d3db8593bde0466074",
         "declarationPath": "packages/components-vue/dist/FlamegraphChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FlamegraphChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

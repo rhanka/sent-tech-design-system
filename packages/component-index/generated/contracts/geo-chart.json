@@ -1,8 +1,8 @@
 {
   "componentId": "geo-chart",
   "contractSource": "derived",
-  "digest": "sha256:e7434bdac04d240bc60e3c814f2fd5b83d0fa7f5bf46458f4b617b227262579e",
-  "entryDigest": "sha256:617fc06299d66b494ce3441d1c422c3a3c1732b87f8778e42d4f833019e82dfe",
+  "digest": "sha256:2e770ce1f787835a40bf745018c13521a94cab88fe1879701be9a33ec09cb27e",
+  "entryDigest": "sha256:0e077bfb0689f714f7ab73d4f12f7f23f7be233383d35443a3b626a458121ba6",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -617,7 +617,7 @@
         "declarationPath": "packages/components-angular/dist/GeoChart.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "GeoChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1246,7 +1246,7 @@
         "declarationPath": "packages/components-react/dist/GeoChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "GeoChartProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1869,7 +1869,7 @@
         "declarationPath": "packages/components-svelte/dist/GeoChart.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "GeoChartProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -2489,11 +2489,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e3945ef6bbf458382239651e8cf5527e66cea667b4e587715107ed3c844b6878",
+        "declarationDigest": "sha256:84d20ca4d25f0db2a64ebd6067d351bd9a0aeb81d6a477186787405d8516da32",
         "declarationPath": "packages/components-vue/dist/GeoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GeoChartProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

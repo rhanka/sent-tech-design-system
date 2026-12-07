@@ -1,8 +1,8 @@
 {
   "componentId": "dropdown",
   "contractSource": "derived",
-  "digest": "sha256:1f5dbc6479ad4f97bcd9a6bf6e15b99a88a61c593facc81fa368d37bb5f18193",
-  "entryDigest": "sha256:30fb306660cb805cdac524032088efbfa46bba547f473dca8240a0185e7ead29",
+  "digest": "sha256:78aac9b2c89fd6e7351a710372750f7d691c24ab1d0de5ccba1535baca06b366",
+  "entryDigest": "sha256:79042a4642722233ad9aa10352bece9409866bf0c36a1d2f72cf7a12c3922f70",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -89,7 +89,7 @@
         "declarationPath": "packages/components-angular/dist/Dropdown.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DropdownProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -184,11 +184,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DropdownProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -277,7 +277,7 @@
         "declarationPath": "packages/components-svelte/dist/Dropdown.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DropdownProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -407,11 +407,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:489df8290d4d8cf5935ca055c529feeeda77ce5cecb9e91c483e4dc36b51761a",
+        "declarationDigest": "sha256:317d3128c387810f82700fb28c2306cdc5e20889286f63dcbf17b722e31b5611",
         "declarationPath": "packages/components-vue/dist/Dropdown.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DropdownProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

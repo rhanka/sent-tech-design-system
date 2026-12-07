@@ -4,6 +4,12 @@ import IconButton from './IconButton.vue';
 import Tooltip from './Tooltip.vue';
 import type { IconName } from './icon-data.js';
 
+/**
+ * Icon-first action button: secondary and repeated actions use
+ * LabelledIconButton (icon + tooltip + accessible name, never icon-only
+ * without a name); visible text labels stay reserved for the single primary
+ * action of a surface and for state labels.
+ */
 export type LabelledIconButtonProps = {
   /** Hover/focus label and accessible name. */
   label: string;

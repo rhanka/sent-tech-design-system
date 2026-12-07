@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:855a22281ddd76692acf720d94c2b9bd203830872092332723b6ed88dc6e349f",
-  "entryDigest": "sha256:8cbf101736002ab5527f0e0bd4139deb3b2f7530d0e7bba298be7b442d53364b",
+  "digest": "sha256:7de358ddf8ec93e97cfa01749b53daa3a0b094773e36e933d78ef9e5112328b3",
+  "entryDigest": "sha256:c6082264afef6816503b58747a9fd6075403d018da9cc97326b6f5065717b1a4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -49,7 +49,16 @@
               "target",
               "chevron-down",
               "chevron-right",
-              "circle-dashed"
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
             ]
           },
           "size": {
@@ -77,11 +86,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ce1e28cf3523949b43e56f8edee995c4d3fba97ed24d99a6b3ba2180433a1676",
+        "declarationDigest": "sha256:a0c59bee6a70f8ed5cd79a8133e7c33eaae76f832a1b3631ce1aa96ae1c7c4ff",
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1122,6 +1131,8 @@
             "description": "Canonical DS icon name.\n\nExactly one of `name` or `glyph` is expected: `glyph` wins when both\nare set, and neither renders nothing (returns null).",
             "enum": [
               "target",
+              "copy",
+              "link",
               "settings",
               "eye",
               "eye-off",
@@ -1129,7 +1140,14 @@
               "close",
               "chevron-down",
               "chevron-right",
-              "circle-dashed"
+              "circle-dashed",
+              "upload",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
             ]
           },
           "size": {
@@ -3956,11 +3974,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [
@@ -4081,7 +4099,16 @@
               "users",
               "workflow",
               "wrench",
-              "zap"
+              "zap",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
             ]
           },
           "size": {
@@ -4106,7 +4133,7 @@
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -4185,6 +4212,13 @@
               "chevron-right",
               "comment",
               "circle-dashed",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
               "loader-circle",
               "circle-check",
               "circle-alert",
@@ -4239,11 +4273,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:81fbc2b8522a78c9b652c82f8a8b676a975588df6776be08090f139a42518cef",
+        "declarationDigest": "sha256:42932cdd752b5b76138cca6dd7d47974e9acbfbf35ca1453354e2c1ae123e226",
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],
