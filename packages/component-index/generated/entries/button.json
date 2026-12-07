@@ -5,7 +5,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:a4f615979edc60f96080402c0aab5cdd8decc318394daadb29db603dffb22263",
+      "digest": "sha256:bd801f98a46ecc23e3f664b23259a0b8ef3da04fd8580a83615a3866e9a28771",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Button.svelte",
@@ -40,7 +40,7 @@
     "en": "Primary, secondary, ghost, or destructive action.",
     "fr": "Action primaire, secondaire, fantôme ou destructive."
   },
-  "digest": "sha256:8f63cea6f6ed34b25dfb333790cfa604848823f4e976cbe084454e43b3718a59",
+  "digest": "sha256:a4446f517e17b52a5a0a0160f022561c96203b6e14aec679cbb10c39318c2063",
   "displayName": "Button",
   "format": "component-entry/v1",
   "frameworks": [
