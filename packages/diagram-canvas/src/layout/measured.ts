@@ -1,4 +1,4 @@
-import { relationBaseType } from "@sentropic/diagram-core";
+import { parseProcessFlowExtension, relationBaseType } from "@sentropic/diagram-core";
 import { validateFlows } from "@sentropic/diagram-core";
 import { relationVerdict } from "../visibility.js";
 import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
@@ -833,7 +833,11 @@ export function layoutMeasured(
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "sequence@1") return layoutSequence(document, options);
   if (
     document.profileRefs.length === 1 &&
-    (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")
+    (document.profileRefs[0] === "process@1" ||
+      document.profileRefs[0] === "dataflow@1" ||
+      // A lowered Mermaid flowchart states its direction on a process-flow
+      // extension: it keeps the process planner and the axis it declares.
+      (document.profileRefs[0] === "generic@1" && parseProcessFlowExtension(document) !== undefined))
   ) {
     return layoutProcess(document, options, sourceView);
   }
