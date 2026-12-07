@@ -1,7 +1,7 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:58ddccd7b01acc571734e5430ec6c822725bb889f137cb306ac468d14189ea84",
+  "digest": "sha256:a3ac8603036602f922f48d24ba76fa4059e5d7c40eefae889c861beb88220021",
   "entryDigest": "sha256:3b7e9d12e20fe759cd82b0447f074cd5d0b75eb6fc53db99288facf3238950a5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -968,7 +968,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:df3cf753a35ebc1132c606c839582d6b1d57e3df1e93861891a04bf572c56c5b",
+        "declarationDigest": "sha256:ab89e3dfa46de9035d153a844021864a0ff04001023909ed15c2da077fa7e70c",
         "declarationPath": "packages/components-vue/dist/AppChrome.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppChromeProps",

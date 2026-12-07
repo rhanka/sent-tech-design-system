@@ -1,7 +1,7 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:2449534ff5f50a79621864c71444f841340708e6af5f7ca36cba80240b73e212",
+  "digest": "sha256:eefc4b80cd030d9c0598b31aa0260682b3b1e2153a343e07321a7f643ad2b630",
   "entryDigest": "sha256:12591db73a3c6d53647b686f0b6fdd510bb6c714895c200088bf4362ed18cb24",
   "format": "component-contract/v1",
   "frameworks": {
@@ -415,7 +415,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:16e70b387660392f24a7f0a9aba77aaace0de61413092a8a916d5e46694b4404",
+        "declarationDigest": "sha256:4eafd41ac7e33056f265ccb76aa0ecf3f32a1b54322c6d8ee9eea5a04564ab13",
         "declarationPath": "packages/components-vue/dist/ChatThread.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatThreadProps",

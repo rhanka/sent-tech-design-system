@@ -1,7 +1,7 @@
 {
   "componentId": "media-content",
   "contractSource": "derived",
-  "digest": "sha256:4e98f0698cb9eb1b027157ffa4fd8775d1356c95be1e33e358a39bd84155f453",
+  "digest": "sha256:2262a91ebe19462622b6cd79c5bb94060f55897dc6c075ca998a83cee13bbe3a",
   "entryDigest": "sha256:a8d6985a871359043c67549dd8f9f9e78d6200b7f197fb4fe53419e30110f321",
   "format": "component-contract/v1",
   "frameworks": {
@@ -285,7 +285,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f09516dff1793bb55ae4dd71b5e2291b6b5a0ce7ef56f633d72291fa0bd03f13",
+        "declarationDigest": "sha256:7d1dc2ab89a1a850a78730fd24b8194c2fb700e63beb50e3a4eca9a211bf5a8a",
         "declarationPath": "packages/components-vue/dist/MediaContent.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MediaContentProps",

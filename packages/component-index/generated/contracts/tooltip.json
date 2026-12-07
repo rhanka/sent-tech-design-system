@@ -1,7 +1,7 @@
 {
   "componentId": "tooltip",
   "contractSource": "derived",
-  "digest": "sha256:08db88e8ecc11fdc50bb19b8fa509275ddaf3432ebd52530800839fe3fa97898",
+  "digest": "sha256:96d1bb60f0bc25ed8f741dbc00826f65bf6ef16facbee5c757738955f1e8f152",
   "entryDigest": "sha256:63a0c88ddd8f1aa03214901c3cf3ed97d2c85b2a82f8bb4d9dff324a491979d3",
   "format": "component-contract/v1",
   "frameworks": {
@@ -193,7 +193,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9e0d37beb2511f24842dbda61bf4f6a88d19973e118fda2ac705d20f0fbc99b0",
+        "declarationDigest": "sha256:3eb634582c2bb252bc1978124cd4afa350560bfc0d0e6feb7eb4c0e1af2edce7",
         "declarationPath": "packages/components-vue/dist/Tooltip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TooltipProps",

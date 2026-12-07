@@ -1,7 +1,7 @@
 {
   "componentId": "slide-indicator",
   "contractSource": "derived",
-  "digest": "sha256:023276463201874a01e77bb590577586727db83f81c082163d16624a3bdb75ae",
+  "digest": "sha256:83ea39a1e72a0c2727f6e0e024e1d6451483c876800ffaa7b80352ce616d4083",
   "entryDigest": "sha256:d210e37127a7081f82589c1f870b47aa17d2b57365fd3a29058c9890b5288e2a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -292,7 +292,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:df8044d0229d06c9c81aeddf6e836d6a3dc66973699d1e2c890181719b8ea430",
+        "declarationDigest": "sha256:19fc8157849648ce77b9a6acf5df7282a5fe56f9f13dbec41f960c7e92b0043c",
         "declarationPath": "packages/components-vue/dist/SlideIndicator.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SlideIndicatorProps",

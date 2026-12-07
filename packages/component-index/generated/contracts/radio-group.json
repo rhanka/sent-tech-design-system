@@ -1,7 +1,7 @@
 {
   "componentId": "radio-group",
   "contractSource": "derived",
-  "digest": "sha256:78d7812ea6a3fb9fb307db02699146b5cc35c688d09eca8d6c899b7f259656a8",
+  "digest": "sha256:93ae917df5645936a95aa16bd3ac3b63c49bc1805dc017f4b47fb1cfdfccc9c4",
   "entryDigest": "sha256:4bb7ebc01e90813fc946398687de3ec67070294368251587d7d9579dd06bd57d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -436,7 +436,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ddf6da57c1ff0f6d8eb8733b42df05696f494e0136805242a687608bbc9d8491",
+        "declarationDigest": "sha256:9664261ac1cabbb01e42cb41d8cd88486ac4668f6522d289cc214e0be3a5762a",
         "declarationPath": "packages/components-vue/dist/RadioGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RadioGroupProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "dataviz-data-image",
   "contractSource": "derived",
-  "digest": "sha256:0adbc67ed9fd60a1aab8e19d01e142808c45cd20393d527d36270d70d1a52b58",
+  "digest": "sha256:ae741cc57e967df2fe208ce915be5a1dc6bf00b4d9a74fc675ff2bed5657071f",
   "entryDigest": "sha256:88e385e69507a69196934e0ad7fcb1abe52e90cd052f9cd543dfbf9aab660fe7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -358,7 +358,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:24ebc86e9ff3e362d79ab7ffaeed02103f258cf116173c7071cff2e7904afe51",
+        "declarationDigest": "sha256:4fbb9c249d8851b5505477ca4842fb3a54b895bfcb6f62d27d144912a0617fd8",
         "declarationPath": "packages/components-vue/dist/DataImage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataImageProps",

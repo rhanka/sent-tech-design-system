@@ -1,7 +1,7 @@
 {
   "componentId": "message-status-badge",
   "contractSource": "derived",
-  "digest": "sha256:d42f8b58d0574e82a3af4bd9a994fb4f477842e8892d81a7d5b3b1a8084eca6e",
+  "digest": "sha256:684f854cc7d348e3d7c443bcea53462a7cece21792967735d6f19ee0977dfe20",
   "entryDigest": "sha256:2af05f62c91265b0b7a27cff52db0da08b8329f62a95d187b82d249575a84e09",
   "format": "component-contract/v1",
   "frameworks": {
@@ -277,7 +277,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b2c562e137b73d9bc59f7dd3cd1619f67ba03f59cd59a8ab480cc8d14c4ff613",
+        "declarationDigest": "sha256:78957996ec20cd6470342e91bc8f6834090ee6363008272dd22cf9f10013fd63",
         "declarationPath": "packages/components-vue/dist/MessageStatusBadge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MessageStatusBadgeProps",

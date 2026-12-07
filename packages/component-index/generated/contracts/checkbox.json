@@ -1,7 +1,7 @@
 {
   "componentId": "checkbox",
   "contractSource": "derived",
-  "digest": "sha256:33d887c9d001f8eda7e49165e9026b35c494610e35b8cb770c3d1826c4cf5590",
+  "digest": "sha256:317787ec72493087330d9b24b1ebe729e537bea24565d314bc05bac4ec893d75",
   "entryDigest": "sha256:d870009e883f5725d1990fdbb06f916adec69c28ff251c09f50b78466df9b713",
   "format": "component-contract/v1",
   "frameworks": {
@@ -296,7 +296,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:c218675b6e797e4669ed517284e1a7ee43a749667494a9b3504fcd56061d1d3b",
+        "declarationDigest": "sha256:797f277baa78784b8461fe0777fc9bea39bd949aad9468a211c29b9c3251a5d8",
         "declarationPath": "packages/components-vue/dist/Checkbox.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CheckboxProps",

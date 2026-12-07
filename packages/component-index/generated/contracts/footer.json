@@ -1,7 +1,7 @@
 {
   "componentId": "footer",
   "contractSource": "derived",
-  "digest": "sha256:6414bed6dc64fd2bc12eefa1bde9b65bc9623f4cb3b5b6ce433786d505171797",
+  "digest": "sha256:5c022a230d7b3564796539ee3e6219d455870da185dd7fb2638d274a16375370",
   "entryDigest": "sha256:cbcfc3a48ab9e4699ce0cc14bb3efd2ada14608ac1a7cb0eeefeac436bbeceb3",
   "format": "component-contract/v1",
   "frameworks": {
@@ -482,7 +482,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:03079f051747ac1787f9bfdad42fe5342122ccfbd4439b380f818794dae1369f",
+        "declarationDigest": "sha256:90e7a1c7f2420f81c921c1438076fd4e640a5d4dfe890622f0921017dc8f008f",
         "declarationPath": "packages/components-vue/dist/Footer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FooterProps",

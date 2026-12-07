@@ -1,7 +1,7 @@
 {
   "componentId": "form",
   "contractSource": "derived",
-  "digest": "sha256:5646b83be8d00e5ac9af1d4ba352117e83ae6963ce8e97fed08f9ef71095a268",
+  "digest": "sha256:a3799927a6f595beb7a4dd4f3cd0bfa53d7333b47a06b4c66aa5369da1a3077f",
   "entryDigest": "sha256:92f9a99437e2c8b34d644d296ff7c4fdb0cc10925caacda00c306019ddee9764",
   "format": "component-contract/v1",
   "frameworks": {
@@ -223,7 +223,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e6b117200d9d82671e96ec44ff7f50be73ab0a6ac9c53d726a4c59c251ba912b",
+        "declarationDigest": "sha256:66b79fe1f6e6ce00bf494683b0063bbf6e4d0f96e96e2a0303f58b0a42828638",
         "declarationPath": "packages/components-vue/dist/Form.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FormProps",

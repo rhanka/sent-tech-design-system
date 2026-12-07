@@ -1,7 +1,7 @@
 {
   "componentId": "select",
   "contractSource": "derived",
-  "digest": "sha256:1621ff2220f94d1f5635f5656b15f31f41652e23a940921a0b608bf0eeb3647a",
+  "digest": "sha256:8b36520d848735ba1e6a892c9e6e85560e3b229a9fab734a0c908a4b24e14d64",
   "entryDigest": "sha256:180aab61592b113bffb212b58f71550d4d7d09edf8b40e1427c7ca8b46b0bf41",
   "format": "component-contract/v1",
   "frameworks": {
@@ -443,7 +443,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ece624a3330570c84ffc8e97c79c27d068fddd765dc2fb7ea3c3c9a4424bd5eb",
+        "declarationDigest": "sha256:3de18787e699ee3a409ef457a419d6cbc41cd5f5d42fd648b26b00df24b942f1",
         "declarationPath": "packages/components-vue/dist/Select.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SelectProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:3005e1afda7c668d4d5d7379d70768568636d4cb62195e5335a660bfb3ff24c7",
+  "digest": "sha256:3fbd744561bc7f40d34d5c2353bec3ebd99c61ba72dd6b7b686f7cafb496a6db",
   "entryDigest": "sha256:83309c870d42d71b687cfbc93ff94a865519a5bb2e6bd97f79557375fa80d138",
   "format": "component-contract/v1",
   "frameworks": {
@@ -337,7 +337,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1a57bb9a0fd2c93ff19273804700c0dd28b75a4a17a4769e14349feb7e653900",
+        "declarationDigest": "sha256:c2fb7467a4942fceae2b4c3102c39e758a372407271064e7547420d35b283953",
         "declarationPath": "packages/components-vue/dist/LabelledIconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LabelledIconButtonProps",

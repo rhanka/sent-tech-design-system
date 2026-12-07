@@ -1,7 +1,7 @@
 {
   "componentId": "message-actions",
   "contractSource": "derived",
-  "digest": "sha256:3d4f82b39db1b2aaa601429bab35e0b99d0143d7946ef9e5fe5caeb125cd758e",
+  "digest": "sha256:99aad871f649f89b129f2cf72ca9154f21f00f2768a0855e9bd66da2fff72327",
   "entryDigest": "sha256:d5ab8ed49d89b1c53ffe341c6e107f1d59b7dc661992e23900ed3df68b1e3d81",
   "format": "component-contract/v1",
   "frameworks": {
@@ -390,7 +390,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9b19b887ee74632ed8f20cd6e7f9df533b01cdbd2d448dd9d5f04e964ad036d1",
+        "declarationDigest": "sha256:df7ed75f0d6bebfbb31cbc92b775802d63ba8a0180f3eb9b431d5df12c9a078f",
         "declarationPath": "packages/components-vue/dist/MessageActions.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MessageActionsProps",
