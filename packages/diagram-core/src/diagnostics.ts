@@ -93,6 +93,7 @@ export type DiagnosticCode =
   | "multiplicity-invalid"
   | "stereotype-application-invalid"
   | "reference-target-type"
+  | "external-reference-import-missing"
   | "struct-type-unknown"
   | "struct-field-not-in-schema"
   | "struct-type-not-allowed"

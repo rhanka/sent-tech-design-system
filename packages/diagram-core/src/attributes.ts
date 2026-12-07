@@ -14,18 +14,13 @@
  */
 
 import { type Diagnostic, diagnostic } from "./diagnostics.js";
-import { type RefKind, refKindOf } from "./refs.js";
+import { isExportableLocalId, type RefKind, refKindOf } from "./refs.js";
 
-export type ScalarAttributeKind = "text" | "boolean" | "date" | "quantity" | "enum" | "reference";
+export type ScalarAttributeKind = "text" | "boolean" | "date" | "quantity" | "enum" | "reference" | "external-reference";
 export type AttributeKind = ScalarAttributeKind | "collection" | "struct";
 
 const SCALAR_ATTRIBUTE_KINDS: ReadonlySet<string> = new Set([
-  "text",
-  "boolean",
-  "date",
-  "quantity",
-  "enum",
-  "reference",
+  "text", "boolean", "date", "quantity", "enum", "reference", "external-reference",
 ]);
 
 /** True when `kind` is one of the scalar attribute kinds admissible inside a collection. */
@@ -42,7 +37,8 @@ export type ScalarAttributeValue =
   | { readonly kind: "quantity"; readonly value: number; readonly unit: string }
   | { readonly kind: "enum"; readonly value: string }
   /** A raw reference string; the namespace it must carry is declared by the schema. */
-  | { readonly kind: "reference"; readonly value: string };
+  | { readonly kind: "reference"; readonly value: string }
+  | { readonly kind: "external-reference"; readonly namespace: string; readonly local: string };
 
 export type AttributeValue =
   | ScalarAttributeValue
@@ -85,7 +81,11 @@ export type ReferenceSchema = {
   readonly refKind: RefKind;
   /** K2 target types: the referenced entity's resolved chain must contain one. */
   readonly targetTypes?: readonly string[];
+  /** K3: when true, an `external-reference` QName value is also accepted here. */
+  readonly allowExternal?: boolean;
 };
+
+export type ExternalReferenceSchema = { readonly kind: "external-reference" };
 
 /** A structured-value slot (K6 carrier): only the named types are allowed here. */
 export type StructSchema = {
@@ -100,7 +100,8 @@ export type ScalarSchema =
   /** The units a quantity may use. A one-unit list is how a profile pins a unit. */
   | QuantitySchema
   | { readonly kind: "enum"; readonly values: readonly string[] }
-  | ReferenceSchema;
+  | ReferenceSchema
+  | ExternalReferenceSchema;
 
 /**
  * A collection is ALWAYS bounded: `maxItems` is required, because "collection
@@ -113,7 +114,7 @@ export type CollectionSchema = {
   readonly minItems?: number;
 };
 
-export type AttributeSchema = { readonly name: string; readonly required?: boolean } & (
+export type AttributeSchema = { readonly name: string; readonly required?: boolean; readonly supplants?: string } & (
   | ScalarSchema
   | CollectionSchema
   | StructSchema
@@ -145,6 +146,17 @@ function validateScalar(
   path: string,
   attributeName: string,
 ): readonly Diagnostic[] {
+  if (value.kind === "external-reference" && (schema.kind === "external-reference" || (schema.kind === "reference" && schema.allowExternal === true))) {
+    if (
+      typeof value.namespace !== "string" ||
+      value.namespace.length === 0 ||
+      typeof value.local !== "string" ||
+      !isExportableLocalId(value.local)
+    ) {
+      return [diagnostic({ code: "malformed-ref", path, message: "external-reference requires a non-empty namespace URI and an XML NCName local name" })];
+    }
+    return [];
+  }
   if (value.kind !== schema.kind) {
     return [
       diagnostic({
@@ -322,6 +334,8 @@ function validateScalar(
       }
       return [];
     }
+    case "external-reference":
+      return [];
     default: {
       const unexpectedKind = (schema as { readonly kind?: unknown }).kind;
       const seenKind = typeof unexpectedKind === "string" ? unexpectedKind : "unknown";
@@ -468,6 +482,31 @@ export function referencesOf(
   return [{ raw: value.value, refKind: schema.refKind }];
 }
 
+/** Every external-reference a value carries, with collection indices when applicable. */
+export function externalReferencesOf(
+  schema: AttributeSchema,
+  value: AttributeValue,
+): readonly { readonly namespace: string; readonly local: string; readonly index?: number }[] {
+  const slot = schema.kind === "collection" ? schema.item : schema;
+  const admitsExternal =
+    slot.kind === "external-reference" || (slot.kind === "reference" && slot.allowExternal === true);
+  if (!admitsExternal) return [];
+  const isValidExternal = (
+    item: ScalarAttributeValue,
+  ): item is { readonly kind: "external-reference"; readonly namespace: string; readonly local: string } =>
+    item.kind === "external-reference" &&
+    typeof item.namespace === "string" &&
+    item.namespace.length > 0 &&
+    isExportableLocalId(item.local);
+  if (schema.kind === "collection" && value.kind === "collection" && Array.isArray(value.items)) {
+    return value.items.flatMap((item, index) =>
+      isValidExternal(item) ? [{ namespace: item.namespace, local: item.local, index }] : [],
+    );
+  }
+  if (value.kind === "collection" || value.kind === "struct") return [];
+  return isValidExternal(value) ? [{ namespace: value.namespace, local: value.local }] : [];
+}
+
 /** Convenience constructors, so fixtures and tests read as data, not as casts. */
 export const text = (value: string): AttributeValue => ({ kind: "text", value });
 export const boolean = (value: boolean): AttributeValue => ({ kind: "boolean", value });
@@ -475,6 +514,7 @@ export const date = (value: string): AttributeValue => ({ kind: "date", value })
 export const quantity = (value: number, unit: string): AttributeValue => ({ kind: "quantity", value, unit });
 export const enumeration = (value: string): AttributeValue => ({ kind: "enum", value });
 export const reference = (value: string): AttributeValue => ({ kind: "reference", value });
+export const externalReference = (namespace: string, local: string): AttributeValue => ({ kind: "external-reference", namespace, local });
 export const collection = (items: readonly ScalarAttributeValue[]): AttributeValue => ({ kind: "collection", items });
 export const structValue = (type: string, fields: Readonly<Record<string, AttributeValue>>): AttributeValue => ({
   kind: "struct",
