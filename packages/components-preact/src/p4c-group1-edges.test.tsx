@@ -55,7 +55,7 @@ describe("P4c group 1 edges (Icon, Overline: signals at the edges, post-mount mu
     expect(screen.getByTestId("m-overline").className).not.toContain("x-overline");
   });
 
-  it("Icon renders svg defaults, title naming and glyph precedence", () => {
+  it("Icon renders svg defaults, title naming and glyph precedence", async () => {
     const { container, unmount } = render(<Icon name="settings" data-testid="t-icon" />);
     const svg = container.querySelector("svg") as SVGElement;
     expect(svg.getAttribute("width")).toBe("18");
@@ -74,6 +74,16 @@ describe("P4c group 1 edges (Icon, Overline: signals at the edges, post-mount mu
     );
     byName.unmount();
     byGlyph.unmount();
+    const { ICON_NAMES } = await import("./Icon.js");
+    for (const iconName of [
+      "upload", "copy", "link", "trash", "more-horizontal",
+      "history", "rotate-ccw", "user-plus", "list-checks",
+    ]) {
+      expect(ICON_NAMES).toContain(iconName);
+      const rendered = render(<Icon name={iconName as never} />);
+      expect(rendered.container.querySelector("svg"), `expected <svg> for ${iconName}`).toBeTruthy();
+      rendered.unmount();
+    }
   });
 
   it("Overline renders the requested tag and forwards rest props", () => {

@@ -1,7 +1,7 @@
 {
   "anatomy": {
     "contractId": "diagram-anatomy/v1",
-    "digest": "sha256:d55c1c1d4e04460342eaa4ccc179d95974905403ab4956d5a8ebdcd17bc1b100",
+    "digest": "sha256:0e5a2e781d0ae76ac768dbf49a2d136553a92d19b7213aa0e58b74d1efb44543",
     "path": "packages/diagram-canvas/contracts/diagram-anatomy.v1.json"
   },
   "category": "layout",
@@ -14,7 +14,7 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramZone.svelte",
-      "version": "0.72.0"
+      "version": "0.73.0"
     },
     {
       "channel": "source",
@@ -22,14 +22,14 @@
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/DiagramZone.vue",
-      "version": "0.66.0-next.0"
+      "version": "0.67.0-next.0"
     }
   ],
   "description": {
     "en": "Foldable diagram wrapper card: collapsed, the 460×200 atomic card with a “+” button; expanded, frame with header, rule and child cards.",
     "fr": "Carte enveloppante pliable de diagramme : repliée, la carte atomique 460×200 avec bouton « + » ; dépliée, cadre avec en-tête, filet et cartes enfants."
   },
-  "digest": "sha256:c32b920ae3443d0792d7c20b058a1eb9d2edf3846e49db0e32da1dcb37b9d30f",
+  "digest": "sha256:fc1501663cfc8cd80cf5156122f83baf144eb1caab942bc99012153859621d55",
   "displayName": "DiagramZone",
   "format": "component-entry/v1",
   "frameworks": [

@@ -738,7 +738,11 @@ describe("P2 form edges (signals at the edges, post-mount mutation)", () => {
   it("FileUploader follows a disabled signal mutated after mount", async () => {
     const disabled = signal(true);
     const { container } = render(<FileUploader label="F" disabled={disabled} />);
-    expect((container.querySelector(".st-fileUploader__trigger") as HTMLButtonElement).disabled).toBe(true);
+    const trigger = container.querySelector(".st-fileUploader__trigger") as HTMLButtonElement;
+    expect(trigger.disabled).toBe(true);
+    expect(trigger.classList.contains("st-button")).toBe(true);
+    expect(trigger.classList.contains("st-button--secondary")).toBe(true);
+    expect(trigger.classList.contains("st-button--md")).toBe(true);
     disabled.value = false;
     await waitFor(() =>
       expect((container.querySelector(".st-fileUploader__trigger") as HTMLButtonElement).disabled).toBe(false),

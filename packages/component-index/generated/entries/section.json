@@ -9,14 +9,14 @@
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/Section.svelte",
-      "version": "0.72.0"
+      "version": "0.73.0"
     }
   ],
   "description": {
     "en": "Full-width page band: tokenised background (default, subtle, inverse, gradient), vertical rhythm, title and lead.",
     "fr": "Bande de page pleine largeur : fond tokenisé (neutre, léger, inversé, dégradé), rythme vertical, titre et chapeau."
   },
-  "digest": "sha256:886504221ceeeb7f0c9c0ea364b6d5c534bfd3349875309d588fb42eda90faae",
+  "digest": "sha256:f34c9287c7f16c93dea4f94dd61d38e04c4e5c51e5ab7a1339c3e13c09489d28",
   "displayName": "Section",
   "format": "component-entry/v1",
   "frameworks": [

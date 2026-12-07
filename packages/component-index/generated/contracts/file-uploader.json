@@ -1,8 +1,8 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:63c66138a8381010cc27d1742279885e4b5f1e1562e7941f158581751900652a",
-  "entryDigest": "sha256:6a1b545b786f3a9f9259a8c8ddc758cf14961b64c4516b6f623b074d8b344920",
+  "digest": "sha256:708dde245999761eb45eb0c38f25eac578c21155210c012daa533713dae7ccf7",
+  "entryDigest": "sha256:77f9449ea052c42ec6b164b544694d45d4b6dff7794779536f35f0ac215d0850",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -112,6 +112,13 @@
           "multiple": {
             "type": "boolean"
           },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
           "triggerLabel": {
             "type": "string"
           }
@@ -121,11 +128,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:dcf22772f3d282bbbd68a2c98c648f31177697619eebf21f2a6e45e4fae7921f",
+        "declarationDigest": "sha256:6d5a528b708314af12a765855821b2ae3cc803f48912b15750e27754ed2634c8",
         "declarationPath": "packages/components-angular/dist/FileUploader.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "FileUploaderProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [
@@ -266,6 +273,13 @@
           },
           "multiple": {
             "type": "boolean"
+          },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
           }
         },
         "type": "object"
@@ -273,11 +287,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FileUploaderProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -392,6 +406,13 @@
           "multiple": {
             "type": "boolean"
           },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
           "triggerLabel": {
             "type": "string"
           }
@@ -414,11 +435,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f0e151eb32c39e33b85839b68745834cc99fbe726a8fddbce3b488a59de5c7e1",
+        "declarationDigest": "sha256:eba99b2e130a9f414a46160497063d9865fc0d71c7aec3e0cfbb4fc24d8ba744",
         "declarationPath": "packages/components-svelte/dist/FileUploader.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "FileUploaderProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [
@@ -544,6 +565,13 @@
           "multiple": {
             "type": "boolean"
           },
+          "size": {
+            "enum": [
+              "sm",
+              "md",
+              "lg"
+            ]
+          },
           "triggerLabel": {
             "type": "string"
           }
@@ -553,11 +581,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:751f038d02c543d84dae669144e4a49ddb5a3377bd80bab8e7f6306bdc2a4b67",
+        "declarationDigest": "sha256:884bf283936597589ecb76b0d7b48287d93b13b17e0adbc4e76c0c9cf00c8fd4",
         "declarationPath": "packages/components-vue/dist/FileUploader.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FileUploaderProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

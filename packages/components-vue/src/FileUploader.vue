@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import Button from './Button.vue';
 import Icon from './Icon.vue';
 import { computed, useId, useAttrs } from 'vue';
 import { ref } from 'vue';
@@ -43,6 +44,7 @@ export type FileUploaderProps = {
   accept?: string;
   multiple?: boolean;
   disabled?: boolean;
+  size?: 'sm' | 'md' | 'lg';
   items?: FileUploadItem[];
   triggerLabel?: string;
   dropzoneLabel?: string;
@@ -60,6 +62,7 @@ const props = withDefaults(defineProps<FileUploaderProps>(), {
   accept: undefined,
   multiple: false,
   disabled: false,
+  size: 'md',
   items: () => [],
   triggerLabel: undefined,
   dropzoneLabel: 'Drag and drop files here',
@@ -135,14 +138,16 @@ const fileRows = computed(() => props.items.map((item, index) => ({ item, index,
       <div :class="'st-fileUploader__content'">
         <span :class="'st-fileUploader__affordance'" :aria-hidden="'true'"
           ><Icon name="upload" :size="18" /></span>
-        <button
+        <Button
+          variant="secondary"
+          :size="props.size"
           :type="'button'"
           :class="'st-fileUploader__trigger'"
           :disabled="props.disabled"
           @click="openPicker"
         >
           {{ effectiveTriggerLabel }}
-        </button>
+        </Button>
         <span :class="'st-fileUploader__hint'">{{ props.dropzoneLabel }}</span>
       </div>
     </div>
