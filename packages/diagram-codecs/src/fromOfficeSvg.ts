@@ -12,6 +12,7 @@
  * their ids survived, but nothing proves they belong to this document.
  */
 
+import { assertOfficeSvgImportable, isEngramMetadata, parseEngramManifest, SVG_NS, type PresentationNode } from "./svg-import-security.js";
 import { officeGroupId } from "./toOfficeSvg.js";
 import type { OfficeBaseline, OfficeElementKind, OfficeRect } from "./toOfficeSvg.js";
 
@@ -59,86 +60,13 @@ export interface OfficeReadManifest {
   readonly elements: readonly { readonly id: string; readonly kind: OfficeElementKind; readonly bbox: OfficeRect }[];
 }
 
-/** Minimal XML element of the tolerant scanner. */
+/** Minimal XML element projected from the validated presentation tree. */
 interface XmlNode {
   tag: string;
   attrs: Readonly<Record<string, string>>;
   children: XmlNode[];
   /** Concatenated text of the direct text children. */
   text: string;
-}
-
-function decodeEntities(text: string): string {
-  return text
-    .replaceAll("&quot;", '"')
-    .replaceAll("&apos;", "'")
-    .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">")
-    .replace(/&#(\d+);/g, (_all, code: string) => String.fromCodePoint(Number(code)))
-    .replaceAll("&amp;", "&");
-}
-
-/** Parse the attributes of an opening tag, double- and single-quoted. */
-function parseAttributes(source: string): Record<string, string> {
-  const attrs: Record<string, string> = {};
-  for (const found of source.matchAll(/([A-Za-z_:][-A-Za-z0-9_:.]*)="([^"]*)"/g)) {
-    attrs[found[1]!] = decodeEntities(found[2]!);
-  }
-  for (const found of source.matchAll(/([A-Za-z_:][-A-Za-z0-9_:.]*)='([^']*)'/g)) {
-    if (attrs[found[1]!] === undefined) attrs[found[1]!] = decodeEntities(found[2]!);
-  }
-  return attrs;
-}
-
-/**
- * Tolerant XML scan. Comments, processing instructions, doctype and CDATA are
- * stripped first, then each remaining tag is read with a single branch: a
- * close tag carries only its name, an open tag carries its attributes and,
- * optionally, the self-closing slash. There is no group to pick between, so no
- * guesswork. A close tag closes the nearest matching ancestor, and a document
- * that breaks halfway still yields everything read before the break.
- */
-export function parseSvgXml(source: string): XmlNode {
-  const root: XmlNode = { tag: "#document", attrs: {}, children: [], text: "" };
-  const stack: XmlNode[] = [root];
-  // CDATA goes through a placeholder: re-injecting its text would feed markup
-  // it deliberately escapes back into the tag scanner.
-  const cdata: string[] = [];
-  const cleaned = source
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, (_all, body: string) => {
-      cdata.push(decodeEntities(body));
-      return `\u0000${cdata.length - 1}\u0000`;
-    })
-    .replace(/<\?[\s\S]*?\?>/g, "")
-    .replace(/<!DOCTYPE[^>]*>/gi, "");
-  const restoreCdata = (text: string, bodies: readonly string[]): string =>
-    text.replace(/\u0000(\d+)\u0000/g, (_all, index: string) => bodies[Number(index)] ?? "");
-  const token = /<(\/?)([A-Za-z_:][-A-Za-z0-9_:.]*)([^>]*?)(\/?)>/g;
-  let match: RegExpExecArray | null;
-  let cursor = 0;
-  while ((match = token.exec(cleaned)) !== null) {
-    const top = stack[stack.length - 1]!;
-    const between = cleaned.slice(cursor, match.index);
-    if (between !== "") top.text += decodeEntities(restoreCdata(between, cdata));
-    cursor = match.index + match[0].length;
-    const name = match[2]!;
-    if (match[1] === "/") {
-      for (let index = stack.length - 1; index > 0; index -= 1) {
-        if (stack[index]!.tag === name) {
-          stack.length = index;
-          break;
-        }
-      }
-      continue;
-    }
-    const node: XmlNode = { tag: name, attrs: parseAttributes(match[3]!), children: [], text: "" };
-    top.children.push(node);
-    if (match[4] !== "/") stack.push(node);
-  }
-  const tail = cleaned.slice(cursor);
-  if (tail !== "") stack[stack.length - 1]!.text += decodeEntities(restoreCdata(tail, cdata));
-  return root;
 }
 
 function findChild(node: XmlNode, tag: string): XmlNode | undefined {
@@ -206,10 +134,71 @@ function shapePoints(shape: XmlNode): readonly (readonly [number, number])[] {
   return [];
 }
 
-/** `translate(x y)` of a `transform` attribute, as a shift. */
+function isAsciiDigit(code: number): boolean {
+  return code >= 0x30 && code <= 0x39;
+}
+
+function isCssSpace(ch: string | undefined): boolean {
+  return ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === "\f";
+}
+
+function parseNumberAt(source: string, start: number): { readonly value: number; readonly nextPos: number } | undefined {
+  let i = start;
+  if (source[i] === "-") i += 1;
+  let digits = 0;
+  while (i < source.length && isAsciiDigit(source.charCodeAt(i))) {
+    digits += 1;
+    i += 1;
+  }
+  if (source[i] === ".") {
+    i += 1;
+    while (i < source.length && isAsciiDigit(source.charCodeAt(i))) {
+      digits += 1;
+      i += 1;
+    }
+  }
+  if (digits === 0) return undefined;
+  const value = Number(source.slice(start, i));
+  return Number.isFinite(value) ? { value, nextPos: i } : undefined;
+}
+
+/** `translate(x y)` of a `transform` attribute, as a shift (linear `O(N)` parser). */
 function translation(transform: string | undefined): readonly [number, number] {
-  const move = /translate\(\s*(-?[\d.]+)[\s,]+(-?[\d.]+)?\s*\)/.exec(transform ?? "");
-  return move === null ? [0, 0] : [Number(move[1]), Number(move[2] ?? 0)];
+  if (transform === undefined) return [0, 0];
+  let searchFrom = 0;
+  while (searchFrom < transform.length) {
+    const idx = transform.indexOf("translate(", searchFrom);
+    if (idx === -1) return [0, 0];
+    let i = idx + "translate(".length;
+    while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    const xNum = parseNumberAt(transform, i);
+    if (xNum === undefined) {
+      searchFrom = Math.max(idx + "translate(".length, i);
+      continue;
+    }
+    i = xNum.nextPos;
+    const sepStart = i;
+    while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    if (transform[i] === ")") return [xNum.value, 0];
+    if (transform[i] === ",") {
+      i += 1;
+      while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    }
+    if (i === sepStart) {
+      searchFrom = i;
+      continue;
+    }
+    const yNum = parseNumberAt(transform, i);
+    if (yNum === undefined) {
+      searchFrom = i;
+      continue;
+    }
+    i = yNum.nextPos;
+    while (i < transform.length && isCssSpace(transform[i])) i += 1;
+    if (transform[i] === ")") return [xNum.value, yNum.value];
+    searchFrom = i;
+  }
+  return [0, 0];
 }
 
 /**
@@ -282,13 +271,27 @@ function engramIdOf(title: string | undefined, dataId: string | undefined): stri
   return title.startsWith("engram-") ? title : title;
 }
 
+/** Project a validated {@link PresentationNode} to an SVG-local {@link XmlNode} tree. */
+function xmlRoot(source: string): XmlNode {
+  const map = (n: PresentationNode): XmlNode => ({
+    tag: n.namespaceURI === SVG_NS ? n.localName : n.qname,
+    attrs: n.attrs,
+    children: n.children.map(map),
+    text: n.text,
+  });
+  return map(assertOfficeSvgImportable(source));
+}
+
 /**
  * Every element group recoverable from the file, in document order. A group
  * is an element when it carries an engram title, an engram kind or a
  * `data-engram-id`; an `edge` group with no shape left was deleted.
  */
 export function readOfficeElements(source: string): readonly OfficeFoundElement[] {
-  const document = parseSvgXml(source);
+  return elementsFromTree(xmlRoot(source));
+}
+
+function elementsFromTree(document: XmlNode): readonly OfficeFoundElement[] {
   const found: OfficeFoundElement[] = [];
   for (const group of descendants(document, "g")) {
     const title = findChild(group, "title")?.text.trim();
@@ -314,31 +317,22 @@ export function readOfficeElements(source: string): readonly OfficeFoundElement[
 
 /** Read the `<metadata id="sentropic-engram">` manifest of a file, if any. */
 export function readOfficeManifest(source: string): OfficeReadManifest | undefined {
-  const document = parseSvgXml(source);
-  const metadata = descendants(document, "metadata").find(
-    (node) => node.attrs["id"] === "sentropic-engram" || node.text.includes('"schema"'),
-  );
+  return manifestFromTree(xmlRoot(source));
+}
+
+function manifestFromTree(document: XmlNode): OfficeReadManifest | undefined {
+  const metadata = descendants(document, "metadata").find((node) => isEngramMetadata(node.attrs, node.text));
   if (metadata === undefined) return undefined;
-  try {
-    const parsed = JSON.parse(metadata.text) as {
-      documentDigest?: unknown;
-      revision?: unknown;
-      elements?: readonly { id?: unknown; kind?: unknown; bbox?: unknown }[];
-    };
-    return {
-      digest: typeof parsed.documentDigest === "string" ? parsed.documentDigest : undefined,
-      revision: typeof parsed.revision === "string" || typeof parsed.revision === "number" ? parsed.revision : undefined,
-      elements: (parsed.elements ?? [])
-        .filter((element) => typeof element.id === "string")
-        .map((element) => ({
-          id: element.id as string,
-          kind: element.kind as OfficeElementKind,
-          bbox: element.bbox as OfficeRect,
-        })),
-    };
-  } catch {
-    return undefined;
-  }
+  const parsed = parseEngramManifest(metadata.text);
+  return {
+    digest: parsed.documentDigest,
+    revision: parsed.revision,
+    elements: parsed.elements.map((element) => ({
+      id: element.id,
+      kind: element.kind as OfficeElementKind,
+      bbox: element.bbox,
+    })),
+  };
 }
 
 function differs(before: OfficeRect, after: OfficeRect): boolean {
@@ -379,8 +373,9 @@ const PRODUCT_NAMES = new Set([
  * manifest); an expected element that no group claims is `deleted`.
  */
 export function fromOfficeSvg(source: string, baseline: OfficeBaseline): OfficeDiff {
-  const manifest = readOfficeManifest(source);
-  const found = readOfficeElements(source);
+  const tree = xmlRoot(source);
+  const manifest = manifestFromTree(tree);
+  const found = elementsFromTree(tree);
   const verified = manifest !== undefined;
   const claimed = new Set<number>();
   const matches = new Map<string, OfficeFoundElement>();

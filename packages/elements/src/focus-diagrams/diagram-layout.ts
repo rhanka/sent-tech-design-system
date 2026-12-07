@@ -37,6 +37,125 @@ const layoutFailures = new Set([
   "docking-overflow",
 ]);
 
+/** Zone frame padding the engine reserves on each side of the cards it holds. */
+const ZONE_CARD_INSET = 4;
+
+interface DiagramBox {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+interface DiagramGeometryDiagnostic {
+  readonly code: "card-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox";
+  readonly path: string;
+  readonly message: string;
+  readonly entityId?: string;
+}
+
+const containsBox = (outer: DiagramBox, inner: DiagramBox, inset: number): boolean =>
+  inner.x >= outer.x + inset - 0.5
+  && inner.y >= outer.y - 0.5
+  && inner.x + inner.width <= outer.x + outer.width - inset + 0.5
+  && inner.y + inner.height <= outer.y + outer.height + 0.5;
+
+/**
+ * Geometry guard over the drawn scene (narrow view, owner report 03/12).
+ *
+ * The engine's own sweep only reports the overflow it models inside a card or a
+ * zone; it never checks that a card stays inside the frame that holds it, nor
+ * that the drawing fits the viewport the variant claims. Both failures shipped
+ * to the owner as a phone view: zone frames sized for one column with the cards
+ * left on two, a second column past the frame and past the viewport, and an
+ * 885 px drawing announced as `data-viewport-width="390"` and painted at 30 %.
+ * Measuring the finished scene keeps the refusal independent of which engine
+ * (or engine snapshot) produced the drawing.
+ */
+export function diagramGeometryDiagnostics(
+  drawing: SceneDrawing,
+): DiagramGeometryDiagnostic[] {
+  const { scene } = drawing;
+  const bounds = scene.bounds;
+  const view = drawing.result.status === "laid-out" ? drawing.result.view : undefined;
+  if (bounds === undefined || view === undefined) return [];
+  const diagnostics: DiagramGeometryDiagnostic[] = [];
+  const zones = scene.nodes.filter((node) => node.kind === "zone" && !node.collapsed);
+  const zoneByOccurrence = new Map(zones.map((zone) => [zone.occurrence, zone] as const));
+  const zoneByEntity = new Map(zones.map((zone) => [zone.entity, zone] as const));
+  // Containment comes from the view's own fold groups, never from proximity: a
+  // card laid out beside its frame is exactly what must refuse.
+  const parentOf = (id: SceneOccurrenceRef): SceneOccurrenceRef | undefined => {
+    const occurrence = view.entityOccurrences[id];
+    const group = occurrence?.group === undefined ? undefined : view.groups[occurrence.group];
+    const parent = group?.occurrence;
+    return parent === undefined || view.entityOccurrences[parent] === undefined ? undefined : parent;
+  };
+  const homeOf = (occurrence: SceneOccurrenceRef): (typeof zones)[number] | undefined => {
+    const seen = new Set<string>();
+    for (let current: SceneOccurrenceRef | undefined = occurrence; current !== undefined && !seen.has(current);) {
+      seen.add(current);
+      const direct = zoneByOccurrence.get(current);
+      if (direct !== undefined) return direct;
+      current = parentOf(current);
+    }
+    return undefined;
+  };
+  for (const node of scene.nodes) {
+    if (node.kind !== "card") continue;
+    const zone = homeOf(node.occurrence) ?? zoneByEntity.get(node.entity);
+    if (zone === undefined) continue;
+    if (containsBox(zone.rect, node.rect, ZONE_CARD_INSET)) continue;
+    diagnostics.push({
+      code: "card-outside-zone",
+      path: `nodes.${node.occurrence}`,
+      entityId: node.entity,
+      message: `card ${node.occurrence} leaves the frame of ${zone.occurrence} `
+        + `(${node.rect.x}..${node.rect.x + node.rect.width} vs ${zone.rect.x}..${zone.rect.x + zone.rect.width})`,
+    });
+  }
+  // A frame or a label painted outside the declared viewport is missing on the
+  // phone, whichever edge it crossed: the shipped defect ran past the right
+  // edge, and a centring shift past the left one is the same bug.
+  const edges = [
+    { edge: "left", start: bounds.x, lower: true },
+    { edge: "top", start: bounds.y, lower: true },
+    { edge: "right", start: bounds.x + bounds.width, lower: false },
+    { edge: "bottom", start: bounds.y + bounds.height, lower: false },
+  ] as const;
+  /** The viewBox edges a box crosses, one entry per violated edge. */
+  const crossings = (box: DiagramBox): { edge: string; low: number; high: number; start: number }[] =>
+    edges.flatMap(({ edge, start, lower }) => {
+      const horizontal = edge === "left" || edge === "right";
+      const low = horizontal ? box.x : box.y;
+      const high = low + (horizontal ? box.width : box.height);
+      const past = lower ? low < start - 0.5 : high > start + 0.5;
+      return past ? [{ edge, low, high, start }] : [];
+    });
+  for (const zone of zones) {
+    for (const { edge, low, high, start } of crossings(zone.rect)) {
+      diagnostics.push({
+        code: "zone-outside-viewbox",
+        path: `nodes.${zone.occurrence}`,
+        entityId: zone.entity,
+        message: `zone ${zone.occurrence} crosses the viewBox ${edge} edge (${low}..${high} vs ${start})`,
+      });
+    }
+  }
+  // Labels are painted too: a flow label past the viewport is clipped text on
+  // the phone, the same loss as a card or a frame left outside.
+  for (const label of scene.labels) {
+    for (const { edge, low, high, start } of crossings(label.box)) {
+      diagnostics.push({
+        code: "label-outside-viewbox",
+        path: `labels.${label.occurrence}`,
+        message: `label ${label.occurrence} crosses the viewBox ${edge} edge (${low}..${high} vs ${start})`,
+      });
+    }
+  }
+  return diagnostics;
+}
+
 const PRESENTATION_CONTRACT_PIN: SceneLayoutInput["presentation"]["contractPin"] = {
   id: "diagram-presentation",
   version: "1",
@@ -347,6 +466,48 @@ export function drawDossierDiagram(
   return { ...drawing, diagnostics: [...diagnostics, ...warnings] };
 }
 
+/**
+ * Derived single-column stacks for the narrow variant (owner report 03/12).
+ *
+ * The narrow view expects the cards of a zone to pile up in one column inside
+ * their frame. The engine only stacks a zone the author hinted with
+ * `stacks: { axis: "column" }`: without it the zone interior packs rows, the
+ * second column leaves the frame sized for one, and the layout either overflows
+ * the phone budget or refuses the scene (owner's dossier: cards at x = 16/460/904
+ * in 380 px frames). Deriving the hint here keeps the expectation a property of
+ * the narrow variant instead of a requirement on every authored dossier.
+ *
+ * An authored `stacks` entry always wins, on either axis: only zones the author
+ * left unstacked are derived. Each derived entry is keyed by the zone's entity
+ * reference, the key the engine reads (`composition.stacks[id]`), and a stack
+ * reads its children from the placement order, so every zone keeps the order it
+ * authored.
+ */
+function narrowZoneStacks(
+  hints: NonNullable<DossierDiagramLayout["hints"]>,
+  containers: readonly SceneOccurrenceRef[],
+): NonNullable<DossierDiagramLayout["hints"]> {
+  const composition = hints.composition;
+  // `lowerLayoutHintsV2` always lowers a stage-columns dossier to a full
+  // composition; a hints payload without one has no zone to stack.
+  if (composition === undefined) return hints;
+  const authored = composition.stacks;
+  const derived: Record<string, { readonly axis: "column" }> = {};
+  for (const occurrence of containers) {
+    // A container occurrence is `occurrence:e.<localId>`; hints key the entity
+    // it stands for, `entity:<localId>`. Reversing `occurrenceRef` keeps the two
+    // in step instead of hand-slicing the prefixes.
+    const localId = localIdOf(occurrence);
+    const entity = `entity:${localId.startsWith("e.") ? localId.slice(2) : localId}`;
+    if (authored[entity as keyof typeof authored] !== undefined) continue;
+    derived[entity] = { axis: "column" };
+  }
+  return {
+    ...hints,
+    composition: { ...composition, stacks: { ...authored, ...derived } },
+  };
+}
+
 export function prepareDossierDiagram(
   sectionId: string,
   title: string,
@@ -354,7 +515,11 @@ export function prepareDossierDiagram(
   options?: { readonly targetWidth?: number },
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
   const baseLayout = dossierDiagramLayout(scene, options?.targetWidth);
-  const layout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
+  const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
+  const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
+  const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined
+    ? { ...targetLayout, hints: narrowZoneStacks(targetLayout.hints, targetLayout.containers) }
+    : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
@@ -373,13 +538,27 @@ export function prepareDossierDiagram(
   // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
   // budget (0..395, viewBox 399). Labels that still find no segment stay
   // unplaced rather than widening past 430 px; the viewBox governs.
-  const narrow = options?.targetWidth !== undefined && options.targetWidth <= 390;
   const blocking = narrow
     ? diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
     : diagnostics;
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
       `The DS engine reported ${blocking.map(({ code }) => code).join(", ")}`, blocking);
+  }
+  // The narrow variant must fit the viewport it declares (owner report 03/12):
+  // cards stay inside their zone frame and the drawing inside the phone budget.
+  // A drawing that cannot satisfy that is refused, never shipped as the phone
+  // view and shrunk to a fraction of its designed size.
+  if (narrow) {
+    const geometry = [
+      ...diagramGeometryDiagnostics(expanded),
+      ...(folded === expanded ? [] : diagramGeometryDiagnostics(folded)),
+    ];
+    if (geometry.length !== 0) {
+      throw new DossierDiagramError(sectionId, "diagram-layout-refused",
+        `The DS narrow layout does not fit its viewport: ${[...new Set(geometry.map(({ code }) => code))].join(", ")}`,
+        geometry);
+    }
   }
   return { layout, expanded, folded };
 }
