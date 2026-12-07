@@ -459,9 +459,11 @@ export function drawDossierDiagram(
   // overflow, so the card-overflow sweep below does not apply.
   if (isSequenceScene(layout.document)) {
     const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
-    return { ...drawing, diagnostics: warnings };
+    return { ...withNarrowPansFalse(drawing, layout), diagnostics: warnings };
   }
-  const completeText = drawing.result.status === "laid-out" && drawing.result.fit.narrowCards === true;
+  const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
+  const completeText = drawing.result.status === "laid-out"
+    && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
     const options = { entityId: node.entity };
@@ -471,8 +473,11 @@ export function drawDossierDiagram(
       })
       : projectCardProps(node.presentation, options);
     if (projected.kind === "label") return [];
+    // P1a: in the narrow variant the sweep matches the renderer, which paints
+    // zones with completeText. Collapsed state already selects the folded card
+    // (foldedWidth) via projectZoneProps, so the same measure applies.
     const overflow = projected.kind === "zone"
-      ? layoutZone({ ...projected.props, autoSize: true }, measure).diagnostics
+      ? layoutZone({ ...projected.props, autoSize: true, ...(completeText ? { completeText: true } : {}) }, measure).diagnostics
       : layoutCard({
           ...projected.props,
           height: node.rect.height,
@@ -482,7 +487,22 @@ export function drawDossierDiagram(
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
   const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
-  return { ...drawing, diagnostics: [...diagnostics, ...warnings] };
+  return { ...withNarrowPansFalse(drawing, layout), diagnostics: [...diagnostics, ...warnings] };
+}
+
+/**
+ * P1b: the narrow variant asserts `zoomFit >= 0.30, no pan` by reading the
+ * SVG signal. The engine only emits `data-pans="true"` when panning and omits
+ * the attribute otherwise; make the readable state explicit in narrow so the
+ * phone contract (`data-pans="false"`) is observable. Wide SVGs stay
+ * byte-identical (no post-processing outside the narrow variant).
+ */
+function withNarrowPansFalse(drawing: SceneDrawing, layout: DossierDiagramLayout): SceneDrawing {
+  const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
+  if (!narrowVariant) return drawing;
+  if (drawing.result.status !== "laid-out" || drawing.result.fit.pans !== false) return drawing;
+  if (drawing.svg.includes("data-pans=")) return drawing;
+  return { ...drawing, svg: drawing.svg.replace(' role="img"', ' data-pans="false" role="img"') };
 }
 
 /**
@@ -556,6 +576,8 @@ function narrowZoneStacks(
 
   // Collapse multi-column root grids when nested containers exist so the engine
   // does not clamp outer and inner zones to the same 380 px ceiling.
+  // P1c: never place one root in both a transverse band and a peripheral
+  // column; child `inherit` grids are rewritten to the surviving column.
   let nextGrids: Record<string, GridDef> = { ...composition.grids };
   const rootGrid = nextGrids["root"];
   if (
@@ -566,22 +588,40 @@ function narrowZoneStacks(
     rootEntities.length > 2
   ) {
     const singleCol = rootGrid.stage_columns[0]!;
-    const bands = rootEntities.map((entity, index) => ({
+    const peripheralItems = new Set<string>(
+      (rootGrid.peripheral_columns ?? []).flatMap((col) => col.items as readonly string[]),
+    );
+    const bandEntities = rootEntities.filter((entity) => !peripheralItems.has(entity));
+    const bands = bandEntities.map((entity, index) => ({
       id: `n${index}`,
       items: [entity as EntityKey],
     }));
-    const cells = Object.fromEntries(rootEntities.map((entity) => [entity, { column: singleCol }]));
-    const peripherals = rootGrid.peripheral_columns?.map((col) => {
-      const { from_band: _dropped, ...rest } = col as typeof col & { readonly from_band?: string };
-      void _dropped;
-      return rest;
-    });
+    const cells = Object.fromEntries(bandEntities.map((entity) => [entity, { column: singleCol }]));
+    // Keep peripheral columns untouched (including from_band): dropping the
+    // band while keeping the side breaks start rails the same way.
+    const peripherals = rootGrid.peripheral_columns;
     nextGrids["root"] = {
       stage_columns: [singleCol],
       transverse_bands: bands,
       ...(peripherals === undefined ? {} : { peripheral_columns: peripherals }),
       ...(rootGrid.cells === undefined ? {} : { cells }),
     } as GridDef;
+    for (const [scope, grid] of Object.entries(nextGrids)) {
+      if (scope === "root" || grid === undefined) continue;
+      if ((grid as { readonly stage_columns?: unknown }).stage_columns !== "inherit") continue;
+      const inheritGrid = grid as unknown as {
+        readonly transverse_bands: readonly { readonly id: string; readonly items: readonly EntityKey[] }[];
+        readonly cells?: Readonly<Record<string, { readonly column: string }>>;
+      };
+      const rewrittenCells = Object.fromEntries(
+        Object.keys(inheritGrid.cells ?? {}).map((key) => [key, { column: singleCol }]),
+      );
+      nextGrids[scope] = {
+        ...(grid as Record<string, unknown>),
+        stage_columns: [singleCol],
+        ...(Object.keys(rewrittenCells).length === 0 ? {} : { cells: rewrittenCells }),
+      } as GridDef;
+    }
   }
 
   const activeRoot = nextGrids["root"];
@@ -591,11 +631,54 @@ function narrowZoneStacks(
     activeRoot.stage_columns.length > 1 &&
     rootEntities.length > 2;
 
+  // P1c (continued): the engine restacks a multi-column root with more than
+  // two roots even when we did not collapse it. An `inherit` child grid would
+  // then resolve against columns that no longer exist, so rewrite it to the
+  // surviving first column before the engine sees it.
+  if (engineRestackActive && activeRoot !== undefined && Array.isArray(activeRoot.stage_columns)) {
+    const survivingCol = (activeRoot.stage_columns as readonly string[])[0]!;
+    for (const [scope, grid] of Object.entries(nextGrids)) {
+      if (scope === "root" || grid === undefined) continue;
+      if ((grid as { readonly stage_columns?: unknown }).stage_columns !== "inherit") continue;
+      const inheritGrid = grid as unknown as {
+        readonly cells?: Readonly<Record<string, { readonly column: string }>>;
+      };
+      const rewrittenCells = Object.fromEntries(
+        Object.keys(inheritGrid.cells ?? {}).map((key) => [key, { column: survivingCol }]),
+      );
+      nextGrids[scope] = {
+        ...(grid as Record<string, unknown>),
+        stage_columns: [survivingCol],
+        ...(Object.keys(rewrittenCells).length === 0 ? {} : { cells: rewrittenCells }),
+      } as (typeof nextGrids)[string];
+    }
+  }
+
   const narrowZoneMax = targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * ZONE_CONTAINER_PADDING;
   const readableOuterBudget = (targetWidth - 2 * FIT_PAINT_INSET) / MIN_READABLE_SCALE;
   const cardGapX = hints.cardGapX ?? DEFAULT_CARD_GAP_X;
   const zoneGapX = Math.max(ZONE_GUTTER, hints.zoneGapX ?? ZONE_GUTTER);
+
+  // P1b: when the engine restack is inactive but the root keeps several stage
+  // columns, a peripheral rail, a multi-column child grid or a row stack, the
+  // zones are laid out side by side. Giving each the whole readable budget
+  // (1293 px) puts two columns of cards in every zone (1616 px, zoom 0.24,
+  // pan) instead of one column per zone (864 px, zoom 0.45). Be conservative:
+  // two per row only when two fit in the narrow frame, else one column.
+  const rootIsMulti = activeRoot !== undefined
+    && Array.isArray(activeRoot.stage_columns)
+    && activeRoot.stage_columns.length > 1;
+  const hasPeripheral = (activeRoot?.peripheral_columns?.length ?? 0) > 0;
+  const hasMultiColChildGrid = Object.entries(nextGrids).some(([scope, grid]) =>
+    scope !== "root" && grid !== undefined
+    && Array.isArray((grid as { readonly stage_columns?: unknown }).stage_columns)
+    && ((grid as { readonly stage_columns: readonly string[] }).stage_columns.length > 1));
+  const hasRowStack = Object.values(composition.stacks ?? {}).some(
+    (stack) => (stack as { readonly axis?: string } | undefined)?.axis === "row",
+  );
+  const conservativeNarrow = !engineRestackActive
+    && (rootIsMulti || hasPeripheral || hasMultiColChildGrid || hasRowStack);
 
   const depthOf = (entity: string): number => {
     let depth = 0;
@@ -613,7 +696,11 @@ function narrowZoneStacks(
     const occ = occurrenceRef(`e.${localIdOf(entity)}`);
     const anatomy = layout.presentation.entities[occ]?.anatomy;
     const base = anatomy === "v2" ? CARD_WIDTH_V2 : CARD_WIDTH_V1;
-    return engineRestackActive ? Math.min(base, narrowLeafMax) : base;
+    // P1b + P1f: in the narrow variant cards share one width and never exceed
+    // the frame interior. Cap to the narrow leaf max whenever the layout is
+    // restacked or conservative; a single-column root without rails keeps the
+    // anatomy width so an honest two-up still fits the readability budget.
+    return engineRestackActive || conservativeNarrow ? Math.min(base, narrowLeafMax) : base;
   };
 
   const authoredStacks = composition.stacks;
@@ -624,10 +711,14 @@ function narrowZoneStacks(
   const gapBetween = (left: string, right: string): number =>
     containerEntities.has(left) || containerEntities.has(right) ? zoneGapX : cardGapX;
 
-  const maxInnerWidthFor = (entity: string): number =>
-    engineRestackActive
-      ? narrowLeafMax
-      : readableOuterBudget - 2 * ZONE_CONTAINER_PADDING * (depthOf(entity) + 1);
+  const maxInnerWidthFor = (entity: string): number => {
+    if (engineRestackActive) return narrowLeafMax;
+    // P1b: a side-by-side root must not lend its whole readable budget to
+    // every zone. Two per row only when two capped cards fit the narrow
+    // frame; otherwise one column so the drawing keeps zoom >= 0.30, no pan.
+    if (conservativeNarrow) return narrowLeafMax;
+    return readableOuterBudget - 2 * ZONE_CONTAINER_PADDING * (depthOf(entity) + 1);
+  };
 
   const computeContainer = (entity: string): number => {
     const cached = computedWidth.get(entity);
@@ -766,8 +857,17 @@ export function prepareDossierDiagram(
   // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
   // budget (0..395, viewBox 399). Labels that still find no segment stay
   // unplaced rather than widening past 430 px; the viewBox governs.
+  // P1a/P1b (owner 9:16): the narrow variant wraps every slot (completeText),
+  // so `card-overflow`/`zone-overflow` (truncated or fallback-v1, info) keep
+  // every character by growing the box and never refuse narrow. Only real
+  // layout failures refuse; containment is enforced by the geometry guard
+  // below. Wide keeps the exact refusal contract (byte-identical).
   const blocking = narrow
-    ? diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
+    ? diagnostics.filter((d) => {
+        const code = (d as { code?: string }).code ?? "";
+        if (code === "label-unplaced") return false;
+        return layoutFailures.has(code);
+      })
     : diagnostics;
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",

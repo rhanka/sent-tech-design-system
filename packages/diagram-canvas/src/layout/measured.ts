@@ -833,11 +833,7 @@ export function layoutMeasured(
   if (document.profileRefs.length === 1 && document.profileRefs[0] === "sequence@1") return layoutSequence(document, options);
   if (
     document.profileRefs.length === 1 &&
-    (document.profileRefs[0] === "process@1" ||
-      document.profileRefs[0] === "dataflow@1" ||
-      // A lowered Mermaid flowchart states its direction on a process-flow
-      // extension: it keeps the process planner and the axis it declares.
-      (document.profileRefs[0] === "generic@1" && parseProcessFlowExtension(document) !== undefined))
+    (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1")
   ) {
     return layoutProcess(document, options, sourceView);
   }
@@ -916,8 +912,12 @@ function layoutMeasuredPass(
     ]);
   }
   const measure = options.measureLines;
-  // Staged composition retains its authored grid and existing phone restack.
-  const narrowCards = isNarrowLayoutWidth(options.targetWidth) && options.hints?.composition === undefined;
+  // P1a/P1b (owner 9:16): the narrow variant wraps every slot (completeText),
+  // zoned or not, and reads zoom against the 0.30 floor so a one-column zone
+  // beside its rail (864 px, zoom 0.45) fits without panning. Staged grids
+  // keep their authored columns and the existing restack; wide (1440) keeps
+  // the exact contract (narrowCards false).
+  const narrowCards = isNarrowLayoutWidth(options.targetWidth);
   const narrowScale = resolveMinReadableScale(options.minReadableScale, 1);
   const sceneBoxCache = planCtx?.shared?.sceneBoxCache ?? new Map<string, ReturnType<typeof measureSceneBox>>();
   const sceneBoxAt = (id: OccurrenceRef, width: number | undefined, collapsed: boolean) => {
@@ -2026,16 +2026,25 @@ function layoutMeasuredPass(
       let shelves: readonly (readonly number[])[];
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
       if (narrowCards && run.mode !== "columns") {
-        orientation = "rows";
-        const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
-        shelves = narrowCardRows(boxes, width, (index) => {
+        // P1d (TB with subgraphs, measured path): a flowchart declaring TB
+        // stacks vertically (one per row) so triage sits below intake;
+        // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
+        const flowDirection = parseProcessFlowExtension(document)?.direction;
+        if (flowDirection === "TB") {
+          orientation = "rows";
+          shelves = boxes.map((_, index) => [index]);
+        } else {
+          orientation = "rows";
+          const width = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - chromeWidth;
+          shelves = narrowCardRows(boxes, width, (index) => {
           const item = run.items[index]!;
           const leftZone = itemHasZone(item);
           const rightZone = itemHasZone(run.items[index + 1]!);
           if (zoneRule && leftZone && rightZone) return zoneGutter;
           return ("run" in item ? item.gapAfter : undefined)
             ?? (zoneRule ? (leftZone || rightZone ? rowGaps.zoneX : rowGaps.cardX) : baseX);
-        });
+          });
+        }
       } else if (plannedLevel !== undefined) {
         // H2 F-1 / F-2: seat visible children on the nominal plan's frozen shelves
         // (membership by child EntityRef, never re-wrapped, never flipped).
