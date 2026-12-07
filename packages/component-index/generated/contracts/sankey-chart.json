@@ -1,7 +1,7 @@
 {
   "componentId": "sankey-chart",
   "contractSource": "derived",
-  "digest": "sha256:d69e732056df7daa8fb1cb87655b708678471473ac3542ff6680a430dbfc97d0",
+  "digest": "sha256:f558dea5ab2f4aa4bb00f9478ba3a29bab84d942794561268015c2aa0ccdbd8d",
   "entryDigest": "sha256:ef46bd337b843b5082741e9138fe2ed59e4ddc6f2b649e7e8f5b740669d196dc",
   "format": "component-contract/v1",
   "frameworks": {
@@ -465,7 +465,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:87847863f10ad77225726f03d68406192fcb7c17ba6a15661e397374dd9e2757",
+        "declarationDigest": "sha256:6cdd7fe7bc972b7de5d67cacf8fbbac5a5a42306eb4e09f394f2912f52c060be",
         "declarationPath": "packages/components-vue/dist/SankeyChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SankeyChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "error-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:bd1d0503fe03abb2eecd623f39b8bfb6d882ed48af03c7c10a56336f1e7aaded",
+  "digest": "sha256:0662e5900fefa8e51c6e03af24501981748f55d91e762cc1b4823dbb00fe311b",
   "entryDigest": "sha256:aa29a85f5cb5185fb966885838cac424641ca42480b1f7362c8cda8191f126da",
   "format": "component-contract/v1",
   "frameworks": {
@@ -342,7 +342,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8e4c3fe7bcb28fc2eefdb4d8665ce6c5940154ddbf497f0a555acd287d9df2e6",
+        "declarationDigest": "sha256:5a5a7efe02c0822da76d7574029db24dbcca057fbff5e9722a55035222616266",
         "declarationPath": "packages/components-vue/dist/ErrorBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ErrorBarChartProps",

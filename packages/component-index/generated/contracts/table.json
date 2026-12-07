@@ -1,7 +1,7 @@
 {
   "componentId": "table",
   "contractSource": "derived",
-  "digest": "sha256:68c0ad8c706cdc3369234277617c2215a25af22226f78a8a8818363b82a31adc",
+  "digest": "sha256:3c57b9b21f5c8fcbb56699f55b5876f940eca98ae0ba5f79847f50ac4fd60da9",
   "entryDigest": "sha256:f8d5c2fde7e9bacccde4a768f35bd5e0950a8cac9d23cac4d6a63745169e7c28",
   "format": "component-contract/v1",
   "frameworks": {
@@ -388,7 +388,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:69075b73a16ea12f34d98671e3c36ca07b771f367c76b0866dc3df9302160696",
+        "declarationDigest": "sha256:40d7d010c1a384270070c3b396f981e50a784fb68c1ca39d6db9d29911161b21",
         "declarationPath": "packages/components-vue/dist/Table.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TableProps",

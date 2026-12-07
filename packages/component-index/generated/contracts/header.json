@@ -1,7 +1,7 @@
 {
   "componentId": "header",
   "contractSource": "derived",
-  "digest": "sha256:ffad726b1cba2607e88d9758000d7772c67e190c98c7a6b8dbd12a4739002ec7",
+  "digest": "sha256:0af9b852c3b87ad58ff6f0da736705af6625a85496be18c86597e79733349628",
   "entryDigest": "sha256:89ae98872fade6af80a981c3f9a11a7099971c69a583ab010a716ea5b53a6d73",
   "format": "component-contract/v1",
   "frameworks": {
@@ -445,7 +445,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:10e86681209514a0a2f156f02ac56b5d147d5c91aa5ca7284668d259585b567f",
+        "declarationDigest": "sha256:3a6b3ab7d8d5c6b591bda20e0b6874ff07ef0b934bec617b5354a8311a7bfd7c",
         "declarationPath": "packages/components-vue/dist/Header.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeaderProps",

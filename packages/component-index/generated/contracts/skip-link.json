@@ -1,7 +1,7 @@
 {
   "componentId": "skip-link",
   "contractSource": "derived",
-  "digest": "sha256:92a86379b9d3efded4e5e921f0b2ba61e3113ebeec6ed9d368e7a1ad1b2d3f42",
+  "digest": "sha256:1e55e76aaee67fb476b740a696483eb899bb027f69382b2a69ec1470aa32aaec",
   "entryDigest": "sha256:e976480511c0e209f61a70dcca9fe17c4e2fa7fd8c62606bbb92997169efa829",
   "format": "component-contract/v1",
   "frameworks": {
@@ -144,7 +144,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:01e174a94fae5a4dd5a112b00ff595bd878439d987c8398d9b7625f3e4094f52",
+        "declarationDigest": "sha256:d5f3fb640170508be805dad5099daf6b8ee479b0ccb5205bdaa11d416d1cd265",
         "declarationPath": "packages/components-vue/dist/SkipLink.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SkipLinkProps",

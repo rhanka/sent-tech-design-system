@@ -1,7 +1,7 @@
 {
   "componentId": "form-group",
   "contractSource": "derived",
-  "digest": "sha256:89d41b3159168790474794efe9e1c41ee9509c071f21bf6b0f9083c799edcfc9",
+  "digest": "sha256:2c25614adb1f5f5f4d837b18bb484071c3a40c8f67e66d4211649630ff2a0a9a",
   "entryDigest": "sha256:a26f45b76d92f9c7055fa5fa3ea85eca012fe522d747881131318980cbdb3007",
   "format": "component-contract/v1",
   "frameworks": {
@@ -199,7 +199,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:2562f24204b8c21f1a7d49fe69bcdfa666467c6790951b5483e5865d8213141d",
+        "declarationDigest": "sha256:72db82291860914cf774541ba4ab0a312b72ef4db131fe7797c2c658d2e30bd9",
         "declarationPath": "packages/components-vue/dist/FormGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FormGroupProps",

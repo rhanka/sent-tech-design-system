@@ -1,7 +1,7 @@
 {
   "componentId": "range-slider",
   "contractSource": "derived",
-  "digest": "sha256:1d3fa5b8e2850929c2ceff30cb6941fc46edf4914660d3704904988912ffb343",
+  "digest": "sha256:12ec0aa4a7c5ee91907f4a12ca8ab1b817d653646de9416cc4689250cef4f6f8",
   "entryDigest": "sha256:88ab1fe076c7380672eea9fac5828fadeae20321c8cc734cbb6d634bc37b9d91",
   "format": "component-contract/v1",
   "frameworks": {
@@ -551,7 +551,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:05a7db0e9da86e81c0217428ae28b926bb2f8119ed7b28b0017c83b81c205bbf",
+        "declarationDigest": "sha256:e2bacd5b7fea538d62c3c7e5da74708fc6c1b944ca25688ed08e9cb072228e2a",
         "declarationPath": "packages/components-vue/dist/RangeSlider.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RangeSliderProps",

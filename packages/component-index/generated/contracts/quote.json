@@ -1,7 +1,7 @@
 {
   "componentId": "quote",
   "contractSource": "derived",
-  "digest": "sha256:2f2846c286d6f7daaceb971cc70d087b93b70428afffec98dd5ccedd077120b4",
+  "digest": "sha256:43376698495d1dcb735ab80e8c9f4433a2ebc189edbd3d37fedc5ff868b8295a",
   "entryDigest": "sha256:8951ac537f3b86cd9284625bb341e6fb52ed150598c2d7110e0293a169653296",
   "format": "component-contract/v1",
   "frameworks": {
@@ -196,7 +196,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:62671a4944c146318c1336f434af7d974d54c82b0143bdd43a354b36572aee0d",
+        "declarationDigest": "sha256:b8deaae22ca09102143d9d516b6eee3176cdec36cf41d67704f645e7b34890d0",
         "declarationPath": "packages/components-vue/dist/Quote.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "QuoteProps",

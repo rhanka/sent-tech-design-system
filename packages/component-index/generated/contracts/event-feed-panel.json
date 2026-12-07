@@ -1,7 +1,7 @@
 {
   "componentId": "event-feed-panel",
   "contractSource": "derived",
-  "digest": "sha256:96bb125343513811a72ab4fd58a69f53f0ffd415d848eafb843361510e0c2f4c",
+  "digest": "sha256:c995491604ff661d3534c9d9a9d486758e8b446a8a299e7fb97b18f0ba5edd28",
   "entryDigest": "sha256:ea8915ff409bc1253448eead924001e18df5095c276b41e80b4e7ac5facd41c4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -367,7 +367,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:aa1844c29dac3720199087ca8f18207e43caf7f61e9ff5bcf7fbe085df3a0604",
+        "declarationDigest": "sha256:a93959f38a301f1cb041602d19ff5d063b65e2ef9487f14032793fa88822dfb6",
         "declarationPath": "packages/components-vue/dist/EventFeedPanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EventFeedPanelProps",

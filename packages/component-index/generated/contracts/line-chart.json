@@ -1,7 +1,7 @@
 {
   "componentId": "line-chart",
   "contractSource": "derived",
-  "digest": "sha256:799aaa0b599272e546bca66a43df8f0f673c0dcb852e84f5dbdaf98148725dd7",
+  "digest": "sha256:4135b379d8daee1c836e41d46d9cb7c0d6b901b43807d58c4b5ce70ac7c846df",
   "entryDigest": "sha256:dd4b4952d4e855acc5fdc6632f486048b591fefb05ba8fbab2bc01b8ee727b9b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -1866,7 +1866,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:34a0ca985189c6aa98178ab541672c1dd2b685900fcc73004255d55d1c313a12",
+        "declarationDigest": "sha256:6980bf42b17726ec506ff160780a028cdfd2a0ef99d9c8e8bb186ea7f65612c2",
         "declarationPath": "packages/components-vue/dist/LineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LineChartProps",
