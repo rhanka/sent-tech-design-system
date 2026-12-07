@@ -1,8 +1,8 @@
 {
   "componentId": "icon-button",
   "contractSource": "derived",
-  "digest": "sha256:dcdf5b55efbfe8eb88d8940e0eb5c6d908b997887e2082f9574b3237b9a6b8e0",
-  "entryDigest": "sha256:7cd560281bc86e89065fe6b637eeebe1126ebf66fc351094191a615bc146d63a",
+  "digest": "sha256:b28fb15fefea98296377dae6ac287240637d3a1a33676970cb9b701d3593753b",
+  "entryDigest": "sha256:70db390dae2b3af3d42648271b7c15342928f1e617386ca3cf489e85fd657963",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -55,7 +55,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ac5692f00c4c91faa1f9641f1bd623cc164a3eef7d5eb5079a70a8d534265dc6",
+        "declarationDigest": "sha256:cdb961c5a09b3060dd83d334b6fa0b77e2853bbe8ca012fb2b67aa85212a9f7d",
         "declarationPath": "packages/components-angular/dist/IconButton.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconButtonProps",
@@ -99,7 +99,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconButtonProps",
@@ -171,7 +171,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4864a7bd081131316da3283ec7c2b31f05c3e6998c2a6c93b43da0d420be41aa",
+        "declarationDigest": "sha256:6f6973db2845eda9b858152f971299801f33415e030a634de26654b58d9f7098",
         "declarationPath": "packages/components-svelte/dist/IconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconButtonProps",
@@ -228,7 +228,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:de2a241b181c48fc111fda58e53ab25fea5ccf3050909e587b8348d8fff00122",
+        "declarationDigest": "sha256:622fe92254d983b8c2d1303ca7b0a786864704dc8fb5112241ab1469aecec091",
         "declarationPath": "packages/components-vue/dist/IconButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconButtonProps",

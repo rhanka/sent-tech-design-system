@@ -1,7 +1,7 @@
 {
   "componentId": "slide-indicator",
   "contractSource": "derived",
-  "digest": "sha256:83ea39a1e72a0c2727f6e0e024e1d6451483c876800ffaa7b80352ce616d4083",
+  "digest": "sha256:6b36a77a325f735644c845e4f141d4779ade808fe176be4d2b8fb427f73b2948",
   "entryDigest": "sha256:d210e37127a7081f82589c1f870b47aa17d2b57365fd3a29058c9890b5288e2a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -131,7 +131,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SlideIndicatorProps",

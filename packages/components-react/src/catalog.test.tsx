@@ -858,5 +858,31 @@ describe("FileUploader trigger & IconButton touch target", () => {
     } finally {
       style.remove();
     }
+    // Centered ::before + compact group minimum gap >= 0.75rem (12px) prevents sm hit-area overlap.
+    expect(beforeMatch![1]).toMatch(/left:\s*50%/);
+    expect(beforeMatch![1]).toMatch(/top:\s*50%/);
+    expect(beforeMatch![1]).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+    const maMatch = styles.match(/\.st-messageActions\s*\{([^}]*)\}/);
+    expect(maMatch).toBeTruthy();
+    const gapMatch = maMatch![1].match(/gap:\s*([0-9.]+)rem/);
+    expect(gapMatch).toBeTruthy();
+    expect(Number(gapMatch![1])).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it("renders a leading decorative icon (aria-hidden) on Button when icon is provided and uses --st-component-button-anatomy-icon-gap", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const styles = readFileSync(resolve("src/styles.css"), "utf8");
+    expect(styles).toMatch(/\.st-button\s*\{[^}]*gap:\s*var\(--st-component-button-anatomy-icon-gap/);
+
+    const { container } = render(<Button icon="upload"><span>Importer</span></Button>);
+    const btn = screen.getByRole("button", { name: "Importer" });
+    const svg = btn.querySelector("svg.st-icon");
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(btn.firstElementChild).toBe(svg);
+
+    const plain = render(<Button>Plain</Button>);
+    expect(plain.container.querySelector("svg.st-icon")).toBeNull();
   });
 });

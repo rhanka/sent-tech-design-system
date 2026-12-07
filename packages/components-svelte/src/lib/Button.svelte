@@ -1,12 +1,16 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import type { HTMLButtonAttributes } from "svelte/elements";
+  import Icon from "./Icon.svelte";
+  import type { IconName } from "./icons.js";
 
   type ButtonProps = Omit<HTMLButtonAttributes, "class" | "disabled" | "type"> & {
     variant?: "primary" | "secondary" | "ghost" | "danger";
     size?: "sm" | "md" | "lg";
     disabled?: boolean;
     type?: "button" | "submit" | "reset";
+    /** Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`). */
+    icon?: IconName;
     class?: string;
     children?: Snippet;
   };
@@ -16,6 +20,7 @@
     size = "md",
     disabled = false,
     type = "button",
+    icon,
     class: className,
     children,
     ...rest
@@ -28,6 +33,9 @@
 </script>
 
 <button {...rest} class={classes()} {type} {disabled}>
+  {#if icon}
+    <Icon name={icon} />
+  {/if}
   {@render children?.()}
 </button>
 
@@ -55,6 +63,10 @@
       border-color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       color var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
       box-shadow var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
+  }
+
+  .st-button > :global(.st-icon) {
+    flex-shrink: 0;
   }
 
   /* Padding is 4-value (top right bottom left): the trailing side reads

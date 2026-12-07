@@ -1,7 +1,7 @@
 {
   "componentId": "code-snippet",
   "contractSource": "derived",
-  "digest": "sha256:46a7df022f8f55c68a5fa73b0fb7948eec060e3c033402a0aa6038c30d5ed8c0",
+  "digest": "sha256:cefb42112c6b92b08895ceeaab3a39f663ced8ef7d3043ca1c7edc355d0c2744",
   "entryDigest": "sha256:d0aa8c6a43ac1362a15487504fc5fe3c2afd64db2f8d432c0b5ec31413b1f8d9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -97,7 +97,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CodeSnippetProps",

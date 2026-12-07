@@ -1,7 +1,7 @@
 {
   "componentId": "copy-button",
   "contractSource": "derived",
-  "digest": "sha256:6e6a1ca6722a9a63bcd74af2eb913096f3598d106366492501916b232c1299b7",
+  "digest": "sha256:59891a30649f64df5e6394bccee53504211f4d6ef3c047bbfb3ef92274c8cbb0",
   "entryDigest": "sha256:3ec43c5aa6d69c9784c1b4e1a617cd0a9933cdff9f1013a9e4939696251e7f33",
   "format": "component-contract/v1",
   "frameworks": {
@@ -104,7 +104,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CopyButtonProps",

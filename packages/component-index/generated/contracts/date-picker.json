@@ -1,7 +1,7 @@
 {
   "componentId": "date-picker",
   "contractSource": "derived",
-  "digest": "sha256:7c2030ecc43f2f3ea24c415b5ec4236c0df12d4964f69768bde61d6941fe10c8",
+  "digest": "sha256:60d541d9a16e0990d8ca9db62fa2709878bc86168b9c812fe9f9d7085e42c853",
   "entryDigest": "sha256:d8b90b6e6464621a1e8b62f0c429b73bd709b66aa0dd7a3502e0800d87a61a3c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -393,7 +393,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DatePickerProps",

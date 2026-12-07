@@ -35,6 +35,11 @@
     { comp: "Button", props: { type: "reset", variant: "secondary" }, children: ["Réinitialiser"] },
     { comp: "Button", props: { type: "button", variant: "ghost" }, children: ["Bouton"] }
   ];
+  const iconDemo: NodeSpec[] = [
+    { comp: "Button", props: { variant: "primary", icon: "upload" }, children: ["Importer"] },
+    { comp: "Button", props: { variant: "secondary", icon: "copy" }, children: ["Copier"] },
+    { comp: "Button", props: { variant: "danger", icon: "trash" }, children: ["Supprimer"] }
+  ];
 </script>
 
 <div class="docs-page">
@@ -58,7 +63,7 @@
     <ul class="docs-list docs-list--plain">
       <li>{fr("Soumettre un formulaire ou confirmer un dialogue.", "Submit a form or confirm a dialog.")}</li>
       <li>{fr("Déclencher une opération (enregistrer, publier, recalculer).", "Trigger an operation (save, publish, recompute).")}</li>
-      <li>{fr("Une seule action primaire par zone : hiérarchisez avec secondary / ghost.", "A single primary action per zone: rank the rest with secondary / ghost.")}</li>
+      <li>{fr("Une seule action primaire par zone (icône d'attaque via `icon` + libellé visible) ; les actions secondaires et répétées passent par LabelledIconButton.", "A single primary action per zone (leading `icon` + visible label); secondary and repeated actions use LabelledIconButton.")}</li>
       <li>{fr("Pour aller vers une page, préférez Link plutôt qu'un Button stylé en lien.", "To go to a page, prefer Link rather than a Button styled as a link.")}</li>
     </ul>
   </section>
@@ -72,6 +77,7 @@
       )}
     </p>
     <TabbedExample nodes={variantsDemo} title={t(locale.value, "variants")} />
+    <TabbedExample nodes={iconDemo} title={fr("Avec icône d'attaque (icon-first)", "With leading icon (icon-first)")} />
   </section>
 
   <section class="docs-section">
@@ -118,7 +124,8 @@
     <h2>{fr("Anatomie", "Anatomy")}</h2>
     <ul class="docs-list docs-list--plain">
       <li>{fr("Élément racine : un ", "Root element: a native ")}<code>&lt;button&gt;</code>{fr(" natif (classe st-button).", " (class st-button).")}</li>
-      <li>{fr("Libellé : le contenu enfant (children), centré, avec un gap réservé pour une éventuelle icône.", "Label: the child content (children), centered, with a reserved gap for an optional icon.")}</li>
+      <li>{fr("Icône d'attaque optionnelle (`icon`) : rendue décorative (`aria-hidden=\"true\"`) avant le libellé, espacée via `--st-component-button-anatomy-icon-gap`.", "Optional leading icon (`icon`): rendered decorative (`aria-hidden=\"true\"`) before the label, spaced via `--st-component-button-anatomy-icon-gap`.")}</li>
+      <li>{fr("Libellé : le contenu enfant (children), centré, avec un gap réservé pour l'icône d'attaque.", "Label: the child content (children), centered, with a reserved gap for the leading icon.")}</li>
       <li>{fr("Boîte : hauteur, padding et rayon issus des tokens d'anatomie de la variante/taille.", "Box: height, padding, and radius come from the variant/size anatomy tokens.")}</li>
     </ul>
   </section>
@@ -139,7 +146,7 @@
       <div class="docs-guideline docs-guideline--do">
         <p class="docs-guideline__tag">{fr("À faire", "Do")}</p>
         <ul>
-          <li>{fr("Une seule action primaire par contexte.", "One primary action per context.")}</li>
+          <li>{fr("Une seule action primaire par contexte, avec icône d'attaque (`icon`) et libellé textuel visible (règle icon-first partout).", "One primary action per context, pairing a leading `icon` with a visible text label (icon-first everywhere rule).")}</li>
           <li>{fr("Libellés à l'impératif, orientés verbe (« Enregistrer », « Supprimer »).", "Imperative, verb-led labels (\"Save\", \"Delete\").")}</li>
           <li>{fr("Réserver danger aux actions destructives.", "Reserve danger for destructive actions.")}</li>
         </ul>
@@ -166,6 +173,7 @@
         <tr><td><code>size</code></td><td><code>"sm" | "md" | "lg"</code></td><td><code>"md"</code></td><td>{fr("Hauteur et densité du bouton.", "Button height and density.")}</td></tr>
         <tr><td><code>type</code></td><td><code>"button" | "submit" | "reset"</code></td><td><code>"button"</code></td><td>{fr("Type HTML natif, important dans un formulaire.", "Native HTML type, important inside a form.")}</td></tr>
         <tr><td><code>disabled</code></td><td><code>boolean</code></td><td><code>false</code></td><td>{fr("Désactive le bouton et le retire du focus.", "Disables the button and removes it from focus.")}</td></tr>
+        <tr><td><code>icon</code></td><td><code>IconName</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Icône d'attaque décorative (aria-hidden) placée avant le libellé.", "Decorative (aria-hidden) leading icon rendered before the label.")}</td></tr>
         <tr><td><code>class</code></td><td><code>string</code></td><td><em>{fr("optionnel", "optional")}</em></td><td>{fr("Classe(s) CSS supplémentaire(s).", "Additional CSS class(es).")}</td></tr>
         <tr><td><code>children</code></td><td><code>Snippet</code></td><td><em>{fr("libellé", "label")}</em></td><td>{fr("Contenu du bouton (texte / icône).", "Button content (text / icon).")}</td></tr>
         <tr><td>{fr("Autres attributs", "Other attributes")}</td><td><code>HTMLButtonAttributes</code></td><td>N/A</td><td>{fr("Propagés sur l'élément <button> (onclick, aria-*, name…).", "Spread onto the <button> element (onclick, aria-*, name…).")}</td></tr>
@@ -185,6 +193,7 @@
       <li><code>--st-component-button-anatomy-states-hover-bg</code></li>
       <li><code>--st-component-button-anatomy-states-disabled-opacity</code></li>
       <li><code>--st-component-button-anatomy-focus-outline</code></li>
+      <li><code>--st-component-button-anatomy-icon-gap</code></li>
       <li><code>--st-semantic-action-danger</code></li>
     </ul>
   </section>

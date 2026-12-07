@@ -1,8 +1,8 @@
 {
   "componentId": "file-uploader",
   "contractSource": "derived",
-  "digest": "sha256:6ec0c4677a57d318a4636a661cd2e2ad266b06c30a5f3e1afe9e33a980e33de4",
-  "entryDigest": "sha256:727f56002137297d92dce49bfd52a5c5b6250ad3e2fdf1b3c47e7bef1a7845df",
+  "digest": "sha256:708dde245999761eb45eb0c38f25eac578c21155210c012daa533713dae7ccf7",
+  "entryDigest": "sha256:77f9449ea052c42ec6b164b544694d45d4b6dff7794779536f35f0ac215d0850",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -287,7 +287,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FileUploaderProps",

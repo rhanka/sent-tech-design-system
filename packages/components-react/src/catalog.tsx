@@ -3435,6 +3435,14 @@ export function Icon({ name, glyph, size = 18, strokeWidth, title, className, ..
   );
 }
 
+/**
+ * Icon-only button primitive requiring an accessible `aria-label` and providing
+ * a >= 44 x 44 px hit area at every visual size (`sm`, `md`, `lg`). Keep at
+ * least a `0.75rem` (12 px) gap between adjacent `sm` buttons in compact groups
+ * so hit targets do not overlap. For secondary and repeated UI actions
+ * (icon-first rule), pair the icon with a tooltip and accessible name rather
+ * than rendering an unnamed icon.
+ */
 export type IconButtonProps = React.ButtonHTMLAttributes<HTMLButtonElement> & {
   size?: Size;
   variant?: "secondary" | "danger" | "ghost";

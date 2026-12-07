@@ -1,7 +1,7 @@
 {
   "componentId": "tile",
   "contractSource": "derived",
-  "digest": "sha256:8ba2ed8c0890bb8ae6f052d15fd88dc417da1606a1af14e52bb19ea92d91e823",
+  "digest": "sha256:8e299846f06c9b4640ca3ec98b3346c7e50ac8b05da92859b36558c7263250d4",
   "entryDigest": "sha256:aa1a49bc458dc855f6f84fc6596899d076be309e9657e11a241de747e74f337b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -145,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileProps",

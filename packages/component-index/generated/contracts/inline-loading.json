@@ -1,7 +1,7 @@
 {
   "componentId": "inline-loading",
   "contractSource": "derived",
-  "digest": "sha256:73ce44a7c995803924e0434efe93067292ae034ecf55df539599eb133a3fc260",
+  "digest": "sha256:4aa9b96c383339c3c6af315c2cc7887e9e93ddd8ffa6995be9c02d192a3c36ec",
   "entryDigest": "sha256:f1c0a304925f8735e6604703bcd4ef47c64ab25c62a9acd9776c7fb99c149c2b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -91,7 +91,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d2c430df8e2e50e8887d6f7de94113305a27e17f3c0d65b7b064aaef8057f40",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "InlineLoadingProps",

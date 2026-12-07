@@ -51,9 +51,17 @@ describe("Angular styles", () => {
     expect(beforeRule).toBeTruthy();
     expect(beforeRule![1]).toMatch(/min-width:\s*2\.75rem;/);
     expect(beforeRule![1]).toMatch(/min-height:\s*2\.75rem;/);
+    expect(beforeRule![1]).toMatch(/left:\s*50%;/);
+    expect(beforeRule![1]).toMatch(/top:\s*50%;/);
+    expect(beforeRule![1]).toMatch(/transform:\s*translate\(-50%,\s*-50%\);/);
+    const maRule = styles.match(/\.st-messageActions\s*\{([^}]*)\}/);
+    expect(maRule).toBeTruthy();
+    const gapMatch = maRule![1].match(/gap:\s*([0-9.]+)rem/);
+    expect(gapMatch).toBeTruthy();
+    expect(Number(gapMatch![1])).toBeGreaterThanOrEqual(0.75);
   });
 
-  it("FileUploader trigger uses Button classes matching Button at the same size", async () => {
+  it("FileUploader trigger uses Button classes matching Button at the same size and falls back to md when size is undefined", async () => {
     const { FileUploader } = await import("../dist/FileUploader.js");
     const { Button } = await import("../dist/Button.js");
     const uploader = new FileUploader();
@@ -64,5 +72,10 @@ describe("Angular styles", () => {
       expect((uploader as unknown as { triggerClass: string }).triggerClass.split(/\s+/)).toContain(cls);
     }
     expect((uploader as unknown as { triggerClass: string }).triggerClass.split(/\s+/)).toContain("st-fileUploader__trigger");
+
+    (uploader as unknown as { size: unknown }).size = undefined;
+    const fallbackClasses = (uploader as unknown as { triggerClass: string }).triggerClass.split(/\s+/);
+    expect(fallbackClasses).toContain("st-button--md");
+    expect(fallbackClasses).not.toContain("st-button--undefined");
   });
 });

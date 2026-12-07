@@ -124,6 +124,21 @@ describe("Vue behavioral parity — primitives", () => {
       const wrapper = mount(Button, { slots: { default: "X" } });
       expect(wrapper.find("button").attributes("type")).toBe("button");
     });
+
+    it("renders a leading decorative icon (aria-hidden) when icon prop is provided", () => {
+      const wrapper = mount(Button, {
+        props: { icon: "upload" },
+        slots: { default: "<span>Importer</span>" },
+      });
+      const btn = wrapper.find("button");
+      const svg = btn.find("svg.st-icon");
+      expect(svg.exists()).toBe(true);
+      expect(svg.attributes("aria-hidden")).toBe("true");
+      expect(btn.element.firstElementChild).toBe(svg.element);
+
+      const plain = mount(Button, { slots: { default: "Plain" } });
+      expect(plain.find("svg.st-icon").exists()).toBe(false);
+    });
   });
 
   // --- Card ---
@@ -553,6 +568,14 @@ describe("Vue behavioral parity — batch 2", () => {
       } finally {
         style.remove();
       }
+      expect(beforeMatch![1]).toMatch(/left:\s*50%/);
+      expect(beforeMatch![1]).toMatch(/top:\s*50%/);
+      expect(beforeMatch![1]).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+      const maMatch = styles.match(/\.st-messageActions\s*\{([^}]*)\}/);
+      expect(maMatch).toBeTruthy();
+      const gapMatch = maMatch![1].match(/gap:\s*([0-9.]+)rem/);
+      expect(gapMatch).toBeTruthy();
+      expect(Number(gapMatch![1])).toBeGreaterThanOrEqual(0.75);
     });
   });
 

@@ -120,4 +120,32 @@ describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
     await fireEvent.click(container.querySelector("button") as HTMLButtonElement);
     expect(onclick).toHaveBeenCalledTimes(1);
   });
+
+  it("falls back to label when tooltipContent is empty or whitespace-only", () => {
+    const { container, unmount } = render(LabelledIconButton, {
+      props: { label: LABEL, icon: "comment", tooltipContent: "" }
+    });
+    expect(container.querySelector('[role="tooltip"]')?.textContent).toBe(LABEL);
+    unmount();
+
+    const { container: c2 } = render(LabelledIconButton, {
+      props: { label: LABEL, icon: "comment", tooltipContent: "   " }
+    });
+    expect(c2.querySelector('[role="tooltip"]')?.textContent).toBe(LABEL);
+  });
+
+  it("warns in dev when label is empty or whitespace-only", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      const { unmount } = render(LabelledIconButton, { props: { label: "", icon: "comment" } });
+      expect(warn).toHaveBeenCalled();
+      unmount();
+
+      warn.mockClear();
+      render(LabelledIconButton, { props: { label: "   ", icon: "comment" } });
+      expect(warn).toHaveBeenCalled();
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });

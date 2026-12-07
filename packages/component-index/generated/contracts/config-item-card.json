@@ -1,7 +1,7 @@
 {
   "componentId": "config-item-card",
   "contractSource": "derived",
-  "digest": "sha256:3b80d115db8ba9b7a57b329aea4c7b3b947f631c5c4c9035eb1ab6230414cb49",
+  "digest": "sha256:57d569935df6e2db89ad161075fd5c4b509a326c96cda2dc88c09b7383ac6b1f",
   "entryDigest": "sha256:c11829261aa6ee72e1fdb123e69d25ae6e3c75f3b2f08abe5a1b07e099b2cbe9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -307,8 +307,8 @@
               "sourceLevel": {
                 "description": "Provenance : `code`/`admin` = système (verrouillé), `user` = personnalisé.",
                 "enum": [
-                  "user",
                   "code",
+                  "user",
                   "admin"
                 ]
               },
