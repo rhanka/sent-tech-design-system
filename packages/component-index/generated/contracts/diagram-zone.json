@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-zone",
   "contractSource": "derived",
-  "digest": "sha256:dbcdc7d80af1f357ab23248e5de4d562047071f9a753b5aa1cd3be14098b6860",
+  "digest": "sha256:ecba1b5da693479a99a1529e0b4bf56650095cd09b1b5eb33ea5a614e8950473",
   "entryDigest": "sha256:c32b920ae3443d0792d7c20b058a1eb9d2edf3846e49db0e32da1dcb37b9d30f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -108,6 +108,21 @@
       ],
       "props": {
         "$defs": {
+          "CardOrigin": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo"
+            ],
+            "type": "object"
+          },
           "DiagramCardTonePaint": {
             "additionalProperties": false,
             "properties": {
@@ -287,6 +302,10 @@
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
+          },
+          "origin": {
+            "$ref": "#/$defs/CardOrigin",
+            "description": "Native component location rendered as one muted left-truncated footer line."
           },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
@@ -461,6 +480,21 @@
       ],
       "props": {
         "$defs": {
+          "CardOrigin": {
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "repo": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "repo"
+            ],
+            "type": "object"
+          },
           "DiagramCardTonePaint": {
             "additionalProperties": false,
             "properties": {
@@ -640,6 +674,10 @@
           "legacyFooterCaption": {
             "description": "Preserve the historical one-line allocation for this caption.",
             "type": "boolean"
+          },
+          "origin": {
+            "$ref": "#/$defs/CardOrigin",
+            "description": "Native component location rendered as one muted left-truncated footer line."
           },
           "proposed": {
             "description": "Neutral status prop: dashed border in both states, independent of tint.",
