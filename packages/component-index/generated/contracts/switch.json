@@ -1,8 +1,8 @@
 {
   "componentId": "switch",
   "contractSource": "derived",
-  "digest": "sha256:2d9006389439b15e218526ab360ff2fa09f558e8240a3cb83ff1525a319e5f82",
-  "entryDigest": "sha256:9a8d42744fdfc9cbbd2e9222dd0acedd42cc79571f80722b213ea962faf08f96",
+  "digest": "sha256:3fc260a58e59dbd0dd9aaf8c3c507311057eab4932fd15f1d34fba7b3839fef1",
+  "entryDigest": "sha256:9d830c8b776164891d9616caa33653bb51914c176911e12729eadf66a6b1a9f8",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -58,7 +58,7 @@
         "declarationPath": "packages/components-angular/dist/Switch.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "SwitchProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -98,11 +98,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SwitchProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -148,7 +148,7 @@
         "declarationPath": "packages/components-svelte/dist/Switch.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "SwitchProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -242,7 +242,7 @@
         "declarationPath": "packages/components-vue/dist/Switch.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SwitchProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [

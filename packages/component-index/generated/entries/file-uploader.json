@@ -5,11 +5,11 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:25b7244bb46002f68a785df994a01f5d53fd9459029f44b0255f97c7c8873eda",
+      "digest": "sha256:209b8ca4ac4023da521c78bfeffbfd61854bbd27f4b391942d9ba044209e188c",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/FileUploader.svelte",
-      "version": "0.72.0"
+      "version": "0.73.0"
     },
     {
       "channel": "source",
@@ -17,30 +17,30 @@
       "framework": "react",
       "package": "@sentropic/design-system-react",
       "path": "packages/components-react/src/FileUploader.tsx",
-      "version": "0.40.0"
+      "version": "0.41.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:0eefbfd71fd6a7351d3c2b78cf7ca20a3134655d7573e8269c6711f5d3676a60",
+      "digest": "sha256:8930c3823a931b24fb3f5227974b025d16f6f4cece0cfb967288f47a98a1df7a",
       "framework": "vue",
       "package": "@sentropic/design-system-vue",
       "path": "packages/components-vue/src/FileUploader.vue",
-      "version": "0.66.0-next.0"
+      "version": "0.67.0-next.0"
     },
     {
       "channel": "source",
-      "digest": "sha256:77b16e02f247d98f9d349c352933d0e1cdf49a4f8aa981ada9988691173c013e",
+      "digest": "sha256:929221acd16780b7d907bc53739cc136a33953a43d6027c5e344c02c1f466bf1",
       "framework": "angular",
       "package": "@sentropic/design-system-angular",
       "path": "packages/components-angular/src/FileUploader.ts",
-      "version": "0.40.0"
+      "version": "0.41.0"
     }
   ],
   "description": {
     "en": "File upload with progress states.",
     "fr": "Téléversement de fichiers avec états de progression."
   },
-  "digest": "sha256:6a1b545b786f3a9f9259a8c8ddc758cf14961b64c4516b6f623b074d8b344920",
+  "digest": "sha256:77f9449ea052c42ec6b164b544694d45d4b6dff7794779536f35f0ac215d0850",
   "displayName": "FileUploader",
   "format": "component-entry/v1",
   "frameworks": [

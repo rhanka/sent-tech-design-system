@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:5c06046eafd936dd807ba239fbdb753267e6994c92d8abf9923f5820d0e59ba0",
-  "entryDigest": "sha256:1261b34587cbcdd6cf8331b0c5d5223af13efe08967cc2e97bce5a37cfa33185",
+  "digest": "sha256:52c5903407f1c1ccd52c9aa0033bc98dfde552c5b2fe7ac5e2ca296a0f9c07ef",
+  "entryDigest": "sha256:85c4699194e5fe696b549d5282ba40206abe388723177a80dd270526b964af8f",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/DiagramSceneFigure.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -838,6 +838,7 @@
                   "multiplicity-invalid",
                   "stereotype-application-invalid",
                   "reference-target-type",
+                  "external-reference-import-missing",
                   "struct-type-unknown",
                   "struct-field-not-in-schema",
                   "struct-type-not-allowed",
@@ -1182,6 +1183,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -1287,6 +1308,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -1431,6 +1472,18 @@
             "required": [
               "rows",
               "schemaVersion"
+            ],
+            "type": "object"
+          },
+          "ExternalReferenceSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "external-reference"
+              }
+            },
+            "required": [
+              "kind"
             ],
             "type": "object"
           },
@@ -2757,6 +2810,10 @@
           "ReferenceSchema": {
             "additionalProperties": false,
             "properties": {
+              "allowExternal": {
+                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                "type": "boolean"
+              },
               "kind": {
                 "const": "reference"
               },
@@ -2892,6 +2949,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -2997,6 +3074,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -3633,6 +3730,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -3738,6 +3855,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -4007,6 +4144,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -4112,6 +4269,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -4252,6 +4429,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4271,6 +4451,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4290,6 +4473,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4320,6 +4506,9 @@
                         "required": {
                           "type": "boolean"
                         },
+                        "supplants": {
+                          "type": "string"
+                        },
                         "units": {
                           "items": {
                             "type": "string"
@@ -4346,6 +4535,9 @@
                         "required": {
                           "type": "boolean"
                         },
+                        "supplants": {
+                          "type": "string"
+                        },
                         "values": {
                           "items": {
                             "type": "string"
@@ -4363,6 +4555,10 @@
                     {
                       "additionalProperties": false,
                       "properties": {
+                        "allowExternal": {
+                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                          "type": "boolean"
+                        },
                         "kind": {
                           "const": "reference"
                         },
@@ -4383,6 +4579,9 @@
                         "required": {
                           "type": "boolean"
                         },
+                        "supplants": {
+                          "type": "string"
+                        },
                         "targetTypes": {
                           "description": "K2 target types: the referenced entity's resolved chain must contain one.",
                           "items": {
@@ -4395,6 +4594,28 @@
                         "kind",
                         "name",
                         "refKind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
                       ],
                       "type": "object"
                     },
@@ -4454,6 +4675,9 @@
                             },
                             {
                               "$ref": "#/$defs/ReferenceSchema"
+                            },
+                            {
+                              "$ref": "#/$defs/ExternalReferenceSchema"
                             }
                           ]
                         },
@@ -4471,6 +4695,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -4492,6 +4719,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         },
                         "targetTypes": {
                           "items": {
@@ -5335,7 +5565,7 @@
         "declarationPath": "packages/components-svelte/dist/DiagramSceneFigure.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [
@@ -6724,6 +6954,7 @@
                   "multiplicity-invalid",
                   "stereotype-application-invalid",
                   "reference-target-type",
+                  "external-reference-import-missing",
                   "struct-type-unknown",
                   "struct-field-not-in-schema",
                   "struct-type-not-allowed",
@@ -7068,6 +7299,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -7173,6 +7424,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -7317,6 +7588,18 @@
             "required": [
               "rows",
               "schemaVersion"
+            ],
+            "type": "object"
+          },
+          "ExternalReferenceSchema": {
+            "additionalProperties": false,
+            "properties": {
+              "kind": {
+                "const": "external-reference"
+              }
+            },
+            "required": [
+              "kind"
             ],
             "type": "object"
           },
@@ -8643,6 +8926,10 @@
           "ReferenceSchema": {
             "additionalProperties": false,
             "properties": {
+              "allowExternal": {
+                "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                "type": "boolean"
+              },
               "kind": {
                 "const": "reference"
               },
@@ -8778,6 +9065,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -8883,6 +9190,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -9532,6 +9859,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -9637,6 +9984,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -9906,6 +10273,26 @@
                       "type": "object"
                     },
                     {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "local": {
+                          "type": "string"
+                        },
+                        "namespace": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "local",
+                        "namespace"
+                      ],
+                      "type": "object"
+                    },
+                    {
                       "$ref": "#/$defs/StructAttributeValue"
                     },
                     {
@@ -10011,6 +10398,26 @@
                                 "required": [
                                   "kind",
                                   "value"
+                                ],
+                                "type": "object"
+                              },
+                              {
+                                "additionalProperties": false,
+                                "properties": {
+                                  "kind": {
+                                    "const": "external-reference"
+                                  },
+                                  "local": {
+                                    "type": "string"
+                                  },
+                                  "namespace": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "local",
+                                  "namespace"
                                 ],
                                 "type": "object"
                               }
@@ -10151,6 +10558,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -10170,6 +10580,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -10189,6 +10602,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -10219,6 +10635,9 @@
                         "required": {
                           "type": "boolean"
                         },
+                        "supplants": {
+                          "type": "string"
+                        },
                         "units": {
                           "items": {
                             "type": "string"
@@ -10245,6 +10664,9 @@
                         "required": {
                           "type": "boolean"
                         },
+                        "supplants": {
+                          "type": "string"
+                        },
                         "values": {
                           "items": {
                             "type": "string"
@@ -10262,6 +10684,10 @@
                     {
                       "additionalProperties": false,
                       "properties": {
+                        "allowExternal": {
+                          "description": "K3: when true, an `external-reference` QName value is also accepted here.",
+                          "type": "boolean"
+                        },
                         "kind": {
                           "const": "reference"
                         },
@@ -10282,6 +10708,9 @@
                         "required": {
                           "type": "boolean"
                         },
+                        "supplants": {
+                          "type": "string"
+                        },
                         "targetTypes": {
                           "description": "K2 target types: the referenced entity's resolved chain must contain one.",
                           "items": {
@@ -10294,6 +10723,28 @@
                         "kind",
                         "name",
                         "refKind"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "additionalProperties": false,
+                      "properties": {
+                        "kind": {
+                          "const": "external-reference"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "required": {
+                          "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "name"
                       ],
                       "type": "object"
                     },
@@ -10353,6 +10804,9 @@
                             },
                             {
                               "$ref": "#/$defs/ReferenceSchema"
+                            },
+                            {
+                              "$ref": "#/$defs/ExternalReferenceSchema"
                             }
                           ]
                         },
@@ -10370,6 +10824,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -10391,6 +10848,9 @@
                         },
                         "required": {
                           "type": "boolean"
+                        },
+                        "supplants": {
+                          "type": "string"
                         },
                         "targetTypes": {
                           "items": {
@@ -11276,7 +11736,7 @@
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [

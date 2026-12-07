@@ -1,8 +1,8 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:c77f6c2d9c8c31d721390da94e7e9be64eee599a8c5062a2b20b0c39c9225319",
-  "entryDigest": "sha256:be9bd3460d5f1d2a60a63aa882135e8406a62d2c64d5e22c29356bc8bdeddce7",
+  "digest": "sha256:8771a526cde6f02adcb1669c92e7fb419ffbd324a65f978c943c8af6d320968a",
+  "entryDigest": "sha256:3420f14c8531637800d1b96d4a66d36a0992973058382842bdf703b2adf47dab",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -33,9 +33,9 @@
             "enum": [
               "primary",
               "secondary",
+              "link",
               "muted",
-              "inverse",
-              "link"
+              "inverse"
             ]
           },
           "truncate": {
@@ -78,7 +78,7 @@
         "declarationPath": "packages/components-angular/dist/Typography.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "TypographyProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -120,9 +120,9 @@
           },
           "tone": {
             "enum": [
+              "link",
               "primary",
               "secondary",
-              "link",
               "muted",
               "inverse"
             ]
@@ -171,7 +171,7 @@
         "declarationPath": "packages/components-react/dist/Typography.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TypographyProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -210,11 +210,11 @@
           },
           "tone": {
             "enum": [
+              "link",
               "primary",
               "secondary",
               "muted",
-              "inverse",
-              "link"
+              "inverse"
             ]
           },
           "truncate": {
@@ -258,7 +258,7 @@
         "declarationPath": "packages/components-svelte/dist/Typography.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "TypographyProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -291,11 +291,11 @@
           },
           "tone": {
             "enum": [
+              "link",
               "primary",
               "secondary",
               "muted",
-              "inverse",
-              "link"
+              "inverse"
             ]
           },
           "truncate": {
@@ -339,7 +339,7 @@
         "declarationPath": "packages/components-vue/dist/Typography.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TypographyProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

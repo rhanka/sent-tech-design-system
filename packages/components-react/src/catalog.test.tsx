@@ -813,3 +813,76 @@ describe("DatePicker controlled contract (Svelte parity)", () => {
     expect(document.querySelector(".st-datepicker__panel")).toBeNull();
   });
 });
+
+describe("FileUploader trigger & IconButton touch target", () => {
+  it("renders FileUploader trigger through Button with matching classes and no .st-fileUploader__trigger override", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    for (const size of ["sm", "md", "lg"] as const) {
+      const uploader = render(<FileUploader label="Docs" {...(size === "md" ? {} : { size } as Record<string, unknown>)} />);
+      const trigger = uploader.container.querySelector(".st-fileUploader__trigger") as HTMLButtonElement;
+      const buttonView = render(<Button variant="secondary" size={size}>Label</Button>);
+      const button = buttonView.container.querySelector("button") as HTMLButtonElement;
+      for (const cls of ["st-button", "st-button--secondary", `st-button--${size}`]) {
+        expect(button.classList.contains(cls)).toBe(true);
+        expect(trigger.classList.contains(cls)).toBe(true);
+      }
+      uploader.unmount();
+      buttonView.unmount();
+    }
+    const styles = readFileSync(resolve("src/styles.css"), "utf8");
+    expect(styles).not.toMatch(/\.st-fileUploader__trigger\s*\{/);
+  });
+
+  it("provides a >= 44 x 44 px hit area via ::before on IconButton at every size", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const styles = readFileSync(resolve("src/styles.css"), "utf8");
+    const beforeMatch = styles.match(/\.st-iconButton::before\s*\{([^}]*)\}/);
+    expect(beforeMatch).toBeTruthy();
+    expect(beforeMatch![1]).toMatch(/position:\s*absolute/);
+    expect(beforeMatch![1]).toMatch(/min-width:\s*2\.75rem/);
+    expect(beforeMatch![1]).toMatch(/min-height:\s*2\.75rem/);
+    const style = document.createElement("style");
+    style.textContent = styles;
+    document.head.append(style);
+    try {
+      for (const size of ["sm", "md", "lg"] as const) {
+        const { container, unmount } = render(<IconButton aria-label={`Action ${size}`} size={size}>X</IconButton>);
+        const btn = container.querySelector("button") as HTMLButtonElement;
+        expect(btn.matches(".st-iconButton")).toBe(true);
+        expect(btn.classList.contains(`st-iconButton--${size}`)).toBe(true);
+        expect(getComputedStyle(btn).position).toBe("relative");
+        unmount();
+      }
+    } finally {
+      style.remove();
+    }
+    // Centered ::before + compact group minimum gap >= 0.75rem (12px) prevents sm hit-area overlap.
+    expect(beforeMatch![1]).toMatch(/left:\s*50%/);
+    expect(beforeMatch![1]).toMatch(/top:\s*50%/);
+    expect(beforeMatch![1]).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
+    const maMatch = styles.match(/\.st-messageActions\s*\{([^}]*)\}/);
+    expect(maMatch).toBeTruthy();
+    const gapMatch = maMatch![1].match(/gap:\s*([0-9.]+)rem/);
+    expect(gapMatch).toBeTruthy();
+    expect(Number(gapMatch![1])).toBeGreaterThanOrEqual(0.75);
+  });
+
+  it("renders a leading decorative icon (aria-hidden) on Button when icon is provided and uses --st-component-button-anatomy-icon-gap", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const styles = readFileSync(resolve("src/styles.css"), "utf8");
+    expect(styles).toMatch(/\.st-button\s*\{[^}]*gap:\s*var\(--st-component-button-anatomy-icon-gap/);
+
+    const { container } = render(<Button icon="upload"><span>Importer</span></Button>);
+    const btn = screen.getByRole("button", { name: "Importer" });
+    const svg = btn.querySelector("svg.st-icon");
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(btn.firstElementChild).toBe(svg);
+
+    const plain = render(<Button>Plain</Button>);
+    expect(plain.container.querySelector("svg.st-icon")).toBeNull();
+  });
+});
