@@ -87,50 +87,58 @@ function shorten(pts, headPull, tailPull) {
 }
 
 // --- ends (§6, world units for the 3.5 stroke) ------------------------------
+//
+// A size is the painted envelope of the end, outline included, and its front
+// is on the contact point (SPEC §2, §8, F-27): an outlined end is drawn from a
+// path set one outline inside its envelope, so what it paints is `len × wid`
+// and nothing crosses the contact point.
 
 const ENDS = {
   'arrow': { len: 14.8, wid: 12.4, pull: 13.5, paint: 'filled-link' },
-  'arrow-open': { len: 12.95, wid: 12.95, pull: 0, paint: 'open' },
-  'arrow-open-sm': { len: 10.15, wid: 10.15, pull: 0, paint: 'open' },
-  'arrow-half-open': { len: 12.95, wid: 6.5, pull: 0, paint: 'half-open' },
-  'triangle-hollow': { len: 15.05, wid: 15.05, pull: 15.05, paint: 'hollow-tri' },
+  // path 10.85 × 10.85, its tip 1.05 behind the contact point: 12.95 painted
+  // with the 2.1 round-capped outline.
+  'arrow-open': { len: 12.95, wid: 12.95, pull: 0, paint: 'open', d: 'M-11.9 -5.425 L-1.05 0 L-11.9 5.425' },
+  'arrow-open-sm': { len: 10.15, wid: 10.15, pull: 0, paint: 'open', d: 'M-9.1 -4.025 L-1.05 0 L-9.1 4.025' },
+  // the first stroke of `arrow-open`, width measured from the link axis.
+  'arrow-half-open': { len: 12.95, wid: 6.475, pull: 0, paint: 'half-open', d: 'M-11.9 -5.425 L-1.05 0' },
+  // path 11.652 × 11.652, its tip 2.348 behind the contact point: the miter
+  // outline reaches the 15.05 × 15.05 envelope with less than 1.05 to spare.
+  'triangle-hollow': { len: 15.05, wid: 15.05, pull: 14, paint: 'hollow-tri', d: 'M-2.348 0 L-14 -5.826 L-14 5.826 Z' },
   'diamond-filled': { len: 16.1, wid: 10.15, pull: 16.1, paint: 'filled-diamond' },
-  'diamond-hollow': { len: 16.1, wid: 10.15, pull: 16.1, paint: 'hollow-diamond' },
+  // path 12.162 × 7.668 centred 8.05 behind the contact point.
+  'diamond-hollow': { len: 16.1, wid: 10.15, pull: 14.131, paint: 'hollow-diamond', d: 'M-1.969 0 L-8.05 -3.834 L-14.131 0 L-8.05 3.834 Z' },
   'dot-filled': { len: 9.1, wid: 9.1, pull: 9.1, paint: 'dot' },
   'none': { len: 0, wid: 0, pull: 0, paint: 'none' }
 };
 
 // tip: node-edge contact point; u: unit vector in the direction of travel
-// (from the line toward the node). Draws the end in world coords.
+// (from the line toward the node). Draws the end in world coords. The group
+// carries `data-end=<word>` so check 24 can scan the paint in its own space.
 function endSvg(word, tip, u, roles, under) {
   const e = ENDS[word];
   if (!e || e.paint === 'none') return '';
   const ang = Math.atan2(u[1], u[0]) * 180 / Math.PI;
   const L = e.len, W = e.wid;
-  const g = '<g transform="translate(' + tip[0] + ' ' + tip[1] + ') rotate(' + ang + ')">';
+  const g = '<g data-end="' + word + '" transform="translate(' + tip[0] + ' ' + tip[1] + ') rotate(' + ang + ')">';
+  const mid = ' data-hollow="' + (tip[0] - u[0] * L / 2) + ' ' + (tip[1] - u[1] * L / 2) + '"';
   switch (e.paint) {
     case 'filled-link':
       return g + '<path d="M0 0 L' + (-L) + ' ' + (-W / 2) + ' L' + (-L) + ' ' + (W / 2) + ' Z" fill="' + roles.link + '"/></g>';
     case 'open':
-      return g +
-        '<path d="M' + (-L) + ' ' + (-W / 2) + ' L0 0 L' + (-L) + ' ' + (W / 2) +
-        '" fill="none" stroke="' + roles.link + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>';
+      return g + '<path d="' + e.d + '" fill="none" stroke="' + roles.link +
+        '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>';
     case 'half-open':
-      return g +
-        '<path d="M' + (-L) + ' ' + (-W / 2) + ' L0 0" fill="none" stroke="' + roles.link +
+      return g + '<path d="' + e.d + '" fill="none" stroke="' + roles.link +
         '" stroke-width="2.1" stroke-linecap="round"/></g>';
     case 'hollow-tri':
-      return g + '<path data-hollow="' + (tip[0] - u[0] * L / 2) + ' ' + (tip[1] - u[1] * L / 2) + '" data-k="triangle-hollow"' +
-        ' d="M0 0 L' + (-L) + ' ' + (-W / 2) + ' L' + (-L) + ' ' + (W / 2) +
-        ' Z" fill="' + under + '" stroke="' + roles.link +
-        '" stroke-width="2.1" stroke-linejoin="miter"/></g>';
+      return g + '<path' + mid + ' data-k="triangle-hollow" d="' + e.d +
+        '" fill="' + under + '" stroke="' + roles.link + '" stroke-width="2.1" stroke-linejoin="miter"/></g>';
     case 'filled-diamond':
       return g + '<path d="M0 0 L' + (-L / 2) + ' ' + (-W / 2) + ' L' + (-L) + ' 0 L' + (-L / 2) + ' ' + (W / 2) +
         ' Z" fill="' + roles.link + '"/></g>';
     case 'hollow-diamond':
-      return g + '<path data-hollow="' + (tip[0] - u[0] * L / 2) + ' ' + (tip[1] - u[1] * L / 2) + '" data-k="diamond-hollow"' +
-        ' d="M0 0 L' + (-L / 2) + ' ' + (-W / 2) + ' L' + (-L) + ' 0 L' + (-L / 2) + ' ' + (W / 2) +
-        ' Z" fill="' + under + '" stroke="' + roles.link + '" stroke-width="2.1"/></g>';
+      return g + '<path' + mid + ' data-k="diamond-hollow" d="' + e.d +
+        '" fill="' + under + '" stroke="' + roles.link + '" stroke-width="2.1" stroke-linejoin="miter"/></g>';
     case 'dot':
       return g + '<circle cx="' + (-L / 2) + '" cy="0" r="' + (W / 2) + '" fill="' + roles.link + '"/></g>';
   }

@@ -226,7 +226,9 @@ function pngSize(buf) {
 
 // §11.11 to §11.21 — hooks in the page. Everything here is measured once on the
 // rendered page and the SVG; nothing is read from the recipe's own numbers.
-function INK(roleValues) {
+function INK(roleValues, envelope) {
+  // Playwright hands the function the argument array as its single argument.
+  if (Array.isArray(roleValues)) { envelope = roleValues[1]; roleValues = roleValues[0]; }
   const el = document.querySelector('body>svg');
   const root = el.getScreenCTM();
   // The geometry registered by the recipe is in the local units of the plate's
@@ -439,6 +441,89 @@ function INK(roleValues) {
     return { x: m.a * b.x + m.c * b.y + m.e, y: m.b * b.x + m.d * b.y + m.f,
       w: Math.abs(m.a) * b.width, h: Math.abs(m.d) * b.height };
   })() : null;
+  // §11 check 24: the painted envelope of an end, in the group's own user
+  // space. `getBoundingClientRect()` and `getBBox()` return the path without
+  // its outline, which is how rounds 1 to 4 missed an end painting larger than
+  // its SPEC size. The paint is read with `isPointInFill` and
+  // `isPointInStroke`, the two tests SPEC §8 names, asked in the child's own
+  // user space: the space of the SPEC §8 paths, where the outline is the
+  // authored 2.1 and the plate scale sits outside, so a thin end is not rounded
+  // away on the narrow plates.
+  const ends = [...el.querySelectorAll('[data-end]')].map(g => {
+    try {
+    const word = g.getAttribute('data-end');
+    const child = g.querySelector('path, circle');
+    const m = g.getScreenCTM();
+    // The scan runs in the space the SPEC §8 paths are written in, so the
+    // outline is the authored 2.1 there and nothing scales it: the plate scale
+    // lives in the group's transform, outside that space.
+    const scale = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : 1;
+    if (!child) return { word, child: null, scale };
+    const filled = getComputedStyle(child).fill !== 'none';
+    const stroked = getComputedStyle(child).stroke !== 'none' && parseFloat(getComputedStyle(child).strokeWidth) > 0;
+    const disc = child.tagName.toLowerCase() === 'circle'
+      ? [+child.getAttribute('cx'), +child.getAttribute('cy'), +child.getAttribute('r')] : null;
+    // The painted stroke is `isPointInStroke` and the painted fill is
+    // `isPointInFill`, both asked in the child's own user space — the space of
+    // the SPEC §8 paths, where the outline is the authored 2.1 and the plate
+    // scale sits outside. Re-deriving them by hand would round every miter and
+    // read the hollow ends short, which is how rounds 1 to 4 missed the defect.
+    const svg = child.ownerSVGElement;
+    const at = (x, y) => { const p = svg.createSVGPoint(); p.x = x; p.y = y; return p; };
+    const insideFill = (x, y) => {
+      if (disc) return (x - disc[0]) * (x - disc[0]) + (y - disc[1]) * (y - disc[1]) <= disc[2] * disc[2];
+      return child.isPointInFill(at(x, y));
+    };
+    const insideOutline = (x, y) => child.isPointInStroke(at(x, y));
+    const painted = (x, y) => (filled && insideFill(x, y)) || (stroked && insideOutline(x, y));
+    // The grid step is ≤ 0.05 unit, as the check asks: NX × NY steps span the
+    // box, so a point is never more than 0.05 from the nearest sample. The
+    // extremes in x and y and the front are the only values the check reads.
+    const w = (envelope && envelope[word]) || { len: 20, wid: 20 };
+    // the scan box of check 24 (x, then the signed width across the axis), with
+    // a margin of 6 units on each side so paint beyond the envelope is seen
+    const gx0 = -(w.len + 6), gx1 = 6, gy0 = -(w.wid + 6), gy1 = w.wid + 6;
+    const NX = Math.ceil((gx1 - gx0) / 0.05), NY = Math.ceil((gy1 - gy0) / 0.05);
+    // One sweep gives everything the check reads: the x and y extremes of the
+    // paint, and the front, which is the eastmost painted x of them all.
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity, front = null;
+    for (let j = 0; j <= NY; j++) {
+      const y = gy0 + (gy1 - gy0) * j / NY;
+      for (let i = 0; i <= NX; i++) {
+        const x = gx0 + (gx1 - gx0) * i / NX;
+        if (!painted(x, y)) continue;
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+        if (front === null || x > front) front = x;
+      }
+    }
+    return { word, child: true, scale, filled, stroked, x0, x1, y0, y1, front, d: child.getAttribute('d') };
+    } catch (err) { return { word, child: null, err: String(err), scale: 1 }; }
+  });
+  // §11 check 25: the T-M5 legend row, read from its own group, rects and
+  // texts. `getBBox()` is enough here: these elements carry no stroke.
+  const chartLegend = (() => {
+    const g = el.querySelector('[data-chart-legend]');
+    if (!g) return null;
+    const b = g.getBBox();
+    const entries = [...g.querySelectorAll('[data-chart-entry]')].map(e => {
+      const r = e.querySelector('rect'), tx = e.querySelector('text');
+      const rb = r ? r.getBBox() : null, tb = tx ? tx.getBBox() : null;
+      return {
+        kind: e.getAttribute('data-chart-entry'),
+        tagOrder: [...e.children].map(n => n.tagName.toLowerCase()),
+        rect: rb ? { x: rb.x, y: rb.y, w: rb.width, h: rb.height } : null,
+        text: tb && tx ? { label: tx.textContent, x: tb.x, y: tb.y, w: tb.width, h: tb.height, baseline: parseFloat(tx.getAttribute('y')) } : null
+      };
+    });
+    return {
+      box: { x: b.x, y: b.y, w: b.width, h: b.height },
+      groups: el.querySelectorAll('[data-chart-legend]').length,
+      entries
+    };
+  })();
   const outline = [...el.querySelectorAll('[data-outline]')].map(n => ({ kind: n.getAttribute('data-outline'), sw: stroke(n) }));
   const linksSw = [...el.querySelectorAll('[data-link]')].map(n => stroke(n));
   const legendSurface = [...el.querySelectorAll('[data-legend-frame]')].map(f => getComputedStyle(f.parentNode.querySelector('rect')).fill);
@@ -446,7 +531,7 @@ function INK(roleValues) {
     root: { a: root.a, b: root.b, c: root.c, d: root.d, e: root.e, f: root.f },
     ink: pts, swatches, legendTexts, hidden,
     nodes: [...nodes].map(([id, pts]) => ({ id, pts })), roles, links, gateways, markers, bands, tabs, headers,
-    body: bodyBox, outline, linksSw, legendSurface,
+    body: bodyBox, outline, linksSw, legendSurface, ends, chartLegend,
     fills: [...el.querySelectorAll('[data-hollow]')].map(n => ({ k: n.getAttribute('data-k'), tip: n.getAttribute('data-hollow').split(' ').map(Number), fill: getComputedStyle(n).fill })),
     // the registry, carried into plate units, plus the painted boxes it names
     geo: {
@@ -571,7 +656,7 @@ async function renderAll(plateDefs, svgByFile, geoByFile, pageFor, rolesOfTheme)
     const roleValues = {};
     const src = rolesOfTheme ? rolesOfTheme(p) : {};
     for (const k of Object.keys(src)) if (typeof src[k] === 'string') roleValues[k] = src[k];
-    const ink = await pageFor.evaluate(INK, JSON.parse(JSON.stringify(roleValues)));
+    const ink = await pageFor.evaluate(INK, JSON.parse(JSON.stringify([roleValues, END_ENVELOPE_TYPED])));
     const shot = await pageFor.locator('body>svg').screenshot();
     out.set(p.file, { shot, metrics: m, ink });
   }
@@ -951,6 +1036,141 @@ function checkCaptions(plate, svg) {
   return fails;
 }
 
+// §11 check 24: the envelope of every end is the `len × wid` of SPEC §8, its
+// front on the contact point. The sizes are typed here, from SPEC, and not read
+// from `ENDS`: a check that reads the recipe's own numbers back would pass
+// whatever the recipe draws.
+const END_ENVELOPE_TYPED = {
+  'arrow': { len: 14.8, wid: 12.4 },
+  'arrow-open': { len: 12.95, wid: 12.95 },
+  'arrow-open-sm': { len: 10.15, wid: 10.15 },
+  'arrow-half-open': { len: 12.95, wid: 6.475 },
+  'triangle-hollow': { len: 15.05, wid: 15.05 },
+  'diamond-filled': { len: 16.1, wid: 10.15 },
+  'diamond-hollow': { len: 16.1, wid: 10.15 },
+  'dot-filled': { len: 9.1, wid: 9.1 }
+};
+
+function checkEndEnvelope(plate, ink, report) {
+  const fails = [];
+  const byWord = new Map();
+  for (const e of ink.ends || []) {
+    const w = END_ENVELOPE_TYPED[e.word];
+    if (!w) { fails.push(plate.file + ' data-end "' + e.word + '" is not one of the eight end words of SPEC §8'); continue; }
+    if (!e.child) { fails.push(plate.file + ' data-end ' + e.word + ' holds no painted child ' + (e.err || '')); continue; }
+    // The scan reads the end group's user space, the space the SPEC §8 paths
+    // are written in, so the extremes are already the units of this check.
+    // `outline` is the painted width of the stroke there: the authored 2.1
+    // times the child matrix, which carries the plate scale.
+    const half = e.word === 'arrow-half-open';
+    const envX = e.x1 - e.x0, envY = e.y1 - e.y0;
+    const wid = half ? -e.y0 : envY;
+    if (Math.abs(envX - w.len) > 0.15) {
+      fails.push(plate.file + ' end ' + e.word + ' painted ' + fmt(envX) + ' × ' + fmt(wid) +
+        ', length ' + fmt(envX) + ' != ' + w.len + ' ± 0.15');
+    }
+    if (Math.abs(wid - w.wid) > 0.15) {
+      fails.push(plate.file + ' end ' + e.word + ' painted ' + fmt(envX) + ' × ' + fmt(wid) +
+        ', width ' + fmt(wid) + ' != ' + w.wid + ' ± 0.15');
+    }
+    if (half && e.y1 > 1.75) {
+      fails.push(plate.file + ' end ' + e.word + ' paints to y ' + fmt(e.y1) + ' past the link axis, not ≤ 1.75');
+    }
+    // The front is the eastmost painted point the sweep read, outline and
+    // joins included: nothing of the end may cross the contact point.
+    const front = e.front;
+    if (front === null || front < -0.15 || front > 0.05) {
+      fails.push(plate.file + ' end ' + e.word + ' front at ' + (front === null ? 'no paint' : fmt(front)) +
+        (front !== null && front > 0.05 ? ', ' + fmt(front) + ' past the contact point (SPEC §2: no end paints beyond it)' : '') +
+        ', not −0.15 to 0.05');
+    }
+    if (!half && Math.abs(e.y0 + e.y1) > 0.1) {
+      fails.push(plate.file + ' end ' + e.word + ' is not centred on the link axis: y ' + fmt(e.y0) + ' to ' + fmt(e.y1));
+    }
+    // SPEC §8 H-3: two ends of one word on one plate are the same shape and the
+    // same paint but for the fill, so one scan per word is enough.
+    const seen = byWord.get(e.word);
+    if (!seen) byWord.set(e.word, e);
+    else if (seen.d !== e.d || seen.filled !== e.filled || seen.stroked !== e.stroked) {
+      fails.push(plate.file + ' the two ends ' + e.word + ' do not share their markup but for the fill');
+    }
+    if (report) {
+      report.push({
+        plate: plate.file, word: e.word, len: w.len, wid: w.wid, scale: fmt(e.scale),
+        paintedLen: fmt(envX), paintedWid: fmt(wid), front: fmt(front),
+        pxLen: fmt(envX * e.scale), pxWid: fmt(wid * e.scale)
+      });
+    }
+  }
+  return fails;
+}
+
+// §11 check 25: the T-M5 legend row is the SPEC §11.1 (F-28) layout — laid out
+// from x 696, swatch then label, gaps 4 and 12, slots from true metrics.
+function checkChartLegend(plate, ink, report) {
+  const fails = [];
+  if (plate.target !== 'T-M5') return fails;
+  const L = ink.chartLegend;
+  if (!L) return [plate.file + ' paints no data-chart-legend group'];
+  if (L.groups !== 1) return [plate.file + ' paints ' + L.groups + ' data-chart-legend groups, not 1'];
+  const right = L.box.x + L.box.w, left = L.box.x;
+  if (Math.abs(right - 696) > 0.5) {
+    fails.push(plate.file + ' legend row ends at x ' + fmt(right) + ', not 696 ± 0.5 (' + fmt(696 - right) + ' short)');
+  }
+  if (left < 56) fails.push(plate.file + ' legend row starts at x ' + fmt(left) + ' < 56');
+  if (L.box.y < 45 || L.box.y + L.box.h > 72) {
+    fails.push(plate.file + ' legend row spans y ' + fmt(L.box.y) + ' to ' + fmt(L.box.y + L.box.h) + ', not inside 45 to 72');
+  }
+  const want = ['Hausse', 'Baisse', 'Total'];
+  const entries = L.entries.slice().sort((a, b) => (a.rect ? a.rect.x : 0) - (b.rect ? b.rect.x : 0));
+  if (entries.length !== 3) fails.push(plate.file + ' legend row holds ' + entries.length + ' entries, not 3');
+  entries.forEach((e, i) => {
+    const name = e.text ? e.text.label : '#' + i;
+    if (!e.rect || !e.text) { fails.push(plate.file + ' legend entry "' + name + '" holds no rect and text pair'); return; }
+    if (e.tagOrder.join(',') !== 'rect,text') {
+      fails.push(plate.file + ' legend entry "' + name + '" paints its ' + e.tagOrder.join(' then ') + ', not its swatch then its label');
+    }
+    if (Math.abs(e.rect.w - 10) > 0.5 || Math.abs(e.rect.h - 10) > 0.5) {
+      fails.push(plate.file + ' legend entry "' + name + '" swatch ' + fmt(e.rect.w) + '×' + fmt(e.rect.h) + ', not 10×10');
+    }
+    if (Math.abs(e.rect.x - Math.round(e.rect.x)) > 0.01) {
+      fails.push(plate.file + ' legend entry "' + name + '" swatch at x ' + fmt(e.rect.x) + ', not on a whole px');
+    }
+    if (Math.abs(e.rect.y - 52) > 0.5 || Math.abs(e.rect.y + e.rect.h - 62) > 0.5) {
+      fails.push(plate.file + ' legend entry "' + name + '" swatch spans y ' + fmt(e.rect.y) + ' to ' + fmt(e.rect.y + e.rect.h) + ', not 52 to 62');
+    }
+    if (Math.abs(e.text.baseline - 61) > 0.01) {
+      fails.push(plate.file + ' legend entry "' + name + '" label baseline ' + fmt(e.text.baseline) + ', not 61');
+    }
+    const gap = e.text.x - (e.rect.x + e.rect.w);
+    if (gap < 4 - 0.5 || gap > 5 + 0.5) {
+      fails.push(plate.file + ' legend entry "' + name + '" label starts ' + fmt(gap) + ' px after its swatch, not 4 to 5');
+    }
+    const next = entries[i + 1];
+    if (next && next.rect) {
+      const between = next.rect.x - (e.text.x + e.text.w);
+      if (Math.abs(between - 12) > 0.5) {
+        fails.push(plate.file + ' legend entry "' + name + '" to the next swatch is ' + fmt(between) + ' px, not 12 ± 0.5');
+      }
+    }
+  });
+  for (let i = 0; i < want.length && i < entries.length; i++) {
+    const got = entries[i].text ? entries[i].text.label : '';
+    if (got !== want[i]) fails.push(plate.file + ' legend entry #' + (i + 1) + ' is « ' + got + ' », not « ' + want[i] + ' »');
+  }
+  if (report) {
+    report.push({
+      plate: plate.file, box: [fmt(left), fmt(L.box.y), fmt(right), fmt(L.box.y + L.box.h)],
+      entries: entries.map(e => ({
+        label: e.text ? e.text.label : '', swatch: e.rect ? [fmt(e.rect.x), fmt(e.rect.x + e.rect.w)] : null,
+        text: e.text ? [fmt(e.text.x), fmt(e.text.x + e.text.w)] : null,
+        gap: e.text && e.rect ? fmt(e.text.x - (e.rect.x + e.rect.w)) : null
+      }))
+    });
+  }
+  return fails;
+}
+
 // §11.23: the directory equals the manifest, read back from disk.
 function checkManifest(diskDir, manifestPath, blockedPath, activeCount, totalCount) {
   const fails = [];
@@ -976,6 +1196,8 @@ function checkManifest(diskDir, manifestPath, blockedPath, activeCount, totalCou
 async function main() {
   const fails = [];
   const typography = {};
+  // the measured rows of §11 checks 24 and 25, for the report
+  const round5 = { ends: [], legend: [] };
   const svgByFile = new Map();
   const geoByFile = new Map();
 
@@ -1037,6 +1259,10 @@ async function main() {
       fails.push(...checkHollowFills(p, ink, geo, roles));
       fails.push(...checkStrokes(p, ink));
       fails.push(...checkBody(p, ink));
+      // §11 checks 24 and 25 of round 5: the painted end envelopes and the T-M5
+      // legend row. The measured rows are kept for checks-round5.json.
+      fails.push(...checkEndEnvelope(p, ink, round5.ends));
+      fails.push(...checkChartLegend(p, ink, round5.legend));
       // §11.3 painted font floor (specimen/BPMN/chart)
       const minFont = metrics.runs.length ? Math.min(...metrics.runs.map(r => r.min)) : 0;
       typography[p.file] = {
@@ -1146,6 +1372,9 @@ async function main() {
     const { _measure, ...clean } = layout[theme].roles;
     fs.writeFileSync(path.join(OUT, 'roles.' + theme + '.json'), JSON.stringify(clean, null, 2) + '\n');
   }
+  // The measured rows of §11 checks 24 and 25: what the report quotes, read
+  // back from the rendered page, never recomputed from the recipe's numbers.
+  fs.writeFileSync(path.join(OUT, 'checks-round5.json'), JSON.stringify({ ends: round5.ends, legend: round5.legend }, null, 2) + '\n');
   // Plates stopped by a SPEC contradiction (RECIPE §13): no file, a recorded
   // measurement, so nothing is silently missing from the inventory.
   const blockedList = PLATES.filter(p => BLOCKED[p.file]).map(p => ({
