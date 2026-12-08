@@ -27,8 +27,10 @@
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { PNG } from "pngjs";
 import { runCriteria } from "./criteria.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -102,15 +104,25 @@ function ensureBuild() {
 
 // ------------------------------------------------------------------ browser
 
+/** Installed Playwright browsers, wherever this machine keeps them:
+ * `PLAYWRIGHT_BROWSERS_PATH` when it is set, else the per-user cache under
+ * `os.homedir()`. Never a hard-coded home directory. */
+function playwrightCacheDirs() {
+  const configured = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  if (configured !== undefined && configured !== "" && configured !== "0") return [configured];
+  return [path.join(os.homedir(), ".cache", "ms-playwright"), path.join(os.homedir(), "Library", "Caches", "ms-playwright")];
+}
+
 function playwrightCacheCandidates() {
-  const cacheDir = "/home/antoinefa/.cache/ms-playwright";
-  if (!existsSync(cacheDir)) return [];
   const found = [];
-  for (const d of readdirSync(cacheDir)) {
-    if (!d.startsWith("chromium-")) continue;
-    for (const sub of ["chrome-linux64", "chrome-linux"]) {
-      const bin = path.join(cacheDir, d, sub, "chrome");
-      if (existsSync(bin)) found.push(bin);
+  for (const cacheDir of playwrightCacheDirs()) {
+    if (!existsSync(cacheDir)) continue;
+    for (const d of readdirSync(cacheDir)) {
+      if (!d.startsWith("chromium-")) continue;
+      for (const sub of ["chrome-linux64", "chrome-linux", "chrome-mac", "chrome-mac-arm64"]) {
+        const bin = path.join(cacheDir, d, sub, "chrome");
+        if (existsSync(bin)) found.push(bin);
+      }
     }
   }
   return found;
@@ -130,18 +142,30 @@ export function findChrome() {
 }
 
 /** Chromium binds its singleton socket under userDataDir (Unix ~108-byte
- * limit); this worktree's path is too long, so the profile is rooted at a
- * short symlink (chromium-suite.mjs uses RUNNER_TEMP for the same reason).
- * The symlink and its directory are removed on exit. */
+ * limit); this worktree's path leaves too little room, so the profile is
+ * reached through a one-character symlink at the repository root
+ * (chromium-suite.mjs uses RUNNER_TEMP for the same reason). The link and the
+ * directory it points at are both removed on exit (`disposeChromiumHome`). */
 export function makeChromiumHome() {
-  mkdirSync(path.join(REPO_ROOT, "tmp"), { recursive: true });
-  const base = mkdtempSync(path.join(REPO_ROOT, "tmp", "rg-c-"));
+  const tmpDir = path.join(REPO_ROOT, "tmp");
+  mkdirSync(tmpDir, { recursive: true });
+  const stamp = `${Date.now().toString(36)}${process.pid.toString(36)}`;
+  const base = path.join(tmpDir, stamp);
+  mkdirSync(base, { recursive: true });
   const link = path.join(REPO_ROOT, "x");
+  try { rmSync(link, { force: true }); } catch { /* already gone */ }
   try { symlinkSync(base, link, "dir"); } catch { /* race: reuse */ }
   mkdirSync(path.join(base, "runtime"), { recursive: true });
   const socketPath = path.join(link, "org.chromium.Chromium.XXXXXX", "SingletonSocket");
   if (socketPath.length > 107) throw new Error(`Chromium singleton socket path too long (${socketPath.length})`);
   return { base, link };
+}
+
+/** Remove the profile directory and its symlink; safe to call more than once. */
+export function disposeChromiumHome(home) {
+  if (home === undefined || home === null) return;
+  try { rmSync(home.link, { force: true }); } catch { /* already gone */ }
+  try { rmSync(home.base, { recursive: true, force: true }); } catch { /* already gone */ }
 }
 
 /** Puppeteer launch options shared by the harness scripts (capture, plates,
@@ -158,6 +182,25 @@ export function launchOptions(link) {
 
 export const READY_EVENT = "st-dossier-ready";
 
+// ------------------------------------------------------------------ cropping
+
+/** Cut the figure out of a full-viewport screenshot. The plate verifier must
+ * prove equality with the capture a reader saw, so the clipped file is a
+ * crop of `-full.png`, never a second screenshot of the same element. */
+function cropPng(fullPath, outPath, rect) {
+  if (rect === null || rect === undefined || !(rect.w > 0) || !(rect.h > 0)) return;
+  const png = PNG.sync.read(readFileSync(fullPath));
+  const x0 = Math.max(0, Math.min(png.width - 1, Math.round(rect.x)));
+  const y0 = Math.max(0, Math.min(png.height - 1, Math.round(rect.y)));
+  const w = Math.max(1, Math.min(png.width - x0, Math.round(rect.w)));
+  const h = Math.max(1, Math.min(png.height - y0, Math.round(rect.h)));
+  const out = new PNG({ width: w, height: h });
+  for (let y = 0; y < h; y += 1) {
+    PNG.bitblt(png, out, x0, y0 + y, w, 1, 0, y);
+  }
+  writeFileSync(outPath, PNG.sync.write(out));
+}
+
 // ---------------------------------------------------------------- collector
 
 /** In-page measurement collector (M-2). Serialised into the page by
@@ -168,6 +211,7 @@ export const READY_EVENT = "st-dossier-ready";
  * constant. */
 export const COLLECTOR = (root) => {
   const round3 = (n) => (Number.isFinite(n) ? Math.round(n * 1000) / 1000 : n);
+  const finite = (n) => typeof n === "number" && Number.isFinite(n);
   const box = (el) => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; };
   const style = (el, prop) => getComputedStyle(el)[prop];
   const px = (value) => { const n = parseFloat(value); return Number.isFinite(n) ? n : undefined; };
@@ -247,8 +291,41 @@ export const COLLECTOR = (root) => {
       else if (up === "A") { const to = P(5); segs.push({ cmd: "A", from: { ...cur }, rx: Number(tokens[i]), ry: Number(tokens[i + 1]), to }); cur = to; i += 7; }
       else i += 1;
     }
-    for (const seg of segs) seg.curved = seg.cmd === "C" || seg.cmd === "Q" || seg.cmd === "A";
+    for (const seg of segs) {
+      seg.curved = seg.cmd === "C" || seg.cmd === "Q" || seg.cmd === "A";
+      seg.dx = seg.to.x - seg.from.x;
+      seg.dy = seg.to.y - seg.from.y;
+      seg.controlY = seg.c2 !== undefined ? seg.c2.y : seg.c1 !== undefined ? seg.c1.y : undefined;
+      seg.controlX = seg.c2 !== undefined ? seg.c2.x : seg.c1 !== undefined ? seg.c1.x : undefined;
+    }
     return segs;
+  };
+  /** Ink box of the text blocks of a symbol, in the symbol's own coordinates. */
+  /** Painted box of one element, in screen px: its ink through its own
+   * `getScreenCTM()`, so a shape inside a transformed group is measured where
+   * the reader sees it. */
+  const paintedBoxOf = (el) => {
+    if (el === null || el === undefined) return null;
+    const ctm = el.getScreenCTM ? el.getScreenCTM() : null;
+    const ink = el.getBBox ? el.getBBox() : null;
+    if (ctm === null || ink === null) { const r = box(el); return { x: r.x, y: r.y, w: r.w, h: r.h }; }
+    const corners = [
+      [ink.x, ink.y], [ink.x + ink.width, ink.y], [ink.x, ink.y + ink.height], [ink.x + ink.width, ink.y + ink.height],
+    ].map(([x, y]) => ({ x: x * ctm.a + y * ctm.c + ctm.e, y: x * ctm.b + y * ctm.d + ctm.f }));
+    const xs = corners.map((p) => p.x);
+    const ys = corners.map((p) => p.y);
+    return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+  };
+  const textBoxOf = (scope, ownerScreenRect) => {
+    const texts = [...scope.querySelectorAll("text")];
+    if (texts.length === 0) {
+      const r = box(scope);
+      return { x: r.x - ownerScreenRect.x, y: r.y - ownerScreenRect.y, w: r.w, h: r.h, bottom: r.h, top: r.y - ownerScreenRect.y };
+    }
+    const boxes = texts.map((t) => box(t));
+    const top = Math.min(...boxes.map((b) => b.y)) - ownerScreenRect.y;
+    const bottom = Math.max(...boxes.map((b) => b.y + b.h)) - ownerScreenRect.y;
+    return { top, bottom, h: bottom - top };
   };
   const polylineOf = (el) => {
     const tag = tagOf(el);
@@ -299,11 +376,82 @@ export const COLLECTOR = (root) => {
     return best;
   };
   const rectDistance = (p, r) => Math.hypot(Math.max(r.x - p.x, 0, p.x - (r.x + r.w)), Math.max(r.y - p.y, 0, p.y - (r.y + r.h)));
+  /** How far a box reaches from a polyline: the closest segment is sampled at a
+   * step fine enough to resolve a curve, and each sample is measured from the
+   * box, not from its centre. */
+  const rectDistanceToPolyline = (r, pts) => {
+    if (pts.length === 0) return Number.POSITIVE_INFINITY;
+    if (pts.length === 1) return rectDistance(pts[0], r);
+    let best = Number.POSITIVE_INFINITY;
+    for (let k = 1; k < pts.length; k += 1) {
+      const a = pts[k - 1];
+      const b = pts[k];
+      const length = Math.hypot(b.x - a.x, b.y - a.y);
+      const steps = Math.max(1, Math.min(64, Math.ceil(length)));
+      for (let s = 0; s <= steps; s += 1) {
+        const t = s / steps;
+        best = Math.min(best, rectDistance({ x: a.x + t * (b.x - a.x), y: a.y + t * (b.y - a.y) }, r));
+      }
+    }
+    return best;
+  };
   const overlaps = (a, b) => !!a && !!b && a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const inside = (inner, outer) => inner.x >= outer.x - 1 && inner.y >= outer.y - 1 && inner.x + inner.w <= outer.x + outer.w + 1 && inner.y + inner.h <= outer.y + outer.h + 1;
 
   // ---- paint samples ------------------------------------------------------
-  const statusWords = [["existing", ["existant", "existing"]], ["new", ["nouveau", "new"]], ["third-party", ["tiers", "third-party", "third party"]], ["proposed", ["propose", "proposé", "proposed"]]];
+  // ArchiMate layer colours of the plates (referential §4.M, light theme); the
+  // dark plates are read through the same tokens, so a dark capture compares
+  // against the dark set (§4.M AM-7 asks for the token mapping, not the hex).
+  /** The page background per theme (the plate canvas is white; the dark page is
+   * the DS surface). Read off the document, so a token change moves it. */
+  const pageBackground = () => {
+    const body = getComputedStyle(document.body ?? document.documentElement).backgroundColor;
+    return parseColor(body) === null ? (themeIsDark ? "#0f172a" : "#ffffff") : body;
+  };
+  const PLATE_LAYER_FILL = {
+    strategy: { light: "#f5dec4", dark: "#4a3a28" },
+    business: { light: "#fef3b5", dark: "#4a4526" },
+    application: { light: "#cfe9fc", dark: "#1e3a52" },
+    technology: { light: "#c9f2c9", dark: "#1f3d25" },
+    physical: { light: "#d6ebd4", dark: "#24382a" },
+    motivation: { light: "#e5d8fc", dark: "#332a4a" },
+    "implementation-migration": { light: "#fde0e0", dark: "#48292c" },
+    grouping: { light: "#f8fafc", dark: "#1e293b" },
+    location: { light: "#f5e6d8", dark: "#3f3126" },
+  };
+  const themeIsDark = (() => {
+    const html = document.documentElement;
+    const declared = html.getAttribute("data-theme") ?? html.getAttribute("data-color-scheme") ?? document.body?.getAttribute("data-theme");
+    if (typeof declared === "string" && /dark|sombre/i.test(declared)) return true;
+    if (typeof declared === "string" && /light|clair/i.test(declared)) return false;
+    return matchMedia("(prefers-color-scheme: dark)").matches;
+  })();
+  const parseColor = (value) => {
+    const text = String(value ?? "").trim();
+    const rgb = text.match(/rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)/);
+    if (rgb !== null) return { r: Number(rgb[1]), g: Number(rgb[2]), b: Number(rgb[3]) };
+    const hex = text.match(/^#([0-9a-f]{6})$/i);
+    if (hex !== null) return { r: parseInt(hex[1].slice(0, 2), 16), g: parseInt(hex[1].slice(2, 4), 16), b: parseInt(hex[1].slice(4, 6), 16) };
+    return null;
+  };
+  /** Distance between two paints as the eye sees it (0 identical). */
+  const colorDistance = (a, b) => {
+    const one = parseColor(a);
+    const two = parseColor(b);
+    if (one === null || two === null) return Number.NaN;
+    return Math.hypot(one.r - two.r, one.g - two.g, one.b - two.b);
+  };
+  const luminance = (color) => {
+    const channel = (v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+    return 0.2126 * channel(color.r) + 0.7152 * channel(color.g) + 0.0722 * channel(color.b);
+  };
+  const contrast = (a, b) => {
+    const one = parseColor(a);
+    const two = parseColor(b);
+    if (one === null || two === null) return Number.NaN;
+    const [hi, lo] = [luminance(one), luminance(two)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  };
   const tokenPaint = (el) => {
     for (let node = el; node !== null && node !== undefined; node = node.parentElement) {
       const raw = node.getAttribute && node.getAttribute("style");
@@ -311,9 +459,41 @@ export const COLLECTOR = (root) => {
     }
     return false;
   };
+  /** Every colour-bearing declaration under a box: does one resolve a token,
+   * and does every resolved paint come from a token rather than a literal? */
+  const paintSample = (el) => {
+    const properties = [];
+    let hardcoded = false;
+    let token = false;
+    for (const node of [el, ...el.querySelectorAll("*")].slice(0, 120)) {
+      for (const attr of ["fill", "stroke", "color"]) {
+        const raw = node.getAttribute?.(attr);
+        if (raw === null || raw === undefined) continue;
+        properties.push({ attr, raw: String(raw).slice(0, 60) });
+        if (String(raw).includes("var(--st-")) token = true;
+        else if (/^#[0-9a-f]{3,8}$/i.test(String(raw)) || /^rgba?\(/.test(String(raw))) hardcoded = true;
+      }
+      const inline = node.getAttribute?.("style");
+      if (typeof inline === "string" && inline.includes("color")) {
+        if (inline.includes("var(--st-")) token = true;
+        else if (/#[0-9a-f]{3,8}/i.test(inline)) hardcoded = true;
+      }
+    }
+    return { properties: properties.slice(0, 40), hardcoded, token, hasTokenFallback: token || !hardcoded };
+  };
   const statuses = [];
   const layers = [];
   const paintRows = [];
+
+  // ---- helpers over the painted box ---------------------------------------
+  /** Geometric height of a corner radius: a rounded box passes through
+   * `(inset, inset)` and `(inset, h − inset)` at both ends of the arc, so the
+   * radius is `+(h − 2·inset)`. A fractional radius above `h/2` is painted as a
+   * stadium (the CSS used value is clamped), which is what L-5 and Y-STA grade. */
+  const radiusOfBox = (raw, h) => {
+    if (!Number.isFinite(raw) || raw <= 0 || !(h > 0)) return 0;
+    return Math.min(raw, h / 2);
+  };
 
   // ---- nodes --------------------------------------------------------------
   const nodes = [...root.querySelectorAll("[data-scene-occurrence]")].map((el) => {
@@ -334,15 +514,21 @@ export const COLLECTOR = (root) => {
     const titles = [...el.querySelectorAll("title")].map((t) => String(t.textContent ?? "").trim()).filter(Boolean);
     const leaf = String(el.textContent ?? "").replace(/\s+/g, " ").trim();
     node.text = uniq([...titles, leaf].filter((v) => v !== ""));
-    // The header lines as painted: the direct blocks of the card (kicker, title,
-    // description, origin), each normalised. `text` flattens the subtree and
-    // repeats what the eye reads once.
-    const lineBlocks = [...el.querySelectorAll("[data-diagram-card], [data-diagram-zone], [data-diagram-card-header] > *, [data-archimate-header] > *, .st-diagramCard > *, .st-diagramZone > *")];
-    // A card whose header is all one block has no split to read.
+    // The header lines as painted: the card renders one text block per line
+    // (kicker, title, body, footer) and tags it with `data-card-line`; a host
+    // that paints HTML paragraphs is read the same way. `text` flattens the
+    // subtree and repeats what the eye reads once.
+    const lineBlocks = [...el.querySelectorAll("[data-card-line], [data-process-lane-title], [data-process-step-title], .st-diagramCard p, .st-diagramZone p")];
     node.textLines = uniq(lineBlocks
       .map((block) => String(block.textContent ?? "").replace(/\s+/g, " ").trim())
       .filter((value) => value !== ""));
-    node.clipped = !isStatic && (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1);
+    node.lineRoles = uniq(lineBlocks.map((block) => block.getAttribute("data-card-line")).filter((role) => typeof role === "string" && role !== ""));
+    // A box is clipped when its own painting does not fit: its used size
+    // (offsetWidth, fractional) against what its content needs (scrollWidth).
+    // For a node the layout sized, both are equal by construction; a title that
+    // overflows its card does show here.
+    node.clipped = !isStatic && el.offsetWidth > 0 && el.offsetHeight > 0
+      && (el.scrollWidth > el.offsetWidth + 1 || el.scrollHeight > el.offsetHeight + 1);
     // The title size is the world size the class prescribes; P-2 and P-7 read a
     // readable painted size off it when the display scale shrinks the figure.
     const titleEl = el.querySelector("[data-process-step-title], [data-process-lane-title]") ?? el.querySelector("span");
@@ -356,19 +542,63 @@ export const COLLECTOR = (root) => {
     node.isLane = node.attrVariant === "lane" || el.querySelector("[data-process-lane]") !== null;
     node.isStep = kind === "process" && !node.isLane;
     // A card's ink, border and radius are world units: the painted widths a
-    // criterion grades are read through the display scale.
+    // criterion grades are read through the display scale. Every value below
+    // comes from the painted shape: the radius through its inscribed corners,
+    // the border from the visible stroke edge.
     node.displayScale = node.paintedScale;
     const first = el.querySelector("rect, path, polygon, circle, ellipse");
+    // The status is read from the attribute the renderer publishes, never
+    // inferred from a word of the card text (P2-12). A zone carries its own
+    // status; a card that publishes none is `existing` by default.
+    const statusEl = el.querySelector("[data-status]");
+    const declaredStatus = statusEl?.getAttribute("data-status") ?? undefined;
+    if (declaredStatus !== undefined && declaredStatus !== "") {
+      const badgeEl = el.querySelector("[data-status-badge]");
+      const badgeText = String(badgeEl?.textContent ?? "").replace(/\s+/g, " ").trim();
+      const dashed = (() => {
+        const target = el.querySelector(".st-diagramCard, .st-diagramZone, [data-status]") ?? el;
+        const raw = `${style(target, "borderTopStyle") ?? ""} ${target.getAttribute?.("stroke-dasharray") ?? ""}`;
+        return /dashed/.test(raw.toLowerCase());
+      })();
+      const cardEl = el.querySelector(".st-diagramCard, .st-diagramZone");
+      statuses.push({
+        occurrence: node.occurrence,
+        status: declaredStatus,
+        painted: true,
+        dashed,
+        badge: badgeText,
+        badgeAt: badgeEl === null ? undefined : "kicker-right",
+        borderWidth: cardEl ? px(style(cardEl, "borderTopWidth")) : undefined,
+        colourOnly: badgeText === "",
+        varPaint: tokenPaint(el),
+        hasTokenFallback: paintSample(el).hasTokenFallback,
+        textContrast: cardEl === null ? undefined : contrast(style(cardEl, "color"), style(cardEl, "backgroundColor")),
+        borderContrast: cardEl === null ? undefined : contrast(style(cardEl, "borderTopColor"), pageBackground()),
+      });
+    }
     if (first !== null && !isStatic) {
       const cardEl = el.querySelector(".st-diagramCard, .st-diagramZone");
       node.borderWidth = cardEl ? px(style(cardEl, "borderTopWidth")) : (attrNum(first, "stroke-width") ?? 0) * worldMatrix.a;
-      node.shapeRadius = cardEl ? px(style(cardEl, "borderTopLeftRadius")) : (attrNum(first, "rx") ?? 0) * worldMatrix.a;
+      node.shapeRadius = cardEl ? radiusOfBox(px(style(cardEl, "borderTopLeftRadius")), r.h) : (attrNum(first, "rx") ?? 0) * worldMatrix.a;
+      node.corners = cardEl ? { tl: node.shapeRadius, tr: node.shapeRadius, br: node.shapeRadius, bl: node.shapeRadius } : undefined;
       node.shape = tagOf(first);
       if (cardEl) node.accentSide = "left";
     } else if (first !== null) {
       node.borderWidth = (attrNum(first, "stroke-width") ?? 0) * rootScale;
       node.shapeRadius = (attrNum(first, "rx") ?? 0) * rootScale;
       node.shape = tagOf(first);
+    }
+    // The world size a class prescribes: the anatomy box of a card or a zone
+    // survives the display scale, so D-1 compares it with 352 x 154 (v2) and
+    // 460 x 200 (v1).
+    if (node.rectWorld !== undefined && node.paintedScale > 0) node.worldSize = { w: round3(node.rectWorld.w), h: round3(node.rectWorld.h) };
+    // A card's text block, measured as one box: D-6 grades the shortest side of
+    // the room the renderer left for the content.
+    const cardTextEl = el.querySelector(".st-diagramCard__body, .st-diagramCard, .st-diagramZone");
+    if (cardTextEl !== null) {
+      const cs = getComputedStyle(cardTextEl);
+      node.paddingTop = round3(px(cs.paddingTop) ?? 0);
+      node.paddingBottom = round3(px(cs.paddingBottom) ?? 0);
     }
     const boxGroup = el.querySelector("[data-process-variant=\"lane\"], [data-process-variant=\"step\"], [data-process-variant], [data-state-variant]");
     if (boxGroup !== null && boxGroup !== undefined) {
@@ -379,22 +609,82 @@ export const COLLECTOR = (root) => {
       const sPoly = boxGroup.querySelector("polygon");
       if (node.attrVariant === "store" && sEllipse !== null) {
         const ry = (attrNum(sEllipse, "ry") ?? 0) * s;
-        node.cylinder = { ry: round3(ry), topRy: round3(ry), rx: round3((attrNum(sEllipse, "rx") ?? 0) * s), bottomLift: 0 };
+        // The cylinder's bottom is read off the body outline, never assumed:
+        // `bottomLift` is how much lower the bottom centre sits than the
+        // bottom corners of the painted box, and the bottom radius is the ry
+        // of the closing half-ellipse when the renderer paints one.
+        const bodyD = [...boxGroup.querySelectorAll("path")].map((p) => p.getAttribute("d") ?? "").join(" ");
+        const bodySegs = parseD(bodyD);
+        const curved = bodySegs.filter((seg) => seg.curved);
+        // The lower half-ellipse is the curve whose end sits under its start;
+        // a top ellipse closes back onto its own start.
+        const bottomArc = curved.filter((seg) => seg.to.y > seg.from.y + 1);
+        const bottomRy = bottomArc.length === 0 ? 0 : (attrNum(sEllipse, "ry") ?? 0);
+        const cornerY = bodySegs.reduce((acc, seg) => Math.max(acc, seg.to.y), Number.NEGATIVE_INFINITY);
+        const centreY = bottomArc.reduce((acc, seg) => Math.max(acc, seg.to.y), Number.NEGATIVE_INFINITY);
+        node.cylinder = {
+          ry: round3(ry),
+          topRy: round3(ry),
+          bottomRy: round3(bottomRy * s),
+          rx: round3((attrNum(sEllipse, "rx") ?? 0) * s),
+          bottomLift: Number.isFinite(cornerY) && Number.isFinite(centreY) ? round3(Math.max(0, (centreY - cornerY) * s)) : undefined,
+          closedOutline: bottomArc.length > 0,
+        };
+        node.textBox = textBoxOf(boxGroup, r);
+        const ellipseBox = paintedBoxOf(sEllipse);
+        const textBox = node.textBox;
+        // Y-CYL-2: the gap between the painted text and the lowest point of the
+        // top ellipse, both read where they are drawn.
+        node.cylinderTextGap = ellipseBox === null || textBox === null
+          ? undefined
+          : round3((textBox.top + r.y) - (ellipseBox.y + ellipseBox.h));
       }
       if (node.attrVariant === "document") {
         const foldEl = boxGroup.querySelector("[data-dataflow-fold]");
         const foldSegs = parseD(foldEl?.getAttribute("d") ?? "");
         const foldSize = foldSegs.length === 0 ? 0 : Math.max(...foldSegs.map((seg) => Math.max(Math.abs(seg.to.x - seg.from.x), Math.abs(seg.to.y - seg.from.y))));
         const mainSegs = parseD(sPath?.getAttribute("d") ?? "");
-        node.documentShape = { fold: foldSegs.length > 0, foldSize: round3(foldSize * s), wave: mainSegs.some((seg) => seg.curved), textBelowWave: false };
+        // A wave is a curve on the bottom edge, one period, amplitude 4 to 6 px
+        // (referential §3.5): a document that only bends its fold does not
+        // have one. The text may sit below a wavy bottom only if the wave is
+        // absent, which is the defect the criterion names.
+        // The bottom edge is read in the path's own drawing space: a wave is a
+        // curve that leaves and returns to the bottom baseline with an
+        // amplitude of 4 to 6 px (referential §3.5). A document that only bends
+        // its fold has none, which is the defect the criterion names.
+        const bodyBox = sPath !== null && sPath.getBBox ? sPath.getBBox() : null;
+        const baseline = bodyBox === null ? Number.NaN : bodyBox.y + bodyBox.height;
+        const bottomCurves = mainSegs.filter((seg) => seg.curved
+          && Math.abs(seg.from.y - baseline) <= 1.5 && Math.abs(seg.to.y - baseline) <= 1.5
+          && Math.hypot(seg.to.x - seg.from.x, seg.to.y - seg.from.y) > 1);
+        const amplitude = bottomCurves.length === 0 ? 0 : Math.max(...bottomCurves.map((seg) => Math.abs((seg.controlY ?? seg.from.y) - baseline)));
+        node.documentShape = {
+          fold: foldSegs.length > 0,
+          foldSize: round3(foldSize * s),
+          wave: bottomCurves.length > 0 && amplitude >= 1,
+          waveAmplitude: round3(amplitude * s),
+          bodyBottom: sPath === null ? undefined : round3(paintedBoxOf(sPath).y + paintedBoxOf(sPath).h),
+        };
       }
       if (node.attrVariant === "source" || node.attrVariant === "sink") {
         const nums = (sPoly?.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n));
-        node.parallelogram = nums.length >= 8 && Math.abs(nums[0] - 1) > 0.5 && Math.abs(nums[2] - nums[4]) > 0.5;
-        node.slant = nums.length >= 8 ? round3(Math.abs(nums[0] - 1) * s) : undefined;
+        const corners = nums.length >= 8 ? [0, 2, 4, 6].map((i) => ({ x: nums[i], y: nums[i + 1] })) : [];
+        // A parallelogram has two vertical sides and two slanted ones: the
+        // slant is the horizontal offset between the ends of the top edge,
+        // whatever corner the polygon starts at.
+        const slanted = corners.length === 4 ? Math.abs(corners[0].x - corners[1].x) : 0;
+        const upright = corners.length === 4 ? Math.abs(corners[0].x - corners[3].x) : Number.NaN;
+        node.parallelogram = corners.length === 4 && slanted > 0.5 && upright < 0.5;
+        node.slant = corners.length === 4 ? round3(slanted * s) : undefined;
       }
       if (node.attrVariant === "transform" || node.attrVariant === "task" || node.attrVariant === "start" || node.attrVariant === "end") {
         if (sRect !== null) { node.shape = "rect"; node.shapeRadius = round3((attrNum(sRect, "rx") ?? 0) * s); }
+        // The transform radius is the painted one: a host that rounds the
+        // rectangle with CSS rather than `rx` is measured the same way.
+        if (!isStatic) {
+          const radius = px(style(el.querySelector("rect") ?? el, "borderTopLeftRadius"));
+          if (finite(radius) && radius > 0) node.shapeRadius = round3(radius);
+        }
         // A terminal shape (`start`/`end`) takes its stroke from the symbol, not
         // from the class border: S-1 grades the class border only.
         if (node.attrVariant === "start" || node.attrVariant === "end") node.symbolBorder = true;
@@ -428,21 +718,31 @@ export const COLLECTOR = (root) => {
       const vb = (svg?.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
       const bands = [...(svg?.querySelectorAll("[data-erd-header-band]") ?? [])].map((b) => attrNum(b, "height") ?? 0);
       const zebras = [...(svg?.querySelectorAll("[data-erd-zebra]") ?? [])].map((b) => attrNum(b, "height") ?? 0);
-      node.headerH = bands.length > 0 ? round3(bands[0] * rootScale) : undefined;
-      node.rowH = zebras.length > 0 ? round3(Math.max(...zebras) * rootScale) : undefined;
-      node.declaredWidth = vb.length === 4 ? vb[2] : undefined;
-      node.declaredHeight = vb.length === 4 ? vb[3] : undefined;
+      // The table's own scale, read from its matrix: the painted box is what the
+      // layout box was scaled into, so ERD-2 compares two painted lengths.
+      const svgMatrix = svg !== null && svg.getScreenCTM ? svg.getScreenCTM() : null;
+      const tableScale = svgMatrix ? Math.hypot(svgMatrix.a, svgMatrix.b) : rootScale;
+      node.layoutScale = round3(tableScale);
+      node.headerH = bands.length > 0 ? round3(bands[0] * tableScale) : undefined;
+      node.rowH = zebras.length > 0 ? round3(Math.max(...zebras) * tableScale) : undefined;
       node.paintedScale = vb.length === 4 && vb[2] > 0 ? r.w / vb[2] : 1;
+      // ERD-2 compares two painted boxes: the table the reader sees and the
+      // box the layout reserved for it. Never the view box scaled by itself,
+      // which is equal by construction.
+      const layoutWidth = !isStatic ? px(el.style.width) : undefined;
+      const layoutHeight = !isStatic ? px(el.style.height) : undefined;
+      node.declaredWidth = finite(layoutWidth) ? round3(layoutWidth * (finite(node.paintedScale) && node.paintedScale > 0 ? node.paintedScale : 1)) : undefined;
+      node.declaredHeight = finite(layoutHeight) ? round3(layoutHeight * (finite(node.paintedScale) && node.paintedScale > 0 ? node.paintedScale : 1)) : undefined;
       const texts = [...(svg?.querySelectorAll("text") ?? [])];
       const titleText = texts.find((t) => !t.hasAttribute("data-erd-key") && !t.hasAttribute("data-erd-fold-indicator") && (attrNum(t, "font-weight") ?? 0) >= 600);
       const rowText = texts.find((t) => t.hasAttribute("data-erd-key")) ?? texts.find((t) => (attrNum(t, "font-size") ?? 0) < 13);
-      node.titleFont = titleText ? round3((attrNum(titleText, "font-size") ?? 0) * rootScale) : undefined;
-      node.rowFont = rowText ? round3((attrNum(rowText, "font-size") ?? 0) * rootScale) : undefined;
+      node.titleFont = titleText ? round3((attrNum(titleText, "font-size") ?? 0) * tableScale) : undefined;
+      node.rowFont = rowText ? round3((attrNum(rowText, "font-size") ?? 0) * tableScale) : undefined;
       const surface = svg?.querySelector("[data-erd-card-surface]");
       if (surface) {
         node.shape = "rect";
-        node.shapeRadius = round3((attrNum(surface, "rx") ?? 0) * rootScale);
-        node.borderWidth = round3((attrNum(surface, "stroke-width") ?? 0) * rootScale);
+        node.shapeRadius = round3((attrNum(surface, "rx") ?? 0) * tableScale);
+        node.borderWidth = round3((attrNum(surface, "stroke-width") ?? 0) * tableScale);
       }
     }
     if (kind === "class") {
@@ -450,134 +750,268 @@ export const COLLECTOR = (root) => {
     }
     const layer = el.getAttribute("data-archimate-layer") ?? el.querySelector("[data-archimate-layer]")?.getAttribute("data-archimate-layer") ?? undefined;
     if (layer !== undefined) {
-      node.archimate = { silhouette: layer, layerFill: true, iconPosition: "upper-left" };
-      layers.push({ occurrence: node.occurrence, layer, painted: true, fillMatchesLayer: true, matchesPlate: true });
+      // The silhouette and the icon are read, never assumed: `data-archimate-mark`
+      // is the icon group, and its `data-archimate-glyph` names the concept.
+      const icon = el.querySelector("[data-archimate-mark], [data-diagram-icon]");
+      const iconBox = icon === null ? null : box(icon);
+      const fill = style(el.querySelector(".st-diagramCard, .st-diagramZone") ?? el, "backgroundColor");
+      const plateFill = PLATE_LAYER_FILL[layer]?.[themeIsDark ? "dark" : "light"];
+      node.archimate = {
+        silhouette: layer,
+        layerFill: fill !== "" && fill !== "rgba(0, 0, 0, 0)",
+        iconPosition: iconBox === null ? undefined : (iconBox.x + iconBox.w / 2 < r.x + r.w / 2 && iconBox.y + iconBox.h / 2 < r.y + r.h / 2 ? "upper-left" : "elsewhere"),
+        iconGlyph: icon?.getAttribute("data-archimate-glyph") ?? icon?.getAttribute("data-diagram-icon") ?? undefined,
+      };
+      layers.push({
+        occurrence: node.occurrence, layer, painted: true, fillMatchesLayer: plateFill === undefined ? undefined : round3(colorDistance(fill, plateFill)),
+        fill, plateFill, matchesPlate: plateFill === undefined ? undefined : colorDistance(fill, plateFill) <= 24,
+      });
     }
     if (kind === "card" || kind === "zone" || node.isStep) {
-      const paintEl = el.querySelector(".st-diagramCard, .st-diagramZone") ?? el;
-      const fill = style(paintEl, "backgroundColor");
-      paintRows.push({ occurrence: node.occurrence, hardcoded: /rgba?\(/.test(fill), hasTokenFallback: true });
-    }
-    const lower = String(el.textContent ?? "").toLowerCase();
-    const hitWord = statusWords.find(([, words]) => words.some((w) => lower.includes(w)));
-    const declared = el.getAttribute("data-status") ?? el.querySelector("[data-status]")?.getAttribute("data-status") ?? undefined;
-    const status = declared ?? hitWord?.[0];
-    if (status !== undefined) {
-      const cardEl = el.querySelector(".st-diagramCard, .st-diagramZone, [data-process-variant]");
-      const dashArray = cardEl?.getAttribute("stroke-dasharray") ?? "";
-      const badge = declared !== undefined ? "" : (hitWord?.[1].find((w) => lower.includes(w)) ?? "");
-      statuses.push({
-        occurrence: node.occurrence, status, painted: true,
-        dashed: (cardEl !== null && cardEl !== undefined && style(cardEl, "borderTopStyle") === "dashed") || dashArray !== "",
-        badge,
-        borderWidth: Number.isFinite(node.borderWidth) && Number.isFinite(node.paintedScale) ? round3(node.borderWidth * node.paintedScale) : node.borderWidth,
-        badgeAt: "kicker-right",
-        varPaint: tokenPaint(el), hasTokenFallback: true, paletteOnFill: false,
-      });
+      // X-T1 reads the paint: does any declaration under this box resolve a
+      // token, and does every colour resolve without falling back to a literal?
+      const paint = paintSample(el);
+      paintRows.push({ occurrence: node.occurrence, hardcoded: paint.hardcoded, hasTokenFallback: paint.hasTokenFallback, properties: paint.properties });
     }
     return node;
   });
 
   // ---- edges, heads, markers ----------------------------------------------
-  let headsFromStatic = null;
-  const leaders = [];
-  const edges = [...root.querySelectorAll("[data-scene-edge]")].map((el) => {
-    const segs = polylineOf(el).map((p, i, all) => ({ cmd: "L", from: all[i - 1] ?? p, to: p }));
+  // ---- edges, heads, markers ----------------------------------------------
+  // Every painted length comes from the element that paints it: the stroke from
+  // the edge's own `getScreenCTM()`, the head from the path the renderer draws
+  // (`[data-connector-part="head"]` in both hosts, or a `<marker>` for an edge
+  // that carries `marker-end`). Nothing is derived from an unused marker.
+  const screenOf = (el) => (el !== null && el !== undefined && el.getScreenCTM ? el.getScreenCTM() : null);
+  const toScreenIn = (el, x, y) => {
+    const ctm = screenOf(el);
+    const svg = el?.ownerSVGElement ?? rootsvg;
+    if (ctm === null || svg === null || svg === undefined || svg.createSVGPoint === undefined) return toScreen(x, y);
+    const point = svg.createSVGPoint();
+    point.x = x;
+    point.y = y;
+    const screen = point.matrixTransform(ctm);
+    return { x: screen.x, y: screen.y };
+  };
+  // A sequence message is its own connector: the host tags it three times
+  // (`data-scene-edge`, `data-sequence-message`, `data-connector-part="line"`).
+  // The sequence matrix below reads it once, with its own state (`message`), so
+  // the flat scene pass skips that element instead of collecting the same route
+  // twice with two different occurrences.
+  const edgeEls = [...root.querySelectorAll("[data-scene-edge]")].filter(
+    (el) => el.closest("[data-sequence-message]") === null,
+  );
+  const edges = edgeEls.map((el) => {
+    const d = el.getAttribute("d") ?? "";
+    const pts = (tagOf(el) === "path" ? polylineOf(el) : polylineOf(el)).map((p) => toScreenIn(el, p.x, p.y));
     const ve = el.getAttribute("vector-effect") ?? style(el, "vectorEffect") ?? "none";
     const world = attrNum(el, "stroke-width") ?? px(style(el, "strokeWidth"));
+    const ctm = screenOf(el);
+    const ownScale = ctm ? Math.hypot(ctm.a, ctm.b) : scale;
+    // The final straight segment: the last run of the route that is still
+    // straight, in painted px. A curve belongs to the elbow, not to the head.
+    const segs = tagOf(el) === "path" ? parseD(d) : (el.getAttribute("points") ?? "").trim().split(/[\s,]+/).map(Number).filter((n) => Number.isFinite(n)).reduce((acc, v, i, all) => (i % 2 === 1 ? [...acc, { cmd: "L", from: { x: all[i - 1], y: v }, to: { x: all[i - 1], y: v } }] : acc), []);
+    // The final straight segment: the last straight run of the route that still
+    // moves, in painted px. A curve belongs to the elbow, not to the head.
+    let finalWorld = 0;
+    for (let i = segs.length - 1; i >= 0; i -= 1) {
+      const seg = segs[i];
+      if (seg.curved) break;
+      const run = Math.hypot(seg.to.x - seg.from.x, seg.to.y - seg.from.y);
+      if (run <= 0.5) continue;
+      finalWorld = run;
+      break;
+    }
     return {
       occurrence: el.getAttribute("data-scene-edge"),
-      points: segs.filter((seg) => seg.to !== undefined).map((seg) => ({ x: seg.to.x, y: seg.to.y })),
+      points: pts,
+      // Two points of the route, in the edge's own space: where it starts and
+      // where it ends, which is what a head reads its direction from.
+      pointsLocal: (() => {
+        const route = polylineOf(el);
+        return route.length === 0 ? [] : [route[0], route[route.length - 1]];
+      })(),
       vectorEffect: ve,
       strokeWorld: world,
+      scale: ownScale,
+      emphasis: el.getAttribute("data-edge-emphasis") ?? undefined,
+      kind: el.getAttribute("data-edge-arrowhead") ?? undefined,
+      headKind: el.getAttribute("data-edge-arrowhead") ?? undefined,
+      relationType: el.getAttribute("data-relation-type") ?? undefined,
+      dashStyle: (() => {
+        const raw = String(el.getAttribute("stroke-dasharray") ?? "").trim();
+        const css = String(el.style?.strokeDasharray ?? "").trim();
+        const value = raw !== "" ? raw : css;
+        if (value === "" || value === "none") return "solid";
+        return /\./.test(value) || /^0+([\s,]+0+)+$/.test(value) ? "dotted" : "dashed";
+      })(),
+      tipWorld: (el.getAttribute("data-edge-tip") ?? "").split(",").map(Number).filter((n) => Number.isFinite(n)),
       // Painted px: a `non-scaling-stroke` edge keeps its authored width on
       // screen, a world edge is scaled by the figure.
-      stroke: world === undefined ? undefined : (ve === "non-scaling-stroke" ? round3(world) : round3(world * scale)),
+      stroke: world === undefined ? undefined : (ve === "non-scaling-stroke" ? round3(world) : round3(world * ownScale)),
+      finalSegment: round3(finalWorld * ownScale),
     };
   }).filter((e) => e.occurrence !== null);
   const edgeTable = new Map(edges.map((e) => [e.occurrence, e]));
   const edgeGeom = new Map(edges.map((e) => [e.occurrence, e.points]));
+  /** The route a label is graded against: the stroke its author drew. When the
+   * figure draws an edge in two parts — a connector line and a separate head
+   * path — the line stops at the base of the head, and the route that reaches
+   * the box is the line continued to the painted tip of its own head. */
+  const routeOf = (occurrence) => {
+    const pts = edgeGeom.get(occurrence) ?? [];
+    const own = edges.find((e) => e.occurrence === occurrence);
+    if (pts.length === 0 || own === undefined || own.tipWorld.length < 2) return pts;
+    // The published tip is the symbol the head paints: the centre of a filled
+    // triangle, the two ends of a chevron. Concatenating it would fold the
+    // route back and any distance to the route would be measured to that fold,
+    // so it is only appended when it actually continues the line.
+    const tip = toScreenIn(root, own.tipWorld[0], own.tipWorld[1]);
+    const marked = edges.find((e) => e.occurrence === occurrence)?.headKind;
+    const last = pts[pts.length - 1];
+    const before = pts[pts.length - 2] ?? last;
+    const along = { x: last.x - before.x, y: last.y - before.y };
+    const continues = Math.hypot(tip.x - last.x, tip.y - last.y) <= 2
+      || (along.x * (tip.x - last.x) + along.y * (tip.y - last.y)) > 0;
+    return continues && marked !== undefined ? [...pts, tip] : pts;
+  };
   const solidNodes = nodes.filter((n) => n.rect.w > 0 && n.displayed !== false && !n.isLegend);
-  /** Painted heads of a static SVG. The renderer emits one `<marker>` per arrow
-   * kind and every edge points at it with `marker-end`. The marker box is
-   * `markerWidth` x `markerHeight` in the marker viewport units, which are the
-   * edge's stroke when `markerUnits` is the default `strokeWidth`; the tip is
-   * the point the edge end lands on once the marker's `refX`/`refY` is taken
-   * off. Everything is converted to painted px through the edge's own matrix. */
-  const staticMarkerHeads = (root, edges) => {
+  /** Leader lines a host paints beside a label (L-2): an element tagged as a
+   * leader, never inferred from a distance. */
+  const leaders = [...root.querySelectorAll("[data-scene-leader]")].map((el) => ({
+    occurrence: el.getAttribute("data-scene-leader"),
+    role: "leader",
+    points: polylineOf(el).map((p) => toScreenIn(el, p.x, p.y)),
+    stroke: round3((attrNum(el, "stroke-width") ?? 0) * (screenOf(el) ? Math.hypot(screenOf(el).a, screenOf(el).b) : scale)),
+  }));
+  /** The painted head of one path: its ink box through its own matrix, split
+   * into the length along the edge and the width across it. */
+  const paintedHead = (headEl, edge) => {
+    const inkBox = paintedBoxOf(headEl);
+    if (inkBox === null || !(inkBox.w > 0) || !(inkBox.h > 0)) return null;
+    // Direction of arrival: the edge's last two distinct points, read in the
+    // drawing's own space so the head is split along its route.
+    const pts = (edge?.pointsLocal ?? []).map((p) => toScreenIn(headEl, p.x, p.y));
+    const last = pts[pts.length - 1];
+    const before = [...pts].reverse().find((p) => last !== undefined && Math.hypot(p.x - last.x, p.y - last.y) > 0.5) ?? last;
+    const angle = last !== undefined && before !== undefined ? Math.atan2(last.y - before.y, last.x - before.x) : 0;
+    const along = Math.abs(inkBox.w * Math.cos(angle)) + Math.abs(inkBox.h * Math.sin(angle));
+    const across = Math.abs(inkBox.w * Math.sin(angle)) + Math.abs(inkBox.h * Math.cos(angle));
+    // The tip is the point the renderer published (`data-edge-tip`), projected
+    // with the head's own matrix; the base is the opposite end of the ink box.
+    const tipAttr = edge?.tipWorld ?? [];
+    const tipPoint = tipAttr.length === 2 ? tipAttr : [inkBox.w > inkBox.h ? inkBox.x + inkBox.w : inkBox.x, inkBox.y + inkBox.h / 2];
+    const tip = toScreenIn(headEl, tipPoint[0], tipPoint[1]);
+    // Which way the head points, in screen space: the published tip against the
+    // far end of its own ink box.
+    const screenAngle = Math.atan2(tip.y - (inkBox.y + inkBox.h / 2), tip.x - (inkBox.x + inkBox.w / 2));
+    const direction = Number.isFinite(screenAngle) ? screenAngle : angle;
+    const baseMid = { x: tip.x - Math.cos(direction) * along, y: tip.y - Math.sin(direction) * along };
+    // The target of the edge: the node whose border the tip reaches.
+    const target = solidNodes.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? solidNodes.find((n) => rectDistance(tip, n.rect) <= 6);
+    return {
+      for: edge?.occurrence ?? headEl.getAttribute("data-head-for") ?? null,
+      kind: headEl.getAttribute("data-arrowhead-kind") ?? edge?.headKind ?? "filled-triangle",
+      length: round3(along),
+      width: round3(across),
+      widthPerpendicular: round3(across),
+      rect: inkBox,
+      tip,
+      baseMid,
+      tipGap: target === undefined ? undefined : round3(rectDistance(tip, target.rect)),
+      target: target?.occurrence,
+      entersNode: target === undefined ? undefined : !(tip.x < target.rect.x - 0.5 || tip.x > target.rect.x + target.rect.w + 0.5 || tip.y < target.rect.y - 0.5 || tip.y > target.rect.y + target.rect.h + 0.5),
+      // H-6 « the line never shows past the tip »: the painted stroke ends at
+      // the tip the renderer published, which is what `data-edge-pullback`
+      // trims. The last point of the drawn route is the tip itself, so a route
+      // that stops short of the head base is an overshoot, not one that reaches
+      // the target border.
+      overshoot: last === undefined || target === undefined ? undefined : Math.hypot(last.x - tip.x, last.y - tip.y) > 1.5 && rectDistance(tip, target.rect) > 1,
+      stroke: edge?.stroke,
+      source: "painted-path",
+    };
+  };
+  /** The head of an edge that carries `marker-end`: the marker is placed with
+   * its reference point on the edge end, and its box is `markerWidth` ×
+   * `markerHeight` in viewport units (`markerUnits`). Used only for such an
+   * edge. */
+  const markerHeads = (root, edgesByOccurrence) => {
     const heads = [];
     const markers = [...root.querySelectorAll("marker")];
     for (const edgeEl of [...root.querySelectorAll("[data-scene-edge]")]) {
       const ref = edgeEl.getAttribute("marker-end") ?? "";
       const id = ref.match(/^url\(#(.+)\)$/)?.[1];
+      if (id === undefined) continue;
       const edgeOccurrence = edgeEl.getAttribute("data-scene-edge");
-      const edge = edges.get(edgeOccurrence);
-      if (edge === undefined) continue;
-      const marker = (id === undefined ? null : markers.find((m) => m.id === id)) ?? markers[0] ?? null;
-      if (marker === null) continue;
+      const edge = edgesByOccurrence.get(edgeOccurrence);
+      const marker = markers.find((m) => m.id === id);
+      if (edge === undefined || marker === undefined) continue;
       const vb = (marker.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
       const boxW = attrNum(marker, "markerWidth") ?? (vb.length === 4 ? vb[2] : undefined);
       const boxH = attrNum(marker, "markerHeight") ?? (vb.length === 4 ? vb[3] : undefined);
       const units = marker.getAttribute("markerUnits") ?? "strokeWidth";
-      const edgeStroke = edge.strokeWorld ?? 1;
-      const viewScale = units === "strokeWidth" ? edgeStroke : 1;
+      const viewScale = units === "strokeWidth" ? (edge.strokeWorld ?? 1) : 1;
       const refX = attrNum(marker, "refX") ?? 0;
       const refY = attrNum(marker, "refY") ?? 0;
-      const ctm = edgeEl.getScreenCTM ? edgeEl.getScreenCTM() : null;
-      const svg = edgeEl.ownerSVGElement ?? (rootsvg !== null && rootsvg !== undefined && rootsvg.createSVGPoint ? rootsvg : null);
-      const at = (x, y) => (ctm === null || svg === null || svg === undefined
-        ? toScreen(x, y)
-        : (() => {
-          const point = svg.createSVGPoint();
-          point.x = x;
-          point.y = y;
-          const screen = point.matrixTransform(ctm);
-          return { x: screen.x, y: screen.y };
-        })());
       const pts = edge.points ?? [];
       const ends = pts.length > 0 ? pts[pts.length - 1] : null;
-      if (ends === null) continue;
-      // The marker viewport is placed with its reference point on the edge end.
-      const origin = { x: ends.x - refX * viewScale, y: ends.y - refY * viewScale };
-      const tip = at(origin.x + refX * viewScale, origin.y + refY * viewScale);
-      const baseMid = at(origin.x, origin.y + (boxH / 2) * viewScale);
+      if (ends === null || boxW === undefined || boxH === undefined) continue;
+      const ctm = screenOf(edgeEl);
+      const ownScale = ctm ? Math.hypot(ctm.a, ctm.b) : scale;
+      const origin = { x: ends.x - refX * viewScale * ownScale, y: ends.y - refY * viewScale * ownScale };
+      const tip = { x: ends.x, y: ends.y };
+      const baseMid = { x: origin.x, y: origin.y + (boxH / 2) * viewScale * ownScale };
+      const target = solidNodes.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? solidNodes.find((n) => rectDistance(tip, n.rect) <= 6);
       heads.push({
         for: edgeOccurrence,
-        kind: "filled-triangle",
-        length: round3(boxW * viewScale * rootScale),
-        width: round3(boxH * viewScale * rootScale),
-        widthPerpendicular: round3(boxH * viewScale * rootScale),
-        baseChord: null,
-        rect: null,
-        tipGap: round3(Math.hypot(baseMid.x - tip.x, baseMid.y - tip.y)),
-        overshoot: false,
-        entersNode: false,
-        stroke: edge.stroke,
+        kind: marker.getAttribute("data-arrowhead-kind") ?? "filled-triangle",
+        length: round3(boxW * viewScale * ownScale),
+        width: round3(boxH * viewScale * ownScale),
+        widthPerpendicular: round3(boxH * viewScale * ownScale),
+        rect: { x: Math.min(origin.x, tip.x), y: Math.min(origin.y, tip.y), w: Math.abs(tip.x - origin.x) || boxW * viewScale * ownScale, h: Math.abs(tip.y - origin.y) || boxH * viewScale * ownScale },
         tip,
         baseMid,
+        tipGap: target === undefined ? undefined : round3(rectDistance(tip, target.rect)),
+        target: target?.occurrence,
+        entersNode: target === undefined ? undefined : !(tip.x < target.rect.x - 0.5 || tip.x > target.rect.x + target.rect.w + 0.5 || tip.y < target.rect.y - 0.5 || tip.y > target.rect.y + target.rect.h + 0.5),
+        overshoot: false,
+        stroke: edge.stroke,
         source: "marker",
       });
     }
     return heads;
   };
-  // A live figure paints its heads as elements; only a static SVG recovers
-  // them from the `marker` boxes its edges point at.
-  const heads = isStatic ? staticMarkerHeads(root, edgeTable) : [];
+  /** Painted heads of the scene edges and of the sequence messages, read in one
+   * pass over the elements the hosts tag as connector parts. */
+  const collectHeads = () => {
+    const headEls = [...root.querySelectorAll('[data-connector-part="head"], [data-sequence-head]')];
+    return [
+      ...headEls.map((el) => {
+        const owner = el.getAttribute("data-head-for") ?? el.closest("[data-scene-edge]")?.getAttribute("data-scene-edge")
+          ?? el.closest("[data-sequence-message]")?.getAttribute("data-sequence-message") ?? null;
+        return paintedHead(el, edgeTable.get(owner) ?? edges.find((e) => e.occurrence === owner));
+      }).filter((h) => h !== null),
+      ...markerHeads(root, edgeTable),
+    ];
+  };
+  // Read once, before the labels: a label needs the base of the head of its own
+  // edge (L-4) and the route it is graded against.
+  const heads = collectHeads();
   const notes = [];
-  headsFromStatic = heads;
-  const markerEls = [...root.querySelectorAll("marker")];
   const markers = [...root.querySelectorAll("marker")].map((el) => {
     const vb = (el.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
     const inner = el.querySelector("path");
     const innerStroke = inner ? attrNum(inner, "stroke-width") ?? 0 : 0;
+    const used = [...root.querySelectorAll("[data-scene-edge][marker-end]")].some((e) => (e.getAttribute("marker-end") ?? "").includes(el.id));
     return {
-      for: null, cardinality: el.getAttribute("data-arrowhead-kind") ?? "arrow", gap: 0,
+      for: null, cardinality: el.getAttribute("data-arrowhead-kind") ?? "arrow", gap: undefined, used,
       stroke: vb.length === 4 && vb[2] > 0 ? round3(((attrNum(el, "markerWidth") ?? 0) / vb[2]) * innerStroke) : undefined,
       markerUnits: el.getAttribute("markerUnits") ?? "strokeWidth",
       viewBox: vb, refX: attrNum(el, "refX"), refY: attrNum(el, "refY"),
       markerWidth: attrNum(el, "markerWidth"), markerHeight: attrNum(el, "markerHeight"),
     };
   });
+
 
   // ---- figure frame, column, scroll proof ---------------------------------
   // The root of a static page is the container, which clips the SVG at its own
@@ -600,10 +1034,18 @@ export const COLLECTOR = (root) => {
   const legendEntries = [];
   const legends = legendEls.map((el, index) => {
     const r = box(el);
-    for (const item of [...el.querySelectorAll("li, [data-legend-mark], [data-legend-style]")]) {
-      const word = String(item.textContent ?? "").toLowerCase();
-      const hit = statusWords.find(([, words]) => words.some((w) => word.includes(w)));
-      if (hit) legendEntries.push({ status: hit[0], key: hit[0], kind: `status-${hit[0]}` });
+    for (const item of [...el.querySelectorAll("li, [data-legend-mark], [data-legend-style], [data-legend-entry]")]) {
+      // A legend entry names what it stands for with `data-legend-entry`
+      // (`status:new`, `status:existing`, `layer:business`, `link:dashed`); a
+      // text word is never a key.
+      const declared = item.getAttribute("data-legend-entry") ?? item.getAttribute("data-legend-mark");
+      if (typeof declared === "string" && declared !== "") {
+        const hit = declared.match(/^(status|layer|link|relation):(.+)$/);
+        if (hit === null) legendEntries.push({ kind: "mark", key: declared });
+        else if (hit[1] === "status") legendEntries.push({ kind: `status-${hit[2]}`, key: hit[2], status: hit[2] });
+        else if (hit[1] === "link") legendEntries.push({ kind: "link-style", key: hit[2] });
+        else legendEntries.push({ kind: hit[1], key: hit[2] });
+      }
       const styleKey = item.getAttribute("data-legend-style");
       if (typeof styleKey === "string" && styleKey !== "") legendEntries.push({ key: styleKey, kind: "link-style" });
     }
@@ -619,7 +1061,34 @@ export const COLLECTOR = (root) => {
   });
 
   // ---- relations ----------------------------------------------------------
-  const relations = edges.map((e) => ({ occurrence: e.occurrence, type: markers.find((m) => m.for === e.occurrence)?.cardinality ?? "association", painted: true, lineMatches: true, endsMatch: true }));
+  // AM-2 grades the line and the ends of each relation against the table of
+  // M-00. The fact is read off the painted element (`data-relation-type`,
+  // `data-edge-arrowhead`, the dash pattern), never asserted: an edge that
+  // publishes no relation is not graded, and a value that cannot be read is
+  // reported as unmeasured instead of matching.
+  const RELATION_ENDS = {
+    composition: "filled-diamond", aggregation: "hollow-diamond", assignment: "filled-arrow",
+    realization: "hollow-triangle", serving: "open-arrow", access: "open-arrow",
+    influence: "open-arrow", triggering: "filled-arrow", flow: "filled-arrow",
+    specialization: "hollow-triangle", association: "none",
+  };
+  const RELATION_LINES = {
+    composition: "solid", aggregation: "solid", assignment: "solid", realization: "dashed",
+    serving: "solid", access: "dotted", influence: "dashed", triggering: "solid",
+    flow: "dashed", specialization: "solid", association: "solid",
+  };
+  const relationRows = edges.filter((e) => e.relationType !== undefined).map((e) => {
+    const wantEnd = RELATION_ENDS[e.relationType];
+    const wantLine = RELATION_LINES[e.relationType];
+    const paintedEnd = e.headKind;
+    const paintedLine = e.dashStyle;
+    return {
+      occurrence: e.occurrence, type: e.relationType, painted: true,
+      lineStyle: paintedLine ?? null, ends: paintedEnd ?? null,
+      lineMatches: wantLine === undefined || paintedLine === undefined ? undefined : paintedLine === wantLine,
+      endsMatch: wantEnd === undefined || paintedEnd === undefined ? undefined : paintedEnd === wantEnd,
+    };
+  });
 
   // ---- layout: rows, columns, groups, lanes -------------------------------
   const cardLike = (n) => (n.kind === "card" || n.kind === "erd" || n.kind === "class" || (n.kind === "process" && n.isStep) || String(n.kind ?? "").startsWith("M-")) && n.rect.w > 0 && n.displayed !== false && !n.isLegend;
@@ -680,28 +1149,49 @@ export const COLLECTOR = (root) => {
   const unpainted = new Set(outsideFigure);
 
   // ---- labels -------------------------------------------------------------
-  const labels = [...root.querySelectorAll("[data-scene-label]")].map((el) => {
-    const occurrence = el.getAttribute("data-scene-label");
+  // The label of a sequence message is one of the message's painted `<text>`
+  // lines, not a `data-scene-label` box: both are collected into the same
+  // vocabulary, in painted px.
+  const labelOfEdge = (el, occurrence) => {
     const r = box(el);
-    const span = el.querySelector("span, text");
+    // The words of the label and their size: an SVG label carries its
+    // `font-size` on the group and its lines in `<text>` children; an HTML pill
+    // carries a span. A label is pill-shaped only in the process and r7 hosts,
+    // which mark it with `data-process-pill` or a connector mode; a rounded
+    // surface alone is not a pill.
+    const span = el.querySelector("text, span");
     const svgText = tagOf(span) === "text";
-    const fontWorld = svgText ? (attrNum(span, "font-size") ?? 0) : (span ? px(style(span, "fontSize")) : px(style(el, "fontSize"))) ?? 0;
-    const isPill = !svgText && (el.hasAttribute("data-process-pill") || el.getAttribute("data-connector-mode") === "r7" || (px(style(el, "borderTopLeftRadius")) ?? 0) > 10);
+    const textEl = svgText ? span : (el.querySelector("span") ?? el);
+    const ownMatrix = textEl !== null && textEl !== undefined && textEl.getScreenCTM ? textEl.getScreenCTM() : null;
+    const ownScale = ownMatrix !== null ? Math.hypot(ownMatrix.a, ownMatrix.b) : scale;
+    const fontWorld = svgText
+      ? (attrNum(textEl, "font-size") ?? attrNum(el, "font-size") ?? 0)
+      : (px(style(textEl, "fontSize")) ?? px(style(el, "fontSize")) ?? 0);
+    const fontPainted = svgText ? fontWorld * ownScale : (px(style(textEl, "fontSize")) ?? 0);
+    const words = uniq([...el.querySelectorAll("text")].map((t) => String(t.textContent ?? "").replace(/\s+/g, " ").trim()).filter(Boolean));
+    const isPill = el.hasAttribute("data-process-pill") || el.getAttribute("data-connector-mode") === "r7";
     const centre = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-    const ptsScreen = (edgeGeom.get(occurrence) ?? []).map((p) => toScreen(p.x, p.y));
+    // The route in screen space, projected with the edge's own matrix (M-2):
+    // a CSS transform of the world layer is not the same space as a
+    // `getBoundingClientRect()` centre.
+    // L-1 grades the pill's own geometry against the polyline of its edge:
+    // whether the centre sits on the path is read from the rendered pill, and
+    // how far the box reaches is read from its edges.
+    const ptsScreen = routeOf(occurrence);
     const distanceToEdge = polylineDistance(centre, ptsScreen);
+    const pillEdgeDistance = rectDistanceToPolyline({ x: r.x, y: r.y, w: r.w, h: r.h }, ptsScreen);
     const head = heads.find((h) => h.for === occurrence);
     let clearance = Number.POSITIVE_INFINITY;
     for (const [other, pts] of edgeGeom) {
       if (other === occurrence) continue;
-      for (const p of pts) clearance = Math.min(clearance, rectDistance(toScreen(p.x, p.y), { x: r.x, y: r.y, w: r.w, h: r.h }));
+      for (const p of pts) clearance = Math.min(clearance, rectDistance(p, { x: r.x, y: r.y, w: r.w, h: r.h }));
     }
     // A message/transition label sits on the straight run between its two
     // boxes: its span ends where the route meets the source and target rects.
     const spanOf = () => {
       if (ptsScreen.length < 2) return null;
-      const source = solidNodes.find((n) => (n.rect.x <= ptsScreen[0].x && ptsScreen[0].x <= n.rect.x + n.rect.w + 1 && n.rect.y <= ptsScreen[0].y && ptsScreen[0].y <= n.rect.y + n.rect.h + 1) || rectDistance(ptsScreen[0], n.rect) <= 1);
-      const target = solidNodes.find((n) => (n.rect.x - 1 <= ptsScreen[ptsScreen.length - 1].x && ptsScreen[ptsScreen.length - 1].x <= n.rect.x + n.rect.w + 1 && n.rect.y - 1 <= ptsScreen[ptsScreen.length - 1].y && ptsScreen[ptsScreen.length - 1].y <= n.rect.y + n.rect.h + 1) || rectDistance(ptsScreen[ptsScreen.length - 1], n.rect) <= 1);
+      const source = solidNodes.find((n) => rectDistance(ptsScreen[0], n.rect) <= 1);
+      const target = solidNodes.find((n) => rectDistance(ptsScreen[ptsScreen.length - 1], n.rect) <= 1);
       if (source === undefined || target === undefined) return null;
       const exit = { x: Math.min(Math.max(centre.x, source.rect.x), source.rect.x + source.rect.w), y: Math.min(Math.max(centre.y, source.rect.y), source.rect.y + source.rect.h) };
       const entry = { x: Math.min(Math.max(centre.x, target.rect.x), target.rect.x + target.rect.w), y: Math.min(Math.max(centre.y, target.rect.y), target.rect.y + target.rect.h) };
@@ -710,31 +1200,189 @@ export const COLLECTOR = (root) => {
     const endpoints = spanOf();
     const centred = endpoints === null ? null : Math.abs((endpoints.start.x + endpoints.end.x) / 2 - centre.x) <= 2 && Math.abs((endpoints.start.y + endpoints.end.y) / 2 - centre.y) <= 2;
     const above = endpoints === null ? undefined : Math.min(endpoints.start.y, endpoints.end.y) - (r.y + r.h);
-    const shadow = (style(el, "boxShadow") ?? "").match(/([\d.]+)px/);
+    // The border of a label box is the stroke of its own `<rect>` (SVG) or the
+    // computed border of its element (HTML), in painted px — never the first
+    // offset of a shadow.
+    const rectEl = el.querySelector("rect");
+    const borderWidth = svgText || tagOf(el) === "g"
+      ? (attrNum(rectEl, "stroke-width") ?? 0) * (rectEl && screenOf(rectEl) ? Math.hypot(screenOf(rectEl).a, screenOf(rectEl).b) : scale)
+      : (px(style(el, "borderTopWidth")) ?? 0);
+    const radiusRaw = svgText || tagOf(el) === "g" ? (attrNum(rectEl, "rx") ?? 0) * (rectEl && screenOf(rectEl) ? Math.hypot(screenOf(rectEl).a, screenOf(rectEl).b) : scale) : (px(style(el, "borderTopLeftRadius")) ?? 0);
+    // L-4: the gap between the pill and the base of the head of its own edge,
+    // measured from the pill's edge, not its centre.
+    const headGap = head === undefined ? undefined : rectDistance(head.baseMid, { x: r.x, y: r.y, w: r.w, h: r.h });
+    // The paint surface of the label: the rectangle a reader sees, which is a
+    // `<rect>` in an SVG pill and the element's own background in HTML. The
+    // text box around it is taller than the pill (leading, line boxes), so L-1
+    // is read on the surface when there is one.
+    const surface = (() => {
+      if (svgText && rectEl !== null && rectEl !== undefined) {
+        const s = box(rectEl);
+        if (s.w > 0 && s.h > 0) return s;
+      }
+      const opacityOfBackground = style(el, "backgroundColor") !== "" && style(el, "backgroundColor") !== "rgba(0, 0, 0, 0)";
+      if (!svgText && opacityOfBackground) {
+        const s = box(el);
+        const paddingY = (px(style(el, "paddingTop")) ?? 0) + (px(style(el, "paddingBottom")) ?? 0);
+        const inner = box(textEl);
+        if (inner.h > 0 && inner.h + paddingY <= s.h + 1) return { x: s.x, y: inner.y - paddingY / 2, w: s.w, h: inner.h + paddingY };
+        return s;
+      }
+      return null;
+    })();
+    const surfaceEdgeDistance = surface === null ? null : rectDistanceToPolyline(surface, ptsScreen);
+    // The pill is the surface it paints: an SVG label group paints nothing
+    // itself, and its text box is six pixels taller than the pill (leading),
+    // so the box centre lands 3.48 px away from a route the pill covers.
+    const surfaceCentre = surface === null ? centre : { x: surface.x + surface.w / 2, y: surface.y + surface.h / 2 };
+    const surfaceCentreToEdge = polylineDistance(surfaceCentre, ptsScreen);
     return {
       for: occurrence,
       rect: { x: r.x, y: r.y, w: r.w, h: r.h },
-      text: String(el.textContent ?? "").trim(),
+      text: words.length > 0 ? words.join(" ") : String(el.textContent ?? "").replace(/\s+/g, " ").trim(),
+      words,
       style: isPill ? "pill" : "plain",
-      fontSize: round3(fontWorld * scale),
+      fontSize: round3(fontPainted),
       fontSizeWorld: round3(fontWorld),
       height: round3(r.h),
-      radius: round3(px(style(el, "borderTopLeftRadius")) ?? 0),
-      borderWidth: round3(shadow ? Number(shadow[1]) : 0),
+      radius: round3(radiusOfBox(radiusRaw, r.h)),
+      radiusRaw: round3(radiusRaw),
+      borderWidth: round3(borderWidth),
+      fill: svgText ? (rectEl?.getAttribute("fill") ?? "") : style(el, "backgroundColor"),
       above: above === undefined ? undefined : round3(above),
       centred,
       distanceToEdge: Number.isFinite(distanceToEdge) ? round3(distanceToEdge) : null,
-      headBaseGap: head ? round3(Math.hypot(centre.x - head.baseMid.x, centre.y - head.baseMid.y)) : undefined,
+      pillEdgeDistance: Number.isFinite(pillEdgeDistance) ? round3(pillEdgeDistance) : null,
+      surfaceEdgeDistance: Number.isFinite(surfaceEdgeDistance) ? round3(surfaceEdgeDistance) : null,
+      surfaceCentreToEdge: Number.isFinite(surfaceCentreToEdge) ? round3(surfaceCentreToEdge) : null,
+      surfaceHeight: surface === null ? undefined : round3(surface.h),
+      headBaseGap: headGap === undefined ? undefined : round3(headGap),
+      // How the label relates to its route: on it, or above/below it. A pill
+      // painted over its line is ON it; the same pill a row higher needs a
+      // leader or L-1 has been broken.
+      // How the label relates to its route: on it, or beside it. The host
+      // names the placement it chose (`data-on-path`), so a box drawn around
+      // the route is never mistaken for a pill sitting on it.
+      anchorSide: el.hasAttribute("data-on-path") ? "on" : (el.hasAttribute("data-scene-label") ? "off" : undefined),
       clearance: Number.isFinite(clearance) ? round3(clearance) : undefined,
-      attached: distanceToEdge <= 1,
-      detached: !(distanceToEdge <= 1),
     };
-  });
+  };
+  const labels = [
+    ...[...root.querySelectorAll("[data-scene-label]")]
+      .filter((el) => el.closest("[data-sequence-message]") === null)
+      .map((el) => labelOfEdge(el, el.getAttribute("data-scene-label"))),
+    // Sequence messages: the label is the painted text of the message group,
+    // `data-label-gap` px above the stroke (L-8).
+    ...[...root.querySelectorAll("[data-sequence-message]")].flatMap((el) => {
+      const occurrence = el.getAttribute("data-sequence-message");
+      const texts = [...el.querySelectorAll("[data-sequence-label]")];
+      if (texts.length === 0) return [];
+      const boxes = texts.map((t) => box(t));
+      const r = { x: Math.min(...boxes.map((b) => b.x)), y: Math.min(...boxes.map((b) => b.y)), w: 0, h: 0 };
+      r.w = Math.max(...boxes.map((b) => b.x + b.w)) - r.x;
+      r.h = Math.max(...boxes.map((b) => b.y + b.h)) - r.y;
+      const centre = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
+      const ptsScreen = routeOf(occurrence);
+      const first = texts[0];
+      const fontPx = (attrNum(first, "font-size") ?? 0) * (screenOf(first) ? Math.hypot(screenOf(first).a, screenOf(first).b) : scale);
+      const below = ptsScreen.length === 0 ? undefined : Math.min(...ptsScreen.map((p) => p.y)) - (r.y + r.h);
+      const span = ptsScreen.length === 0 ? null : { start: ptsScreen[0], end: ptsScreen[ptsScreen.length - 1] };
+      return [{
+        for: occurrence,
+        rect: { x: r.x, y: r.y, w: r.w, h: r.h },
+        text: texts.map((t) => String(t.textContent ?? "").trim()).join(" "),
+        style: "plain",
+        fontSize: round3(fontPx),
+        fontSizeWorld: round3(fontPx),
+        height: round3(r.h),
+        radius: 0,
+        borderWidth: 0,
+        fill: "",
+        above: below === undefined ? undefined : round3(below),
+        centred: span === null ? null : Math.abs((span.start.x + span.end.x) / 2 - centre.x) <= 2,
+        distanceToEdge: ptsScreen.length === 0 ? null : round3(polylineDistance(centre, ptsScreen)),
+        // A message label is plain text on its own baseline: the painted text
+        // box is the whole of it, so the surface is the box.
+        pillEdgeDistance: ptsScreen.length === 0 ? null : round3(rectDistanceToPolyline(r, ptsScreen)),
+        surfaceEdgeDistance: ptsScreen.length === 0 ? null : round3(rectDistanceToPolyline(r, ptsScreen)),
+        surfaceCentreToEdge: ptsScreen.length === 0 ? null : round3(polylineDistance(centre, ptsScreen)),
+        surfaceHeight: round3(r.h),
+        headBaseGap: undefined,
+        clearance: undefined,
+      }];
+    }),
+  ];
   for (const edge of edges) {
     const label = labels.find((l) => l.for === edge.occurrence);
     edge.hasLabel = label !== undefined;
-    edge.message = label !== undefined && (edge.kind === "sequence" || edge.message === true);
+    edge.message = root.querySelector(`[data-sequence-message="${edge.occurrence}"]`) !== null;
     if (label !== undefined) edge.clearance = label.clearance;
+    // A message never crosses a participant box of its own figure.
+    if (edge.message) {
+      const participants = nodes.filter((n) => n.kind === "participant" || n.kind === "card" && n.rect.h > n.rect.w * 2);
+      edge.crossesParticipant = edge.points.some((p) => participants.some((n) => p.x > n.rect.x + 1 && p.x < n.rect.x + n.rect.w - 1 && p.y > n.rect.y + 1 && p.y < n.rect.y + n.rect.h - 1));
+    }
+  }
+
+  // ---- sequence matrix (A-03) ---------------------------------------------
+  // `sequence@1` paints its own time-space matrix inside one SVG. The host
+  // tags participants, lifelines, messages and fragments with `data-sequence-*`
+  // hooks, so the same criteria vocabulary grades them: a participant is a
+  // node, a message is an edge with a head and a label.
+  let sequenceFrame = null;
+  const sequenceInline = root.querySelector("[data-sequence-scene], .st-diagramSequence, .st-diagramSequence svg");
+  if (sequenceInline !== null) {
+    const svg = sequenceInline;
+    const participantEls = [...svg.querySelectorAll("[data-sequence-participant], [data-sequence-header]")];
+    for (const el of participantEls) {
+      const r = box(el);
+      const name = el.getAttribute("data-sequence-participant") ?? el.getAttribute("data-sequence-header") ?? "";
+      nodes.push({ occurrence: `participant:${name}`, kind: "participant", rect: { x: r.x, y: r.y, w: r.w, h: r.h }, displayed: r.w > 0 && r.h > 0, text: [name], textLines: [name] });
+    }
+    for (const el of [...svg.querySelectorAll("[data-sequence-message]")]) {
+      const occurrence = el.getAttribute("data-sequence-message");
+      const path = el.querySelector('[data-connector-part="line"]') ?? el.querySelector("path");
+      const points = path === null ? [] : polylineOf(path).map((p) => toScreenIn(path, p.x, p.y));
+      const ve = path?.getAttribute("vector-effect") ?? "none";
+      const world = attrNum(path ?? el, "stroke-width") ?? 0;
+      const ctm = path !== null ? screenOf(path) : screenOf(el);
+      const ownScale = ctm ? Math.hypot(ctm.a, ctm.b) : scale;
+      if (!edgeTable.has(occurrence)) {
+        edges.push({
+          occurrence, points, role: "message", vectorEffect: ve, strokeWorld: world,
+          stroke: ve === "non-scaling-stroke" ? round3(world) : round3(world * ownScale),
+          finalSegment: round3((() => {
+            const segs = path === null ? [] : parseD(path.getAttribute("d") ?? "").filter((seg) => !seg.curved && Math.hypot(seg.dx, seg.dy) > 0.5);
+            return (segs.length === 0 ? 0 : Math.hypot(segs[segs.length - 1].dx, segs[segs.length - 1].dy)) * ownScale;
+          })()),
+          message: true,
+          crossesParticipant: false,
+          kind: el.getAttribute("data-sequence-kind") ?? undefined,
+        });
+        edgeTable.set(occurrence, edges[edges.length - 1]);
+      }
+    }
+    for (const el of [...svg.querySelectorAll("[data-sequence-lifeline]")]) {
+      const r = box(el);
+      if (r.w > 0 || r.h > 0) nodes.push({ occurrence: `lifeline:${el.getAttribute("data-sequence-lifeline")}`, kind: "lifeline", rect: { x: r.x, y: r.y, w: Math.max(r.w, 0.5), h: r.h }, displayed: true, text: [] });
+    }
+    for (const el of [...svg.querySelectorAll("[data-sequence-fragment]")]) {
+      const r = box(el);
+      nodes.push({ occurrence: `fragment:${el.getAttribute("data-sequence-fragment")}`, kind: "fragment", rect: { x: r.x, y: r.y, w: r.w, h: r.h }, displayed: true, text: [el.getAttribute("data-sequence-fragment-kind") ?? ""] });
+    }
+    // The sequence SVG is its own drawing: its viewBox is the frame that must
+    // include every stroke (P-2).
+    const seqBox = svg.getAttribute("viewBox") ?? svg.querySelector("svg")?.getAttribute("viewBox") ?? null;
+    if (seqBox !== null) {
+      const parts = seqBox.split(/\s+/).map(Number);
+      const svgEl = svg.matches?.("svg") ? svg : svg.querySelector("svg");
+      const m = svgEl !== null && svgEl !== undefined ? screenOf(svgEl) : null;
+      if (parts.length === 4 && m !== null) {
+        const a = toScreenIn(svgEl, parts[0], parts[1]);
+        const b = toScreenIn(svgEl, parts[0] + parts[2], parts[1] + parts[3]);
+        sequenceFrame = { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(b.x - a.x), h: Math.abs(b.y - a.y) };
+      }
+    }
   }
 
   // ---- texts --------------------------------------------------------------
@@ -743,9 +1391,18 @@ export const COLLECTOR = (root) => {
     const owner = nodeEl.getAttribute("data-scene-occurrence");
     const ownerRect = nodeEl.getBoundingClientRect();
     for (const t of [...nodeEl.querySelectorAll("text")]) {
+      // The name of a participant is a label of the sequence matrix, not text
+      // lost in a box: it is collected as one too.
+      if (t.hasAttribute("data-sequence-participant-label")) {
+        const own = screenOf(t);
+        const ownS = own ? Math.hypot(own.a, own.b) : scale;
+        const size = round3((attrNum(t, "font-size") ?? 0) * ownS);
+        texts.push({ value: String(t.textContent ?? "").trim(), owner, role: "shape-text", size, paintedSize: size, chrome: false, clipped: false, wordSplit: false });
+        continue;
+      }
       const value = String(t.textContent ?? "").trim();
       if (value === "") continue;
-      const ownMatrix = t.getScreenCTM ? t.getScreenCTM() : null;
+      const ownMatrix = screenOf(t);
       const ownScale = ownMatrix ? Math.hypot(ownMatrix.a, ownMatrix.b) : scale;
       // Painted ink box, not the script box: a rotated lane label has a tall
       // `getBoundingClientRect()` that reaches past its band by mere leading.
@@ -767,6 +1424,26 @@ export const COLLECTOR = (root) => {
         wordSplit: false,
       });
     }
+    // P2-11: the HTML text blocks of a card or a zone are text too — a live r7
+    // card paints its header as HTML, and P-7, X-T2 and D-6 read it.
+    for (const t of [...nodeEl.querySelectorAll("[data-card-line], p, h1, h2, h3, h4, span")]) {
+      if (t.querySelector("[data-card-line], p, h1, h2, h3, h4") !== null) continue;
+      if (t.closest("svg") !== null) continue;
+      const value = String(t.textContent ?? "").trim();
+      if (value === "") continue;
+      const tr = t.getBoundingClientRect();
+      const lines = tr.height > 0 ? Math.max(1, Math.round(tr.height / Math.max(1, parseFloat(style(t, "lineHeight")) || tr.height))) : 1;
+      texts.push({
+        value, owner, role: "card-text",
+        size: round3(px(style(t, "fontSize")) ?? 0),
+        paintedSize: round3(px(style(t, "fontSize")) ?? 0),
+        chrome: false,
+        // A word is split when the text wraps inside one word, which the browser
+        // reports as more lines than the words need.
+        clipped: t.scrollWidth > t.clientWidth + 1 || t.scrollHeight > t.clientHeight + 1,
+        wordSplit: lines > 1 && value.split(/\s+/).length === 1,
+      });
+    }
   }
   for (const t of [...root.querySelectorAll(".st-diagramSceneFigure-readout, figcaption, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-label")]) {
     const value = String(t.textContent ?? "").trim();
@@ -776,40 +1453,117 @@ export const COLLECTOR = (root) => {
 
   const svgText = rootsvg?.getAttribute("viewBox") ?? null;
   const viewBox = svgText === null ? null : svgText.split(/\s+/).map(Number);
-  const zoomButtons = isStatic ? {} : Object.fromEntries([...root.querySelectorAll("button")]
-    .filter((b) => ["Zoom in", "Zoom out", "Fit"].includes(b.getAttribute("aria-label") ?? ""))
-    .map((b) => [b.getAttribute("aria-label"), !b.disabled]));
+  // The two zoom controls are addressed by their position inside the figure
+  // control strip, whatever their label is (« Zoom in » or « Zoom avant »):
+  // the dossier page is French and the figure is the same component.
+  const zoomStrip = isStatic ? null : root.querySelector(".st-diagramSceneFigure-controls");
+  const zoomButtons = isStatic ? {} : (() => {
+    const buttons = [...(zoomStrip?.querySelectorAll("button") ?? root.querySelectorAll("button"))];
+    const label = (b) => (b.getAttribute("aria-label") ?? "").toLowerCase();
+    const named = (pattern, fallbackIndex) => {
+      const hit = buttons.find((b) => pattern.test(label(b)));
+      const button = hit ?? buttons[fallbackIndex];
+      return button === undefined ? undefined : !button.disabled;
+    };
+    return {
+      "zoom-in": named(/zoom (in|avant)|agrandir/i, 0),
+      "zoom-out": named(/zoom (out|arri[eè]re)|r[eé]duire/i, 1),
+      fit: named(/fit|ajust/i, 2),
+    };
+  })();
   const zoomNow = isStatic ? 1 : Number(root.getAttribute("data-zoom") ?? "0");
   const columnEl = isStatic ? null : root.parentElement;
   const contentBox = unionOf(contentNodes);
   const perRow = rows.length === 0 ? 0 : Math.max(...rows.map((r) => r.items.length));
   const perColumn = columns.length === 0 ? 0 : Math.max(...columns.map((c) => c.items.length));
   const gap = rows.length > 1 ? Math.abs(rows[1].y - Math.max(...rows[0].items.map((i) => i.rect.y + i.rect.h))) : undefined;
+  // The view box includes every stroke when each painted ink box sits inside
+  // it, not when its origin happens to be non-positive.
+  const strokeBounds = (() => {
+    const shapes = [...root.querySelectorAll("rect, path, circle, ellipse, polyline, polygon, text")].filter((el) => el.closest("[data-scene-occurrence], [data-scene-edge], [data-scene-label]") !== null);
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    for (const shape of shapes.slice(0, 4000)) {
+      const r = box(shape);
+      if (r.w === 0 && r.h === 0) continue;
+      minX = Math.min(minX, r.x);
+      minY = Math.min(minY, r.y);
+      maxX = Math.max(maxX, r.x + r.w);
+      maxY = Math.max(maxY, r.y + r.h);
+    }
+    return Number.isFinite(minX) ? { x: minX, y: minY, right: maxX, bottom: maxY } : null;
+  })();
+  const viewBoxScreen = viewBox !== null && viewBox.length === 4 && rootsvg !== null && screenOf(rootsvg) !== null
+    ? (() => {
+      const a = toScreenIn(rootsvg, viewBox[0], viewBox[1]);
+      const b = toScreenIn(rootsvg, viewBox[0] + viewBox[2], viewBox[1] + viewBox[3]);
+      return { x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), right: Math.max(a.x, b.x), bottom: Math.max(a.y, b.y) };
+    })()
+    : null;
+  const viewBoxIncludesStrokes = strokeBounds === null || viewBoxScreen === null
+    ? undefined
+    : strokeBounds.x >= viewBoxScreen.x - 1 && strokeBounds.y >= viewBoxScreen.y - 1 && strokeBounds.right <= viewBoxScreen.right + 1 && strokeBounds.bottom <= viewBoxScreen.bottom + 1;
+  const viewportRect = viewportEl !== null ? box(viewportEl) : null;
+  // A figure pans inside its frame when its painted content is wider than the
+  // viewport it is shown in and the host says so (or scrolls horizontally).
+  const pansInsideFrame = viewportEl === null
+    ? undefined
+    : viewportEl.getAttribute("data-pans") === "true"
+      || (contentBox !== null && viewportRect !== null && contentBox.w > viewportRect.w + 1 && (viewportEl.scrollWidth > viewportEl.clientWidth + 1 || style(viewportEl, "overflowX") === "auto"));
+  // M-2 attests the method: the page reports how it measured, and whether it
+  // blocked its network requests and honours reduced motion.
+  const blockedRequests = typeof window.__diagramReferenceBlocked === "number" ? window.__diagramReferenceBlocked : undefined;
+  const matchMediaReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // A reduced-motion capture must also read one: the figure paints its final
+  // state, and a transition still running would be measured mid-flight.
+  const transitionRunning = [...(root.querySelectorAll ? root.querySelectorAll("*") : [])].slice(0, 400)
+    .reduce((count, el) => count + el.getAnimations({ subtree: false }).filter((a) => a.playState === "running" && a.constructor.name === "CSSTransition").length, 0);
 
   return {
     pageShows: isStatic ? "static-svg" : "focus-dossier",
     figure: figureRect,
     svgViewBox: rootsvg?.getAttribute("viewBox") ?? null,
     frame: viewportEl !== null ? box(viewportEl) : figureRect,
+    sequenceFrame,
     column: columnEl !== null ? box(columnEl) : undefined,
     zoom: Number.isFinite(zoomNow) ? zoomNow : undefined,
     zoomButtons,
     ctmScale: round3(scale),
-    nodes, edges: [...edges.filter((e) => e.occurrence !== undefined), ...leaders], heads: [...heads, ...(headsFromStatic ?? [])], markers, labels, legends, legendEntries, texts,
-    statuses, layers, relations,
+    devicePixelRatio: window.devicePixelRatio,
+    // The device scale factor M-1 fixes is the one the page was told to use,
+    // not the ratio it reports back: a reader's monitor does not change the
+    // capture, the harness does.
+    deviceScaleFactor: Number(document.querySelector("[data-diagram-reference-scale]")?.getAttribute("data-diagram-reference-scale") ?? "NaN"),
+    reducedMotionMatched: matchMediaReduced && transitionRunning === 0,
+    transitionRunning,
+    blockedRequests,
+    nodes, edges: [...edges.filter((e) => e.occurrence !== undefined), ...leaders], heads, markers, labels, legends, legendEntries, texts,
+    statuses, layers, relations: relationRows,
     linkStyles: uniq(edges.map((e) => (e.vectorEffect === "non-scaling-stroke" ? "fixed" : "world"))),
     notes,
     outsideFigure,
-    layoutDiagnostics: [],
-    cardGroups: scaleSpread(cardGroups),
+    layoutDiagnostics: [...root.querySelectorAll("[data-layout-diagnostic]")].map((el) => el.getAttribute("data-layout-diagnostic")).filter((code) => typeof code === "string" && code !== ""),
+    cardGroups: cardGroups.map((g) => ({ ...g, nested: nestedZones.filter((n) => n.inner === g.group || n.outer === g.group).length > 0 })),
     strayCards: strayCards.map((c) => c.occurrence),
     lanes,
     nestedZones,
     cards: { count: cardsList.length, perRow, perColumn, scales: uniq(cardsList.map((c) => round3(c.paintedScale ?? 1))) },
     contentBox,
     cardGap: gap,
-    viewBoxIncludesStrokes: viewBox === null ? undefined : viewBox.length === 4 ? viewBox[0] <= 0 && viewBox[1] <= 0 : undefined,
-    pansInsideFrame: viewportEl !== null ? viewportEl.getAttribute("data-pans") === "true" : undefined,
+    // The inner width a card is bounded by (P-4) is the width the figure
+    // itself fills, never the window width.
+    figureInnerWidth: finite(figureRect.w) && figureRect.w > 0 ? figureRect.w : (viewportEl !== null ? box(viewportEl).w : undefined),
+    anatomy: root.getAttribute("data-anatomy") ?? undefined,
+    // The sequence matrix is measured only when its own tagged parts are
+    // published; the criteria report "not measured" until then (P1-11).
+    sequenceHooks: root.querySelector("[data-sequence-participant], [data-sequence-header]") !== null
+      && root.querySelector('[data-connector-part="head"]') !== null,
+    viewBoxIncludesStrokes,
+    viewBoxScreen,
+    strokeBounds,
+    pansInsideFrame,
     scrollWidthProof: isStatic ? undefined : { scrollWidth: document.scrollingElement.scrollWidth, innerWidth: window.innerWidth },
     viewport: { width: window.innerWidth, height: window.innerHeight },
   };
@@ -848,7 +1602,15 @@ const sectionOf = (dossier) => {
   return section;
 };
 
-/** Worst-of captures per criterion: one ratchet key per fixture + criterion. */
+/** One ratchet key per fixture, variant and criterion. The baseline stores the
+ * verdict of every (fixture, variant, criterion) triple, so a failure that
+ * appears in one capture while another capture of the same criterion keeps
+ * failing is still a new entry, and `pass → na` is a change of state. */
+const keyOf = (fixtureId, variant, criterion) => `${fixtureId} :: ${variant} :: ${criterion}`;
+
+/** Per-criterion roll-up of one fixture, kept for the report. `worst` is the
+ * worst verdict over the captures of the fixture; the gate never uses it to
+ * hide a variant (the baseline is keyed by variant). */
 function aggregateVerdicts(captures) {
   const ids = new Set();
   for (const capture of captures) for (const criterion of Object.keys(capture.verdicts ?? {})) ids.add(criterion);
@@ -862,6 +1624,21 @@ function aggregateVerdicts(captures) {
       passing: captures.filter((c) => c.verdicts?.[criterion]?.verdict === "pass").length,
     };
   });
+}
+
+/** Every captured verdict of the run, keyed by fixture, variant and criterion.
+ * A skipped capture contributes nothing; a missing capture is reported by
+ * M-3, not by the ratchet. */
+function verdictRows(results) {
+  const rows = new Map();
+  for (const result of results) {
+    for (const capture of result.captures ?? []) {
+      for (const [criterion, value] of Object.entries(capture.verdicts ?? {})) {
+        rows.set(keyOf(result.fixture, capture.variant, criterion), { fixture: result.fixture, variant: capture.variant, criterion, verdict: value?.verdict ?? "na", evidence: value?.evidence });
+      }
+    }
+  }
+  return rows;
 }
 
 const VIEWPORTS = [
@@ -882,41 +1659,66 @@ async function drive() {
   mkdirSync(capturesDir, { recursive: true });
 
   const expectedPath = path.join(HERE, "expected-failures.json");
-  const expectedEntries = existsSync(expectedPath) ? (JSON.parse(readFileSync(expectedPath, "utf8")).entries ?? []) : [];
-  const keyOf = (fixtureId, criterion) => `${fixtureId} :: ${criterion}`;
+  const expectedBaseline = existsSync(expectedPath) ? JSON.parse(readFileSync(expectedPath, "utf8")) : { entries: [], passing: [] };
+  // `entries` are the expected failures, `passing` the expected passes: both
+  // are keyed by fixture, variant and criterion, so a criterion that loses its
+  // selector turns `pass` into `na` and is caught instead of disappearing.
+  const expectedEntries = expectedBaseline.entries ?? [];
+  const expectedPassing = expectedBaseline.passing ?? [];
 
   /** Gate comparison shared by the capturing `--gate` run and the `--cached`
-   * re-evaluation of a just-produced `--report` run. A FAIL that is not listed
-   * is unexpected; a listed entry that no longer fails is stale (ratchet). */
+   * re-evaluation of a just-produced `--report` run. A verdict that differs
+   * from the baseline is a change: a failure that is not listed is unexpected,
+   * a listed failure that no longer fails is stale (ratchet), a listed pass
+   * that is no longer a pass is a regression, and a fixture that could not be
+   * captured at all fails the gate. */
   function evaluateGate(results) {
-    const expectedKeys = new Map(expectedEntries.map((e) => [keyOf(e.fixture, e.criterion), e]));
-    const summary = { pass: 0, fail: 0, na: 0, unexpected: [], ratchetStale: [], expectedHits: [] };
-    for (const result of results) {
-      if (result.status !== "rendered") continue;
-      for (const agg of result.aggregated ?? []) {
-        if (agg.verdict === "na") { summary.na += 1; continue; }
-        if (agg.verdict === "pass") { summary.pass += 1; continue; }
-        summary.fail += 1;
-        const key = keyOf(result.fixture, agg.criterion);
-        if (expectedKeys.has(key)) summary.expectedHits.push(key);
-        else summary.unexpected.push(key);
-      }
+    const expectedFailures = new Map(expectedEntries.map((e) => [keyOf(e.fixture, e.variant, e.criterion), e]));
+    const expectedPasses = new Map(expectedPassing.map((e) => [keyOf(e.fixture, e.variant, e.criterion), e]));
+    const rows = verdictRows(results);
+    const summary = {
+      pass: 0, fail: 0, na: 0, keys: rows.size,
+      unexpected: [], ratchetStale: [], vanished: [], captureErrors: [], expectedHits: [],
+    };
+    for (const [key, row] of rows) {
+      if (row.verdict === "na") { summary.na += 1; continue; }
+      if (row.verdict === "pass") { summary.pass += 1; continue; }
+      summary.fail += 1;
+      if (expectedFailures.has(key)) summary.expectedHits.push(key);
+      else summary.unexpected.push(key);
     }
-    for (const [key] of expectedKeys) {
-      const [fixtureId, criterion] = key.split(" :: ");
-      const agg = results.find((r) => r.fixture === fixtureId)?.aggregated?.find((a) => a.criterion === criterion);
-      if (agg?.verdict !== "fail") summary.ratchetStale.push(key);
+    for (const [key, entry] of expectedFailures) {
+      const row = rows.get(key);
+      if (row?.verdict === "fail") continue;
+      if (row === undefined) summary.vanished.push(`${key} (capture missing)`);
+      else summary.ratchetStale.push(`${key} (now ${row.verdict})`);
+    }
+    for (const [key, entry] of expectedPasses) {
+      const row = rows.get(key);
+      if (row?.verdict === "pass") continue;
+      if (row === undefined) summary.vanished.push(`${key} (capture missing)`);
+      else summary.vanished.push(`${key} (pass → ${row.verdict})`);
+    }
+    for (const result of results) {
+      if (result.status === "rendered") continue;
+      if (result.status === "absent" || result.status === "unexpected-render") continue;
+      summary.captureErrors.push(`${result.fixture}: ${result.status}`);
     }
     if (mode === "gate") {
       for (const key of summary.unexpected) console.error(`GATE unexpected failure: ${key}`);
-      for (const key of summary.ratchetStale) console.error(`GATE ratchet entry now passes: ${key}`);
-      if (summary.unexpected.length > 0 || summary.ratchetStale.length > 0) {
+      for (const key of summary.ratchetStale) console.error(`GATE ratchet entry no longer fails: ${key}`);
+      for (const key of summary.vanished) console.error(`GATE verdict changed away from the baseline: ${key}`);
+      for (const key of summary.captureErrors) console.error(`GATE capture error: ${key}`);
+      const failed = summary.unexpected.length + summary.ratchetStale.length + summary.vanished.length + summary.captureErrors.length > 0;
+      if (failed) {
         console.error("diagram-reference gate: FAILED");
-        process.exit(1);
+        summary.gate = "FAILED";
+        return summary;
       }
       console.log("diagram-reference gate: PASSED");
+      summary.gate = "PASSED";
     }
-    console.log(`criteria verdicts: ${summary.pass} pass, ${summary.fail} fail (${summary.expectedHits.length} expected, ${summary.unexpected.length} unexpected), ${summary.na} not applicable, ${summary.ratchetStale.length} stale ratchet entries`);
+    console.log(`criteria verdicts: ${summary.pass} pass, ${summary.fail} fail (${summary.expectedHits.length} expected, ${summary.unexpected.length} unexpected), ${summary.na} not applicable, ${summary.ratchetStale.length} stale ratchet entries, ${summary.vanished.length} lost passes, ${summary.captureErrors.length} capture errors, ${expectedPasses.length} expected passes`);
     return summary;
   }
 
@@ -940,6 +1742,21 @@ async function drive() {
   const { baseDigest, canonicalJson } = await import("@sentropic/focus/editing");
   const puppeteer = await import("puppeteer-core");
   const kitManifest = JSON.parse(readFileSync(path.join(ELEMENTS, "dist", "focus-kit-manifest.json"), "utf8"));
+
+  /** One measurement object: what the collector read in the page, plus the
+   * attestations the runner can only pair with it (page URL, screenshot
+   * paths, the fixture's stroke class). Network blocking, device pixel ratio
+   * and reduced motion come from the page itself. */
+  function liveMeasurements(measured, meta) {
+    const { offline: _offline, reducedMotion: _reducedMotion, deviceScaleFactor: _dsf, ...rest } = measured ?? {};
+    return {
+      ...rest,
+      ...meta,
+      deviceScaleFactor: measured?.deviceScaleFactor,
+      offline: measured?.blockedRequests !== undefined,
+      reducedMotion: measured?.reducedMotionMatched === true,
+    };
+  }
 
   function dossierViews(document) {
     const views = buildDossierViews(document, kitManifest);
@@ -966,14 +1783,29 @@ async function drive() {
   }
   const settle = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  async function newObservedPage() {
+  /** A page that never reaches the network. The count of aborted requests is
+   * published on the page itself (`window.__diagramReferenceBlocked`), so the
+   * collector attests what happened instead of the runner asserting it. */
+  async function newObservedPage(scaleFactor = 1) {
     const page = await browser.newPage();
     await page.setCacheEnabled(false);
+    await page.evaluateOnNewDocument(() => { window.__diagramReferenceBlocked = 0; });
+    // The device scale factor M-1 asks for is published by the harness itself,
+    // in the page, so the collector reads it instead of restating a constant.
+    await page.evaluateOnNewDocument((dsf) => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const marker = document.createElement("meta");
+        marker.setAttribute("data-diagram-reference-scale", String(dsf));
+        document.head.append(marker);
+      });
+    }, scaleFactor);
     await page.setRequestInterception(true);
     page.on("request", (request) => {
       const url = new URL(request.url());
-      if (["http:", "https:"].includes(url.protocol)) request.abort("blockedbyclient");
-      else request.continue();
+      if (["http:", "https:"].includes(url.protocol)) {
+        void page.evaluate(() => { window.__diagramReferenceBlocked = (window.__diagramReferenceBlocked ?? 0) + 1; }).catch(() => {});
+        request.abort("blockedbyclient");
+      } else request.continue();
     });
     return page;
   }
@@ -988,12 +1820,17 @@ async function drive() {
   }
 
   const zoomOf = (page) => page.evaluate(() => Number(document.querySelector("figure.st-diagramSceneFigure")?.getAttribute("data-zoom") ?? "0"));
-  const clickControl = (page, label) => page.evaluate((wanted) => {
-    const button = [...document.querySelectorAll("figure.st-diagramSceneFigure button")].find((b) => (b.getAttribute("aria-label") ?? "") === wanted);
+  /** Click a figure control by its place in the control strip: the two zoom
+   * buttons are the first two, whatever the page language names them. */
+  const clickControl = (page, index) => page.evaluate((wanted) => {
+    const strip = document.querySelector("figure.st-diagramSceneFigure .st-diagramSceneFigure-controls");
+    if (strip === null) return false;
+    const buttons = [...strip.querySelectorAll("button")];
+    const button = buttons[wanted];
     if (button === undefined || button.disabled) return false;
     button.click();
     return true;
-  }, label);
+  }, index);
 
   /** Drive the live figure with its real controls towards `target`; reports
    * the zoom actually reached and whether the controls allowed the move. */
@@ -1005,7 +1842,7 @@ async function drive() {
     while (guard < 40) {
       reached = await zoomOf(page);
       if (forward ? reached >= target - 1e-3 : reached <= target + 1e-3) break;
-      if (!(await clickControl(page, forward ? "Zoom in" : "Zoom out"))) break;
+      if (!(await clickControl(page, forward ? 0 : 1))) break;
       guard += 1;
       await settle(220);
     }
@@ -1021,12 +1858,15 @@ async function drive() {
     const record = { fixture: id, family, target: fixture.target ?? null, status: "unknown", captures: [], aggregated: [] };
     console.log(`▸ ${id} (${family})`);
 
-    // A family the dossiers do not carry: the build refuses; record the text.
+    // A family the dossiers do not carry: the standard build refuses the real
+    // document it ships, and the harness records that exact message.
     if (fixture.absentAttempt !== undefined) {
       try {
-        const options = dossierViews(fixture.absentAttempt.dossier);
+        const dossier = fixture.dossier ?? fixture.absentAttempt.dossier;
+        if (dossier === undefined) throw new Error("the fixture carries no dossier to refuse");
+        const options = dossierViews(dossier);
         if (options === undefined) throw new Error("buildDossierViews returned no options");
-        assembleStandaloneDossier({ document: canonicalJson(fixture.absentAttempt.dossier), manifest: canonicalJson(options.manifest), views: canonicalJson(options.views) });
+        assembleStandaloneDossier({ document: canonicalJson(dossier), manifest: canonicalJson(options.manifest), views: canonicalJson(options.views) });
         record.status = "unexpected-render";
         record.refusal = "the build accepted a dossier it should refuse";
       } catch (error) {
@@ -1039,9 +1879,10 @@ async function drive() {
 
     try {
       const dossier = fixture.dossier;
-      if (dossier === undefined) throw new Error("fixture carries neither a dossier nor an absent attempt");
+      if (dossier === undefined) throw new Error("the fixture carries no dossier");
       const options = dossierViews(dossier);
       if (options === undefined) throw new Error("buildDossierViews returned no options");
+      const derivedViews = options.views;
       const html = assembleStandaloneDossier({ document: canonicalJson(dossier), manifest: canonicalJson(options.manifest), views: canonicalJson(options.views) });
       const pageFile = path.join(workDir, `${id}.html`);
       writeFileSync(pageFile, html);
@@ -1052,9 +1893,14 @@ async function drive() {
       record.status = "rendered";
 
       // ---- static variants (M-3): injected SVG, measured in the browser ----
+      // The static render takes the scene the standard build derives for the
+      // section, not the authored one: a Mermaid-sourced section carries no
+      // `scene` and the build lowers its source before layout. The companion
+      // the assembly step just wrote is exactly that scene.
       let staticResult;
       try {
-        staticResult = renderDossierDiagramSvg({ id: section.id, alt: section.alt, scene: section.scene });
+        if (derivedViews.diagrams[section.id] === undefined) throw new Error(`no derived scene for ${section.id}`);
+        staticResult = renderDossierDiagramSvg({ id: section.id, alt: section.alt, scene: derivedViews.diagrams[section.id].scene });
         record.staticViewBoxes = {
           wide: staticResult.wide.expandedSvg.match(/viewBox="([^"]+)"/)?.[1] ?? null,
           narrow: staticResult.narrow.expandedSvg.match(/viewBox="([^"]+)"/)?.[1] ?? null,
@@ -1065,8 +1911,13 @@ async function drive() {
       }
       if (staticResult !== undefined) {
         for (const [variant, svg] of [["static-wide", staticResult.wide.expandedSvg], ["static-narrow", staticResult.narrow.expandedSvg]]) {
+          const svgBox = svg.match(/viewBox="([^"]+)"/)?.[1]?.trim().split(/\s+/).map(Number) ?? [];
+          // The injected page is wide and tall enough for the whole drawing at
+          // 1:1, so no node falls outside a frame it never entered.
+          const pageWidth = Math.min(4000, Math.max(1440, Math.ceil((svgBox[2] ?? 1440) + 4)));
+          const pageHeight = Math.min(4000, Math.max(900, Math.ceil((svgBox[3] ?? 900) + 4)));
           const page = await newObservedPage();
-          await page.setViewport({ width: 1440, height: 900, deviceScaleFactor: 1 });
+          await page.setViewport({ width: pageWidth, height: pageHeight, deviceScaleFactor: 1 });
           await page.goto("about:blank", { waitUntil: "load" });
           await page.evaluate((svgText) => {
             document.body.style.margin = "0";
@@ -1077,12 +1928,21 @@ async function drive() {
           }, svg);
           await settle(300);
           const measured = await page.evaluate(COLLECTOR, await page.$("#static-host"));
-          const measurements = {
-            fixtureId: id, family, type: family, variant, theme: "light", viewportLabel: "1440x900",
-            viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, offline: true, reducedMotion: true,
-            pageUrl: null, screenshot: null, clip: null, strokeClass: fixture.strokeClass,
-            zoomsAvailable: false, ...measured,
-          };
+          // M-2: the injected pages sit at the document origin. A body margin
+          // or a default inline offset would add itself to every measured
+          // distance while the drawing's own matrix stayed unchanged, so the
+          // host is checked to start at (0, 0) instead of being assumed to.
+          record.staticOrigins = { ...(record.staticOrigins ?? {}), [variant]: { host: measured?.figure ? { x: measured.figure.x, y: measured.figure.y } : null } };
+          const fullPath = path.join(fixtureDir, `${variant}-full.png`);
+          await page.screenshot({ path: fullPath });
+          const clipPath = path.join(fixtureDir, `${variant}.png`);
+          cropPng(fullPath, clipPath, measured?.figure ?? null);
+          const measurements = liveMeasurements(measured, {
+            fixtureId: id, family, type: family, variant, theme: "light", viewportLabel: `${pageWidth}x${pageHeight}`,
+            viewport: { width: pageWidth, height: pageHeight },
+            pageUrl: "about:blank", screenshot: path.relative(OUT_DIR, fullPath), clip: path.relative(OUT_DIR, clipPath),
+            strokeClass: fixture.strokeClass, zoomsAvailable: false,
+          });
           record.captures.push({ variant, verdicts: runCriteria(measurements), measurements });
           await page.close();
         }
@@ -1101,14 +1961,12 @@ async function drive() {
           await waitForFigure(page);
           if ((await page.$("figure.st-diagramSceneFigure")) === null) throw new Error("no live figure element");
           const fitZoom = await zoomOf(page);
-          const zoomButtons = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll("figure.st-diagramSceneFigure button")]
-            .filter((b) => ["Zoom in", "Zoom out", "Fit"].includes(b.getAttribute("aria-label") ?? ""))
-            .map((b) => [b.getAttribute("aria-label"), !b.disabled])));
-          const zoomsAvailable = zoomButtons["Zoom in"] === true || zoomButtons["Zoom out"] === true;
+          const fitProbe = await page.evaluate(COLLECTOR, await page.$("figure.st-diagramSceneFigure"));
+          const zoomButtons = fitProbe.zoomButtons ?? {};
           const steps = [
             { name: "live-fit", target: fitZoom, applies: true },
-            { name: "live-double", target: fitZoom * 2, applies: zoomButtons["Zoom in"] === true },
-            { name: "live-half", target: fitZoom / 2, applies: zoomButtons["Zoom out"] === true },
+            { name: "live-double", target: fitZoom * 2, applies: zoomButtons["zoom-in"] === true },
+            { name: "live-half", target: fitZoom / 2, applies: zoomButtons["zoom-out"] === true },
           ];
           const ratios = {};
           for (const step of steps) {
@@ -1121,18 +1979,21 @@ async function drive() {
             const fullPath = path.join(fixtureDir, `${captureId}-full.png`);
             await page.screenshot({ path: fullPath });
             const liveFigure = await page.$("figure.st-diagramSceneFigure");
-            const clipPath = path.join(fixtureDir, `${captureId}.png`);
-            if (liveFigure !== null) await liveFigure.screenshot({ path: clipPath });
             const measured = await page.evaluate(COLLECTOR, liveFigure);
+            // The clipped figure is cut out of the full-viewport capture, so
+            // `--verify` proves equality with what a reader saw, not with a
+            // second rendering of the same element.
+            const clipPath = path.join(fixtureDir, `${captureId}.png`);
+            cropPng(fullPath, clipPath, measured?.figure ?? null);
             const headRatio = measured.heads.find((h) => h.length !== undefined && h.stroke)?.length / measured.heads.find((h) => h.length !== undefined && h.stroke)?.stroke;
             const base = {
               fixtureId: id, family, type: family, variant: captureId, theme,
               viewportLabel: viewport.label, viewport: { width: viewport.width, height: viewport.height },
-              deviceScaleFactor: 1, offline: true, reducedMotion: true,
               pageUrl, screenshot: path.relative(OUT_DIR, fullPath), clip: path.relative(OUT_DIR, clipPath),
-              strokeClass: fixture.strokeClass, zoomsAvailable, zoomButtons, zoomRequested: step.target,
+              strokeClass: fixture.strokeClass, zoomsAvailable: zoomButtons["zoom-in"] === true || zoomButtons["zoom-out"] === true,
+              zoomButtons, zoomRequested: step.target,
             };
-            const measurements = { ...base, ...measured, zoom: measured.zoom ?? reached };
+            const measurements = { ...liveMeasurements(measured, base), zoom: measured.zoom ?? reached };
             measurements.ratios = {
               rest: ratios["live-fit"] ?? headRatio,
               fit: ratios["live-fit"] ?? headRatio,
@@ -1163,13 +2024,16 @@ async function drive() {
   for (const result of results) {
     if (result.status === "absent") console.log(`  absent ${result.fixture}: ${String(result.refusal ?? "").slice(0, 140)}`);
   }
-  const summary = evaluateGate(results);
 
   let commit = "unknown";
   const git = spawnSync("git", ["rev-parse", "HEAD"], { cwd: REPO_ROOT, encoding: "utf8" });
   if (git.status === 0) commit = git.stdout.trim();
   const elementsVersion = JSON.parse(readFileSync(path.join(ELEMENTS, "package.json"), "utf8")).version;
 
+  // The evidence is written before the gate reads it: a failing gate must
+  // still leave `metrics.json`, the captures and the per-capture measurements
+  // for whoever has to look at them (P2-5).
+  const summary = evaluateGate(results);
   const metrics = {
     generatedAt: new Date().toISOString(),
     mode,
@@ -1193,5 +2057,13 @@ async function drive() {
   console.log(`metrics: ${metricsPath} (${results.length} fixtures)`);
   const failing = results.flatMap((result) => (result.aggregated ?? []).filter((agg) => agg.verdict === "fail").map((agg) => `${result.fixture} :: ${agg.criterion}`));
   console.log(`failing: ${failing.length === 0 ? "none" : `${failing.length} — ${failing.join(", ")}`}`);
+  if (mode === "gate") {
+    const failed = summary.unexpected.length + summary.ratchetStale.length + summary.vanished.length + summary.captureErrors.length > 0;
+    if (failed) {
+      console.error("diagram-reference gate: FAILED");
+      process.exit(1);
+    }
+    console.log("diagram-reference gate: PASSED");
+  }
   process.exit(0);
 }

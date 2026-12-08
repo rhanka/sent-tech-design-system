@@ -1055,7 +1055,11 @@ export function resolveSceneAtZoom(
       }
     }
   }
-  const placeLinkLabels = r7Connectors && !isFlowDoc;
+  // A state machine labels every transition on its own stroke: the lifecycle
+  // plates put the pill on the arrow, so the state document goes through the
+  // on-route placer like a card scene instead of keeping the measured slot,
+  // which the layout places above the whole drawing (L-1, L-3).
+  const placeLinkLabels = isStateDoc || (r7Connectors && !isFlowDoc);
   const unplacedLabelIds = new Set(placeLinkLabels
     ? result.warnings.flatMap(warning => warning.code === "label-unplaced" ? warning.refs : [])
     : []);
