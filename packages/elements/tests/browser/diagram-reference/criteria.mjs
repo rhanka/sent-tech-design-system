@@ -1103,6 +1103,9 @@ function P2(m) {
     displayScale: round3(finite(m.ctmScale) ? m.ctmScale : 1),
     smallestText: minPaintedSize(m, nodes) === null ? null : round3(minPaintedSize(m, nodes)),
     viewBoxIncludesStrokes: m.viewBoxIncludesStrokes ?? null,
+    // The nodes whose clip was not read with the scroll test: their box is
+    // painted by SVG, and RD-01b adds the ink-box rule that measures them.
+    boxClipNotMeasured: nodes.filter((n) => n.scrollBox !== undefined).length,
     evidence: m.variant?.startsWith("static") ? "static SVG" : "viewport capture",
   };
   const violations = [
