@@ -8,6 +8,7 @@
     ThreadFilter,
     ThreadReadState,
   } from "@sentropic/design-system-review-core";
+  import type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 
   export type ThreadPanelProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     /** Attached threads (or full thread list when `orphaned` is a subset). */
@@ -22,7 +23,12 @@
     open?: boolean;
     readState?: ThreadReadState | null;
     canModerate?: boolean;
+    /** Panel heading and accessible name (defaults to `labels.panelTitle`). */
     title?: string;
+    /** Localized copy override, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
+    /** Optional override for the anchor description (quote excerpt by default). */
+    formatAnchorLabel?: ReviewAnchorLabelFormatter | null;
     /**
      * Explicit compact (<48rem bottom-sheet `Drawer`) override.
      * When omitted, tracks `window.matchMedia("(max-width: 47.999rem)")`.
@@ -63,6 +69,7 @@
   import IconButton from "./IconButton.svelte";
   import OrphanList from "./OrphanList.svelte";
   import { formatAnchorLabel } from "./review-markdown.js";
+  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   const COMPACT_MEDIA_QUERY = "(max-width: 47.999rem)";
   const FILTER_OPTIONS: ReadonlyArray<{ id: ThreadFilter; label: string }> = [
@@ -81,7 +88,9 @@
     open = true,
     readState = null,
     canModerate = false,
-    title = "Comments",
+    title,
+    labels: labelsProp,
+    formatAnchorLabel: formatAnchorLabelProp,
     compact,
     class: className,
     onSelect,
@@ -98,6 +107,15 @@
     commentBody,
     ...rest
   }: ThreadPanelProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
+  const effectiveTitle = $derived(title ?? copy.panelTitle);
+  const filterOptions = $derived<ReadonlyArray<{ id: ThreadFilter; label: string }>>([
+    { id: "all", label: copy.panelFilterAll },
+    { id: "open", label: copy.panelFilterOpen },
+    { id: "resolved", label: copy.panelFilterResolved },
+    { id: "mine", label: copy.panelFilterMine },
+  ]);
 
   let asideEl: HTMLElement | undefined = $state();
   let headingEl: HTMLHeadingElement | undefined = $state();
@@ -211,27 +229,27 @@
   async function handleResolveWithLive(threadId: string) {
     if (!onResolve) return;
     await onResolve(threadId);
-    liveAnnouncement = "Thread resolved.";
+    liveAnnouncement = copy.threadResolved;
   }
 
   async function handleReopenWithLive(threadId: string) {
     if (!onReopen) return;
     await onReopen(threadId);
-    liveAnnouncement = "Thread reopened.";
+    liveAnnouncement = copy.threadReopened;
   }
 
   async function handleReplyWithLive(threadId: string, body: string) {
     if (!onReply) return;
     await onReply(threadId, body);
-    liveAnnouncement = "Reply posted.";
+    liveAnnouncement = copy.replyPosted;
   }
 
   const classes = $derived(["st-review-panel", className].filter(Boolean).join(" "));
 </script>
 
 {#snippet panelBody()}
-  <div class="st-review-panel__filters" role="group" aria-label="Filter comment threads">
-    {#each FILTER_OPTIONS as option (option.id)}
+  <div class="st-review-panel__filters" role="group" aria-label={copy.panelFilterGroup}>
+    {#each filterOptions as option (option.id)}
       {@const count = filterCounts[option.id]}
       {@const selected = effectiveFilter === option.id}
       <button
@@ -258,7 +276,7 @@
             onclick={() => onSelect?.(null)}
           >
             <ArrowLeft size={14} strokeWidth={2} aria-hidden="true" />
-            <span>All threads</span>
+            <span>{copy.panelAllThreads}</span>
           </Button>
         </div>
 
@@ -267,6 +285,8 @@
           {currentUser}
           {canModerate}
           {readState}
+          labels={copy}
+          formatAnchorLabel={formatAnchorLabelProp ?? null}
           onReply={onReply ? handleReplyWithLive : undefined}
           onResolve={onResolve ? handleResolveWithLive : undefined}
           onReopen={onReopen ? handleReopenWithLive : undefined}
@@ -278,10 +298,10 @@
       </div>
     {:else if filteredAttached.length === 0 && filteredOrphaned.length === 0}
       <EmptyState
-        title="No matching threads"
+        title={copy.panelEmptyTitle}
         message={effectiveFilter === "all"
-          ? "Select text or click an element in Review mode to start a thread."
-          : `No threads match the "${effectiveFilter}" filter.`}
+          ? copy.panelEmptyHint
+          : fillLabel(copy.panelEmptyFilter, { filter: effectiveFilter })}
       />
     {:else}
       {#if filteredAttached.length > 0}
@@ -290,7 +310,10 @@
             {@const rootComment = thread.comments[0]}
             {@const unread = isUnread(thread, currentUser, readState)}
             {@const stateLabel = getCommentStateLabel(thread.state)}
-            {@const excerpt = formatAnchorLabel(thread.anchor, 100)}
+            {@const excerpt = formatAnchorLabel(thread.anchor, {
+              labels: copy,
+              formatAnchorLabel: formatAnchorLabelProp ?? null,
+            })}
             <li>
               <button
                 type="button"
@@ -314,7 +337,7 @@
                     {#if unread}
                       <span
                         class="st-review-panel__unread-dot"
-                        aria-label="Unread"
+                        aria-label={copy.unread}
                       ></span>
                     {/if}
                     <Badge
@@ -333,7 +356,10 @@
                 {/if}
 
                 <span class="st-review-panel__card-count">
-                  {thread.comments.length} {thread.comments.length === 1 ? "comment" : "comments"}
+                  {fillLabel(
+                    thread.comments.length === 1 ? copy.commentCountOne : copy.commentCountMany,
+                    { count: thread.comments.length },
+                  )}
                 </span>
               </button>
             </li>
@@ -346,6 +372,8 @@
           threads={filteredOrphaned}
           {currentUser}
           {readState}
+          labels={copy}
+          formatAnchorLabel={formatAnchorLabelProp ?? null}
           onSelect={handleSelectThread}
           onResolve={onResolve ? handleResolveWithLive : undefined}
           onReopen={onReopen ? handleReopenWithLive : undefined}
@@ -365,19 +393,19 @@
   <Drawer
     {open}
     side="bottom"
-    {title}
+    title={effectiveTitle}
     class={className}
     onclose={() => onClose?.()}
   >
     <div bind:this={compactContainerEl} class="st-review-panel__compact-meta">
       {#if unreadTotal > 0}
         <Badge size="sm" tone="info" class="st-review-panel__unread-count">
-          {unreadTotal} unread
+          {fillLabel(copy.panelUnreadCount, { count: unreadTotal })}
         </Badge>
       {/if}
       {#if orphaned.length > 0}
         <Badge size="sm" tone="warning" class="st-review-panel__orphan-count">
-          {orphaned.length} unattached
+          {fillLabel(copy.panelUnattachedCount, { count: orphaned.length })}
         </Badge>
       {/if}
       {#if headerActions}
@@ -394,7 +422,7 @@
     {...rest}
     bind:this={asideEl}
     class={classes}
-    aria-label={title}
+    aria-label={effectiveTitle}
   >
     <header class="st-review-panel__header">
       <div class="st-review-panel__title-group">
@@ -403,16 +431,16 @@
           tabindex="-1"
           class="st-review-panel__heading"
         >
-          {title}
+          {effectiveTitle}
         </h2>
         {#if unreadTotal > 0}
           <Badge size="sm" tone="info" class="st-review-panel__unread-count">
-            {unreadTotal} unread
+            {fillLabel(copy.panelUnreadCount, { count: unreadTotal })}
           </Badge>
         {/if}
         {#if orphaned.length > 0}
           <Badge size="sm" tone="warning" class="st-review-panel__orphan-count">
-            {orphaned.length} unattached
+            {fillLabel(copy.panelUnattachedCount, { count: orphaned.length })}
           </Badge>
         {/if}
       </div>
@@ -425,7 +453,7 @@
           <IconButton
             size="sm"
             variant="ghost"
-            aria-label="Close comments panel"
+            aria-label={copy.panelClose}
             onclick={() => onClose()}
           >
             <X size={16} strokeWidth={2} aria-hidden="true" />

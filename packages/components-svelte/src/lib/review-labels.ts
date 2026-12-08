@@ -1,0 +1,258 @@
+// Typed label pack for the Svelte review/comment kit (CommentLayer, ThreadPanel,
+// CommentThread, OrphanList). Every user-visible string of those components comes
+// from `ReviewLabels`; the defaults below are the historical strings, so hosts that
+// pass no `labels` see byte-identical copy. A partial override is merged over the
+// defaults by `resolveReviewLabels`.
+
+import type { AnchorPayload } from "@sentropic/design-system-review-core";
+
+export interface ReviewLabels {
+  /** Live-region sentence after a thread is created. */
+  threadCreated: string;
+  /** Live-region sentence after one thread loses its anchor. */
+  orphanAnnouncementOne: string;
+  /** Live-region sentence after several threads lose their anchor. `{count}` is replaced. */
+  orphanAnnouncementMany: string;
+  /** Heading/title of the integrated thread panel. */
+  panelTitle: string;
+  /** Accessible name of the filter tab group. */
+  panelFilterGroup: string;
+  panelFilterAll: string;
+  panelFilterOpen: string;
+  panelFilterResolved: string;
+  panelFilterMine: string;
+  /** Live-region sentence after leaving the thread detail. */
+  panelAllThreads: string;
+  threadResolved: string;
+  threadReopened: string;
+  replyPosted: string;
+  /** Accessible name of the close-panel icon button. */
+  panelClose: string;
+  /** `{count}` unread badge. */
+  panelUnreadCount: string;
+  /** `{count}` unattached/orphan badge. */
+  panelUnattachedCount: string;
+  panelEmptyTitle: string;
+  panelEmptyHint: string;
+  /** `{filter}` is replaced by the active filter label. */
+  panelEmptyFilter: string;
+  /** Unread dot accessible name. */
+  unread: string;
+  /** `{count}` comment counter; the plural form is used from 2 upward. */
+  commentCountOne: string;
+  commentCountMany: string;
+  /** Thread detail: assignee line, `{name}` is replaced. */
+  assignedTo: string;
+  /** Thread detail: re-anchor action. */
+  reanchor: string;
+  resolve: string;
+  reopen: string;
+  /** Resolution reply banner, `{version}` is replaced. */
+  resolvedIn: string;
+  edited: string;
+  /** `{date}` is replaced by the comment `updatedAt` ISO string. */
+  editedTitle: string;
+  /** `{runId}` is replaced. */
+  runLink: string;
+  editComment: string;
+  deleteComment: string;
+  save: string;
+  cancel: string;
+  /** Placeholder of the reply composer. */
+  replyPlaceholder: string;
+  replySubmit: string;
+  replyLabel: string;
+  /** Notice shown on a resolved thread. */
+  resolvedNotice: string;
+  /** Orphan section heading. */
+  orphansHeading: string;
+  orphansEmptyTitle: string;
+  orphansEmptyMessage: string;
+  /** `{threadId}` is replaced. */
+  orphansOpenThread: string;
+  /** `{count}` is replaced. */
+  orphansOpen: string;
+  /** Orphan excerpt when the thread no longer carries an anchor at all. */
+  orphanAnchorRemoved: string;
+  /** Composer quote preview when the anchor carries no text excerpt. */
+  anchorFallback: string;
+  /** Accessible name of the composer dialog. */
+  composerTitle: string;
+  /** Floating "Add comment" trigger / flow button. */
+  addComment: string;
+  /** Capture mode status, phrase ending right before the `{cancel}` key. */
+  capturePrompt: string;
+  /** Capture mode cancel button. */
+  captureCancel: string;
+  captureError: string;
+  /** Accessible name of the clustered-threads popover. */
+  clusterTitle: string;
+  /** Discard-draft alertdialog accessible name. */
+  discardTitle: string;
+  discardMessage: string;
+  discardKeep: string;
+  discardConfirm: string;
+  /** Comment pins group accessible name. */
+  pinsLabel: string;
+  /** `{count}` clustered threads; the plural form is used from 2 upward. */
+  clusterThreadsOne: string;
+  clusterThreadsMany: string;
+  /** Phrase introducing the anchor excerpt in a pin's accessible name. */
+  pinOn: string;
+  /** Pin accessible name, `{index}`, `{count}`, `{unread}`, `{resolved}` are replaced (empty when absent). */
+  pinLabel: string;
+  /** Pin accessible name keyword when the thread is resolved. */
+  pinResolved: string;
+  /** Announcement of a cluster open in the pins list, `{details}` is replaced. */
+  clusterAnnouncement: string;
+  /** Anchor description used when the anchor carries no text excerpt. */
+  anchorElement: string;
+  // CommentComposer
+  composerLabel: string;
+  composerSubmit: string;
+  composerCancel: string;
+  composerErrorFallback: string;
+  composerEmptyBody: string;
+  /** Keyboard hint when cancelling is possible. */
+  composerHintCancel: string;
+  /** Keyboard hint when the composer has no cancel action. */
+  composerHint: string;
+  actionFailed: string;
+  /** `{limit}` is replaced by the section-key character cap. */
+  anchorTooLong: string;
+}
+
+export const defaultReviewLabels: ReviewLabels = {
+  threadCreated: "Comment thread created.",
+  orphanAnnouncementOne: "1 comment thread is now unattached (orphan).",
+  orphanAnnouncementMany: "{count} comment threads are now unattached (orphans).",
+  panelTitle: "Comments",
+  panelFilterGroup: "Filter comment threads",
+  panelFilterAll: "All",
+  panelFilterOpen: "Open",
+  panelFilterResolved: "Resolved",
+  panelFilterMine: "Mine",
+  panelAllThreads: "All threads",
+  threadResolved: "Thread resolved.",
+  threadReopened: "Thread reopened.",
+  replyPosted: "Reply posted.",
+  panelClose: "Close comments panel",
+  panelUnreadCount: "{count} unread",
+  panelUnattachedCount: "{count} unattached",
+  panelEmptyTitle: "No matching threads",
+  panelEmptyHint: "Select text or click an element in Review mode to start a thread.",
+  panelEmptyFilter: 'No threads match the "{filter}" filter.',
+  unread: "Unread",
+  commentCountOne: "{count} comment",
+  commentCountMany: "{count} comments",
+  assignedTo: "Assigned to {name}",
+  reanchor: "Re-anchor",
+  resolve: "Resolve",
+  reopen: "Reopen",
+  resolvedIn: "Resolved in {version}",
+  edited: "edited",
+  editedTitle: "Edited {date}",
+  runLink: "Run {runId}",
+  editComment: "Edit comment",
+  deleteComment: "Delete comment",
+  save: "Save",
+  cancel: "Cancel",
+  replyPlaceholder: "Reply…",
+  replySubmit: "Reply",
+  replyLabel: "Reply to thread",
+  resolvedNotice: "Comment resolved. Reopen to reply.",
+  orphansHeading: "No longer attached",
+  orphansEmptyTitle: "No unattached threads",
+  orphansEmptyMessage: "All comment threads are currently anchored to the document.",
+  orphansOpenThread: "Open thread {threadId}",
+  orphansOpen: "Open ({count})",
+  orphanAnchorRemoved: "Original location removed",
+  anchorFallback: "Document passage",
+  composerTitle: "Add comment",
+  addComment: "Add comment",
+  capturePrompt: "Choose a block in the document, or press Escape to cancel.",
+  captureCancel: "Cancel",
+  captureError: "This pick could not be attached. Choose another block.",
+  clusterTitle: "Clustered comment threads",
+  discardTitle: "Discard unsaved comment draft",
+  discardMessage: "You have an unsaved comment draft. Discard it and exit review mode?",
+  discardKeep: "Keep editing",
+  discardConfirm: "Discard draft",
+  pinsLabel: "Comment pins",
+  clusterThreadsOne: "{count} thread clustered",
+  clusterThreadsMany: "{count} threads clustered",
+  pinOn: "on '{excerpt}'",
+  pinLabel: "Thread {index}, {count}, {unread}{resolved}",
+  pinResolved: "resolved",
+  clusterAnnouncement: "{details}, {on}",
+  anchorElement: "Document passage",
+  composerLabel: "New comment",
+  composerSubmit: "Comment",
+  composerCancel: "Cancel",
+  composerErrorFallback: "Unable to post this comment. Please try again.",
+  composerEmptyBody: "Comment cannot be empty.",
+  composerHintCancel: "Cmd/Ctrl+Enter to submit · Esc to cancel",
+  composerHint: "Cmd/Ctrl+Enter to submit",
+  actionFailed: "Action failed. Please try again.",
+  anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
+};
+
+/** Merges a partial override over `defaultReviewLabels` (undefined entries keep the default). */
+export function resolveReviewLabels(labels?: Partial<ReviewLabels> | null): ReviewLabels {
+  if (!labels) return defaultReviewLabels;
+  const merged: ReviewLabels = { ...defaultReviewLabels };
+  for (const key of Object.keys(labels) as Array<keyof ReviewLabels>) {
+    const value = labels[key];
+    if (typeof value === "string") {
+      merged[key] = value;
+    }
+  }
+  return merged;
+}
+
+/** Fills `{placeholder}` slots; unknown slots are left untouched. */
+export function fillLabel(
+  template: string,
+  values: Readonly<Record<string, string | number>>,
+): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in values ? String(values[key]) : match,
+  );
+}
+
+/** Higher-ranked label wins; falsy candidates fall through to the next one. */
+export function pickLabel(...candidates: Array<string | null | undefined>): string {
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) return candidate;
+  }
+  return "";
+}
+
+const ANCHOR_EXCERPT_MAX_LENGTH = 60;
+
+function clampExcerpt(value: string, maxLength: number): string {
+  const collapsed = value.replace(/\s+/g, " ").trim();
+  const cps = Array.from(collapsed);
+  if (cps.length <= maxLength) return collapsed;
+  if (maxLength <= 1) return "…";
+  return `${cps.slice(0, maxLength - 1).join("")}…`;
+}
+
+/**
+ * Default anchor label: a short quoted excerpt of the anchored text, trimmed to
+ * ~60 characters with an ellipsis. Anchors that carry no text (element, region,
+ * gap between comments) get the neutral `labels.anchorElement` copy.
+ * A CSS selector, an anchor id or a path is never displayed.
+ */
+export function defaultFormatAnchorLabel(
+  anchor: AnchorPayload | null,
+  labels: ReviewLabels = defaultReviewLabels,
+): string {
+  if (anchor !== null && anchor.t === "text") {
+    const excerpt = clampExcerpt(anchor.q.exact, ANCHOR_EXCERPT_MAX_LENGTH);
+    if (excerpt.length > 0) return `“${excerpt}”`;
+  }
+  return labels.anchorElement;
+}
+
+export type ReviewAnchorLabelFormatter = (anchor: AnchorPayload | null) => string;

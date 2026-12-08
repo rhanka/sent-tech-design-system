@@ -8,6 +8,13 @@ import {
   ReviewAdapterError,
   type AnchorPayload,
 } from "@sentropic/design-system-review-core";
+import {
+  defaultFormatAnchorLabel,
+  defaultReviewLabels,
+  fillLabel,
+  type ReviewAnchorLabelFormatter,
+  type ReviewLabels,
+} from "./review-labels.js";
 
 export type MarkdownInline =
   | { type: "text"; text: string }
@@ -370,19 +377,19 @@ function clampString(value: string, maxLength: number): string {
   return `${cps.slice(0, maxLength - 1).join("")}…`;
 }
 
-/** Derives a <= 140-char quote or element label from a decoded `AnchorPayload` (SPEC-r6 §3). */
-export function formatAnchorLabel(anchor: AnchorPayload | null, maxLength = 140): string {
-  if (anchor === null) return "Unattached";
-  if (anchor.t === "text") {
-    return clampString(anchor.q.exact, maxLength);
-  }
-  if (anchor.t === "element") {
-    const raw = anchor.aid ? `#${anchor.aid}` : anchor.sel;
-    return clampString(raw, maxLength);
-  }
-  const xPct = Math.round(anchor.rect.x * 100);
-  const yPct = Math.round(anchor.rect.y * 100);
-  return clampString(`Region (${xPct}%, ${yPct}%)`, maxLength);
+/**
+ * Derives an anchor label from a decoded `AnchorPayload` (SPEC-r6 §3).
+ * Defaults to `defaultFormatAnchorLabel`: a quoted excerpt of the anchored text
+ * (clamped to ~60 chars) or the neutral `labels.anchorElement` copy — never a
+ * CSS selector, an anchor id or a path.
+ */
+export function formatAnchorLabel(
+  anchor: AnchorPayload | null,
+  options: { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null } = {},
+): string {
+  const { labels = defaultReviewLabels, formatAnchorLabel: formatter } = options;
+  if (formatter) return formatter(anchor);
+  return defaultFormatAnchorLabel(anchor, labels);
 }
 
 /**
@@ -395,29 +402,54 @@ export function formatPinAriaLabel(options: {
   unreadCount?: number;
   resolved?: boolean;
   excerpt?: string;
+  labels?: ReviewLabels;
 }): string {
-  const { index, count, unreadCount = 0, resolved = false, excerpt } = options;
-  const parts: string[] = [
-    `Thread ${index}`,
-    `${count} ${count === 1 ? "comment" : "comments"}`,
-  ];
-  if (unreadCount > 0) {
-    parts.push(`${unreadCount} unread`);
+  const {
+    index,
+    count,
+    unreadCount = 0,
+    resolved = false,
+    excerpt,
+    labels = defaultReviewLabels,
+  } = options;
+  const unreadPart = unreadCount > 0 ? fillLabel(labels.panelUnreadCount, { count: unreadCount }) : "";
+  const resolvedPart = resolved ? labels.pinResolved : "";
+  const head = fillLabel(labels.pinLabel, {
+    index,
+    count: fillLabel(count === 1 ? labels.commentCountOne : labels.commentCountMany, { count }),
+    unread: unreadPart,
+    resolved: resolvedPart,
+  });
+  const parts: string[] = [head];
+  const trimmedExcerpt = excerpt ? clampString(excerpt, excerptMaxLength(labels)) : "";
+  if (trimmedExcerpt.length > 0) {
+    parts.push(fillLabel(labels.pinOn, { excerpt: trimmedExcerpt }));
   }
-  if (resolved) {
-    parts.push("resolved");
-  }
-  if (excerpt && excerpt.trim().length > 0) {
-    parts.push(`on '${clampString(excerpt, 60)}'`);
-  }
-  return parts.join(", ");
+  // Drop segments left empty by the template (for example when no unread/resolved part applies).
+  const segments = parts
+    .join(", ")
+    .split(", ")
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0);
+  return segments.join(", ");
+}
+
+/** Longest excerpt kept inside the ASCII-double-quoted pin template. */
+function excerptMaxLength(labels: ReviewLabels): number {
+  const quoted = labels.pinOn.match(/["“]([\s\S]*)["”]/);
+  if (quoted === null) return 60;
+  return Math.max(12, 60 - quoted[1]!.replace("{excerpt}", "").length);
 }
 
 /** Normalize adapter/composer errors, mapping server 400 cap errors to a consistent message. */
-export function formatReviewError(error: unknown): string {
+export function formatReviewError(
+  error: unknown,
+  labels: ReviewLabels = defaultReviewLabels,
+): string {
+  const tooLong = fillLabel(labels.anchorTooLong, { limit: MAX_SECTION_KEY_LENGTH });
   if (error instanceof ReviewAdapterError) {
     if (error.code === "SECTION_KEY_TOO_LONG") {
-      return `Selection anchor exceeds the ${MAX_SECTION_KEY_LENGTH}-character limit.`;
+      return tooLong;
     }
     return error.message;
   }
@@ -426,11 +458,11 @@ export function formatReviewError(error: unknown): string {
       /section_key_too_long|SECTION_KEY_TOO_LONG|ANCHOR_TOO_LONG/i.test(error.message) ||
       ((error as { code?: unknown }).code === "section_key_too_long")
     ) {
-      return `Selection anchor exceeds the ${MAX_SECTION_KEY_LENGTH}-character limit.`;
+      return tooLong;
     }
     return error.message;
   }
-  return "Action failed. Please try again.";
+  return labels.actionFailed;
 }
 
 const FOCUSABLE_SELECTOR = [

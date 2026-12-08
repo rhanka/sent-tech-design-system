@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import type { HTMLAttributes } from "svelte/elements";
   import type { CollaborationActor } from "@sentropic/design-system-review-core";
+  import type { ReviewLabels } from "./review-labels.js";
 
   export type CommentComposerProps = Omit<HTMLAttributes<HTMLFormElement>, "class" | "onsubmit"> & {
     author: CollaborationActor;
@@ -22,6 +23,8 @@
     quotePreview?: string;
     /** Accessible name for the composer textarea. */
     label?: string;
+    /** Label pack used for the hint line, empty-body error and generic failure copy. */
+    labels?: Partial<ReviewLabels>;
     /** Clear the textarea after a successful submission (defaults to true when initialBody is empty). */
     clearOnSubmit?: boolean;
     class?: string;
@@ -36,6 +39,7 @@
   import Button from "./Button.svelte";
   import CommentAuthorship from "./CommentAuthorship.svelte";
   import { formatReviewError, handleFocusTrapKeydown } from "./review-markdown.js";
+  import { resolveReviewLabels } from "./review-labels.js";
 
   let {
     author,
@@ -52,6 +56,7 @@
     error = null,
     quotePreview,
     label = "Comment body",
+    labels: labelsProp,
     clearOnSubmit,
     class: className,
     onSubmit,
@@ -59,6 +64,8 @@
     onDraftChange,
     ...rest
   }: CommentComposerProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
 
   let formEl: HTMLFormElement | undefined = $state();
   let textareaEl: HTMLTextAreaElement | undefined = $state();
@@ -123,7 +130,7 @@
 
     const trimmed = body.trim();
     if (trimmed.length === 0) {
-      localError = "Comment cannot be empty.";
+      localError = copy.composerEmptyBody;
       textareaEl?.focus();
       return;
     }
@@ -143,7 +150,7 @@
       }
     } catch (err) {
       failed = true;
-      localError = formatReviewError(err);
+      localError = formatReviewError(err, copy);
     } finally {
       internalSubmitting = false;
     }
@@ -220,7 +227,7 @@
 
   <div class="st-review-composer__footer">
     <span class="st-review-composer__hint">
-      {onCancel ? "Cmd/Ctrl+Enter to submit · Esc to cancel" : "Cmd/Ctrl+Enter to submit"}
+      {onCancel ? copy.composerHintCancel : copy.composerHint}
     </span>
     <div class="st-review-composer__actions">
       {#if onCancel}
