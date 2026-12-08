@@ -152,17 +152,20 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   };
   const drawNode=(node:SceneNodeModel)=>{
     const authoredLegendAttr=scene.r7Connectors&&node.presentation?.form==='legend'?' data-authored-legend=""':'';
+    // The static tree publishes the kind it paints, as the live tree does
+    // (`data-scene-kind`), so one reader grades cards, zones and legends alike.
+    const sceneKindAttr=` data-scene-kind="${escape(node.kind)}"`;
     const measure=measureFor(node.collapsed);
-    if(node.kind==='erd'&&node.erd!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderErdCardSvg(node.erd)}</g>`;
-    if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderProcessBoxSvg(node.processBox)}</g>`;
-    if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderStateBoxSvg(node.stateBox)}</g>`;
+    if(node.kind==='erd'&&node.erd!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${sceneKindAttr}${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderErdCardSvg(node.erd)}</g>`;
+    if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${sceneKindAttr}${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderProcessBoxSvg(node.processBox)}</g>`;
+    if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${sceneKindAttr}${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderStateBoxSvg(node.stateBox)}</g>`;
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
     const projected=node.kind==='zone'?projectZoneProps(node.presentation,{...props,collapsed:node.collapsed,...(input.metrics?.containerPadding===undefined?{}:{containerPadding:input.metrics.containerPadding}),width:node.rect.width,height:node.rect.height,...(hideLegendToggle?{}:{toggleLabel:node.collapsed?'Expand':'Collapse'})}):projectCardProps(node.presentation,props);
     if(projected.kind==='label'){
       if(node.kind==='legend-key'&&node.swatch!==undefined){
         const swY=(node.rect.height-16)/2;
-        return `<g data-scene-occurrence="${escape(node.occurrence)}" transform="translate(${node.rect.x} ${node.rect.y})"><rect data-legend-key-swatch="" x="0" y="${swY}" width="24" height="16" rx="4" fill="${escape(node.swatch.fill)}" stroke="${escape(node.swatch.stroke)}" stroke-width="1"/><text x="32" y="${node.rect.height/2+7}" fill="var(--st-component-diagramCard-text, #172033)">${escape(node.text)}</text></g>`;
+        return `<g data-scene-occurrence="${escape(node.occurrence)}"${sceneKindAttr} transform="translate(${node.rect.x} ${node.rect.y})"><rect data-legend-key-swatch="" x="0" y="${swY}" width="24" height="16" rx="4" fill="${escape(node.swatch.fill)}" stroke="${escape(node.swatch.stroke)}" stroke-width="1"/><text x="32" y="${node.rect.height/2+7}" fill="var(--st-component-diagramCard-text, #172033)">${escape(node.text)}</text></g>`;
       }
       return authoredLegendAttr?`<text data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`:`<text x="${node.rect.x}" y="${node.rect.y+24}">${escape(node.text)}</text>`;
     }
@@ -171,7 +174,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     if(rendered.kind!=='rendered')throw new Error('Content must never refuse a component');
     const cl=node.combinedLegend;
     const combinedSvg=cl===undefined?'':`<g transform="translate(0 ${cl.topOffset-cl.rowGap})"><path d="M${cl.padding} 0.5H${node.rect.width-cl.padding}" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/><g transform="translate(0 ${cl.rowGap})">${drawLegendRowsSvg(cl.entries,cl.entityMarks,{padding:cl.padding,swatchWidth:cl.swatchWidth,swatchHeight:cl.swatchHeight,swatchGap:cl.swatchGap,fontSize:cl.fontSize})}</g></g>`;
-    return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;
+    return `<g data-scene-occurrence="${escape(node.occurrence)}"${sceneKindAttr}${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;
   };
   // Expanded zone surfaces are opaque: they paint under the connectors, the boxes above them.
   // The connector layer is masked over the footer text the frames paint themselves.
