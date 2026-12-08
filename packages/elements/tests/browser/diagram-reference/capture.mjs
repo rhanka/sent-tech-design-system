@@ -40,9 +40,13 @@ const REPO_ROOT = path.resolve(HERE, "..", "..", "..", "..", "..");
 
 const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 const args = isMain ? process.argv.slice(2) : [];
-const mode = args.includes("--gate") ? "gate" : args.includes("--report") ? "report" : null;
+/** `--build-only`: bring the eight workspaces up to date and stop. The CI job
+ * runs it instead of a whole-workspace `npm run build`, so the apps never
+ * compile for a harness that reads only these packages. */
+const BUILD_ONLY = args.includes("--build-only");
+const mode = args.includes("--gate") ? "gate" : args.includes("--report") ? "report" : BUILD_ONLY ? "build" : null;
 if (isMain && mode === null) {
-  console.error("usage: node capture.mjs (--report | --gate) [--fixtures <dir>] [--out <dir>] [--only <id>] [--cached] [--baseline]");
+  console.error("usage: node capture.mjs (--report | --gate | --build-only) [--fixtures <dir>] [--out <dir>] [--only <id>] [--cached] [--baseline]");
   process.exit(2);
 }
 /** `--cached`: gate on the metrics the immediately preceding `--report` run
@@ -1894,6 +1898,10 @@ async function drive() {
   }
 
   await ensureBuild();
+  if (BUILD_ONLY) {
+    console.log(`build: the ${BUILD_CHAIN.length} workspaces the harness reads are up to date.`);
+    process.exit(0);
+  }
 
   const { assembleStandaloneDossier } = await import(path.join(ELEMENTS, "dist", "focus-kit.js"));
   const { buildDossierViews } = await import(path.join(ELEMENTS, "dist", "ports", "dossier-views.js"));

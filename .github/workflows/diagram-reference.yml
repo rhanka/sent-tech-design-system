@@ -2,6 +2,9 @@ name: Diagram reference (visuel + critères)
 
 on:
   pull_request:
+    # A label is the owner's approval of a ratchet or golden update: adding or
+    # removing it has to re-run the check, or the guard could never turn green.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - "packages/diagram-core/**"
       - "packages/diagram-canvas/**"
@@ -37,18 +40,25 @@ jobs:
         uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
         with:
           chrome-version: stable
-      - name: Install (CI only)
-        run: npm ci --no-audit --no-fund
-      - name: Build workspace
-        run: npm run build
       - name: Require owner-visible approval for ratchet/golden updates
+        # Outside a pull request there is no label to read and no base commit to
+        # diff against: a manual dispatch is the owner's own run.
+        if: github.event_name == 'pull_request'
         env:
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          if ! git diff --quiet "$BASE_SHA" HEAD -- packages/elements/tests/browser/diagram-reference/expected-failures.json spec/diagram-reference/targets; then
-            node --input-type=module -e 'if (!JSON.parse(process.env.PR_LABELS).includes("diagram reference change")) throw new Error("diagram-reference ratchet entry or golden changed: add the diagram reference change label and describe the update in the PR body")'
+          GUARDED="packages/elements/tests/browser/diagram-reference/expected-failures.json packages/elements/tests/browser/diagram-reference/criteria.mjs packages/elements/tests/browser/diagram-reference/fixtures spec/diagram-reference/targets"
+          if ! git diff --quiet "$BASE_SHA" HEAD -- $GUARDED; then
+            node --input-type=module -e 'if (!JSON.parse(process.env.PR_LABELS ?? "[]").includes("diagram reference change")) throw new Error("diagram-reference ratchet entry, criterion, fixture or golden changed: add the diagram reference change label and describe the update in the PR body")'
           fi
+      - name: Install (CI only)
+        run: npm ci --no-audit --no-fund
+      - name: Build only the chain the harness reads
+        # capture.mjs builds the eight workspaces the elements bundle needs, in
+        # dependency order, and skips a step whose marker exists. A whole
+        # workspace build (apps included) costs ten minutes for nothing.
+        run: node packages/elements/tests/browser/diagram-reference/capture.mjs --build-only
       - name: "Capture: report never fails, then gate with ratchet"
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
