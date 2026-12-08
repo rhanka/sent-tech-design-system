@@ -24,11 +24,10 @@
  *    and the TB/TD direction while carrying the subgraphs.
  * 6. Wide output must stay byte-identical to the origin/main rendering.
  */
-import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { SceneDocument, SceneOccurrenceRef } from "@sentropic/diagram-canvas/focus-bridge";
 
 import {
@@ -339,7 +338,7 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
     // vertical scrolling: two short lines per slot, not five. Very long owner
     // phrasing would need a vertical scroll (portrait fits by width); the
     // wrapping + single-column + no-pan contract is asserted here.
-    const zones = [
+    const zones: { readonly id: string; readonly title: string; readonly cards: readonly (readonly [string, string, string])[] }[] = [
       {
         id: "zdesk",
         title: "Bureau de l'owner et conducteurs",
@@ -648,35 +647,12 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
     assertAllInsideParentFrames(narrow.expanded);
   });
 
-  // P2 (Carbon review 03/12): comparing `renderDossierDiagramSvg` to
-  // `prepareDossierDiagram` on the same working tree only proved the port does
-  // not re-render. The wide variant is byte-identical when it matches the
-  // origin/main rendering of the same fixture.
-  describe("wide variant against origin/main", () => {
-    let reference: { readonly prepare: typeof prepareDossierDiagram } | undefined;
-
-    beforeAll(async () => {
-      const worktree = join(here, "..", "..", "..");
-      try {
-        const source = execFileSync("git", ["show", "origin/main:packages/elements/src/focus-diagrams/diagram-layout.ts"], {
-          cwd: worktree,
-          encoding: "utf8",
-        });
-        const file = join(worktree, ".h2a", "probe", "origin-main-diagram-layout.ts");
-        const { writeFileSync } = await import("node:fs");
-        writeFileSync(
-          file,
-          source.replace('from "./diagram-source.js"', `from ${JSON.stringify(join(here, "..", "src", "focus-diagrams", "diagram-source.js"))}`),
-        );
-        const module = await import(file) as { prepareDossierDiagram: typeof prepareDossierDiagram };
-        reference = { prepare: module.prepareDossierDiagram };
-      } catch {
-        reference = undefined;
-      }
-    }, 60_000);
-
-    it("renders the same wide SVG as origin/main", () => {
-      if (reference === undefined) throw new Error("origin/main reference could not be loaded");
+  // P2 (r3): the origin/main comparison needed git history, which shallow CI
+  // checkouts do not have. The wide variant is byte-identical when it matches
+  // the committed golden (`tests/fixtures/wide-grants-golden/`, rendered from
+  // origin/main before the narrow-only changes of this fix).
+  describe("wide variant against the committed golden", () => {
+    it("keeps grants wide byte-identical to the committed golden (five-zones wide widened by P1e, out of golden scope)", () => {
       // P2 + P1e: five-zones is the P1e geometry change (zones widened to
       // contain cards, 282 px -> maxcard+32); byte-identical is required for
       // unaffected fixtures (grants). P1e wide geometry is asserted by the P1e
@@ -686,9 +662,11 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
           if (section.scene === undefined) continue;
           const loadedScene = readDossierScene(section.id, section.scene);
           const current = prepareDossierDiagram(section.id, section.alt, loadedScene);
-          const previous = reference.prepare(section.id, section.alt, loadedScene);
-          expect(current.expanded.svg, `${name} ${section.id} expanded`).toBe(previous.expanded.svg);
-          expect(current.folded.svg, `${name} ${section.id} folded`).toBe(previous.folded.svg);
+          const goldenDir = join(here, "fixtures", "wide-grants-golden");
+          const expanded = readFileSync(join(goldenDir, `${section.id}.expanded.svg`), "utf8");
+          const folded = readFileSync(join(goldenDir, `${section.id}.folded.svg`), "utf8");
+          expect(current.expanded.svg, `${name} ${section.id} expanded`).toBe(expanded);
+          expect(current.folded.svg, `${name} ${section.id} folded`).toBe(folded);
         }
       }
     });
@@ -1044,5 +1022,50 @@ describe("narrow two-up inside zones and nested subgraphs", () => {
     expect(Math.max(...twoUpWidths) - Math.min(...twoUpWidths), "two-up cards share one width").toBeLessThanOrEqual(0.5);
     assertAllInsideParentFrames(twoUp.expanded);
     expectReadableWithoutPan(twoUp.expanded);
+  });
+
+  // P1 (owner rule, published-dossier case): the anonymised mandat fixture
+  // stacks its zones in one derived column with no cross-zone flows, so each
+  // zone owns the full narrow readable width: two sibling cards per row with
+  // equal widths whenever two fit at the 0.30 threshold (zone width
+  // 460+24+460, zoom 0.37 >= 0.30).
+  it("renders two cards per row in the restacked link-free mandat zones (P1 owner rule)", () => {
+    const fixture = readFixture("diag-narrow-mandat-anon-dossier.json").sections[0]!;
+    const scene = readDossierScene(fixture.id, fixture.scene);
+    const narrow = prepareDossierDiagram(fixture.id, fixture.alt, scene, { targetWidth: FOCUS_NARROW_TARGET_WIDTH });
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-a")).toEqual([2]);
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-b")).toEqual([2]);
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-c")).toEqual([2]);
+    expect(rowsInside(narrow.expanded, "occurrence:e.zone-d")).toEqual([1]);
+    const cards = narrow.expanded.scene.nodes.filter((n) => n.kind === "card");
+    expect(cards.length).toBeGreaterThan(0);
+    const widths = cards.map((c) => c.rect.width);
+    expect(Math.max(...widths) - Math.min(...widths), "mandat narrow cards share one width").toBeLessThanOrEqual(0.5);
+    assertAllInsideParentFrames(narrow.expanded);
+    expectReadableWithoutPan(narrow.expanded);
+    expect(fitOf(narrow.expanded).zoom).toBeGreaterThanOrEqual(0.3);
+  });
+
+  // P1 (owner rule, authored counterpart): zones under an authored
+  // single-column stack keep one card per row even when two would fit — the
+  // authored order wins over the derived two-up.
+  it("keeps one card per row in five-zones under authored single-column stacks", () => {
+    const fixture = readFixture("diag-narrow-five-zones-dossier.json").sections[0]!;
+    const scene = readDossierScene(fixture.id, fixture.scene);
+    const narrow = prepareDossierDiagram(fixture.id, fixture.alt, scene, { targetWidth: FOCUS_NARROW_TARGET_WIDTH });
+    for (const zone of ["zdesk", "zhub", "zmesh", "zmemory", "zsites"]) {
+      expect(rowsInside(narrow.expanded, `occurrence:e.${zone}`), zone).toEqual([1, 1]);
+    }
+    const cards = narrow.expanded.scene.nodes.filter((n) => n.kind === "card");
+    const widths = cards.map((c) => c.rect.width);
+    expect(Math.max(...widths) - Math.min(...widths), "five-zones narrow cards share one width").toBeLessThanOrEqual(0.5);
+    assertAllInsideParentFrames(narrow.expanded);
+    // Tall flow content scrolls vertically on portrait; the narrow contract
+    // is the horizontal fit (zoom >= 0.30), as for h-cond above.
+    {
+      const bounds = narrow.expanded.scene.bounds!;
+      expect(bounds.width * 0.3).toBeLessThanOrEqual(FOCUS_NARROW_TARGET_WIDTH);
+      expect(fitOf(narrow.expanded).zoom).toBeGreaterThanOrEqual(0.3);
+    }
   });
 });
