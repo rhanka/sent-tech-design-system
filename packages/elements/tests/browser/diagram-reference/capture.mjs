@@ -177,6 +177,22 @@ export function disposeChromiumHome(home) {
   try { rmSync(home.base, { recursive: true, force: true }); } catch { /* already gone */ }
 }
 
+/** Clean up on the signals a stop leaves behind: `exit` does not run when the
+ * process is interrupted, and a profile directory or a browser left then
+ * survives the run (P2-1). The three scripts call this once, with the home they
+ * made and a getter for the browser they launched. */
+export function disposeOnSignals(home, browserOf) {
+  const stop = (code) => {
+    try { const browser = browserOf(); if (browser !== undefined && browser !== null) void browser.close().catch(() => {}); } catch { /* already gone */ }
+    disposeChromiumHome(home);
+    process.exit(code);
+  };
+  process.on("exit", () => disposeChromiumHome(home));
+  process.on("SIGINT", () => stop(130));
+  process.on("SIGTERM", () => stop(143));
+  process.on("SIGHUP", () => stop(129));
+}
+
 /** Puppeteer launch options shared by the harness scripts (capture, plates,
  * assemble): same binary discovery, same short-profile workaround. */
 export function launchOptions(link) {
@@ -516,12 +532,17 @@ export const COLLECTOR = (root) => {
     let hardcoded = false;
     let token = false;
     let bareLiteral = false;
+    // A `var(--st-…)` written with no second argument falls back to nothing: a
+    // reader that cannot resolve the token paints the property unset, which is
+    // what the static ERD tables show (P1-2).
+    let tokenNoFallback = false;
     const inspect = (attr, raw) => {
       const value = String(raw);
       properties.push({ attr, raw: value.slice(0, 60) });
       const hasVar = value.includes("var(--st-");
       const literal = /^#[0-9a-f]{3,8}$/i.test(value) || /^rgba?\(/.test(value);
       if (hasVar) token = true;
+      if (/var\(\s*--st-[^,)]*\)/.test(value)) tokenNoFallback = true;
       if (literal) hardcoded = true;
       if (literal) return;
       // A declaration that carries a literal outside its `var(…)` fallbacks.
@@ -546,6 +567,7 @@ export const COLLECTOR = (root) => {
       properties: properties.slice(0, 40),
       hardcoded,
       token,
+      tokenNoFallback,
       // A literal inside a token's fallback is fine; a literal standing alone
       // is a hard-coded colour that no theme can repaint.
       hasTokenFallback: hardcoded ? !bareLiteral : token,
@@ -963,7 +985,7 @@ export const COLLECTOR = (root) => {
       // X-T1 reads the paint: does any declaration under this box resolve a
       // token, and does every colour resolve without falling back to a literal?
       const paint = paintSample(el);
-      paintRows.push({ occurrence: node.occurrence, hardcoded: paint.hardcoded, hasTokenFallback: paint.hasTokenFallback, properties: paint.properties });
+      paintRows.push({ occurrence: node.occurrence, hardcoded: paint.hardcoded, hasTokenFallback: paint.hasTokenFallback, tokenNoFallback: paint.tokenNoFallback, properties: paint.properties });
       // The truncation and unknown-icon flags the renderers publish on the box
       // itself are diagnostics of the same weight as a layout one.
       for (const flag of ["data-card-overflow", "data-zone-overflow"]) {
@@ -2178,8 +2200,10 @@ async function drive() {
   }
 
   const chromiumHome = makeChromiumHome();
-  process.on("exit", () => disposeChromiumHome(chromiumHome));
   let browser;
+  // The profile and the browser go away on every way out, a signal included:
+  // `exit` alone left two directories and three browsers behind (P2-1).
+  disposeOnSignals(chromiumHome, () => browser);
   try {
     browser = await puppeteer.launch(launchOptions(chromiumHome.link));
   } catch (error) {
