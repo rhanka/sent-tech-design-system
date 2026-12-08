@@ -554,6 +554,11 @@ export const COLLECTOR = (root) => {
   const statuses = [];
   const layers = [];
   const paintRows = [];
+  // Declared with the other accumulators, before the head and label passes: the
+  // head fallback a sequence message needs reads this list (P1-6 c), and a
+  // `const` read before its declaration threw a temporal-dead-zone error that
+  // turned both sequence fixtures into a capture error.
+  const lifelines = [];
   // What the renderers flag as truncated, unplaced or unknown-icon: the same
   // family of facts as a layout diagnostic, and read instead of assumed empty
   // (W-2, P1-6).
@@ -1132,6 +1137,10 @@ export const COLLECTOR = (root) => {
     // (P1-6 b). A lifeline is the target of a sequence message, which reaches
     // no box at all (P1-6 c).
     const target = headTargets.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? headTargets.find((n) => rectDistance(tip, n.rect) <= 6)
+      // `lifelines` is declared by the live collector that runs before this
+      // walk; the static variant reaches this line without one, so the fallback
+      // is read defensively instead of throwing a temporal-dead-zone error that
+      // turned the whole sequence family into a capture error.
       ?? lifelines.map((l) => ({ occurrence: `lifeline:${l.for ?? ""}`, rect: l.rect, lifeline: true }))
         .find((l) => Math.hypot(tip.x - (l.rect.x + l.rect.w / 2), 0) <= Math.max(1.5, l.rect.w / 2 + 1.5));
     return {
@@ -1393,9 +1402,9 @@ export const COLLECTOR = (root) => {
 
   // ---- labels -------------------------------------------------------------
   // The sequence matrix below is read after the labels, but a message label
-  // finds its span on the lifelines, so its state is declared here first.
+  // finds its span on the lifelines, and a head falls back on them: the list is
+  // declared before the label and head passes that read it.
   let sequenceFrame = null;
-  const lifelines = [];
   // The label of a sequence message is one of the message's painted `<text>`
   // lines, not a `data-scene-label` box: both are collected into the same
   // vocabulary, in painted px.
@@ -1799,15 +1808,16 @@ export const COLLECTOR = (root) => {
     ? undefined
     : viewportEl.getAttribute("data-pans") === "true"
       || (contentBox !== null && viewportRect !== null && contentBox.w > viewportRect.w + 1 && (viewportEl.scrollWidth > viewportEl.clientWidth + 1 || style(viewportEl, "overflowX") === "auto"));
-  // M-2 attests the method: the page reports how it measured, whether it
-  // blocked its network requests and honours reduced motion. A page that never
+  // M-2 attests the method: the page reports how it measured, whether the
+  // network refused it and whether it honours reduced motion. A page that never
   // asked for a network resource proves nothing about blocking, so the count
-  // of attempts is published beside the count of blocked ones.
+  // of requests the browser let past the offline layer is published beside the
+  // count of refusals.
   const blockedRequests = typeof window.__diagramReferenceBlocked === "number" ? window.__diagramReferenceBlocked : undefined;
   const requestedRequests = typeof window.__diagramReferenceRequested === "number" ? window.__diagramReferenceRequested : undefined;
-  // P1-5: the page is put offline by the runner (page.setOfflineMode(true)),
-  // so the page itself can attest it: navigator.onLine === false is the fact
-  // M-1 grades, whether or not the figure asked for anything.
+  // P1-5: the page is put offline by the runner (goOffline) and reads its own
+  // navigator.onLine back, so it can attest it: `false` is the fact M-1 grades,
+  // whether or not the figure asked for anything.
   const navigatorOnline = typeof navigator.onLine === "boolean" ? navigator.onLine : undefined;
   const matchMediaReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // A reduced-motion capture must also read one: the figure paints its final
@@ -2095,11 +2105,12 @@ async function drive() {
       ...rest,
       ...meta,
       deviceScaleFactor: measured?.deviceScaleFactor,
-      // Offline is the page's own state: the runner puts the browser context
-      // offline (page.setOfflineMode(true)) and the page reads navigator.onLine
-      // back, so a standalone dossier that requests nothing still attests it.
-      // A page that reported a request is only offline when every one of them
-      // was refused (P1-5).
+      // Offline is the page's own state: the runner puts the page offline
+      // (goOffline) and the page reads navigator.onLine back, so a
+      // standalone dossier that requests nothing still attests it. A request that
+      // the offline layer did not refuse, and that the interception had to abort
+      // instead, means the browser was online: that is a `false`, never a `true`
+      // (P1-5).
       offline: measured?.navigatorOnline === false
         && (typeof blocked !== "number" || typeof requested !== "number" || requested === 0 || blocked === requested)
         ? true
@@ -2160,19 +2171,30 @@ async function drive() {
     page.on("request", (request) => {
       const url = new URL(request.url());
       if (!["http:", "https:"].includes(url.protocol)) { request.continue(); return; }
-      void page.evaluate(() => {
-        window.__diagramReferenceRequested = (window.__diagramReferenceRequested ?? 0) + 1;
-        window.__diagramReferenceBlocked = (window.__diagramReferenceBlocked ?? 0) + 1;
-      }).catch(() => {});
-      request.abort("blockedbyclient");
+      // The page is offline (below), so a request that still reaches this
+      // listener is one the network layer would have let through: refusing it
+      // here and counting it as a refusal would make the page attest a block
+      // the browser never performed, and a run that only ever sees this path is
+      // exactly what `offline not measured` has to catch (P1-5).
+      request.abort("internetdisconnected");
     });
-    // The whole page is offline, not merely intercepted: a dossier that renders
-    // from `file://` requests nothing, and M-1 has to be graded on the browser's
-    // own state (`navigator.onLine`) instead of on a count that stays at zero
-    // (P1-5). Interception above stays as the second line for anything that
-    // would still try to leave.
-    await page.setOfflineMode(true);
     return page;
+  }
+
+  /** Put the page offline and read the browser's own state back. Chromium only
+   * publishes the emulated network state to a document that is loading when it
+   * is applied: `setOfflineMode(true)` issued before `goto("about:blank")` was
+   * discarded by that navigation, and the empty document — but not the next one
+   * — read `navigator.onLine === true`, so every live capture passed M-1 on a
+   * browser that was online (P1-5). The setting is therefore applied before the
+   * navigation it has to survive *and* re-applied after it, and the read below
+   * is a proof: a page that still reports online is left unmeasured. */
+  async function goOffline(page) {
+    await page.setOfflineMode(true);
+    const online = await page.evaluate(() => (typeof navigator.onLine === "boolean" ? navigator.onLine : null));
+    if (online !== false) {
+      throw new Error(`offline not applied: navigator.onLine is ${online === null ? "unreadable" : online}`);
+    }
   }
 
   async function waitForFigure(page) {
@@ -2315,6 +2337,7 @@ async function drive() {
           const page = await newObservedPage();
           await page.setViewport({ width: pageWidth, height: pageHeight, deviceScaleFactor: 1 });
           await page.goto("about:blank", { waitUntil: "load" });
+          await goOffline(page);
           await page.evaluate((svgText) => {
             document.body.style.margin = "0";
             const host = document.createElement("div");
@@ -2353,6 +2376,7 @@ async function drive() {
             { name: "prefers-color-scheme", value: theme === "dark" ? "dark" : "light" },
           ]);
           await page.goto(pageUrl, { waitUntil: "load", timeout: 90000 });
+          await goOffline(page);
           await waitForFigure(page);
           if ((await page.$("figure.st-diagramSceneFigure")) === null) throw new Error("no live figure element");
           const fitZoom = await zoomOf(page);
