@@ -1447,7 +1447,18 @@ const ERD5 = family("A-06")((m) => combine([L1(m), L2(m), L3(m), L4(m), L5(m), L
 /** ERD-6: P-1, P-2 and P-7 with six tables at 360. */
 const ERD6 = family("A-06")((m) => combine([P1(m), P2(m), P7(m)]));
 /** ERD-7: X-T1 — text and fills have token fallbacks. */
-const ERD7 = family("A-06")((m) => XT1(m));
+const ERD7 = family("A-06")((m) => {
+  // D0 quotes this verdict, so a token written with no second argument is a
+  // failure here even though X-T1 accepts it: such a declaration has no
+  // fallback to paint when the token is not resolved, and the static tree
+  // leaves the tables black (P1-2). Capture code that does not publish the
+  // fact leaves the rule unmeasured rather than passing it by construction.
+  const rows = (m.paintRows ?? []).filter((r) => r.tokenNoFallback !== undefined);
+  if ((m.paintRows ?? []).length > 0 && rows.length === 0) return na("not measured: the fallback of a token is not read", {});
+  const bare = rows.filter((r) => r.tokenNoFallback === true);
+  if (bare.length === 0) return XT1(m);
+  return verdict(true, { tokens: rows.length, withoutFallback: bare.slice(0, 12).map((r) => r.occurrence) });
+});
 
 /** CLS-1: three compartments. */
 const CLS1 = family("A-07")((m) => {
