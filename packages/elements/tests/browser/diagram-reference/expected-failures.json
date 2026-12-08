@@ -1147,16 +1147,6 @@
     {
       "fixture": "a-03-sequence",
       "variant": "static-wide",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "static-wide",
-      "criterion": "S-2"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "static-wide",
       "criterion": "H-6"
     },
     {
@@ -1183,16 +1173,6 @@
       "fixture": "a-03-sequence",
       "variant": "static-narrow",
       "criterion": "M-2"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "static-narrow",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "static-narrow",
-      "criterion": "S-2"
     },
     {
       "fixture": "a-03-sequence",
@@ -1257,6 +1237,11 @@
     {
       "fixture": "a-03-sequence",
       "variant": "360x800-light-live-fit",
+      "criterion": "L-5"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "360x800-light-live-fit",
       "criterion": "L-8"
     },
     {
@@ -1302,6 +1287,11 @@
     {
       "fixture": "a-03-sequence",
       "variant": "412x915-light-live-fit",
+      "criterion": "L-5"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "412x915-light-live-fit",
       "criterion": "L-8"
     },
     {
@@ -1347,6 +1337,11 @@
     {
       "fixture": "a-03-sequence",
       "variant": "412x915-dark-live-fit",
+      "criterion": "L-5"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "412x915-dark-live-fit",
       "criterion": "L-8"
     },
     {
@@ -1363,16 +1358,6 @@
       "fixture": "a-03-sequence",
       "variant": "1440x900-light-live-fit",
       "criterion": "M-2"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "1440x900-light-live-fit",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "1440x900-light-live-fit",
-      "criterion": "S-2"
     },
     {
       "fixture": "a-03-sequence",
@@ -1413,16 +1398,6 @@
       "fixture": "a-03-sequence",
       "variant": "1440x900-dark-live-fit",
       "criterion": "M-2"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "1440x900-dark-live-fit",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "a-03-sequence",
-      "variant": "1440x900-dark-live-fit",
-      "criterion": "S-2"
     },
     {
       "fixture": "a-03-sequence",
@@ -10789,16 +10764,6 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "static-wide",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "static-wide",
-      "criterion": "S-2"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "static-wide",
       "criterion": "H-6"
     },
     {
@@ -10825,16 +10790,6 @@
       "fixture": "sequence-5-participants",
       "variant": "static-narrow",
       "criterion": "M-2"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "static-narrow",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "static-narrow",
-      "criterion": "S-2"
     },
     {
       "fixture": "sequence-5-participants",
@@ -10899,6 +10854,11 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "360x800-light-live-fit",
+      "criterion": "L-5"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "360x800-light-live-fit",
       "criterion": "L-8"
     },
     {
@@ -10944,6 +10904,11 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "412x915-light-live-fit",
+      "criterion": "L-5"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "412x915-light-live-fit",
       "criterion": "L-8"
     },
     {
@@ -10989,6 +10954,11 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "412x915-dark-live-fit",
+      "criterion": "L-5"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "412x915-dark-live-fit",
       "criterion": "L-8"
     },
     {
@@ -11005,16 +10975,6 @@
       "fixture": "sequence-5-participants",
       "variant": "1440x900-light-live-fit",
       "criterion": "M-2"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "1440x900-light-live-fit",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "1440x900-light-live-fit",
-      "criterion": "S-2"
     },
     {
       "fixture": "sequence-5-participants",
@@ -11050,16 +11010,6 @@
       "fixture": "sequence-5-participants",
       "variant": "1440x900-dark-live-fit",
       "criterion": "M-2"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "1440x900-dark-live-fit",
-      "criterion": "S-1"
-    },
-    {
-      "fixture": "sequence-5-participants",
-      "variant": "1440x900-dark-live-fit",
-      "criterion": "S-2"
     },
     {
       "fixture": "sequence-5-participants",
@@ -13391,6 +13341,26 @@
     {
       "fixture": "a-03-sequence",
       "variant": "static-wide",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-wide",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-wide",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-wide",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-wide",
       "criterion": "H-2"
     },
     {
@@ -13412,6 +13382,11 @@
       "fixture": "a-03-sequence",
       "variant": "static-wide",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-wide",
+      "criterion": "L-5"
     },
     {
       "fixture": "a-03-sequence",
@@ -13466,6 +13441,26 @@
     {
       "fixture": "a-03-sequence",
       "variant": "static-narrow",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-narrow",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-narrow",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-narrow",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-narrow",
       "criterion": "H-2"
     },
     {
@@ -13487,6 +13482,11 @@
       "fixture": "a-03-sequence",
       "variant": "static-narrow",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "static-narrow",
+      "criterion": "L-5"
     },
     {
       "fixture": "a-03-sequence",
@@ -13551,12 +13551,22 @@
     {
       "fixture": "a-03-sequence",
       "variant": "360x800-light-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "360x800-light-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "a-03-sequence",
       "variant": "360x800-light-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "360x800-light-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "a-03-sequence",
@@ -13646,12 +13656,22 @@
     {
       "fixture": "a-03-sequence",
       "variant": "412x915-light-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "412x915-light-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "a-03-sequence",
       "variant": "412x915-light-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "412x915-light-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "a-03-sequence",
@@ -13741,12 +13761,22 @@
     {
       "fixture": "a-03-sequence",
       "variant": "412x915-dark-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "412x915-dark-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "a-03-sequence",
       "variant": "412x915-dark-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "412x915-dark-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "a-03-sequence",
@@ -13836,12 +13866,37 @@
     {
       "fixture": "a-03-sequence",
       "variant": "1440x900-light-live-fit",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-light-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "a-03-sequence",
       "variant": "1440x900-light-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "a-03-sequence",
@@ -13857,6 +13912,11 @@
       "fixture": "a-03-sequence",
       "variant": "1440x900-light-live-fit",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "L-5"
     },
     {
       "fixture": "a-03-sequence",
@@ -13931,12 +13991,37 @@
     {
       "fixture": "a-03-sequence",
       "variant": "1440x900-dark-live-fit",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-dark-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "a-03-sequence",
       "variant": "1440x900-dark-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "a-03-sequence",
@@ -13952,6 +14037,11 @@
       "fixture": "a-03-sequence",
       "variant": "1440x900-dark-live-fit",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "a-03-sequence",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "L-5"
     },
     {
       "fixture": "a-03-sequence",
@@ -27861,6 +27951,26 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "static-wide",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-wide",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-wide",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-wide",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-wide",
       "criterion": "H-2"
     },
     {
@@ -27882,6 +27992,11 @@
       "fixture": "sequence-5-participants",
       "variant": "static-wide",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-wide",
+      "criterion": "L-5"
     },
     {
       "fixture": "sequence-5-participants",
@@ -27936,6 +28051,26 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "static-narrow",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-narrow",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-narrow",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-narrow",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-narrow",
       "criterion": "H-2"
     },
     {
@@ -27957,6 +28092,11 @@
       "fixture": "sequence-5-participants",
       "variant": "static-narrow",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "static-narrow",
+      "criterion": "L-5"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28021,12 +28161,22 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "360x800-light-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "360x800-light-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "sequence-5-participants",
       "variant": "360x800-light-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "360x800-light-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28116,12 +28266,22 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "412x915-light-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "412x915-light-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "sequence-5-participants",
       "variant": "412x915-light-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "412x915-light-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28211,12 +28371,22 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "412x915-dark-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "412x915-dark-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "sequence-5-participants",
       "variant": "412x915-dark-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "412x915-dark-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28306,12 +28476,37 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "1440x900-light-live-fit",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-light-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "sequence-5-participants",
       "variant": "1440x900-light-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28327,6 +28522,11 @@
       "fixture": "sequence-5-participants",
       "variant": "1440x900-light-live-fit",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "L-5"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28406,12 +28606,37 @@
     {
       "fixture": "sequence-5-participants",
       "variant": "1440x900-dark-live-fit",
+      "criterion": "S-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "S-2"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "H-0"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "H-1"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-dark-live-fit",
       "criterion": "H-2"
     },
     {
       "fixture": "sequence-5-participants",
       "variant": "1440x900-dark-live-fit",
       "criterion": "H-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "H-4"
     },
     {
       "fixture": "sequence-5-participants",
@@ -28427,6 +28652,11 @@
       "fixture": "sequence-5-participants",
       "variant": "1440x900-dark-live-fit",
       "criterion": "L-3"
+    },
+    {
+      "fixture": "sequence-5-participants",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "L-5"
     },
     {
       "fixture": "sequence-5-participants",
