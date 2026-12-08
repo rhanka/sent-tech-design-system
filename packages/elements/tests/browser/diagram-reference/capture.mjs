@@ -3,6 +3,7 @@
  *
  *   node capture.mjs --report [--fixtures <dir>] [--out <dir>] [--only <id>]
  *   node capture.mjs --gate   [--fixtures <dir>] [--out <dir>]
+ *   node capture.mjs --report --baseline   (rewrite expected-failures.json)
  *   node capture.mjs --gate   --cached [--out <dir>]
  *
  * `--report` never fails on criterion outcomes (D0): it captures every
@@ -41,13 +42,18 @@ const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) ==
 const args = isMain ? process.argv.slice(2) : [];
 const mode = args.includes("--gate") ? "gate" : args.includes("--report") ? "report" : null;
 if (isMain && mode === null) {
-  console.error("usage: node capture.mjs (--report | --gate) [--fixtures <dir>] [--out <dir>] [--only <id>] [--cached]");
+  console.error("usage: node capture.mjs (--report | --gate) [--fixtures <dir>] [--out <dir>] [--only <id>] [--cached] [--baseline]");
   process.exit(2);
 }
 /** `--cached`: gate on the metrics the immediately preceding `--report` run
  * wrote (same job) instead of re-capturing; the verdicts are re-read, not
  * re-derived, so the ratchet compares the same run. */
 const CACHED = process.argv.includes("--cached");
+/** `--baseline`: after capturing, rewrite `expected-failures.json` from this
+ * run, keyed by fixture, variant and criterion, with both the failing and the
+ * passing set. It is the ratchet's own update path: bank the current state, and
+ * every later change of a triple is a gate failure. */
+const WRITE_BASELINE = process.argv.includes("--baseline");
 const opt = (name, fallback) => {
   const i = args.indexOf(name);
   return i < 0 ? fallback : args[i + 1];
@@ -1820,8 +1826,14 @@ async function drive() {
       unexpected: [], ratchetStale: [], vanished: [], captureErrors: [], expectedHits: [],
     };
     for (const [key, row] of rows) {
-      if (row.verdict === "na") { summary.na += 1; continue; }
       if (row.verdict === "pass") { summary.pass += 1; continue; }
+      if (row.verdict === "na") {
+        summary.na += 1;
+        // A criterion that goes from pass to na lost its evidence: a selector
+        // moved, a hook disappeared. It is reported like any other change.
+        if (expectedPasses.has(key)) summary.vanished.push(`${key} (pass → na)`);
+        continue;
+      }
       summary.fail += 1;
       if (expectedFailures.has(key)) summary.expectedHits.push(key);
       else summary.unexpected.push(key);
@@ -1838,10 +1850,12 @@ async function drive() {
       if (row === undefined) summary.vanished.push(`${key} (capture missing)`);
       else summary.vanished.push(`${key} (pass → ${row.verdict})`);
     }
+    // A fixture the harness could not capture at all is a failure of the
+    // harness, never an absence to be skipped: a whole family can turn to
+    // `capture-error` and keep a green gate otherwise.
     for (const result of results) {
-      if (result.status === "rendered") continue;
-      if (result.status === "absent" || result.status === "unexpected-render") continue;
-      summary.captureErrors.push(`${result.fixture}: ${result.status}`);
+      if (result.status !== "capture-error" && result.status !== "error" && result.status !== "build-refused") continue;
+      summary.captureErrors.push(`${result.fixture}: ${result.status}${result.error === undefined ? "" : ` — ${String(result.error).slice(0, 200)}`}`);
     }
     if (mode === "gate") {
       for (const key of summary.unexpected) console.error(`GATE unexpected failure: ${key}`);
@@ -2214,6 +2228,30 @@ async function drive() {
   const metricsPath = path.join(OUT_DIR, "metrics.json");
   writeFileSync(metricsPath, `${JSON.stringify(metrics, null, 2)}\n`);
   console.log(`metrics: ${metricsPath} (${results.length} fixtures)`);
+
+  if (WRITE_BASELINE) {
+    // The baseline is the run itself: one row per (fixture, variant,
+    // criterion), split into what fails and what passes. `na` is in neither
+    // set — it is a state of its own, and a listed pass that becomes `na`
+    // fails the gate.
+    const rows = [...verdictRows(results).values()];
+    const noteOf = (row) => {
+      const known = (expectedEntries ?? []).find((e) => e.fixture === row.fixture && e.criterion === row.criterion && e.note !== undefined);
+      return known?.note;
+    };
+    const entries = rows.filter((r) => r.verdict === "fail")
+      .map((r) => ({ fixture: r.fixture, variant: r.variant, criterion: r.criterion, ...(noteOf(r) === undefined ? {} : { note: noteOf(r) }) }));
+    const passing = rows.filter((r) => r.verdict === "pass").map((r) => ({ fixture: r.fixture, variant: r.variant, criterion: r.criterion }));
+    const baseline = {
+      contract: "diagram-reference-expected-failures/2",
+      generatedBy: "capture.mjs --report --baseline",
+      note: "Ratchet keyed by fixture, variant and criterion: `entries` are the reproduced failures, `passing` the reproduced passes. --gate fails on a failure that is not listed, on a listed failure that no longer fails, and on a listed pass that is no longer a pass (including pass → na, and a capture that errors out).",
+      entries,
+      passing,
+    };
+    writeFileSync(expectedPath, `${JSON.stringify(baseline, null, 2)}\n`);
+    console.log(`baseline: ${expectedPath} (${entries.length} expected failures, ${passing.length} expected passes)`);
+  }
   const failing = results.flatMap((result) => (result.aggregated ?? []).filter((agg) => agg.verdict === "fail").map((agg) => `${result.fixture} :: ${agg.criterion}`));
   console.log(`failing: ${failing.length === 0 ? "none" : `${failing.length} — ${failing.join(", ")}`}`);
   if (mode === "gate") {
