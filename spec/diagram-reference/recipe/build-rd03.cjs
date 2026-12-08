@@ -408,6 +408,9 @@ async function main() {
   }));
   if (blockedList.length) {
     fs.writeFileSync(path.join(OUT, 'blocked.json'), JSON.stringify(blockedList, null, 2) + '\n');
+  } else if (fs.existsSync(path.join(OUT, 'blocked.json'))) {
+    // nothing is blocked any more: drop the stale record of a previous run
+    fs.unlinkSync(path.join(OUT, 'blocked.json'));
   }
   console.error('wrote ' + manifest.length + ' plates + manifest + typography.json + roles.*.json' +
     (blockedList.length ? ' + blocked.json (' + blockedList.length + ')' : ''));

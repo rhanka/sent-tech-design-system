@@ -19,6 +19,14 @@
     "minPaintedFont": 5.67,
     "paintedCount": 58
   },
+  "archimate-exposition": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 50
+  },
+  "archimate-exposition-sombre": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 50
+  },
   "archimate-exposition-etroit": {
     "minPaintedFont": 5.67,
     "paintedCount": 50
