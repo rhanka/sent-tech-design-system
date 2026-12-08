@@ -75,14 +75,14 @@
   {#if subtitle.length > 0}
     <div class="st-diagramZoneHeader-subtitle" style={`width:${subtitleWidth}px`}>
       {#each subtitle as line, subtitleIndex (subtitleIndex)}
-        <span class="st-diagramZone-subtitle" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+        <span class="st-diagramZone-subtitle" data-card-line="subtitle" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
       {/each}
     </div>
   {/if}
   {#if description.length > 0}
     <div class="st-diagramZoneHeader-description" style={`width:${descriptionWidth}px`}>
       {#each description as line, index (index)}
-        <span class="st-diagramZone-description" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+        <span class="st-diagramZone-description" data-card-line="description" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
       {/each}
     </div>
   {/if}
