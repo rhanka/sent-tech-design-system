@@ -164,6 +164,12 @@ export class FrameAgent {
   private readonly docTokenValue: string | null;
   /** Latest challenge; null before the first one and after a restoration. */
   private challengeValue: string | null = null;
+  /**
+   * Origin of the latest pre-`hello` CHALLENGE. Once `hello` fixes the bound
+   * origin, continuity is enforced against `parentOrigin` instead; a mismatch
+   * at bind time discards the challenge (fail-closed, §4.4.1).
+   */
+  private challengeOrigin: string | null = null;
   /** Set by a restoration announcement; cleared by the next accepted CHALLENGE. */
   private anchorSilenced = false;
   private readonly stats: FrameAgentStats = { received: 0, discarded: 0, geometrySent: 0, picksSent: 0 };
@@ -243,8 +249,14 @@ export class FrameAgent {
     if (!isHttpsOrigin(event.origin)) return { outcome: "ignored", reason: "unexpected-origin" };
     // CHALLENGE is a liveness re-proof, not a handshake step: the shell sends
     // it post-`load` to the already-bound frame, so it is honoured in every
-    // non-disposed phase (0.3.0).
+    // non-disposed phase (0.3.0) — idle, ready and bound alike, with no
+    // `hello` prerequisite. Once `hello` has fixed the bound origin the
+    // event must carry exactly that origin (else the whole message is
+    // dropped, §6); before `hello` the just-validated `event.origin` is
+    // the only origin check. Window bootstrap messages carry no
+    // transferred port, exactly like `hello`.
     if (isChallengeEnvelope(event.data)) {
+      if (event.portCount !== 0) return { outcome: "ignored", reason: "unexpected-port" };
       const parsedChallenge = validateWindowMessage(event.data);
       if (!parsedChallenge.ok || parsedChallenge.value.kind !== "challenge") {
         return { outcome: "ignored", reason: "challenge-shape" };
@@ -265,6 +277,14 @@ export class FrameAgent {
       this.parentOrigin = event.origin;
       this.nonce = message.nonce;
       this.release = message.release;
+      // Origin continuity (§4.4.1): a challenge held from a different origin
+      // than the one `hello` just bound is cross-origin state carryover —
+      // discard it before entering the bound state. The next CHALLENGE
+      // starts clean against the bound origin.
+      if (this.challengeOrigin !== null && event.origin !== this.challengeOrigin) {
+        this.challengeValue = null;
+      }
+      this.challengeOrigin = null;
       this.phase = "ready";
       // Pre-challenge READY: exactly the 0.2.2 schema, no `challenge` field.
       return {
@@ -300,6 +320,11 @@ export class FrameAgent {
     if (this.parentOrigin !== null && origin !== this.parentOrigin) {
       return { outcome: "ignored", reason: "unexpected-origin" };
     }
+    if (this.parentOrigin === null) {
+      // Pre-`hello`: remember where the challenge came from so a later
+      // `hello` binding a different origin can discard it fail-closed.
+      this.challengeOrigin = origin;
+    }
     this.challengeValue = challenge;
     // A fresh challenge ends the restoration silence (§4.4).
     this.anchorSilenced = false;
@@ -321,10 +346,15 @@ export class FrameAgent {
     if (this.phase === "disposed") return null;
     // Strict identity: anything but the boolean `true` is inert.
     if (persisted !== true) return null;
+    // A restoration before any `hello` still announces — to the origin the
+    // shell challenged from, when there is one — so the anchored silence
+    // below is paired with the announcement the shell waits for. With no
+    // origin known at all there is nobody to announce to.
+    const targetOrigin = this.parentOrigin ?? this.challengeOrigin;
     this.challengeValue = null;
+    this.challengeOrigin = null;
     this.anchorSilenced = true;
     const announcement = this.buildRestorationReady();
-    const targetOrigin = this.parentOrigin;
     if (targetOrigin === null) return null;
     return { targetOrigin, message: announcement };
   }
@@ -655,6 +685,9 @@ export class FrameAgent {
 
   dispose(): void {
     this.phase = "disposed";
+    this.challengeValue = null;
+    this.challengeOrigin = null;
+    this.anchorSilenced = false;
     this.revision = -1;
     this.committedRevision = -1;
     this.committed.clear();

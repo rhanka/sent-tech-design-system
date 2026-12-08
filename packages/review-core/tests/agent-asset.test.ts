@@ -34,15 +34,16 @@ describe("browser agent asset", () => {
     const guardIndex = source.indexOf('typeof window !== "undefined"');
     expect(guardIndex).toBeGreaterThan(-1);
     expect(source).toContain('typeof document !== "undefined"');
-    const selfStarts = source.match(/^\s*startReviewAgent\(/gm) ?? [];
+    const selfStarts = source.match(/startReviewAgent\(\)/g) ?? [];
     expect(selfStarts).toHaveLength(1);
-    const startIndex = source.search(/^\s*startReviewAgent\(/m);
+    const startIndex = source.search(/startReviewAgent\(\)/);
     expect(startIndex).toBeGreaterThan(guardIndex);
-    // 0.3.0: the token is captured and the listeners registered once, in the
-    // same evaluation-time guard, and handed to that single start.
+    // 0.3.0: the token is captured once at evaluation time and handed to
+    // that single start through the module capture — never through a new
+    // exported option.
     expect(source.match(/captureReaderToken\(document\)/g) ?? []).toHaveLength(1);
     expect(source.indexOf("captureReaderToken(document)")).toBeGreaterThan(guardIndex);
-    expect(source).toContain("startReviewAgent({ docToken })");
+    expect(source).not.toContain("startReviewAgent({ docToken })");
 
     // Bundle level: one `StReviewAgent` global, one window/document
     // guard, the bridge marker, and no ESM export surface.
