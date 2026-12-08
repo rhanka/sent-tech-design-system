@@ -2467,7 +2467,11 @@ async function drive() {
             fitPending.measurements.zoomEvidence = {
               ...(fitPending.measurements.zoomEvidence ?? {}),
               zoomInEnabled: zoomButtons["zoom-in"] === true,
+              zoomOutEnabled: zoomButtons["zoom-out"] === true,
               offFitCaptures: offFit.length,
+              // What the controls really reached, as a factor of the fit zoom: the
+              // single number that says whether « zoom ×2 » happened (P2-1).
+              factors: offFit.filter((c) => Number.isFinite(c.zoom) && Number.isFinite(fitZoom) && fitZoom > 0).map((c) => round3(c.zoom / fitZoom)),
             };
             fitPending.measurements.ratios = {
               ...fitPending.measurements.ratios,

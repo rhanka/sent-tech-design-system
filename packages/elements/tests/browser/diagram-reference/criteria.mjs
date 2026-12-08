@@ -205,8 +205,12 @@ function M3(m) {
   if (m.variant?.startsWith("static")) return ok({ variant: m.variant });
   if (m.variant?.includes("live-fit")) {
     const evidence = m.zoomEvidence ?? {};
-    if (evidence.zoomInEnabled === true && !(evidence.offFitCaptures > 0)) {
-      return bad({ variant: m.variant, zoom: m.zoom, reason: "the zoom-in control is enabled but the figure produced no off-fit capture", evidence });
+    // A figure that can leave its fit must have left it: a zoom-in control the
+    // figure reports enabled, with no capture at 1.25× the fit or more, is a
+    // zoom that never happened (P2-1).
+    const factors = Array.isArray(evidence.factors) ? evidence.factors.filter((f) => finite(f)) : [];
+    if (evidence.zoomInEnabled === true && !factors.some((f) => f >= 1.25 - TOL)) {
+      return bad({ variant: m.variant, zoom: m.zoom, reason: "the zoom-in control is enabled but no capture reached 1.25× the fit zoom", evidence });
     }
     return ok({ variant: m.variant, zoom: m.zoom, evidence });
   }
