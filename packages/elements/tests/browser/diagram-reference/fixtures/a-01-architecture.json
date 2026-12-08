@@ -25,7 +25,7 @@
         "kind": "diagram",
         "id": "figure",
         "targetRef": "decision-diagram-reference",
-        "alt": "Atelier de prêt : six composants, deux zones, cinq flux nommés",
+        "alt": "Les composants de l’atelier.",
         "syntax": "mermaid",
         "source": "The embedded scene is authoritative.",
         "scene": {
@@ -49,30 +49,19 @@
                 "kind": "document"
               },
               "validation": "validated",
-              "contentHash": "fnv1a64:3fb1054c0fb7c5fc",
-              "source": "{\"anatomy\":\"v1\",\"align\":\"left\",\"entities\":{\"entity:entity:guichet\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Guichet\"}},\"entity:entity:registre\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Registre des outils\"}},\"entity:entity:reservation\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Moteur de réservation\"}},\"entity:entity:casier\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Casier de retrait\"}},\"entity:entity:depot\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Dépôt d'outils\"}},\"entity:entity:planification\":{\"form\":\"card\",\"text\":{\"kicker\":\"COMPOSANT\",\"body\":\"Composant Planification des créneaux\"}},\"entity:zone-acceuil\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Zone d'accueil\"}},\"entity:zone-gestion\":{\"form\":\"container\",\"text\":{\"subtitle\":\"Zone de gestion\"}}}}"
+              "contentHash": "fnv1a64:bdf81ecd8cd8daed",
+              "source": "{\"align\":\"left\",\"entities\":{\"entity:guichet\":{\"form\":\"card\",\"text\":{\"kicker\":\"PORTAIL\",\"title\":\"Guichet\",\"body\":\"Reçoit la demande de prêt\"}},\"entity:registre\":{\"form\":\"card\",\"text\":{\"kicker\":\"APPLICATION\",\"title\":\"Registre\",\"body\":\"Inscrit la réservation\"}},\"entity:atelier\":{\"form\":\"container\",\"text\":{\"kicker\":\"ATELIER\",\"subtitle\":\"Atelier\"}}}}"
             }
           ],
           "entities": {
-            "entity:zone-acceuil": {
-              "id": "entity:zone-acceuil",
+            "entity:atelier": {
+              "id": "entity:atelier",
               "profile": "generic@2",
               "type": "container",
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Zone d'accueil"
-                }
-              }
-            },
-            "entity:zone-gestion": {
-              "id": "entity:zone-gestion",
-              "profile": "generic@2",
-              "type": "container",
-              "attributes": {
-                "name": {
-                  "kind": "text",
-                  "value": "Zone de gestion"
+                  "value": "Atelier"
                 }
               }
             },
@@ -94,64 +83,20 @@
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Registre des outils"
-                }
-              }
-            },
-            "entity:reservation": {
-              "id": "entity:reservation",
-              "profile": "generic@2",
-              "type": "node",
-              "attributes": {
-                "name": {
-                  "kind": "text",
-                  "value": "Moteur de réservation"
-                }
-              }
-            },
-            "entity:casier": {
-              "id": "entity:casier",
-              "profile": "generic@2",
-              "type": "node",
-              "attributes": {
-                "name": {
-                  "kind": "text",
-                  "value": "Casier de retrait"
-                }
-              }
-            },
-            "entity:depot": {
-              "id": "entity:depot",
-              "profile": "generic@2",
-              "type": "node",
-              "attributes": {
-                "name": {
-                  "kind": "text",
-                  "value": "Dépôt d'outils"
-                }
-              }
-            },
-            "entity:planification": {
-              "id": "entity:planification",
-              "profile": "generic@2",
-              "type": "node",
-              "attributes": {
-                "name": {
-                  "kind": "text",
-                  "value": "Planification des créneaux"
+                  "value": "Registre"
                 }
               }
             }
           },
           "relations": {
-            "relation:zone-acceuil.guichet": {
-              "id": "relation:zone-acceuil.guichet",
+            "relation:atelier.guichet": {
+              "id": "relation:atelier.guichet",
               "profile": "generic@2",
               "type": "contains",
               "endpoints": [
                 {
                   "role": "parent",
-                  "target": "entity:zone-acceuil"
+                  "target": "entity:atelier"
                 },
                 {
                   "role": "child",
@@ -160,30 +105,14 @@
               ],
               "attributes": {}
             },
-            "relation:zone-acceuil.casier": {
-              "id": "relation:zone-acceuil.casier",
+            "relation:atelier.registre": {
+              "id": "relation:atelier.registre",
               "profile": "generic@2",
               "type": "contains",
               "endpoints": [
                 {
                   "role": "parent",
-                  "target": "entity:zone-acceuil"
-                },
-                {
-                  "role": "child",
-                  "target": "entity:casier"
-                }
-              ],
-              "attributes": {}
-            },
-            "relation:zone-gestion.registre": {
-              "id": "relation:zone-gestion.registre",
-              "profile": "generic@2",
-              "type": "contains",
-              "endpoints": [
-                {
-                  "role": "parent",
-                  "target": "entity:zone-gestion"
+                  "target": "entity:atelier"
                 },
                 {
                   "role": "child",
@@ -192,56 +121,8 @@
               ],
               "attributes": {}
             },
-            "relation:zone-gestion.reservation": {
-              "id": "relation:zone-gestion.reservation",
-              "profile": "generic@2",
-              "type": "contains",
-              "endpoints": [
-                {
-                  "role": "parent",
-                  "target": "entity:zone-gestion"
-                },
-                {
-                  "role": "child",
-                  "target": "entity:reservation"
-                }
-              ],
-              "attributes": {}
-            },
-            "relation:zone-gestion.depot": {
-              "id": "relation:zone-gestion.depot",
-              "profile": "generic@2",
-              "type": "contains",
-              "endpoints": [
-                {
-                  "role": "parent",
-                  "target": "entity:zone-gestion"
-                },
-                {
-                  "role": "child",
-                  "target": "entity:depot"
-                }
-              ],
-              "attributes": {}
-            },
-            "relation:zone-gestion.planification": {
-              "id": "relation:zone-gestion.planification",
-              "profile": "generic@2",
-              "type": "contains",
-              "endpoints": [
-                {
-                  "role": "parent",
-                  "target": "entity:zone-gestion"
-                },
-                {
-                  "role": "child",
-                  "target": "entity:planification"
-                }
-              ],
-              "attributes": {}
-            },
-            "relation:guichet.reservation": {
-              "id": "relation:guichet.reservation",
+            "relation:guichet.registre": {
+              "id": "relation:guichet.registre",
               "profile": "generic@2",
               "type": "link",
               "endpoints": [
@@ -251,97 +132,13 @@
                 },
                 {
                   "role": "target",
-                  "target": "entity:reservation"
-                }
-              ],
-              "attributes": {
-                "label": {
-                  "kind": "text",
-                  "value": "réserve un outil"
-                }
-              }
-            },
-            "relation:reservation.registre": {
-              "id": "relation:reservation.registre",
-              "profile": "generic@2",
-              "type": "link",
-              "endpoints": [
-                {
-                  "role": "source",
-                  "target": "entity:reservation"
-                },
-                {
-                  "role": "target",
                   "target": "entity:registre"
                 }
               ],
               "attributes": {
                 "label": {
                   "kind": "text",
-                  "value": "vérifie le stock"
-                }
-              }
-            },
-            "relation:depot.registre": {
-              "id": "relation:depot.registre",
-              "profile": "generic@2",
-              "type": "link",
-              "endpoints": [
-                {
-                  "role": "source",
-                  "target": "entity:depot"
-                },
-                {
-                  "role": "target",
-                  "target": "entity:registre"
-                }
-              ],
-              "attributes": {
-                "label": {
-                  "kind": "text",
-                  "value": "annonce la disponibilité"
-                }
-              }
-            },
-            "relation:reservation.casier": {
-              "id": "relation:reservation.casier",
-              "profile": "generic@2",
-              "type": "link",
-              "endpoints": [
-                {
-                  "role": "source",
-                  "target": "entity:reservation"
-                },
-                {
-                  "role": "target",
-                  "target": "entity:casier"
-                }
-              ],
-              "attributes": {
-                "label": {
-                  "kind": "text",
-                  "value": "ouvre le casier"
-                }
-              }
-            },
-            "relation:planification.reservation": {
-              "id": "relation:planification.reservation",
-              "profile": "generic@2",
-              "type": "link",
-              "endpoints": [
-                {
-                  "role": "source",
-                  "target": "entity:planification"
-                },
-                {
-                  "role": "target",
-                  "target": "entity:reservation"
-                }
-              ],
-              "attributes": {
-                "label": {
-                  "kind": "text",
-                  "value": "propose un créneau"
+                  "value": "inscrit le prêt"
                 }
               }
             }
