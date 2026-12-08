@@ -583,8 +583,10 @@ export const COLLECTOR = (root) => {
     // the two publishes would leave the static plates ungraded (P1-2).
     const paintedKind = el.querySelector(".st-diagramZone") !== null ? "zone"
       : el.querySelector(".st-diagramCard") !== null ? "card"
-        : el.querySelector(".st-diagramState") !== null ? "state"
-          : el.hasAttribute("data-authored-legend") ? "legend" : undefined;
+        : el.querySelector(".st-diagramStateBox, .st-diagramStatePseudo") !== null ? "state"
+          : el.querySelector("[data-erd-card-surface]") !== null ? "erd"
+            : el.querySelector(".st-diagramProcessBox") !== null ? "process"
+              : el.hasAttribute("data-authored-legend") ? "legend" : undefined;
     const kind = el.getAttribute("data-scene-kind") ?? paintedKind;
     const node = { occurrence: el.getAttribute("data-scene-occurrence"), kind, rect: { x: r.x, y: r.y, w: r.w, h: r.h } };
     node.isLegend = kind === "legend" || kind === "legend-key" || el.hasAttribute("data-authored-legend");
@@ -611,10 +613,13 @@ export const COLLECTOR = (root) => {
       ["kicker", ".st-diagramCard-kicker"],
       ["title", ".st-diagramCard-title"],
       ["body", ".st-diagramCard-line"],
+      ["body", ".st-diagramCard-body"],
       ["detail", ".st-diagramCard-detail"],
       ["footer", ".st-diagramCard-footerLine"],
       ["subtitle", ".st-diagramZone-subtitle"],
       ["description", ".st-diagramZone-description"],
+      ["kicker", ".st-diagramZone-kicker"],
+      ["title", ".st-diagramZone-title"],
     ];
     const lineBlocks = [...el.querySelectorAll(LINE_ROLES.map(([, selector]) => selector).join(", "))];
     const roleOfBlock = (block) => LINE_ROLES.find(([, selector]) => block.matches(selector))?.[0];
@@ -627,9 +632,13 @@ export const COLLECTOR = (root) => {
     // A box is clipped when its own painting does not fit: its used size
     // (offsetWidth, fractional) against what its content needs (scrollWidth).
     // For a node the layout sized, both are equal by construction; a title that
-    // overflows its card does show here.
-    node.clipped = !isStatic && el.offsetWidth > 0 && el.offsetHeight > 0
-      && (el.scrollWidth > el.offsetWidth + 1 || el.scrollHeight > el.offsetHeight + 1);
+    // overflows its card does show here. Only a card and a zone are read that
+    // way: every other kind is painted by SVG, whose ink box the wrapper's
+    // scroll size does not describe, and the four numbers are published as a
+    // `scrollBox` for the rule RD-01b adds (P1-7 c).
+    const scrollTest = !isStatic && (kind === "card" || kind === "zone") && el.offsetWidth > 0 && el.offsetHeight > 0;
+    node.clipped = scrollTest && (el.scrollWidth > el.offsetWidth + 1 || el.scrollHeight > el.offsetHeight + 1);
+    if (!isStatic && kind !== "card" && kind !== "zone") node.scrollBox = { sw: el.scrollWidth, sh: el.scrollHeight, ow: el.offsetWidth, oh: el.offsetHeight };
     // The title size is the world size the class prescribes; P-2 and P-7 read a
     // readable painted size off it when the display scale shrinks the figure.
     const titleEl = el.querySelector("[data-process-step-title], [data-process-lane-title]") ?? el.querySelector("span");
@@ -877,28 +886,21 @@ export const COLLECTOR = (root) => {
       node.rowH = zebras.length > 0 ? round3(Math.max(...zebras) * tableScale) : undefined;
       node.paintedScale = vb.length === 4 && vb[2] > 0 ? r.w / vb[2] : 1;
       // ERD-2 compares two painted boxes: the table the reader sees and the
-      // box the layout reserved for it. The layout box is the one the engine
-      // wrote on the node (`left`/`top`/`width`/`height`), read through the
-      // world matrix and the table's own matrix — never the painted box scaled
-      // by a ratio derived from itself, which is equal by construction.
-      const layoutBox = !isStatic && el.style.width !== "" && el.style.height !== ""
-        ? (() => {
-          const ctm = el.getScreenCTM ? el.getScreenCTM() : null;
-          const own = ctm ? Math.hypot(ctm.a, ctm.b) : Number.NaN;
-          // The node is placed by CSS and painted by an inner SVG that fills
-          // it; its own used box is the layout reservation the engine made.
-          const used = { w: el.offsetWidth, h: el.offsetHeight };
-          return finite(own) && own > 0 && used.w > 0 ? { w: used.w * own, h: used.h * own } : undefined;
-        })()
-        : undefined;
-      if (layoutBox !== undefined) {
-        node.declaredWidth = round3(layoutBox.w);
-        node.declaredHeight = round3(layoutBox.h);
-        // The painted table is the inner SVG's own ink box through its matrix,
-        // not the node box that carries it.
-        const painted = svg === null ? null : paintedBoxOf(svg);
-        node.paintedWidth = painted === null ? undefined : round3(painted.w);
-        node.paintedHeight = painted === null ? undefined : round3(painted.h);
+      // box the layout reserved for it — never the painted box scaled by a
+      // ratio derived from itself, which is equal by construction. Live, the
+      // reservation is the wrapper box the engine placed; static, the table is
+      // the whole view box of the nested SVG at the root scale.
+      const declaredBox = isStatic
+        ? (vb.length === 4 && vb[2] > 0 && vb[3] > 0 ? { w: vb[2] * rootScale, h: vb[3] * rootScale } : undefined)
+        : { w: r.w, h: r.h };
+      const paintedTable = isStatic
+        ? (el.querySelector("[data-erd-card-surface]") === null ? null : paintedBoxOf(el.querySelector("[data-erd-card-surface]")))
+        : (svg === null ? null : paintedBoxOf(svg));
+      if (declaredBox !== undefined) {
+        node.declaredWidth = round3(declaredBox.w);
+        node.declaredHeight = round3(declaredBox.h);
+        node.paintedWidth = paintedTable === null ? undefined : round3(paintedTable.w);
+        node.paintedHeight = paintedTable === null ? undefined : round3(paintedTable.h);
       }
       const texts = [...(svg?.querySelectorAll("text") ?? [])];
       const titleText = texts.find((t) => !t.hasAttribute("data-erd-key") && !t.hasAttribute("data-erd-fold-indicator") && (attrNum(t, "font-weight") ?? 0) >= 600);
@@ -957,7 +959,7 @@ export const COLLECTOR = (root) => {
         fill, plateFill, matchesPlate: plateFill === undefined ? undefined : colorDistance(fill, plateFill) <= 24,
       });
     }
-    if (kind === "card" || kind === "zone" || node.isStep) {
+    if (kind === "card" || kind === "zone" || node.isStep || kind === "erd") {
       // X-T1 reads the paint: does any declaration under this box resolve a
       // token, and does every colour resolve without falling back to a literal?
       const paint = paintSample(el);
@@ -1103,9 +1105,22 @@ export const COLLECTOR = (root) => {
   const CONTAINER_KINDS = new Set(["zone", "lane", "fragment", "container", "group", "legend"]);
   const headTargets = solidNodes.filter((n) => n.isContainer !== true && n.isLane !== true && !CONTAINER_KINDS.has(String(n.kind ?? "")));
   /** Leader lines a host paints beside a label (L-2): an element tagged as a
-   * leader, never inferred from a distance. */
-  const leaders = [...root.querySelectorAll("[data-scene-leader]")].map((el) => ({
-    occurrence: el.getAttribute("data-scene-leader"),
+   * leader, or a polyline that no scene role claims and that carries a label.
+   * The static renderer draws its leader as the polyline right before the label
+   * group, and the live one marks it `.st-diagramSceneFigure-edge`: reading only
+   * `data-scene-leader` found none, and L-2 passed 213 captures of 213. */
+  const leaderElements = [...root.querySelectorAll("[data-scene-leader]")].map((el) => ({ el, occurrence: el.getAttribute("data-scene-leader") }));
+  for (const el of [...root.querySelectorAll("polyline")]) {
+    if (el.hasAttribute("data-scene-edge") || el.hasAttribute("data-scene-leader") || el.hasAttribute("data-flow-hit")) continue;
+    const label = el.nextElementSibling;
+    const isLeader = isStatic
+      ? label !== null && label.hasAttribute("data-scene-label")
+      : el.classList.contains("st-diagramSceneFigure-edge");
+    if (!isLeader) continue;
+    leaderElements.push({ el, occurrence: isStatic && label !== null ? label.getAttribute("data-scene-label") : null });
+  }
+  const leaders = leaderElements.map(({ el, occurrence }) => ({
+    occurrence,
     role: "leader",
     points: polylineOf(el).map((p) => toScreenIn(el, p.x, p.y)),
     stroke: round3((attrNum(el, "stroke-width") ?? 0) * (screenOf(el) ? Math.hypot(screenOf(el).a, screenOf(el).b) : scale)),
@@ -1739,6 +1754,17 @@ export const COLLECTOR = (root) => {
       });
     }
   }
+  // The texts a sequence figure paints outside its occurrence groups: message
+  // labels, participant names and fragment tags. They belong to no node, so the
+  // node walk above never reaches them, and P-7 and SEQ-4 read them here.
+  for (const t of [...root.querySelectorAll("[data-sequence-label], [data-sequence-participant-label], [data-sequence-fragment-tag]")]) {
+    if (t.closest("[data-scene-occurrence]") !== null) continue;
+    const value = String(t.textContent ?? "").trim();
+    if (value === "") continue;
+    const ctm = screenOf(t);
+    const size = round3((attrNum(t, "font-size") ?? 0) * (ctm ? Math.hypot(ctm.a, ctm.b) : scale));
+    texts.push({ value, owner: null, role: "sequence-text", size, paintedSize: size, chrome: false, clipped: false, wordSplit: false });
+  }
   for (const t of [...root.querySelectorAll(".st-diagramSceneFigure-readout, figcaption, .st-diagramSceneFigure-legendLabel, .st-diagramSceneFigure-label")]) {
     const value = String(t.textContent ?? "").trim();
     if (value === "") continue;
@@ -2138,7 +2164,7 @@ async function drive() {
   }
 
   const chromiumHome = makeChromiumHome();
-  process.on("exit", () => { try { rmSync(chromiumHome.link, { force: true }); } catch { /* ignore */ } });
+  process.on("exit", () => disposeChromiumHome(chromiumHome));
   let browser;
   try {
     browser = await puppeteer.launch(launchOptions(chromiumHome.link));
@@ -2254,6 +2280,12 @@ async function drive() {
     const id = fixture.id;
     const family = fixture.family;
     const record = { fixture: id, family, target: fixture.target ?? null, status: "unknown", captures: [], aggregated: [] };
+    // The profile the fixture's scene declares, read here so every consumer of
+    // the metrics — the plate header included — names the same one.
+    if (!isTargetless(fixture)) {
+      const refs = (sectionOf(fixture.dossier).scene?.profileRefs ?? []).filter((r) => typeof r === "string");
+      if (refs.length > 0) record.profile = refs.join(" + ");
+    }
     if (PLACEHOLDER_FIXTURES.has(id)) record.placeholder = "the fixture is a stand-in: the form of the family is not carried by its scene";
     if (fixture.refusalNote !== undefined) record.refusalNote = String(fixture.refusalNote);
     console.log(`▸ ${id} (${family})`);
@@ -2499,7 +2531,7 @@ async function drive() {
   }
 
   await browser.close();
-  try { rmSync(chromiumHome.link, { force: true }); } catch { /* ignore */ }
+  disposeChromiumHome(chromiumHome);
 
   for (const result of results) {
     if (result.status === "absent") console.log(`  absent ${result.fixture}: ${String(result.refusal ?? "").slice(0, 140)}`);
