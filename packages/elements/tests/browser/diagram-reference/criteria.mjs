@@ -1278,8 +1278,13 @@ const ERD1 = family("A-06")((m) => {
 const ERD2 = family("A-06")((m) => {
   const tables = (m.nodes ?? []).filter((n) => n.kind === "erd" && n.rect);
   if (tables.length === 0) return na("no table", {});
-  const failing = tables.filter((t) => !finite(t.declaredWidth) || Math.abs(t.rect.w - t.declaredWidth * (t.paintedScale ?? 1)) > 1 + TOL);
-  return verdict(failing.length > 0, { tables: tables.map((t) => ({ occurrence: t.occurrence, painted: round3(t.rect.w), declared: finite(t.declaredWidth) ? round3(t.declaredWidth * (t.paintedScale ?? 1)) : null })) });
+  // The two boxes are independent measures: the table the reader sees, and the
+  // box the layout reserved for it. A table whose layout box was not read is
+  // unmeasured, never equal by default.
+  const rows = tables.map((t) => ({ occurrence: t.occurrence, painted: t.paintedWidth, paintedH: t.paintedHeight, declared: t.declaredWidth, declaredH: t.declaredHeight }));
+  if (rows.every((r) => !finite(r.declared) || !finite(r.painted))) return na("not measured: no layout box was read beside the painted table", { tables: rows.length });
+  const failing = rows.filter((r) => !finite(r.declared) || !finite(r.painted) || Math.abs(r.painted - r.declared) > 1 + TOL || (finite(r.declaredH) && finite(r.paintedH) && Math.abs(r.paintedH - r.declaredH) > 1 + TOL));
+  return verdict(failing.length > 0, { tables: rows.map((r) => ({ occurrence: r.occurrence, painted: finite(r.painted) ? round3(r.painted) : null, declared: finite(r.declared) ? round3(r.declared) : null })) });
 });
 /** ERD-3: header 1.1 to 1.3 × row height, title font ≤ 1.25 × row font, border
  * 1 to 1.5, square corners. */
