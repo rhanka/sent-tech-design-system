@@ -80,10 +80,13 @@ const viewBoxOf = (svg: string): readonly number[] =>
 
 const widthAttrOf = (svg: string): number => Number(svg.match(/<svg[^>]* width="([^"]+)"/)?.[1]);
 
-/** The `(x, y)` a state occurrence is painted at, read from its transform. */
+/** The `(x, y)` a state occurrence is painted at, read from its transform. A
+ * state box paints `st-diagramStateBox` (a pseudostate paints
+ * `st-diagramStatePseudo`), never a `st-diagramState` group: the selector named
+ * a class the renderer does not emit, so it read an empty map. */
 const stateOrigins = (svg: string): ReadonlyMap<string, { readonly x: number; readonly y: number }> => {
   const found = new Map<string, { readonly x: number; readonly y: number }>();
-  for (const match of svg.matchAll(/<g data-scene-occurrence="([^"]+)" transform="translate\(([-\d.]+) ([-\d.]+)\)"><g class="st-diagramState/g)) {
+  for (const match of svg.matchAll(/<g data-scene-occurrence="([^"]+)" transform="translate\(([-\d.]+) ([-\d.]+)\)"><g class="st-diagramState(?:Box|Pseudo)/g)) {
     found.set(match[1]!, { x: Number(match[2]), y: Number(match[3]) });
   }
   return found;
