@@ -25,7 +25,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { disposeChromiumHome, launchOptions, makeChromiumHome } from "./capture.mjs";
+import { disposeOnSignals, launchOptions, makeChromiumHome } from "./capture.mjs";
 import { composePlate, HEADER_H } from "./plates.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -96,11 +96,19 @@ const headerFor = (spec, profile) => `RENDU ACTUEL — ${spec.viewportLabel}${sp
 
 const platesDir = path.join(OUT_DIR, "plates");
 mkdirSync(platesDir, { recursive: true });
+// The plates of a previous run are gone before the first one is written, as the
+// part files below are: a plate left over from an earlier run sits beside a
+// manifest that does not list it and shows an older header (P2-5).
+for (const name of readdirSync(platesDir)) {
+  if (name.endsWith(".png")) rmSync(path.join(platesDir, name));
+}
 
 const chromiumHome = makeChromiumHome();
-// The profile link and its directory go away on every exit path (P2-1).
-process.on("exit", () => disposeChromiumHome(chromiumHome));
-const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
+// The profile link, its directory and the browser go away on every way out, a
+// signal included (P2-1).
+let browser;
+disposeOnSignals(chromiumHome, () => browser);
+browser = await puppeteer.launch(launchOptions(chromiumHome.link));
 const page = await browser.newPage();
 
 const manifestEntries = [];
@@ -159,17 +167,21 @@ function targetOf(result) {
  * ABSENT or CIBLE MANQUANTE panel carries that role instead of a render file,
  * so `--verify` compares exactly the halves that came from disk. */
 async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }) {
+  const file = `plates/${result.fixture}-${spec.key}.png`;
   const left = targetBuf !== null
     ? { kind: "image", buffer: targetBuf }
     : { kind: "panel", title: "CIBLE MANQUANTE", body: "No target plate is versioned for this family yet." };
   const render = role.kind === "render" ? { kind: "image", buffer: role.buffer } : { kind: "panel", title: role.title, body: role.body };
+  // A header line too wide for the plate is refused by name: the message says
+  // which plate failed, not only which text (P2-6).
   const plate = await composePlate(page, {
     headerLeft: targetBuf !== null ? `CIBLE — ${path.basename(targetPath)}` : "CIBLE MANQUANTE",
     headerRight: headerFor(spec, profileOf(result)),
     left,
     right: render,
+  }).catch((error) => {
+    throw new Error(`${file}: ${error && error.message ? error.message : error}`);
   });
-  const file = `plates/${result.fixture}-${spec.key}.png`;
   writeFileSync(path.join(OUT_DIR, file), plate);
   const entry = {    file,
     sha256: sha256(plate),
