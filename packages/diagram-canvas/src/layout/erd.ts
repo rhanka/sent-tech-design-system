@@ -1,9 +1,36 @@
 import { validateDocument, createView, occurrenceRef, viewRef, erdEntityOccurrence, erdPortOccurrence, type SemanticDocument, type ViewDocument, type EntityOccurrence, type PortOccurrence, type RelationOccurrence, type RelationOccurrenceEndpoint, type VisualGroup, type EntityRef } from '@sentropic/diagram-core';
+import { DEFAULT_MAX_DISPLAY_SCALE, FIT_PAINT_INSET } from '../camera.js';
 import { ERD_GEOMETRY as T, measureErdCard, erdFields } from '../presentation/erd.js';
-import { packRows } from './pack.js';
+import { narrowCardRows, packRows, seatShelves } from './pack.js';
 import { routeEdges, type RouteRequest } from './route.js';
 import { refusedLayout, resolveRowPack, validateRowPack, type LayoutOptions, type LayoutResult, type LayoutWarning } from './types.js';
 import type { Rect, Vec2 } from '../transform.js';
+
+/** Narrow diagram variant (< 900 px): not the wide one. Mirrors the Focus dossier idiom. */
+export const ERD_NARROW_TARGET_MAX = 900;
+interface NarrowErdSeated {
+  readonly width: number;
+  readonly height: number;
+  readonly positions: readonly { readonly x: number; readonly y: number }[];
+}
+
+/**
+ * Narrow shelf seating: at most two equal cards per row, only when both fit
+ * at the readability threshold, otherwise one column. The view width in
+ * world units is what the target renders at the camera display scale (a
+ * 460-wide table renders at 285 CSS px, the cards' design scale).
+ */
+function seatNarrowErd(
+  cards: readonly { readonly width: number; readonly height: number }[],
+  targetWidth: number,
+  gapX: number,
+  gapY: number,
+): NarrowErdSeated {
+  const viewWidth = (targetWidth - 2 * FIT_PAINT_INSET) / DEFAULT_MAX_DISPLAY_SCALE;
+  const rows = narrowCardRows(cards, viewWidth - 2 * T.gapInline, () => gapX);
+  return seatShelves(cards, rows, 'rows', () => gapX, () => gapY);
+}
+
 /** ERD measurement plugs into the existing variable-size shelf packer and orthogonal router. */
 export function layoutErd(document: SemanticDocument, options: LayoutOptions, source?: ViewDocument): LayoutResult {
   const diagnostics = validateDocument(document, { registry: options.registry, ...(options.bindings ? { bindings: options.bindings } : {}) });
@@ -18,7 +45,17 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
   const ids = new Map(entities.map(e => [e.id, Object.values(source?.entityOccurrences ?? {}).find(o => o.entity === e.id)?.id ?? erdEntityOccurrence(e.id)]));
   const cards = entities.map(e => measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines));
-  const packed = packRows(cards, { targetAspect: objective.targetAspect, tallBias: objective.tallBias, emptyPenaltyWeight: objective.emptyPenaltyWeight, gapX: Math.max(T.gapInline, options.metrics?.rowGapInline ?? 0), gapY: Math.max(T.gapBlock, options.metrics?.rowGapBlock ?? 0), chromeWidth: 0, chromeHeight: 0 });
+  const gapX = Math.max(T.gapInline, options.metrics?.rowGapInline ?? 0), gapY = Math.max(T.gapBlock, options.metrics?.rowGapBlock ?? 0);
+  // Narrow (phone) views keep every table inside the view: the aspect-driven
+  // packer had no width bound, so it could place a second (or third) column
+  // past the right edge and the phone scrolled with the card's right stroke
+  // off-screen. Shelf-pack against the world width the readability
+  // threshold affords: two equal 460-wide tables per row only when both fit,
+  // else one column. Wide views keep the packer above, byte-identical.
+  const narrow = options.targetWidth < ERD_NARROW_TARGET_MAX;
+  const packed = narrow
+    ? seatNarrowErd(cards, options.targetWidth, gapX, gapY)
+    : packRows(cards, { targetAspect: objective.targetAspect, tallBias: objective.tallBias, emptyPenaltyWeight: objective.emptyPenaltyWeight, gapX, gapY, chromeWidth: 0, chromeHeight: 0 });
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
   const rects = new Map<EntityRef, Rect>(), cardOf = new Map<EntityRef, (typeof cards)[number]>();
   entities.forEach((entity, index) => {
