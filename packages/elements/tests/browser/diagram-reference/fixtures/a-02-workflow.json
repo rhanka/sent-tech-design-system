@@ -25,7 +25,7 @@
         "kind": "diagram",
         "id": "figure",
         "targetRef": "decision-diagram-reference",
-        "alt": "Délai d'une location d'outil : deux couloirs, quatre étapes numérotées",
+        "alt": "Le guichet saisit la demande puis l’atelier la vérifie et réserve l’outil disponible.",
         "syntax": "mermaid",
         "source": "The embedded scene is authoritative.",
         "scene": {
@@ -50,7 +50,7 @@
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Accueillir la demande"
+                  "value": "Saisir"
                 },
                 "kind": {
                   "kind": "enum",
@@ -65,7 +65,7 @@
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Vérifier la disponibilité"
+                  "value": "Vérifier"
                 },
                 "kind": {
                   "kind": "enum",
@@ -80,22 +80,7 @@
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Préparer l'outil"
-                },
-                "kind": {
-                  "kind": "enum",
-                  "value": "task"
-                }
-              }
-            },
-            "entity:st4": {
-              "id": "entity:st4",
-              "profile": "process@1",
-              "type": "step",
-              "attributes": {
-                "name": {
-                  "kind": "text",
-                  "value": "Remettre et consigner"
+                  "value": "Réserver"
                 },
                 "kind": {
                   "kind": "enum",
@@ -110,7 +95,7 @@
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Ouverture — Agent de prêt"
+                  "value": "Dépôt — Guichet"
                 },
                 "order": {
                   "kind": "quantity",
@@ -126,11 +111,27 @@
               "attributes": {
                 "name": {
                   "kind": "text",
-                  "value": "Fermeture — Conductor"
+                  "value": "Contrôle — Atelier"
                 },
                 "order": {
                   "kind": "quantity",
                   "value": 1,
+                  "unit": "index"
+                }
+              }
+            },
+            "entity:lane3": {
+              "id": "entity:lane3",
+              "profile": "process@1",
+              "type": "lane",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation — Atelier"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 2,
                   "unit": "index"
                 }
               }
@@ -154,7 +155,7 @@
               "attributes": {
                 "label": {
                   "kind": "text",
-                  "value": "demande transmise"
+                  "value": "demande"
                 }
               }
             },
@@ -175,28 +176,7 @@
               "attributes": {
                 "label": {
                   "kind": "text",
-                  "value": "outil réservé"
-                }
-              }
-            },
-            "relation:st3.st4": {
-              "id": "relation:st3.st4",
-              "profile": "process@1",
-              "type": "transition",
-              "endpoints": [
-                {
-                  "role": "source",
-                  "target": "entity:st3"
-                },
-                {
-                  "role": "target",
-                  "target": "entity:st4"
-                }
-              ],
-              "attributes": {
-                "label": {
-                  "kind": "text",
-                  "value": "prêt consigné"
+                  "value": "outil libre"
                 }
               }
             },
@@ -216,14 +196,14 @@
               ],
               "attributes": {}
             },
-            "relation:st2.lane1": {
-              "id": "relation:st2.lane1",
+            "relation:st2.lane2": {
+              "id": "relation:st2.lane2",
               "profile": "process@1",
               "type": "inLane",
               "endpoints": [
                 {
                   "role": "lane",
-                  "target": "entity:lane1"
+                  "target": "entity:lane2"
                 },
                 {
                   "role": "step",
@@ -232,34 +212,18 @@
               ],
               "attributes": {}
             },
-            "relation:st3.lane2": {
-              "id": "relation:st3.lane2",
+            "relation:st3.lane3": {
+              "id": "relation:st3.lane3",
               "profile": "process@1",
               "type": "inLane",
               "endpoints": [
                 {
                   "role": "lane",
-                  "target": "entity:lane2"
+                  "target": "entity:lane3"
                 },
                 {
                   "role": "step",
                   "target": "entity:st3"
-                }
-              ],
-              "attributes": {}
-            },
-            "relation:st4.lane2": {
-              "id": "relation:st4.lane2",
-              "profile": "process@1",
-              "type": "inLane",
-              "endpoints": [
-                {
-                  "role": "lane",
-                  "target": "entity:lane2"
-                },
-                {
-                  "role": "step",
-                  "target": "entity:st4"
                 }
               ],
               "attributes": {}
