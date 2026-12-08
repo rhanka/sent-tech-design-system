@@ -866,7 +866,7 @@ function D1(m) {
         violations.push({ occurrence: card.occurrence, kind: "anatomy", world: { w: round3(world.w), h: round3(world.h) }, expected: wanted, anatomy });
       }
     }
-    if (!(finite(card.borderWidth) && Math.abs(card.borderWidth - 2) <= 0.5 + TOL)) violations.push({ occurrence: card.occurrence, kind: "border", borderWidth: card.borderWidth ?? null });
+    if (!(finite(card.borderWorld) && Math.abs(card.borderWorld - 2) <= 0.5 + TOL)) violations.push({ occurrence: card.occurrence, kind: "border", borderWidth: card.borderWorld ?? null });
     if (finite(card.shapeRadius) && card.shapeRadius > 1 + TOL) violations.push({ occurrence: card.occurrence, kind: "corner-radius", radius: round3(card.shapeRadius) });
     // The accent bar is a painted element of the card: read on the left edge and
     // nowhere else. A card without one is graded by D-2, not by a constant.
@@ -1025,9 +1025,9 @@ function W3(m) {
     const members = g.members ?? 0;
     const perRow = g.perRow ?? 0;
     const perColumn = perRow === 0 ? 0 : Math.ceil(members / perRow);
-    return { group: g.group, members, perRow, perColumn, singleRow: perRow === members, singleColumn: perColumn === 1 };
+    return { group: g.group, members, perRow, perColumn, singleRow: perRow === members, singleColumn: perRow === 1 };
   });
-  const failing = rows.filter((r) => (r.perRow === 1 && r.members >= 4) || (r.singleRow && r.members >= 4) || (r.singleColumn && r.members >= 2));
+  const failing = rows.filter((r) => (r.singleRow && r.members >= 4) || (r.singleColumn && r.members >= 2));
   return verdict(failing.length > 0, { groups: rows, bad: failing });
 }
 

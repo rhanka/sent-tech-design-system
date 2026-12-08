@@ -723,6 +723,9 @@ export const COLLECTOR = (root) => {
       }
     } else if (first !== null) {
       node.borderWidth = (attrNum(first, "stroke-width") ?? 0) * rootScale;
+      // D-1 grades the class border in world units: the painted width above is a
+      // length the figure scaled, and comparing it with 2 failed 452 times.
+      node.borderWorld = attrNum(first, "stroke-width") ?? 0;
       node.shapeRadius = (attrNum(first, "rx") ?? 0) * rootScale;
       node.shape = tagOf(first);
     }
