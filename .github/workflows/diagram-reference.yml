@@ -13,6 +13,9 @@ on:
       - "packages/components-svelte/**"
       - "packages/components-vue/**"
       - "packages/tokens/**"
+      # The referential the criteria are written against, and the targets the
+      # plates are cut from (RESUME §4): a golden-only change must start the job.
+      - "spec/diagram-reference/**"
       - ".github/workflows/diagram-reference.yml"
   workflow_dispatch:
 
@@ -48,9 +51,11 @@ jobs:
           PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          GUARDED="packages/elements/tests/browser/diagram-reference/expected-failures.json packages/elements/tests/browser/diagram-reference/criteria.mjs packages/elements/tests/browser/diagram-reference/fixtures spec/diagram-reference/targets"
+          # capture.mjs computes most of the verdict inputs, so a change there can
+          # move a verdict as surely as a change of the baseline or of a criterion.
+          GUARDED="packages/elements/tests/browser/diagram-reference/expected-failures.json packages/elements/tests/browser/diagram-reference/criteria.mjs packages/elements/tests/browser/diagram-reference/capture.mjs packages/elements/tests/browser/diagram-reference/fixtures spec/diagram-reference/targets"
           if ! git diff --quiet "$BASE_SHA" HEAD -- $GUARDED; then
-            node --input-type=module -e 'if (!JSON.parse(process.env.PR_LABELS ?? "[]").includes("diagram reference change")) throw new Error("diagram-reference ratchet entry, criterion, fixture or golden changed: add the diagram reference change label and describe the update in the PR body")'
+            node --input-type=module -e 'if (!JSON.parse(process.env.PR_LABELS ?? "[]").includes("diagram reference change")) throw new Error("diagram-reference ratchet entry, criterion, capture code, fixture or golden changed: add the diagram reference change label and describe the update in the PR body")'
           fi
       - name: Install (CI only)
         run: npm ci --no-audit --no-fund

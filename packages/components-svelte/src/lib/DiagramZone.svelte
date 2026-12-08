@@ -308,7 +308,7 @@
           {/if}
           <div class="st-diagramZone-footer" style={footerStyle}>
             {#each header.footer as line, footerIndex (footerIndex)}
-              <span class="st-diagramZone-footerLine" data-card-line="footer" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+              <span class="st-diagramZone-footerLine" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
             {/each}
           </div>
         {/if}

@@ -185,7 +185,7 @@
     style={`margin-left:${layout.bodyX - cardGeometry.headerInset}px;width:${layout.bodyWidth}px`}
   >
     {#each layout.body as line, bodyIndex (bodyIndex)}
-      <span class={line.secondary ? "st-diagramCard-detail" : "st-diagramCard-line"} data-card-line={line.secondary ? "detail" : "body"} style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+      <span class={line.secondary ? "st-diagramCard-detail" : "st-diagramCard-line"} style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
     {/each}
   </div>
   <!-- The rule and the footer are positioned together from the shared
@@ -200,7 +200,7 @@
     {#if layout.footerLines.length > 0}
       <div class="st-diagramCard-footer">
         {#each layout.footerLines as line, footerIndex (footerIndex)}
-          <span class="st-diagramCard-footerLine" data-card-line="footer" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+          <span class="st-diagramCard-footerLine" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
         {/each}
       </div>
     {/if}

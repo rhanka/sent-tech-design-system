@@ -22,10 +22,10 @@
  * plate pixel for pixel against its constituents.
  */
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { launchOptions, makeChromiumHome } from "./capture.mjs";
+import { disposeChromiumHome, launchOptions, makeChromiumHome } from "./capture.mjs";
 import { composePlate } from "./plates.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -60,13 +60,25 @@ const PART_OF = (id) => {
   return 4;
 };
 
-/** The plates of one fixture, in the order the plan lists them. */
+/** The plates of one fixture, in the order the plan lists them. The profile is
+ * the one the fixture's own scene declares, filled by `profileOf` below: the
+ * header said « dossier » on every plate (P2-4). */
 const PLATE_SPECS = [
-  { key: "412", viewportLabel: "412x915", theme: "light", width: 412, profile: "dossier" },
-  { key: "1440", viewportLabel: "1440x900", theme: "light", width: 1440, profile: "dossier" },
+  { key: "412", viewportLabel: "412x915", theme: "light", width: 412 },
+  { key: "1440", viewportLabel: "1440x900", theme: "light", width: 1440 },
   // G4 receives the dark 412 plate; it is a whole plate, not a third slot.
-  { key: "412-dark", viewportLabel: "412x915", theme: "dark", width: 412, profile: "dossier" },
+  { key: "412-dark", viewportLabel: "412x915", theme: "dark", width: 412 },
 ];
+
+/** The profile the fixture's scene declares (`process@1`, `generic@2`, …). The
+ * capture records the scene it built, so the header names what was rendered. */
+function profileOf(result) {
+  const declared = result.profile ?? result.measurements?.profile;
+  if (typeof declared === "string" && declared !== "") return declared;
+  const scene = (result.dossier?.sections ?? []).find((s) => s.kind === "diagram")?.scene;
+  const refs = Array.isArray(scene?.profileRefs) ? scene.profileRefs.filter((r) => typeof r === "string") : [];
+  return refs.length > 0 ? refs.join(" + ") : "profile not specified by the fixture";
+}
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
@@ -81,12 +93,14 @@ const results = [...(metrics.results ?? [])].sort((a, b) => FAMILY_RANK(a.fixtur
 const elements = metrics.elements ?? { version: "unknown", commit: "unknown" };
 /** The header of every plate names the profile the figure was rendered with,
  * the package version, the commit and the width (PLAN.md §4.4). */
-const headerFor = (spec) => `RENDU ACTUEL — ${spec.viewportLabel}${spec.theme === "dark" ? " sombre" : ""}, ${spec.profile}, elements ${elements.version}, ${String(elements.commit).slice(0, 12)}, ${spec.width}px`;
+const headerFor = (spec, profile) => `RENDU ACTUEL — ${spec.viewportLabel}${spec.theme === "dark" ? " sombre" : ""}, ${profile}, elements ${elements.version}, ${String(elements.commit).slice(0, 12)}, ${spec.width}px`;
 
 const platesDir = path.join(OUT_DIR, "plates");
 mkdirSync(platesDir, { recursive: true });
 
 const chromiumHome = makeChromiumHome();
+// The profile link and its directory go away on every exit path (P2-1).
+process.on("exit", () => disposeChromiumHome(chromiumHome));
 const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
 const page = await browser.newPage();
 
@@ -100,10 +114,24 @@ function clipFor(result, viewportLabel, theme) {
   return capture?.clip ? path.join(OUT_DIR, capture.clip) : null;
 }
 
+/** The full-viewport capture a clip was cut from, and the rectangle it was cut
+ * with. `--verify` compares the plate's right half with that region of this
+ * file, so the manifest has to name both (P2-3). */
+function fullFor(result, viewportLabel, theme) {
+  const wanted = `${viewportLabel}-${theme}-live-fit`;
+  const capture = (result.captures ?? []).find((c) => c.variant === wanted);
+  const relative = capture?.screenshot;
+  const rect = capture?.clipRect ?? null;
+  if (typeof relative !== "string" || relative === "" || rect === null) return { file: null, rect: null };
+  const full = path.join(OUT_DIR, relative);
+  return existsSync(full) ? { file: relative, rect } : { file: null, rect: null };
+}
+
 /** The failing criteria of one width, as a sorted list: two widths differ when
  * their lists differ, whatever the order the collector walked them in. */
-function failingOf(result, viewportLabel) {
-  const captures = (result.captures ?? []).filter((c) => typeof c.variant === "string" && c.variant.startsWith(viewportLabel));
+function failingOf(result, viewportLabel, theme) {
+  const captures = (result.captures ?? []).filter((c) => typeof c.variant === "string"
+    && (theme === undefined ? c.variant.startsWith(viewportLabel) : c.variant.startsWith(`${viewportLabel}-${theme}-live-fit`)));
   const ids = captures.flatMap((c) => Object.entries(c.verdicts ?? {}).filter(([, v]) => v?.verdict === "fail").map(([k]) => k));
   return [...new Set(ids)].sort();
 }
@@ -124,7 +152,7 @@ async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }
   const render = role.kind === "render" ? { kind: "image", buffer: role.buffer } : { kind: "panel", title: role.title, body: role.body };
   const plate = await composePlate(page, {
     headerLeft: targetBuf !== null ? `CIBLE — ${path.basename(targetPath)}` : "CIBLE MANQUANTE",
-    headerRight: headerFor(spec),
+    headerRight: headerFor(spec, profileOf(result)),
     left,
     right: render,
   });
@@ -135,12 +163,17 @@ async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }
     sha256: sha256(plate),
     fixture: result.fixture,
     family: result.family,
+    profile: profileOf(result),
     part: PART_OF(result.fixture),
     width: spec.width,
     theme: spec.theme,
     viewport: spec.viewportLabel,
     leftFile: targetBuf !== null ? path.basename(targetPath) : null,
     rightFile: role.kind === "render" ? role.file : null,
+    // The full-viewport capture the clip was cut from, and the rectangle it was
+    // cut with: `--verify` compares the right half with that region (P2-3).
+    rightFullFile: role.kind === "render" ? role.fullFile ?? null : null,
+    clipRect: role.kind === "render" ? role.clipRect ?? null : null,
     rightPanel: role.kind === "render" ? null : { title: role.title, body: role.body },
     refusal: refusal ?? null,
     targetMissing: targetBuf === null,
@@ -153,6 +186,13 @@ async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }
 for (const result of results) {
   const { targetPath, buffer: targetBuf } = targetOf(result);
 
+  if (result.status === "capture-error" || result.status === "error") {
+    // A capture error is a harness failure, never an absence: printing
+    // « ABSENT — The build refused this family » over a broken capture would
+    // tell the reader the renderer refused a figure it never produced (P2-2).
+    console.error(`assemble: ${result.fixture} could not be captured (${result.status}): ${String(result.error ?? result.refusal ?? "").slice(0, 400)}`);
+    process.exit(1);
+  }
   if (result.status !== "rendered") {
     // D0 shows the current DS state, refusals included: the right half of
     // every plate of the family is the refusal the build really gives.
@@ -173,29 +213,33 @@ for (const result of results) {
       console.error(`assemble: missing ${spec.viewportLabel} ${spec.theme} live-fit clip for ${result.fixture}`);
       process.exit(1);
     }
+    const full = fullFor(result, spec.viewportLabel, spec.theme);
     const clipBuf = readFileSync(clipPath);
     await writePlate(result, spec, {
       targetPath,
       targetBuf,
-      role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath) },
+      role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath), fullFile: full.file, clipRect: full.rect },
     });
   }
 }
 
 // §4.6: the 360 capture is embedded as a third plate only when its failing set
-// differs from the 412 one.
+// differs from the 412 one. Both sets are read on the LIGHT fit capture: the
+// comparison mixed the 360 light capture with the 412 light and dark ones, so
+// the dark verdicts alone could open a 360 plate that showed nothing new (P2-6).
 const thirdPlates = new Map();
 for (const result of results) {
   if (result.status !== "rendered") continue;
-  if (failingOf(result, "360x800").join(",") === failingOf(result, "412x915").join(",")) continue;
+  if (failingOf(result, "360x800", "light").join(",") === failingOf(result, "412x915", "light").join(",")) continue;
   const clipPath = clipFor(result, "360x800", "light");
   if (clipPath === null || !existsSync(clipPath)) continue;
   const { targetPath, buffer: targetBuf } = targetOf(result);
+  const full = fullFor(result, "360x800", "light");
   const clipBuf = readFileSync(clipPath);
-  const entry = await writePlate(result, { key: "360", viewportLabel: "360x800", theme: "light", width: 360, profile: "dossier" }, {
+  const entry = await writePlate(result, { key: "360", viewportLabel: "360x800", theme: "light", width: 360 }, {
     targetPath,
     targetBuf,
-    role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath) },
+    role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath), fullFile: full.file, clipRect: full.rect },
   });
   thirdPlates.set(result.fixture, entry.file);
 }
@@ -226,44 +270,101 @@ writeFileSync(path.join(OUT_DIR, "plates.manifest.json"), `${canonicalJson(manif
 console.log(`plates: ${manifestEntries.length} written to ${platesDir} (${[...new Set(manifestEntries.map((e) => e.width))].sort().join(", ")} px, light + dark 412)`);
 
 // --- part packing ------------------------------------------------------------
-// The plates of one part of the dossier stay in that part: while the running
-// part stays under the limit it keeps taking plates, in referential order, and
-// a plate that overflows opens the continuation part of the same part number.
-const parts = [];
-let current = null;
-const estimateOf = (entries) => Buffer.byteLength(canonicalJson({
-  contract: "dossier-plates/1",
-  part: current === null ? 1 : current.number,
-  entries: entries.map((e) => ({ fixture: e.entry.fixture, width: e.entry.width, theme: e.entry.theme, plate: e.plateBase64, third: thirdPlates.get(e.entry.fixture) ?? null })),
+// PLAN.md §4.5: each part stays under 950 000 bytes of canonical JSON. The 412
+// plates (and the 360 third plate, which is read at 412) belong to the main part
+// of their family and never leave it; when a part overflows, what moves to the
+// continuation part is the 1440 plates, last family first, in referential order.
+// The previous packing split in fixture order, so the 412 plates of every later
+// family ended up in a continuation part (P2-5).
+const plateEstimate = (e) => Buffer.byteLength(JSON.stringify({
+  fixture: e.entry.fixture,
+  width: e.entry.width,
+  theme: e.entry.theme,
+  plate: e.plateBase64,
+  third: thirdPlates.get(e.entry.fixture) ?? null,
 }));
-for (const entry of written) {
-  const partNumber = entry.entry.part;
-  if (current === null || current.part !== partNumber) {
-    if (current !== null) parts.push(current);
-    current = { part: partNumber, number: parts.length + 1, entries: [] };
-  }
-  current.entries.push(entry);
-  if (estimateOf(current.entries) > PART_LIMIT && current.entries.length > 1) {
-    const last = current.entries.pop();
-    parts.push(current);
-    current = { part: partNumber, number: parts.length + 1, entries: [last] };
+// `written` is in referential order (results are sorted by family), so the
+// families of a part are already ordered last-family-first once reversed.
+const moved = new Set();
+const parts = new Map();
+const packOf = (partNumber) => {
+  if (!parts.has(partNumber)) parts.set(partNumber, { part: partNumber, entries: [] });
+  return parts.get(partNumber);
+};
+for (const entry of written) packOf(entry.entry.part).entries.push(entry);
+
+const overLimit = (entries) => entries.reduce((sum, e) => sum + plateEstimate(e) + 2, 0) > PART_LIMIT;
+for (const part of parts.values()) {
+  const movable = [...part.entries].filter((e) => e.entry.width !== 412).reverse();
+  while (overLimit(part.entries) && movable.length > 0) {
+    const entry = movable.shift();
+    moved.add(entry);
+    part.entries = part.entries.filter((e) => e !== entry);
   }
 }
-if (current !== null) parts.push(current);
 
-for (const [index, part] of parts.entries()) {
-  const body = {
+/** The plates are written in the part order the plan gives: every main part in
+ * referential order, then the continuation parts that took the moved plates,
+ * each keeping the order of the families it serves. */
+const ordered = [...parts.values()].sort((a, b) => a.part - b.part);
+const bodies = ordered.map((part) => ({
+  part: part.part,
+  entries: part.entries.map(({ entry, plateBase64 }) => ({
+    fixture: entry.fixture,
+    family: entry.family,
+    width: entry.width,
+    theme: entry.theme,
+    targetMissing: entry.targetMissing,
+    plate: plateBase64,
+    third: thirdPlates.get(entry.fixture) ?? null,
+  })),
+}));
+for (const entry of written) {
+  if (!moved.has(entry)) continue;
+  bodies.push({
+    part: entry.entry.part,
+    continuation: true,
+    entries: [{
+      fixture: entry.entry.fixture,
+      family: entry.entry.family,
+      width: entry.entry.width,
+      theme: entry.entry.theme,
+      targetMissing: entry.entry.targetMissing,
+      plate: entry.plateBase64,
+      third: thirdPlates.get(entry.fixture) ?? null,
+    }],
+  });
+}
+
+// The parts of a previous run are gone before the first one is written: a part
+// file left over from an earlier packing would be built into the dossier as if
+// the current run had produced it (P2-2).
+for (const name of readdirSync(OUT_DIR)) {
+  if (/^dossier-part-\d+\.json$/.test(name)) rmSync(path.join(OUT_DIR, name));
+}
+
+for (const [index, body] of bodies.entries()) {
+  const writtenBody = {
     contract: "dossier-plates/1",
     part: index + 1,
-    ofPart: part.part,
-    entries: part.entries.map((e) => ({ fixture: e.entry.fixture, family: e.entry.family, width: e.entry.width, theme: e.entry.theme, targetMissing: e.entry.targetMissing, plate: e.plateBase64, third: thirdPlates.get(e.entry.fixture) ?? null })),
+    ofPart: body.part,
+    entries: body.entries,
   };
-  const bytes = Buffer.byteLength(canonicalJson(body));
+  const bytes = Buffer.byteLength(canonicalJson(writtenBody));
   if (bytes > LIMIT) {
-    console.error(`assemble: part ${index + 1} exceeds ${LIMIT} (${bytes} bytes)`);
+    console.error(`assemble: part ${index + 1} of dossier part ${body.part} exceeds ${LIMIT} (${bytes} bytes): a single 412 plate does not fit, so it cannot be moved`);
     process.exit(1);
   }
   const file = path.join(OUT_DIR, `dossier-part-${index + 1}.json`);
-  writeFileSync(file, `${canonicalJson(body)}\n`);
-  console.log(`part ${index + 1} (dossier part ${part.part}): ${part.entries.length} plates, ${bytes} bytes → ${file}`);
+  writeFileSync(file, `${canonicalJson(writtenBody)}\n`);
+  const widths = [...new Set(body.entries.map((e) => e.width))].sort((a, b) => a - b).join(", ");
+  console.log(`part ${index + 1} (dossier part ${body.part}${body.continuation ? ", 1440 continuation" : ""}): ${body.entries.length} plates at ${widths} px, ${bytes} bytes → ${file}`);
 }
+// No 412 plate may leave its main part: that is the rule §4.5 states, and the
+// packing above can only move a plate whose width is not 412.
+const strays = written.filter((e) => e.entry.width === 412 && moved.has(e));
+if (strays.length > 0) {
+  console.error(`assemble: ${strays.length} 412 plate(s) left their main part (${strays.map((e) => e.entry.fixture).join(", ")})`);
+  process.exit(1);
+}
+console.log(`plates pack: ${written.length} plates, ${moved.size} 1440 plate(s) moved to a continuation part, every 412 plate kept in its main part`);

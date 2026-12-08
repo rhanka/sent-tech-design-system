@@ -193,6 +193,25 @@ export const READY_EVENT = "st-dossier-ready";
 
 // ------------------------------------------------------------------ cropping
 
+/** Round to three decimals; a value that is not a number stays as it is. */
+const round3 = (n) => (Number.isFinite(n) ? Math.round(n * 1000) / 1000 : n);
+
+/** Bring the live figure to the top of the viewport and report what the
+ * viewport can hold. The dossier puts the figure some 400 px down its column,
+ * so a capture taken at scroll 0 was cut by the viewport, not by the renderer:
+ * 11 of the 77 rendered plates showed a figure shorter than its own viewport
+ * with its bottom missing (P1-8). */
+async function scrollFigureToTop(page) {
+  return page.evaluate(() => {
+    const figure = document.querySelector("figure.st-diagramSceneFigure");
+    if (figure === null) return { scrollY: window.scrollY, height: 0, viewportHeight: window.innerHeight, fits: false };
+    const top = figure.getBoundingClientRect().top + window.scrollY;
+    window.scrollTo(0, Math.max(0, Math.round(top)));
+    const box = figure.getBoundingClientRect();
+    return { scrollY: window.scrollY, height: box.height, top: box.top, viewportHeight: window.innerHeight, fits: box.height <= window.innerHeight + 1 };
+  });
+}
+
 /** Cut the figure out of a full-viewport screenshot. The plate verifier must
  * prove equality with the capture a reader saw, so the clipped file is a crop
  * of `-full.png`, never a second screenshot of the same element: the page
@@ -553,7 +572,15 @@ export const COLLECTOR = (root) => {
   // ---- nodes --------------------------------------------------------------
   const nodes = [...root.querySelectorAll("[data-scene-occurrence]")].map((el) => {
     const r = box(el);
-    const kind = el.getAttribute("data-scene-kind");
+    // The kind of a node is read from the class the host paints, which both the
+    // live tree and the static SVG carry (`.st-diagramCard`, `.st-diagramZone`,
+    // …): `data-scene-kind` lives on the live tree only, and a hook only one of
+    // the two publishes would leave the static plates ungraded (P1-2).
+    const paintedKind = el.querySelector(".st-diagramZone") !== null ? "zone"
+      : el.querySelector(".st-diagramCard") !== null ? "card"
+        : el.querySelector(".st-diagramState") !== null ? "state"
+          : el.hasAttribute("data-authored-legend") ? "legend" : undefined;
+    const kind = el.getAttribute("data-scene-kind") ?? paintedKind;
     const node = { occurrence: el.getAttribute("data-scene-occurrence"), kind, rect: { x: r.x, y: r.y, w: r.w, h: r.h } };
     node.isLegend = kind === "legend" || kind === "legend-key" || el.hasAttribute("data-authored-legend");
     node.displayed = r.w > 0 && r.h > 0;
@@ -569,15 +596,29 @@ export const COLLECTOR = (root) => {
     const titles = [...el.querySelectorAll("title")].map((t) => String(t.textContent ?? "").trim()).filter(Boolean);
     const leaf = String(el.textContent ?? "").replace(/\s+/g, " ").trim();
     node.text = uniq([...titles, leaf].filter((v) => v !== ""));
-    // The header lines as painted: the card renders one text block per line
-    // (kicker, title, body, footer) and tags it with `data-card-line`; a host
-    // that paints HTML paragraphs is read the same way. `text` flattens the
-    // subtree and repeats what the eye reads once.
-    const lineBlocks = [...el.querySelectorAll("[data-card-line], [data-process-lane-title], [data-process-step-title], .st-diagramCard p, .st-diagramZone p")];
+    // The header lines as painted, and the role each one plays. Both hosts and
+    // the static SVG name every line block with the class of the chart, never
+    // with an attribute a single host would add: `st-diagramCard-kicker`,
+    // `-title`, `-line`, `-detail`, `-footerLine`, `st-diagramZone-subtitle`,
+    // `-description` (P1-2). `text` flattens the subtree and repeats what the
+    // eye reads once.
+    const LINE_ROLES = [
+      ["kicker", ".st-diagramCard-kicker"],
+      ["title", ".st-diagramCard-title"],
+      ["body", ".st-diagramCard-line"],
+      ["detail", ".st-diagramCard-detail"],
+      ["footer", ".st-diagramCard-footerLine"],
+      ["subtitle", ".st-diagramZone-subtitle"],
+      ["description", ".st-diagramZone-description"],
+    ];
+    const lineBlocks = [...el.querySelectorAll(LINE_ROLES.map(([, selector]) => selector).join(", "))];
+    const roleOfBlock = (block) => LINE_ROLES.find(([, selector]) => block.matches(selector))?.[0];
     node.textLines = uniq(lineBlocks
       .map((block) => String(block.textContent ?? "").replace(/\s+/g, " ").trim())
       .filter((value) => value !== ""));
-    node.lineRoles = uniq(lineBlocks.map((block) => block.getAttribute("data-card-line")).filter((role) => typeof role === "string" && role !== ""));
+    // The roles the header paints, one entry per painted line: D-2 and ARCH-1
+    // count the roles, so two lines that paint the same word stay two roles.
+    node.lineRoles = lineBlocks.map(roleOfBlock).filter((role) => typeof role === "string" && role !== "");
     // A box is clipped when its own painting does not fit: its used size
     // (offsetWidth, fractional) against what its content needs (scrollWidth).
     // For a node the layout sized, both are equal by construction; a title that
@@ -648,8 +689,21 @@ export const COLLECTOR = (root) => {
     }
     if (first !== null && !isStatic) {
       const cardEl = el.querySelector(".st-diagramCard, .st-diagramZone");
-      node.borderWidth = cardEl ? px(style(cardEl, "borderTopWidth")) : (attrNum(first, "stroke-width") ?? 0) * worldMatrix.a;
-      node.shapeRadius = cardEl ? radiusOfBox(px(style(cardEl, "borderTopLeftRadius")), r.h) : (attrNum(first, "rx") ?? 0) * worldMatrix.a;
+      // The border of a class-painted box is a world length the figure scales:
+      // a 2 px CSS border under a world transform of 0.62 is painted 1.24 px,
+      // and S-1 graded the CSS value against a link read in painted px, so the
+      // ratio came out at 0.672 at 412 (P1-6 a). The painted border is the CSS
+      // width through the node's own matrix, exactly like the link stroke.
+      const ownScale = (() => {
+        const ctm = el.getScreenCTM ? el.getScreenCTM() : null;
+        return ctm !== null && ctm !== undefined ? Math.hypot(ctm.a, ctm.b) : worldMatrix.a;
+      })();
+      node.boxScale = round3(ownScale);
+      node.borderWidth = cardEl
+        ? round3((px(style(cardEl, "borderTopWidth")) ?? 0) * ownScale)
+        : round3((attrNum(first, "stroke-width") ?? 0) * ownScale);
+      node.borderWorld = cardEl ? round3(px(style(cardEl, "borderTopWidth")) ?? 0) : round3(attrNum(first, "stroke-width") ?? 0);
+      node.shapeRadius = cardEl ? radiusOfBox(px(style(cardEl, "borderTopLeftRadius")), r.h) : (attrNum(first, "rx") ?? 0) * ownScale;
       node.corners = cardEl ? { tl: node.shapeRadius, tr: node.shapeRadius, br: node.shapeRadius, bl: node.shapeRadius } : undefined;
       node.shape = tagOf(first);
       // The accent bar is a painted border, not a constant: it sits on the left
@@ -720,7 +774,11 @@ export const COLLECTOR = (root) => {
       if (node.attrVariant === "document") {
         const foldEl = boxGroup.querySelector("[data-dataflow-fold]");
         const foldSegs = parseD(foldEl?.getAttribute("d") ?? "");
-        const foldSize = foldSegs.length === 0 ? 0 : Math.max(...foldSegs.map((seg) => Math.max(Math.abs(seg.to.x - seg.from.x), Math.abs(seg.to.y - seg.from.y))));
+        // A move command is not a painted length: the first `M` of the fold path
+        // was counted as a segment from (0, 0), which made the fold 135 px on a
+        // corner of 14 (P1-6 f).
+        const foldDraws = foldSegs.filter((seg) => seg.cmd !== "M" && seg.cmd !== "Z");
+        const foldSize = foldDraws.length === 0 ? 0 : Math.max(...foldDraws.map((seg) => Math.max(Math.abs(seg.to.x - seg.from.x), Math.abs(seg.to.y - seg.from.y))));
         const mainSegs = parseD(sPath?.getAttribute("d") ?? "");
         // A wave is a curve on the bottom edge, one period, amplitude 4 to 6 px
         // (referential §3.5): a document that only bends its fold does not
@@ -742,7 +800,7 @@ export const COLLECTOR = (root) => {
         const bodyPainted = sPath === null ? null : paintedBoxOf(sPath);
         const textBoxPainted = textBoxOf(boxGroup, r);
         node.documentShape = {
-          fold: foldSegs.length > 0,
+          fold: foldDraws.length > 0,
           foldSize: round3(foldSize * s),
           wave: bottomCurves.length > 0 && amplitude >= 1,
           waveAmplitude: round3(amplitude * s),
@@ -843,7 +901,13 @@ export const COLLECTOR = (root) => {
       if (surface) {
         node.shape = "rect";
         node.shapeRadius = round3((attrNum(surface, "rx") ?? 0) * tableScale);
-        node.borderWidth = round3((attrNum(surface, "stroke-width") ?? 0) * tableScale);
+        // The presentation writes `stroke-width="var(--st-…-strokeWidth)"`, a
+        // value no number parses out of the attribute: the painted width is the
+        // computed one, and the attribute stays as the author wrote it (P1-6 g).
+        const raw = surface.getAttribute("stroke-width");
+        const computed = px(style(surface, "strokeWidth"));
+        node.borderWidth = round3((Number.isFinite(computed) ? computed : (attrNum(surface, "stroke-width") ?? 0)) * tableScale);
+        node.borderWorld = raw ?? null;
       }
     }
     if (kind === "class") {
@@ -876,7 +940,12 @@ export const COLLECTOR = (root) => {
         iconGlyph: icon?.getAttribute("data-diagram-icon") ?? icon?.getAttribute("data-archimate-icon") ?? undefined,
       };
       layers.push({
-        occurrence: node.occurrence, layer, painted: true, fillMatchesLayer: plateFill === undefined ? undefined : round3(colorDistance(fill, plateFill)),
+        occurrence: node.occurrence, layer, painted: true,
+        // K-7 reads a boolean, AM-7 a painted distance: both are published, and
+        // `fillMatchesLayer` is the match itself rather than the distance it is
+        // derived from (P1-6 h).
+        fillMatchesLayer: plateFill === undefined ? undefined : colorDistance(fill, plateFill) <= 24,
+        fillDistance: plateFill === undefined ? undefined : round3(colorDistance(fill, plateFill)),
         fill, plateFill, matchesPlate: plateFill === undefined ? undefined : colorDistance(fill, plateFill) <= 24,
       });
     }
@@ -941,9 +1010,16 @@ export const COLLECTOR = (root) => {
       finalWorld = run;
       break;
     }
+    // H-5 (P1-6 e): the stroke stops at the base of the head, so the run that
+    // reaches the tip is the final segment plus the pullback the renderer
+    // publishes. A 34 px edge painted 4.333 px of line for a 9 px pullback was
+    // reported as « 7.2 x the segment »; a conformant 31.5 px segment with a
+    // 9 px pullback failed the same way.
+    const pullbackWorld = attrNum(el, "data-edge-pullback") ?? 0;
     return {
       occurrence: el.getAttribute("data-scene-edge"),
       points: pts,
+      pullback: round3(pullbackWorld * ownScale),
       // Two points of the route, in the edge's own space: where it starts and
       // where it ends, which is what a head reads its direction from.
       pointsLocal: (() => {
@@ -953,7 +1029,15 @@ export const COLLECTOR = (root) => {
       vectorEffect: ve,
       strokeWorld: world,
       scale: ownScale,
-      emphasis: el.getAttribute("data-edge-emphasis") ?? undefined,
+      // The renderers publish the emphasis as the word `strong` (or the number
+      // `1`) on an emphasised edge and nothing at all otherwise; S-1 reads a
+      // boolean, so the value is read as the fact it is (P2-9).
+      emphasis: (() => {
+        const raw = el.getAttribute("data-edge-emphasis");
+        if (raw === null) return undefined;
+        return raw === "strong" || raw === "true" || raw === "1";
+      })(),
+      emphasisWord: el.getAttribute("data-edge-emphasis") ?? undefined,
       kind: el.getAttribute("data-edge-arrowhead") ?? undefined,
       headKind: el.getAttribute("data-edge-arrowhead") ?? undefined,
       relationType: el.getAttribute("data-relation-type") ?? undefined,
@@ -968,7 +1052,10 @@ export const COLLECTOR = (root) => {
       // Painted px: a `non-scaling-stroke` edge keeps its authored width on
       // screen, a world edge is scaled by the figure.
       stroke: world === undefined ? undefined : (ve === "non-scaling-stroke" ? round3(world) : round3(world * ownScale)),
-      finalSegment: round3(finalWorld * ownScale),
+      // The run the head is allowed to take: the painted last segment and the
+      // distance from the end of the line to the published tip.
+      finalSegment: round3(finalWorld * ownScale + (attrNum(el, "data-edge-pullback") === undefined ? 0 : pullbackWorld * ownScale)),
+      finalSegmentPainted: round3(finalWorld * ownScale),
     };
   }).filter((e) => e.occurrence !== null);
   const edgeTable = new Map(edges.map((e) => [e.occurrence, e]));
@@ -1003,6 +1090,10 @@ export const COLLECTOR = (root) => {
     return line === null ? [] : polylineOf(line).map((p) => toScreenIn(line, p.x, p.y));
   };
   const solidNodes = nodes.filter((n) => n.rect.w > 0 && n.displayed !== false && !n.isLegend);
+  /** The boxes a head can point at: the symbols that carry content, never the
+   * containers that enclose them (P1-6 b). */
+  const CONTAINER_KINDS = new Set(["zone", "lane", "fragment", "container", "group", "legend"]);
+  const headTargets = solidNodes.filter((n) => n.isContainer !== true && n.isLane !== true && !CONTAINER_KINDS.has(String(n.kind ?? "")));
   /** Leader lines a host paints beside a label (L-2): an element tagged as a
    * leader, never inferred from a distance. */
   const leaders = [...root.querySelectorAll("[data-scene-leader]")].map((el) => ({
@@ -1034,8 +1125,15 @@ export const COLLECTOR = (root) => {
     const screenAngle = Math.atan2(tip.y - (inkBox.y + inkBox.h / 2), tip.x - (inkBox.x + inkBox.w / 2));
     const direction = Number.isFinite(screenAngle) ? screenAngle : angle;
     const baseMid = { x: tip.x - Math.cos(direction) * along, y: tip.y - Math.sin(direction) * along };
-    // The target of the edge: the node whose border the tip reaches.
-    const target = solidNodes.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? solidNodes.find((n) => rectDistance(tip, n.rect) <= 6);
+    // The target of the edge: the box whose border the tip reaches. A zone, a
+    // lane or a fragment encloses the boxes of the figure, so it is never the
+    // target of a link: on `a-02` the first box within 1.5 px of the tip was
+    // `occurrence:e.lane2`, and H-6 graded the head against the lane frame
+    // (P1-6 b). A lifeline is the target of a sequence message, which reaches
+    // no box at all (P1-6 c).
+    const target = headTargets.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? headTargets.find((n) => rectDistance(tip, n.rect) <= 6)
+      ?? lifelines.map((l) => ({ occurrence: `lifeline:${l.for ?? ""}`, rect: l.rect, lifeline: true }))
+        .find((l) => Math.hypot(tip.x - (l.rect.x + l.rect.w / 2), 0) <= Math.max(1.5, l.rect.w / 2 + 1.5));
     return {
       for: edge?.occurrence ?? headEl.getAttribute("data-head-for") ?? null,
       kind: headEl.getAttribute("data-arrowhead-kind") ?? edge?.headKind ?? "filled-triangle",
@@ -1047,7 +1145,10 @@ export const COLLECTOR = (root) => {
       baseMid,
       tipGap: target === undefined ? undefined : round3(rectDistance(tip, target.rect)),
       target: target?.occurrence,
-      entersNode: target === undefined ? undefined : !(tip.x < target.rect.x - 0.5 || tip.x > target.rect.x + target.rect.w + 0.5 || tip.y < target.rect.y - 0.5 || tip.y > target.rect.y + target.rect.h + 0.5),
+      // H-6 « the head does not enter the node »: a tip that touches the border
+      // (gap 0) is inside it by up to half a pixel of anti-aliasing, so the head
+      // only enters when the tip is more than 0.5 px past the border (P1-6 b).
+      entersNode: target === undefined ? undefined : (tip.x > target.rect.x + 0.5 && tip.x < target.rect.x + target.rect.w - 0.5 && tip.y > target.rect.y + 0.5 && tip.y < target.rect.y + target.rect.h - 0.5),
       // H-6 « the line never shows past the tip »: the painted stroke ends at
       // the tip the renderer published, which is what `data-edge-pullback`
       // trims. The last point of the drawn route is the tip itself, so a route
@@ -1093,7 +1194,7 @@ export const COLLECTOR = (root) => {
       const origin = { x: ends.x - refX * viewScale * ownScale, y: ends.y - refY * viewScale * ownScale };
       const tip = { x: ends.x, y: ends.y };
       const baseMid = { x: origin.x, y: origin.y + (boxH / 2) * viewScale * ownScale };
-      const target = solidNodes.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? solidNodes.find((n) => rectDistance(tip, n.rect) <= 6);
+      const target = headTargets.find((n) => rectDistance(tip, n.rect) <= 1.5) ?? headTargets.find((n) => rectDistance(tip, n.rect) <= 6);
       heads.push({
         for: edgeOccurrence,
         kind: marker.getAttribute("data-arrowhead-kind") ?? "filled-triangle",
@@ -1105,7 +1206,7 @@ export const COLLECTOR = (root) => {
         baseMid,
         tipGap: target === undefined ? undefined : round3(rectDistance(tip, target.rect)),
         target: target?.occurrence,
-        entersNode: target === undefined ? undefined : !(tip.x < target.rect.x - 0.5 || tip.x > target.rect.x + target.rect.w + 0.5 || tip.y < target.rect.y - 0.5 || tip.y > target.rect.y + target.rect.h + 0.5),
+        entersNode: target === undefined ? undefined : (tip.x > target.rect.x + 0.5 && tip.x < target.rect.x + target.rect.w - 0.5 && tip.y > target.rect.y + 0.5 && tip.y < target.rect.y + target.rect.h - 0.5),
         overshoot: false,
         stroke: edge.stroke,
         source: "marker",
@@ -1196,6 +1297,9 @@ export const COLLECTOR = (root) => {
       position: el.hasAttribute("data-legend-icon") ? "icon" : "panel",
       folded: el.hasAttribute("data-legend-collapsed") || r.w < 40,
       overlaps: nodes.filter((n) => !n.isLegend && overlaps(r, n.rect)).map((n) => n.occurrence),
+      // G-4 reads `legends[].entries`: the entries each legend paints are
+      // published on the legend that paints them, not only in the flat list.
+      entries: legendEntries,
     };
   });
 
@@ -1512,6 +1616,9 @@ export const COLLECTOR = (root) => {
         crossesParticipant: false,
         hasLabel: false,
         kind: el.getAttribute("data-sequence-kind") ?? undefined,
+        // The message family itself (sync, async, return, self): H-7 grades the
+        // end symbol against the one the family entry of A-03 names (P1-6 c).
+        messageKind: el.getAttribute("data-sequence-kind") ?? undefined,
       };
       // The message is one edge, registered under its own occurrence: the head
       // of that message and the label of that message are graded against it.
@@ -1592,13 +1699,17 @@ export const COLLECTOR = (root) => {
         paintedSize: round3(paintedTextSize(t, ownScale)),
         chrome: false,
         clipped: !unpainted.has(owner) && inkBox !== null && (inkBox.x < ownerRect.x - 1 || inkBox.x + inkBox.w > ownerRect.right + 1 || inkBox.y < ownerRect.y - 1 || inkBox.y + inkBox.h > ownerRect.bottom + 1),
-        wordSplit: false,
+        // An SVG text does not wrap: the host splits a row into one `<text>` per
+        // line, so a word is only split when the renderer itself broke it and
+        // left a fragment shorter than the rest of its own row (P2-9).
+        wordSplit: value.split(/\s+/).length === 1 && /^[a-zà-ÿ]{1,3}$/i.test(value) && ink !== null && ink.width > 0 && ink.width < 12,
       });
     }
     // P2-11: the HTML text blocks of a card or a zone are text too — a live r7
     // card paints its header as HTML, and P-7, X-T2 and D-6 read it.
-    for (const t of [...nodeEl.querySelectorAll("[data-card-line], p, h1, h2, h3, h4, span")]) {
-      if (t.querySelector("[data-card-line], p, h1, h2, h3, h4") !== null) continue;
+    const LINE_SELECTOR = ".st-diagramCard-kicker, .st-diagramCard-title, .st-diagramCard-line, .st-diagramCard-detail, .st-diagramCard-footerLine, .st-diagramZone-subtitle, .st-diagramZone-description";
+    for (const t of [...nodeEl.querySelectorAll(`${LINE_SELECTOR}, p, h1, h2, h3, h4, span`)]) {
+      if (t.querySelector(`${LINE_SELECTOR}, p, h1, h2, h3, h4`) !== null) continue;
       if (t.closest("svg") !== null) continue;
       const value = String(t.textContent ?? "").trim();
       if (value === "") continue;
@@ -1631,15 +1742,20 @@ export const COLLECTOR = (root) => {
   const zoomButtons = isStatic ? {} : (() => {
     const buttons = [...(zoomStrip?.querySelectorAll("button") ?? root.querySelectorAll("button"))];
     const label = (b) => (b.getAttribute("aria-label") ?? "").toLowerCase();
-    const named = (pattern, fallbackIndex) => {
-      const hit = buttons.find((b) => pattern.test(label(b)));
-      const button = hit ?? buttons[fallbackIndex];
-      return button === undefined ? undefined : !button.disabled;
+    // Each control is matched by its own accessible name, never by its place in
+    // the strip: the dossier paints « Zoom arrière » first and « Zoom avant »
+    // second, the English figure paints them the other way round (P1-4). A
+    // button the labels do not name is recorded as unreachable, so a skipped
+    // step stays a missing capture and is never read as a zoom that happened.
+    const named = (pattern) => {
+      const button = buttons.find((b) => pattern.test(label(b)));
+      if (button === undefined) return null;
+      return !button.disabled;
     };
     return {
-      "zoom-in": named(/zoom (in|avant)|agrandir/i, 0),
-      "zoom-out": named(/zoom (out|arri[eè]re)|r[eé]duire/i, 1),
-      fit: named(/fit|ajust/i, 2),
+      "zoom-in": named(/zoom (in|avant)|agrandir/i),
+      "zoom-out": named(/zoom (out|arri[eè]re)|r[eé]duire/i),
+      fit: named(/fit|ajust/i),
     };
   })();
   const zoomNow = isStatic ? 1 : Number(root.getAttribute("data-zoom") ?? "0");
@@ -1689,6 +1805,10 @@ export const COLLECTOR = (root) => {
   // of attempts is published beside the count of blocked ones.
   const blockedRequests = typeof window.__diagramReferenceBlocked === "number" ? window.__diagramReferenceBlocked : undefined;
   const requestedRequests = typeof window.__diagramReferenceRequested === "number" ? window.__diagramReferenceRequested : undefined;
+  // P1-5: the page is put offline by the runner (page.setOfflineMode(true)),
+  // so the page itself can attest it: navigator.onLine === false is the fact
+  // M-1 grades, whether or not the figure asked for anything.
+  const navigatorOnline = typeof navigator.onLine === "boolean" ? navigator.onLine : undefined;
   const matchMediaReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // A reduced-motion capture must also read one: the figure paints its final
   // state, and a transition still running would be measured mid-flight.
@@ -1715,12 +1835,22 @@ export const COLLECTOR = (root) => {
     transitionRunning,
     blockedRequests,
     requestedRequests,
+    navigatorOnline,
     nodes, edges: [...edges.filter((e) => e.occurrence !== undefined), ...leaders], heads, markers, labels, legends, legendEntries, texts,
     statuses, layers, relations: relationRows,
+    // X-T1 and ERD-7 read the paint samples of every card and zone: the rows
+    // were filled and then dropped from the returned object, so both criteria
+    // were `na` in every capture and « tokens without fallback » was never
+    // measured (P2-8).
+    paintRows,
     linkStyles: uniq(edges.map((e) => (e.vectorEffect === "non-scaling-stroke" ? "fixed" : "world"))),
     notes,
     outsideFigure,
+    // No renderer publishes a layout diagnostic: this attribute is read for the
+    // day one does, and its absence is what W-2 reports as `na` instead of
+    // grading half of its rule on an empty list (P2-9).
     layoutDiagnostics: [...root.querySelectorAll("[data-layout-diagnostic]")].map((el) => el.getAttribute("data-layout-diagnostic")).filter((code) => typeof code === "string" && code !== ""),
+    layoutDiagnosticPublished: root.querySelector("[data-layout-diagnostic]") !== null,
     truncations,
     cardGroups: cardGroups.map((g) => ({ ...g, nested: nestedZones.filter((n) => n.inner === g.group || n.outer === g.group).length > 0 })),
     strayCards: strayCards.map((c) => c.occurrence),
@@ -1821,8 +1951,20 @@ function verdictRows(results) {
 /** The families whose plate exists but whose Focus dossier path does not yet
  * render: the BPMN and chart corpus (§4.B, §4.C). Their refusal is the proof
  * that the harness measures the family as it is today, and the report repeats
- * the exact message the build returns for them. */
-const REFUSED_FAMILIES = new Set(["A-07", "B-01", "B-02", "B-03", "B-04", "B-05", "B-06", "C-01", "C-02", "C-03", "C-04", "C-05", "C-06"]);
+ * the exact message the build returns for them.
+ *
+ * The C-* fixtures are PLACEHOLDERS (P2-7): a chart is not a treegraph, and the
+ * six chart families share the one `treegraph@1` scene, so what their plate
+ * records is the refusal of the tree form, not of the chart form. Their record
+ * says so (`placeholder`), and the report repeats it. */
+const REFUSED_FAMILIES = new Set(["A-07", "B-01", "B-02", "B-03", "B-04", "B-05", "B-06", "B-07", "C-01", "C-02", "C-03", "C-04", "C-05", "C-06", "M-08", "M-09", "M-10", "M-11", "M-12"]);
+const PLACEHOLDER_FIXTURES = new Set(["b-01-standard", "b-02-anonyme", "b-03-onglets", "b-04-archimate", "b-05-regard", "b-06-carte", "c-01-tree", "c-02-timeline", "c-03-trace", "c-04-waterfall", "c-05-sankey", "c-06-gantt"]);
+
+/** A figure whose dossier carries no `diagram` section at all: the family has
+ * no scene to build yet, so the plate can only record that (§4.4 « CIBLE
+ * MANQUANTE » on the right half). */
+const carriedSections = (dossier) => Array.isArray(dossier?.sections) ? dossier.sections : [];
+const isTargetless = (fixture) => carriedSections(fixture.dossier).length === 0;
 
 const VIEWPORTS = [
   { label: "360x800", width: 360, height: 800, themes: ["light"] },
@@ -1922,7 +2064,9 @@ async function drive() {
     const prior = JSON.parse(readFileSync(priorPath, "utf8"));
     prior.summary = evaluateGate(prior.results ?? []);
     writeFileSync(priorPath, `${JSON.stringify(prior, null, 2)}\n`);
-    process.exit(0);
+    // The exit code is the gate: the command CI runs must fail the job when the
+    // ratchet fails, exactly as a capturing `--gate` run does (P1-1).
+    process.exit(prior.summary.gate === "PASSED" ? 0 : 1);
   }
 
   await ensureBuild();
@@ -1951,9 +2095,15 @@ async function drive() {
       ...rest,
       ...meta,
       deviceScaleFactor: measured?.deviceScaleFactor,
-      // Offline is only proven by a page that tried to reach the network and
-      // was refused every time; a page that asked for nothing is unmeasured.
-      offline: typeof blocked === "number" && typeof requested === "number" ? requested > 0 && blocked === requested : undefined,
+      // Offline is the page's own state: the runner puts the browser context
+      // offline (page.setOfflineMode(true)) and the page reads navigator.onLine
+      // back, so a standalone dossier that requests nothing still attests it.
+      // A page that reported a request is only offline when every one of them
+      // was refused (P1-5).
+      offline: measured?.navigatorOnline === false
+        && (typeof blocked !== "number" || typeof requested !== "number" || requested === 0 || blocked === requested)
+        ? true
+        : measured?.navigatorOnline === true ? false : undefined,
       reducedMotion: measured?.reducedMotionMatched === true ? true : (measured?.reducedMotionMatched === false ? false : undefined),
       transitionRunning: measured?.transitionRunning,
     };
@@ -2016,6 +2166,12 @@ async function drive() {
       }).catch(() => {});
       request.abort("blockedbyclient");
     });
+    // The whole page is offline, not merely intercepted: a dossier that renders
+    // from `file://` requests nothing, and M-1 has to be graded on the browser's
+    // own state (`navigator.onLine`) instead of on a count that stays at zero
+    // (P1-5). Interception above stays as the second line for anything that
+    // would still try to leave.
+    await page.setOfflineMode(true);
     return page;
   }
 
@@ -2029,17 +2185,25 @@ async function drive() {
   }
 
   const zoomOf = (page) => page.evaluate(() => Number(document.querySelector("figure.st-diagramSceneFigure")?.getAttribute("data-zoom") ?? "0"));
-  /** Click a figure control by its place in the control strip: the two zoom
-   * buttons are the first two, whatever the page language names them. */
-  const clickControl = (page, index) => page.evaluate((wanted) => {
+  /** Click the figure control whose accessible name matches `pattern`, the same
+   * match the collector uses to decide which zoom step the figure can reach.
+   * Addressing the strip by position clicked « Zoom arrière » for zoom in,
+   * which is why 0 capture out of 220 ever left its fit (P1-4). */
+  const clickControl = (page, pattern) => page.evaluate((source) => {
     const strip = document.querySelector("figure.st-diagramSceneFigure .st-diagramSceneFigure-controls");
     if (strip === null) return false;
-    const buttons = [...strip.querySelectorAll("button")];
-    const button = buttons[wanted];
+    const wanted = new RegExp(source, "i");
+    const button = [...strip.querySelectorAll("button")].find((b) => wanted.test((b.getAttribute("aria-label") ?? "").toLowerCase()));
     if (button === undefined || button.disabled) return false;
     button.click();
     return true;
-  }, index);
+  }, pattern.source);
+
+  /** The two zoom controls, addressed by the name the collector matched them
+   * on. Kept beside `clickControl` so the label a step relies on is written
+   * once. */
+  const ZOOM_IN = /zoom (in|avant)|agrandir/i;
+  const ZOOM_OUT = /zoom (out|arri[eè]re)|r[eé]duire/i;
 
   /** Drive the live figure with its real controls towards `target`; reports
    * the zoom actually reached and whether the controls allowed the move. */
@@ -2051,7 +2215,7 @@ async function drive() {
     while (guard < 40) {
       reached = await zoomOf(page);
       if (forward ? reached >= target - 1e-3 : reached <= target + 1e-3) break;
-      if (!(await clickControl(page, forward ? 0 : 1))) break;
+      if (!(await clickControl(page, forward ? ZOOM_IN : ZOOM_OUT))) break;
       guard += 1;
       await settle(220);
     }
@@ -2065,7 +2229,19 @@ async function drive() {
     const id = fixture.id;
     const family = fixture.family;
     const record = { fixture: id, family, target: fixture.target ?? null, status: "unknown", captures: [], aggregated: [] };
+    if (PLACEHOLDER_FIXTURES.has(id)) record.placeholder = "the fixture is a stand-in: the form of the family is not carried by its scene";
+    if (fixture.refusalNote !== undefined) record.refusalNote = String(fixture.refusalNote);
     console.log(`▸ ${id} (${family})`);
+
+    // No scene means nothing to capture: the plate records the absence of the
+    // fixture, never a silent pass. The family is listed here so the corpus
+    // names it instead of leaving D0 without a plate for it (P2-7).
+    if (isTargetless(fixture)) {
+      record.status = "absent";
+      record.refusal = fixture.refusalNote ?? `no scene is specified for ${family} yet, so there is nothing to render`;
+      results.push(record);
+      continue;
+    }
 
     // A family the dossiers do not carry yet: the standard build receives the
     // fixture's REAL dossier — never a stand-in, which would make it receive
@@ -2182,16 +2358,25 @@ async function drive() {
           const fitZoom = await zoomOf(page);
           const fitProbe = await page.evaluate(COLLECTOR, await page.$("figure.st-diagramSceneFigure"));
           const zoomButtons = fitProbe.zoomButtons ?? {};
+          // A control the labels do not name is `null`: the step it drives is
+          // unmeasured, never a pass. `false` is a figure that really cannot
+          // leave that zoom, which M-3 grades on the fit capture itself (P1-4).
+          const controlsZoom = zoomButtons["zoom-in"] !== null || zoomButtons["zoom-out"] !== null;
           const steps = [
-            { name: "live-fit", target: fitZoom, applies: true },
-            { name: "live-double", target: fitZoom * 2, applies: zoomButtons["zoom-in"] === true },
-            { name: "live-half", target: fitZoom / 2, applies: zoomButtons["zoom-out"] === true },
+            { name: "live-fit", target: fitZoom, applies: true, control: null },
+            { name: "live-double", target: fitZoom * 2, applies: zoomButtons["zoom-in"] !== null, control: zoomButtons["zoom-in"] === false ? "disabled" : "unreachable" },
+            { name: "live-half", target: fitZoom / 2, applies: zoomButtons["zoom-out"] !== null, control: zoomButtons["zoom-out"] === false ? "disabled" : "unreachable" },
           ];
           const ratios = {};
+          // The fit probe is a capture too: a missing ×2 or ×0.5 capture leaves
+          // no verdict, so the fit capture of a figure whose zoom-in is enabled
+          // carries the verdict, graded on whether the two off-fit captures were
+          // really written (P1-4, P1-7 f).
+          let fitPending = null;
           for (const step of steps) {
             const captureId = `${viewport.label}-${theme}-${step.name}`;
             if (!step.applies) {
-              record.captures.push({ variant: captureId, skipped: "the figure controls do not reach this zoom step", zoom: fitZoom, verdicts: {} });
+              record.captures.push({ variant: captureId, skipped: "the figure controls publish no control for this zoom step", zoom: fitZoom, verdicts: {} });
               continue;
             }
             const reached = await driveZoom(page, step.target, await zoomOf(page));
@@ -2203,6 +2388,10 @@ async function drive() {
               record.captures.push({ variant: captureId, skipped: "the figure did not leave its fit zoom", zoom: reached, verdicts: {} });
               continue;
             }
+            // The figure is brought to the top of the viewport before it is
+            // measured and shot: a capture taken at scroll 0 cut the bottom of
+            // every figure shorter than its own viewport (P1-8).
+            const scrolled = await scrollFigureToTop(page);
             const fullPath = path.join(fixtureDir, `${captureId}-full.png`);
             const liveFigure = await page.$("figure.st-diagramSceneFigure");
             const measured = await page.evaluate(COLLECTOR, liveFigure);
@@ -2210,14 +2399,20 @@ async function drive() {
             // `--verify` proves equality with what a reader saw, not with a
             // second rendering of the same element.
             const clipPath = path.join(fixtureDir, `${captureId}.png`);
-            await captureCropped(page, fullPath, clipPath, measured?.figure ?? null);
+            const clipRect = measured?.figure ?? null;
+            await captureCropped(page, fullPath, clipPath, clipRect);
             const headRatio = measured.heads.find((h) => h.length !== undefined && h.stroke)?.length / measured.heads.find((h) => h.length !== undefined && h.stroke)?.stroke;
             const base = {
               fixtureId: id, family, type: family, variant: captureId, theme,
               viewportLabel: viewport.label, viewport: { width: viewport.width, height: viewport.height },
               pageUrl, screenshot: path.relative(OUT_DIR, fullPath), clip: path.relative(OUT_DIR, clipPath),
-              strokeClass: fixture.strokeClass, zoomsAvailable: zoomButtons["zoom-in"] === true || zoomButtons["zoom-out"] === true,
+              strokeClass: fixture.strokeClass, zoomsAvailable: controlsZoom,
               zoomButtons, zoomRequested: step.target, fitZoom,
+              // What the viewport could hold, and whether the figure fitted it:
+              // a figure taller than its viewport is a cut plate, and the
+              // capture says so instead of showing a missing bottom (P1-8).
+              viewportFitsFigure: scrolled.fits, figureHeight: round3(scrolled.height), scrollY: round3(scrolled.scrollY),
+              clipRect: clipRect === null ? null : { x: round3(clipRect.x), y: round3(clipRect.y), w: round3(clipRect.w), h: round3(clipRect.h) },
             };
             const measurements = { ...liveMeasurements(measured, base), zoom: measured.zoom ?? reached };
             measurements.ratios = {
@@ -2226,7 +2421,31 @@ async function drive() {
               current: headRatio,
             };
             ratios[step.name] = headRatio;
-            record.captures.push({ variant: captureId, zoom: measurements.zoom, zoomReadout: measured.zoomReadout, clip: measurements.clip, verdicts: runCriteria(measurements), measurements });
+            const capture = { variant: captureId, zoom: measurements.zoom, zoomReadout: measured.zoomReadout, clip: measurements.clip, verdicts: runCriteria(measurements), measurements };
+            record.captures.push(capture);
+            if (step.name === "live-fit") fitPending = capture;
+          }
+          // M-3 and H-4 on the fit capture: a figure whose zoom-in control is
+          // enabled must have produced a ×2 capture, and H-4 must have a second
+          // ratio to compare its fit ratio with — comparing the fit with itself
+          // passed 95 times while no zoom ever happened (P1-4).
+          if (fitPending !== null) {
+            const offFit = record.captures.filter((c) => c.variant.startsWith(`${viewport.label}-${theme}-live-`) && c.variant !== fitPending.variant && c.skipped === undefined && c.measurements !== undefined);
+            const measuredRatio = fitPending.measurements.ratios?.current;
+            const otherRatio = offFit.map((c) => c.measurements.ratios?.current).find((r) => typeof r === "number" && Number.isFinite(r));
+            fitPending.measurements.zoomEvidence = {
+              ...(fitPending.measurements.zoomEvidence ?? {}),
+              zoomInEnabled: zoomButtons["zoom-in"] === true,
+              offFitCaptures: offFit.length,
+            };
+            fitPending.measurements.ratios = {
+              ...fitPending.measurements.ratios,
+              // A reference the figure really painted at another zoom; absent
+              // when no off-fit capture exists, and H-4 then reports unmeasured.
+              fit: typeof otherRatio === "number" ? otherRatio : measuredRatio,
+              offFit: typeof otherRatio === "number",
+            };
+            fitPending.verdicts = runCriteria(fitPending.measurements);
           }
           await page.close();
         }

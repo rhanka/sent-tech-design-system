@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findChrome, launchOptions, makeChromiumHome } from "./capture.mjs";
+import { disposeChromiumHome, findChrome, launchOptions, makeChromiumHome } from "./capture.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..", "..", "..", "..");
@@ -104,9 +104,9 @@ export async function composePlate(page, { headerLeft, headerRight, left, right 
  * verifier checks the plate against the width and height the caller declared.
  * It never accepts a hole: a plate whose right half is missing bytes while the
  * manifest names a render file is a mismatch. */
-export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffer, targetPanelHeight = null, renderPanelHeight = null }) {
+export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffer, targetPanelHeight = null, renderPanelHeight = null, renderRegion = null }) {
   const dataUrl = (buf) => `data:image/png;base64,${buf.toString("base64")}`;
-  const result = await page.evaluate(async ({ plateUrl, targetUrl, renderUrl, targetPanelHeight, renderPanelHeight }) => {
+  const result = await page.evaluate(async ({ plateUrl, targetUrl, renderUrl, targetPanelHeight, renderPanelHeight, renderRegion }) => {
     // Every half is read back over an opaque white base: a source PNG may carry
     // transparency (the versioned targets are palette images with a tRNS
     // chunk), and the plate composites it onto white, so the comparison has to
@@ -126,6 +126,17 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
     const plate = await load(plateUrl);
     const target = targetUrl === null ? null : await load(targetUrl);
     const render = renderUrl === null ? null : await load(renderUrl);
+    // The right half is the figure the reader saw, cut out of the full-viewport
+    // capture the manifest names with the rectangle it was cut with. Comparing
+    // the standalone clip proved the clip equalled itself and stopped where the
+    // crop did (P2-3).
+    const region = renderRegion === null || render === null
+      ? null
+      : {
+        pixels: crop(render.pixels, render.img.naturalWidth, Math.round(renderRegion.x), Math.round(renderRegion.y), Math.round(renderRegion.w), Math.round(renderRegion.h)),
+        w: Math.round(renderRegion.w),
+        h: Math.round(renderRegion.h),
+      };
     const crop = (pixels, W, x0, y0, w, h) => {
       const out = new Uint8Array(w * h * 4);
       for (let y = 0; y < h; y += 1) {
@@ -145,8 +156,11 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
     const gutter = 24;
     const leftOK = target === null ? targetPanelHeight !== null : equal(crop(plate.pixels, plateW, 0, headerH, leftW, target.img.naturalHeight), target.pixels);
     const rightX = leftW + gutter;
-    const rightOK = render === null ? renderPanelHeight !== null : equal(crop(plate.pixels, plateW, rightX, headerH, rightW, render.img.naturalHeight), render.pixels);
-    return { leftOK, rightOK, plateW, gutter, headerH };
+    const rightSource = region === null ? render : region;
+    const rightOK = rightSource === null
+      ? renderPanelHeight !== null
+      : equal(crop(plate.pixels, plateW, rightX, headerH, rightSource.w, rightSource.h), rightSource.pixels);
+    return { leftOK, rightOK, plateW, gutter, headerH, rightFromFull: region !== null };
   }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null, targetPanelHeight, renderPanelHeight });
   return result;
 }
@@ -171,6 +185,9 @@ if (isMain && process.argv.includes("--verify")) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const puppeteer = await import("puppeteer-core");
   const chromiumHome = makeChromiumHome();
+  // The one-character profile link and the directory behind it are removed on
+  // every exit path, so a run leaves neither `x` nor a profile behind (P2-1).
+  process.on("exit", () => disposeChromiumHome(chromiumHome));
   const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
   const page = await browser.newPage();
   let failures = 0;
@@ -185,7 +202,16 @@ if (isMain && process.argv.includes("--verify")) {
       continue;
     }
     const targetBuf = plate.leftFile ? readFileSync(path.join(targetsDir, plate.leftFile)) : null;
-    const renderBuf = plate.rightFile ? readFileSync(path.join(outDir, plate.rightFile)) : null;
+    // The right half is compared with the region of the `-full.png` the clip was
+    // cut from; a manifest that names a clip but no full file falls back to the
+    // clip and says so.
+    const fullBuf = plate.rightFullFile ? readFileSync(path.join(outDir, plate.rightFullFile)) : null;
+    const renderBuf = fullBuf !== null ? fullBuf : plate.rightFile ? readFileSync(path.join(outDir, plate.rightFile)) : null;
+    if (plate.rightFile !== null && plate.clipRect === null) {
+      console.error(`MISMATCH ${plate.file}: the manifest names a render but no crop rectangle`);
+      failures += 1;
+      continue;
+    }
     // A panel half is declared by the assembly step itself; a half that names
     // no file and no panel is a hole, and `verifyPlate` refuses it.
     const check = await verifyPlate(page, {
@@ -194,6 +220,7 @@ if (isMain && process.argv.includes("--verify")) {
       renderBuffer: renderBuf,
       targetPanelHeight: plate.targetMissing === true && plate.leftFile === null ? 1 : null,
       renderPanelHeight: plate.rightPanel ? 1 : null,
+      renderRegion: plate.rightFile !== null ? plate.clipRect ?? null : null,
     });
     if (!check.leftOK || !check.rightOK) {
       console.error(`MISMATCH ${plate.file}: left ${check.leftOK} right ${check.rightOK}`);
