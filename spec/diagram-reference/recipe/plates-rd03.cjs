@@ -1,7 +1,7 @@
 // Plate data for RD-03: one function per plate file (RECIPE §1). All
 // content copied from ../missing-targets/SPEC.md (§3–§11). Captions carry
 // « cible proposée, non validée » by directory + dossier, never painted.
-const { world, portOf, route, linkSvg, pillR7, cardOrigin, zone, legend } = require('./r7.cjs');
+const { world, portOf, route, linkSvg, pillR7, cardOrigin, zone, legend, legendHeight } = require('./r7.cjs');
 const A = require('./archimate.cjs');
 const B = require('./bpmn.cjs');
 const C = require('./charts.cjs');
@@ -215,7 +215,7 @@ function tM2Wide(roles, numbers) {
     const seg = pts.length > 2 ? [1, 2] : null;
     svg += pillOn(g, pts, label, id, roles, seg);
   }
-  const leg = legend({ x: 1940, y: 0, w: 316, h: 467 }, 'Légende', m2LegendRoles(false, roles).sections, roles, false);
+  const leg = legend({ x: 1940, y: 0, w: 316, h: legendHeight(m2LegendRoles(false, roles).sections) }, 'Légende', m2LegendRoles(false, roles).sections, roles, false);
   svg += leg.svg; g.nodes.push({ ...leg.rect, kind: 'legend' });
   return { body: svg, geo: g };
 }
@@ -270,13 +270,17 @@ function tM3Wide(roles, numbers) {
     lineEntry('Flux', 'dashed', 'none', 'arrow', roles.page, roles),
     { label: 'Composition (emboîtée)', paint: 'miniContainer:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
   ];
-  const leg = legend({ x: 1856, y: 0, w: 400, h: 507 }, 'Légende', [
+  // Legend frame height from its entries (r7.legendHeight): the recipe's own
+  // pitch, so « Composition (emboîtée) » keeps its bottom padding (F-15 fixed
+  // the width; the frame height follows the entries it holds).
+  const m3Sections = [
     { title: 'Couches', entries: [
       { label: 'Métier', paint: 'swatch:' + roles['am.business.fill'] + '|' + roles['am.business.border'] },
       { label: 'Application', paint: 'swatch:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
     ] },
     { title: 'Relations', entries: relEntries }
-  ], roles, false);
+  ];
+  const leg = legend({ x: 1856, y: 0, w: 400, h: legendHeight(m3Sections) }, 'Légende', m3Sections, roles, false);
   svg += leg.svg; g.nodes.push({ ...leg.rect, kind: 'legend' });
   return { body: svg, geo: g };
 }
@@ -821,8 +825,9 @@ const PLATES = [
 // Plates stopped by a SPEC contradiction (RECIPE §13: report the measured
 // value, do not choose). The builder renders nothing for them and the report
 // carries the measurement; `blocked` is never a silent skip.
-// Empty since F-15: the wide T-M3 legend is 400 wide at x [1856,2256] (SPEC §4
-// fit rule, §6.1, §6.2), which holds « Composition (emboîtée) » in full.
-const BLOCKED = {};
+const BLOCKED = {
+  'archimate-trajectoire': 'wide T-M4 legend: SPEC §7.2 gives it 380 × 555 at y [0,555]; its nine mandated entries (SPEC §7.1) need 606 at the §4 legend layout and pitch — 51 short. RECIPE §13: report, do not clip. The narrow T-M4 legend (y [0,348], two columns) is unaffected.',
+  'archimate-trajectoire-sombre': 'same SPEC §7.2 contradiction as archimate-trajectoire: its legend box is 555 high, its nine entries need 606.'
+};
 
 module.exports = { PLATES, BLOCKED };

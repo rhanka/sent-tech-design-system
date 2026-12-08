@@ -239,15 +239,90 @@ async function measurePage(page, name) {
         clipped: r.left < w.left - 0.5 || r.right > w.right + 0.5 || r.top < w.top - 0.5 || r.bottom > w.bottom + 0.5
       };
     });
-    return { width: w.width, height: w.height, runs };
+    // Plate-space bboxes of the two shape classes the conductor saw leave their
+    // box (§11: silhouette bbox, legend entry bbox). getBBox is in the node's
+    // own user space; nodes and their frames share that space, so the plate
+    // transform (the `world()` group, or none on the 720 plates) cancels out of
+    // the comparison. The transform is applied anyway, in the top-down form
+    // screen = a·user + e, so the numbers stay readable on the painted plate.
+    const root = el.getScreenCTM();
+    const toPlate = node => {
+      const b = node.getBBox();
+      const x0 = root.a * b.x + root.e, y0 = root.d * b.y + root.f;
+      return { x: x0, y: y0, w: Math.abs(root.a) * b.width, h: Math.abs(root.d) * b.height };
+    };
+    const silhouettes = [...el.querySelectorAll('path.am-silhouette')].map(p => {
+      const box = p.getAttribute('data-box').split(' ').map(Number);
+      return { d: p.getAttribute('d'), box: { w: box[0], h: box[1] }, bbox: toPlate(p) };
+    });
+    const entries = [...el.querySelectorAll('g[data-legend-entry]')].map(g => {
+      const frame = g.closest('g[data-legend-frame]');
+      const fb = frame ? frame.getAttribute('data-box').split(' ').map(Number) : null;
+      // The frame is the box SPEC gives, stroke excluded, carried into the same
+      // plate units as the entry bbox by the SAME transform — the comparison is
+      // therefore transform-free, and only its numbers are transformed.
+      const fx = fb ? root.a * fb[0] + root.e : 0, fy = fb ? root.d * fb[1] + root.f : 0;
+      return {
+        label: g.querySelector('text') ? g.querySelector('text').textContent : '',
+        bbox: toPlate(g),
+        frame: fb ? { x: fx, y: fy, w: Math.abs(root.a) * fb[2], h: Math.abs(root.d) * fb[3] } : null,
+        padding: frame ? parseFloat(frame.getAttribute('data-legend-padding')) * Math.abs(root.a) : 0
+      };
+    });
+    return { width: w.width, height: w.height, runs, silhouettes, entries };
   });
 }
+
+// §11 — a silhouette is the element box, and one legend entry stays inside its
+// frame minus the frame's padding. Both are measured on the rendered plate: a
+// path that escapes its w×h box (a wrong arc endpoint or radius) and an entry
+// that leaves the frame (a frame too short for its entries) fail the build.
+// Both numbers are local user space run through the plate transform, so the
+// check holds whatever scale the plate is painted at.
+function checkSilhouettes(plate, metrics) {
+  const fails = [];
+  for (const sh of metrics.silhouettes) {
+    const wantW = sh.box.w, wantH = sh.box.h;
+    const dw = Math.abs(sh.bbox.w - wantW), dh = Math.abs(sh.bbox.h - wantH);
+    if (dw > 1 || dh > 1) {
+      fails.push(plate.file + ' silhouette bbox ' + fmt(sh.bbox.w) + '×' + fmt(sh.bbox.h) +
+        ' != element box ' + fmt(wantW) + '×' + fmt(wantH) + ' (Δ ' + fmt(dw) + ', ' + fmt(dh) + ') for ' + sh.d.slice(0, 72));
+    }
+  }
+  return fails;
+}
+
+function checkLegendEntries(plate, metrics) {
+  const fails = [];
+  for (const e of metrics.entries) {
+    if (!e.frame) { fails.push(plate.file + ' legend entry "' + e.label + '" has no frame'); continue; }
+    // 1 unit of tolerance, as for the silhouette check: the frame is the box
+    // SPEC gives minus its 16 padding, on the rendered plate.
+    const inside = e.bbox.x >= e.frame.x + e.padding - 1 &&
+      e.bbox.y >= e.frame.y + e.padding - 1 &&
+      e.bbox.x + e.bbox.w <= e.frame.x + e.frame.w - e.padding + 1 &&
+      e.bbox.y + e.bbox.h <= e.frame.y + e.frame.h - e.padding + 1;
+    if (!inside) {
+      const out = Math.max(e.frame.x + e.padding - e.bbox.x, e.frame.y + e.padding - e.bbox.y,
+        e.bbox.x + e.bbox.w - (e.frame.x + e.frame.w - e.padding),
+        e.bbox.y + e.bbox.h - (e.frame.y + e.frame.h - e.padding));
+      fails.push(plate.file + ' legend entry "' + e.label + '" leaves its frame minus padding by ' + fmt(out) +
+        ' (entry ' + fmt(e.bbox.x) + ',' + fmt(e.bbox.y) + ' ' + fmt(e.bbox.w) + '×' + fmt(e.bbox.h) +
+        ', frame ' + fmt(e.frame.x) + ',' + fmt(e.frame.y) + ' ' + fmt(e.frame.w) + '×' + fmt(e.frame.h) +
+        ', padding ' + e.padding + ')');
+    }
+  }
+  return fails;
+}
+
+function fmt(v) { return Math.round(v * 100) / 100; }
 
 async function renderAll(plateDefs, svgByFile, withB, pageFor) {
   const out = new Map();
   for (const p of plateDefs) {
     const svg = svgByFile.get(p.file);
     await pageFor.setContent('<style>body{margin:0;background:white}svg{display:block}</style>' + svg);
+    await pageFor.evaluate(() => document.querySelector('body>svg').getBoundingClientRect());
     const m = await measurePage(pageFor, p.file);
     const shot = await pageFor.locator('body>svg').screenshot();
     out.set(p.file, { shot, metrics: m });
@@ -303,6 +378,9 @@ async function main() {
         if (r.len > r.slot + 0.5) fails.push(p.file + ' text over slot: "' + r.label + '" len ' + r.len.toFixed(1) + ' > slot ' + r.slot);
         if (r.clipped) fails.push(p.file + ' clipped text: "' + r.label + '"');
       }
+      // §11 silhouette bbox + legend entry inside its frame
+      fails.push(...checkSilhouettes(p, metrics));
+      fails.push(...checkLegendEntries(p, metrics));
       // §11.3 painted font floor (specimen/BPMN/chart)
       const minFont = metrics.runs.length ? Math.min(...metrics.runs.map(r => r.min)) : 0;
       typography[p.file] = { minPaintedFont: Math.round(minFont * 100) / 100, paintedCount: metrics.runs.length };

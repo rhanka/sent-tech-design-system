@@ -276,10 +276,33 @@ function columnNeeds(sec, roles) {
   return { title: Math.ceil(title), entry: Math.ceil(entry) };
 }
 
+// Height the legend content needs below the frame's top edge (RECIPE §5):
+// title block to the first section baseline, then 40 pitch per entry, 12
+// between sections, and the bottom padding. Same arithmetic as the painting
+// loop below, so the frame can always hold what is painted in it (padding 16
+// included).
+function legendHeight(sections) {
+  let y = 38;
+  for (let si = 0; si < sections.length; si++) {
+    const sec = sections[si];
+    if (si > 0) y += sec.title ? 12 : 0;
+    if (sec.title) y += 12 + 36;
+    y += 40 * sec.entries.length;
+    if (si > 0) y += 12;
+  }
+  return y + 16;
+}
+
 // sections: [{title, entries:[{label, paint}]}], paint = 'swatch:<fill>|<stroke>' or
 // 'line:<dash>:<startEnd>:<endEnd>:<under>' (mini line specimen 56 units).
 function legend(box, title, sections, roles, narrow) {
+  const PAD = 16; // RECIPE §5 padding, on all four sides
+  // Frame = the box itself. `x`/`y` are in local units: wide and 720 plates
+  // draw unwrapped, narrow plates sit inside a scaled `world()` group, and only
+  // there do the frame bboxes land on the painted plate.
   let svg = rect(box.x, box.y, box.w, box.h, roles['card.surface'], roles['zone.border'], 0, 'stroke-width="1"');
+  svg += '<g data-legend-frame data-box="' + [box.x, box.y, box.w, box.h].join(' ') +
+    '" data-legend-padding="' + PAD + '">';
   svg += t(box.x + 16, box.y + 38, title, 24, { weight: 700, color: roles['text'], slot: box.w - 32 });
   // Narrow columns: content width (swatch 56 + 28 gap + label) plus an equal
   // share of the leftover space, so the sections stay side by side in the box.
@@ -298,13 +321,19 @@ function legend(box, title, sections, roles, narrow) {
     }
   }
   let cy = box.y + 38;
+  // Frame shorter than the recipe's own entries need: stop this plate instead
+  // of clipping its last entry (§11 entry-inside-frame check, RECIPE §13).
+  if (!narrow && box.h < legendHeight(sections)) {
+    throw new Error('legend ' + title + ': frame height ' + box.h + ' < ' + legendHeight(sections) +
+      ' needed for ' + sections.reduce((n, s) => n + s.entries.length, 0) + ' entries (§13: report, do not clip)');
+  }
+  const pitch = 40;
   for (let si = 0; si < sections.length; si++) {
     const sec = sections[si];
     if (narrow) {
       // Sections side by side (SPEC §4 narrow grid). The columns are sized to
       // their content so that no section title or entry label leaves its cell;
       // the leftover width of the fixed box is shared evenly between them.
-      const inner = box.w - 32;
       const need = columnNeeds(sec, roles);
       const px = colX[si];
       const sx = box.x + 16 + px;
@@ -312,7 +341,7 @@ function legend(box, title, sections, roles, narrow) {
       svg += t(sx, cy + 36, sec.title.toUpperCase(), 22, { weight: 400, color: roles['textSecondary'], slot: Math.max(need.title, colW[si] - 32), space: 0.88 });
       let ey = cy + 36;
       for (const e of sec.entries) {
-        ey += 40;
+        ey += pitch;
         svg += entryPaint(sx, ey - 22, e, roles, Math.max(need.entry, colW[si] - 84));
       }
     } else {
@@ -323,16 +352,19 @@ function legend(box, title, sections, roles, narrow) {
         ey = cy + 36;
       }
       for (const e of sec.entries) {
-        ey += 40;
+        ey += pitch;
         svg += entryPaint(box.x + 16, ey - 22, e, roles, box.w - 16 - 84);
       }
       cy = ey + 12;
     }
   }
+  svg += '</g>';
   return { svg, rect: { x: box.x, y: box.y, w: box.w, h: box.h } };
 }
 
 function entryPaint(x, y, e, roles, slot) {
+  // Swatch and label are one entry: the group carries the frame's padding so
+  // the build can check that the entry stays inside the frame (§11).
   let svg = '';
   if (e.paint.startsWith('swatch:')) {
     const [, fill, stroke] = e.paint.split('|');
@@ -341,7 +373,7 @@ function entryPaint(x, y, e, roles, slot) {
     const [, dash, start, end, under] = e.paint.split(':');
     const pts = [[x, y + 14], [x + 56, y + 14]];
     const roles2 = Object.assign({}, roles, { _dashDashed: roles._dashDashed, _dashDotted: roles._dashDotted });
-    svg += '<g>' + linkSvg(pts, { dash, start, end, under }, roles2) + '</g>';
+    svg += linkSvg(pts, { dash, start, end, under }, roles2);
   } else if (e.paint.startsWith('miniContainer:')) {
     // Composition legend entry: mini container holding a mini card (SPEC §6.1/§4)
     const [, fill, stroke] = e.paint.split('|');
@@ -349,7 +381,7 @@ function entryPaint(x, y, e, roles, slot) {
     svg += rect(x + 10, y + 6, 36, 16, fill, stroke, 0, 'stroke-width="1"');
   }
   svg += t(x + 84, y + 14 + 8, e.label, 24, { color: roles['text'], slot });
-  return svg;
+  return '<g data-legend-entry>' + svg + '</g>';
 }
 
-module.exports = { world, portOf, route, linkSvg, pillR7, pillGeom, cardOrigin, zone, legend, badgeGeom, ENDS, endBase, segLen, t };
+module.exports = { world, portOf, route, linkSvg, pillR7, pillGeom, cardOrigin, zone, legend, legendHeight, badgeGeom, ENDS, endBase, segLen, t };
