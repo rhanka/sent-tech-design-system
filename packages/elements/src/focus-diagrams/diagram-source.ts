@@ -198,10 +198,13 @@ function textAttribute(record: unknown): string {
  * (`matched * 2 > total`) match the component vocabulary, or when any
  * relation label is a call verb. A single component-flavoured word inside a
  * genuine step sequence stays accepted. Untyped Mermaid flowcharts lower to
- * `process@1`, so both entry points share this guard.
+ * `process@1`, and a flowchart that declares subgraphs lowers to `generic@1`
+ * while staying a workflow: both entry points share this guard, which counts
+ * the nodes only — a subgraph frame may carry a component flavour.
  */
 function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse): void {
-  const entities = isRecord(scene["entities"]) ? Object.values(scene["entities"]) : [];
+  const allEntities = isRecord(scene["entities"]) ? Object.values(scene["entities"]) : [];
+  const entities = allEntities.filter((entity) => !isRecord(entity) || entity["type"] !== "container");
   const relations = isRecord(scene["relations"]) ? Object.values(scene["relations"]) : [];
   if (entities.length === 0) return;
 
@@ -215,8 +218,11 @@ function checkWorkflowFamilyGuard(scene: Record<string, unknown>, refuse: Refuse
     }
   }
   const majority = matched * 2 > entities.length;
+  // A call verb states a call only on a link between two nodes: the subgraph
+  // frames lower to `contains`, which is not one.
   const hasCallVerb = relations.some(
-    (relation) => isRecord(relation) && matchesCallVerb(textAttribute(relation["attributes"])),
+    (relation) => isRecord(relation) && relation["type"] !== "contains"
+      && matchesCallVerb(textAttribute(relation["attributes"])),
   );
   if (!majority && !hasCallVerb) return;
 
@@ -243,6 +249,17 @@ const ENTITY_STATUSES = new Set<"existing" | "proposed">(["existing", "proposed"
  */
 export function readEntityProposed(status: unknown): true | undefined {
   return status === "proposed" ? true : undefined;
+}
+
+/**
+ * An authored relation `strokeStyle` text attribute (`"dashed"`, `"dotted"`)
+ * travels to the renderer as the neutral relation style, so a lowered Mermaid
+ * proposed link stays dashed instead of silently dropping its stroke.
+ */
+export function readRelationStrokeStyle(attributes: SceneDocument["relations"][string]["attributes"]): RelationPresentation["strokeStyle"] | undefined {
+  const attr = attributes["strokeStyle"];
+  if (attr?.kind !== "text") return undefined;
+  return STROKE_STYLES.has(attr.value) ? (attr.value as RelationPresentation["strokeStyle"]) : undefined;
 }
 
 export interface FocusPresentationExtension {
@@ -418,7 +435,8 @@ function fnv1a64(content: string): string {
   return `fnv1a64:${hash.toString(16).padStart(16, "0")}`;
 }
 
-function createProcessDirectionExtension(direction: "TB"): Record<string, unknown> {
+function createProcessDirectionExtension(direction: "LR" | "TB"): Record<string, unknown> {
+  // Canonical form of the profile payload: sorted keys, no whitespace.
   const source = JSON.stringify({ direction });
   return {
     namespace: PROCESS_FLOW_EXTENSION_NAMESPACE,
@@ -428,6 +446,34 @@ function createProcessDirectionExtension(direction: "TB"): Record<string, unknow
     contentHash: fnv1a64(source),
     source,
   };
+}
+
+/** The envelope a document-scoped preserved extension must wear. */
+function closedExtensionEnvelope(ext: unknown): boolean {
+  return closed(ext, ["namespace", "schemaVersion", "scope", "validation", "contentHash", "source"]) &&
+    typeof (ext as { schemaVersion?: unknown }).schemaVersion === "string" &&
+    closed((ext as { scope?: unknown }).scope, ["kind"]) &&
+    (ext as { scope: { kind?: unknown } }).scope.kind === "document" &&
+    (ext as { validation?: unknown }).validation === "validated" &&
+    typeof (ext as { contentHash?: unknown }).contentHash === "string" &&
+    typeof (ext as { source?: unknown }).source === "string";
+}
+
+/**
+ * The direction of a `flowchart TB`/`TD`, carried on a `generic@1` document
+ * whose subgraphs forced the lowering away from `process@1`. The payload is
+ * the same `{ direction }` the process flow extension reads.
+ */
+function readFlowchartDirection(scene: Record<string, unknown>): "LR" | "TB" | undefined {
+  if (!Array.isArray(scene.extensions)) return undefined;
+  for (const entry of scene.extensions) {
+    if (!isRecord(entry) || entry.namespace !== PROCESS_FLOW_EXTENSION_NAMESPACE || typeof entry.source !== "string") continue;
+    const payload: unknown = JSON.parse(entry.source);
+    if (!isRecord(payload)) continue;
+    if (payload.direction === "TB") return "TB";
+    if (payload.direction === "LR") return "LR";
+  }
+  return undefined;
 }
 
 /** Validate a Focus diagram scene against the allowlisted profiles via the diagram-canvas bridge. */
@@ -445,7 +491,7 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
           ? "Unsupported diagram-core document: expected generic@1, generic@2, archimate@2, process@1, dataflow@1, sequence@1, state@1 or erd@1 without views or geometry"
           : "Unsupported diagram-core document: expected generic@1, process@1 or dataflow@1 without views, geometry or layout hints"),
     );
-  if (!closed(scene, ["documentId", "schemaVersion", "revision", "profileRefs", "typeDefinitions", "entities", "relations", "ports", "resources", "extensions"]) ||
+  if (!closed(scene, ["documentId", "schemaVersion", "revision", "profileRefs", "typeDefinitions", "entities", "relations", "ports", "resources", "extensions", "flowchart"]) ||
       typeof documentId !== "string" || !documentId.startsWith("document:") ||
       !closed(schemaVersion, ["major", "minor"]) || schemaVersion.major !== 1 || schemaVersion.minor !== 1 ||
       typeof revision !== "number" || !Number.isInteger(revision) || revision < 0 ||
@@ -458,7 +504,16 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   const isArchV2 = profileRefs.every((ref) => ARCH_V2_PROFILES.has(ref));
   if (!isArchV2 && profileRefs.length !== 1) return fail();
   const soleProfile = profileRefs.length === 1 ? profileRefs[0]! : undefined;
-  if (soleProfile === "generic@1" && (Object.keys(ports).length !== 0 || extensions.length !== 0)) return fail();
+  // A lowered flowchart carries its direction on the `generic@1` document; only
+  // the direction payload is admitted there, and only for that lowering.
+  const flowchart = soleProfile === "generic@1" && readFlowchartDirection(scene) !== undefined;
+  if (
+    soleProfile === "generic@1" &&
+    (Object.keys(ports).length !== 0 ||
+      extensions.length > (flowchart ? 1 : 0) ||
+      !extensions.every((entry) => (entry as { namespace?: unknown }).namespace === PROCESS_FLOW_EXTENSION_NAMESPACE) ||
+      (flowchart && !closedExtensionEnvelope(extensions[0])))
+  ) return fail();
   if (soleProfile === "erd@1" && extensions.length !== 0) return fail("Unsupported extension on erd@1 scene");
   if (soleProfile === "sequence@1") {
     if (Object.keys(ports).length !== 0) return fail();
@@ -559,7 +614,10 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
     }
   }
 
-  const diagnostics = validateSceneDocument(scene as unknown as SceneDocument, {
+  // `flowchart` is a lowering marker read by the family guard below; it is not
+  // part of the semantic document, so the profile never sees it.
+  const { flowchart: _flowchartMarker, ...validated } = scene;
+  const diagnostics = validateSceneDocument(validated as unknown as SceneDocument, {
     registry: focusSceneRegistry,
     bindings: focusSceneBindings,
   });
@@ -567,12 +625,16 @@ function checkScene(scene: Record<string, unknown>, refuse: Refuse): void {
   if (errors.length > 0) {
     throw new DossierDiagramError("", "diagram-source-unsupported", errors.map((d) => d.message).join("; "), errors);
   }
-  if (soleProfile === "process@1") {
+  // A flowchart that declares subgraphs lowers to `generic@1` but stays a
+  // workflow: the family guard and the labelled-edge grammar are the same for
+  // both profiles (owner 05/12). The guard counts nodes and links only, never
+  // the subgraph frames it must not mistake for components.
+  if (soleProfile === "process@1" || scene.flowchart === true) {
     checkWorkflowFamilyGuard(scene, refuse);
   }
 }
 
-/** Accept the same declaration and labelled-edge grammar as the portable h2a builder. */
+/** Accept the same declaration and labelled-edge grammar as the portable h2a builder, plus nested subgraphs. */
 function parseFlowchart(source: string, id: string, refuse: Refuse): Record<string, unknown> {
   const lines = source.trim().split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("%%"));
   const header = /^flowchart (LR|TB|TD)$/.exec(lines.shift() ?? "");
@@ -580,59 +642,148 @@ function parseFlowchart(source: string, id: string, refuse: Refuse): Record<stri
     refuse("Unsupported diagram: use ecosystem:<scene> or the documented Mermaid flowchart profile");
   }
   const direction = header[1];
-  const entities: Record<string, unknown> = {};
-  const relations: Record<string, unknown> = {};
-  const pairCounts = new Map<string, number>();
-  let edgeCount = 0;
+  const parsedNodes: { readonly id: string; readonly name: string; readonly parentSubgraph?: string }[] = [];
+  const parsedSubgraphs: { readonly id: string; readonly name: string; readonly parentSubgraph?: string }[] = [];
+  const parsedEdges: { readonly from: string; readonly to: string; readonly label?: string; readonly proposed: boolean; readonly bareSolid: boolean }[] = [];
+  const seenIds = new Set<string>();
+  const subgraphStack: string[] = [];
+
   for (const line of lines) {
+    const subgraphStart = /^subgraph\s+([a-z][a-z0-9_-]*)(?:\s*\["([^"<>\n]+)"\]|\s*\[([^\]"<>\n]+)\])?$/.exec(line);
     const node = /^([a-z][a-z0-9_-]*)\["([^"<>\n]+)"\]$/.exec(line);
     // Solid `a -->|label| b` and the Mermaid dotted links that state a
     // proposal: `a -.->|label| b`, `a -.- b` and `a -. label .-> b`.
     const arrow = /^([a-z][a-z0-9_-]*)\s*(-->|-\.-+>|-\.-)\s*(?:\|([^|<>\n]+)\|)?\s*([a-z][a-z0-9_-]*)$/.exec(line);
     const middle = /^([a-z][a-z0-9_-]*) -\. (.+?) \.(?:-+)?>(?: )?([a-z][a-z0-9_-]*)$/.exec(line);
-    if (node !== null) {
-      const entityId = `entity:${node[1]}`;
-      if (Object.hasOwn(entities, entityId)) refuse(`Duplicate diagram node: ${node[1]}`);
-      entities[entityId] = { id: entityId, profile: "process@1", type: "step", attributes: { name: { kind: "text", value: node[2] } } };
-    } else if ((arrow !== null && (arrow[2] !== "-->" || arrow[3] !== undefined)) || middle !== null) {
+    if (subgraphStart !== null) {
+      const subId = subgraphStart[1]!;
+      const label = subgraphStart[2] ?? subgraphStart[3] ?? subId;
+      if (seenIds.has(subId)) refuse(`Duplicate diagram node: ${subId}`);
+      seenIds.add(subId);
+      const parentSubgraph = subgraphStack.at(-1);
+      parsedSubgraphs.push({ id: subId, name: label, ...(parentSubgraph === undefined ? {} : { parentSubgraph }) });
+      subgraphStack.push(subId);
+    } else if (line === "end") {
+      if (subgraphStack.length === 0) refuse("Unexpected end outside subgraph");
+      subgraphStack.pop();
+    } else if (node !== null) {
+      const nodeId = node[1]!;
+      if (seenIds.has(nodeId)) refuse(`Duplicate diagram node: ${nodeId}`);
+      seenIds.add(nodeId);
+      const parentSubgraph = subgraphStack.at(-1);
+      parsedNodes.push({ id: nodeId, name: node[2]!, ...(parentSubgraph === undefined ? {} : { parentSubgraph }) });
+    } else if (arrow !== null || middle !== null) {
       const from = arrow !== null ? arrow[1]! : middle![1]!;
       const to = arrow !== null ? arrow[4]! : middle![3]!;
       const label = arrow !== null ? arrow[3] : middle![2];
-      // A dotted link states a proposal. The process document validates no
-      // presentation block, so the proposal rides the transition `kind` the
-      // profile already paints dashed (`exception`).
+      const bareSolid = arrow !== null && arrow[2] === "-->" && arrow[3] === undefined;
       const proposed = arrow === null || arrow[2] !== "-->";
-      edgeCount += 1;
-      const pairKey = `${from}.${to}`;
-      const ordinal = (pairCounts.get(pairKey) ?? 0) + 1;
-      pairCounts.set(pairKey, ordinal);
-      const relationId = ordinal === 1 ? `relation:${pairKey}` : `relation:${pairKey}.${ordinal}`;
-      relations[relationId] = {
-        id: relationId, profile: "process@1", type: "transition",
-        endpoints: [{ role: "source", target: `entity:${from}` }, { role: "target", target: `entity:${to}` }],
-        attributes: {
-          ...(label === undefined ? {} : { label: { kind: "text", value: label } }),
-          ...(proposed ? { kind: { kind: "enum", value: "exception" } } : {}),
-        },
-      };
+      parsedEdges.push({ from, to, ...(label === undefined ? {} : { label }), proposed, bareSolid });
     } else {
       refuse(`Unsupported flowchart line: ${line}`);
     }
   }
-  if (Object.keys(entities).length === 0 || Object.keys(entities).length > 80 || edgeCount > 160) {
+  if (subgraphStack.length > 0) {
+    refuse(`Unclosed subgraph in flowchart: ${subgraphStack.at(-1)}`);
+  }
+
+  const hasSubgraphs = parsedSubgraphs.length > 0;
+  // One grammar for both lowerings: a solid edge states nothing without its
+  // label, with or without subgraphs around it.
+  const bare = parsedEdges.find((edge) => edge.bareSolid);
+  if (bare !== undefined) {
+    refuse(`Unsupported flowchart line: ${bare.from} --> ${bare.to}`);
+  }
+
+  const totalEntities = parsedNodes.length + parsedSubgraphs.length;
+  if (totalEntities === 0 || totalEntities > 80 || parsedEdges.length > 160) {
     refuse("Diagram needs 1–80 nodes and at most 160 edges");
   }
+
+  const profile = hasSubgraphs ? "generic@1" : "process@1";
+  const entities: Record<string, unknown> = {};
+  const relations: Record<string, unknown> = {};
+
+  for (const sub of parsedSubgraphs) {
+    const entityId = `entity:${sub.id}`;
+    entities[entityId] = { id: entityId, profile, type: "container", attributes: { name: { kind: "text", value: sub.name } } };
+    if (sub.parentSubgraph !== undefined) {
+      const relId = `relation:contains.${sub.parentSubgraph}.${sub.id}`;
+      relations[relId] = {
+        id: relId,
+        profile,
+        type: "contains",
+        endpoints: [{ role: "parent", target: `entity:${sub.parentSubgraph}` }, { role: "child", target: entityId }],
+        attributes: {},
+      };
+    }
+  }
+  for (const item of parsedNodes) {
+    const entityId = `entity:${item.id}`;
+    entities[entityId] = {
+      id: entityId,
+      profile,
+      type: hasSubgraphs ? "node" : "step",
+      attributes: { name: { kind: "text", value: item.name } },
+    };
+    if (item.parentSubgraph !== undefined) {
+      const relId = `relation:contains.${item.parentSubgraph}.${item.id}`;
+      relations[relId] = {
+        id: relId,
+        profile,
+        type: "contains",
+        endpoints: [{ role: "parent", target: `entity:${item.parentSubgraph}` }, { role: "child", target: entityId }],
+        attributes: {},
+      };
+    }
+  }
+
+  const pairCounts = new Map<string, number>();
+  for (const edge of parsedEdges) {
+    const pairKey = `${edge.from}.${edge.to}`;
+    const ordinal = (pairCounts.get(pairKey) ?? 0) + 1;
+    pairCounts.set(pairKey, ordinal);
+    const relationId = ordinal === 1 ? `relation:${pairKey}` : `relation:${pairKey}.${ordinal}`;
+    // A dotted link states a proposal (owner 05/12) in both lowerings: the
+    // process transition paints it through `kind: exception`, the generic link
+    // through its authored `strokeStyle`.
+    relations[relationId] = {
+      id: relationId,
+      profile,
+      type: hasSubgraphs ? "link" : "transition",
+      endpoints: [{ role: "source", target: `entity:${edge.from}` }, { role: "target", target: `entity:${edge.to}` }],
+      attributes: {
+        ...(edge.label === undefined ? {} : { label: { kind: "text", value: edge.label } }),
+        ...(!edge.proposed
+          ? {}
+          : hasSubgraphs
+            ? { strokeStyle: { kind: "text", value: "dashed" } }
+            : { kind: { kind: "enum", value: "exception" } }),
+      },
+    };
+  }
+
+  // The workflow direction belongs to the flowchart, not to one profile: a
+  // subgraph lowering keeps the `TB`/`TD` axis on its `generic@1` document.
+  const topToBottom = direction === "TB" || direction === "TD";
   return {
     documentId: `document:${id}`,
     schemaVersion: { major: 1, minor: 1 },
     revision: 0,
-    profileRefs: ["process@1"],
+    // `generic@1` is the only profile that carries containers here; the
+    // document stays a flowchart for the workflow guard and the direction.
+    ...(hasSubgraphs ? { flowchart: true } : {}),
+    profileRefs: [profile],
     typeDefinitions: {},
     entities,
     relations,
     ports: {},
     resources: {},
-    extensions: direction === "TB" || direction === "TD" ? [createProcessDirectionExtension("TB")] : [],
+    extensions: topToBottom
+      ? [createProcessDirectionExtension("TB")]
+      : hasSubgraphs
+        ? [createProcessDirectionExtension("LR")]
+        : [],
   };
 }
 
