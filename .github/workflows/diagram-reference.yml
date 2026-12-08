@@ -68,10 +68,10 @@ jobs:
         env:
           CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: |
-          node packages/elements/tests/browser/diagram-reference/capture.mjs --report
-          node packages/elements/tests/browser/diagram-reference/capture.mjs --gate --cached
+          node packages/elements/tests/browser/diagram-reference/capture.mjs --report --baseline-out tmp/diagram-reference/expected-failures.candidate.json
           node packages/elements/tests/browser/diagram-reference/assemble-face-to-face.mjs
           node packages/elements/tests/browser/diagram-reference/plates.mjs --verify
+          node packages/elements/tests/browser/diagram-reference/capture.mjs --gate --cached
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -79,6 +79,8 @@ jobs:
           name: diagram-reference-${{ github.ref_name }}-${{ github.sha }}
           path: |
             tmp/diagram-reference/metrics.json
+            tmp/diagram-reference/plates.manifest.json
+            tmp/diagram-reference/expected-failures.candidate.json
             tmp/diagram-reference/captures
             tmp/diagram-reference/plates
             tmp/diagram-reference/dossier-part-*.json

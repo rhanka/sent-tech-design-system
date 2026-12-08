@@ -24,6 +24,10 @@ const REPO_ROOT = path.resolve(HERE, "..", "..", "..", "..", "..");
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 void findChrome; // re-exported through ./capture.mjs for the assembly step
 
+/** Height of the plate header band, in px: two 14 px lines over a 12 px top
+ * margin. The composition, the verifier and the manifest read this one value. */
+export const HEADER_H = 56;
+
 /** Compose one plate. `left`/`right` are `{ kind: "image", buffer }` or
  * `{ kind: "panel", title, body }`. Returns the PNG Buffer. */
 export async function composePlate(page, { headerLeft, headerRight, left, right }) {
@@ -41,11 +45,25 @@ export async function composePlate(page, { headerLeft, headerRight, left, right 
     };
     const left = await size(leftUrl);
     const right = await size(rightUrl);
-    return { headerH: 40, gutter: 24, left, right, w: left.w + 24 + right.w, h: 40 + Math.max(left.h, right.h) };
+    return { headerH: HEADER_H, gutter: 24, left, right, w: left.w + 24 + right.w, h: HEADER_H + Math.max(left.h, right.h) };
   }, {
     leftUrl: left.kind === "image" ? dataUrl(left.buffer) : null,
     rightUrl: right.kind === "image" ? dataUrl(right.buffer) : null,
   });
+  // The header holds two lines, each one drawn at its own edge of the plate: the
+  // left line at x 12, the right line right-aligned at width − 12, 18 px lower.
+  // A line wider than the plate minus its two margins would run over the other
+  // half and hide it, so the composition refuses it by name (P2-2).
+  const overflows = await page.evaluate(({ dims, headerLeft, headerRight }) => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "14px system-ui, sans-serif";
+    return [headerLeft, headerRight]
+      .filter((text) => ctx.measureText(text).width > dims.w - 24)
+      .map((text) => ({ text, width: Math.round(ctx.measureText(text).width) }));
+  }, { dims, headerLeft, headerRight });
+  if (overflows.length > 0) {
+    throw new Error(`composePlate: header text wider than the plate (${dims.w} − 24 px): ${overflows.map((o) => `${o.width}px « ${o.text} »`).join(", ")}`);
+  }
   const pngB64 = await page.evaluate(async ({ dims, headerLeft, headerRight, leftSpec, rightSpec }) => {
     const canvas = document.createElement("canvas");
     canvas.width = dims.w;
@@ -57,10 +75,10 @@ export async function composePlate(page, { headerLeft, headerRight, left, right 
     ctx.fillStyle = "#111827";
     ctx.textBaseline = "top";
     ctx.fillText(headerLeft, 12, 12);
-    ctx.fillText(headerRight, dims.w - 12 - ctx.measureText(headerRight).width, 12);
+    ctx.fillText(headerRight, dims.w - 12 - ctx.measureText(headerRight).width, 34);
     for (const [slot, spec] of [["left", leftSpec], ["right", rightSpec]]) {
       const x = slot === "left" ? 0 : dims.left.w + 24;
-      const y = 40;
+      const y = dims.headerH;
       if (spec.kind === "image") {
         const img = new Image();
         await new Promise((resolve, reject) => {
@@ -149,7 +167,7 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
         h: Math.round(renderRegion.h),
       };
     const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-    const headerH = 40;
+    const headerH = HEADER_H;
     const leftW = target === null ? 0 : target.img.naturalWidth;
     const rightW = render === null ? 0 : render.img.naturalWidth;
     const plateW = plate.img.naturalWidth;

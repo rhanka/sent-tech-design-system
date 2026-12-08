@@ -46,7 +46,7 @@ const args = isMain ? process.argv.slice(2) : [];
 const BUILD_ONLY = args.includes("--build-only");
 const mode = args.includes("--gate") ? "gate" : args.includes("--report") ? "report" : BUILD_ONLY ? "build" : null;
 if (isMain && mode === null) {
-  console.error("usage: node capture.mjs (--report | --gate | --build-only) [--fixtures <dir>] [--out <dir>] [--only <id>] [--cached] [--baseline]");
+  console.error("usage: node capture.mjs (--report | --gate | --build-only) [--fixtures <dir>] [--out <dir>] [--only <id>] [--cached] [--baseline] [--baseline-out <file>]");
   process.exit(2);
 }
 /** `--cached`: gate on the metrics the immediately preceding `--report` run
@@ -57,7 +57,7 @@ const CACHED = process.argv.includes("--cached");
  * run, keyed by fixture, variant and criterion, with both the failing and the
  * passing set. It is the ratchet's own update path: bank the current state, and
  * every later change of a triple is a gate failure. */
-const WRITE_BASELINE = process.argv.includes("--baseline");
+const WRITE_BASELINE = process.argv.includes("--baseline") || process.argv.includes("--baseline-out");
 const opt = (name, fallback) => {
   const i = args.indexOf(name);
   return i < 0 ? fallback : args[i + 1];
@@ -2005,6 +2005,11 @@ const PLACEHOLDER_FIXTURES = new Set(["b-01-standard", "b-02-anonyme", "b-03-ong
 const carriedSections = (dossier) => Array.isArray(dossier?.sections) ? dossier.sections : [];
 const isTargetless = (fixture) => carriedSections(fixture.dossier).length === 0;
 
+/** The six families of the corpus whose dossier carries no scene at all. Their
+ * record says « no-scene » — nothing was refused and no plate is printed — and
+ * the gate accepts that status for these six ids only (P2-4). */
+const NO_SCENE_FIXTURES = new Set(["m-08", "m-09", "m-10", "m-11", "m-12", "b-07"]);
+
 const VIEWPORTS = [
   { label: "360x800", width: 360, height: 800, themes: ["light"] },
   { label: "412x915", width: 412, height: 915, themes: ["light", "dark"] },
@@ -2023,6 +2028,11 @@ async function drive() {
   mkdirSync(capturesDir, { recursive: true });
 
   const expectedPath = path.join(HERE, "expected-failures.json");
+  // `--baseline-out <file>` writes the baseline to that file instead of the
+  // committed one: the CI job banks the candidate beside the evidence and the
+  // committed baseline stays untouched, so the gate below still reads it (P1-2).
+  const BASELINE_OUT = opt("--baseline-out", null);
+  const baselineWritePath = BASELINE_OUT === null ? expectedPath : path.resolve(BASELINE_OUT);
   const expectedBaseline = existsSync(expectedPath) ? JSON.parse(readFileSync(expectedPath, "utf8")) : { entries: [], passing: [] };
   // `entries` are the expected failures, `passing` the expected passes: both
   // are keyed by fixture, variant and criterion, so a criterion that loses its
@@ -2073,7 +2083,11 @@ async function drive() {
     // harness, never an absence to be skipped: a whole family can turn to
     // `capture-error` and keep a green gate otherwise.
     for (const result of results) {
-      if (result.status !== "capture-error" && result.status !== "error" && result.status !== "build-refused") continue;
+      // A fixture whose dossier carries no scene has nothing to grade: the
+      // gate accepts that status for the six ids that really have none, and for
+      // no other fixture.
+      if (result.status === "no-scene" && NO_SCENE_FIXTURES.has(result.fixture)) continue;
+      if (result.status !== "capture-error" && result.status !== "error" && result.status !== "build-refused" && result.status !== "no-scene") continue;
       summary.captureErrors.push(`${result.fixture}: ${result.status}${result.error === undefined ? "" : ` — ${String(result.error).slice(0, 200)}`}`);
     }
     if (mode === "gate") {
@@ -2294,8 +2308,11 @@ async function drive() {
     // fixture, never a silent pass. The family is listed here so the corpus
     // names it instead of leaving D0 without a plate for it (P2-7).
     if (isTargetless(fixture)) {
-      record.status = "absent";
-      record.refusal = fixture.refusalNote ?? `no scene is specified for ${family} yet, so there is nothing to render`;
+      // No scene is specified: nothing was refused, so the record carries no
+      // refusal text, and the assembler writes no plate for it. The fixture is
+      // still named in the corpus (P2-4).
+      record.status = NO_SCENE_FIXTURES.has(id) ? "no-scene" : "absent";
+      if (record.status === "absent") record.refusal = fixture.refusalNote ?? `no scene is specified for ${family} yet, so there is nothing to render`;
       results.push(record);
       continue;
     }
@@ -2588,8 +2605,8 @@ async function drive() {
       entries,
       passing,
     };
-    writeFileSync(expectedPath, `${JSON.stringify(baseline, null, 2)}\n`);
-    console.log(`baseline: ${expectedPath} (${entries.length} expected failures, ${passing.length} expected passes)`);
+    writeFileSync(baselineWritePath, `${JSON.stringify(baseline, null, 2)}\n`);
+    console.log(`baseline: ${baselineWritePath} (${entries.length} expected failures, ${passing.length} expected passes)`);
   }
   const failing = results.flatMap((result) => (result.aggregated ?? []).filter((agg) => agg.verdict === "fail").map((agg) => `${result.fixture} :: ${agg.criterion}`));
   console.log(`failing: ${failing.length === 0 ? "none" : `${failing.length} — ${failing.join(", ")}`}`);
