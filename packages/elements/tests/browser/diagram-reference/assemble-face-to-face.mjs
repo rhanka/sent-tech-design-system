@@ -62,10 +62,10 @@ const PART_OF = (id) => {
 
 /** The plates of one fixture, in the order the plan lists them. */
 const PLATE_SPECS = [
-  { key: "412", viewportLabel: "412x915", theme: "light", width: 412 },
-  { key: "1440", viewportLabel: "1440x900", theme: "light", width: 1440 },
+  { key: "412", viewportLabel: "412x915", theme: "light", width: 412, profile: "dossier" },
+  { key: "1440", viewportLabel: "1440x900", theme: "light", width: 1440, profile: "dossier" },
   // G4 receives the dark 412 plate; it is a whole plate, not a third slot.
-  { key: "412-dark", viewportLabel: "412x915", theme: "dark", width: 412 },
+  { key: "412-dark", viewportLabel: "412x915", theme: "dark", width: 412, profile: "dossier" },
 ];
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -79,7 +79,9 @@ const metrics = JSON.parse(readFileSync(metricsPath, "utf8"));
 const results = [...(metrics.results ?? [])].sort((a, b) => FAMILY_RANK(a.fixture) - FAMILY_RANK(b.fixture) || a.fixture.localeCompare(b.fixture));
 
 const elements = metrics.elements ?? { version: "unknown", commit: "unknown" };
-const headerFor = (spec) => `RENDU ACTUEL — ${spec.viewportLabel}${spec.theme === "dark" ? " sombre" : ""}, elements ${elements.version}, ${String(elements.commit).slice(0, 12)}, ${spec.width}px`;
+/** The header of every plate names the profile the figure was rendered with,
+ * the package version, the commit and the width (PLAN.md §4.4). */
+const headerFor = (spec) => `RENDU ACTUEL — ${spec.viewportLabel}${spec.theme === "dark" ? " sombre" : ""}, ${spec.profile}, elements ${elements.version}, ${String(elements.commit).slice(0, 12)}, ${spec.width}px`;
 
 const platesDir = path.join(OUT_DIR, "plates");
 mkdirSync(platesDir, { recursive: true });
@@ -190,7 +192,7 @@ for (const result of results) {
   if (clipPath === null || !existsSync(clipPath)) continue;
   const { targetPath, buffer: targetBuf } = targetOf(result);
   const clipBuf = readFileSync(clipPath);
-  const entry = await writePlate(result, { key: "360", viewportLabel: "360x800", theme: "light", width: 360 }, {
+  const entry = await writePlate(result, { key: "360", viewportLabel: "360x800", theme: "light", width: 360, profile: "dossier" }, {
     targetPath,
     targetBuf,
     role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath) },
