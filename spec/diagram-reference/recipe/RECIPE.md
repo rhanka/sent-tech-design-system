@@ -102,17 +102,17 @@ Heading text: T-M1 « Architecture — atelier de prêt »; T-M2 « ArchiMate �
 
 ## 6. Ends, in world units for the 3.5 stroke
 
-The tip (or the touching point) sits on the node edge. The axis is the last segment. `under` = fill of the surface below the end (page, zone, band, container or legend frame): the innermost one that contains the middle of the end (SPEC §4).
+The contact point sits on the node edge. Length × width is the painted envelope of the end, outline included; its front is on the contact point and nothing is painted beyond it (SPEC §2, §8, F-27). Paths: SPEC §8. The axis is the last segment. `under` = fill of the surface below the end (page, zone, band, container or legend frame): the innermost one that contains the middle of the end (SPEC §4).
 
 | End word | Shape | Length × width | Paint | Pullback |
 |---|---|---|---|---|
 | `arrow` | closed triangle | 14.8 × 12.4 | fill `link` | 13.5 |
-| `arrow-open` | two strokes meeting at the tip | 12.95 × 12.95 | stroke `link` 2.1, no fill | 0 |
-| `arrow-open-sm` | two strokes meeting at the tip | 10.15 × 10.15 | stroke 2.1, no fill | 0 |
-| `arrow-half-open` | one stroke, on the left of the travel direction | 12.95 × 6.5 | stroke 2.1 | 0 |
-| `triangle-hollow` | closed triangle | 15.05 × 15.05 | fill `under`, stroke 2.1, miter join | 15.05 |
+| `arrow-open` | two strokes meeting 1.05 behind the contact point, path 10.85 × 10.85 | 12.95 × 12.95 | stroke `link` 2.1, round caps and join, no fill | 0 |
+| `arrow-open-sm` | two strokes meeting 1.05 behind the contact point, path 8.05 × 8.05 | 10.15 × 10.15 | stroke 2.1, round caps and join, no fill | 0 |
+| `arrow-half-open` | the first stroke of `arrow-open`, on the left of the travel direction | 12.95 × 6.475, width from the link axis | stroke 2.1, round caps | 0 |
+| `triangle-hollow` | closed triangle, path 11.652 × 11.652 with its tip 2.348 behind the contact point | 15.05 × 15.05 | fill `under`, stroke 2.1, miter join | 14 |
 | `diamond-filled` | rhombus, long axis on the line | 16.1 × 10.15 | fill `link` | 16.1 |
-| `diamond-hollow` | rhombus | 16.1 × 10.15 | fill `under`, stroke 2.1 | 16.1 |
+| `diamond-hollow` | rhombus, path 12.162 × 7.668 centred 8.05 behind the contact point | 16.1 × 10.15 | fill `under`, stroke 2.1, miter join | 14.131 |
 | `dot-filled` | disc touching the node | Ø 9.1 | fill `link` | 9.1 |
 | `none` | — | — | — | 0 |
 
@@ -164,7 +164,7 @@ Painted px. All strokes `bpmn.stroke`.
 
 Painted px, light roles.
 
-- `waterfall(data)`: grid lines `chart.grid` 1 px at each tick; tick and category labels 11 px `textSecondary`; bars per SPEC with `chart.total`, `chart.increase`, `chart.decrease`; connectors `chart.connector` 1 px; value labels 12 px / 700 `text`; legend swatches 10×10 at y [52,62], labels at baseline 61 (SPEC §11.1).
+- `waterfall(data)`: grid lines `chart.grid` 1 px at each tick; tick and category labels 11 px `textSecondary`; bars per SPEC with `chart.total`, `chart.increase`, `chart.decrease`; connectors `chart.connector` 1 px; value labels 12 px / 700 `text`; legend swatches 10×10 at y [52,62], labels at baseline 61; an entry is its swatch then its label; the row is laid out from x 696 in true metrics (SPEC §11.1, F-28).
 - `sankey(data)`: nodes 16 px wide in `chart.category[n]`; a band is a closed path between two node faces with cubic curves whose control points sit at mid-distance, fill = source colour, `fill-opacity` 0.38; labels 12 px `textSecondary`. The six bands are those of the SPEC §11.2 table.
 
 ## 10. Render and compact
@@ -200,6 +200,8 @@ Painted px, light roles.
 21. 720-wide plates: the bounding rectangle of `data-body` starts at y ≥ 44.5 (page).
 22. T-M8: each of the 15 captions is one `<text>` at x 16 holding two `<tspan>` (generated SVG).
 23. Directory equals manifest, after the files are written and re-read from disk: every PNG of `plates/` has one manifest entry with its `sha256` and `size`; every entry has its file; a stopped plate has no PNG; with nothing stopped there are 19 entries and no `blocked.json` (disk).
+24. End envelope: for each `[data-end]` group, the painted child — a point is painted when the child has a fill and `isPointInFill` is true, or a stroke and `isPointInStroke` is true — is scanned in the group's own user space, grid step ≤ 0.05 unit over x [−(len + 6), 6] and y [−(wid + 6), wid + 6]. With x0, x1, y0, y1 the extremes of the painted points: (a) x1 − x0 = `len` ± 0.15; (b) y1 − y0 = `wid` ± 0.15, and for `arrow-half-open` −y0 = `wid` ± 0.15 with y1 ≤ 1.75; (c) −0.15 ≤ x1 ≤ 0.05, the front on the contact point; (d) every word but `arrow-half-open`: |y0 + y1| ≤ 0.1. `len` and `wid` are the values of SPEC §8, typed in the check, not read from `ENDS`. Two ends of one word on one plate have the same child markup but for the fill (H-3): one scan per word and per plate is enough when the check asserts that; the painted size (extent × the scale of `getScreenCTM()`) of each word is written to the report (page, `isPointInFill`, `isPointInStroke`, `getScreenCTM`; SPEC §2, §8, F-27; M-2, H-0, H-3, H-6).
+25. T-M5 legend row: one `data-chart-legend` group, its bounding box with its right edge at 696 ± 0.5 and its left edge ≥ 56, lying between y 45 and y 72; three `data-chart-entry` groups, « Hausse », « Baisse », « Total » by increasing x; in each, one `rect` 10 × 10 at a whole x, y [52,62] ± 0.5, then one `text` at baseline 61, the label's left edge 4 to 5 px after the swatch's right edge (± 0.5); between two entries, 12 ± 0.5 from a label's right edge to the next swatch (page, `getBBox()`, no stroke on these elements; SPEC §11.1, F-28).
 
 ## 12. Manifest
 
