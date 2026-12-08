@@ -270,7 +270,7 @@ function tM3Wide(roles, numbers) {
     lineEntry('Flux', 'dashed', 'none', 'arrow', roles.page, roles),
     { label: 'Composition (emboîtée)', paint: 'miniContainer:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
   ];
-  const leg = legend({ x: 1940, y: 0, w: 316, h: 507 }, 'Légende', [
+  const leg = legend({ x: 1856, y: 0, w: 400, h: 507 }, 'Légende', [
     { title: 'Couches', entries: [
       { label: 'Métier', paint: 'swatch:' + roles['am.business.fill'] + '|' + roles['am.business.border'] },
       { label: 'Application', paint: 'swatch:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
@@ -821,9 +821,8 @@ const PLATES = [
 // Plates stopped by a SPEC contradiction (RECIPE §13: report the measured
 // value, do not choose). The builder renders nothing for them and the report
 // carries the measurement; `blocked` is never a silent skip.
-const BLOCKED = {
-  'archimate-exposition': 'SPEC §4 legend width 316 (and §6.2 box x [1940,2256]) cannot hold the §6.1 entry « Composition (emboîtée) »: at 24 px it measures 268.32 units, the slot is 316-16-84 = 216; the box would need 384.32.',
-  'archimate-exposition-sombre': 'same as archimate-exposition (identical geometry, dark tokens)'
-};
+// Empty since F-15: the wide T-M3 legend is 400 wide at x [1856,2256] (SPEC §4
+// fit rule, §6.1, §6.2), which holds « Composition (emboîtée) » in full.
+const BLOCKED = {};
 
 module.exports = { PLATES, BLOCKED };
