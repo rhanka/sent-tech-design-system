@@ -201,12 +201,7 @@ export type {
   WatchAdmissionDrop,
 } from "./frame-parent.js";
 
-export {
-  FrameAgent,
-  bindOutboundMessage,
-  captureReaderToken,
-  viewportOf,
-} from "./frame-agent.js";
+export { FrameAgent, viewportOf } from "./frame-agent.js";
 export type {
   AgentDomContext,
   AgentPort,

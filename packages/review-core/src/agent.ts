@@ -16,28 +16,52 @@ import {
   captureReaderToken,
   type AgentDomContext,
 } from "./frame-agent.js";
+import {
+  isChallengeEnvelope,
+  isHttpsOrigin,
+  validateWindowMessage,
+} from "./frame-validators.js";
+import { FRAME_PROTOCOL } from "./frame-protocol.js";
 
 export interface ReviewAgentHandle {
   dispose(): void;
+  /** The realm's single agent instance (exposed for the deferred drain). */
+  agent: FrameAgent;
 }
 
 /** Stands in for "this realm already runs an agent", across inlined copies. */
 const REALM_STARTED = Symbol.for("sentropic.reviewAgent.started");
 
 /**
- * Messages the entry accepted before the deferred init had an agent. They
- * are queued, never acted on early, so no answer can leave before the agent
- * (with its single capture and its listeners) exists; a restoration in that
- * window is superseded by the events that follow it.
+ * The reader document token captured at evaluation time (§2). It is set
+ * synchronously at `dist/agent.js` evaluation, before any frame `load` the
+ * shell can observe, and read by the single `startReviewAgent` call below —
+ * never re-read, never displayed, never sent anywhere but a
+ * challenge-elicited READY. There is deliberately no option carrying it:
+ * the public entry surface is exactly `pickTimeoutMs` and the root lookup.
  */
-function isPendingMessage(
-  event: MessageEvent,
-  win: Window,
-): event is MessageEvent & { data: { kind: string } } {
-  if (event.source !== win.parent) return false;
-  const data: unknown = event.data;
-  if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
-  return (data as { kind?: unknown }).kind === "challenge";
+let evaluationDocToken: string | null = null;
+
+/** The single early-CHALLENGE slot between evaluation and deferred init. */
+interface BufferedChallenge {
+  challenge: string;
+  origin: string;
+}
+
+/**
+ * Validates one pre-init window event as a bufferable CHALLENGE: parent
+ * source, HTTPS origin, no transferred port, and a well-formed envelope
+ * carrying a valid challenge value. Returns the slot content, or null when
+ * the event must be ignored — invalid events never touch the slot.
+ */
+function bufferableChallenge(event: MessageEvent, win: Window): BufferedChallenge | null {
+  if (event.source !== win.parent) return null;
+  if (!isHttpsOrigin(event.origin)) return null;
+  if (event.ports.length !== 0) return null;
+  if (!isChallengeEnvelope(event.data)) return null;
+  const parsed = validateWindowMessage(event.data);
+  if (!parsed.ok || parsed.value.kind !== "challenge") return null;
+  return { challenge: parsed.value.challenge, origin: event.origin };
 }
 
 /** Review root precedence: DS article, Focus article/portable root, body. */
@@ -62,11 +86,11 @@ function domContext(doc: Document, win: Window): AgentDomContext {
 }
 
 export function startReviewAgent(
-  options: { pickTimeoutMs?: number; docToken?: string | null } = {},
+  options: { pickTimeoutMs?: number } = {},
 ): ReviewAgentHandle {
   const agent = new FrameAgent({
     pickTimeoutMs: options.pickTimeoutMs,
-    docToken: options.docToken ?? null,
+    docToken: evaluationDocToken,
   });
   const win = window;
   const doc = win.document;
@@ -185,11 +209,21 @@ export function startReviewAgent(
     if (!disposed && agent.pollPickTimeout()) scheduleFlush();
   }, 1000);
 
+  // A persisted `pagehide` is a bfcache entry, not an unload: the realm is
+  // frozen and restored as-is, so the agent, its listeners and the realm
+  // guard must all survive into the `pageshow` that follows. Only a
+  // non-persisted `pagehide` (real navigation/unload) tears down.
+  const onPageHide = (event: PageTransitionEvent): void => {
+    if (event.persisted === true) return;
+    dispose();
+  };
+
   const dispose = (): void => {
     if (disposed) return;
     disposed = true;
     win.removeEventListener("message", onWindowMessage);
     win.removeEventListener("pageshow", onPageShow);
+    win.removeEventListener("pagehide", onPageHide);
     doc.removeEventListener("pointerdown", onPointerDown, true);
     doc.removeEventListener("click", onClick, true);
     doc.removeEventListener("keydown", onKeyDown, true);
@@ -202,8 +236,8 @@ export function startReviewAgent(
     agent.dispose();
   };
 
-  win.addEventListener("pagehide", dispose, { once: true });
-  return { dispose };
+  win.addEventListener("pagehide", onPageHide);
+  return { dispose, agent };
 }
 
 // Self-start only as a real browser script (never under SSR or unit tests:
@@ -216,31 +250,35 @@ export function startReviewAgent(
 // observe; everything else defers with the start.
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   // A second inlined copy in the same realm must not start a second agent.
-  // This is a duplicate-evaluation guard, never a security boundary.
+  // This is a duplicate-evaluation guard, never a security boundary. It
+  // does not block bfcache restoration: a restored realm keeps its single
+  // agent, its listeners and this guard exactly as frozen.
   const realm = globalThis as unknown as Record<symbol, unknown>;
   if (realm[REALM_STARTED] !== true) {
     realm[REALM_STARTED] = true;
 
     // The token is read once, in memory: never re-read, never displayed,
     // never sent anywhere but a challenge-elicited READY.
-    const docToken = captureReaderToken(document);
+    evaluationDocToken = captureReaderToken(document);
     const win = window;
     let started = false;
 
-    // Messages are accepted from evaluation onward. A CHALLENGE that arrives
-    // before the deferred init is queued and answered once the agent exists,
-    // so the agent and its listeners never register in partial state; the
-    // capture already happened above, whatever the timing.
-    const early: MessageEvent[] = [];
+    // Messages are accepted from evaluation onward. Between evaluation and
+    // the deferred init one valid CHALLENGE is buffered in a single slot —
+    // latest valid overwrites, invalid leaves it untouched — so no answer
+    // can leave before the agent exists, and a rotation before init is
+    // answered with the latest value, never a superseded one. A persisted
+    // `pageshow` in that window clears the slot; the deferred init owns
+    // everything else.
+    let buffered: BufferedChallenge | null = null;
     const onMessage = (event: MessageEvent): void => {
-      if (started) {
-        handle(event);
-      } else if (early.length === 0 && isPendingMessage(event, win)) {
-        early.push(event);
-      }
+      if (started) return;
+      const slot = bufferableChallenge(event, win);
+      if (slot !== null) buffered = slot;
     };
     const onRestored = (event: PageTransitionEvent): void => {
-      if (started) handleRestored(event);
+      if (started) return;
+      if (event.persisted === true) buffered = null;
     };
     let listenersDetached = false;
     const detachListeners = (): void => {
@@ -249,37 +287,37 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
       win.removeEventListener("message", onMessage);
       win.removeEventListener("pageshow", onRestored);
     };
-    let handle: (event: MessageEvent) => void = () => undefined;
-    let handleRestored: (event: PageTransitionEvent) => void = () => undefined;
-
     win.addEventListener("message", onMessage);
     win.addEventListener("pageshow", onRestored);
 
     const startOnce = (): void => {
       if (started) return;
       started = true;
-      const agent = new FrameAgent({ docToken });
-      handle = (event: MessageEvent): void => {
-        if (event.source !== win.parent) return;
-        const outcome = agent.handleWindowEvent(
-          { source: event.source, origin: event.origin, data: event.data, portCount: event.ports.length },
+      // Exactly one FrameAgent per realm: this single start.
+      const handle = startReviewAgent();
+      // The deferred init owns the DOM from here: one start per realm.
+      detachListeners();
+      // Drain the early slot in T3/T10 order: the unbound 0.2.2 initial
+      // READY first, then the single challenge-elicited READY. The drain
+      // goes through the live agent, so a boundOrigin that already differs
+      // from the slot origin is discarded by the agent's own origin lock.
+      if (buffered !== null) {
+        const slot = buffered;
+        buffered = null;
+        win.parent?.postMessage(handle.agent.buildInitialReady(), slot.origin);
+        const outcome = handle.agent.handleWindowEvent(
+          {
+            source: win.parent,
+            origin: slot.origin,
+            data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: slot.challenge },
+            portCount: 0,
+          },
           win.parent,
         );
         if (outcome.outcome === "post-ready") {
           win.parent?.postMessage(outcome.message, outcome.targetOrigin);
         }
-      };
-      handleRestored = (event: PageTransitionEvent): void => {
-        const announcement = agent.handlePageShow(event.persisted);
-        if (announcement === null) return;
-        win.parent?.postMessage(announcement.message, announcement.targetOrigin);
-      };
-      // The deferred init owns the DOM from here: one start per realm.
-      detachListeners();
-      startReviewAgent({ docToken });
-      // Answer the earliest queued CHALLENGE, in arrival order.
-      for (const event of early) handle(event);
-      early.length = 0;
+      }
     };
     if (document.readyState === "loading") {
       document.addEventListener("DOMContentLoaded", startOnce, { once: true });

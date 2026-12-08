@@ -241,7 +241,7 @@ export function isChallengeEnvelope(data: unknown): data is { kind: "challenge";
   return (data as Record<string, unknown>)["kind"] === "challenge";
 }
 
-const WINDOW_KEYS = ["protocol", "kind", "nonce", "release", "challenge"] as const;
+const WINDOW_KEYS = ["protocol", "kind", "nonce", "release", "challenge", "docToken"] as const;
 
 /** Validates a window bootstrap envelope for either side of the handshake. */
 export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage> {
@@ -257,7 +257,7 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
   if (message["protocol"] !== FRAME_PROTOCOL) return { ok: false, reason: "window-message-protocol" };
   if (message["kind"] === "challenge") {
     // 0.3.0 CHALLENGE: the value and nothing else — no nonce, no release.
-    if (message["nonce"] !== undefined || message["release"] !== undefined) {
+    if (message["nonce"] !== undefined || message["release"] !== undefined || message["docToken"] !== undefined) {
       return { ok: false, reason: "window-message-unknown-field" };
     }
     if (!isValidChallengeEcho(message["challenge"])) {
@@ -268,10 +268,12 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
       value: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: message["challenge"] },
     };
   }
-  if (message["challenge"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
   if (!isValidNonce(message["nonce"])) return { ok: false, reason: "window-message-nonce" };
   switch (message["kind"]) {
     case "hello":
+      if (message["challenge"] !== undefined || message["docToken"] !== undefined) {
+        return { ok: false, reason: "window-message-unknown-field" };
+      }
       if (!isValidVersion(message["release"])) return { ok: false, reason: "window-message-release" };
       return {
         ok: true,
@@ -282,8 +284,34 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
           release: message["release"],
         } as WindowBridgeMessage,
       };
-    case "ready":
+    case "ready": {
+      if (message["release"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
+      // 0.3.0: a challenge-elicited READY carries the latest challenge and,
+      // only with it, the captured document token. The initial READY carries
+      // neither; no other field is ever accepted.
+      const ready: Record<string, unknown> = {
+        protocol: FRAME_PROTOCOL,
+        kind: "ready",
+        nonce: message["nonce"],
+      };
+      if (message["challenge"] !== undefined) {
+        if (!isValidChallengeEcho(message["challenge"])) {
+          return { ok: false, reason: "window-message-challenge" };
+        }
+        ready["challenge"] = message["challenge"];
+      }
+      if (message["docToken"] !== undefined) {
+        if (message["challenge"] === undefined || !isValidReaderToken(message["docToken"])) {
+          return { ok: false, reason: "window-message-doctoken" };
+        }
+        ready["docToken"] = message["docToken"];
+      }
+      return { ok: true, value: ready as unknown as WindowBridgeMessage };
+    }
     case "bind":
+      if (message["challenge"] !== undefined || message["docToken"] !== undefined) {
+        return { ok: false, reason: "window-message-unknown-field" };
+      }
       if (message["release"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
       return {
         ok: true,
@@ -302,10 +330,10 @@ const PORT_PARENT_KEYS: Record<string, readonly string[]> = {
 };
 
 const PORT_CHILD_KEYS: Record<string, readonly string[]> = {
-  geometry: ["type", "revision", "seq", "entries"],
-  picked: ["type", "pickId", "sectionKey", "rect"],
-  disarmed: ["type", "pickId", "reason"],
-  ack: ["type", "nonce"],
+  geometry: ["type", "revision", "seq", "entries", "challenge"],
+  picked: ["type", "pickId", "sectionKey", "rect", "challenge"],
+  disarmed: ["type", "pickId", "reason", "challenge"],
+  ack: ["type", "nonce", "challenge"],
 };
 
 function checkKeys(value: Record<string, unknown>, allowed: readonly string[] | undefined): boolean {
@@ -360,6 +388,11 @@ export function validateChildPortMessage(data: unknown): Valid<ChildPortMessage>
   const message = data as Record<string, unknown>;
   if (!checkKeys(message, PORT_CHILD_KEYS[message["type"] as string] ?? undefined)) {
     return { ok: false, reason: "port-message-keys" };
+  }
+  // 0.3.0: every child message may carry the held challenge, never the token.
+  // An empty, oversized or malformed stamp is refused like any other shape.
+  if (message["challenge"] !== undefined && !isValidChallengeEcho(message["challenge"])) {
+    return { ok: false, reason: "port-message-challenge" };
   }
   switch (message["type"]) {
     case "geometry": {

@@ -17,7 +17,12 @@ import { FrameAgent, captureReaderToken } from "../src/frame-agent.js";
 import { encodeAnchor } from "../src/anchor-codec.js";
 import { measureBlockRect, resolveBlockTarget } from "../src/frame-resolver.js";
 import { FRAME_PROTOCOL, type WindowReadyMessage } from "../src/frame-protocol.js";
-import { isValidChallengeEcho, isValidReaderToken } from "../src/frame-validators.js";
+import {
+  isValidChallengeEcho,
+  isValidReaderToken,
+  validateChildPortMessage,
+  validateWindowMessage,
+} from "../src/frame-validators.js";
 
 const ORIGIN = "https://pages-uuid.pages.sent-tech.ca";
 const OTHER_ORIGIN = "https://evil.example";
@@ -589,5 +594,204 @@ describe("0.3.0 never-list (§5)", () => {
       if (had) globals[name] = before;
       else delete globals[name];
     }
+  });
+});
+
+describe("0.3.0 origin identity (ruling 1–2)", () => {
+  it("answers a pre-hello CHALLENGE to its validated event.origin, never '*'", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    const outcome = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    expect(outcome.outcome).toBe("post-ready");
+    if (outcome.outcome !== "post-ready") return;
+    expect(outcome.targetOrigin).toBe(ORIGIN);
+    expect(outcome.targetOrigin).not.toBe("*");
+    expect(agent.getPhase()).toBe("idle");
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+  });
+
+  it("refuses a CHALLENGE carrying a transferred port, like hello", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    const refused = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        portCount: 1,
+      },
+      parentWindow,
+    );
+    expect(refused).toEqual({ outcome: "ignored", reason: "unexpected-port" });
+    expect(agent.getChallenge()).toBe(null);
+  });
+
+  it("locks post-hello CHALLENGE to the bound origin: foreign origins dropped whole", () => {
+    const { agent, parentWindow } = bringUp({ docToken: TOKEN });
+    expect(agent.getPhase()).toBe("bound");
+    const foreign = challenge(agent, parentWindow, "foreign-value", OTHER_ORIGIN);
+    expect(foreign).toEqual({ outcome: "ignored", reason: "unexpected-origin" });
+    expect(agent.getChallenge()).toBe(null);
+    const bound = challenge(agent, parentWindow, CHALLENGE);
+    expect(bound.outcome).toBe("post-ready");
+    if (bound.outcome !== "post-ready") return;
+    expect(bound.targetOrigin).toBe(ORIGIN);
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+  });
+
+  it("discards a pre-hello challenge when hello binds a different origin", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    const early = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: "https://shell-a.pages.sent-tech.ca",
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "origin-a-value" },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    expect(early.outcome).toBe("post-ready");
+    expect(agent.getChallenge()).toBe("origin-a-value");
+    // `hello` binds origin B: the origin-A challenge is discarded before
+    // entering the bound state (fail-closed, §4.4.1).
+    hello(agent, parentWindow);
+    expect(agent.getChallenge()).toBe(null);
+    // The bound origin is now the shell origin: a challenge from it is
+    // accepted, one from the discarded origin is dropped whole.
+    const foreign = challenge(agent, parentWindow, "late-a-value", "https://shell-a.pages.sent-tech.ca");
+    expect(foreign.outcome).toBe("ignored");
+    expect(agent.getChallenge()).toBe(null);
+    const bound = challenge(agent, parentWindow, "origin-b-value");
+    expect(bound.outcome).toBe("post-ready");
+    expect(agent.getChallenge()).toBe("origin-b-value");
+  });
+
+  it("keeps a pre-hello challenge when hello binds the same origin", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    hello(agent, parentWindow);
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+  });
+});
+
+describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
+  it("announces once per persisted pageshow and silences until the next CHALLENGE", () => {
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, CHALLENGE);
+    port.posted.length = 0;
+    // Two persisted pageshows, two announcements — each exactly one.
+    const first = agent.handlePageShow(true);
+    const second = agent.handlePageShow(true);
+    expect(first?.message).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE });
+    expect(second?.message).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE });
+    expect([first, second].filter((entry) => entry !== null)).toHaveLength(2);
+    expect(first?.targetOrigin).toBe(ORIGIN);
+    // Non-persisted pageshows announce nothing.
+    expect(agent.handlePageShow(false)).toBe(null);
+    expect(agent.handlePageShow(undefined)).toBe(null);
+    // Anchored traffic is silent and unqueued until the next CHALLENGE.
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    agent.handlePortText(JSON.stringify({ type: "arm", pickId: "pick-1", version: RELEASE }), ctx);
+    agent.cancelPick();
+    agent.pollPickTimeout();
+    expect(parsePosted(port)).toEqual([]);
+    expect(agent.getChallenge()).toBe(null);
+    expect(agent.isAnchorSilenced()).toBe(true);
+  });
+
+  it("announces a persisted pageshow before any hello to the challenge origin", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    const announcement = agent.handlePageShow(true);
+    expect(announcement?.targetOrigin).toBe(ORIGIN);
+    expect(announcement?.message).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: "" });
+    expect(agent.getChallenge()).toBe(null);
+    expect(agent.isAnchorSilenced()).toBe(true);
+  });
+
+  it("keeps the port-handshake ack post-restoration: no challenge while none, never docToken", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    hello(agent, parentWindow);
+    expect(agent.handlePageShow(true)?.message).toEqual({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: NONCE,
+    });
+    agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "bind", nonce: NONCE },
+        portCount: 1,
+      },
+      parentWindow,
+    );
+    const port = fakePort();
+    expect(agent.bindPort(port, 1)).toEqual({ ok: true });
+    expect(parsePosted(port)).toEqual([{ type: "ack", nonce: NONCE }]);
+  });
+});
+
+describe("0.3.0 validator interop (P2 shared validators)", () => {
+  it("accepts the agent's own challenge-elicited READY and stamped port messages", () => {
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    const elicited = challenge(agent, parentWindow, CHALLENGE);
+    expect(validateWindowMessage((elicited as { message: unknown }).message).ok).toBe(true);
+    expect(validateWindowMessage(agent.buildInitialReady()).ok).toBe(true);
+    expect(validateWindowMessage(agent.buildRestorationReady()).ok).toBe(true);
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    port.posted.length = 0;
+    agent.handlePortText(JSON.stringify({ type: "arm", pickId: "pick-7", version: RELEASE }), ctx);
+    agent.cancelPick();
+    const stamped = parsePosted(port);
+    expect(stamped.length).toBeGreaterThan(0);
+    for (const message of stamped) {
+      expect(validateChildPortMessage(message).ok).toBe(true);
+    }
+    // Unstamped ack (pre-challenge) and stamped geometry both validate.
+    const fresh = bringUp({ docToken: TOKEN });
+    expect(validateChildPortMessage(parsePosted(fresh.port)[0]).ok).toBe(true);
+    expect(
+      validateChildPortMessage({ type: "geometry", revision: 0, seq: 0, entries: [], challenge: CHALLENGE }).ok,
+    ).toBe(true);
+    // A token smuggled onto READY without a challenge, and a malformed
+    // stamp, are refused.
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN }).ok,
+    ).toBe(false);
+    expect(
+      validateChildPortMessage({ type: "ack", nonce: NONCE, challenge: "" }).ok,
+    ).toBe(false);
+    expect(
+      validateChildPortMessage({ type: "ack", nonce: NONCE, challenge: "x".repeat(129) }).ok,
+    ).toBe(false);
   });
 });

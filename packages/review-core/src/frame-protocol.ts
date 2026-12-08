@@ -176,6 +176,8 @@ export interface GeometryMessage {
   revision: number;
   seq: number;
   entries: GeometryEntry[];
+  /** Latest held challenge (0.3.0); absent while none is held. */
+  challenge?: string;
 }
 
 export interface PickedMessage {
@@ -184,11 +186,15 @@ export interface PickedMessage {
   /** Canonical `a1:` key for an element anchor (never quotes or regions). */
   sectionKey: string;
   rect: ViewportRect;
+  /** Latest held challenge (0.3.0); absent while none is held. */
+  challenge?: string;
 }
 
 export interface AckMessage {
   type: "ack";
   nonce: string;
+  /** Latest held challenge (0.3.0); absent while none is held. */
+  challenge?: string;
 }
 
 /**
@@ -200,6 +206,8 @@ export interface DisarmedMessage {
   type: "disarmed";
   pickId: string;
   reason: "escape" | "timeout";
+  /** Latest held challenge (0.3.0); absent while none is held. */
+  challenge?: string;
 }
 
 export type ChildPortMessage = GeometryMessage | PickedMessage | DisarmedMessage | AckMessage;
