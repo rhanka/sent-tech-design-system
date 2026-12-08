@@ -4,17 +4,19 @@
  *   node assemble-face-to-face.mjs [--out <dir>] [--targets <dir>]
  *
  * Reads `metrics.json` + the capture clips produced by `capture.mjs` and:
- *  1. composes one composite plate per fixture (1440 live-fit clip against
- *     its target plate; ABSENT panels for families the build refuses;
- *     « CIBLE MANQUANTE » when the target file does not exist), written to
- *     `plates/<fixture>.png` with `plates.manifest.json` carrying the
- *     sha256 of every constituent and every plate;
- *  2. packs the plates into dossier parts of at most 950 000 bytes of
- *     canonical JSON (limit 1 048 576): families are added in referential
- *     order; when the next family would overflow the running part, the
- *     1440 plates of the last families move to a continuation part;
- *  3. embeds the 360 plate as a third plate only when the 360 verdict
- *     differs from the 412 verdict for that fixture.
+ *  1. composes, per fixture, the composite plates PLAN.md §4.3 asks for: the
+ *     live figure at 412 and at 1440 in light, plus the dark 412 plate G4
+ *     reads; the grey « ABSENT » panel with the exact refusal text for a
+ *     family the build refuses, « CIBLE MANQUANTE » when no target plate is
+ *     versioned. Every plate written is listed in `plates.manifest.json` with
+ *     the sha256 of its constituents and of itself;
+ *  2. adds the 360 plate when its failing set differs from the 412 one
+ *     (PLAN.md §4.6), and lists it in the manifest like any other plate;
+ *  3. packs the plates into dossier parts of at most 950 000 bytes of
+ *     canonical JSON (limit 1 048 576), per part and in referential order:
+ *     the plates of a part that the running part cannot hold become the
+ *     continuation part, and the 1440 plates of a part never move into
+ *     another part's list.
  *
  * Run `node plates.mjs --verify --out <dir>` afterwards to check every
  * plate pixel for pixel against its constituents.
@@ -50,6 +52,22 @@ const FAMILY_RANK = (id) => {
   return 4;
 };
 
+/** The part of the dossier every fixture belongs to (PLAN.md §4.1). */
+const PART_OF = (id) => {
+  if (/^a-/.test(id)) return 1;
+  if (/^c-/.test(id)) return 2;
+  if (/^m-/.test(id)) return 3;
+  return 4;
+};
+
+/** The plates of one fixture, in the order the plan lists them. */
+const PLATE_SPECS = [
+  { key: "412", viewportLabel: "412x915", theme: "light", width: 412 },
+  { key: "1440", viewportLabel: "1440x900", theme: "light", width: 1440 },
+  // G4 receives the dark 412 plate; it is a whole plate, not a third slot.
+  { key: "412-dark", viewportLabel: "412x915", theme: "dark", width: 412 },
+];
+
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
 
 const metricsPath = path.join(OUT_DIR, "metrics.json");
@@ -61,7 +79,7 @@ const metrics = JSON.parse(readFileSync(metricsPath, "utf8"));
 const results = [...(metrics.results ?? [])].sort((a, b) => FAMILY_RANK(a.fixture) - FAMILY_RANK(b.fixture) || a.fixture.localeCompare(b.fixture));
 
 const elements = metrics.elements ?? { version: "unknown", commit: "unknown" };
-const headerFor = (width) => `RENDU ACTUEL — elements ${elements.version}, ${String(elements.commit).slice(0, 12)}, ${width}px`;
+const headerFor = (spec) => `RENDU ACTUEL — ${spec.viewportLabel}${spec.theme === "dark" ? " sombre" : ""}, elements ${elements.version}, ${String(elements.commit).slice(0, 12)}, ${spec.width}px`;
 
 const platesDir = path.join(OUT_DIR, "plates");
 mkdirSync(platesDir, { recursive: true });
@@ -71,10 +89,11 @@ const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
 const page = await browser.newPage();
 
 const manifestEntries = [];
-const packed = [];
+/** One entry per written plate, carrying what the packing step embeds. */
+const written = [];
 
-function clipFor(result, viewportLabel, theme, zoom) {
-  const wanted = `${viewportLabel}-${theme}-${zoom}`;
+function clipFor(result, viewportLabel, theme) {
+  const wanted = `${viewportLabel}-${theme}-live-fit`;
   const capture = (result.captures ?? []).find((c) => c.variant === wanted);
   return capture?.clip ? path.join(OUT_DIR, capture.clip) : null;
 }
@@ -87,65 +106,96 @@ function failingOf(result, viewportLabel) {
   return [...new Set(ids)].sort();
 }
 
-for (const result of results) {
-  const targetFile = result.target;
-  const targetPath = targetFile ? path.join(TARGETS_DIR, path.basename(targetFile)) : null;
-  const targetBuf = targetPath !== null && existsSync(targetPath) ? readFileSync(targetPath) : null;
-  const targetMissing = targetPath !== null && targetBuf === null || targetPath === null;
+function targetOf(result) {
+  const targetPath = result.target ? path.join(TARGETS_DIR, path.basename(result.target)) : null;
+  const buffer = targetPath !== null && existsSync(targetPath) ? readFileSync(targetPath) : null;
+  return { targetPath, buffer };
+}
 
-  let plate;
-  let constituents = [];
-  if (result.status === "absent") {
-    plate = await composePlate(page, {
-      headerLeft: `CIBLE — ${path.basename(targetFile ?? "aucune cible")}`,
-      headerRight: headerFor(1440),
-      left: targetBuf !== null && targetBuf !== undefined ? { kind: "image", buffer: targetBuf } : { kind: "panel", title: "CIBLE MANQUANTE", body: "No target plate is versioned for this family yet." },
-      right: { kind: "panel", title: "ABSENT", body: result.refusal ?? "The build refused this family." },
-    });
-    constituents = [{ file: targetPath ? path.basename(targetPath) : null, sha256: targetBuf ? sha256(targetBuf) : null, role: "target" }];
-  } else {
-    const clipPath = clipFor(result, "1440x900", "light", "live-fit");
+/** Write one plate and its manifest entry. A plate whose right half is the
+ * ABSENT or CIBLE MANQUANTE panel carries that role instead of a render file,
+ * so `--verify` compares exactly the halves that came from disk. */
+async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }) {
+  const left = targetBuf !== null
+    ? { kind: "image", buffer: targetBuf }
+    : { kind: "panel", title: "CIBLE MANQUANTE", body: "No target plate is versioned for this family yet." };
+  const render = role.kind === "render" ? { kind: "image", buffer: role.buffer } : { kind: "panel", title: role.title, body: role.body };
+  const plate = await composePlate(page, {
+    headerLeft: targetBuf !== null ? `CIBLE — ${path.basename(targetPath)}` : "CIBLE MANQUANTE",
+    headerRight: headerFor(spec),
+    left,
+    right: render,
+  });
+  const file = `plates/${result.fixture}-${spec.key}.png`;
+  writeFileSync(path.join(OUT_DIR, file), plate);
+  const entry = {
+    file,
+    sha256: sha256(plate),
+    fixture: result.fixture,
+    family: result.family,
+    part: PART_OF(result.fixture),
+    width: spec.width,
+    theme: spec.theme,
+    viewport: spec.viewportLabel,
+    leftFile: targetBuf !== null ? path.basename(targetPath) : null,
+    rightFile: role.kind === "render" ? role.file : null,
+    rightPanel: role.kind === "render" ? null : { title: role.title, body: role.body },
+    refusal: refusal ?? null,
+    targetMissing: targetBuf === null,
+  };
+  manifestEntries.push(entry);
+  written.push({ entry, plateBase64: plate.toString("base64") });
+  return entry;
+}
+
+for (const result of results) {
+  const { targetPath, buffer: targetBuf } = targetOf(result);
+
+  if (result.status !== "rendered") {
+    // D0 shows the current DS state, refusals included: the right half of
+    // every plate of the family is the refusal the build really gives.
+    for (const spec of PLATE_SPECS) {
+      await writePlate(result, spec, {
+        targetPath,
+        targetBuf,
+        role: { kind: "panel", title: "ABSENT", body: result.refusal ?? "The build refused this family." },
+        refusal: result.refusal ?? null,
+      });
+    }
+    continue;
+  }
+
+  for (const spec of PLATE_SPECS) {
+    const clipPath = clipFor(result, spec.viewportLabel, spec.theme);
     if (clipPath === null || !existsSync(clipPath)) {
-      console.error(`assemble: missing 1440 live-fit clip for ${result.fixture}`);
+      console.error(`assemble: missing ${spec.viewportLabel} ${spec.theme} live-fit clip for ${result.fixture}`);
       process.exit(1);
     }
     const clipBuf = readFileSync(clipPath);
-    plate = await composePlate(page, {
-      headerLeft: targetBuf ? `CIBLE — ${path.basename(targetFile)}` : "CIBLE MANQUANTE",
-      headerRight: headerFor(1440),
-      left: targetBuf ? { kind: "image", buffer: targetBuf } : { kind: "panel", title: "CIBLE MANQUANTE", body: "No target plate is versioned for this family yet." },
-      right: { kind: "image", buffer: clipBuf },
+    await writePlate(result, spec, {
+      targetPath,
+      targetBuf,
+      role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath) },
     });
-    constituents = [
-      { file: targetPath ? path.basename(targetPath) : null, sha256: targetBuf ? sha256(targetBuf) : null, role: "target" },
-      { file: path.relative(OUT_DIR, clipPath), sha256: sha256(clipBuf), role: "render" },
-    ];
   }
-  const plateFile = `plates/${result.fixture}.png`;
-  writeFileSync(path.join(OUT_DIR, plateFile), plate);
-  // A missing target is not a constituent: the left half is the CIBLE
-  // MANQUANTE panel, so the plate carries no left file to check against.
-  manifestEntries.push({ file: plateFile, sha256: sha256(plate), leftFile: targetBuf ? constituents[0]?.file ?? null : null, rightFile: constituents.find((c) => c.role === "render")?.file ?? null, fixture: result.fixture, targetMissing });
-  packed.push({ result, plate, plateBase64: plate.toString("base64"), targetMissing });
+}
 
-  // 360 third plate when the verdict differs from 412.
-  const v360 = failingOf(result, "360x800").join(",");
-  const v412 = failingOf(result, "412x915").join(",");
-  if (v360 !== v412 && result.status === "rendered") {
-    const clip360Path = clipFor(result, "360x800", "light", "live-fit");
-    if (clip360Path !== null && existsSync(clip360Path)) {
-      const clip360 = readFileSync(clip360Path);
-      const third = await composePlate(page, {
-        headerLeft: targetBuf ? `CIBLE — ${path.basename(targetFile)}` : "CIBLE MANQUANTE",
-        headerRight: headerFor(360),
-        left: targetBuf ? { kind: "image", buffer: targetBuf } : { kind: "panel", title: "CIBLE MANQUANTE", body: "No target plate is versioned for this family yet." },
-        right: { kind: "image", buffer: clip360 },
-      });
-      const thirdFile = `plates/${result.fixture}-360.png`;
-      writeFileSync(path.join(OUT_DIR, thirdFile), third);
-      packed[packed.length - 1].third = { file: thirdFile, base64: third.toString("base64") };
-    }
-  }
+// §4.6: the 360 capture is embedded as a third plate only when its failing set
+// differs from the 412 one.
+const thirdPlates = new Map();
+for (const result of results) {
+  if (result.status !== "rendered") continue;
+  if (failingOf(result, "360x800").join(",") === failingOf(result, "412x915").join(",")) continue;
+  const clipPath = clipFor(result, "360x800", "light");
+  if (clipPath === null || !existsSync(clipPath)) continue;
+  const { targetPath, buffer: targetBuf } = targetOf(result);
+  const clipBuf = readFileSync(clipPath);
+  const entry = await writePlate(result, { key: "360", viewportLabel: "360x800", theme: "light", width: 360 }, {
+    targetPath,
+    targetBuf,
+    role: { kind: "render", buffer: clipBuf, file: path.relative(OUT_DIR, clipPath) },
+  });
+  thirdPlates.set(result.fixture, entry.file);
 }
 
 await browser.close();
@@ -157,7 +207,8 @@ for (const entry of manifestEntries) {
     const key = `${role}:${file}`;
     if (constituentIndex.has(key)) continue;
     const full = role === "target" ? path.join(TARGETS_DIR, file) : path.join(OUT_DIR, file);
-    constituentIndex.set(key, { file, role, bytes: readFileSync(full).length, sha256: sha256(readFileSync(full)) });
+    const buf = readFileSync(full);
+    constituentIndex.set(key, { file, role, bytes: buf.length, sha256: sha256(buf) });
   }
 }
 const manifest = {
@@ -170,29 +221,41 @@ const manifest = {
   constituents: [...constituentIndex.values()],
 };
 writeFileSync(path.join(OUT_DIR, "plates.manifest.json"), `${canonicalJson(manifest)}\n`);
-console.log(`plates: ${manifestEntries.length} written to ${platesDir}`);
+console.log(`plates: ${manifestEntries.length} written to ${platesDir} (${[...new Set(manifestEntries.map((e) => e.width))].sort().join(", ")} px, light + dark 412)`);
 
 // --- part packing ------------------------------------------------------------
-// A part keeps adding families while its canonical estimate stays under the
-// limit; a family that overflows moves to the continuation part.
+// The plates of one part of the dossier stay in that part: while the running
+// part stays under the limit it keeps taking plates, in referential order, and
+// a plate that overflows opens the continuation part of the same part number.
 const parts = [];
-let current = [];
-let estimate = () => {
-  const body = { contract: "dossier-plates/1", part: parts.length + 1, entries: current.map((e) => ({ fixture: e.result.fixture, family: e.result.family, targetMissing: e.targetMissing, plate: e.plateBase64, third: e.third ? e.third.file : null })) };
-  return Buffer.byteLength(canonicalJson(body));
-};
-for (const entry of packed) {
-  current.push(entry);
-  if (estimate() > PART_LIMIT && current.length > 1) {
-    current.pop();
+let current = null;
+const estimateOf = (entries) => Buffer.byteLength(canonicalJson({
+  contract: "dossier-plates/1",
+  part: current === null ? 1 : current.number,
+  entries: entries.map((e) => ({ fixture: e.entry.fixture, width: e.entry.width, theme: e.entry.theme, plate: e.plateBase64, third: thirdPlates.get(e.entry.fixture) ?? null })),
+}));
+for (const entry of written) {
+  const partNumber = entry.entry.part;
+  if (current === null || current.part !== partNumber) {
+    if (current !== null) parts.push(current);
+    current = { part: partNumber, number: parts.length + 1, entries: [] };
+  }
+  current.entries.push(entry);
+  if (estimateOf(current.entries) > PART_LIMIT && current.entries.length > 1) {
+    const last = current.entries.pop();
     parts.push(current);
-    current = [entry];
+    current = { part: partNumber, number: parts.length + 1, entries: [last] };
   }
 }
-if (current.length > 0) parts.push(current);
+if (current !== null) parts.push(current);
 
-for (const [index, entries] of parts.entries()) {
-  const body = { contract: "dossier-plates/1", part: index + 1, entries: entries.map((e) => ({ fixture: e.result.fixture, family: e.result.family, targetMissing: e.targetMissing, plate: e.plateBase64, third: e.third ? e.third.file : null })) };
+for (const [index, part] of parts.entries()) {
+  const body = {
+    contract: "dossier-plates/1",
+    part: index + 1,
+    ofPart: part.part,
+    entries: part.entries.map((e) => ({ fixture: e.entry.fixture, family: e.entry.family, width: e.entry.width, theme: e.entry.theme, targetMissing: e.entry.targetMissing, plate: e.plateBase64, third: thirdPlates.get(e.entry.fixture) ?? null })),
+  };
   const bytes = Buffer.byteLength(canonicalJson(body));
   if (bytes > LIMIT) {
     console.error(`assemble: part ${index + 1} exceeds ${LIMIT} (${bytes} bytes)`);
@@ -200,5 +263,5 @@ for (const [index, entries] of parts.entries()) {
   }
   const file = path.join(OUT_DIR, `dossier-part-${index + 1}.json`);
   writeFileSync(file, `${canonicalJson(body)}\n`);
-  console.log(`part ${index + 1}: ${entries.length} plates, ${bytes} bytes → ${file}`);
+  console.log(`part ${index + 1} (dossier part ${part.part}): ${part.entries.length} plates, ${bytes} bytes → ${file}`);
 }
