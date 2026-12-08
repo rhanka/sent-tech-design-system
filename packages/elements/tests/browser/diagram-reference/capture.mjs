@@ -1118,9 +1118,6 @@ export const COLLECTOR = (root) => {
   const figureRect = isStatic ? box(rootsvg ?? root) : box(root);
   const viewportEl = isStatic ? null : root.querySelector(".st-diagramSceneFigure-viewport");
   const contentNodes = nodes.filter((n) => n.rect.w > 0 && n.displayed !== false && !n.isLegend);
-  /** A width spread is only a layout fact at 1:1: below that the figure scales
-   * its boxes together, so the spread follows the scale by construction. */
-  const scaleSpread = (groups) => groups.map((g) => ({ ...g, widthSpread: worldMatrix.a >= 1 ? g.widthSpread : undefined }));
   const unionOf = (list) => (list.length === 0 ? null : {
     x: Math.min(...list.map((n) => n.rect.x)),
     y: Math.min(...list.map((n) => n.rect.y)),

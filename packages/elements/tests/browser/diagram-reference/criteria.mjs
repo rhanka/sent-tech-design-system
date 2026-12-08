@@ -1027,7 +1027,14 @@ function P3(m) {
   const relevant = groups.filter((g) => (g.members ?? 0) >= 2);
   if (relevant.length === 0) return na("no group holding two cards", { groups: groups.length });
   const phone = PHONE_VIEWPORTS.has(m.viewportLabel);
-  const failing = relevant.filter((g) => (phone ? g.perRow !== 2 : false) || (finite(g.widthSpread) && g.widthSpread > 1 + TOL));
+  // §3.9 P-3 is a statement about the painted group, never about the display
+  // scale: at 360 and 412 a group of two or more members paints exactly two
+  // cards per row (one column of three is the banned form, and two zones of
+  // two and four are both wrong for it), and no group shows a width spread
+  // anywhere — a card is never narrower than its neighbours of the same group.
+  const failing = relevant.filter((g) => (phone ? g.perRow !== 2 : false)
+    || (finite(g.widthSpread) && g.widthSpread > 1 + TOL)
+    || (!finite(g.widthSpread) && g.members >= 2));
   return verdict(failing.length > 0, {
     viewport: m.viewportLabel,
     phone,
