@@ -1,0 +1,1176 @@
+{
+  "contract": "diagram-reference-expected-failures/1",
+  "generatedBy": "capture.mjs --report",
+  "note": "Ratchet: entries list the fixture+criterion fails reproduced on the CURRENT main. --gate fails when a FAIL is unlisted or a listed entry stops failing. Removing an entry is how a fixed defect is banked.",
+  "entries": [
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "ARCH-1",
+      "note": "A-01 anatomy: card header lines are missing (D-2)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "ARCH-3",
+      "note": "A-01 footer: no origin line on the cards (D-3)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "ARCH-5",
+      "note": "A-01 relations: heads and link strokes drift from the stroke class (H-0, H-1, S-1, S-2)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "ARCH-6",
+      "note": "A-01 frame: 16:9 not held at 1440 (W-1)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "ARCH-7",
+      "note": "A-01 grid: two-up rhythm broken (P-3)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "D-2",
+      "note": "card headers do not carry kicker, title and description as three painted lines"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "D-3",
+      "note": "card headers carry no origin line (repo > package > symbol) in the painted anatomy"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "L-3",
+      "note": "edge label overlaps a lane or card"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "a-01-architecture",
+      "criterion": "W-2",
+      "note": "content box ratio outside 4:3-21:9"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "H-0",
+      "note": "painted head 7.318 x 7.318 at a 2.5 px stroke against the nominal 10 x 10 (4 x 4 strokes); static marker box 7 x stroke"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "L-3",
+      "note": "edge label overlaps a lane or card"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "P-2",
+      "note": "title text is clipped or painted outside the figure frame"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "P-7",
+      "note": "painted text under 11 px: 5.4-8.4 px on a phone or in a static narrow SVG"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "WF-1",
+      "note": "lane grid without stage and responsible"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "WF-2",
+      "note": "process step box: width, radius, border and title size drift"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "WF-3",
+      "note": "process connectors: heads and labels drift (H-0, H-1, H-6, L-1)"
+    },
+    {
+      "fixture": "a-02-workflow",
+      "criterion": "X-T2",
+      "note": "title text is clipped and splits across lines"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "DF-1",
+      "note": "dataflow box anatomy drift"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "DF-2",
+      "note": "dataflow connector anatomy drift"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "DF-4",
+      "note": "dataflow label placement drift"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "DF-5",
+      "note": "dataflow grid rule not held"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "P-2",
+      "note": "title text is clipped or painted outside the figure frame"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "Y-CYL-1",
+      "note": "store cylinder: flat bottom, title crossing the ellipse"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "Y-DOC",
+      "note": "document box without its wave"
+    },
+    {
+      "fixture": "a-04-dataflow",
+      "criterion": "Y-EXT",
+      "note": "external entity (source/sink) silhouette drift"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "LC-1",
+      "note": "lifecycle states and markers: radius on the height, marker radii at 3.0-3.9 px"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "LC-2",
+      "note": "lifecycle connectors: head gap and stroke drift"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "LC-3",
+      "note": "lifecycle labels off their edge"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "LC-4",
+      "note": "lifecycle frame: title clipped or outside the figure"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "P-2",
+      "note": "title text is clipped or painted outside the figure frame"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "P-7",
+      "note": "painted text under 11 px: 5.4-8.4 px on a phone or in a static narrow SVG"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "W-4",
+      "note": "content fills 46 % of the frame width (a-05-lifecycle), under the 60 % floor"
+    },
+    {
+      "fixture": "a-05-lifecycle",
+      "criterion": "Y-STA",
+      "note": "state box painted as a stadium (radius 21 on a 44 px height) and marker radii drifted"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "ERD-3",
+      "note": "ERD table anatomy drift"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "ERD-5",
+      "note": "ERD relation labels 500-600 px away from their edge"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "ERD-6",
+      "note": "ERD row text painted at 5.4-7.2 px"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "a-06-erd",
+      "criterion": "P-7",
+      "note": "painted text under 11 px: 5.4-8.4 px on a phone or in a static narrow SVG"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "ARCH-1",
+      "note": "A-01 anatomy: card header lines are missing (D-2)"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "ARCH-3",
+      "note": "A-01 footer: no origin line on the cards (D-3)"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "ARCH-5",
+      "note": "A-01 relations: heads and link strokes drift from the stroke class (H-0, H-1, S-1, S-2)"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "D-2",
+      "note": "card headers do not carry kicker, title and description as three painted lines"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "D-3",
+      "note": "card headers carry no origin line (repo > package > symbol) in the painted anatomy"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "L-3",
+      "note": "edge label overlaps a lane or card"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "arch-12-cards-3-zones",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "ARCH-1",
+      "note": "A-01 anatomy: card header lines are missing (D-2)"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "ARCH-3",
+      "note": "A-01 footer: no origin line on the cards (D-3)"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "ARCH-5",
+      "note": "A-01 relations: heads and link strokes drift from the stroke class (H-0, H-1, S-1, S-2)"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "ARCH-6",
+      "note": "A-01 frame: 16:9 not held at 1440 (W-1)"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "D-2",
+      "note": "card headers do not carry kicker, title and description as three painted lines"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "D-3",
+      "note": "card headers carry no origin line (repo > package > symbol) in the painted anatomy"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "L-3",
+      "note": "edge label overlaps a lane or card"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "arch-hinted-narrow",
+      "criterion": "W-3",
+      "note": "more than one card per row where the figure should stack them"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "ARCH-1",
+      "note": "A-01 anatomy: card header lines are missing (D-2)"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "ARCH-4"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "ARCH-5",
+      "note": "A-01 relations: heads and link strokes drift from the stroke class (H-0, H-1, S-1, S-2)"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "ARCH-6",
+      "note": "A-01 frame: 16:9 not held at 1440 (W-1)"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "D-2",
+      "note": "card headers do not carry kicker, title and description as three painted lines"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "G-3",
+      "note": "grid geometry drift"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "K-2",
+      "note": "status paint: border width and dash drift"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "K-3",
+      "note": "status badge missing or misplaced"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "K-4",
+      "note": "status palette paint drift"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "L-3",
+      "note": "edge label overlaps a lane or card"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "arch-narrow-428-five-zones",
+      "criterion": "W-2",
+      "note": "content box ratio outside 4:3-21:9"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "DF-1",
+      "note": "dataflow box anatomy drift"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "DF-2",
+      "note": "dataflow connector anatomy drift"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "DF-4",
+      "note": "dataflow label placement drift"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "DF-5",
+      "note": "dataflow grid rule not held"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "P-2",
+      "note": "title text is clipped or painted outside the figure frame"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "Y-CYL-1",
+      "note": "store cylinder: flat bottom, title crossing the ellipse"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "Y-DOC",
+      "note": "document box without its wave"
+    },
+    {
+      "fixture": "dataflow-all-kinds",
+      "criterion": "Y-EXT",
+      "note": "external entity (source/sink) silhouette drift"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "ERD-3",
+      "note": "ERD table anatomy drift"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "ERD-5",
+      "note": "ERD relation labels 500-600 px away from their edge"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "ERD-6",
+      "note": "ERD row text painted at 5.4-7.2 px"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "criterion": "P-7",
+      "note": "painted text under 11 px: 5.4-8.4 px on a phone or in a static narrow SVG"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "LC-1",
+      "note": "lifecycle states and markers: radius on the height, marker radii at 3.0-3.9 px"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "LC-2",
+      "note": "lifecycle connectors: head gap and stroke drift"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "LC-3",
+      "note": "lifecycle labels off their edge"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "LC-4",
+      "note": "lifecycle frame: title clipped or outside the figure"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "P-2",
+      "note": "title text is clipped or painted outside the figure frame"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "P-7",
+      "note": "painted text under 11 px: 5.4-8.4 px on a phone or in a static narrow SVG"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "W-4",
+      "note": "content fills 46 % of the frame width (a-05-lifecycle), under the 60 % floor"
+    },
+    {
+      "fixture": "lifecycle-backedge-selfloop",
+      "criterion": "Y-STA",
+      "note": "state box painted as a stadium (radius 21 on a 44 px height) and marker radii drifted"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-01-strategie",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-02-metier",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-03-application",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-04-technologie",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-05-physique",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-06-motivation",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "AM-3",
+      "note": "ArchiMate r7 strokes and labels drift from the class (S-1, S-2, L-1...L-6)"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "H-1",
+      "note": "static heads read 6.509 px on an 0.93 px link: ratios 7.0 / 7.0, outside the 2.2-5.5 by 2.3-5.0 band"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "S-2",
+      "note": "link stroke 0.93 px, under the 1.25 px floor of the r7 class"
+    },
+    {
+      "fixture": "m-07-migration",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "m-13-palette",
+      "criterion": "AM-1",
+      "note": "ArchiMate silhouette, layer fill and upper-left icon not painted on the element"
+    },
+    {
+      "fixture": "m-13-palette",
+      "criterion": "AM-6",
+      "note": "ArchiMate frame and grid rules not held (W-1, P-3)"
+    },
+    {
+      "fixture": "m-13-palette",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "m-13-palette",
+      "criterion": "W-1",
+      "note": "figure frame is not 16:9 at 1440 (3.57:1 for a card row, 2.5:1 for an architecture plate)"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "H-0",
+      "note": "painted head 7.318 x 7.318 at a 2.5 px stroke against the nominal 10 x 10 (4 x 4 strokes); static marker box 7 x stroke"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "H-6",
+      "note": "arrowhead tip 9.0 px short of the node it points at (tipGap 9.003 on every head)"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "L-1",
+      "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "L-2",
+      "note": "edge label outside the run between source and target"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "L-3",
+      "note": "edge label overlaps a lane or card"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "L-5",
+      "note": "edge label is not bounded by its leader or span"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "L-6",
+      "note": "edge label is not within the clearance of the edge it names"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "P-2",
+      "note": "title text is clipped or painted outside the figure frame"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "P-3",
+      "note": "card widths spread inside one group (a-02-workflow: widthSpread 34 px) and rows of three"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "P-6",
+      "note": "card grid geometry outside the plate"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "P-7",
+      "note": "painted text under 11 px: 5.4-8.4 px on a phone or in a static narrow SVG"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "S-1",
+      "note": "link stroke 0.93 px at r7: the rest/emphasis/shape ratio 1.24 instead of 1.75-2"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "WF-1",
+      "note": "lane grid without stage and responsible"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "WF-2",
+      "note": "process step box: width, radius, border and title size drift"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "WF-3",
+      "note": "process connectors: heads and labels drift (H-0, H-1, H-6, L-1)"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "WF-4",
+      "note": "process grid rule not held"
+    },
+    {
+      "fixture": "workflow-2-lanes-5-steps",
+      "criterion": "X-T2",
+      "note": "title text is clipped and splits across lines"
+    }
+  ]
+}

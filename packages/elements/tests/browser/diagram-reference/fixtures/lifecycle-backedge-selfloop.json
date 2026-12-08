@@ -1,0 +1,218 @@
+{
+  "id": "lifecycle-backedge-selfloop",
+  "family": "A-05",
+  "target": "targets/lifecycle.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture lifecycle-backedge-selfloop",
+    "hash": "lifecycle-backedge-selfloop",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Boucle sur place et retour arrière",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:lifecycle",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "state@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:init": {
+              "id": "entity:init",
+              "profile": "state@1",
+              "type": "state",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Initial"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "initial"
+                }
+              }
+            },
+            "entity:s1": {
+              "id": "entity:s1",
+              "profile": "state@1",
+              "type": "state",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Demande"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "normal"
+                }
+              }
+            },
+            "entity:s2": {
+              "id": "entity:s2",
+              "profile": "state@1",
+              "type": "state",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservé"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "normal"
+                }
+              }
+            },
+            "entity:fin": {
+              "id": "entity:fin",
+              "profile": "state@1",
+              "type": "state",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Final"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "final"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:init.s1": {
+              "id": "relation:init.s1",
+              "profile": "state@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:init"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:s1"
+                }
+              ],
+              "attributes": {
+                "event": {
+                  "kind": "text",
+                  "value": "créer"
+                }
+              }
+            },
+            "relation:s1.s2": {
+              "id": "relation:s1.s2",
+              "profile": "state@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:s1"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:s2"
+                }
+              ],
+              "attributes": {
+                "event": {
+                  "kind": "text",
+                  "value": "valider"
+                }
+              }
+            },
+            "relation:s2.s1": {
+              "id": "relation:s2.s1",
+              "profile": "state@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:s2"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:s1"
+                }
+              ],
+              "attributes": {
+                "event": {
+                  "kind": "text",
+                  "value": "réviser"
+                }
+              }
+            },
+            "relation:s2.s2": {
+              "id": "relation:s2.s2",
+              "profile": "state@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:s2"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:s2"
+                }
+              ],
+              "attributes": {
+                "event": {
+                  "kind": "text",
+                  "value": "prolonger"
+                }
+              }
+            },
+            "relation:s2.fin": {
+              "id": "relation:s2.fin",
+              "profile": "state@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:s2"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:fin"
+                }
+              ],
+              "attributes": {
+                "event": {
+                  "kind": "text",
+                  "value": "terminer"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

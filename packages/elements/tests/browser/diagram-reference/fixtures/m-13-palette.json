@@ -1,0 +1,168 @@
+{
+  "id": "m-13-palette",
+  "family": "M-13",
+  "target": "targets/palette-archimate.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture m-13-palette",
+    "hash": "m-13-palette",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Palette ArchiMate : sept couches",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:archimate-palette",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "archimate@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:a187350bd2b0a967",
+              "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:strategy\":{\"text\":{\"kicker\":\"strategy\",\"body\":\"Couche strategy\"}},\"entity:business\":{\"text\":{\"kicker\":\"business\",\"body\":\"Couche business\"}},\"entity:application\":{\"text\":{\"kicker\":\"application\",\"body\":\"Couche application\"}},\"entity:technology\":{\"text\":{\"kicker\":\"technology\",\"body\":\"Couche technology\"}},\"entity:physical\":{\"text\":{\"kicker\":\"physical\",\"body\":\"Couche physical\"}},\"entity:motivation\":{\"text\":{\"kicker\":\"motivation\",\"body\":\"Couche motivation\"}},\"entity:implementation\":{\"text\":{\"kicker\":\"implementation\",\"body\":\"Couche implementation\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:strategy": {
+              "id": "entity:strategy",
+              "profile": "archimate@2",
+              "type": "capability",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "strategy"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "strategy"
+                }
+              }
+            },
+            "entity:business": {
+              "id": "entity:business",
+              "profile": "archimate@2",
+              "type": "business-process",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "business"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "business"
+                }
+              }
+            },
+            "entity:application": {
+              "id": "entity:application",
+              "profile": "archimate@2",
+              "type": "application-component",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "application"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "application"
+                }
+              }
+            },
+            "entity:technology": {
+              "id": "entity:technology",
+              "profile": "archimate@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "technology"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "technology"
+                }
+              }
+            },
+            "entity:physical": {
+              "id": "entity:physical",
+              "profile": "archimate@2",
+              "type": "facility",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "physical"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "physical"
+                }
+              }
+            },
+            "entity:motivation": {
+              "id": "entity:motivation",
+              "profile": "archimate@2",
+              "type": "goal",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "motivation"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "motivation"
+                }
+              }
+            },
+            "entity:implementation": {
+              "id": "entity:implementation",
+              "profile": "archimate@2",
+              "type": "work-package",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "implementation"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "implementation"
+                }
+              }
+            }
+          },
+          "relations": {}
+        }
+      }
+    ]
+  }
+}

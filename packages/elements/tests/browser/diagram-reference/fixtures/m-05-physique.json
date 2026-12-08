@@ -1,0 +1,110 @@
+{
+  "id": "m-05-physique",
+  "family": "M-05",
+  "target": "targets/archimate-physique.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture m-05-physique",
+    "hash": "m-05-physique",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "regroupe — facility vers equipment",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:archimate",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "archimate@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:36c47e6b08cea3bf",
+              "source": "{\"anatomy\":\"v1\",\"align\":\"center\",\"entities\":{\"entity:whole\":{\"form\":\"card\",\"text\":{\"kicker\":\"Site\",\"body\":\"Se regroupe\"}},\"entity:part\":{\"form\":\"card\",\"text\":{\"kicker\":\"Équipement\",\"body\":\"Se regroupe\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:whole": {
+              "id": "entity:whole",
+              "profile": "archimate@2",
+              "type": "facility",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Atelier de prêt"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "physical"
+                }
+              }
+            },
+            "entity:part": {
+              "id": "entity:part",
+              "profile": "archimate@2",
+              "type": "equipment",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation d’outils"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "physical"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:whole.part": {
+              "id": "relation:whole.part",
+              "profile": "archimate@2",
+              "type": "aggregation",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:whole"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:part"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}

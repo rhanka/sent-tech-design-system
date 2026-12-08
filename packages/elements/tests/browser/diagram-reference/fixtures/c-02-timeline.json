@@ -1,0 +1,94 @@
+{
+  "id": "c-02-timeline",
+  "family": "C-02",
+  "target": "targets/timeline.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture c-02-timeline",
+    "hash": "c-02-timeline",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Tentative C-02",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:c-02-timeline",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "treegraph@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:x": {
+              "id": "entity:x",
+              "profile": "treegraph@1",
+              "type": "task",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Unité neutre"
+                }
+              }
+            }
+          },
+          "relations": {}
+        }
+      }
+    ]
+  },
+  "absentAttempt": {
+    "scene": {
+      "documentId": "document:c-02-timeline",
+      "schemaVersion": {
+        "major": 1,
+        "minor": 1
+      },
+      "revision": 0,
+      "profileRefs": [
+        "treegraph@1"
+      ],
+      "typeDefinitions": {},
+      "ports": {},
+      "resources": {},
+      "extensions": [],
+      "entities": {
+        "entity:x": {
+          "id": "entity:x",
+          "profile": "treegraph@1",
+          "type": "task",
+          "attributes": {
+            "name": {
+              "kind": "text",
+              "value": "Unité neutre"
+            }
+          }
+        }
+      },
+      "relations": {}
+    }
+  }
+}
