@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { disposeChromiumHome, launchOptions, makeChromiumHome } from "./capture.mjs";
-import { composePlate } from "./plates.mjs";
+import { composePlate, HEADER_H } from "./plates.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..", "..", "..", "..");
@@ -38,7 +38,6 @@ const opt = (name, fallback) => {
 const OUT_DIR = path.resolve(opt("--out", path.join(REPO_ROOT, "tmp", "diagram-reference")));
 const TARGETS_DIR = path.resolve(opt("--targets", path.join(REPO_ROOT, "spec", "diagram-reference", "targets")));
 const PART_LIMIT = 950_000;
-const LIMIT = 1_048_576;
 
 const { canonicalJson } = await import("@sentropic/focus/editing");
 const puppeteer = await import("puppeteer-core");
@@ -77,7 +76,9 @@ function profileOf(result) {
   if (typeof declared === "string" && declared !== "") return declared;
   const scene = (result.dossier?.sections ?? []).find((s) => s.kind === "diagram")?.scene;
   const refs = Array.isArray(scene?.profileRefs) ? scene.profileRefs.filter((r) => typeof r === "string") : [];
-  return refs.length > 0 ? refs.join(" + ") : "profile not specified by the fixture";
+  // The capture publishes the profile of every fixture whose dossier carries a
+  // scene, so an empty list here means the scene really declares none.
+  return refs.length > 0 ? refs.join(" + ") : "no profile declared by the scene";
 }
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
@@ -212,6 +213,12 @@ for (const result of results) {
     console.error(`assemble: ${result.fixture} could not be captured (${result.status}): ${String(result.error ?? result.refusal ?? "").slice(0, 400)}`);
     process.exit(1);
   }
+  if (result.status === "no-scene") {
+    // Nothing was specified and nothing was refused: there is no half to draw,
+    // so no plate is written and the manifest names none for this fixture. The
+    // corpus says « aucune scène spécifiée » in D0's own words (P2-4).
+    continue;
+  }
   if (result.status !== "rendered") {
     // D0 shows the current DS state, refusals included: the right half of
     // every plate of the family is the refusal the build really gives.
@@ -281,7 +288,7 @@ const manifest = {
   generatedAt: metrics.generatedAt ?? new Date().toISOString(),
   elements,
   gutter: 24,
-  headerHeight: 40,
+  headerHeight: HEADER_H,
   plates: manifestEntries,
   constituents: [...constituentIndex.values()],
 };
@@ -319,7 +326,6 @@ console.log(`plates: ${manifestEntries.length} written to ${platesDir} (${[...ne
  * third plate (`third: null` repeats nothing). */
 const packedEntry = (item) => ({
   fixture: item.entry.fixture,
-  family: item.entry.family,
   width: item.entry.width,
   theme: item.entry.theme,
   targetMissing: item.entry.targetMissing,
@@ -358,62 +364,83 @@ const partBytes = (items, part, continuation) => {
   return bytes;
 };
 
-const byFamily = new Map();
-for (const item of written) {
-  // Grouped by the plate key: two families can declare the same id (a-03 and
-  // sequence-5-participants are both A-03), and a part lists distinct names.
-  const key = `${item.entry.fixture}|${item.entry.width}|${item.entry.theme}`;
-  if (!byFamily.has(key)) byFamily.set(key, []);
-  byFamily.get(key).push(item);
-}
-const familyOrder = [...byFamily.keys()];
+// Code D (round 4): the dossier holds the 33 family fixtures only, in the light
+// theme, and a part is packed in one order — the 412 plates in referential
+// order, then the 360 plates, then the 1440 plates. Dark plates and the plates
+// of the eight stress fixtures are written, listed in the manifest and verified,
+// but they are in no part.
+//
+// A fixture is packed when its id names one of the 33 families: A-01…A-07 in
+// part 1, C-01…C-06 in part 2, M-01…M-13 in part 3, B-01…B-07 in part 4. Any
+// other fixture has no part. A part file takes plates in that order while its
+// canonical JSON stays within PART_LIMIT; the rest goes to the next `-suite-N`
+// file of the same part, in the same order and under the same limit. A single
+// plate over the limit fails the run by name.
 
+/** The part a packed fixture belongs to, or `null` when it is in no part. */
+const PART_OF_PACKED = (id) => {
+  if (/^a-0[1-7]-/.test(id)) return 1;
+  if (/^c-0[1-6]-/.test(id)) return 2;
+  if (/^m-(0[1-9]|1[0-3])-/.test(id)) return 3;
+  if (/^b-0[1-7]-/.test(id)) return 4;
+  return null;
+};
+
+/** Referential order inside a part: the families in the order the plan lists
+ * them, then the stress fixtures of that family where they exist. */
+const REFERENTIAL = (id) => {
+  const m = /^([abcm])-(\d\d)/.exec(id);
+  return m === null ? [99, "", id] : [{ a: 0, c: 1, m: 2, b: 3 }[m[1]], m[2], id];
+};
+const compareReferential = (a, b) => {
+  const [ra, na, ia] = REFERENTIAL(a.entry.fixture);
+  const [rb, nb, ib] = REFERENTIAL(b.entry.fixture);
+  return ra - rb || na.localeCompare(nb) || ia.localeCompare(ib);
+};
+
+/** The packed plates of one part, in the order the part reads them. */
+const ORDER_IN_PART = [412, 360, 1440];
+const packedOrder = (items) => [...items].sort((a, b) => ORDER_IN_PART.indexOf(a.entry.width) - ORDER_IN_PART.indexOf(b.entry.width) || compareReferential(a, b));
+
+const packable = written.filter((item) => item.entry.theme === "light" && PART_OF_PACKED(item.entry.fixture) !== null);
+
+/** One body: a part, whether it is a continuation, and the plates it holds. The
+ * file name follows the code: `dossier-part-N.json`, then `-suite-1`, `-suite-2`. */
 const bodies = [];
 for (const part of [1, 2, 3, 4]) {
-  const families = familyOrder.filter((f) => PART_OF(byFamily.get(f)[0].entry.fixture) === part);
-  if (families.length === 0) continue;
-  /** The plates of one family, 412 first: the order the part reads them in. */
-  const platesOf = (family) => [...byFamily.get(family)].sort((a, b) => (a.entry.width === 412 ? 0 : 1) - (b.entry.width === 412 ? 0 : 1));
-  let open = { part, continuation: false, items: [] };
+  const plates = packedOrder(packable.filter((item) => PART_OF_PACKED(item.entry.fixture) === part));
+  if (plates.length === 0) continue;
+  let suite = 0;
+  let open = { part, suite, continuation: false, items: [] };
   bodies.push(open);
-  const fits = (items) => partBytes(items, part, open.continuation) <= PART_LIMIT;
-  for (const family of families) {
-    for (const item of platesOf(family)) {
-      if (fits([...open.items, item])) { open.items.push(item); continue; }
-      if (item.entry.width === 412) {
-        // The 412 plates of a family never leave a body, so the family has to.
-        // It leaves whole — whatever of it the body already holds and the rest —
-        // and the continuation body starts with its 412 plates.
-        const leaving = platesOf(family);
-        open.items = open.items.filter((i) => i.entry.fixture !== family);
-        open = { part, continuation: true, items: [] };
-        bodies.push(open);
-        open.items.push(...leaving.filter((i) => i.entry.width === 412));
-        // The 1440 plate and the 360 plate of that family follow while they fit.
-        for (const extra of leaving.filter((i) => i.entry.width !== 412)) {
-          if (partBytes([...open.items, extra], part, true) <= PART_LIMIT) open.items.push(extra);
-          else { open = { part, continuation: true, items: [extra] }; bodies.push(open); }
-        }
-        continue;
-      }
-      // A 1440 or 360 plate may travel alone, into a continuation body.
-      open = { part, continuation: true, items: [item] };
-      bodies.push(open);
+  for (const item of plates) {
+    const alone = partBytes([item], part, suite > 0) > PART_LIMIT;
+    if (alone) {
+      console.error(`assemble: ${item.entry.fixture} ${item.entry.width} px (${item.file}) exceeds ${PART_LIMIT} bytes on its own and cannot be packed`);
+      process.exit(1);
     }
+    if (partBytes([...open.items, item], part, open.continuation) <= PART_LIMIT) { open.items.push(item); continue; }
+    suite += 1;
+    open = { part, suite, continuation: true, items: [item] };
+    bodies.push(open);
   }
 }
+
+/** The file name of one body. */
+const bodyFile = (body) => (body.suite === 0 ? `dossier-part-${body.part}.json` : `dossier-part-${body.part}-suite-${body.suite}.json`);
 
 // The parts of a previous run are gone before the first one is written: a part
 // file left over from an earlier packing would be built into the dossier as if
 // the current run had produced it (P2-2).
 for (const name of readdirSync(OUT_DIR)) {
-  if (/^dossier-part-\d+\.json$/.test(name)) rmSync(path.join(OUT_DIR, name));
+  if (/^dossier-part-\d+(-suite-\d+)?\.json$/.test(name)) rmSync(path.join(OUT_DIR, name));
 }
 
 let index = 0;
 for (const body of bodies) {
   index += 1;
-  const families = [...new Set(body.items.map((i) => i.entry.family))];  const writtenBody = {
+  const families = [...new Set(body.items.map((i) => i.entry.family))];
+  const writtenBody = {
     contract: "dossier-plates/1",
     part: index,
     ofPart: body.part,
@@ -428,29 +455,29 @@ for (const body of bodies) {
     }),
   };
   const bytes = Buffer.byteLength(canonicalJson(writtenBody));
-  if (bytes > LIMIT) {
-    console.error(`assemble: part ${index} of dossier part ${body.part} exceeds ${LIMIT} (${bytes} bytes) with ${families.length} famil${families.length === 1 ? "y" : "ies"} (${families.join(", ")}): its plates do not fit`);
+  if (bytes > PART_LIMIT) {
+    console.error(`assemble: ${bodyFile(body)} holds ${bytes} bytes, over the ${PART_LIMIT}-byte budget with ${families.length} famil${families.length === 1 ? "y" : "ies"} (${families.join(", ")})`);
     process.exit(1);
   }
-  const file = path.join(OUT_DIR, `dossier-part-${index}.json`);
+  const file = path.join(OUT_DIR, bodyFile(body));
   writeFileSync(file, `${canonicalJson(writtenBody)}\n`);
-  const widths = [...new Set(body.items.map((i) => i.entry.width))].sort((a, b) => a - b).join(", ");
-  console.log(`part ${index} (dossier part ${body.part}${body.continuation ? ", continuation" : ""}): ${body.items.length} plates at ${widths} px, ${families.length} famil${families.length === 1 ? "y" : "ies"}, ${bytes} bytes → ${file}`);
+  // One line per file: its name, its bytes, and the plates it holds.
+  console.log(`${bodyFile(body)}: ${bytes} bytes, ${body.items.length} plates — ${body.items.map((i) => `${i.entry.fixture}@${i.entry.width}`).join(", ")}`);
 }
-// §4.5: a 412 plate never leaves its part. The first body of a part carries its
-// 412 plates unless a family left whole for a continuation body of the same part,
-// so the check is that every 412 plate sits in a body of its own part, and that
-// the body holding it is inside the budget.
-const unplaced = written.filter((item) => !bodies.some((b) => b.items.includes(item)));
-const misplaced = written.filter((item) => item.entry.width === 412 && !bodies.some((b) => b.part === PART_OF(item.entry.fixture) && b.items.includes(item)));
+// The 412 plates of a family are in the first file of its part: a family never
+// splits across a suite, so the check is that every packed plate sits in a body
+// of its own part and every 412 plate sits in the `suite-0` body of that part.
+const unplaced = packable.filter((item) => !bodies.some((b) => b.items.includes(item)));
+const misplaced = packable.filter((item) => item.entry.width === 412 && !bodies.some((b) => b.suite === 0 && b.part === PART_OF_PACKED(item.entry.fixture) && b.items.includes(item)));
 if (unplaced.length > 0 || misplaced.length > 0) {
-  console.error(`assemble: ${unplaced.length} plate(s) left unplaced, ${misplaced.length} 412 plate(s) left their part (${[...unplaced, ...misplaced].map((i) => i.entry.fixture).join(", ")})`);
+  console.error(`assemble: ${unplaced.length} plate(s) left unplaced, ${misplaced.length} 412 plate(s) are not in the first file of their part (${[...unplaced, ...misplaced].map((i) => `${i.entry.fixture}@${i.entry.width}`).join(", ")})`);
   process.exit(1);
 }
 const over = bodies.filter((b) => partBytes(b.items, b.part, b.continuation) > PART_LIMIT);
 if (over.length > 0) {
-  console.error(`assemble: ${over.length} part(s) over the ${PART_LIMIT}-byte budget: ${over.map((b) => `part ${bodies.indexOf(b) + 1}=${partBytes(b.items, b.part, b.continuation)}`).join(", ")}`);
+  console.error(`assemble: ${over.length} part file(s) over the ${PART_LIMIT}-byte budget: ${over.map((b) => `${bodyFile(b)}=${partBytes(b.items, b.part, b.continuation)}`).join(", ")}`);
   process.exit(1);
 }
 const continued = bodies.filter((b) => b.continuation).length;
-console.log(`plates pack: ${written.length} plates in ${bodies.length} part file(s) for 4 dossier parts, ${continued} continuation part(s), every 412 plate in its own part, none over ${PART_LIMIT} bytes`);
+const unpacked = written.length - packable.length;
+console.log(`plates pack: ${packable.length} light plates of the 33 family fixtures in ${bodies.length} part file(s) for 4 dossier parts, ${continued} continuation file(s), every 412 plate in the first file of its part, none over ${PART_LIMIT} bytes; ${unpacked} plate(s) written, listed and verified in no part`);
