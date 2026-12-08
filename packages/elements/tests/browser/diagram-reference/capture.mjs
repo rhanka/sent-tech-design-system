@@ -1881,7 +1881,7 @@ async function drive() {
       console.log("diagram-reference gate: PASSED");
       summary.gate = "PASSED";
     }
-    console.log(`criteria verdicts: ${summary.pass} pass, ${summary.fail} fail (${summary.expectedHits.length} expected, ${summary.unexpected.length} unexpected), ${summary.na} not applicable, ${summary.ratchetStale.length} stale ratchet entries, ${summary.vanished.length} lost passes, ${summary.captureErrors.length} capture errors, ${expectedPasses.length} expected passes`);
+    console.log(`criteria verdicts: ${summary.pass} pass, ${summary.fail} fail (${summary.expectedHits.length} expected, ${summary.unexpected.length} unexpected), ${summary.na} not applicable, ${summary.ratchetStale.length} stale ratchet entries, ${summary.vanished.length} lost passes, ${summary.captureErrors.length} capture errors, ${expectedPasses.size} expected passes`);
     return summary;
   }
 
