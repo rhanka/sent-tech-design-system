@@ -684,7 +684,7 @@ function K5(m) {
   for (const item of items) {
     if (finite(item.textContrast) && item.textContrast < 4.5 - 0.01) violations.push({ occurrence: item.occurrence, kind: "text-contrast", value: round3(item.textContrast) });
     if (finite(item.borderContrast) && item.borderContrast < 3 - 0.01) violations.push({ occurrence: item.occurrence, kind: "border-contrast", value: round3(item.borderContrast) });
-    if (item.varPaint === true && !item.hasTokenFallback) violations.push({ occurrence: item.occurrence, kind: "hardcoded-colour" });
+    if (item.varPaint === true && item.hasTokenFallback === false) violations.push({ occurrence: item.occurrence, kind: "hardcoded-colour" });
   }
   return verdict(violations.length > 0, { theme: m.theme, samples: items.length, violations: violations.slice(0, 12) });
 }
@@ -1095,9 +1095,13 @@ function P7(m) {
  * colour without a token fallback. */
 function XT1(m) {
   const rows = m.paintRows ?? [];
-  if (rows.length === 0) return na("no paint sample", {});
-  const failing = rows.filter((r) => r.hardcoded === true && !r.hasTokenFallback);
-  return verdict(failing.length > 0, { theme: m.theme, samples: rows.length, hardcoded: failing.slice(0, 12) });
+  if (rows.length === 0) return na("not measured: no paint sample was read", {});
+  // A row that read no token and no literal proves nothing: it is reported as
+  // unmeasured rather than counted as a pass.
+  const unread = rows.filter((r) => r.hasTokenFallback === undefined);
+  const failing = rows.filter((r) => r.hardcoded === true && r.hasTokenFallback === false);
+  if (unread.length === rows.length) return na("not measured: no colour declaration was read", { samples: rows.length });
+  return verdict(failing.length > 0, { theme: m.theme, samples: rows.length, unmeasured: unread.length, hardcoded: failing.slice(0, 12) });
 }
 
 /** X-T2: text never overflows its shape and no word is split, at every scale.

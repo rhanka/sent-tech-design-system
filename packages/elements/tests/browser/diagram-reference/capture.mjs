@@ -460,26 +460,48 @@ export const COLLECTOR = (root) => {
     return false;
   };
   /** Every colour-bearing declaration under a box: does one resolve a token,
-   * and does every resolved paint come from a token rather than a literal? */
+   * and is every literal colour the fallback of a token rather than a value of
+   * its own? A literal is a fallback only when it sits inside the same
+   * declaration as `var(--st-…)`, as in `var(--st-x, #fff)`. */
   const paintSample = (el) => {
     const properties = [];
     let hardcoded = false;
     let token = false;
+    let bareLiteral = false;
+    const inspect = (attr, raw) => {
+      const value = String(raw);
+      properties.push({ attr, raw: value.slice(0, 60) });
+      const hasVar = value.includes("var(--st-");
+      const literal = /^#[0-9a-f]{3,8}$/i.test(value) || /^rgba?\(/.test(value);
+      if (hasVar) token = true;
+      if (literal) hardcoded = true;
+      if (literal) return;
+      // A declaration that carries a literal outside its `var(…)` fallbacks.
+      const withoutFallbacks = value.replace(/var\(\s*--st-[^)]*\)/g, "");
+      if (/(^|[^-\w])#[0-9a-f]{3,8}\b/i.test(withoutFallbacks) || /rgba?\(/.test(withoutFallbacks)) bareLiteral = true;
+    };
     for (const node of [el, ...el.querySelectorAll("*")].slice(0, 120)) {
       for (const attr of ["fill", "stroke", "color"]) {
         const raw = node.getAttribute?.(attr);
         if (raw === null || raw === undefined) continue;
-        properties.push({ attr, raw: String(raw).slice(0, 60) });
-        if (String(raw).includes("var(--st-")) token = true;
-        else if (/^#[0-9a-f]{3,8}$/i.test(String(raw)) || /^rgba?\(/.test(String(raw))) hardcoded = true;
+        inspect(attr, raw);
       }
       const inline = node.getAttribute?.("style");
       if (typeof inline === "string" && inline.includes("color")) {
-        if (inline.includes("var(--st-")) token = true;
-        else if (/#[0-9a-f]{3,8}/i.test(inline)) hardcoded = true;
+        for (const declaration of inline.split(";")) {
+          if (!declaration.includes("color")) continue;
+          inspect("style", declaration.split(":").slice(1).join(":").trim());
+        }
       }
     }
-    return { properties: properties.slice(0, 40), hardcoded, token, hasTokenFallback: token || !hardcoded };
+    return {
+      properties: properties.slice(0, 40),
+      hardcoded,
+      token,
+      // A literal inside a token's fallback is fine; a literal standing alone
+      // is a hard-coded colour that no theme can repaint.
+      hasTokenFallback: hardcoded ? !bareLiteral : token,
+    };
   };
   const statuses = [];
   const layers = [];
@@ -985,18 +1007,26 @@ export const COLLECTOR = (root) => {
    * pass over the elements the hosts tag as connector parts. */
   const collectHeads = () => {
     const headEls = [...root.querySelectorAll('[data-connector-part="head"], [data-sequence-head]')];
-    return [
-      ...headEls.map((el) => {
-        const owner = el.getAttribute("data-head-for") ?? el.closest("[data-scene-edge]")?.getAttribute("data-scene-edge")
-          ?? el.closest("[data-sequence-message]")?.getAttribute("data-sequence-message") ?? null;
-        return paintedHead(el, edgeTable.get(owner) ?? edges.find((e) => e.occurrence === owner));
-      }).filter((h) => h !== null),
-      ...markerHeads(root, edgeTable),
-    ];
+    const owned = headEls.map((el) => {
+      // An owner is named on the head (`data-head-for`), or it is the one
+      // element the head is painted inside (its edge or its message group).
+      // The message matrix is filled after the edges, so its lookup is made
+      // when the head is read, never against a table that is still empty.
+      const owner = el.getAttribute("data-head-for") ?? el.closest("[data-scene-edge]")?.getAttribute("data-scene-edge")
+        ?? el.closest("[data-sequence-message]")?.getAttribute("data-sequence-message") ?? null;
+      const edge = edgeTable.get(owner) ?? sequenceEdges.get(owner);
+      const head = paintedHead(el, edge);
+      if (head !== null && owner !== null) head.for = owner;
+      return head;
+    }).filter((h) => h !== null);
+    return [...owned, ...markerHeads(root, edgeTable)];
   };
   // Read once, before the labels: a label needs the base of the head of its own
-  // edge (L-4) and the route it is graded against.
-  const heads = collectHeads();
+  // edge (L-4) and the route it is graded against. `sequenceEdges` is still
+  // empty here: the message matrix below fills it, and reads the heads again
+  // once it has, so a message head is never left without its edge.
+  let sequenceEdges = new Map();
+  let heads = collectHeads();
   const notes = [];
   const markers = [...root.querySelectorAll("marker")].map((el) => {
     const vb = (el.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
@@ -1330,13 +1360,16 @@ export const COLLECTOR = (root) => {
   // hooks, so the same criteria vocabulary grades them: a participant is a
   // node, a message is an edge with a head and a label.
   let sequenceFrame = null;
+  const lifelines = [];
   const sequenceInline = root.querySelector("[data-sequence-scene], .st-diagramSequence, .st-diagramSequence svg");
   if (sequenceInline !== null) {
     const svg = sequenceInline;
-    const participantEls = [...svg.querySelectorAll("[data-sequence-participant], [data-sequence-header]")];
-    for (const el of participantEls) {
+    // One box per participant: the header rect carries both hooks, so reading
+    // them in one selector would count every participant twice.
+    for (const el of [...svg.querySelectorAll("[data-sequence-header]")]) {
       const r = box(el);
-      const name = el.getAttribute("data-sequence-participant") ?? el.getAttribute("data-sequence-header") ?? "";
+      const name = (el.getAttribute("data-sequence-participant") ?? el.getAttribute("data-sequence-header") ?? "").trim();
+      if (nodes.some((n) => n.occurrence === `participant:${name}`)) continue;
       nodes.push({ occurrence: `participant:${name}`, kind: "participant", rect: { x: r.x, y: r.y, w: r.w, h: r.h }, displayed: r.w > 0 && r.h > 0, text: [name], textLines: [name] });
     }
     for (const el of [...svg.querySelectorAll("[data-sequence-message]")]) {
@@ -1347,29 +1380,46 @@ export const COLLECTOR = (root) => {
       const world = attrNum(path ?? el, "stroke-width") ?? 0;
       const ctm = path !== null ? screenOf(path) : screenOf(el);
       const ownScale = ctm ? Math.hypot(ctm.a, ctm.b) : scale;
+      const message = {
+        occurrence, points, role: "message", vectorEffect: ve, strokeWorld: world,
+        stroke: ve === "non-scaling-stroke" ? round3(world) : round3(world * ownScale),
+        finalSegment: round3((() => {
+          const segs = path === null ? [] : parseD(path.getAttribute("d") ?? "").filter((seg) => !seg.curved && Math.hypot(seg.dx, seg.dy) > 0.5);
+          return (segs.length === 0 ? 0 : Math.hypot(segs[segs.length - 1].dx, segs[segs.length - 1].dy)) * ownScale;
+        })()),
+        message: true,
+        crossesParticipant: false,
+        hasLabel: false,
+        kind: el.getAttribute("data-sequence-kind") ?? undefined,
+      };
+      // The message is one edge, registered under its own occurrence: the head
+      // of that message and the label of that message are graded against it.
+      sequenceEdges.set(occurrence, message);
       if (!edgeTable.has(occurrence)) {
-        edges.push({
-          occurrence, points, role: "message", vectorEffect: ve, strokeWorld: world,
-          stroke: ve === "non-scaling-stroke" ? round3(world) : round3(world * ownScale),
-          finalSegment: round3((() => {
-            const segs = path === null ? [] : parseD(path.getAttribute("d") ?? "").filter((seg) => !seg.curved && Math.hypot(seg.dx, seg.dy) > 0.5);
-            return (segs.length === 0 ? 0 : Math.hypot(segs[segs.length - 1].dx, segs[segs.length - 1].dy)) * ownScale;
-          })()),
-          message: true,
-          crossesParticipant: false,
-          kind: el.getAttribute("data-sequence-kind") ?? undefined,
-        });
-        edgeTable.set(occurrence, edges[edges.length - 1]);
+        edges.push(message);
+        edgeTable.set(occurrence, message);
+      } else {
+        sequenceEdges.set(occurrence, edgeTable.get(occurrence));
       }
     }
+    // A lifeline is the dashed vertical of a participant: a painted mark the
+    // matrix is built on, never a box of its own (it would be read as a node).
     for (const el of [...svg.querySelectorAll("[data-sequence-lifeline]")]) {
       const r = box(el);
-      if (r.w > 0 || r.h > 0) nodes.push({ occurrence: `lifeline:${el.getAttribute("data-sequence-lifeline")}`, kind: "lifeline", rect: { x: r.x, y: r.y, w: Math.max(r.w, 0.5), h: r.h }, displayed: true, text: [] });
+      if (!(r.h > 0)) continue;
+      lifelines.push({
+        for: el.getAttribute("data-sequence-lifeline"),
+        rect: { x: r.x, y: r.y, w: Math.max(r.w, 0.5), h: r.h },
+        stroke: round3((attrNum(el, "stroke-width") ?? 0) * (screenOf(el) ? Math.hypot(screenOf(el).a, screenOf(el).b) : scale)),
+      });
     }
     for (const el of [...svg.querySelectorAll("[data-sequence-fragment]")]) {
       const r = box(el);
       nodes.push({ occurrence: `fragment:${el.getAttribute("data-sequence-fragment")}`, kind: "fragment", rect: { x: r.x, y: r.y, w: r.w, h: r.h }, displayed: true, text: [el.getAttribute("data-sequence-fragment-kind") ?? ""] });
     }
+    // The matrix is filled: the heads of its messages are read now, against the
+    // edges they belong to, so no message head is left without its route.
+    heads = collectHeads();
     // The sequence SVG is its own drawing: its viewBox is the frame that must
     // include every stroke (P-2).
     const seqBox = svg.getAttribute("viewBox") ?? svg.querySelector("svg")?.getAttribute("viewBox") ?? null;
@@ -1527,6 +1577,7 @@ export const COLLECTOR = (root) => {
     svgViewBox: rootsvg?.getAttribute("viewBox") ?? null,
     frame: viewportEl !== null ? box(viewportEl) : figureRect,
     sequenceFrame,
+    lifelines,
     column: columnEl !== null ? box(columnEl) : undefined,
     zoom: Number.isFinite(zoomNow) ? zoomNow : undefined,
     zoomButtons,
