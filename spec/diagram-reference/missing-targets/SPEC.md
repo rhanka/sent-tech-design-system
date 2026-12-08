@@ -1,6 +1,6 @@
 # Missing targets — content specification (lot RD-03, spec part)
 
-Status: PROPOSED, 07/12/2026. Revised 08/12/2026 (F-15, §12). Not validated by the owner. Applies `../REFERENTIEL.md` v1 (§3, §4, §6).
+Status: PROPOSED, 07/12/2026. Revised 08/12/2026 (F-15, F-16, §12). Not validated by the owner. Applies `../REFERENTIEL.md` v1 (§3, §4, §6).
 Companions: `../recipe/RECIPE.md` (how a plate is drawn), `DT-questions.md` (owner decision dossier content).
 
 Scope: T-M1, T-M2, T-M3, T-M4, T-M8, T-M9, T-M10, then T-M5, T-M6. Not in this lot: T-M7 (not planned), T-M11 (see §13).
@@ -165,7 +165,19 @@ x [2016,2256], y [0,191]. Title « Légende ». Three entries, each a 56×28 min
 - **Verb pills.** Optional in ArchiMate; where this file gives one it is mandatory on the plate. Junction legs and plain associations carry none.
 - **Layer band.** An ArchiMate grouping: dashed `8 5` frame, border 2, grouping fill. Header in a tab at the top-left corner, tab height 128, tab width = widest header line + 32, tab fill = grouping tab fill. Tab lines: kicker « COUCHE » baseline 34, title baseline 72 (32 / 700), subtitle baseline 108 (24 / 400), all at x 16. No header rule. Cards start at +144, insets 16. No fold toggle on a static plate.
 - **Legend.** Width 316 (T-M3: 400; T-M4: 380), padding 16. Title « Légende ». Sections in this order: « Couches », « Relations », « Jonctions ». Layer entry = 56×28 swatch in the layer fill and border. Relation entry = 56-unit line specimen with its ends. Entry pitch 40, text 24.
-- **Legend fit rule, wide plates (F-15).** Width ≥ widest entry label in true metrics (24 / 400) + 116. 116 = 100 from the legend's left edge to the label start, as RECIPE §5 paints it, + 16 right padding. The legend's right edge stays on the right edge of the content box; a legend wider than 316 grows westward. A legend that breaks the rule is a stop condition. The narrow legend (next item) is not concerned: its box is 676 wide and its columns are sized from their content.
+- **Legend fit rule, wide plates (F-15).** Width ≥ widest entry label in true metrics (24 / 400) + 116. 116 = 100 from the legend's left edge to the label start, as RECIPE §5 paints it, + 16 right padding. The legend's right edge stays on the right edge of the content box; a legend wider than 316 grows westward. A legend that breaks the rule is a stop condition. The narrow legend (below) is not concerned: its box is 676 wide and its columns are sized from their content.
+- **Legend height rule, wide and narrow plates (F-16).** Frame height ≥ last entry baseline + 22. 22 = 6 from the baseline to the bottom of the 28-high swatch + 16 bottom padding. Vertical layout, measured from the frame's top edge: legend title baseline 38; first section title baseline 86; entry baselines 40 apart, the first one 40 below its section title (40 below the legend title when the section has no title); next section title baseline 60 below the last entry baseline of the section above. An entry occupies y [baseline − 22, baseline + 6]. Wide, N entries in k titled sections: last baseline = 26 + 40 N + 60 k. Narrow, sections side by side, every section title baseline 74: last baseline = 74 + 40 × the entry count of the longest section. A frame that breaks the rule is a stop condition: the entries are never dropped and never re-pitched. The seven legends of this file against the rule:
+
+| Legend | Entries per section | Last entry baseline | Height needed | Frame height |
+|---|---|---|---|---|
+| T-M1 wide (§3.5) | 3, no section title | 158 | 180 | 191 |
+| T-M2 wide (§5.2) | 3 + 5 | 466 | 488 | 494 |
+| T-M3 wide (§6.2) | 2 + 7 | 506 | 528 | 534 |
+| T-M4 wide (§7.2) | 3 + 4 + 2 | 566 | 588 | 606 |
+| T-M2 narrow (§5.3) | 3, 5 | 274 | 296 | 300 |
+| T-M3 narrow (§6.3) | 2, 7 | 354 | 376 | 380 |
+| T-M4 narrow (§7.3) | 3, 4, 2 | 234 | 256 | 348 |
+
 - **Narrow grid (372 wide).** s = 0.315, tx = 8.34, ty = 44. World width 1128. Two columns: c1 = x 16, c2 = x 652 (gap 176, centres 246 and 882). Bands and containers span x [0,1128] and stack vertically, 96 apart. Legend x [452,1128], sections side by side. Painted element = 144.9×63 px; painted label text 5.7 px (r7 is exempt from the 11 px floor, P-7; the size is reported).
 
 ## 5. T-M2 — M-08 layered view « Qui sert qui »
@@ -201,7 +213,7 @@ Legend: Couches « Métier », « Application », « Technologie »; Relations �
 
 ### 5.2 Wide geometry (content box 2256×1144, tx 20.64, ty 68.36)
 
-Bands x [0,1908]: y [0,360], [392,752], [784,1144]. Legend x [1940,2256], y [0,467]. Card columns x 40, 724, 1408; card rows y 144, 536, 928.
+Bands x [0,1908]: y [0,360], [392,752], [784,1144]. Legend x [1940,2256], y [0,494] (§4 height rule, F-16). Card columns x 40, 724, 1408; card rows y 144, 536, 928.
 
 | Row | Column 1 | Column 2 | Column 3 |
 |---|---|---|---|
@@ -274,9 +286,9 @@ Legend: Couches « Métier », « Application »; Relations « Service rendu »,
 | modresa, modretour | (568, 784), (1228, 784) |
 | catalogue | (0, 784) |
 | journal | (1796, 784) |
-| legend | x [1856,2256], y [0,507] |
+| legend | x [1856,2256], y [0,534] |
 
-Legend (F-15): 400 wide, right edge on the content box, height unchanged. Its west edge is 498 units east of « Agent de prêt » and « Réservation d’outils » (right edge x 1358) and its bottom edge is 277 above « Journal des prêts » (top y 784). No element and no link lies in x [1856,2256], y [0,507]. The content box and every other position are unchanged.
+Legend (F-15, F-16): 400 wide, 534 high, right edge on the content box. Its west edge is 498 units east of « Agent de prêt » and « Réservation d’outils » (right edge x 1358) and its bottom edge is 250 above « Journal des prêts » (top y 784). No element and no link lies in x [1856,2256], y [0,534]. The content box and every other position are unchanged.
 
 Routes, all straight: x1 guichet.N → emprunteur.S; x2 service.N → agent.S; x3 guichet.E → service.W; x4 registre.N → service.S; x5 modresa.W → catalogue.E; x6 modretour.E → journal.W; x7 modresa.E → modretour.W. Reading: consumers on top, exposed channel and service in the middle, provider and data at the bottom; data to the west and east.
 
@@ -293,7 +305,7 @@ Routes, all straight: x1, x2, x3 as wide; x4 leaves the container top edge at x 
 3. Every link is straight; zero crossings; links x5 and x6 cross exactly one container border.
 4. Narrow: P-3, P-4, P-5 hold; the container is as wide as the view and contains its two members side by side.
 5. Wide and narrow carry the same nine elements, seven edges, two nestings and seven pills.
-6. Wide: the legend is x [1856,2256]; « Composition (emboîtée) » is painted in full, with ≥ 16 units between its last glyph and the legend's right edge; the legend touches no element and no link.
+6. Wide: the legend is x [1856,2256], y [0,534]; « Composition (emboîtée) » is painted in full, with ≥ 16 units between its last glyph and the legend's right edge and ≥ 16 between its swatch and the legend's bottom edge; the legend touches no element and no link.
 
 ## 7. T-M4 — M-10 « De la motivation à la migration »
 
@@ -337,7 +349,9 @@ Legend: Couches « Motivation », « Stratégie », « Mise en œuvre »; Relati
 
 ### 7.2 Wide geometry (s 0.50, content box 2840×1496, tx 10, ty 49)
 
-Bands x [0,2412]: y [0,360], [408,768], [816,1496]. Legend x [2460,2840], y [0,555]. Columns x 16, 656, 1296, 1936.
+Bands x [0,2412]: y [0,360], [408,768], [816,1496]. Legend x [2460,2840], y [0,606]. Columns x 16, 656, 1296, 1936.
+
+Legend (F-16): 380 wide, 606 high, one column, the nine entries of §7.1 at the §4 layout and pitch. It stands in the free column east of the bands (band right edge x 2412, 48 apart) and grows downward only. No element and no link lies in x [2460,2840]. The content box, the bands, every position and every route are unchanged.
 
 | Element | Position | Element | Position |
 |---|---|---|---|
@@ -376,6 +390,7 @@ Routes: m1 facteur.E → objectif.W; m2 exigence.N → objectif.S; s1 cap1.W →
 4. Wide: 16:9 frame, content ratio 1.90, four columns over two rows in the implementation band (W-3 holds: no single row of ≥ 4 for the figure as a whole), two elbows, zero crossings.
 5. Narrow: P-3, P-4 hold; tracks x 540 and x 588 are 48 apart and ≥ 64 from any element.
 6. Wide and narrow carry the same eleven elements, two junctions, thirteen edges and six pills.
+7. Wide: the legend is x [2460,2840], y [0,606]; its nine entries are painted in full, the last one (« et ») with ≥ 16 units between its swatch and the legend's bottom edge; the legend touches no element and no link.
 
 ## 8. T-M8 — M-11 relation coverage plate
 
@@ -547,7 +562,9 @@ Acceptance: `CH-1`; at every node, incoming and outgoing band thicknesses sum to
 | F-12 | The brief limits writes to `missing-targets/` and names `recipe/RECIPE.md` as a deliverable. | The recipe is written at the named path. |
 | F-13 | The structure sheets of AM-2 §9 were never supplied. | T-M2, T-M3, T-M4 use the atelier model only. Owner question 2. |
 | F-14 | The plate font is Arial (T-recipe). `foundation.font.sans` starts with Inter, which is not guaranteed on the build host. | Declared exception to « tokens only » (RECIPE §3). |
-| F-15 | Plate builder finding (plates report §3): the wide T-M3 legend, 316 wide at x [1940,2256], cannot hold its own mandated entry « Composition (emboîtée) ». The label starts 100 units from the legend's left edge, so the slot is 216 (200 with the right padding). The entry measures 256.13 units in Chromium (Arial 24 / 400, re-measured by the specifier on 08/12/2026). The 268.32 quoted in the report is the `widthOf` estimate, not the measurement. Both exceed the slot: needed width 372.13 (measured), 384.32 (estimate). | The entry text is kept. The wide T-M3 legend is 400 wide, x [1856,2256], y [0,507]: it grows westward into empty space. §4 gains the legend fit rule (width ≥ widest entry + 116). Sections changed: §4, §6.1, §6.2, §6.4. No other plate changes. Measured against the rule: T-M1 240 (widest entry 96.08, needs 212.08), T-M2 316 (185.42, needs 301.42), T-M4 380 (166.77, needs 282.77). The narrow T-M3 plate keeps its geometry and its bytes. |
+| F-15 | Plate builder finding (plates report §3): the wide T-M3 legend, 316 wide at x [1940,2256], cannot hold its own mandated entry « Composition (emboîtée) ». The label starts 100 units from the legend's left edge, so the slot is 216 (200 with the right padding). The entry measures 256.13 units in Chromium (Arial 24 / 400, re-measured by the specifier on 08/12/2026). The 268.32 quoted in the report is the `widthOf` estimate, not the measurement. Both exceed the slot: needed width 372.13 (measured), 384.32 (estimate). | The entry text is kept. The wide T-M3 legend is 400 wide, x [1856,2256] (then y [0,507]; y [0,534] since F-16): it grows westward into empty space. §4 gains the legend fit rule (width ≥ widest entry + 116). Sections changed: §4, §6.1, §6.2, §6.4. No other plate changes. Measured against the rule: T-M1 240 (widest entry 96.08, needs 212.08), T-M2 316 (185.42, needs 301.42), T-M4 380 (166.77, needs 282.77). The narrow T-M3 plate keeps its geometry and its bytes. |
+| F-16 | Plate builder finding (plates report, round 3): the wide T-M4 legend, 380 × 555 at y [0,555], cannot hold its nine mandated entries (§7.1). At the §4 layout the last entry « et » has its baseline at 566 and its swatch at y [544,572]; the padded frame ends at 539, so the entry ends 33 below it. The frame must be ≥ 588. Specifier check of the six other legends: the two other sectioned wide legends had the same defect, their height being set on the last baseline + 1, without the swatch bottom and the bottom padding — T-M2 467 (needs 488), T-M3 507 (needs 528). The builder already paints them at 494 and 534 (round 3, defect B). | The nine entries are kept, in one column, at the same pitch. Wide T-M4 legend: 380 × 606, x [2460,2840], y [0,606]; it grows downward in the free column east of the bands; content box, bands, elements and routes unchanged. §4 gains the legend height rule (frame height ≥ last entry baseline + 22) and its check table. SPEC is aligned on the frames already painted: T-M2 wide y [0,494], T-M3 wide y [0,534]; those plates do not change. 494, 534 and 606 are the values the recipe's `legendHeight` returns for these section lists, so its guard passes; they exceed the rule's minimum by 6, 6 and 18. Unchanged and inside the rule: T-M1 wide 191 (needs 180), narrow T-M2 300 (296), narrow T-M3 380 (376), narrow T-M4 348 (256). Sections changed: §4, §5.2, §6.2, §6.4, §7.2, §7.4. Note for the builder: for a single untitled section `legendHeight` returns 174 (T-M1), under the rule's 180; the 191 frame covers both, and the rule, not that function, is the reference. |
+| F-17 | Specifier check made with F-16, horizontal side. Computed from `legend()` in `r7.cjs` and Chromium widths, not measured on the page: in the narrow T-M4 legend the third column is 123.33 wide (84 + 27 for « ou », + one third of the 37 spare units) and starts at x 988.67. Its section title « JONCTIONS » is 135.05 wide (22 / 400, 0.04em) and ends at x 1123.72: 11.72 inside the 16-unit right padding (padding line x 1112, frame edge x 1128). The §11 legend-entry check covers entries, not section titles. Narrow T-M2 and T-M3, and every wide legend: titles and entries inside the padding. | No geometry change in this specification. The 676-wide frame holds the three columns when each is at least as wide as its section title: 245 + 251 + 136 = 632 of the 644 available. The §4 padding applies to section titles as to entries. Not decided here: the correction is in the recipe's column sizing and concerns `archimate-trajectoire-etroit` only. |
 
 ## 13. Not covered
 
