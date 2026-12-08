@@ -261,7 +261,15 @@ export const COLLECTOR = (root) => {
     }
     return undefined;
   };
-  const attrNum = (el, name) => { if (el === null || el === undefined) return undefined; const v = el.getAttribute(name); if (v === null) return undefined; const n = Number(v); return Number.isFinite(n) ? n : undefined; };
+  // A length is written bare in a world coordinate and with a `px` suffix by a
+  // presenter that templates its own unit; both are the same number.
+  const attrNum = (el, name) => {
+    if (el === null || el === undefined) return undefined;
+    const v = el.getAttribute(name);
+    if (v === null) return undefined;
+    const n = Number(String(v).trim().replace(/px$/, ""));
+    return Number.isFinite(n) ? n : undefined;
+  };
   const uniq = (values) => [...new Set(values)];
   const isStatic = !(root.matches && root.matches("figure"));
   const tagOf = (el) => (el ? el.tagName.toLowerCase() : "");
