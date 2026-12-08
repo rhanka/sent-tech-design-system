@@ -791,6 +791,15 @@ function checkSankey(plate, ink, data) {
     const want = SANKEY_BANDS[b.key];
     seen.add(b.key);
     if (!want) { fails.push(plate.file + ' unknown band ' + b.key); continue; }
+    // SPEC §11.17: « an empty box fails » — a band path built from an undefined
+    // value has a NaN or zero extent, and every comparison against a NaN is
+    // false, so the corner loop below would pass it silently.
+    const empty = [b.box.x, b.box.y, b.box.w, b.box.h].every(Number.isFinite) === false ||
+      b.box.w <= 0 || b.box.h <= 0;
+    if (empty) {
+      fails.push(plate.file + ' band ' + b.key + ' box ' + fmt(b.box.w) + '×' + fmt(b.box.h) + ' is empty');
+      continue;
+    }
     // The four corners of the painted capsule are compared with the SPEC §11.2
     // table: the source face carries (sy0, sy1) and the target face (dy0, dy1).
     // A band drawn from a wrong y range moves one of them.
