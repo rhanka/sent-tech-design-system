@@ -32,7 +32,7 @@ export const HEADER_H = 56;
  * `{ kind: "panel", title, body }`. Returns the PNG Buffer. */
 export async function composePlate(page, { headerLeft, headerRight, left, right }) {
   const dataUrl = (buf) => `data:image/png;base64,${buf.toString("base64")}`;
-  const dims = await page.evaluate(async ({ leftUrl, rightUrl }) => {
+  const dims = await page.evaluate(async ({ leftUrl, rightUrl, headerH }) => {
     const size = async (url) => {
       if (!url) return { w: 372, h: 200 };
       const img = new Image();
@@ -45,10 +45,11 @@ export async function composePlate(page, { headerLeft, headerRight, left, right 
     };
     const left = await size(leftUrl);
     const right = await size(rightUrl);
-    return { headerH: HEADER_H, gutter: 24, left, right, w: left.w + 24 + right.w, h: HEADER_H + Math.max(left.h, right.h) };
+    return { headerH, gutter: 24, left, right, w: left.w + 24 + right.w, h: headerH + Math.max(left.h, right.h) };
   }, {
     leftUrl: left.kind === "image" ? dataUrl(left.buffer) : null,
     rightUrl: right.kind === "image" ? dataUrl(right.buffer) : null,
+    headerH: HEADER_H,
   });
   // The header holds two lines, each one drawn at its own edge of the plate: the
   // left line at x 12, the right line right-aligned at width − 12, 18 px lower.
@@ -124,7 +125,7 @@ export async function composePlate(page, { headerLeft, headerRight, left, right 
  * manifest names a render file is a mismatch. */
 export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffer, targetPanelHeight = null, renderPanelHeight = null, renderRegion = null }) {
   const dataUrl = (buf) => `data:image/png;base64,${buf.toString("base64")}`;
-  const result = await page.evaluate(async ({ plateUrl, targetUrl, renderUrl, targetPanelHeight, renderPanelHeight, renderRegion }) => {
+  const result = await page.evaluate(async ({ plateUrl, targetUrl, renderUrl, targetPanelHeight, renderPanelHeight, renderRegion, headerH: plateHeaderH }) => {
     // Every half is read back over an opaque white base: a source PNG may carry
     // transparency (the versioned targets are palette images with a tRNS
     // chunk), and the plate composites it onto white, so the comparison has to
@@ -167,7 +168,7 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
         h: Math.round(renderRegion.h),
       };
     const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
-    const headerH = HEADER_H;
+    const headerH = plateHeaderH;
     const leftW = target === null ? 0 : target.img.naturalWidth;
     const rightW = render === null ? 0 : render.img.naturalWidth;
     const plateW = plate.img.naturalWidth;
@@ -179,7 +180,7 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
       ? renderPanelHeight !== null
       : equal(crop(plate.pixels, plateW, rightX, headerH, rightSource.w, rightSource.h), rightSource.pixels);
     return { leftOK, rightOK, plateW, gutter, headerH, rightFromFull: region !== null };
-  }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null, targetPanelHeight, renderPanelHeight, renderRegion });
+  }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null, targetPanelHeight, renderPanelHeight, renderRegion, headerH: HEADER_H });
   return result;
 }
 
