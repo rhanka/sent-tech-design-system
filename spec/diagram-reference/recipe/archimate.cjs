@@ -61,11 +61,19 @@ function silhouette(shape, w, h, conceptId, stub) {
   switch (shape) {
     case 'rect-square': return 'M0 0 H' + w + ' V' + h + ' H0 Z';
     case 'rect-rounded': {
+      // RECIPE §7 / referential: one rounded rectangle, rx 14 (18 for a
+      // service), every corner inside the w×h box. Clockwise from the
+      // top-left tangent: the arc endpoints are absolute coordinates and
+      // every sweep flag turns the outline the same way.
       const r = /service$/.test(conceptId || '') ? rService : rBehaviour;
-      return 'M' + r + ' 0 H' + (w - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + r +
-        ' V' + (h - r) + ' A' + r + ' ' + r + ' 0 0 1 ' + (-r) + ' ' + r +
-        ' H' + (-(w - 2 * r)) + ' A' + r + ' ' + r + ' 0 0 1 ' + (-r) + ' ' + (-r) +
-        ' V' + (-(h - 2 * r)) + ' A' + r + ' ' + r + ' 0 0 1 ' + r + ' ' + (-r) + ' Z';
+      return 'M' + r + ' 0 H' + (w - r) +
+        ' A' + r + ' ' + r + ' 0 0 1 ' + w + ' ' + r +
+        ' V' + (h - r) +
+        ' A' + r + ' ' + r + ' 0 0 1 ' + (w - r) + ' ' + h +
+        ' H' + r +
+        ' A' + r + ' ' + r + ' 0 0 1 0 ' + (h - r) +
+        ' V' + r +
+        ' A' + r + ' ' + r + ' 0 0 1 ' + r + ' 0 Z';
     }
     case 'rect-top-band': return 'M0 0 H' + w + ' V' + h + ' H0 Z M0 ' + (16 * k) + ' H' + w;
     case 'rect-dogear': {
@@ -82,14 +90,27 @@ function silhouette(shape, w, h, conceptId, stub) {
       return 'M0 ' + d + ' L' + d + ' 0 H' + w + ' V' + (h - d) + ' L' + (w - d) + ' ' + h + ' H0 Z' +
         ' M0 ' + d + ' H' + (w - d) + ' L' + w + ' 0 M' + (w - d) + ' ' + d + ' V' + h;
     }
-    case 'rect-wave': return 'M0 0 H' + w + ' V' + (h - 6) + ' C ' + (0.75 * w) + ' ' + (h + 6) + ', ' + (0.25 * w) + ' ' + (h - 18) + ', 0 ' + (h - 6) + ' Z';
+    // RECIPE §7 rect-wave: the wave stays inside the box. SPEC §8 stubs halve
+    // the constants (band 8, dog-ear 8, chamfer 5, 3-D depth 5), so the wave
+    // depth follows the same rule (12 / 6). Two cubics from the bottom corners
+    // up to the crest at mid-width: controls on the crest y, then a point a
+    // quarter of the depth above it, keeps the exact extremum (and therefore
+    // Chromium's flattened bbox) on h, never past it.
+    case 'rect-wave': {
+      const a = 12 * k;
+      return 'M0 0 H' + w + ' V' + (h - a) +
+        ' C ' + (0.75 * w) + ' ' + (h - a) + ', ' + (0.25 * w) + ' ' + (h - a * 1.75) + ', ' + (w / 2) + ' ' + h +
+        ' C ' + (0.25 * w) + ' ' + (h - a * 1.75) + ', ' + (0.75 * w) + ' ' + h + ', 0 ' + (h - a) + ' H0 Z';
+    }
     case 'frame-dashed-tab': return 'M0 0 H' + w + ' V' + h + ' H0 Z';
     default: throw new Error('archimate.cjs: no silhouette for shape ' + shape);
   }
 }
 
 function silhouetteSvg(shape, x, y, w, h, fill, stroke, width, dash, conceptId, stub) {
-  return '<path d="' + silhouette(shape, w, h, conceptId, stub) + '" transform="translate(' + x + ' ' + y + ')"' +
+  // Box and silhouette are recorded on the element so the build can check that
+  // the painted silhouette is exactly the element box (§11, silhouette bbox).
+  return '<path class="am-silhouette" data-box="' + w + ' ' + h + '" d="' + silhouette(shape, w, h, conceptId, stub) + '" transform="translate(' + x + ' ' + y + ')"' +
     ' fill="' + fill + '" stroke="' + stroke + '" stroke-width="' + width + '"' +
     (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>';
 }
