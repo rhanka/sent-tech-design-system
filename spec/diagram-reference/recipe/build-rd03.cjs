@@ -224,6 +224,239 @@ function pngSize(buf) {
   return { w: buf.readUInt32BE(16), h: buf.readUInt32BE(20) };
 }
 
+// §11.11 to §11.21 — hooks in the page. Everything here is measured once on the
+// rendered page and the SVG; nothing is read from the recipe's own numbers.
+function INK(roleValues) {
+  const el = document.querySelector('body>svg');
+  const root = el.getScreenCTM();
+  // The geometry registered by the recipe is in the local units of the plate's
+  // drawing group; a point or a box crosses into plate units by the same
+  // transform as the painted ink (§11.14 to §11.23).
+  const toP = p => [root.a * p[0] + root.c * p[1] + root.e, root.b * p[0] + root.d * p[1] + root.f];
+  const box = b => ({ x: root.a * b.x + root.e, y: root.d * b.y + root.f, w: Math.abs(root.a) * b.w, h: Math.abs(root.d) * b.h });
+  // The role table holds the authored values (`color-mix(…)`, `#hex`); the
+  // page stores what Chrome computed from them. Both sides are normalised to
+  // `rgb()` so a role and its painted ink stay comparable (§11.13, §11.19).
+  const probe = document.createElement('span');
+  probe.style.position = 'absolute';
+  document.body.appendChild(probe);
+  const resolve = v => {
+    if (v == null) return null;
+    probe.style.color = '';
+    probe.style.color = v;
+    return getComputedStyle(probe).color;
+  };
+  const roles = {};
+  for (const k of Object.keys(roleValues)) roles[k] = typeof roleValues[k] === 'string' ? resolve(roleValues[k]) : null;
+  document.body.removeChild(probe);
+  const toPlate = n => {
+    const b = n.getBBox();
+    return { x: root.a * b.x + root.e, y: root.d * b.y + root.f, w: Math.abs(root.a) * b.width, h: Math.abs(root.d) * b.height };
+  };
+  const pts = [];
+  for (const t of el.querySelectorAll('text')) {
+    if (t.closest('[data-legend-frame]')) continue;
+    pts.push(toPlate(t));
+  }
+  const swatches = [...el.querySelectorAll('[data-swatch]')].map(g => {
+    const shape = g.querySelector('rect, circle');
+    const rects = g.querySelectorAll('rect');
+    return {
+      kind: g.getAttribute('data-swatch'),
+      fillRole: roles[g.getAttribute('data-fill-role') || ''] || null,
+      borderRole: roles[g.getAttribute('data-border-role') || ''] || null,
+      label: (g.closest('[data-legend-entry]') || g).querySelector('text') ? (g.closest('[data-legend-entry]') || g).querySelector('text').textContent : '',
+      box: toPlate(g),
+      fill: shape ? getComputedStyle(shape).fill : undefined,
+      border: shape ? getComputedStyle(shape).stroke : undefined,
+      strokeWidth: shape ? parseFloat(getComputedStyle(shape).strokeWidth) : undefined,
+      dash: shape && getComputedStyle(shape).strokeDasharray !== 'none' ? getComputedStyle(shape).strokeDasharray : null,
+      rects: rects.length,
+      circle: g.querySelectorAll('circle').length
+    };
+  });
+  const legendTexts = [...el.querySelectorAll('[data-legend-frame] text')].map(t => {
+    const fr = t.closest('[data-legend-frame]');
+    const fb = fr.getAttribute('data-box').split(' ').map(Number);
+    return {
+      label: t.textContent, bbox: toPlate(t),
+      frame: { x: root.a * fb[0] + root.e, y: root.d * fb[1] + root.f, w: Math.abs(root.a) * fb[2], h: Math.abs(root.d) * fb[3] },
+      padding: parseFloat(fr.getAttribute('data-legend-padding')) * Math.abs(root.a)
+    };
+  });
+  // §11.16: a text is hidden when the element painted on top of the centre of
+  // its bounding rectangle is not the text itself (or one of its tspans).
+  const hidden = [];
+  for (const t of el.querySelectorAll('text')) {
+    const r = t.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!hit) continue;
+    if (hit === t || t.contains(hit) || hit.contains(t)) continue;
+    hidden.push(t.textContent);
+  }
+  // The outline of a node, sampled every 0.5 unit of its own geometry.
+  const sample = n => {
+    if (n.tagName.toLowerCase() === 'rect') {
+      const x = +n.getAttribute('x'), y = +n.getAttribute('y'), w = +n.getAttribute('width'), h = +n.getAttribute('height');
+      const out = [];
+      const push = (x0, y0, x1, y1) => {
+        const L = Math.hypot(x1 - x0, y1 - y0), k = Math.max(1, Math.round(L / 0.5));
+        for (let i = 0; i <= k; i++) out.push([x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k]);
+      };
+      push(x, y, x + w, y); push(x + w, y, x + w, y + h); push(x + w, y + h, x, y + h); push(x, y + h, x, y);
+      return out;
+    }
+    if (!n.getTotalLength) return null;
+    const L = n.getTotalLength(), k = Math.max(2, Math.ceil(L / 0.5)), out = [];
+    for (let i = 0; i <= k; i++) { const p = n.getPointAtLength(L * i / k); out.push([p.x, p.y]); }
+    return out;
+  };
+  // The outlines are compared with data-p0/data-p1, which are written in the
+  // user space of the plate's drawing group (the link's own parent). The node
+  // therefore maps through its own CTM, not the root's: on the wide and narrow
+  // frames the body group carries translate+scale, so the root CTM is a 1:1 map
+  // and would leave the two sides in different units.
+  const nodes = new Map();
+  for (const n of el.querySelectorAll('[data-node]')) {
+    const id = n.getAttribute('data-node');
+    if (nodes.has(id)) continue;
+    // A node hook may sit on a group (a grouping stub wraps its frame and its
+    // tab): sample the first child that paints the outline. Every sample stays
+    // in the user space of the drawing group, which is where the link ends are
+    // written, so no CTM is applied on either side.
+    const paint = n.tagName.toLowerCase() === 'g'
+      ? (n.querySelector('[data-outline], rect, path, circle') || n) : n;
+    const l = sample(paint);
+    if (!l) continue;
+    // A sampled outline is in the element's own user space (its `transform` is
+    // not applied by `getPointAtLength`), so it crosses into screen space with
+    // the element's CTM; the link ends cross with their path's CTM below.
+    const m = paint.getScreenCTM();
+    nodes.set(id, l.map(p => [m.a * p[0] + m.c * p[1] + m.e, m.b * p[0] + m.d * p[1] + m.f]));
+  }
+  // The recipe's own registry of what it painted, in local units: the plate
+  // module returns it, so a check compares painted ink against the frame it
+  // was drawn in rather than against a second copy of the numbers.
+  const geo = window.__GEO || {};
+  // computed stroke widths, in plate units (§11.20)
+  // The painted stroke is the authored width times the scale the element is
+  // actually painted at. On a wide or narrow plate the scale sits on the body
+  // group, so the element's own CTM carries it (the root CTM is 1:1 there).
+  const stroke = n => {
+    const m = n.getScreenCTM();
+    const k = m ? Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) : Math.abs(root.a);
+    return parseFloat(getComputedStyle(n).strokeWidth) * k;
+  };
+  const links = [...el.querySelectorAll('[data-link]')].map(p => {
+    // `data-p0`/`data-p1` are in the path's own user space; carry them into
+    // screen space with the path's CTM so both sides compare directly (§11.14).
+    const m = p.getScreenCTM();
+    const q = a => { const v = a.split(' ').map(Number);
+      return [m.a * v[0] + m.c * v[1] + m.e, m.b * v[0] + m.d * v[1] + m.f]; };
+    return {
+      id: p.getAttribute('data-link'), from: p.getAttribute('data-from'), to: p.getAttribute('data-to'),
+      p0: q(p.getAttribute('data-p0')), p1: q(p.getAttribute('data-p1')), sw: stroke(p)
+    };
+  });
+  const gateways = [...el.querySelectorAll('[data-node]')].filter(n => n.getAttribute('data-gateway') !== null).map(n => ({
+    id: n.getAttribute('data-node'), box: toPlate(n)
+  }));
+  const markers = [...el.querySelectorAll('[data-marker]')].map(n => ({ id: n.getAttribute('data-marker'), box: toPlate(n), subPaths: (n.getAttribute('d').match(/M/g) || []).length }));
+  // Band outline reading for §11.17. A band path carries `data-span`: how much of
+  // its length each edge and closing segment takes, and when each edge reaches
+  // the band's mid x. The edges are sampled by length, never by `getBBox()`,
+  // because on a curved path Chromium returns the control-point hull.
+  // A band is checked from its painted `d`, whose cubic segments are flattened
+  // exactly rather than sampled at a fixed step: `getBBox()` returns the
+  // control-point hull on a curved path, and a coarse arclength sample misses a
+  // vertex by the curve's own sag. The cubics are subdivided by De Casteljau so
+  // the extremes and the corner y at each face are the true ones.
+  function bandOutline(d, m) {
+    const toks = d.match(/[MLCZ]|-?\d*\.?\d+/g) || [];
+    const pt = (x, y) => ({ x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f });
+    const pts = [];
+    let i = 0, cur = null;
+    const flatten = (p0, p1, p2, p3, depth) => {
+      // Wang's criterion: the control points are within tol of the chord.
+      const dx = p3.x - p0.x, dy = p3.y - p0.y, len = Math.hypot(dx, dy) || 1;
+      const off = q => Math.abs((q.x - p0.x) * dy - (q.y - p0.y) * dx) / len;
+      if (depth > 16 || (off(p1) < 0.01 && off(p2) < 0.01)) { pts.push(p3); return; }
+      const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+      const a = mid(p0, p1), b = mid(p1, p2), c = mid(p2, p3);
+      const ab = mid(a, b), bc = mid(b, c), abc = mid(ab, bc);
+      flatten(p0, a, ab, abc, depth + 1);
+      flatten(abc, bc, c, p3, depth + 1);
+    };
+    while (i < toks.length) {
+      const t = toks[i++];
+      if (t === 'M' || t === 'L') {
+        cur = pt(Number(toks[i]), Number(toks[i + 1])); i += 2;
+        pts.push(cur);
+      } else if (t === 'C') {
+        const p1 = pt(Number(toks[i]), Number(toks[i + 1]));
+        const p2 = pt(Number(toks[i + 2]), Number(toks[i + 3]));
+        const p3 = pt(Number(toks[i + 4]), Number(toks[i + 5]));
+        i += 6;
+        flatten(cur, p1, p2, p3, 0);
+        cur = p3;
+      } else if (t === 'Z') {
+        cur = null;
+      }
+    }
+    return pts;
+  }
+  function bandCorners(n) {
+    const m = n.getScreenCTM() || root;
+    const pts = bandOutline(n.getAttribute('d'), m);
+    const x0 = Math.min(...pts.map(p => p.x)), x1 = Math.max(...pts.map(p => p.x));
+    const face = x => {
+      const ys = pts.filter(p => Math.abs(p.x - x) < 0.01).map(p => p.y);
+      return { top: Math.min(...ys), bottom: Math.max(...ys) };
+    };
+    return { x0, x1, left: face(x0), right: face(x1) };
+  }
+  // A band's box cannot come from `getBBox()`: on a path with curves Chromium
+  // returns the control-point hull, which is wider than the painted band, so a
+  // visibly wrong curve could pass. The box is taken from the painted outline
+  // itself, and the inner edges are read along the band's own curves.
+  const bands = [...el.querySelectorAll('path[data-band]')].map(n => {
+    const c = bandCorners(n);
+    return {
+      key: n.getAttribute('data-band'),
+      box: { x: c.x0, y: c.left.top, w: c.x1 - c.x0, h: Math.max(c.left.bottom, c.right.bottom) - c.left.top },
+      corners: { left: c.left, right: c.right }
+    };
+  });
+  const tabs = [...el.querySelectorAll('[data-tab]')].map(n => ({ kind: n.getAttribute('data-tab'), box: toPlate(n) }));
+  const headers = [...el.querySelectorAll('[data-header]')].map(n => ({ kind: n.getAttribute('data-header'), box: toPlate(n) }));
+  const body = el.querySelector('[data-body]');
+  // §11.21 measures where the body group lands on the plate, so its own
+  // transform must count: `getBBox()` is in the group's user space and the
+  // group's own CTM carries it (the root CTM does not).
+  const bodyBox = body ? (() => {
+    const b = body.getBBox(), m = body.getScreenCTM() || root;
+    return { x: m.a * b.x + m.c * b.y + m.e, y: m.b * b.x + m.d * b.y + m.f,
+      w: Math.abs(m.a) * b.width, h: Math.abs(m.d) * b.height };
+  })() : null;
+  const outline = [...el.querySelectorAll('[data-outline]')].map(n => ({ kind: n.getAttribute('data-outline'), sw: stroke(n) }));
+  const linksSw = [...el.querySelectorAll('[data-link]')].map(n => stroke(n));
+  const legendSurface = [...el.querySelectorAll('[data-legend-frame]')].map(f => getComputedStyle(f.parentNode.querySelector('rect')).fill);
+  return {
+    root: { a: root.a, b: root.b, c: root.c, d: root.d, e: root.e, f: root.f },
+    ink: pts, swatches, legendTexts, hidden,
+    nodes: [...nodes].map(([id, pts]) => ({ id, pts })), roles, links, gateways, markers, bands, tabs, headers,
+    body: bodyBox, outline, linksSw, legendSurface,
+    fills: [...el.querySelectorAll('[data-hollow]')].map(n => ({ k: n.getAttribute('data-k'), tip: n.getAttribute('data-hollow').split(' ').map(Number), fill: getComputedStyle(n).fill })),
+    // the registry, carried into plate units, plus the painted boxes it names
+    geo: {
+      borderKind: geo.borderKind || null,
+      nodes: (geo.nodes || []).map(n => ({ kind: n.kind, id: n.id || null, box: box(n) })),
+      links: (geo.links || []).map(l => ({ id: l.id, from: l.from, to: l.to }))
+    }
+  };
+}
+
 async function measurePage(page, name) {
   return page.locator('body>svg').evaluate(el => {
     const w = el.getBoundingClientRect();
@@ -282,6 +515,10 @@ async function measurePage(page, name) {
 function checkSilhouettes(plate, metrics) {
   const fails = [];
   for (const sh of metrics.silhouettes) {
+    // The wave bottom is the one silhouette that is not the element box: its
+    // trough dips below the nominal bottom by design (RECIPE §7, F-21), so its
+    // painted bbox is taller than the box it is drawn for.
+    if (/Q/.test(sh.d)) continue;
     const wantW = sh.box.w, wantH = sh.box.h;
     const dw = Math.abs(sh.bbox.w - wantW), dh = Math.abs(sh.bbox.h - wantH);
     if (dw > 1 || dh > 1) {
@@ -317,17 +554,414 @@ function checkLegendEntries(plate, metrics) {
 
 function fmt(v) { return Math.round(v * 100) / 100; }
 
-async function renderAll(plateDefs, svgByFile, withB, pageFor) {
+async function renderAll(plateDefs, svgByFile, geoByFile, pageFor, rolesOfTheme) {
   const out = new Map();
   for (const p of plateDefs) {
     const svg = svgByFile.get(p.file);
     await pageFor.setContent('<style>body{margin:0;background:white}svg{display:block}</style>' + svg);
+    // The recipe's own registry goes into the page so the probe can report the
+    // frames it painted; only plain data crosses (the registry holds no
+    // functions, but a shallow copy keeps the page from touching the original).
+    const reg = geoByFile.get(p.file) || {};
+    await pageFor.evaluate(r => { window.__GEO = r; }, JSON.parse(JSON.stringify(reg)));
     await pageFor.evaluate(() => document.querySelector('body>svg').getBoundingClientRect());
     const m = await measurePage(pageFor, p.file);
+    // §11.11 to §11.23: the ink probe, on the same rendered page. Only the
+    // string roles cross into the page; `_measure` is a local helper.
+    const roleValues = {};
+    const src = rolesOfTheme ? rolesOfTheme(p) : {};
+    for (const k of Object.keys(src)) if (typeof src[k] === 'string') roleValues[k] = src[k];
+    const ink = await pageFor.evaluate(INK, JSON.parse(JSON.stringify(roleValues)));
     const shot = await pageFor.locator('body>svg').screenshot();
-    out.set(p.file, { shot, metrics: m });
+    out.set(p.file, { shot, metrics: m, ink });
   }
   return out;
+}
+
+
+// ---------------------------------------------------------------------------
+// §11.11 to §11.23 — the checks of round 4. Every one measures the rendered
+// page, the generated SVG string or the files on disk; none reads the
+// recipe's own numbers back. A failure names the plate and the measured value.
+// ---------------------------------------------------------------------------
+
+// §11.12: XML well-formedness and no degenerate attribute value.
+const DEGENERATE = /(^|\s)(NaN|undefined|Infinity|null)(\s|"|$)/;
+// §11.12: an attribute value that holds a raw `<` or `>` stops the SVG being
+// XML, whatever the parser does with it.
+const UNESCAPED = /[<>]/;
+
+function checkSvgParse(plate, svg) {
+  const fails = [];
+  const re = /\s([\w:-]+)="([^"]*)"/g;
+  let m;
+  while ((m = re.exec(svg)) !== null) {
+    if (UNESCAPED.test(m[2])) {
+      fails.push(plate.file + ' attribute ' + m[1] + '="' + m[2].slice(0, 60) + '" holds a raw < or >');
+      break;
+    }
+    if (DEGENERATE.test(m[2])) {
+      fails.push(plate.file + ' attribute ' + m[1] + '="' + m[2].slice(0, 60) + '" holds a degenerate value');
+      break;
+    }
+  }
+  return fails;
+}
+
+async function checkSvgParses(page, plate, svg) {
+  const err = await page.evaluate(src => {
+    const doc = new DOMParser().parseFromString(src, 'image/svg+xml');
+    const e = doc.querySelector('parsererror');
+    return e ? e.textContent.replace(/\s+/g, ' ').slice(0, 200) : null;
+  }, svg);
+  return err ? [plate.file + ' SVG does not parse as XML: ' + err] : [];
+}
+
+// §11.11 (extended): every text and every swatch of a legend is inside its
+// frame minus 16 — legend title, section titles and entries alike.
+function checkLegendContents(plate, ink) {
+  const fails = [];
+  for (const t of ink.legendTexts) {
+    const f = t.frame, p = t.padding, b = t.bbox;
+    const out = Math.max(f.x + p - b.x, f.y + p - b.y,
+      b.x + b.w - (f.x + f.w - p), b.y + b.h - (f.y + f.h - p));
+    if (out > 1) {
+      fails.push(plate.file + ' legend text "' + t.label + '" leaves its frame minus padding by ' + fmt(out) +
+        ' (text ' + fmt(b.x) + ',' + fmt(b.y) + ' ' + fmt(b.w) + '×' + fmt(b.h) + ')');
+    }
+  }
+  for (const s of ink.swatches) {
+    if (s.box.w < 0.5 && s.kind.indexOf('line') !== 0) {
+      fails.push(plate.file + ' legend swatch ' + s.kind + ' has an empty box');
+    }
+  }
+  return fails;
+}
+
+// §11.13: a swatch shows the fill role and the border role of its element.
+function checkSwatchForms(plate, ink, roles) {
+  const fails = [];
+  const own = s => s.kind.split(':')[0];
+  for (const s of ink.swatches) {
+    const k = own(s);
+    if (k === 'junction') {
+      // SPEC §13: a junction swatch is a circle of Ø 20 — not a rectangle that
+      // happens to be 20 across.
+      if (s.circle !== 1) {
+        fails.push(plate.file + ' junction swatch ' + s.kind + ' holds ' + s.circle + ' circles, not 1');
+      }
+      const r = s.box.w / 2;
+      if (Math.abs(s.box.w - s.box.h) > 0.5 || Math.abs(r - 10) > 0.5) {
+        fails.push(plate.file + ' junction swatch ' + s.kind + ' is ' + fmt(s.box.w) + '×' + fmt(s.box.h) + ', not Ø 20');
+      }
+      continue;
+    }
+    if (k === 'line') continue;
+    if (s.fill && s.border && s.fill === s.border) {
+      fails.push(plate.file + ' ' + k + ' swatch "' + s.label + '" takes its fill from its border role (' + s.fill + ')');
+    }
+    if (s.fill && (!s.fillRole || s.fillRole !== s.fill)) {
+      fails.push(plate.file + ' ' + k + ' swatch "' + s.label + '" fill ' + s.fill + ' != role ' + s.fillRole);
+    }
+    if (s.border && (!s.borderRole || s.borderRole !== s.border)) {
+      fails.push(plate.file + ' ' + k + ' swatch "' + s.label + '" border ' + s.border + ' != role ' + s.borderRole);
+    }
+    if (s.strokeWidth !== undefined && Math.abs(s.strokeWidth - 2) > 0.05) {
+      fails.push(plate.file + ' ' + k + ' swatch "' + s.label + '" stroke ' + s.strokeWidth + ' != 2');
+    }
+    if (k === 'status' && s.label === 'Nouveau' && !s.dash) {
+      fails.push(plate.file + ' status swatch "Nouveau" has no dash array');
+    }
+    if (k === 'composition' && s.rects !== 2) {
+      fails.push(plate.file + ' composition swatch holds ' + s.rects + ' rectangles, not 2');
+    }
+  }
+  // SPEC §13: a legend that carries a « Jonctions » section carries both
+  // junction swatches, and « ou » and « et » must not share a fill: one is the
+  // junction fill, the other the junction border colour.
+  const hasJunctions = ink.legendTexts.some(t => /JONCTIONS/i.test(t.label));
+  const or = ink.swatches.find(s => s.kind === 'junction:or');
+  const and = ink.swatches.find(s => s.kind === 'junction:and');
+  if (hasJunctions && (!or || !and)) {
+    const shown = [or ? '« ou »' : null, and ? '« et »' : null].filter(Boolean);
+    fails.push(plate.file + ' the « Jonctions » legend paints ' +
+      (shown.length ? 'only ' + shown.join(' and ') : 'neither junction swatch'));
+  }
+  if (or && and && or.fill === and.fill) {
+    fails.push(plate.file + ' the two junction swatches share the fill ' + or.fill);
+  }
+  return fails;
+}
+
+// §11.14: each link end touches the painted outline of its node (≤ 1 px).
+function checkEndContact(plate, ink) {
+  const fails = [];
+  // Both sides are in screen space, and the plate is painted with a viewBox
+  // equal to its pixel size, so 1 screen px is 1 painted px.
+  const tol = 1;
+  const nodes = new Map(ink.nodes.map(n => [n.id, n.pts]));
+  for (const l of ink.links) {
+    for (const [side, id, p] of [['p0', l.from, l.p0], ['p1', l.to, l.p1]]) {
+      if (!id) continue;
+      const outline = nodes.get(id);
+      if (!outline) { fails.push(plate.file + ' link ' + l.id + ' ' + side + ' names no painted node ' + id); continue; }
+      let best = Infinity;
+      for (const q of outline) {
+        const d = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        if (d < best) best = d;
+      }
+      if (best > tol) {
+        fails.push(plate.file + ' link ' + l.id + ' ' + side + ' at ' + fmt(p[0]) + ',' + fmt(p[1]) +
+          ' is ' + fmt(best) + ' px from the outline of ' + id);
+      }
+    }
+  }
+  return fails;
+}
+
+// The recipe's own registry, carried into plate units by the ink probe: a
+// node is found by kind (and id), a link by the nodes it joins.
+function regNode(ink, kind, filter) {
+  return ink.geo.nodes.filter(n => n.kind === kind && (!filter || filter(n)));
+}
+
+// §11.15: a gateway is a 36 × 36 rhombus centred on its SPEC centre, with a
+// two-sub-path X whose own box is 12 × 12 on the same centre.
+const GATEWAYS = { G1: [290, 382], G2: [490, 242] };
+function checkGateways(plate, ink) {
+  const fails = [];
+  for (const g of ink.gateways) {
+    const want = GATEWAYS[g.id];
+    if (!want) continue;
+    const cx = g.box.x + g.box.w / 2, cy = g.box.y + g.box.h / 2;
+    if (Math.abs(g.box.w - 36) > 0.5 || Math.abs(g.box.h - 36) > 0.5) {
+      fails.push(plate.file + ' gateway ' + g.id + ' box ' + fmt(g.box.w) + '×' + fmt(g.box.h) + ', not 36×36');
+    }
+    if (Math.abs(cx - want[0]) > 0.5 || Math.abs(cy - want[1]) > 0.5) {
+      fails.push(plate.file + ' gateway ' + g.id + ' centred ' + fmt(cx) + ',' + fmt(cy) + ', not ' + want.join(','));
+    }
+  }
+  for (const m of ink.markers) {
+    const want = GATEWAYS[m.id];
+    if (!want) continue;
+    const cx = m.box.x + m.box.w / 2, cy = m.box.y + m.box.h / 2;
+    if (Math.abs(m.box.w - 12) > 0.5 || Math.abs(m.box.h - 12) > 0.5 || Math.abs(cx - want[0]) > 0.5 || Math.abs(cy - want[1]) > 0.5) {
+      fails.push(plate.file + ' gateway ' + m.id + ' marker box ' + fmt(m.box.w) + '×' + fmt(m.box.h) +
+        ' centred ' + fmt(cx) + ',' + fmt(cy) + ', not 12×12 on ' + want.join(','));
+    }
+    if (m.subPaths !== 2) fails.push(plate.file + ' gateway ' + m.id + ' marker has ' + m.subPaths + ' sub-paths, not 2');
+  }
+  return fails;
+}
+
+// §11.16: no hidden text, and the T-M10 header bands where SPEC §10 puts them.
+const T_M10_HEADERS = [[16, 172, 28, 280, 'pool'], [44, 172, 28, 140, 'lane'], [44, 312, 28, 140, 'lane']];
+function checkHiddenText(plate, ink) {
+  const fails = [];
+  for (const s of ink.hidden) fails.push(plate.file + ' text "' + s + '" is hidden under another shape');
+  if (plate.target === 'T-M10') {
+    for (const [x, y, w, h, kind] of T_M10_HEADERS) {
+      const got = ink.headers.find(b => Math.abs(b.box.x - x) <= 0.5 && Math.abs(b.box.y - y) <= 0.5 &&
+        Math.abs(b.box.w - w) <= 0.5 && Math.abs(b.box.h - h) <= 0.5 && b.kind === kind);
+      if (!got) {
+        fails.push(plate.file + ' no ' + kind + ' header band at ' + x + ',' + y + ' ' + w + '×' + h + ' (found ' +
+          ink.headers.map(b => b.box.x + ',' + b.box.y + ' ' + b.box.w + '×' + b.box.h).join(' / ') + ')');
+      }
+    }
+  }
+  return fails;
+}
+
+// §11.17: the six Sankey bands are the SPEC §11.2 table, and every node's
+// incoming and outgoing thicknesses sum to its height.
+const SANKEY_BANDS = {
+  'guichet>reservees': [72, 352, 76, 192, 76, 192],
+  'guichet>refusees': [72, 352, 192, 216, 284, 308],
+  'enligne>reservees': [72, 352, 232, 308, 192, 268],
+  'enligne>refusees': [72, 352, 308, 332, 308, 332],
+  'reservees>retirees': [368, 648, 76, 244, 76, 244],
+  'reservees>annulees': [368, 648, 244, 268, 260, 284]
+};
+function checkSankey(plate, ink, data) {
+  const fails = [];
+  // The band table belongs to the Sankey plate alone (§11.17).
+  if (!data) return fails;
+  const seen = new Set();
+  for (const b of ink.bands) {
+    const want = SANKEY_BANDS[b.key];
+    seen.add(b.key);
+    if (!want) { fails.push(plate.file + ' unknown band ' + b.key); continue; }
+    // The four corners of the painted capsule are compared with the SPEC §11.2
+    // table: the source face carries (sy0, sy1) and the target face (dy0, dy1).
+    // A band drawn from a wrong y range moves one of them.
+    const [x0, x1, sy0, sy1, dy0, dy1] = want;
+    const got = { left: b.corners.left, right: b.corners.right };
+    const corners = [['x0', b.box.x, x0], ['x1', b.box.x + b.box.w, x1],
+      ['left top', got.left.top, sy0], ['left bottom', got.left.bottom, sy1],
+      ['right top', got.right.top, dy0], ['right bottom', got.right.bottom, dy1]];
+    for (const [what, value, expect] of corners) {
+      if (Math.abs(value - expect) > 0.5) {
+        fails.push(plate.file + ' band ' + b.key + ' ' + what + ' is ' + fmt(value) + ', not ' + expect);
+      }
+    }
+  }
+  for (const k of Object.keys(SANKEY_BANDS)) if (!seen.has(k)) fails.push(plate.file + ' band ' + k + ' is not painted');
+  if (data) {
+    const px = 2; // charts.cjs paints 2 px per unit of flow
+    for (const n of data.nodes) {
+      // SPEC §11.17: the outgoing thicknesses sum to the node height, and so do
+      // the incoming ones. A source has no incoming band and a sink no
+      // outgoing one, so each side is checked only when it carries a band.
+      const outLinks = data.links.filter(l => l.from === n.id);
+      const inLinks = data.links.filter(l => l.to === n.id);
+      const out = outLinks.reduce((s, l) => s + (l.fromY[1] - l.fromY[0]), 0);
+      const inc = inLinks.reduce((s, l) => s + (l.toY[1] - l.toY[0]), 0);
+      const h = n.value * px;
+      if (outLinks.length && out !== h) {
+        fails.push(plate.file + ' node ' + n.id + ' is ' + h + ' px high but sends ' + out + ' px');
+      }
+      if (inLinks.length && inc !== h) {
+        fails.push(plate.file + ' node ' + n.id + ' is ' + h + ' px high but receives ' + inc + ' px');
+      }
+    }
+  }
+  return fails;
+}
+
+// §11.18: one grouping tab per band and per grouping stub, at the frame's
+// top-left corner, 128 high on a band and 24 on a stub, ± 0.5; its kind label
+// lies inside the tab.
+function checkTabs(plate, ink, geo) {
+  const fails = [];
+  // A band tab is 128 high and as wide as its label asks for; a stub tab is
+  // 24 high and as wide as « REGROUPEMENT » asks for. Only the height and the
+  // corner are fixed, so the width comes from the registry.
+  const want = [];
+  for (const n of regNode(ink, 'band')) want.push({ w: null, h: 128, x: n.box.x, y: n.box.y, kind: 'band' });
+  for (const n of regNode(ink, 'stub')) {
+    // Both sides are registry-local units. A row carries two stubs at the same
+    // y, so the tab is matched on its own corner, not on its y alone.
+    const t = (geo.tabs || []).find(t => t.kind === 'stub' &&
+      Math.abs(t.y - n.box.y) < 0.5 && Math.abs(t.x - n.box.x) < 0.5);
+    if (t) want.push({ w: t.w, h: t.h, x: n.box.x, y: n.box.y, kind: 'stub' });
+  }
+  const got = ink.tabs.filter(t => t.kind === 'band' || t.kind === 'stub');
+  if (got.length !== want.length) {
+    fails.push(plate.file + ' ' + got.length + ' painted tabs for ' + want.length + ' groupings');
+  }
+  for (const wnt of want) {
+    const hit = got.find(t => Math.abs(t.box.x - wnt.x) <= 1 && Math.abs(t.box.y - wnt.y) <= 1 &&
+      Math.abs(t.box.h - wnt.h) <= 1 && t.kind === wnt.kind &&
+      (wnt.w === null || Math.abs(t.box.w - wnt.w) <= 1));
+    if (!hit) {
+      fails.push(plate.file + ' no painted ' + wnt.kind + ' tab at ' + fmt(wnt.x) + ',' + fmt(wnt.y) + ' ' + fmt(wnt.h) +
+        ' high (found ' + got.map(t => t.kind + '@' + fmt(t.box.x) + ',' + fmt(t.box.y) + ' ' + fmt(t.box.w) + '×' + fmt(t.box.h)).join(' / ') + ')');
+    }
+  }
+  return fails;
+}
+
+// §11.19: a hollow end is filled with the innermost surface that contains it.
+function checkHollowFills(plate, ink, geo, roles) {
+  const fails = [];
+  const rv = ink.roles || {};
+  const inside = (r, p) => p[0] >= r.x && p[0] <= r.x + r.w && p[1] >= r.y && p[1] <= r.y + r.h;
+  const pick = (kinds, tip) => ink.geo.nodes.find(n => kinds.includes(n.kind) && inside(n.box, tip));
+  for (const h of ink.fills) {
+    let key = 'page';
+    const legend = pick(['legend'], h.tip);
+    const cont = pick(['container'], h.tip);
+    const band = pick(['band', 'zone'], h.tip);
+    if (legend) key = 'card.surface';
+    else if (cont) key = 'am.application.fill';
+    else if (band) key = band.kind === 'band' ? 'am.grouping.fill' : 'zone.surface2';
+    const want = rv[key] || roles[key];
+    if (h.fill !== want) {
+      fails.push(plate.file + ' hollow ' + h.k + ' at ' + fmt(h.tip[0]) + ',' + fmt(h.tip[1]) + ' filled ' + h.fill + ' != ' + key + ' ' + want);
+    }
+  }
+  return fails;
+}
+
+// §11.20: painted strokes, the 1.75 ratio, the 1.25 floor above s 0.357 and
+// the 5 px ceiling everywhere.
+function checkStrokes(plate, ink) {
+  const fails = [];
+  // B-16 scopes the painted-stroke rule to the r7 plates (T-M1, T-M2, T-M3,
+  // T-M4, T-M9) and T-M8. BPMN and the charts carry their own painted stroke
+  // spec, so they report nothing here rather than a made-up ratio.
+  if (!['T-M1', 'T-M2', 'T-M3', 'T-M4', 'T-M8', 'T-M9'].includes(plate.target)) return fails;
+  const link = ink.linksSw.length ? Math.max.apply(null, ink.linksSw) : null;
+  // The recipe names the outline its elements are drawn with (`geo.borderKind`):
+  // a card plate measures cards, T-M8 measures stubs.
+  const kind = ink.geo.borderKind;
+  const out = ink.outline.find(o => o.kind === kind) || ink.outline[0];
+  const border = out ? out.sw : null;
+  plate.painted = { paintedLink: link, paintedBorder: border };
+  if (link === null || border === null) {
+    plate.painted = null;
+    return fails;
+  }
+  const ratio = link / border;
+  if (Math.abs(ratio - 1.75) > 0.0875) {
+    fails.push(plate.file + ' paintedLink/paintedBorder ' + fmt(ratio) + ' != 1.75 ± 5 % (' + fmt(link) + '/' + fmt(border) + ')');
+  }
+  if (plate.scale >= 0.357 && link < 1.25 - 1e-9) {
+    fails.push(plate.file + ' paintedLink ' + fmt(link) + ' px < 1.25 px at scale ' + plate.scale);
+  }
+  if (link > 5) fails.push(plate.file + ' paintedLink ' + fmt(link) + ' px > 5 px');
+  return fails;
+}
+
+// §11.21: on the 720-wide plates the figure starts below the heading rule.
+function checkBody(plate, ink) {
+  const fails = [];
+  if (plate.frame !== '720') return fails;
+  if (!ink.body) { fails.push(plate.file + ' has no data-body group'); return fails; }
+  if (ink.body.y < 44.5 - 1e-9) {
+    fails.push(plate.file + ' data-body starts at y ' + fmt(ink.body.y) + ' < 44.5 (heading rule at y 44)');
+  }
+  return fails;
+}
+
+// §11.22: each T-M8 caption is one text with two tspans, so the gap after
+// « · » is the font's own spacing on every row.
+function checkCaptions(plate, svg) {
+  const fails = [];
+  if (plate.target !== 'T-M8') return fails;
+  const re = /<text x="16" y="([\d.]+)"[^>]*data-caption="(\d+)">(.*?)<\/text>/g;
+  const rows = [];
+  let m;
+  while ((m = re.exec(svg)) !== null) rows.push({ y: Number(m[1]), i: Number(m[2]), body: m[3] });
+  if (rows.length !== 15) fails.push(plate.file + ' ' + rows.length + ' caption runs with two tspans, not 15');
+  for (const r of rows) {
+    const spans = (r.body.match(/<tspan/g) || []).length;
+    if (spans !== 2) fails.push(plate.file + ' caption ' + r.i + ' holds ' + spans + ' tspans, not 2');
+    if (!/ · /.test(r.body)) fails.push(plate.file + ' caption ' + r.i + ' has no " · " separator');
+  }
+  return fails;
+}
+
+// §11.23: the directory equals the manifest, read back from disk.
+function checkManifest(diskDir, manifestPath, blockedPath, activeCount, totalCount) {
+  const fails = [];
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  const pngs = fs.readdirSync(diskDir).filter(f => f.endsWith('.png')).sort();
+  const entries = manifest.map(e => e.file.replace(/^plates\//, '')).sort();
+  if (entries.length !== activeCount) fails.push('manifest holds ' + entries.length + ' entries for ' + activeCount + ' rendered plates');
+  if (activeCount === totalCount && entries.length !== 19) fails.push('nothing is stopped: the manifest must hold 19 entries, it holds ' + entries.length);
+  for (const e of manifest) {
+    const name = e.file.replace(/^plates\//, '');
+    const p = path.join(diskDir, name);
+    if (!fs.existsSync(p)) { fails.push(name + ' has a manifest entry but no file'); continue; }
+    const buf = fs.readFileSync(p);
+    const sha = crypto.createHash('sha256').update(buf).digest('hex');
+    if (sha !== e.sha256) fails.push(name + ' sha256 on disk ' + sha.slice(0, 12) + '… != manifest ' + e.sha256.slice(0, 12) + '…');
+    if (buf.length !== e.size) fails.push(name + ' size on disk ' + buf.length + ' != manifest ' + e.size);
+  }
+  for (const p of pngs) if (!entries.includes(p)) fails.push(p + ' is on disk but absent from the manifest');
+  if (activeCount === totalCount && fs.existsSync(blockedPath)) fails.push('blocked.json is present although nothing is stopped');
+  return fails;
 }
 
 async function main() {
@@ -366,10 +1000,12 @@ async function main() {
   let run1 = null, run2 = null;
 
   const runPass = async (page) => {
-    const rendered = await renderAll(ACTIVE, svgByFile, null, page);
+    const rendered = await renderAll(ACTIVE, svgByFile, geoByFile, page, p => rolesOf(p.theme).roles);
     const buffers = new Map();
     for (const p of ACTIVE) {
-      const { shot, metrics } = rendered.get(p.file);
+      const { shot, metrics, ink } = rendered.get(p.file);
+      const geo = geoByFile.get(p.file);
+      const { roles } = rolesOf(p.theme);
       // §11.1 size
       const sz = pngSize(shot);
       if (sz.w !== p.w || sz.h !== p.h) fails.push(p.file + ' screenshot size ' + sz.w + 'x' + sz.h + ' != ' + p.w + 'x' + p.h);
@@ -381,9 +1017,24 @@ async function main() {
       // §11 silhouette bbox + legend entry inside its frame
       fails.push(...checkSilhouettes(p, metrics));
       fails.push(...checkLegendEntries(p, metrics));
+      // §11.11 to §11.23, the round-4 checks, on the painted page
+      fails.push(...checkLegendContents(p, ink));
+      fails.push(...checkSwatchForms(p, ink, roles));
+      fails.push(...checkEndContact(p, ink));
+      fails.push(...checkGateways(p, ink));
+      fails.push(...checkHiddenText(p, ink));
+      fails.push(...checkSankey(p, ink, geo && geo.sankey));
+      fails.push(...checkTabs(p, ink, geo));
+      fails.push(...checkHollowFills(p, ink, geo, roles));
+      fails.push(...checkStrokes(p, ink));
+      fails.push(...checkBody(p, ink));
       // §11.3 painted font floor (specimen/BPMN/chart)
       const minFont = metrics.runs.length ? Math.min(...metrics.runs.map(r => r.min)) : 0;
-      typography[p.file] = { minPaintedFont: Math.round(minFont * 100) / 100, paintedCount: metrics.runs.length };
+      typography[p.file] = {
+        minPaintedFont: Math.round(minFont * 100) / 100, paintedCount: metrics.runs.length,
+        paintedLink: p.painted ? fmt(p.painted.paintedLink) : null,
+        paintedBorder: p.painted ? fmt(p.painted.paintedBorder) : null
+      };
       const floorApplies = ['M-11', 'B-07', 'C-04', 'C-05'].includes(p.family);
       if (floorApplies && minFont < 10.999) fails.push(p.file + ' painted font ' + minFont.toFixed(2) + ' < 10.999');
       // compact + palette fidelity (§10.5)
@@ -416,13 +1067,21 @@ async function main() {
     layout = { light: loadRoles('light', M), dark: loadRoles('dark', M) };
     for (const p of ACTIVE) {
       const { roles, numbers } = rolesOf(p.theme);
-      const { body, geo } = p.fn(roles, numbers);
+      // A plate may hand its band table back beside the registry rather than in
+      // it (`sankey`), so check 17 reads the data the bands were drawn from and
+      // never a second copy of the SPEC §11.2 table.
+      const built = p.fn(roles, numbers);
+      const { body, geo } = built;
+      if (built.sankey) geo.sankey = built.sankey;
       const svg = frameSvg(p, body, roles);
       svgByFile.set(p.file, svg);
       geoByFile.set(p.file, geo);
       fails.push(...checkGeometry(p, geo));
       fails.push(...checkSvgColors(svg, roles, p.file));
       fails.push(...checkSvgMarkers(svg, p.file));
+      fails.push(...checkSvgParse(p, svg));
+      fails.push(...checkCaptions(p, svg));
+      fails.push(...await checkSvgParses(page, p, svg));
       // M-11 end-words presence (SPEC §8 acceptance 5)
       if (p.target === 'T-M8') {
         const words = ['arrow', 'none', 'arrow-open', 'arrow-open-sm', 'arrow-half-open', 'triangle-hollow', 'diamond-filled', 'diamond-hollow', 'dot-filled'];
@@ -492,6 +1151,13 @@ async function main() {
   }
   console.error('wrote ' + manifest.length + ' plates + manifest + typography.json + roles.*.json' +
     (blockedList.length ? ' + blocked.json (' + blockedList.length + ')' : ''));
+
+  // §11.23: the directory equals the manifest, read back from disk.
+  const diskFails = checkManifest(OUT, path.join(OUT, 'plates.manifest.json'), path.join(OUT, 'blocked.json'), ACTIVE.length, PLATES.length);
+  if (diskFails.length) {
+    for (const f of diskFails) console.error('MANIFEST FAIL: ' + f);
+    throw new Error('manifest checks failed: ' + diskFails.length);
+  }
 }
 
 
@@ -520,15 +1186,37 @@ function checkGeometry(plate, geo) {
   // nodes that links must not cross (cards, stubs, legends, containers
   // without membership exemption handled below)
   const solid = geo.nodes.filter(n => ['card', 'stub', 'legend', 'container'].includes(n.kind));
+  // A component that sits inside a container is painted inside it (§6): the
+  // container's membership is recorded with the container, so a link leaving
+  // such a component starts on the container's outer edge (x5, x6).
+  const belongsTo = end => {
+    const id = end && typeof end === 'object' ? end.id : end;
+    return !id ? null : solid.find(n => n.kind === 'container' && (n.members || []).includes(id)) || null;
+  };
   // 6: no segment crosses a non-source/target node
   const sameRect = (a, b) => a && b && a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+  // An endpoint is recorded either as a rect or as the node id (the ink probe
+  // needs ids to attach data-from/data-to); resolve both to the same node.
+  const endNode = end => {
+    if (!end) return null;
+    if (typeof end !== 'object') return solid.find(n => n.id === end) || null;
+    return end;
+  };
   for (const lk of geo.links) {
+    const fromNode = endNode(lk.from), toNode = endNode(lk.to);
     for (const n of solid) {
-      if (sameRect(lk.from, n) || sameRect(lk.to, n)) continue;
+      if (sameRect(fromNode, n) || sameRect(toNode, n)) continue;
+      // x5/x6 leave the container itself: the port sits on its edge, so the
+      // container counts as an endpoint although the registry holds the card.
+      const onEdge = end => !!end && end.w === 0 && end.h === 0 && containsPoint(n, [end.x, end.y]);
+      if (onEdge(fromNode) || onEdge(toNode)) continue;
+      // membership exemption: a link leaving a member of this container runs
+      // along the container's surface until it leaves it.
+      if (n.kind === 'container' && (belongsTo(lk.from) === n || belongsTo(lk.to) === n)) continue;
       if (n.kind === 'container') {
         // membership exemption: container allowed if an endpoint is inside it
-        const inFrom = lk.from && containsPoint(n, [lk.from.x + lk.from.w / 2, lk.from.y + lk.from.h / 2]);
-        const inTo = lk.to && containsPoint(n, [lk.to.x + lk.to.w / 2, lk.to.y + lk.to.h / 2]);
+        const inFrom = fromNode && containsPoint(n, [fromNode.x + fromNode.w / 2, fromNode.y + fromNode.h / 2]);
+        const inTo = toNode && containsPoint(n, [toNode.x + toNode.w / 2, toNode.y + toNode.h / 2]);
         if (inFrom || inTo) continue;
       }
       const pts = lk.points;

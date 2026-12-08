@@ -6,16 +6,19 @@ const A = require('./archimate.cjs');
 const B = require('./bpmn.cjs');
 const C = require('./charts.cjs');
 
-function geo() { return { nodes: [], pills: [], links: [], tabs: [], ends: [] }; }
+function geo() { return { nodes: [], pills: [], links: [], tabs: [], ends: [], borderKind: 'card' }; }
+
+// SPEC §2 S-1/F-19 (§11.20): the element outline whose painted stroke is
+// reported as `paintedBorder`. T-M1 draws compact cards, T-M8 specimen stubs.
 
 function nodeRect(x, y, w, h) { return { x, y, w, h }; }
 
 // Registers a link + its route, returns svg.
 function L(g, id, from, fromSpec, to, toSpec, via, opts) {
-  const a = portOf(from, fromSpec), b = portOf(to, toSpec);
+  const a = portOf(from, fromSpec, id), b = portOf(to, toSpec, id);
   const pts = route(a, b, via);
-  const svg = linkSvg(pts, opts, opts.roles);
-  g.links.push({ id, points: pts, start: opts.start, end: opts.end, from, to });
+  const svg = linkSvg(pts, Object.assign({ id, fromId: from.id || '', toId: to.id || '' }, opts), opts.roles);
+  g.links.push({ id, points: pts, start: opts.start, end: opts.end, from: from.id || '', to: to.id || '' });
   return svg;
 }
 
@@ -66,9 +69,9 @@ function tM1(roles, numbers) {
   ];
   const N = {};
   for (const [id, x, y, spec] of cards) {
-    const c = cardOrigin(x, y, spec, roles, numbers);
+    const c = cardOrigin(x, y, spec, roles, numbers, id);
     svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id });
-    N[id] = c.rect;
+    N[id] = { ...c.rect, id };
   }
 
   const LG = [
@@ -82,23 +85,24 @@ function tM1(roles, numbers) {
     ['h', 'rappel', 'E', 'messagerie', 'W', [], 'rappel d’échéance']
   ];
   for (const [id, f, fs, tt, ts, via, label] of LG) {
-    const a = portOf(N[f], fs), b = portOf(N[tt], ts);
+    const a = portOf(N[f], fs, id), b = portOf(N[tt], ts, id);
     const pts = route(a, b, via);
-    svg += linkSvg(pts, { dash: 'solid', start: 'none', end: 'arrow', under: roles.page, roles }, roles);
-    g.links.push({ id, points: pts, start: 'none', end: 'arrow', from: N[f], to: N[tt] });
+    svg += linkSvg(pts, { id: id, fromId: f, toId: tt, dash: 'solid', start: 'none', end: 'arrow', under: roles.page, roles }, roles);
+    g.links.push({ id, points: pts, start: 'none', end: 'arrow', from: f, to: tt });
     svg += pillOn(g, pts, label, id, roles, id === 'c' ? [1, 2] : null);
   }
 
   const leg = legend({ x: 2016, y: 0, w: 240, h: 191 }, 'Légende', [{
     title: '', entries: [
-      { label: 'Existant', paint: 'swatch:' + roles['card.surface'] + '|' + roles['card.border'] },
-      { label: 'Nouveau', paint: 'swatch:' + roles['status.new.fill'] + '|' + roles['status.new.accent'] },
-      { label: 'Tiers', paint: 'swatch:' + roles['status.third.fill'] + '|' + roles['status.third.border'] }
+      statusSwatch('Existant', roles, 'card.surface', 'card.border'),
+      statusSwatch('Nouveau', roles, 'status.new.fill', 'status.new.accent', '4 5'),
+      statusSwatch('Tiers', roles, 'status.third.fill', 'status.third.border')
     ]
   }], roles, false);
   svg += leg.svg; g.nodes.push({ ...leg.rect, kind: 'legend' });
+  g.borderKind = 'card';
 
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 // ---------------------------------------------------------------------------
@@ -107,17 +111,35 @@ function tM1(roles, numbers) {
 
 function amLegend(width, layerNames, relEntries, junctionNames, roles) {
   const sections = [
-    { title: 'Couches', entries: layerNames.map(n => ({ label: n, paint: 'swatch:' + roles['am.' + n + '.fill'] + '|' + roles['am.' + n + '.border'] })) },
+    { title: 'Couches', entries: layerNames.map(n => layerSwatch(n, roles)) },
     { title: 'Relations', entries: relEntries }
   ];
   if (junctionNames && junctionNames.length) {
-    sections.push({ title: 'Jonctions', entries: junctionNames.map(n => ({ label: n, paint: 'swatch:' + roles['am.junction.fill'] + '|' + roles['am.junction.border'] })) });
+    sections.push({ title: 'Jonctions', entries: junctionNames.map(n => ({ label: n, paint: { kind: 'junction', hollow: n === 'ou' } })) });
   }
   return { sections };
 }
 
-function lineEntry(label, dash, start, end, under, roles) {
-  return { label, paint: 'line:' + dash + ':' + start + ':' + end + ':' + under };
+// SPEC §4 « Legend swatch forms » (F-18). A swatch carries the fill role and
+// the border role of the element it stands for; it never takes its fill from
+// its border role (that was the HEAD defect: `entryPaint` split a paint string
+// and lost the fill, painting `stroke="undefined"`).
+function statusSwatch(label, roles, fillRole, borderRole, dash) {
+  return { label, paint: { kind: 'status', fill: roles[fillRole], border: roles[borderRole], fillRole, borderRole, dash } };
+}
+
+function layerSwatch(layer, roles, label) {
+  return {
+    label: label || layer,
+    paint: { kind: 'layer', fill: roles['am.' + layer + '.fill'], border: roles['am.' + layer + '.border'],
+      fillRole: 'am.' + layer + '.fill', borderRole: 'am.' + layer + '.border' }
+  };
+}
+
+// Relation specimen (SPEC §4): line (0,14)–(56,14). A hollow end inside the
+// legend is filled with the legend surface, never with the page (F-18).
+function lineEntry(label, dash, start, end, roles) {
+  return { label, paint: { kind: 'line', dash, start, end, under: roles['card.surface'] } };
 }
 
 // ---------------------------------------------------------------------------
@@ -167,17 +189,17 @@ const REL = {
 
 function m2LegendRoles(narrow, roles) {
   const relEntries = [
-    lineEntry('Affectation', 'solid', 'dot-filled', 'arrow', roles.page, roles),
-    lineEntry('Déclenchement', 'solid', 'none', 'arrow', roles.page, roles),
-    lineEntry('Service rendu', 'solid', 'none', 'arrow-open', roles.page, roles),
-    lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles.page, roles),
-    lineEntry('Accès en écriture', 'dotted', 'none', 'arrow-open-sm', roles.page, roles)
+    lineEntry('Affectation', 'solid', 'dot-filled', 'arrow', roles),
+    lineEntry('Déclenchement', 'solid', 'none', 'arrow', roles),
+    lineEntry('Service rendu', 'solid', 'none', 'arrow-open', roles),
+    lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles),
+    lineEntry('Accès en écriture', 'dotted', 'none', 'arrow-open-sm', roles)
   ];
   const layerNames = ['business', 'application', 'technology'];
   const layerLabels = { business: 'Métier', application: 'Application', technology: 'Technologie' };
   return {
     sections: [
-      { title: 'Couches', entries: layerNames.map(n => ({ label: layerLabels[n], paint: 'swatch:' + roles['am.' + n + '.fill'] + '|' + roles['am.' + n + '.border'] })) },
+      { title: 'Couches', entries: layerNames.map(n => layerSwatch(n, roles, layerLabels[n])) },
       { title: 'Relations', entries: relEntries }
     ]
   };
@@ -193,7 +215,7 @@ function tM2Wide(roles, numbers) {
   ];
   for (const [box, title, sub] of bands) {
     const b = A.band(box, title, sub, roles);
-    svg += b.svg; g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(b.tab);
+    svg += b.svg; g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(Object.assign({ kind: 'band' }, b.tab));
   }
   const pos = {
     agent: [40, 144], reserver: [724, 144], retirer: [1408, 144],
@@ -203,21 +225,21 @@ function tM2Wide(roles, numbers) {
   const N = {};
   for (const id of Object.keys(pos)) {
     const [cid, kick, title, body] = M2_ELEMENTS[id];
-    const c = A.amCard(pos[id][0], pos[id][1], cid, kick, title, body, roles, numbers);
-    svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = c.rect;
+    const c = A.amCard(pos[id][0], pos[id][1], cid, kick, title, body, roles, numbers, id);
+    svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = { ...c.rect, id };
   }
   for (const [id, f, fs, tt, ts, via, rel, label] of M2_LINKS) {
-    const a = portOf(N[f], fs), b = portOf(N[tt], ts);
+    const a = portOf(N[f], fs, id), b = portOf(N[tt], ts, id);
     const pts = route(a, b, via);
-    svg += linkSvg(pts, { ...REL[rel], under: roles['am.grouping.fill'], roles }, roles);
-    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: N[f], to: N[tt] });
+    svg += linkSvg(pts, { id: id, fromId: f, toId: tt, ...REL[rel], under: roles['am.grouping.fill'], roles }, roles);
+    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: f, to: tt });
     // pill on the horizontal segment for elbowed ones
     const seg = pts.length > 2 ? [1, 2] : null;
     svg += pillOn(g, pts, label, id, roles, seg);
   }
   const leg = legend({ x: 1940, y: 0, w: 316, h: legendHeight(m2LegendRoles(false, roles).sections) }, 'Légende', m2LegendRoles(false, roles).sections, roles, false);
   svg += leg.svg; g.nodes.push({ ...leg.rect, kind: 'legend' });
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 function tM3Wide(roles, numbers) {
@@ -234,15 +256,15 @@ function tM3Wide(roles, numbers) {
   const N = {};
   for (const id of Object.keys(E)) {
     const [cid, kick, title, body, [x, y]] = E[id];
-    const c = A.amCard(x, y, cid, kick, title, body, roles, numbers);
-    svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = c.rect;
+    const c = A.amCard(x, y, cid, kick, title, body, roles, numbers, id);
+    svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = { ...c.rect, id };
   }
-  const cont = A.amContainer({ x: 552, y: 640, w: 1152, h: 360 }, 'application-component', 'Composant applicatif', 'Registre', 'Tient les prêts de l’atelier', roles, numbers);
+  const cont = A.amContainer({ x: 552, y: 640, w: 1152, h: 360 }, 'application-component', 'Composant applicatif', 'Registre', 'Tient les prêts de l’atelier', roles, numbers, 'registre');
   svg += cont.svg; g.nodes.push({ ...cont.rect, kind: 'container', id: 'registre', members: ['modresa', 'modretour'] });
   N.registre = cont.rect;
-  const m1 = A.amCard(568, 784, 'application-component', 'Composant applicatif', ['Réservation'], ['Inscrit la réservation'], roles, numbers);
+  const m1 = A.amCard(568, 784, 'application-component', 'Composant applicatif', ['Réservation'], ['Inscrit la réservation'], roles, numbers, 'modresa');
   svg += m1.svg; g.nodes.push({ ...m1.rect, kind: 'card', id: 'modresa' }); N.modresa = m1.rect;
-  const m2 = A.amCard(1228, 784, 'application-component', 'Composant applicatif', ['Retour'], ['Enregistre le retour', 'de l’outil'], roles, numbers);
+  const m2 = A.amCard(1228, 784, 'application-component', 'Composant applicatif', ['Retour'], ['Enregistre le retour', 'de l’outil'], roles, numbers, 'modretour');
   svg += m2.svg; g.nodes.push({ ...m2.rect, kind: 'card', id: 'modretour' }); N.modretour = m2.rect;
 
   const links = [
@@ -255,34 +277,31 @@ function tM3Wide(roles, numbers) {
     ['x7', 'modresa', 'E', 'modretour', 'W', 'flow', 'prêt']
   ];
   for (const [id, f, fs, tt, ts, rel, label] of links) {
-    const a = portOf(N[f], fs), b = portOf(N[tt], ts);
+    const a = portOf(N[f], fs, id), b = portOf(N[tt], ts, id);
     const pts = route(a, b, []);
-    svg += linkSvg(pts, { ...REL[rel], under: roles.page, roles }, roles);
-    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: N[f], to: N[tt] });
+    svg += linkSvg(pts, { id: id, fromId: f, toId: tt, ...REL[rel], under: roles.page, roles }, roles);
+    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: f, to: tt });
     svg += pillOn(g, pts, label, id, roles, null);
   }
   const relEntries = [
-    lineEntry('Service rendu', 'solid', 'none', 'arrow-open', roles.page, roles),
-    lineEntry('Affectation', 'solid', 'dot-filled', 'arrow', roles.page, roles),
-    lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles.page, roles),
-    lineEntry('Accès en lecture', 'dotted', 'arrow-open-sm', 'none', roles.page, roles),
-    lineEntry('Accès en écriture', 'dotted', 'none', 'arrow-open-sm', roles.page, roles),
-    lineEntry('Flux', 'dashed', 'none', 'arrow', roles.page, roles),
-    { label: 'Composition (emboîtée)', paint: 'miniContainer:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
+    lineEntry('Service rendu', 'solid', 'none', 'arrow-open', roles),
+    lineEntry('Affectation', 'solid', 'dot-filled', 'arrow', roles),
+    lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles),
+    lineEntry('Accès en lecture', 'dotted', 'arrow-open-sm', 'none', roles),
+    lineEntry('Accès en écriture', 'dotted', 'none', 'arrow-open-sm', roles),
+    lineEntry('Flux', 'dashed', 'none', 'arrow', roles),
+    { label: 'Composition (emboîtée)', paint: { kind: 'composition', fill: roles['am.application.fill'], border: roles['am.application.border'], fillRole: 'am.application.fill', borderRole: 'am.application.border' } }
   ];
   // Legend frame height from its entries (r7.legendHeight): the recipe's own
   // pitch, so « Composition (emboîtée) » keeps its bottom padding (F-15 fixed
   // the width; the frame height follows the entries it holds).
   const m3Sections = [
-    { title: 'Couches', entries: [
-      { label: 'Métier', paint: 'swatch:' + roles['am.business.fill'] + '|' + roles['am.business.border'] },
-      { label: 'Application', paint: 'swatch:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
-    ] },
+    { title: 'Couches', entries: [layerSwatch('business', roles, 'Métier'), layerSwatch('application', roles, 'Application')] },
     { title: 'Relations', entries: relEntries }
   ];
   const leg = legend({ x: 1856, y: 0, w: 400, h: legendHeight(m3Sections) }, 'Légende', m3Sections, roles, false);
   svg += leg.svg; g.nodes.push({ ...leg.rect, kind: 'legend' });
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 function tM3Narrow(roles, numbers) {
@@ -290,18 +309,20 @@ function tM3Narrow(roles, numbers) {
   let svg = '';
   const c1 = 16, c2 = 652;
   const relEntries = [
-    lineEntry('Service rendu', 'solid', 'none', 'arrow-open', roles.page, roles),
-    lineEntry('Affectation', 'solid', 'dot-filled', 'arrow', roles.page, roles),
-    lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles.page, roles),
-    lineEntry('Accès en lecture', 'dotted', 'arrow-open-sm', 'none', roles.page, roles),
-    lineEntry('Accès en écriture', 'dotted', 'none', 'arrow-open-sm', roles.page, roles),
-    lineEntry('Flux', 'dashed', 'none', 'arrow', roles.page, roles),
-    { label: 'Composition (emboîtée)', paint: 'miniContainer:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
+    lineEntry('Service rendu', 'solid', 'none', 'arrow-open', roles),
+    lineEntry('Affectation', 'solid', 'dot-filled', 'arrow', roles),
+    lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles),
+    lineEntry('Accès en lecture', 'dotted', 'arrow-open-sm', 'none', roles),
+    lineEntry('Accès en écriture', 'dotted', 'none', 'arrow-open-sm', roles),
+    lineEntry('Flux', 'dashed', 'none', 'arrow', roles),
+    { label: 'Composition (emboîtée)', paint: { kind: 'composition', fill: roles['am.application.fill'], border: roles['am.application.border'], fillRole: 'am.application.fill', borderRole: 'am.application.border' } }
   ];
   const leg = legend({ x: 452, y: 0, w: 676, h: 380 }, 'Légende', [
     { title: 'Couches', entries: [
-      { label: 'Métier', paint: 'swatch:' + roles['am.business.fill'] + '|' + roles['am.business.border'] },
-      { label: 'Application', paint: 'swatch:' + roles['am.application.fill'] + '|' + roles['am.application.border'] }
+      { label: 'Métier', paint: { kind: 'layer', fill: roles['am.business.fill'], border: roles['am.business.border'],
+        fillRole: 'am.business.fill', borderRole: 'am.business.border' } },
+      { label: 'Application', paint: { kind: 'layer', fill: roles['am.application.fill'], border: roles['am.application.border'],
+        fillRole: 'am.application.fill', borderRole: 'am.application.border' } }
     ] },
     { title: 'Relations', entries: relEntries }
   ], roles, true);
@@ -317,16 +338,16 @@ function tM3Narrow(roles, numbers) {
   const N = {};
   for (const id of Object.keys(E)) {
     const [cid, kick, title, body, [x, y]] = E[id];
-    const c = A.amCard(x, y, cid, kick, title, body, roles, numbers);
-    svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = c.rect;
+    const c = A.amCard(x, y, cid, kick, title, body, roles, numbers, id);
+    svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = { ...c.rect, id };
   }
-  const cont = A.amContainer({ x: 0, y: 1052, w: 1128, h: 360 }, 'application-component', 'Composant applicatif', 'Registre', 'Tient les prêts de l’atelier', roles, numbers);
+  const cont = A.amContainer({ x: 0, y: 1052, w: 1128, h: 360 }, 'application-component', 'Composant applicatif', 'Registre', 'Tient les prêts de l’atelier', roles, numbers, 'registre');
   svg += cont.svg; g.nodes.push({ ...cont.rect, kind: 'container', id: 'registre', members: ['modresa', 'modretour'] });
   N.registre = cont.rect;
-  const m1 = A.amCard(c1, 1196, 'application-component', 'Composant applicatif', ['Réservation'], ['Inscrit la réservation'], roles, numbers);
-  svg += m1.svg; g.nodes.push({ ...m1.rect, kind: 'card', id: 'modresa' }); N.modresa = m1.rect;
-  const m2 = A.amCard(c2, 1196, 'application-component', 'Composant applicatif', ['Retour'], ['Enregistre le retour', 'de l’outil'], roles, numbers);
-  svg += m2.svg; g.nodes.push({ ...m2.rect, kind: 'card', id: 'modretour' }); N.modretour = m2.rect;
+  const m1 = A.amCard(c1, 1196, 'application-component', 'Composant applicatif', ['Réservation'], ['Inscrit la réservation'], roles, numbers, 'modresa');
+  svg += m1.svg; g.nodes.push({ ...m1.rect, kind: 'card', id: 'modresa' }); N.modresa = { ...m1.rect, id: 'modresa' };
+  const m2 = A.amCard(c2, 1196, 'application-component', 'Composant applicatif', ['Retour'], ['Enregistre le retour', 'de l’outil'], roles, numbers, 'modretour');
+  svg += m2.svg; g.nodes.push({ ...m2.rect, kind: 'card', id: 'modretour' }); N.modretour = { ...m2.rect, id: 'modretour' };
 
   const links = [
     ['x1', 'guichet', 'N', 'emprunteur', 'S', 'serving', 'sert', null],
@@ -334,36 +355,36 @@ function tM3Narrow(roles, numbers) {
     ['x3', 'guichet', 'E', 'service', 'W', 'assignment', 'expose', null]
   ];
   for (const [id, f, fs, tt, ts, rel, label] of links) {
-    const a = portOf(N[f], fs), b = portOf(N[tt], ts);
+    const a = portOf(N[f], fs, id), b = portOf(N[tt], ts, id);
     const pts = route(a, b, []);
-    svg += linkSvg(pts, { ...REL[rel], under: roles.page, roles }, roles);
-    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: N[f], to: N[tt] });
+    svg += linkSvg(pts, { id: id, fromId: f, toId: tt, ...REL[rel], under: roles.page, roles }, roles);
+    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: f, to: tt });
     svg += pillOn(g, pts, label, id, roles, null);
   }
   // x4: leaves the container top edge at x 882 -> service.S
   {
     const from = { x: 882, y: 1052, w: 0, h: 0 }, to = N.service;
     const pts = [[882, 1052], [882, 932]];
-    svg += linkSvg(pts, { ...REL.realization, under: roles.page, roles }, roles);
+    svg += linkSvg(pts, { id: 'x4', fromId: '', toId: 'service', ...REL.realization, under: roles.page, roles }, roles);
     g.links.push({ id: 'x4', points: pts, start: REL.realization.start, end: REL.realization.end, from, to });
     svg += pillOn(g, pts, 'réalise', 'x4', roles, null);
   }
   // x5, x6: nested card S -> data card N, pills at y 1472
   for (const [id, f, tt, label, rel] of [['x5', 'modresa', 'catalogue', 'lit', 'accessR'], ['x6', 'modretour', 'journal', 'écrit', 'accessW']]) {
-    const a = portOf(N[f], 'S'), b = portOf(N[tt], 'N');
+    const a = portOf(N[f], 'S', id), b = portOf(N[tt], 'N', id);
     const pts = route(a, b, []);
-    svg += linkSvg(pts, { ...REL[rel], under: roles.page, roles }, roles);
-    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: N[f], to: N[tt] });
+    svg += linkSvg(pts, { id: id, fromId: f, toId: tt, ...REL[rel], under: roles.page, roles }, roles);
+    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: f, to: tt });
     svg += pill(g, a.p[0], 1472, label, id, roles);
   }
   {
-    const a = portOf(N.modresa, 'E'), b = portOf(N.modretour, 'W');
+    const a = portOf(N.modresa, 'E', 'x7'), b = portOf(N.modretour, 'W', 'x7');
     const pts = route(a, b, []);
-    svg += linkSvg(pts, { ...REL.flow, under: roles.page, roles }, roles);
-    g.links.push({ id: 'x7', points: pts, start: REL.flow.start, end: REL.flow.end, from: N.modresa, to: N.modretour });
+    svg += linkSvg(pts, { id: 'x7', fromId: 'modresa', toId: 'modretour', ...REL.flow, under: roles.page, roles }, roles);
+    g.links.push({ id: 'x7', points: pts, start: REL.flow.start, end: REL.flow.end, from: 'modresa', to: 'modretour' });
     svg += pillOn(g, pts, 'prêt', 'x7', roles, null);
   }
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 const M4_ELEMENTS = {
@@ -383,25 +404,25 @@ const M4_ELEMENTS = {
 function m4LegendSections(roles) {
   const layers = [['motivation', 'Motivation'], ['strategy', 'Stratégie'], ['implementation', 'Mise en œuvre']];
   return [
-    { title: 'Couches', entries: layers.map(([k, n]) => ({ label: n, paint: 'swatch:' + roles['am.' + k + '.fill'] + '|' + roles['am.' + k + '.border'] })) },
+    { title: 'Couches', entries: layers.map(([k, n]) => layerSwatch(k, roles, n)) },
     { title: 'Relations', entries: [
-      lineEntry('Influence', 'dashed', 'none', 'arrow-open', roles.page, roles),
-      lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles.page, roles),
-      lineEntry('Déclenchement', 'solid', 'none', 'arrow', roles.page, roles),
-      lineEntry('Association', 'solid', 'none', 'none', roles.page, roles)
+      lineEntry('Influence', 'dashed', 'none', 'arrow-open', roles),
+      lineEntry('Réalisation', 'dashed', 'none', 'triangle-hollow', roles),
+      lineEntry('Déclenchement', 'solid', 'none', 'arrow', roles),
+      lineEntry('Association', 'solid', 'none', 'none', roles)
     ] },
     { title: 'Jonctions', entries: [
-      { label: 'ou', paint: 'swatch:' + roles['am.junction.fill'] + '|' + roles['am.junction.border'] },
-      { label: 'et', paint: 'swatch:' + roles['am.junction.border'] + '|' + roles['am.junction.border'] }
+      { label: 'ou', paint: { kind: 'status', fill: roles.page, border: roles['am.junction.border'], fillRole: 'page', borderRole: 'am.junction.border' } },
+      { label: 'et', paint: { kind: 'junction', hollow: false } }
     ] }
   ];
 }
 
 function m4Link(g, svgArr, id, from, fs, to, ts, via, rel, label, pillSeg, roles) {
-  const a = portOf(from, fs), b = portOf(to, ts);
+  const a = portOf(from, fs, id), b = portOf(to, ts, id);
   const pts = route(a, b, via);
-  svgArr.push(linkSvg(pts, { ...REL[rel], under: roles['am.grouping.fill'], roles }, roles));
-  g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from, to });
+  svgArr.push(linkSvg(pts, { id: id, fromId: from.id||'', toId: to.id||'', ...REL[rel], under: roles['am.grouping.fill'], roles }, roles));
+  g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: from.id || '', to: to.id || '' });
   if (label) svgArr.push(pillOn(g, pts, label, id, roles, pillSeg));
 }
 
@@ -415,7 +436,7 @@ function tM4Wide(roles, numbers) {
   ];
   for (const [box, title, sub] of bands) {
     const b = A.band(box, title, sub, roles);
-    parts.push(b.svg); g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(b.tab);
+    parts.push(b.svg); g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(Object.assign({ kind: 'band' }, b.tab));
   }
   const pos = {
     facteur: [16, 144], objectif: [656, 144], exigence: [1296, 144],
@@ -426,12 +447,12 @@ function tM4Wide(roles, numbers) {
   const N = {};
   for (const id of Object.keys(pos)) {
     const [cid, kick, title, body] = M4_ELEMENTS[id];
-    const c = A.amCard(pos[id][0], pos[id][1], cid, kick, title, body, roles, numbers);
-    parts.push(c.svg); g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = c.rect;
+    const c = A.amCard(pos[id][0], pos[id][1], cid, kick, title, body, roles, numbers, id);
+    parts.push(c.svg); g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = { ...c.rect, id };
   }
-  const jor = A.junction(1526, 652, 'or', roles);
+  const jor = A.junction(1526, 652, 'or', roles, 'jor');
   parts.push(jor.svg); g.nodes.push({ ...jor.rect, kind: 'junction', id: 'jor' }); N.jor = jor.rect;
-  const jand = A.junction(566, 1060, 'and', roles);
+  const jand = A.junction(566, 1060, 'and', roles, 'jand');
   parts.push(jand.svg); g.nodes.push({ ...jand.rect, kind: 'junction', id: 'jand' }); N.jand = jand.rect;
 
   m4Link(g, parts, 'm1', N.facteur, 'E', N.objectif, 'W', [], 'influence', '++', null, roles);
@@ -446,11 +467,13 @@ function tM4Wide(roles, numbers) {
   m4Link(g, parts, 'i5', N.livrable, 'E', N.plateau2, 'W', [], 'realization', 'réalise', null, roles);
   m4Link(g, parts, 'i6', N.ecart, 'W', N.plateau2, 'E', [], 'association', null, null, roles);
   m4Link(g, parts, 'i7', N.plateau1, 'N', N.plateau2, 'S', [], 'triggering', 'précède', null, roles);
+  // i8 wraps outside both rows: the gap leaves its S port, drops below the
+  // states, runs left past them and comes back up into the first state's E port
   m4Link(g, parts, 'i8', N.ecart, 'S', N.plateau1, 'E', [{ axis: 'x', v: 2166 }], 'association', null, null, roles);
 
-  const leg = legend({ x: 2460, y: 0, w: 380, h: 555 }, 'Légende', m4LegendSections(roles), roles, false);
+  const leg = legend({ x: 2460, y: 0, w: 380, h: 606 }, 'Légende', m4LegendSections(roles), roles, false);
   parts.push(leg.svg); g.nodes.push({ ...leg.rect, kind: 'legend' });
-  return { body: parts.join(''), geo: g };
+  return { body: '<g data-body="">' + parts.join('') + '</g>', geo: g };
 }
 
 function tM4Narrow(roles, numbers) {
@@ -467,17 +490,18 @@ function tM4Narrow(roles, numbers) {
   const N = {};
   for (const band of bands) {
     const b = A.band({ x: 0, y: band.y0, w: 1128, h: band.h }, band.title, band.sub, roles);
-    parts.push(b.svg); g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(b.tab);
+    parts.push(b.svg); g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(Object.assign({ kind: 'band' }, b.tab));
     for (const [id, cx, row] of band.place) {
       const y = band.y0 + 144 + row * 320;
       const [cid, kick, title, body] = M4_ELEMENTS[id];
-      const c = A.amCard(cx, y, cid, kick, title, body, roles, numbers);
-      parts.push(c.svg); g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = c.rect;
+      const c = A.amCard(cx, y, cid, kick, title, body, roles, numbers, id);
+      parts.push(c.svg); g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = { ...c.rect, id };
     }
   }
-  const jor = A.junction(564, 1400, 'or', roles);
+  const jor = A.junction(564, 1400, 'or', roles, 'jor');
   parts.push(jor.svg); g.nodes.push({ ...jor.rect, kind: 'junction', id: 'jor' }); N.jor = jor.rect;
-  const jand = A.junction(882, 2016, 'and', roles);
+  // the AND junction sits between the two columns, level with the lot row
+  const jand = A.junction(882, 2016, 'and', roles, 'jand');
   parts.push(jand.svg); g.nodes.push({ ...jand.rect, kind: 'junction', id: 'jand' }); N.jand = jand.rect;
 
   m4Link(g, parts, 'm1', N.facteur, 'E', N.objectif, 'W', [], 'influence', '++', null, roles);
@@ -492,15 +516,17 @@ function tM4Narrow(roles, numbers) {
   {
     const a = portOf(N.livrable, 'N'), b = portOf(N.cap1, 'S');
     const pts = route(a, b, []);
-    parts.push(linkSvg(pts, { ...REL.realization, under: roles['am.grouping.fill'], roles }, roles));
-    g.links.push({ id: 'i4', points: pts, start: REL.realization.start, end: REL.realization.end, from: N.livrable, to: N.cap1 });
+    parts.push(linkSvg(pts, { id: 'i4', fromId: 'livrable', toId: 'cap1', ...REL.realization, under: roles['am.grouping.fill'], roles }, roles));
+    g.links.push({ id: 'i4', points: pts, start: REL.realization.start, end: REL.realization.end, from: 'livrable', to: 'cap1' });
     parts.push(pill(g, a.p[0], 1564, 'réalise', 'i4', roles));
   }
   m4Link(g, parts, 'i5', N.livrable, 'W', N.plateau2, 'E', [], 'realization', 'réalise', null, roles);
   m4Link(g, parts, 'i6', N.ecart, 'N', N.plateau1, 'S', [], 'association', null, null, roles);
   m4Link(g, parts, 'i7', N.plateau1, 'N', N.plateau2, 'S', [], 'triggering', 'précède', null, roles);
+  // i8 runs out of the gap's E port, right into the free right-hand gutter and
+  // back left into the first state's E port
   m4Link(g, parts, 'i8', N.ecart, 'E', N.plateau2, 'E@+60', [{ axis: 'x', v: 540 }], 'association', null, null, roles);
-  return { body: parts.join(''), geo: g };
+  return { body: '<g data-body="">' + parts.join('') + '</g>', geo: g };
 }
 
 function tM2Narrow(roles, numbers) {
@@ -517,12 +543,12 @@ function tM2Narrow(roles, numbers) {
   const N = {};
   for (const band of bands) {
     const b = A.band({ x: 0, y: band.y0, w: 1128, h: 680 }, band.title, band.sub, roles);
-    svg += b.svg; g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(b.tab);
+    svg += b.svg; g.nodes.push({ ...b.rect, kind: 'band' }); g.tabs.push(Object.assign({ kind: 'band' }, b.tab));
     for (const [id, cx, row] of band.place) {
       const y = band.y0 + 144 + (row || 0) * 320;
       const [cid, kick, title, body] = M2_ELEMENTS[id];
-      const c = A.amCard(cx, y, cid, kick, title, body, roles, numbers);
-      svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = c.rect;
+      const c = A.amCard(cx, y, cid, kick, title, body, roles, numbers, id);
+      svg += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id }); N[id] = { ...c.rect, id };
     }
   }
   const routes = [
@@ -536,14 +562,14 @@ function tM2Narrow(roles, numbers) {
     ['r8', 'serveur', 'E', 'programme', 'W', 'assignment', 'héberge', null]
   ];
   for (const [id, f, fs, tt, ts, rel, label, pillY] of routes) {
-    const a = portOf(N[f], fs), b = portOf(N[tt], ts);
+    const a = portOf(N[f], fs, id), b = portOf(N[tt], ts, id);
     const pts = route(a, b, []);
-    svg += linkSvg(pts, { ...REL[rel], under: roles['am.grouping.fill'], roles }, roles);
-    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: N[f], to: N[tt] });
+    svg += linkSvg(pts, { id: id, fromId: f, toId: tt, ...REL[rel], under: roles['am.grouping.fill'], roles }, roles);
+    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: f, to: tt });
     if (pillY !== null) svg += pill(g, (a.p[0] + b.p[0]) / 2, pillY, label, id, roles);
     else svg += pillOn(g, pts, label, id, roles, null);
   }
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 // ---------------------------------------------------------------------------
@@ -576,29 +602,31 @@ const M8_ROWS = [
 
 function tM8(roles, numbers) {
   const g = geo();
+  g.borderKind = 'stub';
   const { t } = require('./r7.cjs');
-  const { widthOf } = require('./draw.cjs');
+  const { esc } = require('./draw.cjs');
   let svg = '';
   M8_ROWS.forEach((row, i) => {
     const [name, line, start, end, src, dst, label] = row;
     const top = 64 + 72 * i;
     const cy = top + 42;
-    const namePart = name + ' · ';
     const rest = line + ', ' + start + M8_SIZES[start] + ', ' + end + M8_SIZES[end];
-    const nx = 16 + Math.ceil(widthOf(namePart, 13) * 1.06);
-    svg += t(16, top + 12, namePart, 13, { weight: 700, color: roles.text, slot: 688 });
-    svg += t(nx, top + 12, rest, 12, { color: roles.textSecondary, slot: 720 - nx - 16 });
-    const sStub = A.stub(16, top + 18, src[0], src[1], src[2], roles);
-    svg += sStub.svg; g.nodes.push({ ...sStub.rect, kind: 'stub', id: 'src' + i });
-    const tStub = A.stub(472, top + 18, dst[0], dst[1], dst[2], roles);
+    svg += '<text x="16" y="' + (top + 12) + '" fill="' + roles.text + '" font-weight="700" font-size="13"' +
+      ' letter-spacing="0" data-slot="688" data-caption="' + i + '">' +
+      '<tspan>' + esc(name) + ' · </tspan>' +
+      '<tspan font-weight="400" font-size="12" fill="' + roles.textSecondary + '">' + esc(rest) + '</tspan></text>';
+    const sStub = A.stub(16, top + 18, src[0], src[1], src[2], roles, 'src' + i);
+    svg += sStub.svg; g.nodes.push({ ...sStub.rect, kind: 'stub', id: 'src' + i, wave: sStub.wave });
+    const tStub = A.stub(472, top + 18, dst[0], dst[1], dst[2], roles, 'dst' + i);
     svg += tStub.svg; g.nodes.push({ ...tStub.rect, kind: 'stub', id: 'dst' + i });
+    if (tStub.tab) g.tabs.push(Object.assign({ kind: 'stub' }, tStub.tab));
     const pts = [[248, cy], [472, cy]];
-    svg += linkSvg(pts, { dash: line, start, end, under: roles.page, roles }, roles);
-    g.links.push({ id: 'm8-' + i, points: pts, start, end, from: sStub.rect, to: tStub.rect });
+    svg += linkSvg(pts, { id: 'm8-'+i, fromId: 'src'+i, toId: 'dst'+i, dash: line, start, end, under: roles.page, roles }, roles);
+    g.links.push({ id: 'm8-' + i, points: pts, start, end, from: 'src' + i, to: 'dst' + i });
     const p = A.compactPill(360, cy, label, roles);
     svg += p.svg; g.pills.push({ cx: p.geom.cx, cy: p.geom.cy, w: p.geom.w, h: p.geom.h, linkId: 'm8-' + i });
   });
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 // ---------------------------------------------------------------------------
@@ -622,7 +650,7 @@ function tM9(roles, numbers) {
   const NA = {};
   for (const id of Object.keys(EA)) {
     const [cid, kick, title, body, [x, y]] = EA[id];
-    const c = A.amCard(x, y, cid, kick, title, body, roles, numbers);
+    const c = A.amCard(x, y, cid, kick, title, body, roles, numbers, 'A' + id);
     panelA += c.svg; g.nodes.push({ ...c.rect, kind: 'card', id: 'A' + id }); NA[id] = c.rect;
   }
   const linksA = [
@@ -632,10 +660,10 @@ function tM9(roles, numbers) {
     ['A4', 'registre', 'S', 'catalogue', 'N', [], 'aggregation']
   ];
   for (const [id, f, fs, tt, ts, via, rel] of linksA) {
-    const a = portOf(NA[f], fs), b = portOf(NA[tt], ts);
+    const a = portOf(NA[f], fs, id), b = portOf(NA[tt], ts, id);
     const pts = route(a, b, via);
-    panelA += linkSvg(pts, { ...REL[rel], under: roles.page, roles }, roles);
-    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: NA[f], to: NA[tt] });
+    panelA += linkSvg(pts, { id: id, fromId: 'A' + f, toId: 'A' + tt, ...REL[rel], under: roles.page, roles }, roles);
+    g.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: 'A' + f, to: 'A' + tt });
   }
   svg += world(12.8, 80, 0.62, panelA);
   svg += t(16, 636, 'Emboîté', 13, { weight: 700, color: roles.text, slot: 688 });
@@ -645,16 +673,16 @@ function tM9(roles, numbers) {
   // (ty 650 - ty 80), so the two panels never share a coordinate space.
   const gB = geo();
   const DY = 840; // panel A world height: painted panels are disjoint (A bottom 600.8px < B title 636px)
-  const fB = A.amCard(16, 0, 'application-function', 'Fonction applicative', ['Inscrire le prêt'], ['Crée la ligne de prêt'], roles, numbers);
+  const fB = A.amCard(16, 0, 'application-function', 'Fonction applicative', ['Inscrire le prêt'], ['Crée la ligne de prêt'], roles, numbers, 'Bfonction');
   panelB += fB.svg; gB.nodes.push({ ...fB.rect, kind: 'card', id: 'Bfonction' });
   const R = { x: 0, y: 320, w: 492, h: 360 };
-  const cont = A.amContainer(R, 'application-component', 'Composant applicatif', 'Registre', 'Tient les prêts de l’atelier', roles, numbers);
+  const cont = A.amContainer(R, 'application-component', 'Composant applicatif', 'Registre', 'Tient les prêts de l’atelier', roles, numbers, 'Bregistre');
   panelB += cont.svg; gB.nodes.push({ ...cont.rect, kind: 'container', id: 'Bregistre', members: ['Bmodule'] });
-  const mod = A.amCard(16, 464, 'application-component', 'Composant applicatif', ['Module de', 'réservation'], ['Inscrit la réservation'], roles, numbers);
+  const mod = A.amCard(16, 464, 'application-component', 'Composant applicatif', ['Module de', 'réservation'], ['Inscrit la réservation'], roles, numbers, 'Bmodule');
   panelB += mod.svg; gB.nodes.push({ ...mod.rect, kind: 'card', id: 'Bmodule' });
-  const catB = A.amCard(16, 800, 'application-component', 'Composant applicatif', ['Catalogue des outils'], ['Un article par outil'], roles, numbers);
+  const catB = A.amCard(16, 800, 'application-component', 'Composant applicatif', ['Catalogue des outils'], ['Un article par outil'], roles, numbers, 'Bcatalogue');
   panelB += catB.svg; gB.nodes.push({ ...catB.rect, kind: 'card', id: 'Bcatalogue' });
-  const jB = A.amCard(660, 400, 'application-component', 'Composant applicatif', ['Journal des prêts'], ['Une ligne par prêt'], roles, numbers);
+  const jB = A.amCard(660, 400, 'application-component', 'Composant applicatif', ['Journal des prêts'], ['Une ligne par prêt'], roles, numbers, 'Bjournal');
   panelB += jB.svg; gB.nodes.push({ ...jB.rect, kind: 'card', id: 'Bjournal' });
   const linksB = [
     ['B1', R, 'E', jB.rect, 'W', 'composition'],
@@ -662,20 +690,18 @@ function tM9(roles, numbers) {
     ['B3', R, 'S', catB.rect, 'N', 'aggregation']
   ];
   for (const [id, f, fs, tt, ts, rel] of linksB) {
-    const a = portOf(f, fs), b = portOf(tt, ts);
+    const a = portOf(f, fs, id), b = portOf(tt, ts, id);
     const pts = route(a, b, []);
-    panelB += linkSvg(pts, { ...REL[rel], under: roles.page, roles }, roles);
+    panelB += linkSvg(pts, { id: id, fromId: 'Bregistre', toId: id === 'B1' ? 'Bjournal' : id === 'B2' ? 'Bfonction' : 'Bcatalogue', ...REL[rel], under: roles.page, roles }, roles);
     gB.links.push({ id, points: pts, start: REL[rel].start, end: REL[rel].end, from: f, to: tt });
   }
   for (const n of gB.nodes) { n.y += DY; g.nodes.push(n); }
   for (const l of gB.links) {
     l.points = l.points.map(p => [p[0], p[1] + DY]);
-    l.from = { ...l.from, y: l.from.y + DY };
-    l.to = { ...l.to, y: l.to.y + DY };
     g.links.push(l);
   }
   svg += world(12.8, 650, 0.62, panelB);
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 // ---------------------------------------------------------------------------
@@ -684,16 +710,18 @@ function tM9(roles, numbers) {
 
 function tM10(roles, numbers) {
   const g = geo();
+  // §20 measures the element outline of the family: a BPMN task frame.
+  g.borderKind = 'task';
   const { t } = require('./r7.cjs');
   let svg = '';
-  const p1 = B.pool({ x: 16, y: 64, w: 688, h: 40 }, 'Emprunteur', roles);
-  svg += p1.svg; g.nodes.push({ ...p1.rect, kind: 'pool' });
-  const p2 = B.poolHeader({ x: 16, y: 172, w: 688, h: 280 }, 'Atelier de prêt', roles);
-  svg += p2.svg; g.nodes.push({ ...p2.rect, kind: 'pool' });
-  const l1 = B.lane({ x: 16, y: 172, w: 688, h: 140 }, 'Agent de prêt', roles);
-  svg += l1.svg; g.nodes.push({ ...l1.rect, kind: 'lane' });
-  const l2 = B.lane({ x: 16, y: 312, w: 688, h: 140 }, 'Registre', roles);
-  svg += l2.svg; g.nodes.push({ ...l2.rect, kind: 'lane' });
+  const p1 = B.pool({ x: 16, y: 64, w: 688, h: 40 }, 'Emprunteur', roles, 'P1');
+  svg += p1.svg; g.nodes.push({ ...p1.rect, kind: 'pool', id: 'P1' });
+  const p2 = B.poolHeader({ x: 16, y: 172, w: 688, h: 280 }, 'Atelier de prêt', roles, 'P2');
+  svg += p2.svg; g.nodes.push({ ...p2.rect, kind: 'pool', id: 'P2' });
+  const l1 = B.lane({ x: 44, y: 172, w: 660, h: 140 }, 'Agent de prêt', roles, 'L1');
+  svg += l1.svg; g.nodes.push({ ...l1.rect, kind: 'lane', id: 'L1' });
+  const l2 = B.lane({ x: 44, y: 312, w: 660, h: 140 }, 'Registre', roles, 'L2');
+  svg += l2.svg; g.nodes.push({ ...l2.rect, kind: 'lane', id: 'L2' });
 
   const tasks = {
     T1: [190, 242, ['Saisir', 'la demande']],
@@ -705,17 +733,17 @@ function tM10(roles, numbers) {
   const N = {};
   for (const id of Object.keys(tasks)) {
     const [cx, cy, lines] = tasks[id];
-    const k = B.task(cx, cy, lines, roles);
+    const k = B.task(cx, cy, lines, roles, id);
     svg += k.svg; g.nodes.push({ ...k.rect, kind: 'task', id }); N[id] = k.rect;
   }
-  const st = B.event('start', 100, 242, 'Début', roles);
+  const st = B.event('start', 100, 242, 'Début', roles, 'Start');
   svg += st.svg; g.nodes.push({ ...st.rect, kind: 'event', id: 'Start' });
-  const en = B.event('end', 674, 242, 'Fin', roles);
+  const en = B.event('end', 674, 242, 'Fin', roles, 'End');
   svg += en.svg; g.nodes.push({ ...en.rect, kind: 'event', id: 'End' });
-  const g1 = B.gateway(290, 382, true, roles);
+  const g1 = B.gateway(290, 382, true, roles, 'G1');
   svg += g1.svg; g.nodes.push({ ...g1.rect, kind: 'gateway', id: 'G1' });
   svg += t(290, 424, 'Outil disponible ?', 11, { anchor: 'middle', color: roles.textSecondary, slot: 120 });
-  const g2 = B.gateway(490, 242, true, roles);
+  const g2 = B.gateway(490, 242, true, roles, 'G2');
   svg += g2.svg; g.nodes.push({ ...g2.rect, kind: 'gateway', id: 'G2' });
 
   const seq = [
@@ -729,9 +757,15 @@ function tM10(roles, numbers) {
     ['f8', [[508, 242], [532, 242]]],
     ['f9', [[636, 242], [659, 242]]]
   ];
+  // The sequence flows' endpoints, as the painter records them (§11.14).
+  const BPMN_EVENTS = {
+    f1: ['Start', 'T1'], f2: ['T1', 'G1'], f3: ['G1', 'T2'], f4: ['T2', 'T3'],
+    f5: ['G1', 'T4'], f6: ['T3', 'G2'], f7: ['T4', 'G2'], f8: ['G2', 'T5'], f9: ['T5', 'End']
+  };
+  const BPMN_MSGS = { g1: ['P1', 'L1'], g2: ['L1', 'P1'] };
   for (const [id, pts] of seq) {
-    svg += B.seqFlow(pts, roles).svg;
-    g.links.push({ id, points: pts, start: 'none', end: 'arrow-bpmn' });
+    svg += B.seqFlow(pts, roles, id).svg;
+    g.links.push({ id, points: pts, start: 'none', end: 'arrow-bpmn', from: BPMN_EVENTS[id] ? BPMN_EVENTS[id][0] : '', to: BPMN_EVENTS[id] ? BPMN_EVENTS[id][1] : '' });
   }
   svg += t(311, 376, 'oui', 11, { color: roles.textSecondary, slot: 40 });
   svg += t(296, 356, 'non', 11, { color: roles.textSecondary, slot: 40 });
@@ -740,13 +774,13 @@ function tM10(roles, numbers) {
     ['g2', [[584, 214], [584, 104]], [584, 138], 'réponse']
   ];
   for (const [id, pts, [px, py], label] of msgs) {
-    svg += B.msgFlow(pts, roles).svg;
-    g.links.push({ id, points: pts, start: 'msg-circle', end: 'msg-tri' });
+    svg += B.msgFlow(pts, roles, id).svg;
+    g.links.push({ id, points: pts, start: 'msg-circle', end: 'msg-tri', from: BPMN_MSGS[id][0], to: BPMN_MSGS[id][1] });
     const p = A.compactPill(px, py, label, roles);
     svg += p.svg; g.pills.push({ cx: p.geom.cx, cy: p.geom.cy, w: p.geom.w, h: p.geom.h, linkId: id });
   }
   svg += t(16, 474, 'Trait plein : flux de séquence. Tirets : flux de message entre deux bassins.', 11, { color: roles.textSecondary, slot: 688 });
-  return { body: svg, geo: g };
+  return { body: '<g data-body="">' + svg + '</g>', geo: g };
 }
 
 // ---------------------------------------------------------------------------
@@ -767,7 +801,7 @@ function tM5(roles, numbers) {
     ],
     legend: [{ label: 'Hausse', kind: 'increase' }, { label: 'Baisse', kind: 'decrease' }, { label: 'Total', kind: 'total' }]
   }, roles);
-  return { body: svg.svg, geo: geo() };
+  return { body: '<g data-body="">' + svg.svg + '</g>', geo: geo() };
 }
 
 // ---------------------------------------------------------------------------
@@ -775,7 +809,7 @@ function tM5(roles, numbers) {
 // ---------------------------------------------------------------------------
 
 function tM6(roles, numbers) {
-  const svg = C.sankey({
+  const data = {
     nodes: [
       { id: 'guichet', col: 1, value: 70, y0: 76, order: 1, label: 'Au guichet · 70' },
       { id: 'enligne', col: 1, value: 50, y0: 232, order: 2, label: 'En ligne · 50' },
@@ -784,16 +818,22 @@ function tM6(roles, numbers) {
       { id: 'retirees', col: 3, value: 84, y0: 76, order: 5, label: 'Retirées · 84' },
       { id: 'annulees', col: 3, value: 12, y0: 260, order: 6, label: 'Annulées · 12' }
     ],
+    // SPEC §11.2 band table (F-25): value, and the y range at each end.
     links: [
-      { from: 'guichet', to: 'reservees', value: 58 },
-      { from: 'guichet', to: 'refusees', value: 12 },
-      { from: 'enligne', to: 'reservees', value: 38 },
-      { from: 'enligne', to: 'refusees', value: 12 },
-      { from: 'reservees', to: 'retirees', value: 84 },
-      { from: 'reservees', to: 'annulees', value: 12 }
+      { from: 'guichet', to: 'reservees', value: 58, fromY: [76, 192], toY: [76, 192] },
+      { from: 'guichet', to: 'refusees', value: 12, fromY: [192, 216], toY: [284, 308] },
+      { from: 'enligne', to: 'reservees', value: 38, fromY: [232, 308], toY: [192, 268] },
+      { from: 'enligne', to: 'refusees', value: 12, fromY: [308, 332], toY: [308, 332] },
+      { from: 'reservees', to: 'retirees', value: 84, fromY: [76, 244], toY: [76, 244] },
+      { from: 'reservees', to: 'annulees', value: 12, fromY: [244, 268], toY: [260, 284] }
     ]
-  }, roles);
-  return { body: svg.svg, geo: geo() };
+  };
+  const svg = C.sankey(data, roles);
+  // The band table travels in the registry so check 17 can compare each node's
+  // thickness with the SPEC §11.2 ranges it was drawn from.
+  const g = geo();
+  g.sankey = data;
+  return { body: '<g data-body="">' + svg.svg + '</g>', geo: g, sankey: data };
 }
 
 // ---------------------------------------------------------------------------
@@ -825,9 +865,8 @@ const PLATES = [
 // Plates stopped by a SPEC contradiction (RECIPE §13: report the measured
 // value, do not choose). The builder renders nothing for them and the report
 // carries the measurement; `blocked` is never a silent skip.
-const BLOCKED = {
-  'archimate-trajectoire': 'wide T-M4 legend: SPEC §7.2 gives it 380 × 555 at y [0,555]; its nine mandated entries (SPEC §7.1) need 606 at the §4 legend layout and pitch — 51 short. RECIPE §13: report, do not clip. The narrow T-M4 legend (y [0,348], two columns) is unaffected.',
-  'archimate-trajectoire-sombre': 'same SPEC §7.2 contradiction as archimate-trajectoire: its legend box is 555 high, its nine entries need 606.'
-};
+// SPEC §7.2 (revised by F-16) gives the wide T-M4 legend 380 × 606, which holds
+// its nine entries: the two plates stopped in round 3 are rendered again.
+const BLOCKED = {};
 
 module.exports = { PLATES, BLOCKED };
