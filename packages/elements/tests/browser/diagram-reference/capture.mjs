@@ -2440,9 +2440,13 @@ async function drive() {
             };
             const measurements = { ...liveMeasurements(measured, base), zoom: measured.zoom ?? reached };
             measurements.ratios = {
+              // `rest` is the ratio a capture carried before it was measured, and
+              // `fit` the ratio the figure painted at fit: the fit capture writes
+              // its own, an off-fit capture reads the fit capture's one.
               rest: ratios["live-fit"] ?? headRatio,
-              fit: ratios["live-fit"] ?? headRatio,
+              fit: step.name === "live-fit" ? headRatio : ratios["live-fit"],
               current: headRatio,
+              offFit: step.name !== "live-fit" && Number.isFinite(ratios["live-fit"]),
             };
             ratios[step.name] = headRatio;
             const capture = { variant: captureId, zoom: measurements.zoom, zoomReadout: measured.zoomReadout, clip: measurements.clip, verdicts: runCriteria(measurements), measurements };

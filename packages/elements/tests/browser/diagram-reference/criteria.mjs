@@ -50,17 +50,21 @@ const paintedSizeOf = (t) => (finite(t.paintedSize) ? t.paintedSize : t.size);
 function verdict(fail, evidence) {
   return { verdict: fail === null ? "na" : fail ? "fail" : "pass", evidence };
 }
-const na = (reason, extra = {}) => verdict(null, { reason, ...extra });
+const na = (reason, extra = {}) => verdict(null, { reason, ...(String(reason).startsWith("not measured") ? { notMeasured: true } : {}), ...extra });
 const ok = (evidence = {}) => verdict(false, evidence);
 const bad = (evidence = {}) => verdict(true, evidence);
 
-/** Worst verdict of several criteria: fail > pass > na. */
+/** Worst verdict of several criteria: fail > not measured > pass > na. A rule
+ * that lists a not-measured sub-criterion is not measured itself, so the
+ * verdict a family quotes never rests on the rules that were not read. */
 export function combine(results) {
-  const applicable = results.filter((r) => r !== undefined && r.verdict !== "na");
-  if (applicable.length === 0) return na("no applicable sub-criterion", { sub: results.map((r) => r?.verdict ?? "na") });
-  const failing = applicable.filter((r) => r.verdict === "fail");
   const verdicts = Object.fromEntries(results.map((r, i) => [i, r?.verdict ?? "na"]));
-  return failing.length > 0 ? bad({ ...verdicts, sub: failing.map((r) => r.evidence) }) : ok(verdicts);
+  const failing = results.filter((r) => r?.verdict === "fail");
+  if (failing.length > 0) return bad({ ...verdicts, sub: failing.map((r) => r.evidence) });
+  const unread = results.filter((r) => r?.evidence?.notMeasured === true);
+  if (unread.length > 0) return na("not measured: a listed rule is not measured in this capture", { ...verdicts, sub: unread.map((r) => r.evidence.reason) });
+  if (!results.some((r) => r?.verdict === "pass")) return na("no applicable sub-criterion", { sub: Object.values(verdicts) });
+  return ok(verdicts);
 }
 
 // ----------------------------------------------------------------- classes
@@ -382,7 +386,7 @@ function H3(m) {
 function H4(m) {
   if (!m.ratios || !finite(m.ratios.current)) return na("no head ratio measured", {});
   const offFit = m.ratios.offFit === true;
-  const reference = m.variant?.includes("live-half") || m.variant?.includes("live-double") ? m.ratios.fit : m.ratios.rest;
+  const reference = m.ratios.fit;
   if (!finite(reference) || reference <= 0) return na("no reference ratio", { variant: m.variant });
   if ((m.variant?.includes("live-fit") || m.variant?.includes("live-half") || m.variant?.includes("live-double")) && !offFit) {
     return na("not measured: the figure produced no capture at another zoom", { variant: m.variant, ratio: round3(m.ratios.current) });
@@ -1563,7 +1567,12 @@ export const CRITERIA = [
   { id: "BP-5", check: BP5 }, { id: "BP-6", check: BP6 }, { id: "BP-7", check: BP7 },
 ];
 
-/** Run every criterion over one measurements object. Pure. */
+/** Run every criterion over one measurements object. Pure. A capture of a zoom
+ * the figure is not expected to be read at (`live-half`, `live-double`) grades
+ * only the method rules (M-), the stroke rules (S-) and the head rules (H-);
+ * every other rule was graded at fit and returns `na` there. */
+const ZOOM_GRADED = /^[MSH]-\d/;
 export function runCriteria(measurements) {
-  return Object.fromEntries(CRITERIA.map(({ id, check }) => [id, check(measurements)]));
+  const zoomed = /live-(half|double)/.test(measurements.variant ?? "");
+  return Object.fromEntries(CRITERIA.map(({ id, check }) => [id, zoomed && !ZOOM_GRADED.test(id) ? na("graded at fit", {}) : check(measurements)]));
 }
