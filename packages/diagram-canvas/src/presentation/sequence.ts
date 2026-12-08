@@ -92,11 +92,11 @@ function headPath(x: number, y: number, direction: 1 | -1, kind: SequenceMessage
   const base = x - direction * T.markerLength;
   if (sequenceStroke(kind).open) {
     const chevron = `M${x} ${y}L${base} ${y - T.markerHalfWidth}M${x} ${y}L${base} ${y + T.markerHalfWidth}`;
-    return `<path d="${chevron}" fill="none" stroke="${INK}" stroke-width="${STROKE}" stroke-linecap="round"/>`;
+    return `<path data-connector-part="head" data-arrowhead-kind="open-arrow" d="${chevron}" fill="none" stroke="${INK}" stroke-width="${STROKE}" stroke-linecap="round"/>`;
   }
   // A filled head is one closed triangle: tip, upper base corner, lower base corner.
   const triangle = `M${x} ${y}L${base} ${y - T.markerHalfWidth}L${base} ${y + T.markerHalfWidth}Z`;
-  return `<path d="${triangle}" fill="${INK}"/>`;
+  return `<path data-connector-part="head" data-arrowhead-kind="filled-triangle" d="${triangle}" fill="${INK}"/>`;
 }
 
 /** Self-message loop, drawn to the east of its lifeline and back to its own row. */
@@ -116,9 +116,9 @@ function renderHeader(geometry: SequenceGeometry): string {
         box.height / 2 - ((lines.length - 1) * LINE_HEIGHT) / 2 + SEQUENCE_TEXT.headerFontSize / 3;
       const text = lines.map(
         (line, index) =>
-          `<text x="${box.width / 2}" y="${first + index * LINE_HEIGHT}" text-anchor="middle" font-size="${HEADER_FONT}" font-weight="600" fill="${INK}">${escapeSequenceXml(line)}</text>`,
+          `<text data-sequence-participant-label="${escapeSequenceXml(column.entity)}" x="${box.width / 2}" y="${first + index * LINE_HEIGHT}" text-anchor="middle" font-size="${HEADER_FONT}" font-weight="600" fill="${INK}">${escapeSequenceXml(line)}</text>`,
       );
-      return `<g transform="translate(${box.x} ${box.y})"><rect data-sequence-header="${escapeSequenceXml(column.entity)}" width="${box.width}" height="${box.height}" rx="6" fill="${SUBTLE}" stroke="${BORDER}" stroke-width="${STROKE}"/>${text.join("")}</g>`;
+      return `<g transform="translate(${box.x} ${box.y})"><rect data-sequence-participant="${escapeSequenceXml(column.entity)}" data-sequence-header="${escapeSequenceXml(column.entity)}" width="${box.width}" height="${box.height}" rx="6" fill="${SUBTLE}" stroke="${BORDER}" stroke-width="${STROKE}"/>${text.join("")}</g>`;
     })
     .join("");
 }
@@ -144,10 +144,10 @@ function renderMessage(row: SequenceMessageRow): string {
   const text = row.lines
     .map(
       (entry, index) =>
-        `<text x="${anchorX}" y="${row.y - SEQUENCE_TEXT.labelGap - (row.lines.length - index - 1) * LINE_HEIGHT}" text-anchor="${anchor}" font-size="${LABEL_FONT}" fill="${INK}">${escapeSequenceXml(entry)}</text>`,
+        `<text data-sequence-label="${escapeSequenceXml(row.relation)}" x="${anchorX}" y="${row.y - SEQUENCE_TEXT.labelGap - (row.lines.length - index - 1) * LINE_HEIGHT}" text-anchor="${anchor}" font-size="${LABEL_FONT}" fill="${INK}">${escapeSequenceXml(entry)}</text>`,
     )
     .join("");
-  return `<g data-sequence-message="${escapeSequenceXml(row.relation)}" data-sequence-kind="${row.kind}"><path d="${line}" fill="none" stroke="${INK}" stroke-width="${STROKE}"${dashAttribute(row.kind)} stroke-linecap="round"/>${arrow}${text}</g>`;
+  return `<g data-sequence-message="${escapeSequenceXml(row.relation)}" data-sequence-kind="${row.kind}"><path data-connector-part="line" data-edge-tip="${row.self ? row.fromX : row.toX},${row.self ? row.y + selfLoopDrop(row) : row.y}" d="${line}" fill="none" stroke="${INK}" stroke-width="${STROKE}"${dashAttribute(row.kind)} stroke-linecap="round"/>${arrow}${text}</g>`;
 }
 
 /** Activation bars sit under the strokes, so an arrow head stays visible on its bar. */
