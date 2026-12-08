@@ -705,6 +705,14 @@ export type { OrphanListProps } from "./OrphanList.svelte";
 export { default as ThreadPanel } from "./ThreadPanel.svelte";
 export type { ThreadPanelProps } from "./ThreadPanel.svelte";
 export {
+  defaultFormatAnchorLabel,
+  defaultReviewLabels,
+  fillLabel,
+  pickLabel,
+  resolveReviewLabels,
+} from "./review-labels.js";
+export type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
+export {
   actorColorTone,
   formatAnchorLabel,
   formatPinAriaLabel,

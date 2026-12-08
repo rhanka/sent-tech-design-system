@@ -5,12 +5,18 @@
     ReviewThread,
     ThreadReadState,
   } from "@sentropic/design-system-review-core";
+  import type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 
   export type OrphanListProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     threads: readonly ReviewThread[];
     currentUser: CollaborationActor;
+    holdUntilResolved?: boolean;
     readState?: ThreadReadState | null;
     heading?: string;
+    /** Localized copy override, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
+    /** Optional override for the anchor description (quote excerpt by default). */
+    formatAnchorLabel?: ReviewAnchorLabelFormatter | null;
     class?: string;
     onSelect?: (threadId: string) => void;
     /** Optional re-anchor action; button is hidden when unbound (SPEC-r6 §2, §3). */
@@ -31,12 +37,15 @@
   import CommentAuthorship from "./CommentAuthorship.svelte";
   import EmptyState from "./EmptyState.svelte";
   import { formatAnchorLabel, formatReviewError } from "./review-markdown.js";
+  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   let {
     threads,
     currentUser,
     readState = null,
-    heading = "No longer attached",
+    heading,
+    labels: labelsProp,
+    formatAnchorLabel: formatAnchorLabelProp,
     class: className,
     onSelect,
     onReanchor,
@@ -44,6 +53,9 @@
     onReopen,
     ...rest
   }: OrphanListProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
+  const effectiveHeading = $derived(heading ?? copy.orphansHeading);
 
   let actionError = $state<string | null>(null);
   let pendingId = $state<string | null>(null);
@@ -62,7 +74,7 @@
     try {
       await fn(threadId);
     } catch (err) {
-      actionError = formatReviewError(err);
+      actionError = formatReviewError(err, copy);
     } finally {
       pendingId = null;
     }
@@ -73,7 +85,7 @@
   <header class="st-review-orphans__header">
     <h3 id={headingId} class="st-review-orphans__heading">
       <Unlink size={14} strokeWidth={2} aria-hidden="true" />
-      <span>{heading}</span>
+      <span>{effectiveHeading}</span>
     </h3>
     <Badge size="sm" tone="warning" class="st-review-orphans__count">
       {threads.length}
@@ -87,10 +99,7 @@
   {/if}
 
   {#if threads.length === 0}
-    <EmptyState
-      title="No unattached threads"
-      message="All comment threads are currently anchored to the document."
-    />
+    <EmptyState title={copy.orphansEmptyTitle} message={copy.orphansEmptyMessage} />
   {:else}
     <ul class="st-review-orphans__list">
       {#each threads as thread (thread.threadId)}
@@ -98,9 +107,12 @@
         {@const unread = isUnread(thread, currentUser, readState)}
         {@const stateLabel = getCommentStateLabel(thread.state)}
         {@const excerpt =
-          thread.anchor !== null
-            ? formatAnchorLabel(thread.anchor, 100)
-            : "Original location removed"}
+          thread.anchor === null
+            ? labelsProp?.orphanAnchorRemoved ?? copy.orphanAnchorRemoved
+            : formatAnchorLabel(thread.anchor, {
+                labels: copy,
+                formatAnchorLabel: formatAnchorLabelProp ?? null,
+              })}
 
         <li
           class="st-review-orphans__item"
@@ -137,10 +149,10 @@
                 type="button"
                 variant="secondary"
                 size="sm"
-                aria-label={`Open thread ${thread.threadId}`}
+                aria-label={fillLabel(copy.orphansOpenThread, { threadId: thread.threadId })}
                 onclick={() => onSelect(thread.threadId)}
               >
-                Open ({thread.comments.length})
+                {fillLabel(copy.orphansOpen, { count: thread.comments.length })}
               </Button>
             {/if}
             {#if onReanchor}
@@ -151,7 +163,7 @@
                 disabled={pendingId === thread.threadId}
                 onclick={() => runThreadAction(thread.threadId, onReanchor)}
               >
-                Re-anchor
+                {copy.reanchor}
               </Button>
             {/if}
             {#if thread.state === "open" && onResolve}
@@ -162,7 +174,7 @@
                 disabled={pendingId === thread.threadId}
                 onclick={() => runThreadAction(thread.threadId, onResolve)}
               >
-                Resolve
+                {copy.resolve}
               </Button>
             {:else if thread.state === "closed" && onReopen}
               <Button
@@ -172,7 +184,7 @@
                 disabled={pendingId === thread.threadId}
                 onclick={() => runThreadAction(thread.threadId, onReopen)}
               >
-                Reopen
+                {copy.reopen}
               </Button>
             {/if}
           </div>

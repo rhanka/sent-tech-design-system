@@ -22,6 +22,7 @@ import {
   parseCommentRefs,
   sanitizeActorColor,
 } from "./lib/review-markdown.js";
+import { defaultReviewLabels, fillLabel, resolveReviewLabels } from "./lib/review-labels.js";
 
 const TENANT = "ws-review";
 const TARGET: CommentTarget = { kind: "artifact", id: "art-spec-1" };
@@ -102,21 +103,45 @@ describe("DS-3: review-markdown helpers (safe markdown-lite, Ref chips, resoluti
     expect(isResolutionReply("Still investigating this edge case.")).toBeNull();
   });
 
-  it("formats anchor labels clamped to <= 140 chars and sanitizes actor colors", () => {
+  it("formats anchor labels as a short quoted excerpt, never a selector/id, and sanitizes actor colors", () => {
     const longQuote = "a".repeat(200);
-    const label = formatAnchorLabel(
-      { t: "text", q: { exact: longQuote }, v: "1" },
-      140,
-    );
-    expect(label.length).toBeLessThanOrEqual(140);
-    expect(label.endsWith("…")).toBe(true);
-    expect(formatAnchorLabel({ t: "element", sel: "section > p:nth-of-type(2)", aid: "sec-intro", v: "1" })).toBe(
-      "#sec-intro",
-    );
-    expect(formatAnchorLabel(null)).toBe("Unattached");
+    const label = formatAnchorLabel({ t: "text", q: { exact: longQuote }, v: "1" });
+    expect(Array.from(label).length).toBeLessThanOrEqual(62);
+    expect(label.endsWith("…”")).toBe(true);
+    expect(
+      formatAnchorLabel({
+        t: "element",
+        sel: "section > p:nth-of-type(2)",
+        aid: "sec-intro",
+        v: "1",
+      }),
+    ).toBe("Document passage");
+    expect(formatAnchorLabel(null)).toBe("Document passage");
+    expect(
+      formatAnchorLabel({ t: "text", q: { exact: "Quarterly revenue target" }, v: "1" }),
+    ).toBe("“Quarterly revenue target”");
 
     expect(sanitizeActorColor("#7c3aed")).toBe("#7c3aed");
     expect(sanitizeActorColor("red; background-image: url(evil)")).toBe("#64748b");
+  });
+
+  it("never leaks a selector, an id or a path through the anchor label", () => {
+    const anchors = [
+      { t: "element", sel: "main > section:nth-of-type(3) p", aid: "sec-risks", v: "1" },
+      { t: "region", rect: { x: 0.25, y: 0.5, width: 0.25, height: 0.25 }, v: "1" },
+      null,
+    ] as const;
+    for (const anchor of anchors) {
+      const label = formatAnchorLabel(anchor);
+      expect(label).not.toMatch(/[#>[\]/\\]/);
+      expect(label).not.toContain("sec-risks");
+      expect(label).not.toContain("nth-of-type");
+    }
+    // An authored formatter replaces the default entirely.
+    expect(formatAnchorLabel(null, { formatAnchorLabel: () => "custom" })).toBe("custom");
+    expect(
+      formatAnchorLabel(null, { labels: { ...defaultReviewLabels, anchorElement: "Bloc" } }),
+    ).toBe("Bloc");
   });
 });
 
@@ -573,5 +598,153 @@ describe("DS-3: CommentThread integrated with port-shaped fixture adapter", () =
     }));
     await rerender({ thread: currentThread, commentBody: customBody });
     expect(container.querySelector('[data-testid="custom-body"]')?.textContent).toBe(root.id);
+  });
+});
+
+describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial override)", () => {
+  it("keeps every default label identical to the historical copy", () => {
+    expect(defaultReviewLabels).toMatchInlineSnapshot(`
+      {
+        "actionFailed": "Action failed. Please try again.",
+        "addComment": "Add comment",
+        "anchorElement": "Document passage",
+        "anchorFallback": "Document passage",
+        "anchorTooLong": "Selection anchor exceeds the {limit}-character limit.",
+        "assignedTo": "Assigned to {name}",
+        "cancel": "Cancel",
+        "captureCancel": "Cancel",
+        "captureError": "This pick could not be attached. Choose another block.",
+        "capturePrompt": "Choose a block in the document, or press Escape to cancel.",
+        "clusterAnnouncement": "{details}, {on}",
+        "clusterThreadsMany": "{count} threads clustered",
+        "clusterThreadsOne": "{count} thread clustered",
+        "clusterTitle": "Clustered comment threads",
+        "commentCountMany": "{count} comments",
+        "commentCountOne": "{count} comment",
+        "composerCancel": "Cancel",
+        "composerEmptyBody": "Comment cannot be empty.",
+        "composerErrorFallback": "Unable to post this comment. Please try again.",
+        "composerHint": "Cmd/Ctrl+Enter to submit",
+        "composerHintCancel": "Cmd/Ctrl+Enter to submit · Esc to cancel",
+        "composerLabel": "New comment",
+        "composerSubmit": "Comment",
+        "composerTitle": "Add comment",
+        "deleteComment": "Delete comment",
+        "discardConfirm": "Discard draft",
+        "discardKeep": "Keep editing",
+        "discardMessage": "You have an unsaved comment draft. Discard it and exit review mode?",
+        "discardTitle": "Discard unsaved comment draft",
+        "editComment": "Edit comment",
+        "edited": "edited",
+        "editedTitle": "Edited {date}",
+        "orphanAnchorRemoved": "Original location removed",
+        "orphanAnnouncementMany": "{count} comment threads are now unattached (orphans).",
+        "orphanAnnouncementOne": "1 comment thread is now unattached (orphan).",
+        "orphansEmptyMessage": "All comment threads are currently anchored to the document.",
+        "orphansEmptyTitle": "No unattached threads",
+        "orphansHeading": "No longer attached",
+        "orphansOpen": "Open ({count})",
+        "orphansOpenThread": "Open thread {threadId}",
+        "panelAllThreads": "All threads",
+        "panelClose": "Close comments panel",
+        "panelEmptyFilter": "No threads match the \"{filter}\" filter.",
+        "panelEmptyHint": "Select text or click an element in Review mode to start a thread.",
+        "panelEmptyTitle": "No matching threads",
+        "panelFilterAll": "All",
+        "panelFilterGroup": "Filter comment threads",
+        "panelFilterMine": "Mine",
+        "panelFilterOpen": "Open",
+        "panelFilterResolved": "Resolved",
+        "panelTitle": "Comments",
+        "panelUnattachedCount": "{count} unattached",
+        "panelUnreadCount": "{count} unread",
+        "pinLabel": "Thread {index}, {count}, {unread}{resolved}",
+        "pinOn": "on '{excerpt}'",
+        "pinResolved": "resolved",
+        "pinsLabel": "Comment pins",
+        "reanchor": "Re-anchor",
+        "reopen": "Reopen",
+        "replyLabel": "Reply to thread",
+        "replyPlaceholder": "Reply…",
+        "replyPosted": "Reply posted.",
+        "replySubmit": "Reply",
+        "resolve": "Resolve",
+        "resolvedIn": "Resolved in {version}",
+        "resolvedNotice": "Comment resolved. Reopen to reply.",
+        "runLink": "Run {runId}",
+        "save": "Save",
+        "threadCreated": "Comment thread created.",
+        "threadReopened": "Thread reopened.",
+        "threadResolved": "Thread resolved.",
+        "unread": "Unread",
+      }
+    `);
+    expect(resolveReviewLabels()).toBe(defaultReviewLabels);
+  });
+
+  it("merges a partial override over the defaults and fills placeholders", () => {
+    const copy = resolveReviewLabels({ panelTitle: "Remarques", unread: undefined });
+    expect(copy.panelTitle).toBe("Remarques");
+    expect(copy.unread).toBe("Unread");
+    expect(copy.resolve).toBe("Resolve");
+    expect(fillLabel(copy.commentCountMany, { count: 3 })).toBe("3 comments");
+    expect(fillLabel("{count} unread", { count: 2 })).toBe("2 unread");
+    expect(fillLabel("no slot here", {})).toBe("no slot here");
+  });
+
+  it("renders CommentThread with the default copy, then with a partial override", async () => {
+    const fixture = createReviewFixture();
+    const sectionKey = encodeAnchor({
+      t: "text",
+      q: { exact: "Quarterly revenue target" },
+      v: "v1",
+    });
+    await fixture.adapter.create({
+      tenant: TENANT,
+      target: { ...TARGET, sectionKey },
+      body: "Please verify the numbers.",
+    });
+    const comments = await fixture.adapter.list(TENANT, TARGET);
+    const [thread] = groupCommentsIntoThreads(comments);
+
+    const onResolve = vi.fn();
+    const { container, rerender } = render(CommentThread, {
+      props: { thread: thread!, currentUser: ALICE, onResolve },
+    });
+
+    expect(container.querySelector(".st-review-thread__anchor")?.textContent).toBe(
+      "“Quarterly revenue target”",
+    );
+    expect(screen.getByRole("button", { name: "Resolve" })).toBeTruthy();
+    expect(container.querySelector(".st-review-thread__state")?.textContent?.trim()).toBe("Open");
+
+    await rerender({
+      thread: thread!,
+      currentUser: ALICE,
+      onResolve,
+      labels: { resolve: "Résoudre", reopen: "Réouvrir", unread: "Non lu" },
+    });
+    expect(screen.getByRole("button", { name: "Résoudre" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+    // Untouched keys keep their default.
+    expect(container.querySelector(".st-review-thread__anchor")?.textContent).toBe(
+      "“Quarterly revenue target”",
+    );
+  });
+
+  it("labels anchors without a text excerpt through `labels.anchorElement` and honours the formatter prop", () => {
+    const elementAnchor = {
+      t: "element",
+      sel: "section > p:nth-of-type(4)",
+      aid: "sec-9",
+      v: "v1",
+    } as const;
+    expect(formatAnchorLabel(elementAnchor)).toBe(defaultReviewLabels.anchorElement);
+    expect(
+      formatAnchorLabel(elementAnchor, {
+        labels: resolveReviewLabels({ anchorElement: "Passage du document" }),
+      }),
+    ).toBe("Passage du document");
+    expect(formatAnchorLabel(elementAnchor, { formatAnchorLabel: () => "Bloc" })).toBe("Bloc");
   });
 });
