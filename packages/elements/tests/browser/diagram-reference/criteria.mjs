@@ -193,10 +193,19 @@ function M2(m) {
 /** M-3: static wide, static narrow, live at fit; where the live figure zooms,
  * also zoom ×0.5 and ×2. A figure that can leave its fit must have left it:
  * the two off-fit captures are the only proof that the control strip and the
- * camera agree, so a missing step is a failure, not an absence of evidence. */
+ * camera agree, so a missing step is a failure, not an absence of evidence.
+ * The fit capture carries that verdict too, because a skipped step contributes
+ * no capture to grade and a figure whose zoom-in is enabled but which produced
+ * no ×2 capture would otherwise pass unread (P1-4). */
 function M3(m) {
   if (m.variant?.startsWith("static")) return ok({ variant: m.variant });
-  if (m.variant?.includes("live-fit")) return ok({ variant: m.variant, zoom: m.zoom });
+  if (m.variant?.includes("live-fit")) {
+    const evidence = m.zoomEvidence ?? {};
+    if (evidence.zoomInEnabled === true && !(evidence.offFitCaptures > 0)) {
+      return bad({ variant: m.variant, zoom: m.zoom, reason: "the zoom-in control is enabled but the figure produced no off-fit capture", evidence });
+    }
+    return ok({ variant: m.variant, zoom: m.zoom, evidence });
+  }
   const offFit = m.variant?.includes("live-half") || m.variant?.includes("live-double");
   if (!offFit) return bad({ variant: m.variant });
   if (m.zoomsAvailable === false) {
@@ -217,13 +226,23 @@ function M4(m) {
   return ok({ pageUrl: m.pageUrl, pageShows: m.pageShows });
 }
 
-/** M-5: full-viewport screenshot at each width plus the scroll-width proof. */
+/** M-5: full-viewport screenshot at each width plus the scroll-width proof,
+ * and a figure the viewport could hold. A figure taller than its viewport is
+ * cut by the page, not by the renderer, so the capture carries the fact instead
+ * of a plate with a missing bottom (P1-8). */
 function M5(m) {
   if (m.variant?.startsWith("static")) return na("static variant: no page screenshot", { variant: m.variant });
   const proof = m.scrollWidthProof;
   if (typeof m.screenshot !== "string" || m.screenshot === "") return bad({ screenshot: m.screenshot ?? null });
   if (!proof || !finite(proof.scrollWidth) || !finite(proof.innerWidth)) return bad({ reason: "scroll width not read", proof: proof ?? null });
-  return verdict(proof.scrollWidth > proof.innerWidth, { screenshot: m.screenshot, scrollWidth: proof.scrollWidth, innerWidth: proof.innerWidth });
+  const cut = m.viewportFitsFigure === false;
+  return verdict(proof.scrollWidth > proof.innerWidth || cut, {
+    screenshot: m.screenshot,
+    scrollWidth: proof.scrollWidth,
+    innerWidth: proof.innerWidth,
+    viewportFitsFigure: m.viewportFitsFigure ?? null,
+    figureHeight: finite(m.figureHeight) ? round3(m.figureHeight) : null,
+  });
 }
 
 // ------------------------------------------------------------ S-1, S-2
@@ -356,11 +375,18 @@ function H3(m) {
 }
 
 /** H-4: Lh/w varies by ≤ 5 % between display scales and between zooms ×0.5,
- * ×1 and ×2. A capture is graded against the fit of its own viewport. */
+ * ×1 and ×2. A capture is graded against the fit of its own viewport. The
+ * reference must be a ratio the figure really painted at another zoom: a
+ * figure that never left its fit has nothing to compare with, and comparing
+ * the fit ratio with itself passed 95 captures unread (P1-4). */
 function H4(m) {
   if (!m.ratios || !finite(m.ratios.current)) return na("no head ratio measured", {});
+  const offFit = m.ratios.offFit === true;
   const reference = m.variant?.includes("live-half") || m.variant?.includes("live-double") ? m.ratios.fit : m.ratios.rest;
-  if (!finite(reference) || reference <= 0) return na("no reference ratio", {});
+  if (!finite(reference) || reference <= 0) return na("no reference ratio", { variant: m.variant });
+  if ((m.variant?.includes("live-fit") || m.variant?.includes("live-half") || m.variant?.includes("live-double")) && !offFit) {
+    return na("not measured: the figure produced no capture at another zoom", { variant: m.variant, ratio: round3(m.ratios.current) });
+  }
   const variation = Math.abs(m.ratios.current - reference) / reference;
   return verdict(variation > 0.05 + TOL, { ratio: round3(m.ratios.current), reference: round3(reference), variation: round3(variation), tol: 0.05, variant: m.variant });
 }
@@ -393,11 +419,29 @@ function H7(m) {
   const heads = headsOf(m);
   const hollow = edgesOf(m).filter((e) => e.end === "hollow-triangle" || e.end === "open-arrow");
   if (heads.length === 0 && hollow.length === 0) return na("no end symbol measured", {});
-  const failingKind = heads.filter((h) => h.kind !== "filled-triangle");
+  // Each end is graded against the symbol its own family entry names, never
+  // against the filled triangle alone: A-03 paints an open chevron on an async
+  // or a return message (REFERENTIEL §4 A-03), and a criterion that wanted a
+  // filled triangle everywhere failed the family's own notation — CLS-2, built
+  // on this function, failed a hollow triangle the same way (P1-6 c).
+  const cls = classifyFamily(m.family, m.strokeClass);
+  const expectedKind = (h) => {
+    if (cls === "sequence") {
+      const edge = edgesOf(m).find((e) => e.occurrence === h.for);
+      const kind = edge?.messageKind ?? edge?.kind;
+      return kind === "async" || kind === "return" ? "open-arrow" : "filled-triangle";
+    }
+    if (cls === "table" && (m.family === "A-07")) return h.kind === "hollow-triangle" || h.kind === "filled-triangle" ? h.kind : "hollow-triangle";
+    return "filled-triangle";
+  };
+  const failingKind = heads.filter((h) => h.kind !== expectedKind(h));
   const failingHollow = hollow.filter((e) => e.hollowFill !== "surface");
+  const rows = heads.map((h) => ({ for: h.for, kind: h.kind ?? null, expected: expectedKind(h) }));
   return verdict(failingKind.length + failingHollow.length > 0, {
+    class: cls,
     kinds: [...new Set(heads.map((h) => h.kind ?? null))],
-    bad: failingKind.map((h) => ({ for: h.for, kind: h.kind ?? null })),
+    heads: rows,
+    bad: failingKind.map((h) => ({ for: h.for, kind: h.kind ?? null, expected: expectedKind(h) })),
     hollowWithoutSurface: failingHollow.map((e) => e.occurrence),
   });
 }
@@ -510,13 +554,29 @@ function L5(m) {
 }
 
 /** L-6: when no on-path position exists the layout lengthens the edge; if it
- * still cannot, the build refuses the figure (`diagram-label-off-path`). A
- * label is never detached: the only evidence is the refusal the build reports,
- * so a figure that carries no refusal code passes without restating L-1. */
+ * still cannot, the build refuses the figure (`diagram-label-off-path`). The
+ * collector never sets `refusalCodes`, so the criterion passed on every capture
+ * — including `a-02`, whose labels sit 68.6 px off their edge, while the
+ * conformant outcome (a refusal) would have failed it (P1-7 e). The verdict is
+ * now read on the labels themselves: a label off its own path in a figure the
+ * build accepted is the detachment the rule forbids, and a figure without a
+ * label is not applicable. */
 function L6(m) {
   const codes = (m.refusalCodes ?? []).filter((c) => typeof c === "string");
-  if (codes.length === 0) return ok({ labels: labelsOf(m).length, refusalCodes: [] });
-  return bad({ refusalCodes: codes });
+  if (codes.length > 0) return bad({ refusalCodes: codes });
+  const labels = labelsOf(m);
+  if (labels.length === 0) return na("no label", {});
+  const detached = labels.filter((l) => {
+    const reach = finite(l.surfaceEdgeDistance) ? l.surfaceEdgeDistance : finite(l.pillEdgeDistance) ? l.pillEdgeDistance : l.distanceToEdge;
+    return !finite(reach) || reach > 1 + TOL;
+  });
+  return verdict(detached.length > 0, {
+    labels: labels.length,
+    detached: detached.map((l) => ({
+      for: l.for,
+      reach: finite(l.surfaceEdgeDistance) ? round3(l.surfaceEdgeDistance) : finite(l.pillEdgeDistance) ? round3(l.pillEdgeDistance) : finite(l.distanceToEdge) ? round3(l.distanceToEdge) : null,
+    })),
+  });
 }
 
 /** L-7: end notes are plain text ≤ 8 px from the edge end and outside every
@@ -548,20 +608,24 @@ function YCYL1(m) {
   return verdict(failing.length > 0, { stores: stores.map((n) => ({ occurrence: n.occurrence, cylinder: n.cylinder ?? null })) });
 }
 
-/** Y-CYL-2: no text box intersects the top ellipse (text top ≥ 2·ry + 4). */
+/** Y-CYL-2: no text box intersects the top ellipse (text top ≥ 2·ry + 4). The
+ * referential states the bound without a slack: a 15 px gap under a 16 px bound
+ * was graded `pass` (P1-7 c). */
 function YCYL2(m) {
   const stores = storeNodes(m);
   if (stores.length === 0) return na("no cylinder", {});
-  const failing = stores.filter((n) => !finite(n.textTopGap) || n.textTopGap < 2 * (n.cylinder?.ry ?? 0) + 4 - 1);
+  const failing = stores.filter((n) => !finite(n.textTopGap) || n.textTopGap < 2 * (n.cylinder?.ry ?? 0) + 4);
   return verdict(failing.length > 0, { stores: stores.map((n) => ({ occurrence: n.occurrence, textTopGap: finite(n.textTopGap) ? round3(n.textTopGap) : null, ry: n.cylinder?.ry ?? null })) });
 }
 
-/** Y-CYL-3: top and bottom radii equal within 0.5 px. */
+/** Y-CYL-3: top and bottom radii equal within 0.5 px. The top radius is
+ * compared with the painted BOTTOM radius; comparing it with `ry`, the value it
+ * is copied from, made the criterion pass by construction (P1-7 b). */
 function YCYL3(m) {
   const stores = storeNodes(m);
   if (stores.length === 0) return na("no cylinder", {});
-  const failing = stores.filter((n) => !n.cylinder || !finite(n.cylinder.topRy) || !finite(n.cylinder.ry) || Math.abs(n.cylinder.topRy - n.cylinder.ry) > 0.5 + TOL);
-  return verdict(failing.length > 0, { stores: stores.map((n) => ({ occurrence: n.occurrence, topRy: n.cylinder?.topRy ?? null, ry: n.cylinder?.ry ?? null })) });
+  const failing = stores.filter((n) => !n.cylinder || !finite(n.cylinder.topRy) || !finite(n.cylinder.bottomRy) || Math.abs(n.cylinder.topRy - n.cylinder.bottomRy) > 0.5 + TOL);
+  return verdict(failing.length > 0, { stores: stores.map((n) => ({ occurrence: n.occurrence, topRy: n.cylinder?.topRy ?? null, bottomRy: n.cylinder?.bottomRy ?? null })) });
 }
 
 /** Y-DOC: folded top-right corner (`fold = min(14, 25 % of the short side)`) and
@@ -820,14 +884,39 @@ function headerLineCount(item) {
   return lines[0].split(/\s+/).filter(Boolean).length >= 3 ? 2 : 1;
 }
 
+/** D-2 counts the ROLES the header paints — kicker, title, then body or
+ * subtitle — not the distinct strings it reads. A zone whose title and subtitle
+ * both say « Atelier » paints three roles and was counted as two lines; a card
+ * flattened by a host always yields two strings and failed with no defect to
+ * name (P1-6 i). A role the host publishes is read as painted; the flat
+ * fallback only guesses when no role is published at all. */
+function headerRoleCount(item) {
+  const roles = Array.isArray(item.lineRoles) ? item.lineRoles.filter((r) => typeof r === "string" && r !== "") : [];
+  if (roles.length > 0) {
+    const present = new Set(roles);
+    const body = present.has("body") || present.has("detail") || present.has("subtitle") || present.has("description");
+    let count = 0;
+    if (present.has("kicker")) count += 1;
+    if (present.has("title")) count += 1;
+    if (body) count += 1;
+    // A zone paints its subtitle and its description as separate roles; a card
+    // paints one body or one detail line. Nothing else adds a role.
+    return count;
+  }
+  return headerLineCount(item);
+}
+
 /** D-2: kicker, title and description are present and non-empty; a zone has
  * kicker, title and subtitle; an incomplete card is refused by the build. */
 function D2(m) {
   const items = [...cardsOf(m), ...zonesOf(m)];
   if (items.length === 0) return na("no card or zone", {});
-  // Kicker, title and description: three distinct non-empty header lines.
-  const incomplete = items.filter((item) => headerLineCount(item) < 3);
-  return verdict(incomplete.length > 0, { incomplete: incomplete.map((c) => ({ occurrence: c.occurrence, kind: c.kind, lines: c.text ?? [] })), refusalCodes: m.refusalCodes ?? [] });
+  // Kicker, title and description: three distinct ROLES of the painted header.
+  const incomplete = items.filter((item) => headerRoleCount(item) < 3);
+  return verdict(incomplete.length > 0, {
+    incomplete: incomplete.map((c) => ({ occurrence: c.occurrence, kind: c.kind, roles: Array.isArray(c.lineRoles) ? c.lineRoles : null, lines: c.text ?? [] })),
+    refusalCodes: m.refusalCodes ?? [],
+  });
 }
 
 /** D-3: a footer line names the managing repository and the granularity
@@ -896,10 +985,15 @@ function W1(m) {
 
 /** W-2: with at least six cards the content box has a ratio between 4:3 and
  * 21:9, and the layout reports neither `aspect-unreached` nor
- * `composition-unplaced`. */
+ * `composition-unplaced`. The second half is a rule about a diagnostic no
+ * renderer publishes: it is `na` when the attribute is absent, never a pass on
+ * an empty list (P2-9). */
 function W2(m) {
   const cards = cardsOf(m);
   if (cards.length < 6) return na("fewer than six cards", { cards: cards.length });
+  if (m.layoutDiagnosticPublished !== true) {
+    return na("no renderer publishes a layout diagnostic: aspect-unreached and composition-unplaced cannot be read", { cards: cards.length, layoutDiagnosticPublished: false });
+  }
   const box = unionRect(cards.map((c) => c.rect));
   const ratio = box.w / box.h;
   // The diagnostics are what the renderers publish: a layout diagnostic hook
@@ -1236,8 +1330,17 @@ const SEQ3 = family("A-03")((m) => {
   const crossing = messages.filter((e) => e.crossesParticipant === true);
   return verdict(crossing.length > 0, { crossing: crossing.map((e) => e.occurrence) });
 });
-/** SEQ-4: P-1, P-2 and P-7 at the three widths. */
-const SEQ4 = family("A-03")((m) => (SEQ_MEASURED(m) ? combine([P1(m), P2(m), P7(m)]) : na("not measured: the sequence renderer publishes no data-* hooks", {})));
+/** SEQ-4: P-1, P-2 and P-7 at the three widths. A family criterion is `na` when
+ * one of its listed rules is not measured, never a pass: `combine` ignores `na`,
+ * so P-7 reading no text at all let SEQ-4 pass in 14 captures out of 14 (P1-7 a).
+ * RD-15 reads this criterion to decide « no code ». */
+const SEQ4 = family("A-03")((m) => {
+  if (!SEQ_MEASURED(m)) return na("not measured: the sequence renderer publishes no data-* hooks", {});
+  const rules = { "P-1": P1(m), "P-2": P2(m), "P-7": P7(m) };
+  const unmeasured = Object.entries(rules).filter(([, v]) => v.verdict === "na").map(([id]) => id);
+  if (unmeasured.length > 0) return na(`not measured: ${unmeasured.join(", ")} reads nothing in this capture`, { unmeasured });
+  return combine(Object.values(rules));
+});
 
 /** DF-1: Y-CYL-1…3. */
 const DF1 = family("A-04")((m) => combine([YCYL1(m), YCYL2(m), YCYL3(m)]));
@@ -1389,13 +1492,19 @@ const AM7 = (m) => {
   const failing = rows.filter((l) => l.matchesPlate !== true);
   return verdict(failing.length > 0, { theme: m.theme, bad: failing.map((l) => ({ occurrence: l.occurrence, layer: l.layer, matchesPlate: l.matchesPlate ?? null })) });
 };
-/** AM-8: no generic r7 card, no card titled `AND` / `OR` for a junction. */
+/** AM-8: no generic r7 card, no card titled `AND` / `OR` for a junction. A card
+ * of an ArchiMate figure that publishes no ArchiMate shape at all is the generic
+ * card the rule names — the collector only sets `archimate` on an element that
+ * publishes a layer, so an absent value was read as a pass (P1-7 d). */
 const AM8 = (m) => {
   if (!m.family.startsWith("M-")) return na("not an ArchiMate figure", {});
   const elements = (m.nodes ?? []).filter((n) => (n.kind === "card" || n.kind === "zone") && n.rect);
   if (elements.length === 0) return na("no element", {});
-  const failing = elements.filter((n) => n.archimate?.genericCard === true || ["AND", "OR"].includes(String((n.text ?? [])[0] ?? "").trim().toUpperCase()));
-  return verdict(failing.length > 0, { bad: failing.map((n) => n.occurrence) });
+  const failing = elements.filter((n) => n.archimate === undefined
+    || n.archimate.silhouette === undefined
+    || n.archimate.genericCard === true
+    || ["AND", "OR"].includes(String((n.text ?? [])[0] ?? "").trim().toUpperCase()));
+  return verdict(failing.length > 0, { bad: failing.map((n) => ({ occurrence: n.occurrence, archimate: n.archimate === undefined ? null : n.archimate.silhouette })) });
 };
 
 /** BP-1…BP-4 are not measurable on `main`: no Focus dossier path exists for a

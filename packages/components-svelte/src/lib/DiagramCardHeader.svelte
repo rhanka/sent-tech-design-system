@@ -131,10 +131,10 @@
   {/if}
   <div class="st-diagramCardHeader-text" style={`width:${headerTextWidth}px`}>
     {#each kicker as line, kickerIndex (kickerIndex)}
-      <span class="st-diagramCard-kicker" data-card-line="kicker" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+      <span class="st-diagramCard-kicker" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
     {/each}
     {#each title as line, titleIndex (titleIndex)}
-      <span class="st-diagramCard-title" data-card-line="title" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
+      <span class="st-diagramCard-title" style={`line-height:${lineBoxHeight(line.size)}px;height:${lineBoxHeight(line.size)}px`}>{line.text}</span>
     {/each}
   </div>
   {#if toggle !== undefined}

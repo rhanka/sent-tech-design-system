@@ -2,6 +2,7 @@
   "id": "c-06-gantt",
   "family": "C-06",
   "target": null,
+  "refusalNote": "Chart form: the dossier has no `chart` section kind, so the refusal recorded here is the one of the treegraph scene the placeholder carries, not of the chart the plate shows.",
   "dossier": {
     "ref": "decision-diagram-reference",
     "subject": "Diagram reference corpus",
