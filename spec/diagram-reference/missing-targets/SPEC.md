@@ -1,7 +1,7 @@
 # Missing targets — content specification (lot RD-03, spec part)
 
-Status: PROPOSED, 07/12/2026. Revised 08/12/2026 (F-15, F-16, §12). Not validated by the owner. Applies `../REFERENTIEL.md` v1 (§3, §4, §6).
-Companions: `../recipe/RECIPE.md` (how a plate is drawn), `DT-questions.md` (owner decision dossier content).
+Status: PROPOSED, 07/12/2026. Revised 08/12/2026 (F-15 to F-26, §12; owner question 7, §14). Not validated by the owner. Applies `../REFERENTIEL.md` v1 (§3, §4, §6).
+Companions: `../recipe/RECIPE.md` (how a plate is drawn), `DT-questions.md` (owner decision dossier content), `ROUND-4.md` (build list of the fourth plate round).
 
 Scope: T-M1, T-M2, T-M3, T-M4, T-M8, T-M9, T-M10, then T-M5, T-M6. Not in this lot: T-M7 (not planned), T-M11 (see §13).
 
@@ -37,12 +37,12 @@ Narrow dark plates and chart dark plates are not required: the existing targets 
 
 - **Content.** Only the neutral « atelier de prêt » model below. French labels. No client name, no real repository, no person name. All names in this file are invented.
 - **Units.** r7 plates are specified in world units; the plate applies one transform `translate(tx ty) scale(s)`. World origin = top-left of the content box. `x [a,b]` means from a to b. A card position is its top-left corner. Other plates are specified in painted px.
-- **Strokes (S-1), r7.** Border 2, link 3.5, in world units. No emphasis link on any plate.
-- **Links.** Orthogonal, elbow radius 16, track gap ≥ 24. A link is given as `source.side → target.side` (`N S E W` = middle of that side; `@d` = offset d along the side) plus optional via-tracks. The recipe derives the polyline; nothing else is free.
+- **Strokes (S-1), r7.** Border 2, link 3.5, in world units. Both scale with the plate, so the 1.75 ratio holds on every plate. Painted link = 3.5 × s: 2.17 px at 0.62, 1.75 px at 0.50, 1.10 px on the narrow plates (0.315), where the painted border is 0.63 px. The 1.25 px floor of S-2 is not applied to the narrow plates (§12, F-19). No emphasis link on any plate.
+- **Links.** Orthogonal, elbow radius 16, track gap ≥ 24. A link is given as `source.side → target.side` (`N S E W` = middle of that side; `@d` = offset d along the side) plus optional via-tracks. The recipe derives the polyline; nothing else is free. A port is always a point of the painted outline (H-6): on a wave-bottom element `S` is (w/2, h − 6) (§4, F-21); on a BPMN gateway the four ports are its vertices (§10, F-22).
 - **Labels (L-1…L-6), r7.** Pill centred on its own path, text 18, height 30. Pill position = middle of the named segment unless a centre is given. ≥ 4 painted px to any node, pill, foreign edge and head base. Every pill in this file was checked against those four clearances with the recipe's width estimator.
 - **Text.** Line breaks are authored here (`/` marks a break). The builder never wraps, shortens or rewords (D-6, X-T2). A text that leaves its slot is a stop condition, not something to fix by hand.
 - **Colour.** Token roles only (RECIPE §2). Hex values quoted here are the light-theme resolution on 07/12 and are indicative.
-- **Legend (G-1, G-2, G-4).** One legend, top-right corner of the content box, drawn open. Entries only for what is present.
+- **Legend (G-1, G-2, G-4).** One legend, top-right corner of the content box, drawn open. Entries only for what is present. Every swatch has the form given in §4 (« Legend swatch forms », F-18).
 - **Heading.** One plain line above the content box (RECIPE §4). It is not part of the figure.
 - **« cible proposée, non validée ».** Carried by the directory and by the dossier caption. Never painted in the plate, so a validated plate keeps its bytes.
 
@@ -107,6 +107,8 @@ Nine cards: 5 existing, 2 new, 2 third-party. Three origin granularities appear 
 
 Badge: box filled with the card fill, border 2 in the status border colour, word in the card text colour. The word is not painted in the accent: accent on tint measures 4.2:1 in dark, under the 4.5:1 of K-5.
 
+Border contrast against the page (K-5 asks ≥ 3:1): new 5.94:1 light, 5.48:1 dark; third-party 7.58:1 light, 9.84:1 dark; existing 2.56:1 light, 2.33:1 dark. The existing border is the default card border that K-2 mandates. K-2 and K-5 cannot both hold for it: owner question 7 (§14, F-20). Until the answer the plate paints the default card border; neither answer changes a position or a size.
+
 ### 3.4 Links (all data flows, solid, filled head, labelled — R5, ARCH-5)
 
 | Id | Route | Label |
@@ -124,14 +126,14 @@ One elbowed link (c). No crossing. Link h crosses the empty cell under « Catalo
 
 ### 3.5 Legend
 
-x [2016,2256], y [0,191]. Title « Légende ». Three entries, each a 56×28 mini-card in the status paint: « Existant », « Nouveau », « Tiers ». No link-style entry (one style present).
+x [2016,2256], y [0,191]. Title « Légende ». Three entries: « Existant », « Nouveau », « Tiers ». Each swatch is the status swatch of §4 (« Legend swatch forms », F-18): status fill, 2-unit border in the status border colour, dashed `4 5` for « Nouveau ». Entry layout and pitch as §4 (F-16): baselines 78, 118, 158. No link-style entry (one style present).
 
 ### 3.6 Acceptance
 
 1. `ARCH-1`…`ARCH-6` hold on the plate; every card shows kicker, title, description and origin.
 2. Painted card = 218.2×122.8 px; painted link stroke 2.17 px; head 9.2×7.7 px.
 3. Frame 16:9; content box ratio 1.95 (between 4:3 and 21:9); content fills 97 % of the width; no row of ≥ 4 cards, no single column of ≥ 2.
-4. The three statuses differ by fill, border style, badge word and legend entry. Read in greyscale, « Nouveau » and « Tiers » are still told apart (dash, badge).
+4. The three statuses differ by fill, border style, badge word and legend entry. Read in greyscale, « Nouveau » and « Tiers » are still told apart (dash, badge). Each legend swatch repeats the fill, the border colour and the border style of its status; the « Nouveau » swatch is dashed.
 5. Eight links, eight pills, each pill on its own path; none touches a zone border label, a card or a head.
 6. Light and dark plates have identical geometry; only token values differ.
 
@@ -156,15 +158,27 @@ x [2016,2256], y [0,191]. Title « Légende ». Three entries, each a 56×28 min
 | Facteur de motivation, Objectif, Exigence | chamfered 10 | motivation |
 | Capacité | rounded rectangle 14 | strategy |
 | Lot de travaux | rounded rectangle 14 | implementation |
-| Livrable | wave bottom | implementation |
+| Livrable | wave bottom, depth 12 | implementation |
 | Plateau | square rectangle | implementation |
-| Écart | wave bottom, dashed `6 4` | implementation |
+| Écart | wave bottom, depth 12, dashed `6 4` | implementation |
 | Jonction | circle Ø 20; « ou » = hollow, « et » = filled | — |
 
-- **Relations.** Line and ends per the M-00 table; ends in stroke units (RECIPE §6). A hollow end is filled with the surface under it. Dashed = `8 6`, dotted = `2 5`.
+- **Wave bottom (F-21).** One period, depth 12. For a w × h box the outline is `M0 0 H w V h−6 Q 0.75w h−18, 0.5w h−6 Q 0.25w h+6, 0 h−6 Z`. On the 460 × 200 card: `M0 0 H460 V194 Q345 182 230 194 Q115 206 0 194 Z`. The crest (y = h − 12) is at x = 0.75 w. The trough (y = h) is at x = 0.25 w and lies on the box bottom, so the bounding box of the outline is exactly w × h. The outline crosses mid-width at y = h − 6. Same orientation as the validated `archimate-migration.png`: the right half rises, the left half bulges down. Port `S` of a wave-bottom element is (w/2, h − 6); `N`, `E`, `W` are the middles of the straight sides, unchanged. A stub halves the depth (6).
+- **Relations.** Line and ends per the M-00 table; ends in stroke units (RECIPE §6). A hollow end is filled with the surface under it: the innermost of legend frame, container, band and zone that contains the middle of the end, else the page. Dashed = `8 6`, dotted = `2 5`.
 - **Verb pills.** Optional in ArchiMate; where this file gives one it is mandatory on the plate. Junction legs and plain associations carry none.
 - **Layer band.** An ArchiMate grouping: dashed `8 5` frame, border 2, grouping fill. Header in a tab at the top-left corner, tab height 128, tab width = widest header line + 32, tab fill = grouping tab fill. Tab lines: kicker « COUCHE » baseline 34, title baseline 72 (32 / 700), subtitle baseline 108 (24 / 400), all at x 16. No header rule. Cards start at +144, insets 16. No fold toggle on a static plate.
-- **Legend.** Width 316 (T-M3: 400; T-M4: 380), padding 16. Title « Légende ». Sections in this order: « Couches », « Relations », « Jonctions ». Layer entry = 56×28 swatch in the layer fill and border. Relation entry = 56-unit line specimen with its ends. Entry pitch 40, text 24.
+- **Legend.** Width 316 (T-M3: 400; T-M4: 380), padding 16. Title « Légende ». Sections in this order: « Couches », « Relations », « Jonctions ». Entry pitch 40, text 24. An entry is a swatch box 56 × 28 followed by its label; the label starts 84 after the left edge of the swatch box.
+- **Legend swatch forms (F-18).** Coordinates are local to the 56 × 28 swatch box, origin at its top-left corner. Every painted part, border included, stays inside the box. Colours are the roles of the element the entry stands for.
+
+| Entry kind | Plates | Form |
+|---|---|---|
+| Status | T-M1 | Rectangle x [1,55], y [1,27]. Fill = status fill. Border 2 in the status border colour; « Nouveau » dashed `4 5` from the top-left corner, clockwise. No accent bar, no badge. |
+| Layer | T-M2, T-M3, T-M4 | Rectangle x [1,55], y [1,27]. Fill = layer fill. Border 2 in the layer border colour, solid. |
+| Relation | T-M2, T-M3, T-M4 | Line from (0,14) to (56,14), with the line family, stroke 3.5 and ends of its relation; source end at x 0, target end at x 56. A hollow end is filled with the legend surface. |
+| Junction | T-M4 | Circle Ø 20, centre (28,14), painted as the junction of the plate: « ou » hollow (junction fill, junction border 2.5), « et » filled with the junction border colour. |
+| Composition (emboîtée) | T-M3 | Outer rectangle x [1,55], y [1,27] and inner rectangle x [10,46], y [10,22]. Both: application layer fill, border 2 in the application border colour, solid. |
+
+- **Narrow legend columns (F-24).** One column per section, left to right, the first one starting at the left padding. Column width = the larger of its section title width and 84 + its widest entry label, in true metrics, rounded up. The spare width (644 − the sum of the columns) is shared equally between the columns. A sum above 644 is a stop condition. The 16-unit padding applies to the legend title and to the section titles as to the entries.
 - **Legend fit rule, wide plates (F-15).** Width ≥ widest entry label in true metrics (24 / 400) + 116. 116 = 100 from the legend's left edge to the label start, as RECIPE §5 paints it, + 16 right padding. The legend's right edge stays on the right edge of the content box; a legend wider than 316 grows westward. A legend that breaks the rule is a stop condition. The narrow legend (below) is not concerned: its box is 676 wide and its columns are sized from their content.
 - **Legend height rule, wide and narrow plates (F-16).** Frame height ≥ last entry baseline + 22. 22 = 6 from the baseline to the bottom of the 28-high swatch + 16 bottom padding. Vertical layout, measured from the frame's top edge: legend title baseline 38; first section title baseline 86; entry baselines 40 apart, the first one 40 below its section title (40 below the legend title when the section has no title); next section title baseline 60 below the last entry baseline of the section above. An entry occupies y [baseline − 22, baseline + 6]. Wide, N entries in k titled sections: last baseline = 26 + 40 N + 60 k. Narrow, sections side by side, every section title baseline 74: last baseline = 74 + 40 × the entry count of the longest section. A frame that breaks the rule is a stop condition: the entries are never dropped and never re-pitched. The seven legends of this file against the rule:
 
@@ -178,7 +192,7 @@ x [2016,2256], y [0,191]. Title « Légende ». Three entries, each a 56×28 min
 | T-M3 narrow (§6.3) | 2, 7 | 354 | 376 | 380 |
 | T-M4 narrow (§7.3) | 3, 4, 2 | 234 | 256 | 348 |
 
-- **Narrow grid (372 wide).** s = 0.315, tx = 8.34, ty = 44. World width 1128. Two columns: c1 = x 16, c2 = x 652 (gap 176, centres 246 and 882). Bands and containers span x [0,1128] and stack vertically, 96 apart. Legend x [452,1128], sections side by side. Painted element = 144.9×63 px; painted label text 5.7 px (r7 is exempt from the 11 px floor, P-7; the size is reported).
+- **Narrow grid (372 wide).** s = 0.315, tx = 8.34, ty = 44. World width 1128. Two columns: c1 = x 16, c2 = x 652 (gap 176, centres 246 and 882). Bands and containers span x [0,1128] and stack vertically, 96 apart. Legend x [452,1128], sections side by side. Painted element = 144.9×63 px; painted label text 5.7 px (r7 is exempt from the 11 px floor, P-7; the size is reported). Painted link 1.10 px, painted border 0.63 px (world-unit strokes, F-19; both are reported).
 
 ## 5. T-M2 — M-08 layered view « Qui sert qui »
 
@@ -242,6 +256,7 @@ Routes: r1 agent.S → reserver.N; r2 reserver.E → retirer.W; r3 service.N →
 3. Wide: two elbowed links only (r3, r6), zero crossings, no link crosses a tab.
 4. Narrow: two elements per row where a band holds two, equal widths (P-3, P-4); zero elbows.
 5. Wide and narrow carry the same nine elements, eight relations and eight pills.
+6. Legend, wide and narrow: each of the three layer swatches shows the layer fill inside the layer border (§4).
 
 ## 6. T-M3 — M-09 exposure view « Ce qui est exposé, à qui »
 
@@ -272,7 +287,7 @@ Routes: r1 agent.S → reserver.N; r2 reserver.E → retirer.W; r3 service.N →
 
 Container: the card of « Registre » enlarged; its header (icon, kicker, title, one description line) fills the top 144; nested cards keep 460×200 and the same layer fill, separated by their own border.
 
-Legend: Couches « Métier », « Application »; Relations « Service rendu », « Affectation », « Réalisation », « Accès en lecture », « Accès en écriture », « Flux », « Composition (emboîtée) ». The last entry is a mini container holding a mini card. Its text is painted in full, unchanged, on the wide and narrow plates: the wide legend is 400 wide to hold it (§4 fit rule, F-15).
+Legend: Couches « Métier », « Application »; Relations « Service rendu », « Affectation », « Réalisation », « Accès en lecture », « Accès en écriture », « Flux », « Composition (emboîtée) ». The last entry is the composition swatch of §4: a mini container holding a mini card, on the wide and narrow plates (F-18). Its text is painted in full, unchanged, on the wide and narrow plates: the wide legend is 400 wide to hold it (§4 fit rule, F-15).
 
 ### 6.2 Wide geometry (content box 2256×1000, tx 20.64, ty 113)
 
@@ -306,6 +321,7 @@ Routes, all straight: x1, x2, x3 as wide; x4 leaves the container top edge at x 
 4. Narrow: P-3, P-4, P-5 hold; the container is as wide as the view and contains its two members side by side.
 5. Wide and narrow carry the same nine elements, seven edges, two nestings and seven pills.
 6. Wide: the legend is x [1856,2256], y [0,534]; « Composition (emboîtée) » is painted in full, with ≥ 16 units between its last glyph and the legend's right edge and ≥ 16 between its swatch and the legend's bottom edge; the legend touches no element and no link.
+7. Legend, wide and narrow: the two layer swatches show the layer fill inside the layer border; the « Composition (emboîtée) » swatch is a rectangle inside a rectangle, both in the application paint (§4).
 
 ## 7. T-M4 — M-10 « De la motivation à la migration »
 
@@ -345,7 +361,7 @@ Bands: « Motivation » / « Pourquoi changer »; « Stratégie » / « Ce qu’
 
 The influence strength « ++ » is the pill of m1. Each junction leg carries the ends of its relation.
 
-Legend: Couches « Motivation », « Stratégie », « Mise en œuvre »; Relations « Influence », « Réalisation », « Déclenchement », « Association »; Jonctions « ou », « et ».
+Legend: Couches « Motivation », « Stratégie », « Mise en œuvre »; Relations « Influence », « Réalisation », « Déclenchement », « Association »; Jonctions « ou », « et ». The two junction entries are the junction swatches of §4: a Ø 20 circle, hollow for « ou », filled for « et » (F-18).
 
 ### 7.2 Wide geometry (s 0.50, content box 2840×1496, tx 10, ty 49)
 
@@ -363,7 +379,7 @@ Legend (F-16): 380 wide, 606 high, one column, the nine entries of §7.1 at the 
 | cap2 | (1936, 552) | lot2 | (16, 1280) |
 | | | plateau1 | (1296, 1280) |
 
-Routes: m1 facteur.E → objectif.W; m2 exigence.W → objectif.E; s1 cap1.E → jor.W; s2 cap2.W → jor.E; s3 jor.N → exigence.S; i1 lot1.E → jand.W; i2 lot2.E → jand.S (one elbow at x 566); i3 jand.E → livrable.W; i4 livrable.N → cap1.S; i5 livrable.E → plateau2.W; i6 ecart.W → plateau2.E; i7 plateau1.N → plateau2.S; i8 ecart.S → plateau1.E (one elbow at x 2166).
+Routes: m1 facteur.E → objectif.W; m2 exigence.W → objectif.E; s1 cap1.E → jor.W; s2 cap2.W → jor.E; s3 jor.N → exigence.S; i1 lot1.E → jand.W; i2 lot2.E → jand.S (one elbow at x 566); i3 jand.E → livrable.W; i4 livrable.N → cap1.S; i5 livrable.E → plateau2.W; i6 ecart.W → plateau2.E; i7 plateau1.N → plateau2.S; i8 ecart.S → plateau1.E (one elbow at x 2166). `ecart.S` is the wave port (2166, 1154), on the dashed outline (§4, F-21); no other route of the wide plate uses the `S` port of a wave-bottom element.
 
 ### 7.3 Narrow geometry (world 1128×2612, plate 372×875)
 
@@ -380,17 +396,18 @@ Legend y [0,348]. Bands: Motivation y0 380 (680 high); Stratégie y0 1156 (360 h
 
 Junctions: jor centre (564, 1400); jand centre (882, 2016).
 
-Routes: m1 facteur.E → objectif.W; m2 exigence.N → objectif.S; s1 cap1.W → jor.E; s2 cap2.E → jor.W; s3 jor.N → exigence.S via track y 1108, pill on the horizontal segment; i1 lot1.N → jand.S; i2 lot2.W → jand.W via track x 588; i3 jand.N → livrable.S; i4 livrable.N → cap1.S, pill at y 1564; i5 livrable.W → plateau2.E; i6 ecart.N → plateau1.S; i7 plateau1.N → plateau2.S; i8 ecart.E → plateau2.E@+60 via track x 540.
+Routes: m1 facteur.E → objectif.W; m2 exigence.N → objectif.S; s1 cap1.W → jor.E; s2 cap2.E → jor.W; s3 jor.N → exigence.S via track y 1108, pill on the horizontal segment; i1 lot1.N → jand.S; i2 lot2.W → jand.W via track x 588; i3 jand.N → livrable.S; i4 livrable.N → cap1.S, pill at y 1564; i5 livrable.W → plateau2.E; i6 ecart.N → plateau1.S; i7 plateau1.N → plateau2.S; i8 ecart.E → plateau2.E@+60 via track x 540. `livrable.S` is the wave port (882, 1950) (§4, F-21): leg i3 is 56 long, from jand.N (882, 2006), and its hollow triangle touches the outline there.
 
 ### 7.4 Acceptance
 
 1. `AM-1`…`AM-3`, `AM-5`…`AM-8` hold. Bands in the canonical order motivation, strategy, implementation.
 2. `AM-8`: both junctions are Ø 20 circles, never cards; « ou » hollow, « et » filled; no text on a junction.
-3. Influence is dashed with an open arrow and « ++ » on the line; the gap is a dashed wave outline; the two associations have no end.
+3. Influence is dashed with an open arrow and « ++ » on the line; the gap is a dashed wave outline; the two associations have no end. The deliverable and the gap show the one-period wave of §4: crest at three quarters of the width, trough at one quarter, nothing below the box bottom. The link on `ecart.S` (wide) and the link on `livrable.S` (narrow) touch the outline.
 4. Wide: 16:9 frame, content ratio 1.90, four columns over two rows in the implementation band (W-3 holds: no single row of ≥ 4 for the figure as a whole), two elbows, zero crossings.
 5. Narrow: P-3, P-4 hold; tracks x 540 and x 588 are 48 apart and ≥ 64 from any element.
 6. Wide and narrow carry the same eleven elements, two junctions, thirteen edges and six pills.
 7. Wide: the legend is x [2460,2840], y [0,606]; its nine entries are painted in full, the last one (« et ») with ≥ 16 units between its swatch and the legend's bottom edge; the legend touches no element and no link.
+8. Legend, wide and narrow: the three layer swatches show the layer fill inside the layer border; the « ou » and « et » entries are two circles, one hollow and one filled, as on the plate.
 
 ## 8. T-M8 — M-11 relation coverage plate
 
@@ -400,7 +417,9 @@ Layout: heading; 15 rows, row i top = 64 + 72·i. In a row: caption baseline top
 
 Stub = M-01…M-07 element grammar at 232×48: concept silhouette with halved constants (radius 7 or 9, band 8), layer fill, 2 px border, 16 px mark at (8, 6), kind 11 px at x 30 baseline 17, name 13 px / 700 at x 8 baseline 37 (top-band stub: +6 in y). Pill: text 13 px, height 22 (compact pill, L-5).
 
-Caption = relation name in 13 px / 700, then « · » and the line family and ends with their size in strokes, 12 px secondary.
+Grouping stub (row 10, « Regroupement », F-23), stub-local px. Frame: 232 × 48, dashed `8 5`, border 2, grouping fill. Tab at the top-left corner: x [0, T], y [0,24], grouping tab fill, solid border 2, with T = 16 + the true width of the kind label, rounded up. The grouping has no mark: its kind label « REGROUPEMENT » is at x 8, baseline 17, inside the tab. Its name is at x 8, baseline 37, under the tab. The influence link of row 10 ends on the frame's left edge at (0, 24).
+
+Caption = one text run on one baseline: the relation name in 13 px / 700, a space, « · », a space, then the tail in 12 px secondary. The spacing comes from the font, never from a width estimate. The tail is authored (F-23): `<line>, <source end>[ <size>], <target end>[ <size>]`, with the line word (`solid`, `dashed`, `dotted`) and the end words of the profile, untranslated, and the size in strokes of the end-size list below; `none` has no size. Row 1 reads « Composition · solid, diamond-filled 4.6 × 2.9, none »; row 9 reads « Accès en lecture et écriture · dotted, arrow-open-sm 2.9 × 2.9, arrow-open-sm 2.9 × 2.9 ».
 
 | # | Relation (caption) | Line | Source end | Target end | Source stub | Target stub | Pill |
 |---|---|---|---|---|---|---|---|
@@ -428,6 +447,8 @@ Acceptance:
 3. Hollow triangle and hollow diamond show the page surface inside, in light and in dark.
 4. Each pill sits on its line, ≥ 4 px from both ends; no text under 11 px.
 5. The nine end words of the profile are all present: `arrow`, `none`, `arrow-open`, `arrow-open-sm`, `arrow-half-open`, `triangle-hollow`, `diamond-filled`, `diamond-hollow`, `dot-filled`.
+6. The grouping stub of row 10 is a dashed frame with its tab at the top-left corner and its kind label inside the tab.
+7. In every caption the name, « · » and the tail follow each other with the font's own spacing: the same gap on the fifteen rows.
 
 ## 9. T-M9 — M-12 nesting plate
 
@@ -467,13 +488,13 @@ Files `bpmn-complet(.png|-sombre.png)`, 720×492, painted px. Neutral skin from 
 | Element | BPMN symbol | Geometry | Text |
 |---|---|---|---|
 | Pool « Emprunteur » | collapsed pool | x [16,704], y [64,104] | centred, 13 px / 700 |
-| Pool « Atelier de prêt » | pool, rotated header | x [16,704], y [172,452]; header x [16,44] | 12 px / 700 |
-| Lane « Agent de prêt » | lane, rotated header | y [172,312]; header x [44,72]; centre line y 242 | 12 px |
-| Lane « Registre » | lane, rotated header | y [312,452]; centre line y 382 | 12 px |
+| Pool « Atelier de prêt » | pool, rotated header | x [16,704], y [172,452]; header band x [16,44], y [172,452] | 12 px / 700 |
+| Lane « Agent de prêt » | lane, rotated header | x [44,704], y [172,312]; header band x [44,72]; centre line y 242 | 12 px |
+| Lane « Registre » | lane, rotated header | x [44,704], y [312,452]; header band x [44,72]; centre line y 382 | 12 px |
 | Start | thin circle r 15 | centre (100, 242) | caption « Début » under, 11 px |
 | T1 | task 104×56, radius 10 | centre (190, 242) | Saisir / la demande |
 | T2 | task | centre (190, 382) | Vérifier l’outil |
-| G1 | exclusive gateway 36×36, `X` | centre (290, 382) | « Outil disponible ? » under, baseline y 424, 11 px |
+| G1 | exclusive gateway, bounding box 36×36, `X` | centre (290, 382) | « Outil disponible ? » under, baseline y 424, 11 px |
 | T3 | task | centre (392, 382) | Réserver / l’outil |
 | T4 | task | centre (392, 242) | Proposer une / autre date |
 | G2 | exclusive gateway, `X` (merge) | centre (490, 242) | none |
@@ -481,6 +502,10 @@ Files `bpmn-complet(.png|-sombre.png)`, 720×492, painted px. Neutral skin from 
 | End | thick circle r 15 | centre (674, 242) | caption « Fin » under, 11 px |
 
 Task text 12 px, centred, authored breaks.
+
+Gateway (F-22). A rhombus whose four vertices are at centre ± 18 on the two axes: G1 at (272, 382), (290, 364), (308, 382), (290, 400); G2 at (472, 242), (490, 224), (508, 242), (490, 260). Its bounding box is 36 × 36 and its side 25.46; it is not a 36 × 36 square turned by 45°, which would be 50.9 across. Fill = page, stroke 1.5. Marker `X` = two strokes of 2.5 px crossing at the centre, from (−6, −6) to (6, 6) and from (−6, 6) to (6, −6). `G.N`, `G.S`, `G.E`, `G.W` are the four vertices: every flow of the table below starts or ends on one of them.
+
+Pool and lanes (F-22). The pool header band is x [16,44] over the full pool height and carries « Atelier de prêt ». The two lanes fill the rest of the pool, x [44,704]; each lane header band is x [44,72] over the lane height. A lane never covers the pool header. Three header bands, three rotated names.
 
 | Flow | Kind | Route | Label |
 |---|---|---|---|
@@ -501,10 +526,12 @@ Message flow: dashed `6 4`, open circle r 3.5 at the source, hollow triangle hea
 Acceptance:
 1. `BP-1`: every element uses its BPMN 2.0 symbol; the end event border is twice the start border.
 2. `BP-2`: one head size on sequence flows; each head ≤ one third of its final straight run (shortest run 23 px).
-3. `BP-3`: « oui » and « non » are ≤ 8 px from their gateway exit; message labels are pills on their flow, between the pools.
+3. `BP-3`: « oui » and « non » are ≤ 8 px from their gateway exit, measured on each axis from the exit vertex to the nearest corner of the text (« oui »: 3 and 6; « non »: 6 and 8); message labels are pills on their flow, between the pools.
 4. `BP-4`: token colours only, light and dark, no client content.
 5. Two lanes, two gateways (one split, one merge), two message flows that each cross a pool border; no sequence flow leaves the pool.
 6. No painted text under 11 px; rotated headers are readable bottom-to-top.
+7. Each gateway is a rhombus of bounding box 36 × 36 holding a two-stroke `X`. The six flow ends that sit on a gateway (f3, f4, f5, f6, f7, f8) touch one of its vertices (≤ 1 px, H-6); no head enters a gateway; « oui », « non » and « Outil disponible ? » overlap no gateway.
+8. The pool « Atelier de prêt » shows its own header band and its name at x [16,44]; the two lane headers are at x [44,72]; no header is hidden by another shape.
 
 ## 11. T-M5 and T-M6 — charts (second priority)
 
@@ -523,9 +550,9 @@ Heading « Outils disponibles, du 1er au 30 ». Plot x [56,696], y [72,300]; val
 | 5 | Réformés | decrease | 49 → 45 | −4 |
 | 6 | Stock au 30 | total | 0 → 45 | 45 |
 
-Connectors: 1 px line at the running level between consecutive bars. Value label 12 px / 700, 6 px above the bar top. Category labels 11 px at baseline y 318. Legend at the plot's top-right: « Hausse », « Baisse », « Total », 12 px.
+Connectors: 1 px line at the running level between consecutive bars. Value label 12 px / 700, 6 px above the bar top. Category labels 11 px at baseline y 318. Legend at the plot's top-right: « Hausse », « Baisse », « Total », 12 px. The legend is one row between the heading rule (y 44) and the plot top (y 72), right-aligned on the plot's right edge (x 696): swatches 10 × 10 at y [52,62], labels at baseline y 61 (F-26). Nothing of the chart is painted above y 45.
 
-Acceptance: `CH-1`; 40 + 12 − 18 + 15 − 4 = 45 is what the bars show; each increase or decrease is told by its signed label as well as its colour; axis and label text ≥ 11 px; one legend; nothing clipped.
+Acceptance: `CH-1`; 40 + 12 − 18 + 15 − 4 = 45 is what the bars show; each increase or decrease is told by its signed label as well as its colour; axis and label text ≥ 11 px; one legend, clear of the heading rule; nothing clipped.
 
 ### 11.2 T-M6 — C-05 Sankey, `sankey.png`, 720×380
 
@@ -542,7 +569,18 @@ Heading « Demandes de prêt du mois : 120 ». Node width 16; node columns at x 
 
 Links (value): Au guichet → Réservées 58; Au guichet → Refusées 12; En ligne → Réservées 38; En ligne → Refusées 12; Réservées → Retirées 84; Réservées → Annulées 12. A band's thickness is its value × 2 px. At each node, bands stack in the order of their far node, top to bottom. Labels 12 px: columns 1 and 2 to the right of the node, column 3 to the left.
 
-Acceptance: `CH-1`; at every node, incoming and outgoing band thicknesses sum to the node height; every node shows its name and value; node colours follow the categorical series in node order; bands are the source colour at 0.38 opacity.
+The six bands that this rule gives (F-25). A band runs from the right face of its source node to the left face of its target node: x [72,352] between columns 1 and 2, x [368,648] between columns 2 and 3. It is a closed shape between the two y ranges below, with the curves of RECIPE §9. Bands are painted before the nodes and the labels.
+
+| Band | Value | Thickness | y at the source | y at the target |
+|---|---|---|---|---|
+| Au guichet → Réservées | 58 | 116 | [76,192] | [76,192] |
+| Au guichet → Refusées | 12 | 24 | [192,216] | [284,308] |
+| En ligne → Réservées | 38 | 76 | [232,308] | [192,268] |
+| En ligne → Refusées | 12 | 24 | [308,332] | [308,332] |
+| Réservées → Retirées | 84 | 168 | [76,244] | [76,244] |
+| Réservées → Annulées | 12 | 24 | [244,268] | [260,284] |
+
+Acceptance: `CH-1`; the six bands are painted; at every node, incoming and outgoing band thicknesses sum to the node height; every node shows its name and value; node colours follow the categorical series in node order; bands are the source colour at 0.38 opacity.
 
 ## 12. Findings and deviations for the plan author
 
@@ -564,10 +602,46 @@ Acceptance: `CH-1`; at every node, incoming and outgoing band thicknesses sum to
 | F-14 | The plate font is Arial (T-recipe). `foundation.font.sans` starts with Inter, which is not guaranteed on the build host. | Declared exception to « tokens only » (RECIPE §3). |
 | F-15 | Plate builder finding (plates report §3): the wide T-M3 legend, 316 wide at x [1940,2256], cannot hold its own mandated entry « Composition (emboîtée) ». The label starts 100 units from the legend's left edge, so the slot is 216 (200 with the right padding). The entry measures 256.13 units in Chromium (Arial 24 / 400, re-measured by the specifier on 08/12/2026). The 268.32 quoted in the report is the `widthOf` estimate, not the measurement. Both exceed the slot: needed width 372.13 (measured), 384.32 (estimate). | The entry text is kept. The wide T-M3 legend is 400 wide, x [1856,2256] (then y [0,507]; y [0,534] since F-16): it grows westward into empty space. §4 gains the legend fit rule (width ≥ widest entry + 116). Sections changed: §4, §6.1, §6.2, §6.4. No other plate changes. Measured against the rule: T-M1 240 (widest entry 96.08, needs 212.08), T-M2 316 (185.42, needs 301.42), T-M4 380 (166.77, needs 282.77). The narrow T-M3 plate keeps its geometry and its bytes. |
 | F-16 | Plate builder finding (plates report, round 3): the wide T-M4 legend, 380 × 555 at y [0,555], cannot hold its nine mandated entries (§7.1). At the §4 layout the last entry « et » has its baseline at 566 and its swatch at y [544,572]; the padded frame ends at 539, so the entry ends 33 below it. The frame must be ≥ 588. Specifier check of the six other legends: the two other sectioned wide legends had the same defect, their height being set on the last baseline + 1, without the swatch bottom and the bottom padding — T-M2 467 (needs 488), T-M3 507 (needs 528). The builder already paints them at 494 and 534 (round 3, defect B). | The nine entries are kept, in one column, at the same pitch. Wide T-M4 legend: 380 × 606, x [2460,2840], y [0,606]; it grows downward in the free column east of the bands; content box, bands, elements and routes unchanged. §4 gains the legend height rule (frame height ≥ last entry baseline + 22) and its check table. SPEC is aligned on the frames already painted: T-M2 wide y [0,494], T-M3 wide y [0,534]; those plates do not change. 494, 534 and 606 are the values the recipe's `legendHeight` returns for these section lists, so its guard passes; they exceed the rule's minimum by 6, 6 and 18. Unchanged and inside the rule: T-M1 wide 191 (needs 180), narrow T-M2 300 (296), narrow T-M3 380 (376), narrow T-M4 348 (256). Sections changed: §4, §5.2, §6.2, §6.4, §7.2, §7.4. Note for the builder: for a single untitled section `legendHeight` returns 174 (T-M1), under the rule's 180; the 191 frame covers both, and the rule, not that function, is the reference. |
-| F-17 | Specifier check made with F-16, horizontal side. Computed from `legend()` in `r7.cjs` and Chromium widths, not measured on the page: in the narrow T-M4 legend the third column is 123.33 wide (84 + 27 for « ou », + one third of the 37 spare units) and starts at x 988.67. Its section title « JONCTIONS » is 135.05 wide (22 / 400, 0.04em) and ends at x 1123.72: 11.72 inside the 16-unit right padding (padding line x 1112, frame edge x 1128). The §11 legend-entry check covers entries, not section titles. Narrow T-M2 and T-M3, and every wide legend: titles and entries inside the padding. | No geometry change in this specification. The 676-wide frame holds the three columns when each is at least as wide as its section title: 245 + 251 + 136 = 632 of the 644 available. The §4 padding applies to section titles as to entries. Not decided here: the correction is in the recipe's column sizing and concerns `archimate-trajectoire-etroit` only. |
+| F-17 | Specifier check made with F-16, horizontal side. Computed from `legend()` in `r7.cjs` and Chromium widths, not measured on the page: in the narrow T-M4 legend the third column is 123.33 wide (84 + 27 for « ou », + one third of the 37 spare units) and starts at x 988.67. Its section title « JONCTIONS » is 135.05 wide (22 / 400, 0.04em) and ends at x 1123.72: 11.72 inside the 16-unit right padding (padding line x 1112, frame edge x 1128). The §11 legend-entry check covers entries, not section titles. Narrow T-M2 and T-M3, and every wide legend: titles and entries inside the padding. | No geometry change in this specification. The 676-wide frame holds the three columns when each is at least as wide as its section title: 245 + 251 + 136 = 632 of the 644 available. The §4 padding applies to section titles as to entries. Not decided here: the correction is in the recipe's column sizing and concerns `archimate-trajectoire-etroit` only. Closed by F-24. |
+| F-18 | Review of the 19 plates (08/12) and conductor's look: every legend swatch is a flat rectangle in the border colour — statuses (T-M1), layers (T-M2, T-M3, T-M4), « Composition (emboîtée) » (T-M3), « ou » and « et » (T-M4, two identical rectangles). Two causes. Specification: §3.5 said « mini-card in the status paint » and §6.1 « a mini container holding a mini card » without a geometry, and no form was given for a junction entry. Builder: the swatch helper takes the border colour as the fill and paints no border (`ROUND-4.md`). | §4 gains « Legend swatch forms »: one dimensioned form per entry kind (status, layer, relation, junction, composition), all inside the 56 × 28 swatch box. A hollow end of a relation specimen is filled with the legend surface. No frame, no label and no pitch changes: the F-15 and F-16 tables hold. Sections changed: §2, §3.5, §3.6, §4, §5.4, §6.1, §6.4, §7.1, §7.4. |
+| F-19 | Review: on the three narrow plates the painted link is 3.5 × 0.315 = 1.10 px, under the 1.25 px floor of S-2. The floor cannot hold with the other rules. P-3 and P-7 ask for two 460-unit elements per row at the largest scale that fits: the 1128-unit grid fits 372 px at s 0.315, and a 1.25 px link needs s ≥ 0.357, that is 403 px. D-4 allows s down to 0.30, where the link is 1.05 px. S-1 keeps the strokes in world units, ratio 1.75 at every scale. A painted floor of 1.25 px was examined and rejected: by H-4 every end grows with its line (× 1.134), and H-5 then fails on the 50-unit junction leg of the narrow T-M4 (17.06 > 16.67). | Decided by the referential's authority order: S-1 and D-4 carry recorded owner answers (30/11, 21/11), S-2 does not. r7 strokes stay world units on every plate. The narrow plates keep link 1.10 px and border 0.63 px and do not change. The lower bound of S-2 is checked on the plates with s ≥ 0.357 (wide and specimen); its upper bound on every plate. The painted link and border of every r7 plate are reported, as P-7 does for text. Note for the referential author: S-2 needs an r7 exception under s 0.357; `AM-3` already cites S-1 only. Sections changed: §2, §4. |
+| F-20 | Review: K-5 asks every border ≥ 3:1 against the page; the existing card border measures 2.56:1 in light and 2.33:1 in dark. K-2 mandates the default border for the existing status, and that border is `diagramCard.border`. The two rules cannot both hold with the current token values. F-8 met the same value for the third-party border and moved that border to `text.secondary`. | Not decided here: two answers are possible and one of them changes a token used by every A-01 figure. Owner question 7 (§14). Until the answer the plate paints the default card border. Either answer leaves geometry, text and legend unchanged; answer B changes two token values and the two T-M1 plates are rendered again. §3.3 states the measured ratios. For reviewers: this point is open at the owner; it is not a plate defect. |
+| F-21 | Review (narrow T-M4): the bottom edges of « Casier opérationnel » and « Casiers manquants » are almost straight and end in a spur. Cause, in three steps. RECIPE §7 gave `C .75w h+6, .25w h−18, 0 h−6`: its lowest point is h − 2.54, so its bounding box is 2.54 short of the element box; its mid-width point is 6 above the box bottom, so a link on `S` stops 6 units short (H-6); and it is mirrored against the validated `archimate-migration.png`. The round-3 silhouette check (bounding box = element box ± 1) then refused it. The builder moved the control points until the box was filled, which produced the malformed edge. | The wave is specified in §4: two quadratic arcs, depth 12, crest at 0.75 w, trough at 0.25 w on the box bottom. Its bounding box is exactly w × h, so the round-3 check holds unchanged. Port `S` of a wave-bottom element is (w/2, h − 6). Two routes use it: wide i8 (`ecart.S`, (2166, 1154)) and narrow i3 (`livrable.S`, (882, 1950); the leg is 56 long and H-5 holds, 15.05 ≤ 18.67). No element moves. RECIPE §7 takes the same path (`ROUND-4.md`). Note for AN-L16: the legacy renderer (`presentation/archimate.ts`) draws the wave mirrored and 2.23 short of the box. Sections changed: §2, §4, §7.2, §7.3, §7.4. |
+| F-22 | Review (T-M10): the gateways are about 51 px across instead of 36, the flow heads enter them, and the pool « Atelier de prêt » has no header. Gateway: §10 gave « 36×36 » and RECIPE §8 « 36×36 square rotated 45° », which is 50.9 across; every flow coordinate of §10 assumes vertices at ± 18. Pool: §10 gave the lane header x [44,72] for the first lane only and no x range for the lanes; the builder drew both lanes from x 16, over the pool header. | §10 states the gateway as a rhombus with its vertices at centre ± 18 (bounding box 36 × 36), lists the eight vertices, dimensions the `X` and makes the vertices the four ports. §10 gives both lanes x [44,704] and both lane headers x [44,72]. No centre, no flow coordinate and no label position changes. `BP-3` states how the 8 px are measured. RECIPE §8 is aligned (`ROUND-4.md`). Sections changed: §2, §10. |
+| F-23 | Review (T-M8): the « Regroupement » stub of row 10 is a dashed rectangle without the tab that M-00 prescribes; §8 dimensioned no tab at stub size. Specifier's look at the same plate: the gap between a caption's name and its tail differs from row to row, because the tail is placed from a width estimate; and the tail text was described, not authored. | §8 dimensions the grouping stub (tab x [0, T], y [0,24], kind label inside the tab at x 8) and authors the caption: one text run, tail = `<line>, <source end>[ <size>], <target end>[ <size>]` in the profile's words. The tail wording is the one the plate already paints; only its position changes. Sections changed: §8. |
+| F-24 | Closes F-17. The narrow T-M4 legend sized its third column from its entries only (« ou », « et »), so its section title « JONCTIONS » (135.05 wide) ran 11.72 into the right padding. | §4 gains the narrow column rule: column width = the larger of the section title and 84 + the widest entry; the spare width is shared equally. Narrow T-M4: 245 + 251 + 136 = 632, spare 12, columns 249, 255 and 140; « JONCTIONS » ends 4.95 before the padding line. Narrow T-M2 and T-M3: titles narrower than their entries, columns unchanged. No frame changes. Sections changed: §4. |
+| F-25 | Review (T-M6): the six bands are absent. Builder defect (`ROUND-4.md`). §11.2 gave the bands as a rule (thickness, stacking order), not as positions. | §11.2 lists the six bands with their x extent and their y range at each end. Derived from the existing rule: no value changes. Sections changed: §11.2. |
+| F-26 | Specifier's look (T-M5, judged conformant by the review): the legend row is painted at y [42,52] and straddles the heading rule at y 44. §11.1 said « at the plot's top-right » without a y. | §11.1 places the legend row at y [52,62], between the heading rule and the plot top, right-aligned at x 696. Nothing else changes on the plate. Sections changed: §11.1. |
 
 ## 13. Not covered
 
 - T-M11 (A-01b exposure disposition in component cards): outside the lot list. §6 says it is authored together with T-M3; it needs its own specification once T-M3 is validated.
 - T-M7 (schedule): not planned.
 - Folded states, hover and interaction: not part of a static plate.
+
+## 14. Owner questions for dossier DT
+
+Questions 1 to 6 are in `DT-questions.md`. The stop-rule review of 08/12 adds one question (F-20). It is written here because this revision may not edit `DT-questions.md`; the text below is ready to be copied into it, in French as the dossier is.
+
+Not turned into questions: D-1 352×198 against the referential's 352×154 is already question 1 (F-1); S-2 on the narrow plates is decided by the authority order (F-19) and is a note for the referential author.
+
+To carry into `DT-questions.md` with question 7: reading time 14 minutes instead of 12; one more row in the mapping table (question 7, target T-M1, family A-01, pending corrections RD-20, RD-21, RD-22); recommended options 1-A, 2-A, 3-A, 4-A, 5-A, 6-A, 7-A.
+
+> ## Question 7 — Bordure des cartes existantes
+>
+> **Planches** : `a01-large-statuts.png`, `a01-large-statuts-sombre.png`.
+>
+> **Contexte.** Le cadre de référence pose deux règles. Une carte existante garde la bordure par défaut. Toute bordure atteint un contraste de 3:1 avec la page. La bordure par défaut mesure 2,56:1 en thème clair et 2,33:1 en thème sombre. Les deux règles ne tiennent donc pas ensemble.
+>
+> Les cartes nouvelles et tierces dépassent le seuil : 5,9:1 et 7,6:1 en clair, 5,5:1 et 9,8:1 en sombre. Les deux planches montrent la bordure par défaut actuelle.
+>
+> **Question.** Quelle bordure retenez-vous pour les cartes existantes ?
+>
+> | Option | Conséquence |
+> |---|---|
+> | A. Garder la bordure par défaut | Aucune couleur ne change. Le seuil de 3:1 ne vise plus que les bordures qui portent un statut : nouveau et tiers. |
+> | B. Assombrir la bordure par défaut jusqu'à 3:1 | Les cartes et les zones de toutes les figures d'architecture changent de bordure, en clair et en sombre. Les deux planches sont redessinées avec cette seule différence. |
+>
+> **Recommandation : A.** Le statut existant se lit par l'absence de mot et par la légende, pas par sa bordure. L'option B modifie toutes les figures d'architecture pour passer de 2,56:1 à 3:1.
+
+Values behind option B, for the lot that would apply it: light about `#8494ab` (3.09:1 on the page), dark about `oklch(48% 0.016 250)` (3.01:1). They are indicative, computed on 08/12 from `roles.light.json` and `roles.dark.json`.
