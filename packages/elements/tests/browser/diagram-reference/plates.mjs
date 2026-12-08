@@ -17,7 +17,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { disposeChromiumHome, findChrome, launchOptions, makeChromiumHome } from "./capture.mjs";
+import { disposeOnSignals, findChrome, launchOptions, makeChromiumHome } from "./capture.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(HERE, "..", "..", "..", "..", "..");
@@ -204,10 +204,11 @@ if (isMain && process.argv.includes("--verify")) {
   const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
   const puppeteer = await import("puppeteer-core");
   const chromiumHome = makeChromiumHome();
-  // The one-character profile link and the directory behind it are removed on
-  // every exit path, so a run leaves neither `x` nor a profile behind (P2-1).
-  process.on("exit", () => disposeChromiumHome(chromiumHome));
-  const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
+  // The one-character profile link, the directory behind it and the browser are
+  // removed on every way out, a signal included (P2-1).
+  let browser;
+  disposeOnSignals(chromiumHome, () => browser);
+  browser = await puppeteer.launch(launchOptions(chromiumHome.link));
   const page = await browser.newPage();
   let failures = 0;
   // Every plate the assembly wrote is in `manifest.plates`, including the 360
