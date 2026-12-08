@@ -76,9 +76,7 @@ function profileOf(result) {
   if (typeof declared === "string" && declared !== "") return declared;
   const scene = (result.dossier?.sections ?? []).find((s) => s.kind === "diagram")?.scene;
   const refs = Array.isArray(scene?.profileRefs) ? scene.profileRefs.filter((r) => typeof r === "string") : [];
-  // The capture publishes the profile of every fixture whose dossier carries a
-  // scene, so an empty list here means the scene really declares none.
-  return refs.length > 0 ? refs.join(" + ") : "no profile declared by the scene";
+  return refs.length > 0 ? refs.join(" + ") : "no profile declared";
 }
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
