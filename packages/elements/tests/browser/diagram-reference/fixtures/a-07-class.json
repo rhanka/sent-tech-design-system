@@ -70,47 +70,5 @@
         }
       }
     ]
-  },
-  "absentAttempt": {
-    "scene": {
-      "documentId": "document:class",
-      "schemaVersion": {
-        "major": 1,
-        "minor": 1
-      },
-      "revision": 0,
-      "profileRefs": [
-        "uml@2"
-      ],
-      "typeDefinitions": {},
-      "ports": {},
-      "resources": {},
-      "extensions": [],
-      "entities": {
-        "entity:reservation": {
-          "id": "entity:reservation",
-          "profile": "uml@2",
-          "type": "class",
-          "attributes": {
-            "name": {
-              "kind": "text",
-              "value": "Reservation"
-            }
-          }
-        },
-        "entity:outil": {
-          "id": "entity:outil",
-          "profile": "uml@2",
-          "type": "class",
-          "attributes": {
-            "name": {
-              "kind": "text",
-              "value": "Outil"
-            }
-          }
-        }
-      },
-      "relations": {}
-    }
   }
 }

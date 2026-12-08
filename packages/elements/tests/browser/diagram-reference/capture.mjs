@@ -1786,6 +1786,12 @@ function verdictRows(results) {
   return rows;
 }
 
+/** The families whose plate exists but whose Focus dossier path does not yet
+ * render: the BPMN and chart corpus (§4.B, §4.C). Their refusal is the proof
+ * that the harness measures the family as it is today, and the report repeats
+ * the exact message the build returns for them. */
+const REFUSED_FAMILIES = new Set(["A-07", "B-01", "B-02", "B-03", "B-04", "B-05", "B-06", "C-01", "C-02", "C-03", "C-04", "C-05", "C-06"]);
+
 const VIEWPORTS = [
   { label: "360x800", width: 360, height: 800, themes: ["light"] },
   { label: "412x915", width: 412, height: 915, themes: ["light", "dark"] },
@@ -2025,21 +2031,32 @@ async function drive() {
     const record = { fixture: id, family, target: fixture.target ?? null, status: "unknown", captures: [], aggregated: [] };
     console.log(`▸ ${id} (${family})`);
 
-    // A family the dossiers do not carry: the standard build refuses the real
-    // document it ships, and the harness records that exact message.
-    if (fixture.absentAttempt !== undefined) {
+    // A family the dossiers do not carry yet: the standard build receives the
+    // fixture's REAL dossier — never a stand-in, which would make it receive
+    // `undefined` and refuse the absence instead of the document — and the
+    // harness records the message that comes back and stops there (P1-13).
+    const refusedByBuild = (() => {
       try {
-        const dossier = fixture.dossier ?? fixture.absentAttempt.dossier;
-        if (dossier === undefined) throw new Error("the fixture carries no dossier to refuse");
-        const options = dossierViews(dossier);
+        const options = dossierViews(fixture.dossier);
         if (options === undefined) throw new Error("buildDossierViews returned no options");
-        assembleStandaloneDossier({ document: canonicalJson(dossier), manifest: canonicalJson(options.manifest), views: canonicalJson(options.views) });
-        record.status = "unexpected-render";
-        record.refusal = "the build accepted a dossier it should refuse";
+        assembleStandaloneDossier({ document: canonicalJson(fixture.dossier), manifest: canonicalJson(options.manifest), views: canonicalJson(options.views) });
+        return null;
       } catch (error) {
-        record.status = "absent";
-        record.refusal = String(error && error.message ? error.message : error).slice(0, 600);
+        return String(error && error.message ? error.message : error).slice(0, 600);
       }
+    })();
+    if (refusedByBuild !== null && REFUSED_FAMILIES.has(family)) {
+      record.status = "absent";
+      record.refusal = refusedByBuild;
+      results.push(record);
+      continue;
+    }
+    if (refusedByBuild !== null) {
+      // A family the plate corpus does carry is not allowed to be refused: the
+      // dossier or the build is wrong, and the gate has to say so.
+      record.status = "capture-error";
+      record.error = `the build refused ${id}, a rendered family: ${refusedByBuild}`;
+      console.error(`  ! ${id}: ${record.error}`);
       results.push(record);
       continue;
     }
