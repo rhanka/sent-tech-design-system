@@ -30,7 +30,6 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PNG } from "pngjs";
 import { runCriteria } from "./criteria.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -185,20 +184,32 @@ export const READY_EVENT = "st-dossier-ready";
 // ------------------------------------------------------------------ cropping
 
 /** Cut the figure out of a full-viewport screenshot. The plate verifier must
- * prove equality with the capture a reader saw, so the clipped file is a
- * crop of `-full.png`, never a second screenshot of the same element. */
-function cropPng(fullPath, outPath, rect) {
+ * prove equality with the capture a reader saw, so the clipped file is a crop
+ * of `-full.png`, never a second screenshot of the same element: the page
+ * decodes the capture it just took and re-encodes the cropped pixels. */
+async function captureCropped(page, fullPath, outPath, rect) {
+  const shot = await page.screenshot(rect === null || rect === undefined ? undefined : { captureBeyondViewport: true });
+  writeFileSync(fullPath, shot);
   if (rect === null || rect === undefined || !(rect.w > 0) || !(rect.h > 0)) return;
-  const png = PNG.sync.read(readFileSync(fullPath));
-  const x0 = Math.max(0, Math.min(png.width - 1, Math.round(rect.x)));
-  const y0 = Math.max(0, Math.min(png.height - 1, Math.round(rect.y)));
-  const w = Math.max(1, Math.min(png.width - x0, Math.round(rect.w)));
-  const h = Math.max(1, Math.min(png.height - y0, Math.round(rect.h)));
-  const out = new PNG({ width: w, height: h });
-  for (let y = 0; y < h; y += 1) {
-    PNG.bitblt(png, out, x0, y0 + y, w, 1, 0, y);
-  }
-  writeFileSync(outPath, PNG.sync.write(out));
+  const b64 = await page.evaluate(async ({ dataUrl, crop }) => {
+    const img = new Image();
+    await new Promise((resolve, reject) => {
+      img.onload = resolve;
+      img.onerror = () => reject(new Error("capture decode failed"));
+      img.src = dataUrl;
+    });
+    const x0 = Math.max(0, Math.min(img.naturalWidth - 1, Math.round(crop.x)));
+    const y0 = Math.max(0, Math.min(img.naturalHeight - 1, Math.round(crop.y)));
+    const w = Math.max(1, Math.min(img.naturalWidth - x0, Math.round(crop.w)));
+    const h = Math.max(1, Math.min(img.naturalHeight - y0, Math.round(crop.h)));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, x0, y0, w, h, 0, 0, w, h);
+    return canvas.toDataURL("image/png").split(",")[1];
+  }, { dataUrl: `data:image/png;base64,${shot.toString("base64")}`, crop: { x: rect.x, y: rect.y, w: rect.w, h: rect.h } });
+  writeFileSync(outPath, Buffer.from(b64, "base64"));
 }
 
 // ---------------------------------------------------------------- collector
@@ -799,7 +810,6 @@ export const COLLECTOR = (root) => {
   });
 
   // ---- edges, heads, markers ----------------------------------------------
-  // ---- edges, heads, markers ----------------------------------------------
   // Every painted length comes from the element that paints it: the stroke from
   // the edge's own `getScreenCTM()`, the head from the path the renderer draws
   // (`[data-connector-part="head"]` in both hosts, or a `<marker>` for an edge
@@ -956,15 +966,20 @@ export const COLLECTOR = (root) => {
   /** The head of an edge that carries `marker-end`: the marker is placed with
    * its reference point on the edge end, and its box is `markerWidth` ×
    * `markerHeight` in viewport units (`markerUnits`). Used only for such an
-   * edge. */
+   * edge. A legacy edge that already paints its head as a path is skipped: its
+   * painted box is what H-0 grades, the marker it names adds nothing. */
   const markerHeads = (root, edgesByOccurrence) => {
     const heads = [];
     const markers = [...root.querySelectorAll("marker")];
+    const paintedFor = new Set([...root.querySelectorAll('[data-connector-part="head"]')]
+      .map((el) => el.getAttribute("data-head-for") ?? el.closest("[data-scene-edge]")?.getAttribute("data-scene-edge"))
+      .filter((for_) => typeof for_ === "string"));
     for (const edgeEl of [...root.querySelectorAll("[data-scene-edge]")]) {
       const ref = edgeEl.getAttribute("marker-end") ?? "";
       const id = ref.match(/^url\(#(.+)\)$/)?.[1];
       if (id === undefined) continue;
       const edgeOccurrence = edgeEl.getAttribute("data-scene-edge");
+      if (paintedFor.has(edgeOccurrence)) continue;
       const edge = edgesByOccurrence.get(edgeOccurrence);
       const marker = markers.find((m) => m.id === id);
       if (edge === undefined || marker === undefined) continue;
@@ -1032,9 +1047,11 @@ export const COLLECTOR = (root) => {
     const vb = (el.getAttribute("viewBox") ?? "").split(/\s+/).map(Number);
     const inner = el.querySelector("path");
     const innerStroke = inner ? attrNum(inner, "stroke-width") ?? 0 : 0;
+    // A `<marker>` paints nothing of its own: it is a definition, and only an
+    // edge that references it on a `marker-end` puts it on the page.
     const used = [...root.querySelectorAll("[data-scene-edge][marker-end]")].some((e) => (e.getAttribute("marker-end") ?? "").includes(el.id));
     return {
-      for: null, cardinality: el.getAttribute("data-arrowhead-kind") ?? "arrow", gap: undefined, used,
+      for: null, cardinality: el.getAttribute("data-arrowhead-kind") ?? "arrow", gap: undefined, used, painted: used,
       stroke: vb.length === 4 && vb[2] > 0 ? round3(((attrNum(el, "markerWidth") ?? 0) / vb[2]) * innerStroke) : undefined,
       markerUnits: el.getAttribute("markerUnits") ?? "strokeWidth",
       viewBox: vb, refX: attrNum(el, "refX"), refY: attrNum(el, "refY"),
@@ -1985,9 +2002,8 @@ async function drive() {
           // host is checked to start at (0, 0) instead of being assumed to.
           record.staticOrigins = { ...(record.staticOrigins ?? {}), [variant]: { host: measured?.figure ? { x: measured.figure.x, y: measured.figure.y } : null } };
           const fullPath = path.join(fixtureDir, `${variant}-full.png`);
-          await page.screenshot({ path: fullPath });
           const clipPath = path.join(fixtureDir, `${variant}.png`);
-          cropPng(fullPath, clipPath, measured?.figure ?? null);
+          await captureCropped(page, fullPath, clipPath, measured?.figure ?? null);
           const measurements = liveMeasurements(measured, {
             fixtureId: id, family, type: family, variant, theme: "light", viewportLabel: `${pageWidth}x${pageHeight}`,
             viewport: { width: pageWidth, height: pageHeight },
@@ -2036,14 +2052,13 @@ async function drive() {
               continue;
             }
             const fullPath = path.join(fixtureDir, `${captureId}-full.png`);
-            await page.screenshot({ path: fullPath });
             const liveFigure = await page.$("figure.st-diagramSceneFigure");
             const measured = await page.evaluate(COLLECTOR, liveFigure);
             // The clipped figure is cut out of the full-viewport capture, so
             // `--verify` proves equality with what a reader saw, not with a
             // second rendering of the same element.
             const clipPath = path.join(fixtureDir, `${captureId}.png`);
-            cropPng(fullPath, clipPath, measured?.figure ?? null);
+            await captureCropped(page, fullPath, clipPath, measured?.figure ?? null);
             const headRatio = measured.heads.find((h) => h.length !== undefined && h.stroke)?.length / measured.heads.find((h) => h.length !== undefined && h.stroke)?.stroke;
             const base = {
               fixtureId: id, family, type: family, variant: captureId, theme,
