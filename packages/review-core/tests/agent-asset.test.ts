@@ -48,6 +48,16 @@ describe("browser agent asset", () => {
     expect(bundle).not.toContain("export");
   });
 
+  it("ships bytes safe to inline in a <head> script block", () => {
+    // 0.2.2: pages inline dist/agent.js in <head> while the document is
+    // still loading (the agent defers its start to DOMContentLoaded), so
+    // the bundle must carry no tag-breakout sequence.
+    const bundle = readText("dist/agent.js");
+    expect(bundle).not.toContain("</script");
+    expect(bundle).not.toContain("<script");
+    expect(bundle).not.toContain("<!--");
+  });
+
   it("yields no named ESM exports when imported", async () => {
     const namespace = (await import("../dist/agent.js")) as Record<
       string,
