@@ -130,13 +130,6 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
     // capture the manifest names with the rectangle it was cut with. Comparing
     // the standalone clip proved the clip equalled itself and stopped where the
     // crop did (P2-3).
-    const region = renderRegion === null || render === null
-      ? null
-      : {
-        pixels: crop(render.pixels, render.img.naturalWidth, Math.round(renderRegion.x), Math.round(renderRegion.y), Math.round(renderRegion.w), Math.round(renderRegion.h)),
-        w: Math.round(renderRegion.w),
-        h: Math.round(renderRegion.h),
-      };
     const crop = (pixels, W, x0, y0, w, h) => {
       const out = new Uint8Array(w * h * 4);
       for (let y = 0; y < h; y += 1) {
@@ -148,6 +141,13 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
       }
       return out;
     };
+    const region = renderRegion === null || render === null
+      ? null
+      : {
+        pixels: crop(render.pixels, render.img.naturalWidth, Math.round(renderRegion.x), Math.round(renderRegion.y), Math.round(renderRegion.w), Math.round(renderRegion.h)),
+        w: Math.round(renderRegion.w),
+        h: Math.round(renderRegion.h),
+      };
     const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
     const headerH = 40;
     const leftW = target === null ? 0 : target.img.naturalWidth;
@@ -161,7 +161,7 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
       ? renderPanelHeight !== null
       : equal(crop(plate.pixels, plateW, rightX, headerH, rightSource.w, rightSource.h), rightSource.pixels);
     return { leftOK, rightOK, plateW, gutter, headerH, rightFromFull: region !== null };
-  }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null, targetPanelHeight, renderPanelHeight });
+  }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null, targetPanelHeight, renderPanelHeight, renderRegion });
   return result;
 }
 

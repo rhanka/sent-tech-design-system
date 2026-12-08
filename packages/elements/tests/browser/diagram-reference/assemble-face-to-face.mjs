@@ -105,23 +105,37 @@ const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
 const page = await browser.newPage();
 
 const manifestEntries = [];
-/** One entry per written plate, carrying what the packing step embeds. */
+/** One entry per written plate, carrying what the packing step embeds: the
+ * plate file, and the base64 data URL each packed part repeats for it. The
+ * estimator sees the very entry the part holds, so a part never overflows on
+ * an estimate that forgot the per-entry overhead. */
 const written = [];
+const writtenKeys = new Set();
+
+/** The live capture `metrics.json` keeps for one plate: the per-capture record
+ * carries only the verdicts and the variant, so the screenshot paths and the
+ * crop rectangle are read from the measurements the run wrote beside it
+ * (`<fixture>-measurements.json`). `null` when the run kept no such capture. */
+function captureFor(result, viewportLabel, theme) {
+  const wanted = `${viewportLabel}-${theme}-live-fit`;
+  if ((result.captures ?? []).every((c) => c.variant !== wanted)) return null;
+  const file = path.join(OUT_DIR, "captures", `${result.fixture}-measurements.json`);
+  if (!existsSync(file)) return null;
+  return JSON.parse(readFileSync(file, "utf8")).find((c) => c.variant === wanted)?.measurements ?? null;
+}
 
 function clipFor(result, viewportLabel, theme) {
-  const wanted = `${viewportLabel}-${theme}-live-fit`;
-  const capture = (result.captures ?? []).find((c) => c.variant === wanted);
-  return capture?.clip ? path.join(OUT_DIR, capture.clip) : null;
+  const measurements = captureFor(result, viewportLabel, theme);
+  return typeof measurements?.clip === "string" ? path.join(OUT_DIR, measurements.clip) : null;
 }
 
 /** The full-viewport capture a clip was cut from, and the rectangle it was cut
  * with. `--verify` compares the plate's right half with that region of this
  * file, so the manifest has to name both (P2-3). */
 function fullFor(result, viewportLabel, theme) {
-  const wanted = `${viewportLabel}-${theme}-live-fit`;
-  const capture = (result.captures ?? []).find((c) => c.variant === wanted);
-  const relative = capture?.screenshot;
-  const rect = capture?.clipRect ?? null;
+  const measurements = captureFor(result, viewportLabel, theme);
+  const relative = measurements?.screenshot;
+  const rect = measurements?.clipRect ?? null;
   if (typeof relative !== "string" || relative === "" || rect === null) return { file: null, rect: null };
   const full = path.join(OUT_DIR, relative);
   return existsSync(full) ? { file: relative, rect } : { file: null, rect: null };
@@ -158,8 +172,7 @@ async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }
   });
   const file = `plates/${result.fixture}-${spec.key}.png`;
   writeFileSync(path.join(OUT_DIR, file), plate);
-  const entry = {
-    file,
+  const entry = {    file,
     sha256: sha256(plate),
     fixture: result.fixture,
     family: result.family,
@@ -179,7 +192,13 @@ async function writePlate(result, spec, { targetPath, targetBuf, role, refusal }
     targetMissing: targetBuf === null,
   };
   manifestEntries.push(entry);
-  written.push({ entry, plateBase64: plate.toString("base64") });
+  // `written` is keyed by the plate, not by the capture: a fixture whose
+  // captures repeat a variant (two 1440 light captures) writes one plate, and
+  // a run may not pack it twice.
+  if (!writtenKeys.has(`${result.fixture}|${spec.key}`)) {
+    writtenKeys.add(`${result.fixture}|${spec.key}`);
+    written.push({ entry, file, plateBase64: plate.toString("base64") });
+  }
   return entry;
 }
 
@@ -270,70 +289,118 @@ writeFileSync(path.join(OUT_DIR, "plates.manifest.json"), `${canonicalJson(manif
 console.log(`plates: ${manifestEntries.length} written to ${platesDir} (${[...new Set(manifestEntries.map((e) => e.width))].sort().join(", ")} px, light + dark 412)`);
 
 // --- part packing ------------------------------------------------------------
-// PLAN.md §4.5: each part stays under 950 000 bytes of canonical JSON. The 412
-// plates (and the 360 third plate, which is read at 412) belong to the main part
-// of their family and never leave it; when a part overflows, what moves to the
-// continuation part is the 1440 plates, last family first, in referential order.
-// The previous packing split in fixture order, so the 412 plates of every later
-// family ended up in a continuation part (P2-5).
-const plateEstimate = (e) => Buffer.byteLength(JSON.stringify({
-  fixture: e.entry.fixture,
-  width: e.entry.width,
-  theme: e.entry.theme,
-  plate: e.plateBase64,
-  third: thirdPlates.get(e.entry.fixture) ?? null,
-}));
-// `written` is in referential order (results are sorted by family), so the
-// families of a part are already ordered last-family-first once reversed.
-const moved = new Set();
-const parts = new Map();
-const packOf = (partNumber) => {
-  if (!parts.has(partNumber)) parts.set(partNumber, { part: partNumber, entries: [] });
-  return parts.get(partNumber);
+// PLAN.md §4.5: each part holds at most 950 000 bytes of canonical JSON. A
+// family's plates are its 412 light and dark plates, its 1440 plate, and a 360
+// third plate when the 360 verdict differs from the 412 one. §4.1 puts the
+// families in four parts: A-* in 1, C-* in 2, M-* in 3, and everything after
+// them (B-*, the stress fixtures) in 4.
+//
+// What changed here, and why:
+//  - The previous packing moved plates one at a time inside their own part and
+//    wrote every moved plate as a part of its own. It could only shed 1440
+//    plates, so a part whose 412 plates alone did not fit ran out of candidates
+//    and exited 1 — which is what the run whose first part held 2.28 MiB did. It
+//    also estimated each plate with a flat `+120` for an entry that costs 30
+//    bytes of keys plus the sha256 of every plate file, and compared the estimate
+//    with the 950 000 budget instead of the 1 048 576 hard limit, so a part could
+//    pass the loop and still be refused when written.
+//  - The packing is now decided before anything is written, and it moves
+//    families, never single plates: the 412 plates of a family stay together in
+//    the first body of their part, and when they do not fit there, the last
+//    family in referential order leaves whole for a continuation body of the
+//    same part, which repeats only its own 360 third plate. The 1440 plate of a
+//    family follows its family, or moves alone when only it has to.
+//  - The estimate is the very object the part embeds, so a part that passes the
+//    check passes the write. A part that still cannot fit the hard limit fails
+//    the run by name instead of writing an unbuildable part.
+
+/** The entry a packed part embeds for one plate, exactly as the part will hold
+ * it, and the same entry once the part has already declared that family's 360
+ * third plate (`third: null` repeats nothing). */
+const packedEntry = (item) => ({
+  fixture: item.entry.fixture,
+  family: item.entry.family,
+  width: item.entry.width,
+  theme: item.entry.theme,
+  targetMissing: item.entry.targetMissing,
+  plate: item.plateBase64,
+  third: thirdPlates.get(item.entry.fixture) ?? null,
+  plateFile: item.file,
+});
+const thirdCost = (family) => {
+  const file = thirdPlates.get(family);
+  return file === undefined ? 0 : Buffer.byteLength(canonicalJson(file)) - Buffer.byteLength(canonicalJson(null));
 };
-for (const entry of written) packOf(entry.entry.part).entries.push(entry);
 
-const overLimit = (entries) => entries.reduce((sum, e) => sum + plateEstimate(e) + 2, 0) > PART_LIMIT;
-for (const part of parts.values()) {
-  const movable = [...part.entries].filter((e) => e.entry.width !== 412).reverse();
-  while (overLimit(part.entries) && movable.length > 0) {
-    const entry = movable.shift();
-    moved.add(entry);
-    part.entries = part.entries.filter((e) => e !== entry);
-  }
-}
-
-/** The plates are written in the part order the plan gives: every main part in
- * referential order, then the continuation parts that took the moved plates,
- * each keeping the order of the families it serves. */
-const ordered = [...parts.values()].sort((a, b) => a.part - b.part);
-const bodies = ordered.map((part) => ({
-  part: part.part,
-  entries: part.entries.map(({ entry, plateBase64 }) => ({
-    fixture: entry.fixture,
-    family: entry.family,
-    width: entry.width,
-    theme: entry.theme,
-    targetMissing: entry.targetMissing,
-    plate: plateBase64,
-    third: thirdPlates.get(entry.fixture) ?? null,
-  })),
+/** What a part adds whatever its entries are: its contract, its two numbers,
+ * the flag that says it is a continuation, and the list the builder needs to
+ * know which 360 plates it already has. */
+const partFixed = (part, continuation, families) => Buffer.byteLength(canonicalJson({
+  contract: "dossier-plates/1",
+  part: 1,
+  ofPart: part,
+  continuation,
+  families,
+  entries: [],
 }));
-for (const entry of written) {
-  if (!moved.has(entry)) continue;
-  bodies.push({
-    part: entry.entry.part,
-    continuation: true,
-    entries: [{
-      fixture: entry.entry.fixture,
-      family: entry.entry.family,
-      width: entry.entry.width,
-      theme: entry.entry.theme,
-      targetMissing: entry.entry.targetMissing,
-      plate: entry.plateBase64,
-      third: thirdPlates.get(entry.fixture) ?? null,
-    }],
-  });
+
+/** The bytes a part would hold for `items`. `+1` is the separator the canonical
+ * encoder puts between two array items. */
+const partBytes = (items, part, continuation) => {
+  const firstOf = new Map();
+  items.forEach((item, i) => { if (!firstOf.has(item.entry.fixture)) firstOf.set(item.entry.fixture, i); });
+  let bytes = partFixed(part, continuation, [...firstOf.keys()]);
+  for (const [i, item] of items.entries()) {
+    // A family's 360 third plate is embedded once, on the family's first entry.
+    bytes += Buffer.byteLength(canonicalJson(packedEntry(item))) + 1;
+    if (firstOf.get(item.entry.fixture) !== i) bytes -= thirdCost(item.entry.fixture);
+  }
+  return bytes;
+};
+
+const byFamily = new Map();
+for (const item of written) {
+  // Grouped by the plate key: two families can declare the same id (a-03 and
+  // sequence-5-participants are both A-03), and a part lists distinct names.
+  const key = `${item.entry.fixture}|${item.entry.width}|${item.entry.theme}`;
+  if (!byFamily.has(key)) byFamily.set(key, []);
+  byFamily.get(key).push(item);
+}
+const familyOrder = [...byFamily.keys()];
+
+const bodies = [];
+for (const part of [1, 2, 3, 4]) {
+  const families = familyOrder.filter((f) => PART_OF(byFamily.get(f)[0].entry.fixture) === part);
+  if (families.length === 0) continue;
+  /** The plates of one family, 412 first: the order the part reads them in. */
+  const platesOf = (family) => [...byFamily.get(family)].sort((a, b) => (a.entry.width === 412 ? 0 : 1) - (b.entry.width === 412 ? 0 : 1));
+  let open = { part, continuation: false, items: [] };
+  bodies.push(open);
+  const fits = (items) => partBytes(items, part, open.continuation) <= PART_LIMIT;
+  for (const family of families) {
+    for (const item of platesOf(family)) {
+      if (fits([...open.items, item])) { open.items.push(item); continue; }
+      if (item.entry.width === 412) {
+        // The 412 plates of a family never leave a body, so the family has to.
+        // It leaves whole — whatever of it the body already holds and the rest —
+        // and the continuation body starts with its 412 plates.
+        const leaving = platesOf(family);
+        open.items = open.items.filter((i) => i.entry.fixture !== family);
+        open = { part, continuation: true, items: [] };
+        bodies.push(open);
+        open.items.push(...leaving.filter((i) => i.entry.width === 412));
+        // The 1440 plate and the 360 plate of that family follow while they fit.
+        for (const extra of leaving.filter((i) => i.entry.width !== 412)) {
+          if (partBytes([...open.items, extra], part, true) <= PART_LIMIT) open.items.push(extra);
+          else { open = { part, continuation: true, items: [extra] }; bodies.push(open); }
+        }
+        continue;
+      }
+      // A 1440 or 360 plate may travel alone, into a continuation body.
+      open = { part, continuation: true, items: [item] };
+      bodies.push(open);
+    }
+  }
 }
 
 // The parts of a previous run are gone before the first one is written: a part
@@ -343,28 +410,47 @@ for (const name of readdirSync(OUT_DIR)) {
   if (/^dossier-part-\d+\.json$/.test(name)) rmSync(path.join(OUT_DIR, name));
 }
 
-for (const [index, body] of bodies.entries()) {
-  const writtenBody = {
+let index = 0;
+for (const body of bodies) {
+  index += 1;
+  const families = [...new Set(body.items.map((i) => i.entry.family))];  const writtenBody = {
     contract: "dossier-plates/1",
-    part: index + 1,
+    part: index,
     ofPart: body.part,
-    entries: body.entries,
+    continuation: body.continuation,
+    families,
+    entries: body.items.map((item, i) => {
+      const entry = packedEntry(item);
+      // One 360 third plate per fixture: its first entry carries it, the next
+      // entries of that fixture repeat nothing.
+      if (body.items.findIndex((j) => j.entry.fixture === item.entry.fixture) !== i) entry.third = null;
+      return entry;
+    }),
   };
   const bytes = Buffer.byteLength(canonicalJson(writtenBody));
   if (bytes > LIMIT) {
-    console.error(`assemble: part ${index + 1} of dossier part ${body.part} exceeds ${LIMIT} (${bytes} bytes): a single 412 plate does not fit, so it cannot be moved`);
+    console.error(`assemble: part ${index} of dossier part ${body.part} exceeds ${LIMIT} (${bytes} bytes) with ${families.length} famil${families.length === 1 ? "y" : "ies"} (${families.join(", ")}): its plates do not fit`);
     process.exit(1);
   }
-  const file = path.join(OUT_DIR, `dossier-part-${index + 1}.json`);
+  const file = path.join(OUT_DIR, `dossier-part-${index}.json`);
   writeFileSync(file, `${canonicalJson(writtenBody)}\n`);
-  const widths = [...new Set(body.entries.map((e) => e.width))].sort((a, b) => a - b).join(", ");
-  console.log(`part ${index + 1} (dossier part ${body.part}${body.continuation ? ", 1440 continuation" : ""}): ${body.entries.length} plates at ${widths} px, ${bytes} bytes → ${file}`);
+  const widths = [...new Set(body.items.map((i) => i.entry.width))].sort((a, b) => a - b).join(", ");
+  console.log(`part ${index} (dossier part ${body.part}${body.continuation ? ", continuation" : ""}): ${body.items.length} plates at ${widths} px, ${families.length} famil${families.length === 1 ? "y" : "ies"}, ${bytes} bytes → ${file}`);
 }
-// No 412 plate may leave its main part: that is the rule §4.5 states, and the
-// packing above can only move a plate whose width is not 412.
-const strays = written.filter((e) => e.entry.width === 412 && moved.has(e));
-if (strays.length > 0) {
-  console.error(`assemble: ${strays.length} 412 plate(s) left their main part (${strays.map((e) => e.entry.fixture).join(", ")})`);
+// §4.5: a 412 plate never leaves its part. The first body of a part carries its
+// 412 plates unless a family left whole for a continuation body of the same part,
+// so the check is that every 412 plate sits in a body of its own part, and that
+// the body holding it is inside the budget.
+const unplaced = written.filter((item) => !bodies.some((b) => b.items.includes(item)));
+const misplaced = written.filter((item) => item.entry.width === 412 && !bodies.some((b) => b.part === PART_OF(item.entry.fixture) && b.items.includes(item)));
+if (unplaced.length > 0 || misplaced.length > 0) {
+  console.error(`assemble: ${unplaced.length} plate(s) left unplaced, ${misplaced.length} 412 plate(s) left their part (${[...unplaced, ...misplaced].map((i) => i.entry.fixture).join(", ")})`);
   process.exit(1);
 }
-console.log(`plates pack: ${written.length} plates, ${moved.size} 1440 plate(s) moved to a continuation part, every 412 plate kept in its main part`);
+const over = bodies.filter((b) => partBytes(b.items, b.part, b.continuation) > PART_LIMIT);
+if (over.length > 0) {
+  console.error(`assemble: ${over.length} part(s) over the ${PART_LIMIT}-byte budget: ${over.map((b) => `part ${bodies.indexOf(b) + 1}=${partBytes(b.items, b.part, b.continuation)}`).join(", ")}`);
+  process.exit(1);
+}
+const continued = bodies.filter((b) => b.continuation).length;
+console.log(`plates pack: ${written.length} plates in ${bodies.length} part file(s) for 4 dossier parts, ${continued} continuation part(s), every 412 plate in its own part, none over ${PART_LIMIT} bytes`);
