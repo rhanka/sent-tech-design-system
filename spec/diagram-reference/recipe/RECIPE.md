@@ -98,11 +98,11 @@ Heading text: T-M1 « Architecture — atelier de prêt »; T-M2 « ArchiMate �
 
 **`zone(box, level, header)`** — fill `zone.surface1` (level 0) or `zone.surface2` (level 1), border 1.5 `zone.border`, header texts and rule per SPEC §3.2.
 
-**`legend(box, title, sections)`** — fill `card.surface`, border 1 `zone.border`, padding 16. Title 24 / 700 baseline +38. Section title 22 / 400 uppercase, `textSecondary`, 36 pitch. Entry pitch 40: swatch 56×28 at x +16, label 24 / 400 at x +84, baseline at swatch centre + 8. 12 between sections. Narrow plates: sections side by side as SPEC says.
+**`legend(box, title, sections)`** — fill `card.surface`, border 1 `zone.border`, padding 16. Title 24 / 700 baseline +38. Section title 22 / 400 uppercase, `textSecondary`, 36 pitch. Entry pitch 40: swatch box 56×28 at x +16, label 24 / 400 at x +100 (84 after the swatch box's left edge), baseline at swatch centre + 8. Swatch forms, narrow columns and frame height: SPEC §4. A swatch never takes its fill from its border role. 12 between sections. Narrow plates: sections side by side as SPEC says.
 
 ## 6. Ends, in world units for the 3.5 stroke
 
-The tip (or the touching point) sits on the node edge. The axis is the last segment. `under` = fill of the surface below the end (page, zone, band or container), passed by the caller.
+The tip (or the touching point) sits on the node edge. The axis is the last segment. `under` = fill of the surface below the end (page, zone, band, container or legend frame): the innermost one that contains the middle of the end (SPEC §4).
 
 | End word | Shape | Length × width | Paint | Pullback |
 |---|---|---|---|---|
@@ -134,7 +134,7 @@ Silhouette paths for a `w × h` box (constants from `diagramArchimate` and `pres
 | `rect-dogear` | `M0 0 H w−16 L w 16 V h H 0 Z` + `M w−16 0 V 16 H w` |
 | `rect-chamfered` | `M10 0 H w−10 L w 10 V h−10 L w−10 h H 10 L 0 h−10 V 10 Z` |
 | `box-3d` | `M0 10 L10 0 H w V h−10 L w−10 h H 0 Z` + `M0 10 H w−10 L w 0 M w−10 10 V h` |
-| `rect-wave` | `M0 0 H w V h−6 C .75w h+6, .25w h−18, 0 h−6 Z` (stays inside the box) |
+| `rect-wave` | `M0 0 H w V h−6 Q .75w h−18, .5w h−6 Q .25w h+6, 0 h−6 Z` (SPEC §4: crest at .75w, trough at .25w on the box bottom, bounding box w × h, port `S` at (w/2, h−6)) |
 | `frame-dashed-tab` | dashed `8 5` rectangle + tab |
 | `circle-junction` | circle Ø 20 |
 
@@ -146,16 +146,16 @@ Silhouette paths for a `w × h` box (constants from `diagramArchimate` and `pres
 
 **`junction(cx, cy, kind)`** — `or`: fill `am.junction.fill`, stroke `am.junction.border` 2.5. `and`: fill `am.junction.border`.
 
-**`stub(x, y, concept, name)`** — 232×48 specimen element of SPEC §8; mark at scale 1.
+**`stub(x, y, concept, name)`** — 232×48 specimen element of SPEC §8; mark at scale 1. A grouping stub has its tab (SPEC §8).
 
 ## 8. BPMN primitives (`bpmn.cjs`)
 
 Painted px. All strokes `bpmn.stroke`.
 
-- `pool`, `lane`: 1.5 border `bpmn.laneBorder`; header band fill `bpmn.fill`; header text rotated −90°, centred in the band.
+- `pool`, `lane`: 1.5 border `bpmn.laneBorder`; header band fill `bpmn.fill`; header text rotated −90°, centred in the band. Pool header band x [16,44]. Lanes start at x 44; lane header bands x [44,72]. A lane never covers the pool header (SPEC §10).
 - `task`: 104×56, radius 10, fill `bpmn.fill`, stroke 1.5, text 12 px centred, line pitch 15.
 - `event(kind)`: circle r 15, fill `page`; stroke 1.5 (start) or 3 (end); caption 11 px centred 14 px under the circle.
-- `gateway`: 36×36 square rotated 45°, fill `page`, stroke 1.5; `X` = two 2.5 px strokes spanning 12×12.
+- `gateway`: rhombus with its vertices at centre ± 18 on the two axes (bounding box 36×36, not a 36×36 square turned by 45°), fill `page`, stroke 1.5; `X` = two 2.5 px strokes, (−6,−6) to (6,6) and (−6,6) to (6,−6), in one path.
 - `seqFlow(points)`: stroke 1.5, elbow radius 6, filled head 7 long × 6.4 wide, pullback 6.
 - `msgFlow(points)`: stroke 1.5, dash `6 4`; source circle r 3.5, fill `page`, stroke 1.5; target triangle 8 × 7, fill `page`, stroke 1.5, pullback 8.
 - Message labels: `pill` of `draw.cjs` (13 px, height 22) with the `label.*` roles. « oui » and « non »: plain text, `textSecondary`.
@@ -164,8 +164,8 @@ Painted px. All strokes `bpmn.stroke`.
 
 Painted px, light roles.
 
-- `waterfall(data)`: grid lines `chart.grid` 1 px at each tick; tick and category labels 11 px `textSecondary`; bars per SPEC with `chart.total`, `chart.increase`, `chart.decrease`; connectors `chart.connector` 1 px; value labels 12 px / 700 `text`; legend swatches 10×10.
-- `sankey(data)`: nodes 16 px wide in `chart.category[n]`; a band is a closed path between two node faces with cubic curves whose control points sit at mid-distance, fill = source colour, `fill-opacity` 0.38; labels 12 px `textSecondary`.
+- `waterfall(data)`: grid lines `chart.grid` 1 px at each tick; tick and category labels 11 px `textSecondary`; bars per SPEC with `chart.total`, `chart.increase`, `chart.decrease`; connectors `chart.connector` 1 px; value labels 12 px / 700 `text`; legend swatches 10×10 at y [52,62], labels at baseline 61 (SPEC §11.1).
+- `sankey(data)`: nodes 16 px wide in `chart.category[n]`; a band is a closed path between two node faces with cubic curves whose control points sit at mid-distance, fill = source colour, `fill-opacity` 0.38; labels 12 px `textSecondary`. The six bands are those of the SPEC §11.2 table.
 
 ## 10. Render and compact
 
@@ -186,6 +186,20 @@ Painted px, light roles.
 7. No colour literal in the plate SVG other than values read by `tokens.cjs` (grep on the generated string against the role map).
 8. Two consecutive runs give the same `sha256` for every file.
 9. The strings of the plate data contain none of the forbidden content markers used by the repository guards, and no name that is not in SPEC.
+10. Silhouette bounding box = element box, ± 1 unit (measured on the page, `getBBox()`).
+11. Every text and every swatch of a legend is inside its frame minus 16, ± 1 unit, the legend title and the section titles included (measured on the page, `getBBox()`).
+12. Each plate SVG parses as XML (`DOMParser`, `image/svg+xml`, no `parsererror`), and no attribute value contains `NaN`, `undefined`, `Infinity` or `null` (generated string and page).
+13. Each legend swatch matches its kind: status, layer and composition have a fill equal to the fill role, a stroke equal to the border role, the two different, stroke width 2; « Nouveau » has a dash array; a junction swatch is a circle of radius 10 and the two junction fills differ; a composition swatch holds two rectangles (generated SVG, against the role map).
+14. End contact: for each link end, the distance between `data-p0` / `data-p1` and the painted outline of its node is ≤ 1 px; the outline is sampled with `getPointAtLength` every 0.5 unit and compared in screen space (`getScreenCTM`) (page).
+15. Each gateway: bounding box 36 × 36 ± 0.5 centred on the SPEC centre; marker path with exactly two sub-paths and a bounding box 12 × 12 ± 0.5 on the same centre (page, `getBBox()`).
+16. No hidden text: for every `<text>`, `document.elementFromPoint` at the centre of its bounding rectangle returns that text or one of its `tspan`. On T-M10: three `data-header` bands at (16,172) 28 × 280, (44,172) 28 × 140, (44,312) 28 × 140, ± 0.5 (page).
+17. Sankey: six `data-band` paths, each with a bounding box equal to the union of its two SPEC ranges, ± 0.5 (an empty box fails); at each node the outgoing thicknesses sum to the node height, and so do the incoming ones (page, `getBBox()`, and plate data).
+18. Each grouping (band or stub) has one `data-tab` rectangle at the frame's top-left corner, 128 high on a band and 24 high on a stub, ± 0.5, and its kind label lies inside the tab (page, `getBBox()`).
+19. Each hollow end (`triangle-hollow`, `diamond-hollow`) is filled with the fill of the innermost surface that contains the middle of the end: legend frame (`card.surface`), container (its layer fill), band (grouping fill), zone (its surface), else page (plate geometry).
+20. Painted strokes: `paintedLink` (link path) and `paintedBorder` (element outline: card frame or silhouette) = stroke width × painted scale, written to `typography.json`; `paintedLink / paintedBorder` = 1.75 ± 5 %; `paintedLink` ≥ 1.25 px when the plate scale is ≥ 0.357; `paintedLink` ≤ 5 px on every plate (page, computed stroke width and `getScreenCTM`).
+21. 720-wide plates: the bounding rectangle of `data-body` starts at y ≥ 44.5 (page).
+22. T-M8: each of the 15 captions is one `<text>` at x 16 holding two `<tspan>` (generated SVG).
+23. Directory equals manifest, after the files are written and re-read from disk: every PNG of `plates/` has one manifest entry with its `sha256` and `size`; every entry has its file; a stopped plate has no PNG; with nothing stopped there are 19 entries and no `blocked.json` (disk).
 
 ## 12. Manifest
 
@@ -195,7 +209,7 @@ Painted px, light roles.
 {"file":"plates/archimate-couches.png","sha256":"…","size":0,"family":"M-08","anchor":"source-archimate-couches","target":"T-M2","theme":"light","width":1440,"height":810,"scale":0.62,"status":"proposed","tokensCommit":"…","palette":60}
 ```
 
-`file`, `sha256`, `size`, `family`, `anchor` use the format of `targets.manifest.json`, so a validated entry is moved without rewriting. A sibling `roles.<theme>.json` records the resolved value of every role of §2.
+`file`, `sha256`, `size`, `family`, `anchor` use the format of `targets.manifest.json`, so a validated entry is moved without rewriting. A sibling `roles.<theme>.json` records the resolved value of every role of §2. `plates/` holds exactly the PNG files of the manifest. A stopped plate has no PNG there. The manifest is checked against the files re-read from disk.
 
 ## 13. What the builder never does
 
