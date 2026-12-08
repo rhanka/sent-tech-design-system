@@ -1,9 +1,11 @@
 // Separately loadable browser agent for the review frame bridge.
 //
-// Pages injects the built bundle (`dist/agent.js`) as a deferred external
-// script with a response CSP nonce. The bundle is self-contained, makes no
-// network requests of its own, and takes no inline configuration: the
-// expected parent origin and bound release arrive through the handshake.
+// Pages inlines the built bundle (`dist/agent.js`) in <head> (or injects it
+// as a deferred external script with a response CSP nonce). The bundle is
+// self-contained, makes no network requests of its own, and takes no
+// inline configuration: the expected parent origin and bound release arrive
+// through the handshake. Inlined into <head>, the agent starts once on
+// DOMContentLoaded, while the document is still loading.
 //
 // This module has no side effects on import, so the library entry stays
 // SSR-safe. In a real window the agent self-starts on load, because an
@@ -165,6 +167,20 @@ export function startReviewAgent(options: { pickTimeoutMs?: number } = {}): Revi
 
 // Self-start only as a real browser script (never under SSR or unit tests:
 // the child CSP forbids an inline starter, so loading IS the start signal).
+// Pages inline the bundle in <head>, where the review root does not exist
+// yet and readyState is "loading": defer the single start to DOMContentLoaded
+// in that case, and start immediately once the document is interactive or
+// complete. The flag keeps a duplicate event from starting twice.
 if (typeof window !== "undefined" && typeof document !== "undefined") {
-  startReviewAgent();
+  let started = false;
+  const startOnce = (): void => {
+    if (started) return;
+    started = true;
+    startReviewAgent();
+  };
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startOnce, { once: true });
+  } else {
+    startOnce();
+  }
 }

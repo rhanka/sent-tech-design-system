@@ -754,6 +754,22 @@ the content origin with `<script defer src>` (response CSP nonce), never
 
 1. `review-core-v0.2.1` (`review-core-publish.yml`)
 
+### Review-core 0.2.2 (deferred agent self-start)
+
+Patch bump of `@sentropic/design-system-review-core` (`0.2.1` → `0.2.2`):
+the agent bundle (`dist/agent.js`, inline-safe bytes with no `<script`,
+`</script` or `<!--` sequence) is inlined in `<head>`, where the review root
+does not exist yet and `document.readyState` is still `"loading"` — so the
+self-start defers to `DOMContentLoaded` (`{ once: true }`) in that state and
+starts immediately once the document is `interactive` or `complete`, never
+twice. `frame-agent` never auto-started and is unchanged. No consumer pin
+moves in this commit: `svelte` and `elements` keep their exact
+`@sentropic/design-system-review-core@0.2.1` pin (already published) and move
+it onto `0.2.2` in their own bumps. Tag order after merge (waiting for the
+`post-publish-check` to turn green):
+
+1. `review-core-v0.2.2` (`review-core-publish.yml`)
+
 ### Combobox selection callbacks (Svelte 0.61.0, Vue 0.54.0-next.0)
 
 Minor bumps fixing the two tracked consumer defects: Svelte
