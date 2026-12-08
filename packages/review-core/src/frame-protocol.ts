@@ -52,8 +52,20 @@ export const MAX_PICK_ID_LENGTH = 128;
 export const MIN_NONCE_LENGTH = 16;
 export const MAX_NONCE_LENGTH = 64;
 
-/** Window bootstrap kinds: parent `hello`/`bind`, child `ready`. */
-export type WindowBridgeKind = "hello" | "ready" | "bind";
+/**
+ * Bounds of the 0.3.0 CHALLENGE value. Opaque to the agent: no alphabet
+ * check, only non-empty and at most 128 characters (DESIGN §4.4.1).
+ */
+export const MAX_REVIEW_CHALLENGE_LENGTH = 128;
+
+/** Reader document token: `v1.` + unpadded base64url of a 32-byte HMAC. */
+export const READER_TOKEN_PATTERN = /^v1\.[A-Za-z0-9_-]{43}$/;
+
+/** Name of the author meta the reader token is carried on. */
+export const READER_TOKEN_META_NAME = "sentropic-reader-document";
+
+/** Window bootstrap kinds: parent `hello`/`challenge`/`bind`, child `ready`. */
+export type WindowBridgeKind = "hello" | "challenge" | "ready" | "bind";
 
 export interface WindowHelloMessage {
   protocol: typeof FRAME_PROTOCOL;
@@ -64,10 +76,30 @@ export interface WindowHelloMessage {
   release: string;
 }
 
+/**
+ * Parent liveness challenge (0.3.0). Carries the challenge value and nothing
+ * else: no comment data, identifier or secret. The agent treats it as an
+ * opaque string, echoes it byte-equal and never parses it.
+ */
+export interface WindowChallengeMessage {
+  protocol: typeof FRAME_PROTOCOL;
+  kind: "challenge";
+  challenge: string;
+}
+
+/**
+ * Ready acknowledgement, either pre-challenge (exactly the 0.2.2 schema:
+ * `protocol` + `kind` + `nonce`) or challenge-elicited, where `challenge` is
+ * the latest stored value and `docToken` is present only when one was
+ * captured from the adjacency meta (`challenge` is always present whenever
+ * `docToken` is). No other field is ever emitted.
+ */
 export interface WindowReadyMessage {
   protocol: typeof FRAME_PROTOCOL;
   kind: "ready";
   nonce: string;
+  challenge?: string;
+  docToken?: string;
 }
 
 export interface WindowBindMessage {
@@ -76,7 +108,11 @@ export interface WindowBindMessage {
   nonce: string;
 }
 
-export type WindowBridgeMessage = WindowHelloMessage | WindowReadyMessage | WindowBindMessage;
+export type WindowBridgeMessage =
+  | WindowHelloMessage
+  | WindowChallengeMessage
+  | WindowReadyMessage
+  | WindowBindMessage;
 
 /** Parent-to-child port verbs. */
 export type ParentPortKind = "watch" | "arm" | "cancel" | "reveal";
