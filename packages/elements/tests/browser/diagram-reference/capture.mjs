@@ -793,12 +793,29 @@ export const COLLECTOR = (root) => {
       node.rowH = zebras.length > 0 ? round3(Math.max(...zebras) * tableScale) : undefined;
       node.paintedScale = vb.length === 4 && vb[2] > 0 ? r.w / vb[2] : 1;
       // ERD-2 compares two painted boxes: the table the reader sees and the
-      // box the layout reserved for it. Never the view box scaled by itself,
-      // which is equal by construction.
-      const layoutWidth = !isStatic ? px(el.style.width) : undefined;
-      const layoutHeight = !isStatic ? px(el.style.height) : undefined;
-      node.declaredWidth = finite(layoutWidth) ? round3(layoutWidth * (finite(node.paintedScale) && node.paintedScale > 0 ? node.paintedScale : 1)) : undefined;
-      node.declaredHeight = finite(layoutHeight) ? round3(layoutHeight * (finite(node.paintedScale) && node.paintedScale > 0 ? node.paintedScale : 1)) : undefined;
+      // box the layout reserved for it. The layout box is the one the engine
+      // wrote on the node (`left`/`top`/`width`/`height`), read through the
+      // world matrix and the table's own matrix — never the painted box scaled
+      // by a ratio derived from itself, which is equal by construction.
+      const layoutBox = !isStatic && el.style.width !== "" && el.style.height !== ""
+        ? (() => {
+          const ctm = el.getScreenCTM ? el.getScreenCTM() : null;
+          const own = ctm ? Math.hypot(ctm.a, ctm.b) : Number.NaN;
+          // The node is placed by CSS and painted by an inner SVG that fills
+          // it; its own used box is the layout reservation the engine made.
+          const used = { w: el.offsetWidth, h: el.offsetHeight };
+          return finite(own) && own > 0 && used.w > 0 ? { w: used.w * own, h: used.h * own } : undefined;
+        })()
+        : undefined;
+      if (layoutBox !== undefined) {
+        node.declaredWidth = round3(layoutBox.w);
+        node.declaredHeight = round3(layoutBox.h);
+        // The painted table is the inner SVG's own ink box through its matrix,
+        // not the node box that carries it.
+        const painted = svg === null ? null : paintedBoxOf(svg);
+        node.paintedWidth = painted === null ? undefined : round3(painted.w);
+        node.paintedHeight = painted === null ? undefined : round3(painted.h);
+      }
       const texts = [...(svg?.querySelectorAll("text") ?? [])];
       const titleText = texts.find((t) => !t.hasAttribute("data-erd-key") && !t.hasAttribute("data-erd-fold-indicator") && (attrNum(t, "font-weight") ?? 0) >= 600);
       const rowText = texts.find((t) => t.hasAttribute("data-erd-key")) ?? texts.find((t) => (attrNum(t, "font-size") ?? 0) < 13);
