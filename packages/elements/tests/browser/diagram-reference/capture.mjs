@@ -986,6 +986,14 @@ export const COLLECTOR = (root) => {
       || (along.x * (tip.x - last.x) + along.y * (tip.y - last.y)) > 0;
     return continues && marked !== undefined ? [...pts, tip] : pts;
   };
+  /** The route of a sequence message, read from its own painted stroke. The
+   * sequence matrix is built after the labels, so a message has no entry in
+   * `edgeGeom` when its label is measured: its line part is the route, and the
+   * head part is the symbol at its tip, not part of it. */
+  const messageRoute = (group) => {
+    const line = group.querySelector('[data-connector-part="line"]');
+    return line === null ? [] : polylineOf(line).map((p) => toScreenIn(line, p.x, p.y));
+  };
   const solidNodes = nodes.filter((n) => n.rect.w > 0 && n.displayed !== false && !n.isLegend);
   /** Leader lines a host paints beside a label (L-2): an element tagged as a
    * leader, never inferred from a distance. */
@@ -1272,6 +1280,10 @@ export const COLLECTOR = (root) => {
   const unpainted = new Set(outsideFigure);
 
   // ---- labels -------------------------------------------------------------
+  // The sequence matrix below is read after the labels, but a message label
+  // finds its span on the lifelines, so its state is declared here first.
+  let sequenceFrame = null;
+  const lifelines = [];
   // The label of a sequence message is one of the message's painted `<text>`
   // lines, not a `data-scene-label` box: both are collected into the same
   // vocabulary, in painted px.
@@ -1311,10 +1323,20 @@ export const COLLECTOR = (root) => {
     }
     // A message/transition label sits on the straight run between its two
     // boxes: its span ends where the route meets the source and target rects.
+    // A sequence message runs from one lifeline to another, and neither end
+    // touches a participant box, so the lifelines are the ends of its span.
     const spanOf = () => {
       if (ptsScreen.length < 2) return null;
-      const source = solidNodes.find((n) => rectDistance(ptsScreen[0], n.rect) <= 1);
-      const target = solidNodes.find((n) => rectDistance(ptsScreen[ptsScreen.length - 1], n.rect) <= 1);
+      const first = ptsScreen[0];
+      const last = ptsScreen[ptsScreen.length - 1];
+      const onLifeline = (p) => lifelines.map((l) => l.rect).find((r) => p.x >= r.x - 1 && p.x <= r.x + r.w + 1 && p.y >= r.y - 1 && p.y <= r.y + r.h + 1);
+      const startLine = onLifeline(first);
+      const endLine = onLifeline(last);
+      if (startLine !== undefined && endLine !== undefined) {
+        return { start: { x: startLine.x + startLine.w / 2, y: first.y }, end: { x: endLine.x + endLine.w / 2, y: last.y } };
+      }
+      const source = solidNodes.find((n) => rectDistance(first, n.rect) <= 1);
+      const target = solidNodes.find((n) => rectDistance(last, n.rect) <= 1);
       if (source === undefined || target === undefined) return null;
       const exit = { x: Math.min(Math.max(centre.x, source.rect.x), source.rect.x + source.rect.w), y: Math.min(Math.max(centre.y, source.rect.y), source.rect.y + source.rect.h) };
       const entry = { x: Math.min(Math.max(centre.x, target.rect.x), target.rect.x + target.rect.w), y: Math.min(Math.max(centre.y, target.rect.y), target.rect.y + target.rect.h) };
@@ -1405,7 +1427,7 @@ export const COLLECTOR = (root) => {
       r.w = Math.max(...boxes.map((b) => b.x + b.w)) - r.x;
       r.h = Math.max(...boxes.map((b) => b.y + b.h)) - r.y;
       const centre = { x: r.x + r.w / 2, y: r.y + r.h / 2 };
-      const ptsScreen = routeOf(occurrence);
+      const ptsScreen = messageRoute(el);
       const first = texts[0];
       const fontPx = (attrNum(first, "font-size") ?? 0) * (screenOf(first) ? Math.hypot(screenOf(first).a, screenOf(first).b) : scale);
       const below = ptsScreen.length === 0 ? undefined : Math.min(...ptsScreen.map((p) => p.y)) - (r.y + r.h);
@@ -1452,8 +1474,6 @@ export const COLLECTOR = (root) => {
   // tags participants, lifelines, messages and fragments with `data-sequence-*`
   // hooks, so the same criteria vocabulary grades them: a participant is a
   // node, a message is an edge with a head and a label.
-  let sequenceFrame = null;
-  const lifelines = [];
   const sequenceInline = root.querySelector("[data-sequence-scene], .st-diagramSequence, .st-diagramSequence svg");
   if (sequenceInline !== null) {
     const svg = sequenceInline;
