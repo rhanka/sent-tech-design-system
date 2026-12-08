@@ -59,36 +59,5 @@
         }
       }
     ]
-  },
-  "absentAttempt": {
-    "scene": {
-      "documentId": "document:c-05-sankey",
-      "schemaVersion": {
-        "major": 1,
-        "minor": 1
-      },
-      "revision": 0,
-      "profileRefs": [
-        "treegraph@1"
-      ],
-      "typeDefinitions": {},
-      "ports": {},
-      "resources": {},
-      "extensions": [],
-      "entities": {
-        "entity:x": {
-          "id": "entity:x",
-          "profile": "treegraph@1",
-          "type": "task",
-          "attributes": {
-            "name": {
-              "kind": "text",
-              "value": "Unité neutre"
-            }
-          }
-        }
-      },
-      "relations": {}
-    }
   }
 }
