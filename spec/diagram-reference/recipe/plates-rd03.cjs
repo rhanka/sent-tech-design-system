@@ -412,7 +412,7 @@ function m4LegendSections(roles) {
       lineEntry('Association', 'solid', 'none', 'none', roles)
     ] },
     { title: 'Jonctions', entries: [
-      { label: 'ou', paint: { kind: 'status', fill: roles.page, border: roles['am.junction.border'], fillRole: 'page', borderRole: 'am.junction.border' } },
+      { label: 'ou', paint: { kind: 'junction', hollow: true } },
       { label: 'et', paint: { kind: 'junction', hollow: false } }
     ] }
   ];
