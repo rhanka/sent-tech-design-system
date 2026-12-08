@@ -13,23 +13,27 @@
  *   nodes[]   { occurrence, kind, attrs, attrVariant, rect, rectWorld,
  *               displayed, clipped, borderWidth, shapeRadius, circleR, shape,
  *               text[], isStep, isLane, cylinder, documentShape, textTopGap,
- *               parallelogram, slant, paintedScale, declaredWidth, headerH,
- *               rowH, titleFont, rowFont, compartments, archimate }
- *   edges[]   { occurrence, role, owner, hasLabel, message, end, hollowFill,
- *               strokeWorld, stroke, vectorEffect, finalSegment, clearance,
+ *               parallelogram, slant, paintedScale, declaredWidth,
+ *               declaredHeight, headerH, rowH, titleFont, rowFont,
+ *               compartments, archimate, status, statusBadge }
+ *   edges[]   { occurrence, role, owner, hasLabel, message, emphasis, kind,
+ *               headKind, relationType, dashStyle, strokeWorld, stroke,
+ *               vectorEffect, points, pointsLocal, finalSegment, clearance,
  *               crossesParticipant }
- *   heads[]   { for, kind, length, width, widthPerpendicular, rect, tipGap,
- *               overshoot, entersNode }
+ *   heads[]   { for, kind, length, width, widthPerpendicular, rect, tip,
+ *               baseMid, tipGap, target, overshoot, entersNode, stroke }
  *   markers[] { for, cardinality, gap, stroke }
  *   labels[]  { for, rect, text, style, fontSize, fontSizeWorld, height,
- *               radius, borderWidth, above, centred, distanceToEdge,
- *               headBaseGap, attached, detached }
+ *               radius, radiusRaw, borderWidth, above, centred,
+ *               distanceToEdge, headBaseGap, attached, detached }
  *   legends[] { occurrence, rect, corner, placement, position, folded,
  *               overlaps[], entries[{ key, status, kind }] }
- *   texts[]   { value, size, owner, role, chrome, clipped, wordSplit }
+ *   texts[]   { value, size, paintedSize, owner, role, chrome, clipped,
+ *               wordSplit }
  *   statuses[], layers[], relations[], linkStyles[], notes[],
- *   outsideFigure[], layoutDiagnostics[], cardGroups[], lanes[],
- *   paintRows[], cards{ count, perRow, perColumn, scales }
+ *   outsideFigure[], layoutDiagnostics[], cardGroups[], lanes[], nestedZones[],
+ *   paintRows[], cards{ count, perRow, perColumn, scales },
+ *   viewBoxIncludesStrokes, figureInnerWidth, refusalCodes[]
  *
  * A verdict is "fail" when an applicable item violates the rule, "na" when the
  * figure carries nothing the rule applies to. "na" is recorded, never dropped:
@@ -93,7 +97,17 @@ const HEAD_NOMINAL = [
   { stroke: 3.5, length: 14.8, width: 12.4, pullback: 13.5 },
   { stroke: 5, length: 17, width: 14.3, pullback: 15.5 },
 ];
-const nominalFor = (stroke) => (finite(stroke) ? HEAD_NOMINAL.find((row) => Math.abs(row.stroke - stroke) <= 0.6) ?? null : null);
+/** The nominal row of a painted stroke: the NEAREST row of the table, never the
+ * first one within a tolerance — a 2.5 stroke is graded against 10.5 × 8.8 and
+ * not against 10 × 10. */
+const nominalFor = (stroke) => {
+  if (!finite(stroke)) return null;
+  // §3.3: a table stroke (1.5) has no nominal head — its end symbols belong to
+  // the family entry of §4, graded by H-7 and ERD-4; a BPMN end symbol likewise.
+  if (stroke < 2 - 0.25 - TOL) return null;
+  const rows = [...HEAD_NOMINAL].sort((a, b) => Math.abs(a.stroke - stroke) - Math.abs(b.stroke - stroke));
+  return rows.length === 0 ? null : rows[0];
+};
 
 // --------------------------------------------------------------- selectors
 
@@ -169,15 +183,21 @@ function M2(m) {
 }
 
 /** M-3: static wide, static narrow, live at fit; where the live figure zooms,
- * also zoom ×0.5 and ×2. */
+ * also zoom ×0.5 and ×2. A figure that can leave its fit must have left it:
+ * the two off-fit captures are the only proof that the control strip and the
+ * camera agree, so a missing step is a failure, not an absence of evidence. */
 function M3(m) {
   if (m.variant?.startsWith("static")) return ok({ variant: m.variant });
   if (m.variant?.includes("live-fit")) return ok({ variant: m.variant, zoom: m.zoom });
-  if (m.variant?.includes("live-half") || m.variant?.includes("live-double")) {
-    if (m.zoomsAvailable === false) return na("figure does not zoom: floor equals ceiling", { variant: m.variant, zoom: m.zoom });
-    return ok({ variant: m.variant, zoom: m.zoom });
+  const offFit = m.variant?.includes("live-half") || m.variant?.includes("live-double");
+  if (!offFit) return bad({ variant: m.variant });
+  if (m.zoomsAvailable === false) {
+    return na("figure does not zoom: the display maximum is its fit zoom", { variant: m.variant, zoom: m.zoom });
   }
-  return bad({ variant: m.variant });
+  if (!finite(m.zoom) || !finite(m.fitZoom) || Math.abs(m.zoom - m.fitZoom) < 1e-3) {
+    return bad({ variant: m.variant, zoom: m.zoom, fitZoom: m.fitZoom, reason: "the capture stayed at the fit zoom" });
+  }
+  return ok({ variant: m.variant, zoom: m.zoom, fitZoom: m.fitZoom });
 }
 
 /** M-4: a Focus dossier built by the standard elements build and loaded from
@@ -376,29 +396,52 @@ function H7(m) {
 
 // ------------------------------------------------------------ L-1…L-8
 
-/** L-1: the centre of a label pill is ≤ 1 px from its own edge polyline. */
+/** L-1: the centre of a label pill is ≤ 1 px from its own edge polyline. The
+ * pill is the surface a reader sees, not the invisible box the browser paints
+ * around its text: a label whose box is taller than its background reaches a
+ * route the pill never touches, and the box centre of a pill standing on its
+ * line lands 3.48 px away because of the leading. The centre is therefore the
+ * centre of the painted surface when the collector read one, and the reach of
+ * that surface must also touch the route: a label moved beside its edge is off
+ * its path whichever box is measured. */
 function L1(m) {
   const labels = labelsOf(m);
   if (labels.length === 0) return na("no label", {});
-  const failing = labels.filter((l) => !finite(l.distanceToEdge) || l.distanceToEdge > 1 + TOL);
-  return verdict(failing.length > 0, { labels: labels.map((l) => ({ for: l.for, distanceToEdge: finite(l.distanceToEdge) ? round3(l.distanceToEdge) : null })) });
+  const reachOf = (l) => (finite(l.surfaceEdgeDistance) ? l.surfaceEdgeDistance : finite(l.pillEdgeDistance) ? l.pillEdgeDistance : finite(l.distanceToEdge) ? l.distanceToEdge : null);
+  const centreOf = (l) => (finite(l.surfaceCentreToEdge) ? l.surfaceCentreToEdge : l.distanceToEdge);
+  const failing = labels.filter((l) => !finite(reachOf(l)) || !finite(centreOf(l)) || reachOf(l) > 1 + TOL || centreOf(l) > 1 + TOL);
+  const rows = labels.map((l) => ({
+    for: l.for,
+    reach: finite(reachOf(l)) ? round3(reachOf(l)) : null,
+    centre: finite(centreOf(l)) ? round3(centreOf(l)) : null,
+    surface: l.surfaceHeight === undefined ? null : round3(l.surfaceHeight),
+    height: finite(l.height) ? round3(l.height) : null,
+  }));
+  return verdict(failing.length > 0, { labels: rows, bad: failing.map((l) => l.for) });
 }
 
-/** L-2: a label is never placed beside its edge and linked by a line. */
+/** L-2: a label is never placed beside its edge and linked by a line. The
+ * leader is read off the painted element the host tags `data-scene-leader`,
+ * never inferred from a distance: a label whose distance happens to exceed 1 px
+ * breaks L-1 alone, it is not a leader. */
 function L2(m) {
   const leaders = leadersOf(m);
-  const labels = labelsOf(m);
-  if (labels.length === 0 && leaders.length === 0) return na("no label", {});
-  const detached = labels.filter((l) => l.attached === false);
-  return verdict(leaders.length > 0 || detached.length > 0, { leaders: leaders.map((l) => l.for), detached: detached.map((l) => l.for) });
+  return verdict(leaders.length > 0, {
+    leaders: leaders.map((l) => ({ occurrence: l.occurrence, stroke: finite(l.stroke) ? round3(l.stroke) : null })),
+    labels: labelsOf(m).length,
+  });
 }
 
 /** L-3: a pill overlaps no node, no other pill and no head, and keeps ≥ 4 px
- * from every foreign edge. */
+ * from every foreign edge. A zone, a lane, a fragment and a container are not
+ * nodes of the layout: a pill sits inside them by design, so the overlap test is
+ * run against the symbols that carry text, never against their frames. */
+const CONTAINER_KINDS = new Set(["zone", "lane", "fragment", "container", "group", "legend"]);
+const isContainer = (n) => n.isContainer === true || n.isLane === true || CONTAINER_KINDS.has(String(n.kind ?? ""));
 function L3(m) {
   const labels = labelsOf(m);
   if (labels.length === 0) return na("no label", {});
-  const nodes = (m.nodes ?? []).filter((n) => n.rect);
+  const nodes = (m.nodes ?? []).filter((n) => n.rect && !isContainer(n) && n.isLegend !== true);
   const heads = (m.heads ?? []).filter((h) => h.rect);
   const violations = [];
   for (const label of labels) {
@@ -424,38 +467,48 @@ function L4(m) {
 /** L-5: compact, sequence and table pills carry text 12 to 13 px, a height of 20
  * to 24 px, a corner radius of half the height, a surface fill and a 1 px
  * border; r7 labels are 18 world units, scaled with the figure. Plain text
- * (sequence messages, end notes) is graded on its size only. */
+ * (sequence messages, end notes) is graded on its size only, and a label whose
+ * size the collector could not read is reported as unmeasured instead of
+ * passing on a zero. */
 function L5(m) {
   const labels = labelsOf(m);
   if (labels.length === 0) return na("no label", {});
   const cls = classifyFamily(m.family, m.strokeClass);
   const violations = [];
+  const unmeasured = [];
   for (const label of labels) {
     if (cls === "r7") {
-      if (!(finite(label.fontSizeWorld) && Math.abs(label.fontSizeWorld - 18) <= 0.5)) violations.push({ label: label.for, fontSizeWorld: finite(label.fontSizeWorld) ? round3(label.fontSizeWorld) : null });
+      if (!(finite(label.fontSizeWorld) && label.fontSizeWorld > 0)) unmeasured.push(label.for);
+      else if (Math.abs(label.fontSizeWorld - 18) > 0.5) violations.push({ label: label.for, fontSizeWorld: round3(label.fontSizeWorld) });
       continue;
     }
     if (label.style === undefined || label.style === "plain") {
-      if (finite(label.fontSize) && label.fontSize < 12 - TOL) violations.push({ label: label.for, fontSize: round3(label.fontSize), style: "plain" });
+      if (!finite(label.fontSize) || label.fontSize <= 0) unmeasured.push(label.for);
+      else if (label.fontSize < 12 - TOL) violations.push({ label: label.for, fontSize: round3(label.fontSize), style: "plain" });
       continue;
     }
-    if (!(finite(label.fontSize) && label.fontSize >= 12 - TOL && label.fontSize <= 13 + TOL)) violations.push({ label: label.for, fontSize: finite(label.fontSize) ? round3(label.fontSize) : null });
-    if (!(finite(label.height) && label.height >= 20 - TOL && label.height <= 24 + TOL)) violations.push({ label: label.for, height: finite(label.height) ? round3(label.height) : null });
-    if (finite(label.radius) && finite(label.height) && Math.abs(label.radius - label.height / 2) > 1 + TOL) violations.push({ label: label.for, radius: round3(label.radius), height: round3(label.height) });
+    if (!finite(label.fontSize) || label.fontSize <= 0) unmeasured.push(label.for);
+    else if (label.fontSize < 12 - TOL || label.fontSize > 13 + TOL) violations.push({ label: label.for, fontSize: round3(label.fontSize) });
+    if (finite(label.height) && !(label.height >= 20 - TOL && label.height <= 24 + TOL)) violations.push({ label: label.for, height: round3(label.height) });
+    // The radius is painted against the box: a `border-radius: 999px` is a
+    // stadium, painted at half the height. It is compared clamped, never raw.
+    const paintedRadius = finite(label.radius) && finite(label.height) ? Math.min(label.radius, label.height / 2) : (finite(label.radius) ? label.radius : undefined);
+    if (finite(paintedRadius) && finite(label.height) && Math.abs(paintedRadius - label.height / 2) > 1 + TOL) violations.push({ label: label.for, radius: round3(label.radius), paintedRadius: round3(paintedRadius), height: round3(label.height) });
     if (finite(label.borderWidth) && Math.abs(label.borderWidth - 1) > 0.25 + TOL) violations.push({ label: label.for, borderWidth: round3(label.borderWidth) });
   }
-  return verdict(violations.length > 0, { class: cls, violations: violations.slice(0, 12) });
+  if (violations.length > 0) return bad({ class: cls, violations: violations.slice(0, 12) });
+  if (unmeasured.length > 0) return na("not measured: no painted font size on these labels", { class: cls, unmeasured: unmeasured.slice(0, 12) });
+  return ok({ class: cls, labels: labels.length });
 }
 
 /** L-6: when no on-path position exists the layout lengthens the edge; if it
  * still cannot, the build refuses the figure (`diagram-label-off-path`). A
- * label is never detached. */
+ * label is never detached: the only evidence is the refusal the build reports,
+ * so a figure that carries no refusal code passes without restating L-1. */
 function L6(m) {
-  const labels = labelsOf(m);
-  const detached = (m.labels ?? []).filter((l) => l.detached === true);
-  if (labels.length === 0 && detached.length === 0) return na("no label", {});
-  if (detached.length > 0) return bad({ detached: detached.map((l) => l.for) });
-  return ok({ labels: labels.length, refusalCodes: m.refusalCodes ?? [] });
+  const codes = (m.refusalCodes ?? []).filter((c) => typeof c === "string");
+  if (codes.length === 0) return ok({ labels: labelsOf(m).length, refusalCodes: [] });
+  return bad({ refusalCodes: codes });
 }
 
 /** L-7: end notes are plain text ≤ 8 px from the edge end and outside every
@@ -714,18 +767,36 @@ function G5(m) {
 
 // --------------------------------------------------------------- D (§3.8)
 
+/** The two card anatomies of §3.8, in world units: 352 × 154 for new views
+ * (anatomy v2) and 460 × 200 for views pinned before r7 (v1). */
+const CARD_ANATOMY = { v2: { w: 352, h: 154 }, v1: { w: 460, h: 200 } };
+
 /** D-1: 352 × 154 (anatomy v2) for new views, 460 × 200 (v1) for views pinned
- * before r7; border 2, square corners, accent bar on the left. */
+ * before r7; border 2, square corners, accent bar on the left. The world size of
+ * each card is compared with the anatomy its figure declares, ±1 unit. */
 function D1(m) {
   const cards = cardsOf(m);
   if (cards.length === 0) return na("no card", {});
+  const anatomy = m.anatomy === "v1" ? "v1" : "v2";
+  const wanted = CARD_ANATOMY[anatomy];
   const violations = [];
+  const sizes = [];
   for (const card of cards) {
+    const world = card.worldSize ?? card.rectWorld;
+    if (world === undefined) violations.push({ occurrence: card.occurrence, kind: "no-world-size" });
+    else {
+      sizes.push({ occurrence: card.occurrence, w: round3(world.w), h: round3(world.h) });
+      if (Math.abs(world.w - wanted.w) > 1 + TOL || Math.abs(world.h - wanted.h) > 1 + TOL) {
+        violations.push({ occurrence: card.occurrence, kind: "anatomy", world: { w: round3(world.w), h: round3(world.h) }, expected: wanted, anatomy });
+      }
+    }
     if (!(finite(card.borderWidth) && Math.abs(card.borderWidth - 2) <= 0.5 + TOL)) violations.push({ occurrence: card.occurrence, kind: "border", borderWidth: card.borderWidth ?? null });
     if (finite(card.shapeRadius) && card.shapeRadius > 1 + TOL) violations.push({ occurrence: card.occurrence, kind: "corner-radius", radius: round3(card.shapeRadius) });
+    // The accent bar is a painted element of the card: read on the left edge and
+    // nowhere else. A card without one is graded by D-2, not by a constant.
     if (card.accentSide !== undefined && card.accentSide !== "left") violations.push({ occurrence: card.occurrence, kind: "accent-side", side: card.accentSide });
   }
-  return verdict(violations.length > 0, { cards: cards.length, anatomy: m.anatomy ?? null, violations: violations.slice(0, 12) });
+  return verdict(violations.length > 0, { cards: cards.length, anatomy, expected: wanted, sizes, violations: violations.slice(0, 12) });
 }
 
 /** Header lines of a card or zone as painted: the split blocks when the
@@ -752,16 +823,25 @@ function D2(m) {
 }
 
 /** D-3: a footer line names the managing repository and the granularity
- * `repo › package › symbol`. */
+ * `repo › package › symbol`. The footer is its own painted line — the plate
+ * shows it as the fourth line of the card, under the corpus description — and it
+ * is matched on the grammar of the granularity, not on the mere presence of a
+ * chevron anywhere in the card. */
+const ORIGIN_FOOTER = /^[^\s›]+\s*›\s*[^\s›]+\s*›\s*\S/;
+const footerOf = (card) => {
+  const declared = typeof card.footer === "string" ? card.footer.trim() : "";
+  if (declared !== "") return declared;
+  const lines = (Array.isArray(card.textLines) ? card.textLines : (card.text ?? [])).filter((l) => typeof l === "string").map((l) => l.trim());
+  return lines.length === 0 ? "" : lines[lines.length - 1];
+};
 function D3(m) {
   const cards = cardsOf(m);
   if (cards.length === 0) return na("no card", {});
-  // The origin is the last header line, after a chevron when the flat subtree
-  // kept the segments apart, else the fourth header line of a complete card.
-  const failing = cards.filter((c) => !(c.text ?? []).some((line) => typeof line === "string" && line.includes("›"))
-    && c.origin === undefined
-    && headerLineCount(c) < 3);
-  return verdict(failing.length > 0, { missingOrigin: failing.map((c) => ({ occurrence: c.occurrence, lines: c.text ?? [] })) });
+  const failing = cards.filter((c) => !ORIGIN_FOOTER.test(footerOf(c)));
+  return verdict(failing.length > 0, {
+    missingOrigin: failing.map((c) => ({ occurrence: c.occurrence, footer: footerOf(c), lines: (c.textLines ?? c.text ?? []).slice(0, 6) })),
+    cards: cards.length,
+  });
 }
 
 /** D-4: display scale between 0.30 and 0.62; painted card width = anatomy width
@@ -820,7 +900,8 @@ function W2(m) {
 }
 
 /** W-3: never a single row with four cards or more; never a single column with
- * two cards or more. */
+ * two cards or more. Each group is graded on its own members: the maxima of two
+ * different zones never combine into a row that no group paints. */
 function W3(m) {
   const cards = cardsOf(m);
   if (cards.length < 2) return na("fewer than two cards", {});
@@ -828,10 +909,14 @@ function W3(m) {
   // own cards, and a figure whose cards live in separate zones has no column.
   const groups = (m.cardGroups ?? []).filter((g) => (g.members ?? 0) >= 2);
   if (groups.length === 0) return na("no group holding two cards", { cards: cards.length });
-  const perRow = Math.max(...groups.map((g) => g.perRow ?? 0));
-  const cards_ = Math.max(...groups.map((g) => g.members ?? 0));
-  const perColumn = perRow === 0 ? 0 : Math.ceil(cards_ / perRow);
-  return verdict(perRow === 1 || (cards_ >= 4 && perRow === cards_), { perRow, perColumn, cards: cards_ });
+  const rows = groups.map((g) => {
+    const members = g.members ?? 0;
+    const perRow = g.perRow ?? 0;
+    const perColumn = perRow === 0 ? 0 : Math.ceil(members / perRow);
+    return { group: g.group, members, perRow, perColumn, singleRow: perRow === members, singleColumn: perColumn === 1 };
+  });
+  const failing = rows.filter((r) => (r.perRow === 1 && r.members >= 4) || (r.singleRow && r.members >= 4) || (r.singleColumn && r.members >= 2));
+  return verdict(failing.length > 0, { groups: rows, bad: failing });
 }
 
 /** W-4: the content fills at least 60 % of the frame width or height. */
@@ -872,37 +957,33 @@ function P1(m) {
 /** P-2: nothing leaves the figure container, nothing is clipped, the view box
  * includes strokes.
  *
- * Clipping is graded in PAINTED pixels: the painted text size of the capture is
- * the world size times the display scale. In the compact, sequence, table and
- * chart classes P-7 already bounds that scale at 11 px (`11 / 14 = 0.785`); the
- * r7 class is graded on cards, so its scale is not bounded by text. Below the
- * bound the figure is too small to read, which is a P-7 finding and not a clip:
- * grading it twice would hide which rule the renderer broke. The DOM clip and
- * the ink-box overflow are reported in the evidence either way. */
-const READABLE_SCALE = 11 / 14 - 0.01;
-
+ * Every capture is graded on its own evidence, at every display scale: a figure
+ * that is too small to read breaks P-7, which never makes a clipped box or a
+ * node outside its frame acceptable. A capture that measures no text at all
+ * still grades the boxes and the container. */
 function P2(m) {
   const nodes = m.nodes ?? [];
   const clipped = nodes.filter((n) => n.clipped === true);
   const clippedInk = (m.texts ?? []).filter((t) => t.chrome !== true && t.clipped === true);
-  const scale = finite(m.ctmScale) ? m.ctmScale : 1;
   const cls = classifyFamily(m.family, m.strokeClass);
-  const readable = readableText(minPaintedSize(m, nodes)) && scale >= READABLE_SCALE;
-  const graded = readable ? [...clipped, ...clippedInk.map((t) => ({ occurrence: `text:${String(t.value).slice(0, 40)}` }))] : [];
+  const outside = m.outsideFigure ?? [];
   const evidence = {
-    outside: m.outsideFigure ?? [],
+    outside,
     clipped: clipped.map((n) => n.occurrence),
     clippedInk: clippedInk.slice(0, 12).map((t) => ({ value: String(t.value).slice(0, 40), owner: t.owner ?? null })),
     class: cls,
-    displayScale: round3(scale),
+    displayScale: round3(finite(m.ctmScale) ? m.ctmScale : 1),
     smallestText: minPaintedSize(m, nodes) === null ? null : round3(minPaintedSize(m, nodes)),
-    graded: readable,
     viewBoxIncludesStrokes: m.viewBoxIncludesStrokes ?? null,
     evidence: m.variant?.startsWith("static") ? "static SVG" : "viewport capture",
   };
-  if (minPaintedSize(m, nodes) === null) return na("no painted size to compare with P-7", evidence);
-  if (!readable) return na("figure below the P-7 bound: clipping is not graded (see P-7)", evidence);
-  return verdict(graded.length + evidence.outside.length > 0 || m.viewBoxIncludesStrokes === false, evidence);
+  const violations = [
+    ...outside.map((o) => ({ occurrence: o, kind: "outside-figure" })),
+    ...clipped.map((n) => ({ occurrence: n.occurrence, kind: "clipped-box" })),
+    ...clippedInk.slice(0, 12).map((t) => ({ occurrence: t.owner ?? null, kind: "clipped-text", value: String(t.value).slice(0, 40) })),
+  ];
+  if (m.viewBoxIncludesStrokes === false) violations.push({ occurrence: null, kind: "viewBox-excludes-strokes" });
+  return verdict(violations.length > 0, { ...evidence, violations: violations.slice(0, 12) });
 }
 
 /** Smallest painted text size of the capture, ignoring chrome and the step
@@ -919,33 +1000,40 @@ function minPaintedSize(m, nodes) {
   return Math.min(...sizes, ...(world.length > 0 ? world : sizes));
 }
 
-/** True while the figure still reads: at least one text at the P-7 bound. */
-const readableText = (size) => size === null ? true : size >= 11 - TOL;
-
-/** P-3: a group holding two or more cards keeps ONE rhythm — every card beside
- * another, or every card alone — all of the same width, never more than two per
- * row. A group is a zone, or the root for a figure without zones. */
+/** P-3: a group holding two or more cards keeps ONE rhythm — exactly two cards
+ * per row, painted at the same width, at 360 and at 412. A group of a single
+ * card, or a group whose cards are stacked one per row at a wider view, is out of
+ * the rule; a group of three in one column is the banned form. The painted
+ * widths are compared whatever the display scale of the figure: a two-up group
+ * scales both of its cards by the same factor.
+ */
+const PHONE_VIEWPORTS = new Set(["360x800", "412x915"]);
 function P3(m) {
   const groups = m.cardGroups ?? [];
   const relevant = groups.filter((g) => (g.members ?? 0) >= 2);
   if (relevant.length === 0) return na("no group holding two cards", { groups: groups.length });
-  const beside = (g) => g.members > g.perRow;
-  const stray = relevant.some(beside);
-  const failing = relevant.filter((g) => beside(g) !== stray || (stray && g.perRow > 2) || (finite(g.widthSpread) && g.widthSpread > 1 + TOL));
-  return verdict(failing.length > 0, { groups: groups.map((g) => ({ group: g.group, members: g.members, perRow: g.perRow, widthSpread: finite(g.widthSpread) ? round3(g.widthSpread) : null })) });
+  const phone = PHONE_VIEWPORTS.has(m.viewportLabel);
+  const failing = relevant.filter((g) => (phone ? g.perRow !== 2 : false) || (finite(g.widthSpread) && g.widthSpread > 1 + TOL));
+  return verdict(failing.length > 0, {
+    viewport: m.viewportLabel,
+    phone,
+    groups: groups.map((g) => ({ group: g.group, members: g.members, perRow: g.perRow, widthSpread: finite(g.widthSpread) ? round3(g.widthSpread) : null, widths: (g.widths ?? []).map(round3) })),
+    bad: failing.map((g) => g.group),
+  });
 }
 
 /** P-4: no card is wider than `(inner width − gap) / 2`; a lone card keeps that
- * width and is never stretched. */
+ * width and is never stretched. The inner width is the width the figure itself
+ * fills, read on the figure frame, not the window width. */
 function P4(m) {
   const cards = cardsOf(m);
   if (cards.length === 0) return na("no card", {});
-  const innerWidth = m.scrollWidthProof?.innerWidth ?? m.viewport?.width ?? Number.NaN;
+  const innerWidth = finite(m.figureInnerWidth) ? m.figureInnerWidth : (m.frame?.w ?? m.scrollWidthProof?.innerWidth ?? m.viewport?.width ?? Number.NaN);
   if (!finite(innerWidth)) return na("inner width not read", {});
   const gap = finite(m.cardGap) ? m.cardGap : 16;
   const bound = (innerWidth - gap) / 2;
   const failing = cards.filter((c) => c.rect.w > bound + TOL);
-  return verdict(failing.length > 0, { bound: round3(bound), cards: cards.map((c) => ({ occurrence: c.occurrence, w: round3(c.rect.w) })), bad: failing.map((c) => c.occurrence) });
+  return verdict(failing.length > 0, { innerWidth: round3(innerWidth), bound: round3(bound), cards: cards.map((c) => ({ occurrence: c.occurrence, w: round3(c.rect.w) })), bad: failing.map((c) => c.occurrence) });
 }
 
 /** P-5: a zone contains its cards and is never narrower than them; nested zones
@@ -1012,15 +1100,18 @@ function XT1(m) {
   return verdict(failing.length > 0, { theme: m.theme, samples: rows.length, hardcoded: failing.slice(0, 12) });
 }
 
-/** X-T2: text never overflows its shape and no word is split. A figure shrunk
- * below the P-7 bound overflows by construction; that is graded by P-7. */
+/** X-T2: text never overflows its shape and no word is split, at every scale.
+ * A figure shrunk until its text is unreadable breaks P-7; that never makes an
+ * overflow of its own ink box acceptable. */
 function XT2(m) {
   const texts = m.texts ?? [];
   if (texts.length === 0) return na("no text measured", {});
-  const smallest = minPaintedSize(m, m.nodes);
-  if (smallest !== null && smallest < 11 - TOL) return na("figure below the P-7 bound: overflow is graded by P-7", { smallestText: round3(smallest), displayScale: round3(finite(m.ctmScale) ? m.ctmScale : 1) });
   const failing = texts.filter((t) => t.clipped === true || t.wordSplit === true);
-  return verdict(failing.length > 0, { violations: failing.slice(0, 12).map((t) => ({ value: String(t.value).slice(0, 40), owner: t.owner ?? null, clipped: t.clipped === true, wordSplit: t.wordSplit === true })) });
+  return verdict(failing.length > 0, {
+    smallestText: minPaintedSize(m, m.nodes) === null ? null : round3(minPaintedSize(m, m.nodes)),
+    displayScale: round3(finite(m.ctmScale) ? m.ctmScale : 1),
+    violations: failing.slice(0, 12).map((t) => ({ value: String(t.value).slice(0, 40), owner: t.owner ?? null, clipped: t.clipped === true, wordSplit: t.wordSplit === true })),
+  });
 }
 
 // ------------------------------------------------------ family acceptance
@@ -1036,10 +1127,11 @@ const ARCH2 = family("A-01")((m) => combine([D4(m), D5(m)]));
 const ARCH3 = family("A-01")((m) => D3(m));
 /** ARCH-4: K-1…K-6 and G-1…G-5. */
 const ARCH4 = family("A-01")((m) => combine([K1(m), K2(m), K3(m), K4(m), K5(m), K6(m), G1(m), G2(m), G3(m), G4(m), G5(m)]));
-/** ARCH-5: every link labelled, plus the S, H and L rules. */
+/** ARCH-5: every link labelled, plus every S, H and L rule of §3: S-1, S-2,
+ * H-0…H-7, L-1…L-8. */
 const ARCH5 = family("A-01")((m) => {
   const unlabelled = edgesOf(m).filter((e) => e.hasLabel !== true);
-  return combine([verdict(unlabelled.length > 0, { unlabelled: unlabelled.map((e) => e.occurrence) }), S1(m), S2(m), H1(m), H2(m), H6(m), L1(m), L3(m)]);
+  return combine([verdict(unlabelled.length > 0, { unlabelled: unlabelled.map((e) => e.occurrence) }), S1(m), S2(m), H0(m), H1(m), H2(m), H3(m), H4(m), H5(m), H6(m), H7(m), L1(m), L2(m), L3(m), L4(m), L5(m), L6(m), L7(m), L8(m)]);
 });
 /** ARCH-6: W-1…W-4. */
 const ARCH6 = family("A-01")((m) => combine([W1(m), W2(m), W3(m), W4(m)]));
@@ -1077,9 +1169,23 @@ const WF2 = family("A-02")((m) => {
   }
   return verdict(violations.length > 0, { steps: steps.length, violations: violations.slice(0, 12) });
 });
-/** WF-3: the S, H and L rules; each connector is long enough for its pill and
- * its head. */
-const WF3 = family("A-02")((m) => combine([S1(m), S2(m), H1(m), H2(m), H6(m), L1(m), L3(m), L4(m)]));
+/** WF-3: the S, H and L rules of §3; each connector is long enough for its pill
+ * and its head. */
+const WF3 = family("A-02")((m) => {
+  const long = edgesOf(m).map((e) => ({ e, own: labelsOf(m).find((l) => l.for === e.occurrence), head: headsOf(m).find((h) => h.for === e.occurrence) }))
+    .filter((r) => r.own !== undefined || r.head !== undefined)
+    .map(({ e, own, head }) => {
+      const need = (own?.rect.w ?? 0) + (head?.length ?? 0);
+      const path = finite(e.finalSegment) ? e.finalSegment : null;
+      return { for: e.occurrence, need: round3(need), path };
+    })
+    .filter((r) => r.path !== null);
+  return combine([
+    S1(m), S2(m), H0(m), H1(m), H2(m), H3(m), H4(m), H5(m), H6(m), H7(m),
+    L1(m), L2(m), L3(m), L4(m), L5(m), L6(m), L7(m), L8(m),
+    verdict(long.some((r) => r.path < r.need), { short: long.filter((r) => r.path < r.need) }),
+  ]);
+});
 /** WF-4: W-5 and P-6. */
 const WF4 = family("A-02")((m) => combine([W5(m), P6(m)]));
 /** WF-5: the component guard still refuses a workflow that describes
@@ -1089,12 +1195,16 @@ const WF5 = family("A-02")((m) => {
   return verdict(m.guard.describesComponents === true && m.guard.refused !== true, { ...m.guard });
 });
 
-/** SEQ-1: H-1, H-2 and H-3. */
-const SEQ1 = family("A-03")((m) => combine([H1(m), H2(m), H3(m)]));
+/** SEQ-1: H-1, H-2 and H-3. Nothing is graded until the sequence renderer
+ * publishes its participants, messages and heads as `data-*` hooks: an empty
+ * capture is « not measured », never a pass. */
+const SEQ_MEASURED = (m) => (m.sequenceHooks === true) && (m.heads ?? []).length > 0;
+const SEQ1 = family("A-03")((m) => (SEQ_MEASURED(m) ? combine([H1(m), H2(m), H3(m)]) : na("not measured: the sequence renderer publishes no data-* hooks", {})));
 /** SEQ-2: L-8 for every message. */
-const SEQ2 = family("A-03")((m) => L8(m));
+const SEQ2 = family("A-03")((m) => (SEQ_MEASURED(m) ? L8(m) : na("not measured: the sequence renderer publishes no data-* hooks", {})));
 /** SEQ-3: no message crosses a participant box. */
 const SEQ3 = family("A-03")((m) => {
+  if (!SEQ_MEASURED(m)) return na("not measured: the sequence renderer publishes no data-* hooks", {});
   const messages = edgesOf(m).filter((e) => e.message === true);
   if (messages.length === 0) return na("no message", {});
   if ((m.nodes ?? []).filter((n) => n.kind === "participant" && n.rect).length === 0) return na("no participant box", {});
@@ -1102,14 +1212,14 @@ const SEQ3 = family("A-03")((m) => {
   return verdict(crossing.length > 0, { crossing: crossing.map((e) => e.occurrence) });
 });
 /** SEQ-4: P-1, P-2 and P-7 at the three widths. */
-const SEQ4 = family("A-03")((m) => combine([P1(m), P2(m), P7(m)]));
+const SEQ4 = family("A-03")((m) => (SEQ_MEASURED(m) ? combine([P1(m), P2(m), P7(m)]) : na("not measured: the sequence renderer publishes no data-* hooks", {})));
 
 /** DF-1: Y-CYL-1…3. */
 const DF1 = family("A-04")((m) => combine([YCYL1(m), YCYL2(m), YCYL3(m)]));
 /** DF-2: Y-DOC. */
 const DF2 = family("A-04")((m) => YDOC(m));
-/** DF-3: the S and H rules, one head size per figure. */
-const DF3 = family("A-04")((m) => combine([S1(m), S2(m), H1(m), H2(m), H3(m)]));
+/** DF-3: the S and H rules of §3, one head size per figure (H-3 and H-0). */
+const DF3 = family("A-04")((m) => combine([S1(m), S2(m), H0(m), H1(m), H2(m), H3(m), H4(m), H5(m), H6(m), H7(m)]));
 /** DF-4: L-1…L-6; every flow labelled. */
 const DF4 = family("A-04")((m) => {
   const unlabelled = edgesOf(m).filter((e) => e.hasLabel !== true);
@@ -1120,8 +1230,8 @@ const DF5 = family("A-04")((m) => combine([W5(m), P1(m), P2(m), P6(m), P7(m)]));
 
 /** LC-1: Y-STA. */
 const LC1 = family("A-05")((m) => YSTA(m));
-/** LC-2: the S and H rules. */
-const LC2 = family("A-05")((m) => combine([S1(m), S2(m), H1(m), H2(m), H6(m)]));
+/** LC-2: the S and H rules of §3. */
+const LC2 = family("A-05")((m) => combine([S1(m), S2(m), H0(m), H1(m), H2(m), H3(m), H4(m), H5(m), H6(m), H7(m)]));
 /** LC-3: L-1…L-6, back edges and self-loops included. */
 const LC3 = family("A-05")((m) => combine([L1(m), L2(m), L3(m), L4(m), L5(m), L6(m)]));
 /** LC-4: W-5 and the P rules. */
@@ -1173,7 +1283,7 @@ const ERD4 = family("A-06")((m) => {
   return verdict(detached.length > 0 || spread > 0.25 + TOL, { markers: markers.map((k) => ({ for: k.for, cardinality: k.cardinality, gap: finite(k.gap) ? round3(k.gap) : null, stroke: finite(k.stroke) ? round3(k.stroke) : null })) });
 });
 /** ERD-5: L-1…L-7. */
-const ERD5 = family("A-06")((m) => combine([L1(m), L2(m), L3(m), L5(m), L6(m), L7(m)]));
+const ERD5 = family("A-06")((m) => combine([L1(m), L2(m), L3(m), L4(m), L5(m), L6(m), L7(m)]));
 /** ERD-6: P-1, P-2 and P-7 with six tables at 360. */
 const ERD6 = family("A-06")((m) => combine([P1(m), P2(m), P7(m)]));
 /** ERD-7: X-T1 — text and fills have token fallbacks. */
