@@ -161,14 +161,18 @@ function M1(m) {
   const problems = [];
   if (themes === undefined) problems.push(`unexpected viewport ${m.viewportLabel}`);
   if (m.deviceScaleFactor !== 1) problems.push(`deviceScaleFactor ${m.deviceScaleFactor}`);
-  if (m.offline !== true) problems.push("network not blocked");
-  if (m.reducedMotion !== true) problems.push("reduced motion not emulated");
+  // An attestation the page did not give is a failure, never an absence: M-1
+  // is what proves the capture matrix, so it may not pass on a default.
+  if (m.offline !== true) problems.push(m.offline === undefined ? "offline not measured" : "network not blocked");
+  if (m.reducedMotion !== true) problems.push(m.reducedMotion === undefined ? "reduced motion not measured" : "reduced motion not emulated");
   if (themes !== undefined && !themes.includes(m.theme)) problems.push(`theme ${m.theme} not in ${themes.join("/")}`);
   return problems.length > 0 ? bad({ problems }) : ok({ viewport: m.viewportLabel, theme: m.theme });
 }
 
 /** M-2: every length is painted (attribute × screen CTM), never the source
- * constant. Attested by the strokes that carry both values. */
+ * constant. Attested by the strokes that carry both values, and by the page
+ * itself: a capture that reports unblocked requests or a device scale other
+ * than 1 does not prove the method it claims. */
 function M2(m) {
   const edges = edgesOf(m).filter((e) => finite(e.stroke) && finite(e.strokeWorld));
   if (edges.length === 0) return na("no stroked edge measured", {});
@@ -179,7 +183,11 @@ function M2(m) {
     scale: round3(e.stroke / e.strokeWorld),
     vectorEffect: e.vectorEffect ?? null,
   }));
-  return ok({ samples, method: "getBoundingClientRect + getScreenCTM" });
+  const problems = [];
+  if (m.deviceScaleFactor !== 1) problems.push({ problem: "device-scale", value: m.deviceScaleFactor ?? null });
+  if (m.offline === false) problems.push({ problem: "network-not-blocked", requests: m.blockedRequests ?? null });
+  if (m.reducedMotion === false) problems.push({ problem: "reduced-motion-not-matched", transitions: m.transitionRunning ?? null });
+  return problems.length > 0 ? bad({ samples, method: "getBoundingClientRect + getScreenCTM", problems }) : ok({ samples, method: "getBoundingClientRect + getScreenCTM" });
 }
 
 /** M-3: static wide, static narrow, live at fit; where the live figure zooms,
@@ -894,8 +902,14 @@ function W2(m) {
   if (cards.length < 6) return na("fewer than six cards", { cards: cards.length });
   const box = unionRect(cards.map((c) => c.rect));
   const ratio = box.w / box.h;
-  const diagnostics = m.layoutDiagnostics ?? [];
-  const failingDiagnostics = diagnostics.filter((d) => d === "aspect-unreached" || d === "composition-unplaced");
+  // The diagnostics are what the renderers publish: a layout diagnostic hook
+  // and the truncation / unknown-icon flags a card or a zone carries are the
+  // same family of facts, and all of them are read (P1-6, P2-12).
+  const diagnostics = [...new Set([
+    ...(m.layoutDiagnostics ?? []),
+    ...(m.truncations ?? []).map((t) => t.code),
+  ])];
+  const failingDiagnostics = diagnostics.filter((d) => d === "aspect-unreached" || d === "composition-unplaced" || d === "card-overflow" || d === "zone-overflow");
   return verdict(!(ratio >= 4 / 3 - TOL && ratio <= 21 / 9 + TOL) || failingDiagnostics.length > 0, { ratio: round3(ratio), diagnostics });
 }
 
@@ -1279,12 +1293,16 @@ const ERD3 = family("A-06")((m) => {
 });
 /** ERD-4: markers attached (≤ 1 px from the table border), one stroke width. */
 const ERD4 = family("A-06")((m) => {
-  const markers = m.markers ?? [];
-  if (markers.length === 0) return na("no cardinality marker", {});
-  const detached = markers.filter((k) => !finite(k.gap) || k.gap > 1 + TOL);
+  const markers = (m.markers ?? []).filter((k) => k.painted !== false);
+  if (markers.length === 0) return na("not measured: no cardinality marker is painted", {});
+  // A marker that is painted but whose distance to its table was not read is
+  // unmeasured, never attached by default.
+  const unread = markers.filter((k) => !finite(k.gap));
+  const detached = markers.filter((k) => finite(k.gap) && k.gap > 1 + TOL);
+  if (unread.length === markers.length) return na("not measured: the gap of every cardinality marker is unknown", { markers: markers.length });
   const strokes = markers.map((k) => k.stroke).filter(finite);
   const spread = strokes.length > 1 ? Math.max(...strokes) - Math.min(...strokes) : 0;
-  return verdict(detached.length > 0 || spread > 0.25 + TOL, { markers: markers.map((k) => ({ for: k.for, cardinality: k.cardinality, gap: finite(k.gap) ? round3(k.gap) : null, stroke: finite(k.stroke) ? round3(k.stroke) : null })) });
+  return verdict(detached.length > 0 || unread.length > 0 || spread > 0.25 + TOL, { markers: markers.map((k) => ({ for: k.for, cardinality: k.cardinality, gap: finite(k.gap) ? round3(k.gap) : null, stroke: finite(k.stroke) ? round3(k.stroke) : null })), unmeasured: unread.length });
 });
 /** ERD-5: L-1…L-7. */
 const ERD5 = family("A-06")((m) => combine([L1(m), L2(m), L3(m), L4(m), L5(m), L6(m), L7(m)]));

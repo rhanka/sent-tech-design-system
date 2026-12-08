@@ -517,6 +517,10 @@ export const COLLECTOR = (root) => {
   const statuses = [];
   const layers = [];
   const paintRows = [];
+  // What the renderers flag as truncated, unplaced or unknown-icon: the same
+  // family of facts as a layout diagnostic, and read instead of assumed empty
+  // (W-2, P1-6).
+  const truncations = [];
 
   // ---- helpers over the painted box ---------------------------------------
   /** Geometric height of a corner radius: a rounded box passes through
@@ -580,31 +584,46 @@ export const COLLECTOR = (root) => {
     // the border from the visible stroke edge.
     node.displayScale = node.paintedScale;
     const first = el.querySelector("rect, path, polygon, circle, ellipse");
-    // The status is read from the attribute the renderer publishes, never
-    // inferred from a word of the card text (P2-12). A zone carries its own
-    // status; a card that publishes none is `existing` by default.
-    const statusEl = el.querySelector("[data-status]");
-    const declaredStatus = statusEl?.getAttribute("data-status") ?? undefined;
+    // The status is read from the attribute the renderers publish on the card
+    // and on the zone (`data-proposed`, shared by the Svelte and SVG twins),
+    // never inferred from a word of the card text (P2-12). A box that
+    // publishes nothing is `existing`, which is what the renderer paints.
+    const statusEl = el.matches("[data-proposed]") ? el : (el.querySelector("[data-proposed]") ?? el.querySelector(".st-diagramCard, .st-diagramZone"));
+    const declaredStatus = statusEl?.getAttribute?.("data-proposed") === "true" ? "new" : (statusEl === null || statusEl === undefined ? undefined : "existing");
     if (declaredStatus !== undefined && declaredStatus !== "") {
-      const badgeEl = el.querySelector("[data-status-badge]");
+      // The status badge is the host's own marked element; a renderer that
+      // paints no badge is reported with an empty word, not with a position.
+      const badgeEl = el.querySelector("[data-card-status]");
       const badgeText = String(badgeEl?.textContent ?? "").replace(/\s+/g, " ").trim();
       const dashed = (() => {
-        const target = el.querySelector(".st-diagramCard, .st-diagramZone, [data-status]") ?? el;
+        const target = el.querySelector(".st-diagramCard, .st-diagramZone, [data-proposed]") ?? el;
         const raw = `${style(target, "borderTopStyle") ?? ""} ${target.getAttribute?.("stroke-dasharray") ?? ""}`;
         return /dashed/.test(raw.toLowerCase());
       })();
       const cardEl = el.querySelector(".st-diagramCard, .st-diagramZone");
+      const badgeAt = badgeEl === null || badgeEl === undefined ? undefined : (() => {
+        const b = box(badgeEl);
+        return b.x + b.w / 2 > r.x + r.w / 2 && b.y + b.h / 2 < r.y + r.h / 2 ? "kicker-right" : "elsewhere";
+      })();
       statuses.push({
         occurrence: node.occurrence,
         status: declaredStatus,
         painted: true,
         dashed,
         badge: badgeText,
-        badgeAt: badgeEl === null ? undefined : "kicker-right",
+        badgeAt,
         borderWidth: cardEl ? px(style(cardEl, "borderTopWidth")) : undefined,
         colourOnly: badgeText === "",
         varPaint: tokenPaint(el),
         hasTokenFallback: paintSample(el).hasTokenFallback,
+        // K-6: the category palette colours the accent bar and the icon only.
+        // The fill of the box is read, and compared with the accent it carries.
+        paletteOnFill: (() => {
+          if (cardEl === null) return undefined;
+          const fill = style(cardEl, "backgroundColor");
+          const accent = style(cardEl, "borderLeftColor");
+          return fill === "" || accent === "" ? undefined : colorDistance(fill, accent) <= 6;
+        })(),
         textContrast: cardEl === null ? undefined : contrast(style(cardEl, "color"), style(cardEl, "backgroundColor")),
         borderContrast: cardEl === null ? undefined : contrast(style(cardEl, "borderTopColor"), pageBackground()),
       });
@@ -615,7 +634,16 @@ export const COLLECTOR = (root) => {
       node.shapeRadius = cardEl ? radiusOfBox(px(style(cardEl, "borderTopLeftRadius")), r.h) : (attrNum(first, "rx") ?? 0) * worldMatrix.a;
       node.corners = cardEl ? { tl: node.shapeRadius, tr: node.shapeRadius, br: node.shapeRadius, bl: node.shapeRadius } : undefined;
       node.shape = tagOf(first);
-      if (cardEl) node.accentSide = "left";
+      // The accent bar is a painted border, not a constant: it sits on the left
+      // when the left edge and the other three do not paint the same width (nor
+      // the same colour).
+      if (cardEl) {
+        const widths = ["Top", "Right", "Bottom", "Left"].map((edge) => px(style(cardEl, `border${edge}Width`)) ?? 0);
+        const colours = ["Top", "Right", "Bottom", "Left"].map((edge) => style(cardEl, `border${edge}Color`));
+        const leftOwn = widths[3] > Math.max(widths[0], widths[1], widths[2]) + 0.5 || (colours[3] !== "" && colours[3] !== colours[0]);
+        node.accentSide = leftOwn ? "left" : "none";
+        node.accentWidth = round3(widths[3]);
+      }
     } else if (first !== null) {
       node.borderWidth = (attrNum(first, "stroke-width") ?? 0) * rootScale;
       node.shapeRadius = (attrNum(first, "rx") ?? 0) * rootScale;
@@ -642,25 +670,24 @@ export const COLLECTOR = (root) => {
       const sPoly = boxGroup.querySelector("polygon");
       if (node.attrVariant === "store" && sEllipse !== null) {
         const ry = (attrNum(sEllipse, "ry") ?? 0) * s;
-        // The cylinder's bottom is read off the body outline, never assumed:
-        // `bottomLift` is how much lower the bottom centre sits than the
-        // bottom corners of the painted box, and the bottom radius is the ry
-        // of the closing half-ellipse when the renderer paints one.
+        // The cylinder is painted as a straight-walled body closed by a rim on
+        // top: there is no lower half-ellipse, so the bottom of the shape is a
+        // corner, never a centre. Y-CYL-1 and Y-CYL-3 are graded on that
+        // painted fact (`bottomLift` 0) instead of on a modelled radius.
         const bodyD = [...boxGroup.querySelectorAll("path")].map((p) => p.getAttribute("d") ?? "").join(" ");
         const bodySegs = parseD(bodyD);
         const curved = bodySegs.filter((seg) => seg.curved);
-        // The lower half-ellipse is the curve whose end sits under its start;
-        // a top ellipse closes back onto its own start.
         const bottomArc = curved.filter((seg) => seg.to.y > seg.from.y + 1);
-        const bottomRy = bottomArc.length === 0 ? 0 : (attrNum(sEllipse, "ry") ?? 0);
         const cornerY = bodySegs.reduce((acc, seg) => Math.max(acc, seg.to.y), Number.NEGATIVE_INFINITY);
         const centreY = bottomArc.reduce((acc, seg) => Math.max(acc, seg.to.y), Number.NEGATIVE_INFINITY);
         node.cylinder = {
           ry: round3(ry),
           topRy: round3(ry),
-          bottomRy: round3(bottomRy * s),
+          bottomRy: round3(bottomArc.length === 0 ? 0 : ry * s),
           rx: round3((attrNum(sEllipse, "rx") ?? 0) * s),
-          bottomLift: Number.isFinite(cornerY) && Number.isFinite(centreY) ? round3(Math.max(0, (centreY - cornerY) * s)) : undefined,
+          // A body that closes on a flat edge lifts its bottom centre by
+          // nothing: `bottomLift` is only defined when an arc is painted there.
+          bottomLift: bottomArc.length === 0 ? 0 : (Number.isFinite(cornerY) && Number.isFinite(centreY) ? round3(Math.max(0, (centreY - cornerY) * s)) : undefined),
           closedOutline: bottomArc.length > 0,
         };
         node.textBox = textBoxOf(boxGroup, r);
@@ -691,12 +718,18 @@ export const COLLECTOR = (root) => {
           && Math.abs(seg.from.y - baseline) <= 1.5 && Math.abs(seg.to.y - baseline) <= 1.5
           && Math.hypot(seg.to.x - seg.from.x, seg.to.y - seg.from.y) > 1);
         const amplitude = bottomCurves.length === 0 ? 0 : Math.max(...bottomCurves.map((seg) => Math.abs((seg.controlY ?? seg.from.y) - baseline)));
+        // `textBelowWave` is the fact Y-DOC names: the painted top of the text
+        // block against the painted lowest point of the body. It is read, never
+        // asserted false — an unread text block leaves it undefined.
+        const bodyPainted = sPath === null ? null : paintedBoxOf(sPath);
+        const textBoxPainted = textBoxOf(boxGroup, r);
         node.documentShape = {
           fold: foldSegs.length > 0,
           foldSize: round3(foldSize * s),
           wave: bottomCurves.length > 0 && amplitude >= 1,
           waveAmplitude: round3(amplitude * s),
-          bodyBottom: sPath === null ? undefined : round3(paintedBoxOf(sPath).y + paintedBoxOf(sPath).h),
+          bodyBottom: bodyPainted === null ? undefined : round3(bodyPainted.y + bodyPainted.h),
+          textBelowWave: textBoxPainted === null || bodyPainted === null ? undefined : textBoxPainted.top + r.y > bodyPainted.y + bodyPainted.h - 1,
         };
       }
       if (node.attrVariant === "source" || node.attrVariant === "sink") {
@@ -783,17 +816,29 @@ export const COLLECTOR = (root) => {
     }
     const layer = el.getAttribute("data-archimate-layer") ?? el.querySelector("[data-archimate-layer]")?.getAttribute("data-archimate-layer") ?? undefined;
     if (layer !== undefined) {
-      // The silhouette and the icon are read, never assumed: `data-archimate-mark`
-      // is the icon group, and its `data-archimate-glyph` names the concept.
-      const icon = el.querySelector("[data-archimate-mark], [data-diagram-icon]");
+      // The silhouette and the icon are read, never assumed: the icon group is
+      // `data-diagram-icon` (the ArchiMate SVG marks it `data-archimate-icon`),
+      // the silhouette is the painted shape it draws, and the fill is read off
+      // whatever paints the surface (a background or an SVG `fill`).
+      const icon = el.querySelector("[data-diagram-icon], [data-archimate-icon], [data-archimate-mark]");
       const iconBox = icon === null ? null : box(icon);
-      const fill = style(el.querySelector(".st-diagramCard, .st-diagramZone") ?? el, "backgroundColor");
+      const surfaceEl = el.querySelector(".st-diagramCard, .st-diagramZone") ?? el;
+      const fill = (() => {
+        const background = style(surfaceEl, "backgroundColor");
+        if (background !== "" && background !== "rgba(0, 0, 0, 0)") return background;
+        const painted = surfaceEl.querySelector?.("[data-archimate-shape] path, [data-archimate-shape] polygon, [data-archimate-shape] rect")
+          ?? el.querySelector("[data-archimate-shape] path, [data-archimate-shape] polygon, [data-archimate-shape] rect");
+        return painted === null || painted === undefined ? "" : (style(painted, "fill") ?? painted.getAttribute("fill") ?? "");
+      })();
       const plateFill = PLATE_LAYER_FILL[layer]?.[themeIsDark ? "dark" : "light"];
       node.archimate = {
-        silhouette: layer,
-        layerFill: fill !== "" && fill !== "rgba(0, 0, 0, 0)",
+        silhouette: el.getAttribute("data-archimate-shape") ?? el.querySelector("[data-archimate-shape]")?.getAttribute("data-archimate-shape") ?? layer,
+        // A generic r7 card draws no `data-archimate-shape`: that is the fact
+        // AM-8 names, read on the painted mark rather than on the family.
+        genericCard: el.querySelector("[data-archimate-shape]") === null && el.getAttribute("data-archimate-shape") === null,
+        layerFill: fill !== "" && fill !== "none" && fill !== "rgba(0, 0, 0, 0)",
         iconPosition: iconBox === null ? undefined : (iconBox.x + iconBox.w / 2 < r.x + r.w / 2 && iconBox.y + iconBox.h / 2 < r.y + r.h / 2 ? "upper-left" : "elsewhere"),
-        iconGlyph: icon?.getAttribute("data-archimate-glyph") ?? icon?.getAttribute("data-diagram-icon") ?? undefined,
+        iconGlyph: icon?.getAttribute("data-diagram-icon") ?? icon?.getAttribute("data-archimate-icon") ?? undefined,
       };
       layers.push({
         occurrence: node.occurrence, layer, painted: true, fillMatchesLayer: plateFill === undefined ? undefined : round3(colorDistance(fill, plateFill)),
@@ -805,6 +850,13 @@ export const COLLECTOR = (root) => {
       // token, and does every colour resolve without falling back to a literal?
       const paint = paintSample(el);
       paintRows.push({ occurrence: node.occurrence, hardcoded: paint.hardcoded, hasTokenFallback: paint.hasTokenFallback, properties: paint.properties });
+      // The truncation and unknown-icon flags the renderers publish on the box
+      // itself are diagnostics of the same weight as a layout one.
+      for (const flag of ["data-card-overflow", "data-zone-overflow"]) {
+        const slot = el.getAttribute(flag) ?? el.querySelector(`[${flag}]`)?.getAttribute(flag);
+        if (typeof slot === "string" && slot !== "") truncations.push({ occurrence: node.occurrence, code: flag === "data-card-overflow" ? "card-overflow" : "zone-overflow", slot });
+      }
+      if (el.hasAttribute("data-card-icon-unknown") || el.querySelector("[data-card-icon-unknown]") !== null) truncations.push({ occurrence: node.occurrence, code: "card-icon-unknown" });
     }
     return node;
   });
@@ -1579,9 +1631,12 @@ export const COLLECTOR = (root) => {
     ? undefined
     : viewportEl.getAttribute("data-pans") === "true"
       || (contentBox !== null && viewportRect !== null && contentBox.w > viewportRect.w + 1 && (viewportEl.scrollWidth > viewportEl.clientWidth + 1 || style(viewportEl, "overflowX") === "auto"));
-  // M-2 attests the method: the page reports how it measured, and whether it
-  // blocked its network requests and honours reduced motion.
+  // M-2 attests the method: the page reports how it measured, whether it
+  // blocked its network requests and honours reduced motion. A page that never
+  // asked for a network resource proves nothing about blocking, so the count
+  // of attempts is published beside the count of blocked ones.
   const blockedRequests = typeof window.__diagramReferenceBlocked === "number" ? window.__diagramReferenceBlocked : undefined;
+  const requestedRequests = typeof window.__diagramReferenceRequested === "number" ? window.__diagramReferenceRequested : undefined;
   const matchMediaReduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   // A reduced-motion capture must also read one: the figure paints its final
   // state, and a transition still running would be measured mid-flight.
@@ -1607,12 +1662,14 @@ export const COLLECTOR = (root) => {
     reducedMotionMatched: matchMediaReduced && transitionRunning === 0,
     transitionRunning,
     blockedRequests,
+    requestedRequests,
     nodes, edges: [...edges.filter((e) => e.occurrence !== undefined), ...leaders], heads, markers, labels, legends, legendEntries, texts,
     statuses, layers, relations: relationRows,
     linkStyles: uniq(edges.map((e) => (e.vectorEffect === "non-scaling-stroke" ? "fixed" : "world"))),
     notes,
     outsideFigure,
     layoutDiagnostics: [...root.querySelectorAll("[data-layout-diagnostic]")].map((el) => el.getAttribute("data-layout-diagnostic")).filter((code) => typeof code === "string" && code !== ""),
+    truncations,
     cardGroups: cardGroups.map((g) => ({ ...g, nested: nestedZones.filter((n) => n.inner === g.group || n.outer === g.group).length > 0 })),
     strayCards: strayCards.map((c) => c.occurrence),
     lanes,
@@ -1814,15 +1871,21 @@ async function drive() {
   /** One measurement object: what the collector read in the page, plus the
    * attestations the runner can only pair with it (page URL, screenshot
    * paths, the fixture's stroke class). Network blocking, device pixel ratio
-   * and reduced motion come from the page itself. */
+   * and reduced motion come from the page itself — an unread value stays
+   * `undefined`, so M-1 and M-2 report it as unmeasured instead of satisfied. */
   function liveMeasurements(measured, meta) {
     const { offline: _offline, reducedMotion: _reducedMotion, deviceScaleFactor: _dsf, ...rest } = measured ?? {};
+    const blocked = rest.blockedRequests;
+    const requested = rest.requestedRequests;
     return {
       ...rest,
       ...meta,
       deviceScaleFactor: measured?.deviceScaleFactor,
-      offline: measured?.blockedRequests !== undefined,
-      reducedMotion: measured?.reducedMotionMatched === true,
+      // Offline is only proven by a page that tried to reach the network and
+      // was refused every time; a page that asked for nothing is unmeasured.
+      offline: typeof blocked === "number" && typeof requested === "number" ? requested > 0 && blocked === requested : undefined,
+      reducedMotion: measured?.reducedMotionMatched === true ? true : (measured?.reducedMotionMatched === false ? false : undefined),
+      transitionRunning: measured?.transitionRunning,
     };
   }
 
@@ -1857,7 +1920,13 @@ async function drive() {
   async function newObservedPage(scaleFactor = 1) {
     const page = await browser.newPage();
     await page.setCacheEnabled(false);
-    await page.evaluateOnNewDocument(() => { window.__diagramReferenceBlocked = 0; });
+    // The counter is armed before the page exists and every attempt — blocked
+    // or not — is counted in it, so `0` means "nothing tried to leave" and not
+    // "nothing was blocked".
+    await page.evaluateOnNewDocument(() => {
+      window.__diagramReferenceBlocked = 0;
+      window.__diagramReferenceRequested = 0;
+    });
     // The device scale factor M-1 asks for is published by the harness itself,
     // in the page, so the collector reads it instead of restating a constant.
     await page.evaluateOnNewDocument((dsf) => {
@@ -1870,10 +1939,12 @@ async function drive() {
     await page.setRequestInterception(true);
     page.on("request", (request) => {
       const url = new URL(request.url());
-      if (["http:", "https:"].includes(url.protocol)) {
-        void page.evaluate(() => { window.__diagramReferenceBlocked = (window.__diagramReferenceBlocked ?? 0) + 1; }).catch(() => {});
-        request.abort("blockedbyclient");
-      } else request.continue();
+      if (!["http:", "https:"].includes(url.protocol)) { request.continue(); return; }
+      void page.evaluate(() => {
+        window.__diagramReferenceRequested = (window.__diagramReferenceRequested ?? 0) + 1;
+        window.__diagramReferenceBlocked = (window.__diagramReferenceBlocked ?? 0) + 1;
+      }).catch(() => {});
+      request.abort("blockedbyclient");
     });
     return page;
   }
