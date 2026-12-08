@@ -26,6 +26,12 @@ it with a deferred external script carrying the response CSP nonce:
 <script defer src="/assets/review-agent.js"></script>
 ```
 
+The bundle may also be inlined in `<head>` (its bytes carry no `<script`,
+`</script` or `<!--` sequence): while the document is still `loading`, the
+agent defers its single start to `DOMContentLoaded`, so the review root
+exists by then; once the document is `interactive` or `complete`, it starts
+immediately. It never starts twice.
+
 The `./agent` subpath resolves to that file through the `default`
 condition (no `import` condition); `./agent.js` is the same asset path.
 `dist/agent.d.ts` only describes the `StReviewAgent` global shape for

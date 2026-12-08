@@ -14,6 +14,14 @@
   - Nested containers/subgraphs keep inner frames inside their parent frames at narrow width (`390` px), with `diagramGeometryDiagnostics` checking `zone-outside-zone` and `parseFlowchart` lowering untyped `subgraph` flowcharts to nested `generic@1` containers.
   - `drawDossierDiagram` preserves `completeText: true` for `narrowCards: true` cards so wrapping cards are not falsely refused as `card-overflow`.
 
+## Unreleased — review-core 0.2.2 (deferred agent self-start)
+
+- `@sentropic/design-system-review-core` (`0.2.1` → `0.2.2`):
+  - The browser agent no longer starts immediately when the bundle is inlined in `<head>`: while `document.readyState` is `"loading"`, the single start defers to `DOMContentLoaded` (`{ once: true }`), so the review root exists by then; once the document is `"interactive"` or `"complete"` it starts immediately. A start-once flag keeps a duplicate event from starting the agent twice.
+  - The `dist/agent.js` bundle bytes carry no `<script`, `</script` or `<!--` sequence, so inlining them in a `<head>` script block cannot break the tag.
+  - Tests: new `agent-defer` suite (loading defers to `DOMContentLoaded` then starts exactly once; interactive/complete start immediately, once) plus the `agent-asset` inline-safe-bytes assertion on the built bundle.
+- Tag `review-core-v0.2.2` on the merged default-branch commit (publish before the next `svelte`/`elements` bumps, which move their exact core pins onto `0.2.2`).
+
 ## Unreleased — Icon-first buttons, FileUploader trigger parity, and UI action icons (Svelte 0.73.0, Vue 0.67.0-next.0, React 0.41.0, Angular 0.41.0)
 
 - `@sentropic/design-system-svelte` (`0.72.0` → `0.73.0`), `@sentropic/design-system-vue` (`0.66.0-next.0` → `0.67.0-next.0`), `@sentropic/design-system-react` (`0.40.0` → `0.41.0`), and `@sentropic/design-system-angular` (`0.40.0` → `0.41.0`):
