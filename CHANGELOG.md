@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased — Narrow two-up equal widths in canvas (Diagram Canvas 0.31.0)
+
+- `@sentropic/diagram-canvas` `0.31.0` (carries the `measured.ts` fix to the published Elements `0.22.0`):
+  - `narrowCards` no longer requires the absence of composition hints, so narrow zones/subgraphs keep two-up sibling cards at equal widths and stay inside the zone frame at the `0.30` readability threshold instead of forcing one-per-row.
+  - Top-bottom flowcharts (`TB`) stack one card per row on the measured path so triage sits below intake; left-to-right (`LR`) keeps the two-up `narrowCardRows`. Wide (`1440`) layouts are unchanged.
+- Pins move with the canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.31.0`. Elements stays `0.22.0`; `package-lock.json` follows.
+
+## Unreleased — Narrow two-up in zones and nested subgraphs (Elements 0.22.0)
+
+- `@sentropic/design-system-elements` `0.22.0`:
+  - `narrowZoneStacks` keeps two sibling cards per row inside zones/subgraphs when two cards fit inside the zone frame at the `0.30` readability threshold, falling back to a single column otherwise (`diag-narrow-five-zones-no-stacks-dossier.json` unchanged and valid) and skipping containers with authored `stacks` or `grids`.
+  - Nested containers/subgraphs keep inner frames inside their parent frames at narrow width (`390` px), with `diagramGeometryDiagnostics` checking `zone-outside-zone` and `parseFlowchart` lowering untyped `subgraph` flowcharts to nested `generic@1` containers.
+  - `drawDossierDiagram` preserves `completeText: true` for `narrowCards: true` cards so wrapping cards are not falsely refused as `card-overflow`.
+
 ## Unreleased — review-core 0.2.2 (deferred agent self-start)
 
 - `@sentropic/design-system-review-core` (`0.2.1` → `0.2.2`):

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.22.0
+
+- Restored two-up sibling cards inside narrow zones and subgraphs (`narrowZoneStacks`) whenever two cards fit inside the zone frame at the `0.30` readability threshold, stacking single-column otherwise and never overriding authored `stacks` or `grids`.
+- Added nested subgraph support in `parseFlowchart` (untyped Mermaid `subgraph`/`end` blocks lowered to nested `generic@1` containers) and kept nested containers inside parent frames at narrow width with `zone-outside-zone` geometry diagnostics.
+- Preserved `completeText: true` in `drawDossierDiagram` for `narrowCards: true` cards so PR 388 wrapping cards avoid false `card-overflow` refusals.
+
 ## 0.20.0
 
 - Render `state@1` lifecycle diagrams in Focus dossiers through `diagramType: "state"`, laid out left-to-right while the machine fits the target column and top-to-bottom otherwise.
