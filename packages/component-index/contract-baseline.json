@@ -319,6 +319,7 @@
     "props": [
      "class",
      "disabled",
+     "icon",
      "size",
      "type",
      "variant"
@@ -332,6 +333,7 @@
    "react": {
     "status": "complete",
     "props": [
+     "icon",
      "size",
      "type",
      "variant"
@@ -345,6 +347,7 @@
     "props": [
      "class",
      "disabled",
+     "icon",
      "size",
      "type",
      "variant"
@@ -362,6 +365,7 @@
      "aria-pressed",
      "class",
      "disabled",
+     "icon",
      "size",
      "type",
      "variant"

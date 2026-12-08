@@ -1,8 +1,8 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:82909b35df6de1fb5b90a5ce1c42c9662f93dff7b768dd75a13b4264571fa45b",
-  "entryDigest": "sha256:10da45e00379f118792eb36ed683a7ed4c983465938cc91ff9a0f6a359ab8dc5",
+  "digest": "sha256:da8dc9ebc0efe06a76660f93459910a4b124aae6b49c52277ca9ea657964cb71",
+  "entryDigest": "sha256:a4446f517e17b52a5a0a0160f022561c96203b6e14aec679cbb10c39318c2063",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -37,6 +37,28 @@
           "disabled": {
             "type": "boolean"
           },
+          "icon": {
+            "enum": [
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "target",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
+            ]
+          },
           "size": {
             "enum": [
               "sm",
@@ -69,11 +91,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:399a7f01001aa0b9e43bc5d89197f38a93583afa99d42721b6ea40f4279393a6",
+        "declarationDigest": "sha256:6c5827d3437e82a77ce093402d3742a5360bf15e230fdc6ae9c790759bef74a4",
         "declarationPath": "packages/components-angular/dist/Button.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "ButtonProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -95,6 +117,29 @@
       "props": {
         "additionalProperties": false,
         "properties": {
+          "icon": {
+            "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
+            "enum": [
+              "target",
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
+            ]
+          },
           "size": {
             "enum": [
               "sm",
@@ -123,11 +168,11 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c6519915c8e322d51d4927a0c15eeb1377bea51efa56782764a53f596eea0395",
+        "declarationDigest": "sha256:75f9d94444fafdf155434f53a90a8a827ff35a2fe7077e1c19210e9341b6413c",
         "declarationPath": "packages/components-react/dist/Button.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ButtonProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -156,6 +201,92 @@
           },
           "disabled": {
             "type": "boolean"
+          },
+          "icon": {
+            "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
+            "enum": [
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "target",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "comment",
+              "circle-dashed",
+              "alert-triangle",
+              "arrow-left",
+              "arrow-up-right",
+              "award",
+              "book-open",
+              "brain-circuit",
+              "briefcase",
+              "building-2",
+              "calculator",
+              "calendar",
+              "camera",
+              "car",
+              "check-circle-2",
+              "clock",
+              "cloud",
+              "code",
+              "cog",
+              "compass",
+              "dollar-sign",
+              "external-link",
+              "factory",
+              "file-check",
+              "file-text",
+              "file-user",
+              "flask-conical",
+              "github",
+              "globe",
+              "graduation-cap",
+              "handshake",
+              "heart",
+              "landmark",
+              "layout-grid",
+              "lightbulb",
+              "linkedin",
+              "mail",
+              "map",
+              "map-pin",
+              "menu",
+              "message-square",
+              "network",
+              "newspaper",
+              "package",
+              "palette",
+              "phone",
+              "receipt",
+              "rocket",
+              "scale",
+              "scan-search",
+              "search",
+              "shield",
+              "shield-check",
+              "ship",
+              "siren",
+              "sparkles",
+              "terminal",
+              "trending-up",
+              "unlock",
+              "user-round",
+              "users",
+              "workflow",
+              "wrench",
+              "zap",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
+            ]
           },
           "size": {
             "enum": [
@@ -189,11 +320,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:540988b4a8ea7fed515ccb945c70e4866f34db184aab20e6cc8c0ac5875b6ac7",
+        "declarationDigest": "sha256:8a3cff8bba792d33a0e22627ec3c2eb68e1646453f49ad53de204edf9ddb4be5",
         "declarationPath": "packages/components-svelte/dist/Button.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "ButtonProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "complete",
       "unresolved": [],
@@ -214,6 +345,43 @@
           },
           "disabled": {
             "type": "boolean"
+          },
+          "icon": {
+            "description": "Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`).",
+            "enum": [
+              "x",
+              "settings",
+              "eye",
+              "eye-off",
+              "layers",
+              "target",
+              "close",
+              "chevron-down",
+              "chevron-right",
+              "comment",
+              "circle-dashed",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
+              "loader-circle",
+              "circle-check",
+              "circle-alert",
+              "arrow-up",
+              "chevron-left",
+              "send",
+              "check",
+              "copy",
+              "upload",
+              "file",
+              "circle-chevron-down",
+              "ellipsis",
+              "search",
+              "clock"
+            ]
           },
           "size": {
             "enum": [
@@ -247,11 +415,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:bcdf565febd821954fc664333c90281b8129cc4d4494f4f4d2469f34c9e2c26e",
+        "declarationDigest": "sha256:4c927f01516232ada5127f8b5e04158f16cd0de03fb7d257564dbc4617df8163",
         "declarationPath": "packages/components-vue/dist/Button.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ButtonProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "complete",
       "unresolved": [],

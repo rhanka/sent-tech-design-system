@@ -479,7 +479,7 @@ describe("control review regressions", () => {
     const pkg = JSON.parse(readFileSync(join(here, "../package.json"), "utf8"));
     const lock = JSON.parse(readFileSync(join(here, "../../../package-lock.json"), "utf8"));
     const docs = JSON.parse(readFileSync(join(here, "../../../apps/docs/package.json"), "utf8"));
-    expect(pkg.version).toBe("0.40.0");
+    expect(pkg.version).toBe("0.41.0");
     expect(lock.packages["packages/components-react"].version).toBe(pkg.version);
     expect(docs.dependencies[pkg.name]).toBe(pkg.version);
     expect(lock.packages["apps/docs"].dependencies[pkg.name]).toBe(pkg.version);

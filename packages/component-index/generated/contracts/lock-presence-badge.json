@@ -1,8 +1,8 @@
 {
   "componentId": "lock-presence-badge",
   "contractSource": "derived",
-  "digest": "sha256:88f8f164ec2a72299474a2279c1b19c5bb3ace07216c5812f89224c2b24d96ed",
-  "entryDigest": "sha256:9efb5035dadd976cde7060d29a5f6ddbd36ebf1698fe882e020bf2107dde5238",
+  "digest": "sha256:06e17ff8fbce963e1395e3d9e4862cb108da52bb24158be27f9d7c20ed78a6a3",
+  "entryDigest": "sha256:e35112498cc4410aa23dc9930fe8894509fbc4207e18921463f150e853529dd1",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -20,7 +20,7 @@
         "declarationPath": "packages/components-angular/dist/LockPresenceBadge.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -43,7 +43,7 @@
         "declarationPath": "packages/components-react/dist/LockPresenceBadge.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "none",
       "unresolved": [],
@@ -425,7 +425,7 @@
         "declarationPath": "packages/components-svelte/dist/presence-badge/LockPresenceBadge.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -846,7 +846,7 @@
         "declarationPath": "packages/components-vue/dist/presence-badge/LockPresenceBadge.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LockPresenceBadgeProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

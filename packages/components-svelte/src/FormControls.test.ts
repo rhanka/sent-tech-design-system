@@ -330,6 +330,33 @@ describe("form controls", () => {
     expect(screen.getByRole("button", { name: "Choose files" })).toBeTruthy();
   });
 
+  it("FileUploader trigger renders through Button with identical size/density classes and no trigger CSS override", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const { default: Button } = await import("./lib/Button.svelte");
+
+    for (const size of ["sm", "md", "lg"] as const) {
+      const uploaderView = render(FileUploader, {
+        props: { label: "Docs", ...(size === "md" ? {} : { size }) }
+      });
+      const trigger = uploaderView.container.querySelector(".st-fileUploader__trigger") as HTMLButtonElement;
+      const buttonView = render(Button, {
+        props: { variant: "secondary", size }
+      });
+      const button = buttonView.container.querySelector("button") as HTMLButtonElement;
+
+      for (const cls of ["st-button", "st-button--secondary", `st-button--${size}`]) {
+        expect(button.classList.contains(cls)).toBe(true);
+        expect(trigger.classList.contains(cls)).toBe(true);
+      }
+      uploaderView.unmount();
+      buttonView.unmount();
+    }
+
+    const uploaderSource = readFileSync(resolve("src/lib/FileUploader.svelte"), "utf8");
+    expect(uploaderSource).not.toMatch(/\.st-fileUploader__trigger\s*\{/);
+  });
+
   it("FileUploader exposes selected files via onfiles callback on input change", async () => {
     const captured: File[][] = [];
     render(FileUploader, {

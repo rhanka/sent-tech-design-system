@@ -517,8 +517,160 @@ const controlGlyphs = {
         }
       ]
     ]
+  },
+  "link": {
+    "name": "link",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"
+        }
+      ]
+    ]
+  },
+  "trash": {
+    "name": "trash",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M3 6h18"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"
+        }
+      ]
+    ]
+  },
+  "history": {
+    "name": "history",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M3 3v5h5"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M12 7v5l4 2"
+        }
+      ]
+    ]
+  },
+  "rotate-ccw": {
+    "name": "rotate-ccw",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M3 3v5h5"
+        }
+      ]
+    ]
+  },
+  "user-plus": {
+    "name": "user-plus",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"
+        }
+      ],
+      [
+        "circle",
+        {
+          "cx": "9",
+          "cy": "7",
+          "r": "4"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "19",
+          "x2": "19",
+          "y1": "8",
+          "y2": "14"
+        }
+      ],
+      [
+        "line",
+        {
+          "x1": "22",
+          "x2": "16",
+          "y1": "11",
+          "y2": "11"
+        }
+      ]
+    ]
+  },
+  "list-checks": {
+    "name": "list-checks",
+    "nodes": [
+      [
+        "path",
+        {
+          "d": "M13 5h8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M13 12h8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "M13 19h8"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m3 17 2 2 4-4"
+        }
+      ],
+      [
+        "path",
+        {
+          "d": "m3 7 2 2 4-4"
+        }
+      ]
+    ]
   }
 } as const;
-export const ICONS = { ...controlGlyphs, "settings": glyphs["settings"], "eye": glyphs["eye"], "eye-off": glyphs["eye-off"], "layers": glyphs["layers"], "target": glyphs["target"], "close": glyphs["x"], "chevron-down": glyphs["chevron-down"], "chevron-right": glyphs["chevron-right"], "comment": glyphs["message-square"], "circle-dashed": glyphs["circle-dashed"] } as const;
+export const ICONS = { ...controlGlyphs, "settings": glyphs["settings"], "eye": glyphs["eye"], "eye-off": glyphs["eye-off"], "layers": glyphs["layers"], "target": glyphs["target"], "close": glyphs["x"], "chevron-down": glyphs["chevron-down"], "chevron-right": glyphs["chevron-right"], "comment": glyphs["message-square"], "circle-dashed": glyphs["circle-dashed"], "link": controlGlyphs["link"], "trash": controlGlyphs["trash"], "more-horizontal": controlGlyphs["ellipsis"], "history": controlGlyphs["history"], "rotate-ccw": controlGlyphs["rotate-ccw"], "user-plus": controlGlyphs["user-plus"], "list-checks": controlGlyphs["list-checks"] } as const;
 export type IconName = keyof typeof ICONS;
 export const ICON_NAMES = Object.keys(ICONS) as IconName[];

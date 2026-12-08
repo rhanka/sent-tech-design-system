@@ -250,10 +250,10 @@ function indentBlock(text) {
 // it is scanned, because nothing outside it is published.
 const SCANNABLE_SOURCE_RE = /\.(ts|tsx|js|jsx|mjs|cjs|vue|svelte|html|svg|css)$/;
 
-// An SVG path payload, in the two shapes our ports write it: a JSX/HTML
-// attribute (d="…") and an object property (d: "…"). Trivially short payloads
-// are ignored - a two-command stub is not upstream authorship.
-const PATH_DATA_RE = /\bd=["']([^"']{8,})["']|\bd:\s*"([^"]{8,})"/g;
+// An SVG path payload, in the shapes our ports write it: a JSX/HTML attribute
+// (d="…") and an object property (d: "…" or JSON-quoted "d": "…"). Trivially
+// short payloads are ignored - a two-command stub is not upstream authorship.
+const PATH_DATA_RE = /\bd=["']([^"']{8,})["']|(?:["']d["']|(?<![-\w$])d)\s*:\s*"([^"]{8,})"/g;
 
 /**
  * Index the upstream's own path data: every `d:` payload it publishes, mapped

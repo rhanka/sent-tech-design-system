@@ -18,12 +18,11 @@ npm install svelte
 
 ## Usage
 
-Import the package CSS once at the app or preview boundary, then render components inside `ThemeProvider`.
+Each Svelte component bundles its own scoped CSS. Wrap your app or preview boundary in `ThemeProvider` to inject the theme CSS custom properties (or import a theme stylesheet from `@sentropic/design-system-themes/css/sent-tech.css`).
 
 ```svelte
 <script>
   import { Button, Card, ThemeProvider } from "@sentropic/design-system-svelte";
-  import "@sentropic/design-system-svelte/styles.css";
 </script>
 
 <ThemeProvider>
@@ -49,10 +48,14 @@ Import the package CSS once at the app or preview boundary, then render componen
 
 ## Exports
 
-- `@sentropic/design-system-svelte`: all public Svelte components and TypeScript props.
-- `@sentropic/design-system-svelte/styles.css`: component CSS consumed by every theme.
+- `@sentropic/design-system-svelte`: all public Svelte components and TypeScript props (component CSS is scoped inside each `.svelte` file).
+- `@sentropic/design-system-svelte/presence-badge`: collaborative lock presence badge.
+- `@sentropic/design-system-svelte/diagram-icons`: diagram icon primitives.
+- `@sentropic/design-system-svelte/diagram-render`: diagram rendering helpers.
+- `@sentropic/design-system-svelte/rich-text-editor`: rich-text editor component.
+- `@sentropic/design-system-svelte/rich-text-editor.css`: stylesheet for the rich-text editor subpath.
 
-The package includes declarations through `dist/index.d.ts` and marks `dist/styles.css` as a side effect so bundlers keep the stylesheet import.
+The package includes declarations through `dist/index.d.ts` and marks `**/*.css` as side effects so bundlers preserve component and sub-entry stylesheets.
 
 ## Build
 

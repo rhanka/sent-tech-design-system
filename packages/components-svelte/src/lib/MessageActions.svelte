@@ -60,7 +60,8 @@
   .st-messageActions {
     align-items: center;
     display: inline-flex;
-    gap: 0.25rem;
+    /* Keep >= 0.75rem (12px) between sm IconButtons so 44px ::before hit targets do not overlap. */
+    gap: 0.75rem;
   }
 
   .st-messageActions--hoverOnly {
