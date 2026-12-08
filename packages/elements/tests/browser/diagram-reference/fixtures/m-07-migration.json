@@ -1,0 +1,110 @@
+{
+  "id": "m-07-migration",
+  "family": "M-07",
+  "target": "targets/archimate-migration.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture m-07-migration",
+    "hash": "m-07-migration",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "produit — work-package vers deliverable",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:archimate",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "archimate@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:52f1314c4832a8f2",
+              "source": "{\"anatomy\":\"v1\",\"align\":\"center\",\"entities\":{\"entity:whole\":{\"form\":\"card\",\"text\":{\"kicker\":\"Lot\",\"body\":\"Se regroupe\"}},\"entity:part\":{\"form\":\"card\",\"text\":{\"kicker\":\"Livrable\",\"body\":\"Se regroupe\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:whole": {
+              "id": "entity:whole",
+              "profile": "archimate@2",
+              "type": "work-package",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Atelier de prêt"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "implementation"
+                }
+              }
+            },
+            "entity:part": {
+              "id": "entity:part",
+              "profile": "archimate@2",
+              "type": "deliverable",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation d’outils"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "implementation"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:whole.part": {
+              "id": "relation:whole.part",
+              "profile": "archimate@2",
+              "type": "realization",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:whole"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:part"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}

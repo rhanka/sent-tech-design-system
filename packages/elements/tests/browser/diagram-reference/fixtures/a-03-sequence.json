@@ -1,0 +1,191 @@
+{
+  "id": "a-03-sequence",
+  "family": "A-03",
+  "target": "targets/sequence.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture a-03-sequence",
+    "hash": "a-03-sequence",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Réserver un outil : trois participants, trois messages",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:sequence",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "sequence@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:usager": {
+              "id": "entity:usager",
+              "profile": "sequence@1",
+              "type": "participant",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Usager"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 0,
+                  "unit": "index"
+                }
+              }
+            },
+            "entity:guichet": {
+              "id": "entity:guichet",
+              "profile": "sequence@1",
+              "type": "participant",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Guichet"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 1,
+                  "unit": "index"
+                }
+              }
+            },
+            "entity:registre": {
+              "id": "entity:registre",
+              "profile": "sequence@1",
+              "type": "participant",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Registre"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 2,
+                  "unit": "index"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:usager.guichet": {
+              "id": "relation:usager.guichet",
+              "profile": "sequence@1",
+              "type": "message",
+              "endpoints": [
+                {
+                  "role": "from",
+                  "target": "entity:usager"
+                },
+                {
+                  "role": "to",
+                  "target": "entity:guichet"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "réserver l'outil"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "sync"
+                },
+                "step": {
+                  "kind": "quantity",
+                  "value": 0,
+                  "unit": "index"
+                }
+              }
+            },
+            "relation:guichet.registre": {
+              "id": "relation:guichet.registre",
+              "profile": "sequence@1",
+              "type": "message",
+              "endpoints": [
+                {
+                  "role": "from",
+                  "target": "entity:guichet"
+                },
+                {
+                  "role": "to",
+                  "target": "entity:registre"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "créer la réservation"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "async"
+                },
+                "step": {
+                  "kind": "quantity",
+                  "value": 1,
+                  "unit": "index"
+                }
+              }
+            },
+            "relation:registre.guichet": {
+              "id": "relation:registre.guichet",
+              "profile": "sequence@1",
+              "type": "message",
+              "endpoints": [
+                {
+                  "role": "from",
+                  "target": "entity:registre"
+                },
+                {
+                  "role": "to",
+                  "target": "entity:guichet"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "réservé"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "return"
+                },
+                "step": {
+                  "kind": "quantity",
+                  "value": 2,
+                  "unit": "index"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

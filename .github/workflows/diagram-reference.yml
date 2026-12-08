@@ -1,0 +1,70 @@
+name: Diagram reference (visuel + critères)
+
+on:
+  pull_request:
+    paths:
+      - "packages/diagram-core/**"
+      - "packages/diagram-canvas/**"
+      - "packages/diagram-codecs/**"
+      - "packages/elements/**"
+      - "packages/components-svelte/**"
+      - "packages/components-vue/**"
+      - "packages/tokens/**"
+      - ".github/workflows/diagram-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagram-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Set up Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+      - name: Install (CI only)
+        run: npm ci --no-audit --no-fund
+      - name: Build workspace
+        run: npm run build
+      - name: Require owner-visible approval for ratchet/golden updates
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if ! git diff --quiet "$BASE_SHA" HEAD -- packages/elements/tests/browser/diagram-reference/expected-failures.json spec/diagram-reference/targets; then
+            node --input-type=module -e 'if (!JSON.parse(process.env.PR_LABELS).includes("diagram reference change")) throw new Error("diagram-reference ratchet entry or golden changed: add the diagram reference change label and describe the update in the PR body")'
+          fi
+      - name: "Capture: report never fails, then gate with ratchet"
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          node packages/elements/tests/browser/diagram-reference/capture.mjs --report
+          node packages/elements/tests/browser/diagram-reference/capture.mjs --gate --cached
+          node packages/elements/tests/browser/diagram-reference/assemble-face-to-face.mjs
+          node packages/elements/tests/browser/diagram-reference/plates.mjs --verify
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165891db2d0cbd4c8a9c6f04ba8e6e2b3e1a34a86 # v4.6.2
+        with:
+          name: diagram-reference-${{ github.ref_name }}-${{ github.sha }}
+          path: |
+            tmp/diagram-reference/metrics.json
+            tmp/diagram-reference/captures
+            tmp/diagram-reference/plates
+            tmp/diagram-reference/dossier-part-*.json
+          retention-days: 30

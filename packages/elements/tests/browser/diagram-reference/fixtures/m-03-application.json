@@ -1,0 +1,110 @@
+{
+  "id": "m-03-application",
+  "family": "M-03",
+  "target": "targets/archimate-application.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture m-03-application",
+    "hash": "m-03-application",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "sert — application-component vers application-component",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:archimate",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "archimate@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:0e6c45a2ce6fdbc4",
+              "source": "{\"anatomy\":\"v1\",\"align\":\"center\",\"entities\":{\"entity:whole\":{\"form\":\"card\",\"text\":{\"kicker\":\"Composant\",\"body\":\"Se regroupe\"}},\"entity:part\":{\"form\":\"card\",\"text\":{\"kicker\":\"Composant\",\"body\":\"Se regroupe\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:whole": {
+              "id": "entity:whole",
+              "profile": "archimate@2",
+              "type": "application-component",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Atelier de prêt"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "application"
+                }
+              }
+            },
+            "entity:part": {
+              "id": "entity:part",
+              "profile": "archimate@2",
+              "type": "application-component",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation d’outils"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "application"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:whole.part": {
+              "id": "relation:whole.part",
+              "profile": "archimate@2",
+              "type": "serving",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:whole"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:part"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}

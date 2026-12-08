@@ -1,0 +1,34 @@
+{
+  "id": "a-06-erd",
+  "family": "A-06",
+  "target": "targets/erd.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture a-06-erd",
+    "hash": "a-06-erd",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Trois tables : usager, outil, réservation",
+        "syntax": "mermaid",
+        "source": "erDiagram\nusager {\n  uuid id PK\n  string nom\n}\noutil {\n  uuid id PK\n  string designation\n}\nreservation {\n  uuid id PK\n  uuid usager_id FK\n  uuid outil_id FK\n}\nusager ||--o{ reservation : \"passe\"\noutil ||--o{ reservation : \"fait l’objet de\""
+      }
+    ]
+  }
+}

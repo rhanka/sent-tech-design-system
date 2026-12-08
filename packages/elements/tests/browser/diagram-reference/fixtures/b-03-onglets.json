@@ -1,0 +1,94 @@
+{
+  "id": "b-03-onglets",
+  "family": "B-03",
+  "target": "targets/bpmn-onglets.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture b-03-onglets",
+    "hash": "b-03-onglets",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Tentative B-03",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:b-03-onglets",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "bpmn@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:x": {
+              "id": "entity:x",
+              "profile": "bpmn@2",
+              "type": "task",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Unité neutre"
+                }
+              }
+            }
+          },
+          "relations": {}
+        }
+      }
+    ]
+  },
+  "absentAttempt": {
+    "scene": {
+      "documentId": "document:b-03-onglets",
+      "schemaVersion": {
+        "major": 1,
+        "minor": 1
+      },
+      "revision": 0,
+      "profileRefs": [
+        "bpmn@2"
+      ],
+      "typeDefinitions": {},
+      "ports": {},
+      "resources": {},
+      "extensions": [],
+      "entities": {
+        "entity:x": {
+          "id": "entity:x",
+          "profile": "bpmn@2",
+          "type": "task",
+          "attributes": {
+            "name": {
+              "kind": "text",
+              "value": "Unité neutre"
+            }
+          }
+        }
+      },
+      "relations": {}
+    }
+  }
+}

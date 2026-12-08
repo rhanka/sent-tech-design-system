@@ -1,0 +1,110 @@
+{
+  "id": "m-06-motivation",
+  "family": "M-06",
+  "target": "targets/archimate-motivation.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture m-06-motivation",
+    "hash": "m-06-motivation",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "motive — driver vers goal",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:archimate",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "archimate@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:fadda2ce9353f4cb",
+              "source": "{\"anatomy\":\"v1\",\"align\":\"center\",\"entities\":{\"entity:whole\":{\"form\":\"card\",\"text\":{\"kicker\":\"Pilote\",\"body\":\"Se regroupe\"}},\"entity:part\":{\"form\":\"card\",\"text\":{\"kicker\":\"Objectif\",\"body\":\"Se regroupe\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:whole": {
+              "id": "entity:whole",
+              "profile": "archimate@2",
+              "type": "driver",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Atelier de prêt"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "motivation"
+                }
+              }
+            },
+            "entity:part": {
+              "id": "entity:part",
+              "profile": "archimate@2",
+              "type": "goal",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation d’outils"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "motivation"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:whole.part": {
+              "id": "relation:whole.part",
+              "profile": "archimate@2",
+              "type": "influence",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:whole"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:part"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}
