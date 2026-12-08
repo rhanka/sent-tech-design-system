@@ -2169,6 +2169,11 @@
     },
     {
       "fixture": "a-06-erd",
+      "variant": "static-wide",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "a-06-erd",
       "variant": "static-narrow",
       "criterion": "S-1"
     },
@@ -2244,6 +2249,11 @@
     },
     {
       "fixture": "a-06-erd",
+      "variant": "static-narrow",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "a-06-erd",
       "variant": "360x800-light-live-fit",
       "criterion": "S-1"
     },
@@ -2294,6 +2304,11 @@
     },
     {
       "fixture": "a-06-erd",
+      "variant": "360x800-light-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "a-06-erd",
       "variant": "412x915-light-live-fit",
       "criterion": "S-1"
     },
@@ -2344,6 +2359,11 @@
     },
     {
       "fixture": "a-06-erd",
+      "variant": "412x915-light-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "a-06-erd",
       "variant": "412x915-dark-live-fit",
       "criterion": "S-1"
     },
@@ -2394,6 +2414,11 @@
     },
     {
       "fixture": "a-06-erd",
+      "variant": "412x915-dark-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "a-06-erd",
       "variant": "1440x900-light-live-fit",
       "criterion": "L-1",
       "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
@@ -2422,6 +2447,11 @@
     },
     {
       "fixture": "a-06-erd",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "a-06-erd",
       "variant": "1440x900-dark-live-fit",
       "criterion": "L-1",
       "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
@@ -2447,6 +2477,11 @@
       "variant": "1440x900-dark-live-fit",
       "criterion": "ERD-5",
       "note": "ERD relation labels 500-600 px away from their edge"
+    },
+    {
+      "fixture": "a-06-erd",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "ERD-7"
     },
     {
       "fixture": "arch-12-cards-3-zones",
@@ -5031,6 +5066,11 @@
     },
     {
       "fixture": "erd-6-tables",
+      "variant": "static-wide",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "erd-6-tables",
       "variant": "static-narrow",
       "criterion": "S-1"
     },
@@ -5107,6 +5147,11 @@
     },
     {
       "fixture": "erd-6-tables",
+      "variant": "static-narrow",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "erd-6-tables",
       "variant": "360x800-light-live-fit",
       "criterion": "S-1"
     },
@@ -5168,6 +5213,11 @@
     },
     {
       "fixture": "erd-6-tables",
+      "variant": "360x800-light-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "erd-6-tables",
       "variant": "412x915-light-live-fit",
       "criterion": "S-1"
     },
@@ -5229,6 +5279,11 @@
     },
     {
       "fixture": "erd-6-tables",
+      "variant": "412x915-light-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "erd-6-tables",
       "variant": "412x915-dark-live-fit",
       "criterion": "S-1"
     },
@@ -5290,6 +5345,11 @@
     },
     {
       "fixture": "erd-6-tables",
+      "variant": "412x915-dark-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "erd-6-tables",
       "variant": "1440x900-light-live-fit",
       "criterion": "L-1",
       "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
@@ -5323,6 +5383,11 @@
     },
     {
       "fixture": "erd-6-tables",
+      "variant": "1440x900-light-live-fit",
+      "criterion": "ERD-7"
+    },
+    {
+      "fixture": "erd-6-tables",
       "variant": "1440x900-dark-live-fit",
       "criterion": "L-1",
       "note": "edge label 56-88 px away from the edge it names, and off the straight run between its boxes"
@@ -5353,6 +5418,11 @@
       "variant": "1440x900-dark-live-fit",
       "criterion": "ERD-5",
       "note": "ERD relation labels 500-600 px away from their edge"
+    },
+    {
+      "fixture": "erd-6-tables",
+      "variant": "1440x900-dark-live-fit",
+      "criterion": "ERD-7"
     },
     {
       "fixture": "lifecycle-backedge-selfloop",
@@ -14881,11 +14951,6 @@
     },
     {
       "fixture": "a-06-erd",
-      "variant": "static-wide",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "a-06-erd",
       "variant": "static-narrow",
       "criterion": "M-2"
     },
@@ -14931,11 +14996,6 @@
     },
     {
       "fixture": "a-06-erd",
-      "variant": "static-narrow",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "a-06-erd",
       "variant": "360x800-light-live-fit",
       "criterion": "M-1"
     },
@@ -15023,11 +15083,6 @@
       "fixture": "a-06-erd",
       "variant": "360x800-light-live-fit",
       "criterion": "ERD-2"
-    },
-    {
-      "fixture": "a-06-erd",
-      "variant": "360x800-light-live-fit",
-      "criterion": "ERD-7"
     },
     {
       "fixture": "a-06-erd",
@@ -15156,11 +15211,6 @@
     },
     {
       "fixture": "a-06-erd",
-      "variant": "412x915-light-live-fit",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "a-06-erd",
       "variant": "412x915-light-live-double",
       "criterion": "M-1"
     },
@@ -15283,11 +15333,6 @@
       "fixture": "a-06-erd",
       "variant": "412x915-dark-live-fit",
       "criterion": "ERD-2"
-    },
-    {
-      "fixture": "a-06-erd",
-      "variant": "412x915-dark-live-fit",
-      "criterion": "ERD-7"
     },
     {
       "fixture": "a-06-erd",
@@ -15441,11 +15486,6 @@
     },
     {
       "fixture": "a-06-erd",
-      "variant": "1440x900-light-live-fit",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "a-06-erd",
       "variant": "1440x900-dark-live-fit",
       "criterion": "M-1"
     },
@@ -15560,11 +15600,6 @@
       "criterion": "ERD-6"
     },
     {
-      "fixture": "a-06-erd",
-      "variant": "1440x900-dark-live-fit",
-      "criterion": "ERD-7"
-    },
-    {
       "fixture": "arch-12-cards-3-zones",
       "variant": "static-wide",
       "criterion": "M-2"
@@ -20206,11 +20241,6 @@
     },
     {
       "fixture": "erd-6-tables",
-      "variant": "static-wide",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "erd-6-tables",
       "variant": "static-narrow",
       "criterion": "M-2"
     },
@@ -20256,11 +20286,6 @@
     },
     {
       "fixture": "erd-6-tables",
-      "variant": "static-narrow",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "erd-6-tables",
       "variant": "360x800-light-live-fit",
       "criterion": "M-1"
     },
@@ -20338,11 +20363,6 @@
       "fixture": "erd-6-tables",
       "variant": "360x800-light-live-fit",
       "criterion": "ERD-2"
-    },
-    {
-      "fixture": "erd-6-tables",
-      "variant": "360x800-light-live-fit",
-      "criterion": "ERD-7"
     },
     {
       "fixture": "erd-6-tables",
@@ -20461,11 +20481,6 @@
     },
     {
       "fixture": "erd-6-tables",
-      "variant": "412x915-light-live-fit",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "erd-6-tables",
       "variant": "412x915-light-live-double",
       "criterion": "M-1"
     },
@@ -20578,11 +20593,6 @@
       "fixture": "erd-6-tables",
       "variant": "412x915-dark-live-fit",
       "criterion": "ERD-2"
-    },
-    {
-      "fixture": "erd-6-tables",
-      "variant": "412x915-dark-live-fit",
-      "criterion": "ERD-7"
     },
     {
       "fixture": "erd-6-tables",
@@ -20731,11 +20741,6 @@
     },
     {
       "fixture": "erd-6-tables",
-      "variant": "1440x900-light-live-fit",
-      "criterion": "ERD-7"
-    },
-    {
-      "fixture": "erd-6-tables",
       "variant": "1440x900-dark-live-fit",
       "criterion": "M-1"
     },
@@ -20843,11 +20848,6 @@
       "fixture": "erd-6-tables",
       "variant": "1440x900-dark-live-fit",
       "criterion": "ERD-6"
-    },
-    {
-      "fixture": "erd-6-tables",
-      "variant": "1440x900-dark-live-fit",
-      "criterion": "ERD-7"
     },
     {
       "fixture": "lifecycle-backedge-selfloop",
