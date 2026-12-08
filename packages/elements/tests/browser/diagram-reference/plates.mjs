@@ -98,10 +98,15 @@ export async function composePlate(page, { headerLeft, headerRight, left, right 
   return Buffer.from(pngB64, "base64");
 }
 
-/** Pixel-compare one half of a plate with the source buffer, in-page. */
-export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffer }) {
+/** Pixel-compare one half of a plate with the source buffer, in-page.
+ * `panelHeights` gives the height of a half that is a grey panel rather than an
+ * image (ABSENT, CIBLE MANQUANTE): such a half has no source file, and the
+ * verifier checks the plate against the width and height the caller declared.
+ * It never accepts a hole: a plate whose right half is missing bytes while the
+ * manifest names a render file is a mismatch. */
+export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffer, targetPanelHeight = null, renderPanelHeight = null }) {
   const dataUrl = (buf) => `data:image/png;base64,${buf.toString("base64")}`;
-  const result = await page.evaluate(async ({ plateUrl, targetUrl, renderUrl }) => {
+  const result = await page.evaluate(async ({ plateUrl, targetUrl, renderUrl, targetPanelHeight, renderPanelHeight }) => {
     // Every half is read back over an opaque white base: a source PNG may carry
     // transparency (the versioned targets are palette images with a tRNS
     // chunk), and the plate composites it onto white, so the comparison has to
@@ -138,11 +143,11 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
     const rightW = render === null ? 0 : render.img.naturalWidth;
     const plateW = plate.img.naturalWidth;
     const gutter = 24;
-    const leftOK = target === null ? true : equal(crop(plate.pixels, plateW, 0, headerH, leftW, target.img.naturalHeight), target.pixels);
+    const leftOK = target === null ? targetPanelHeight !== null : equal(crop(plate.pixels, plateW, 0, headerH, leftW, target.img.naturalHeight), target.pixels);
     const rightX = leftW + gutter;
-    const rightOK = render === null ? true : equal(crop(plate.pixels, plateW, rightX, headerH, rightW, render.img.naturalHeight), render.pixels);
+    const rightOK = render === null ? renderPanelHeight !== null : equal(crop(plate.pixels, plateW, rightX, headerH, rightW, render.img.naturalHeight), render.pixels);
     return { leftOK, rightOK, plateW, gutter, headerH };
-  }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null });
+  }, { plateUrl: dataUrl(plateBuffer), targetUrl: targetBuffer ? dataUrl(targetBuffer) : null, renderUrl: renderBuffer ? dataUrl(renderBuffer) : null, targetPanelHeight, renderPanelHeight });
   return result;
 }
 
@@ -150,7 +155,11 @@ export async function verifyPlate(page, { plateBuffer, targetBuffer, renderBuffe
 
 const isMain = process.argv[1] !== undefined && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url));
 if (isMain && process.argv.includes("--verify")) {
-  const outDir = process.argv[process.argv.indexOf("--out") + 1] ?? path.join(REPO_ROOT, "tmp", "diagram-reference");
+  // `--out` names the directory the assembly step wrote; without it the
+  // default is the one `capture.mjs` and `assemble-face-to-face.mjs` use, never
+  // the script's own directory.
+  const outIndex = process.argv.indexOf("--out");
+  const outDir = outIndex < 0 ? path.join(REPO_ROOT, "tmp", "diagram-reference") : path.resolve(process.argv[outIndex + 1]);
   // The manifest names targets by basename; the targets directory is the one
   // the assembly step read, defaulting to the versioned plates.
   const targetsDir = process.argv.includes("--targets") ? path.resolve(process.argv[process.argv.indexOf("--targets") + 1]) : path.join(REPO_ROOT, "spec", "diagram-reference", "targets");
@@ -165,6 +174,9 @@ if (isMain && process.argv.includes("--verify")) {
   const browser = await puppeteer.launch(launchOptions(chromiumHome.link));
   const page = await browser.newPage();
   let failures = 0;
+  // Every plate the assembly wrote is in `manifest.plates`, including the 360
+  // plates kept for a width whose verdict differs from the 412 one: a plate the
+  // DOSSIER receives stays verifiable, whichever width it shows.
   for (const plate of manifest.plates) {
     const plateBuf = readFileSync(path.join(outDir, plate.file));
     if (sha256(plateBuf) !== plate.sha256) {
@@ -174,7 +186,15 @@ if (isMain && process.argv.includes("--verify")) {
     }
     const targetBuf = plate.leftFile ? readFileSync(path.join(targetsDir, plate.leftFile)) : null;
     const renderBuf = plate.rightFile ? readFileSync(path.join(outDir, plate.rightFile)) : null;
-    const check = await verifyPlate(page, { plateBuffer: plateBuf, targetBuffer: targetBuf, renderBuffer: renderBuf });
+    // A panel half is declared by the assembly step itself; a half that names
+    // no file and no panel is a hole, and `verifyPlate` refuses it.
+    const check = await verifyPlate(page, {
+      plateBuffer: plateBuf,
+      targetBuffer: targetBuf,
+      renderBuffer: renderBuf,
+      targetPanelHeight: plate.targetMissing === true && plate.leftFile === null ? 1 : null,
+      renderPanelHeight: plate.rightPanel ? 1 : null,
+    });
     if (!check.leftOK || !check.rightOK) {
       console.error(`MISMATCH ${plate.file}: left ${check.leftOK} right ${check.rightOK}`);
       failures += 1;
