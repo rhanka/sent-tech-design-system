@@ -11,7 +11,7 @@
     "height": 810,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
@@ -26,13 +26,13 @@
     "height": 810,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-couches.png",
-    "sha256": "c85d0d30ac812f53b456062175263f5c6bd04eed7d5b2f312fefad7a48b3af54",
-    "size": 41129,
+    "sha256": "f54d596cf71af9aba3ca6848867fc67663cc950af95762c67eb309b9a0a0fa96",
+    "size": 41090,
     "family": "M-08",
     "anchor": "source-archimate-couches",
     "target": "T-M2",
@@ -41,13 +41,13 @@
     "height": 810,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-couches-etroit.png",
-    "sha256": "cce1ab2cb026cd2ede5379784aa0ba0d205103410188c2975a18cf75efcfa275",
-    "size": 19855,
+    "sha256": "2aa3f000292740702e2b95a2ae3ce62d403261a08a134d9001ad97e2b1b23a8a",
+    "size": 19880,
     "family": "M-08",
     "anchor": "source-archimate-couches-etroit",
     "target": "T-M2",
@@ -56,13 +56,13 @@
     "height": 860,
     "scale": 0.315,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-couches-sombre.png",
-    "sha256": "1cf7d1cee4fc2e6a7b8fe87e98a9b59915d180c8f888db7d1b7e69e495bdc805",
-    "size": 41267,
+    "sha256": "bf26676017d7139985304ed6eb25b0c5b67f1cccdc3b891e1a306c8558bdd33c",
+    "size": 41069,
     "family": "M-08",
     "anchor": "source-archimate-couches-sombre",
     "target": "T-M2",
@@ -71,13 +71,13 @@
     "height": 810,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-exposition.png",
-    "sha256": "011ab39c213fed9288ad880b973c146e028b32b9bc6c2a2ed1e9b7c558b3fe41",
-    "size": 35282,
+    "sha256": "ce90a33dd8b406ce74670da549b2b8e608dab19dc351bfa03f200ca55f8a9c9a",
+    "size": 35210,
     "family": "M-09",
     "anchor": "source-archimate-exposition",
     "target": "T-M3",
@@ -86,13 +86,13 @@
     "height": 810,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-exposition-etroit.png",
-    "sha256": "5e6ca7ce030701a64737408c52ace60dd0823dc88f670a749fdbae046325e310",
-    "size": 14995,
+    "sha256": "d1d156a8a6ae7f1fb784edd5d45818537f29ccd933999b42d78ef16add5c5cc4",
+    "size": 14947,
     "family": "M-09",
     "anchor": "source-archimate-exposition-etroit",
     "target": "T-M3",
@@ -101,13 +101,13 @@
     "height": 598,
     "scale": 0.315,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-exposition-sombre.png",
-    "sha256": "436512070e9911f32f0edc24dc5b911fad6c8fcbf4f5d70301b1a7c1a799aebc",
-    "size": 35543,
+    "sha256": "eda79c8ba0b8d2c9cdfae6c4d3754f238408277f1656c0be590959a1f2ffa13d",
+    "size": 35420,
     "family": "M-09",
     "anchor": "source-archimate-exposition-sombre",
     "target": "T-M3",
@@ -116,13 +116,13 @@
     "height": 810,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-imbrication.png",
-    "sha256": "2902340794cd8e12b68e38b9c3a08d1eeeb00185f323b0d14d9aa9cd0f6fb61e",
-    "size": 35407,
+    "sha256": "a81eb2a075d475dc58bda4d749df720a6a0099fae37f92bbc11b7e60931f8bab",
+    "size": 35334,
     "family": "M-12",
     "anchor": "source-archimate-imbrication",
     "target": "T-M9",
@@ -131,13 +131,13 @@
     "height": 1286,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-imbrication-sombre.png",
-    "sha256": "2a04d0827b66843afcea0452571b98fb6ebdabc19a6a8537c356c5476a2b074d",
-    "size": 35172,
+    "sha256": "1f6f606821acc18024159bdc107f1a8dbd3ff61d3b17d74838f39e67932b5056",
+    "size": 35293,
     "family": "M-12",
     "anchor": "source-archimate-imbrication-sombre",
     "target": "T-M9",
@@ -146,13 +146,13 @@
     "height": 1286,
     "scale": 0.62,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-relations.png",
-    "sha256": "125cb90e9c0dd3647a7e1a0e53797d7295c29ac6118b08baf90ec4dc01a7538f",
-    "size": 58211,
+    "sha256": "8ca03dbdeaf7c949a3987b1720b55396d914d6cf0155c656376f83ecaa960e2b",
+    "size": 58065,
     "family": "M-11",
     "anchor": "source-archimate-relations",
     "target": "T-M8",
@@ -161,13 +161,13 @@
     "height": 1156,
     "scale": 1,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-relations-sombre.png",
-    "sha256": "ebefa8b662fb848c1889edcb2eb62bdf3b914141c7adbcfb25f77af065e6e8be",
-    "size": 58860,
+    "sha256": "cb5336bf5c8ff6839916d52b74c09b56eb303e10724ced47717697cf4c9ddfcd",
+    "size": 58895,
     "family": "M-11",
     "anchor": "source-archimate-relations-sombre",
     "target": "T-M8",
@@ -176,13 +176,13 @@
     "height": 1156,
     "scale": 1,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-trajectoire.png",
-    "sha256": "b87e76cba28935f92ba9f35c46d45094d93c22b04b8b5e0fb5f0dcfa060db5a8",
-    "size": 39165,
+    "sha256": "662cadb8f431d0d695620f90ca6b0fb5e49be498df14ee0cddf357b96bc98754",
+    "size": 39175,
     "family": "M-10",
     "anchor": "source-archimate-trajectoire",
     "target": "T-M4",
@@ -191,13 +191,13 @@
     "height": 810,
     "scale": 0.5,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-trajectoire-etroit.png",
-    "sha256": "0da5cf145b778a279f9cdba5379749950306b78d03ec0ac1bd029a8ca389492a",
-    "size": 24699,
+    "sha256": "f78793b8a643ad446254c0d902bdecf74b14d6957b793576510659feef789401",
+    "size": 24643,
     "family": "M-10",
     "anchor": "source-archimate-trajectoire-etroit",
     "target": "T-M4",
@@ -206,13 +206,13 @@
     "height": 875,
     "scale": 0.315,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/archimate-trajectoire-sombre.png",
-    "sha256": "65811d28d02fdb05f27491873ded1a58603852eac9601920c28bcd1d8b117969",
-    "size": 39368,
+    "sha256": "5cdc550c1db3d5b7e210bfc77aca0a4fe6dc1d141cb10af32c4c9976b47cf79b",
+    "size": 39475,
     "family": "M-10",
     "anchor": "source-archimate-trajectoire-sombre",
     "target": "T-M4",
@@ -221,7 +221,7 @@
     "height": 810,
     "scale": 0.5,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
@@ -236,7 +236,7 @@
     "height": 492,
     "scale": 1,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
@@ -251,12 +251,12 @@
     "height": 492,
     "scale": 1,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
     "file": "plates/cascade-valeurs.png",
-    "sha256": "af2361918af9f0cde4075d3ffef93052c82340e494048ed6a586e1f4938eb00f",
+    "sha256": "0eef9c755138532446e5264fcc042596457c035f03a831c620282b85f3f04bc5",
     "size": 6180,
     "family": "C-04",
     "anchor": "source-cascade-valeurs",
@@ -266,7 +266,7 @@
     "height": 380,
     "scale": 1,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   },
   {
@@ -281,7 +281,7 @@
     "height": 380,
     "scale": 1,
     "status": "proposed",
-    "tokensCommit": "46942e161b333c78eeace5c07ffcbbcf8cbc54bc",
+    "tokensCommit": "aa2605b6f5836a49c57e8deb6690baf49bbdec75",
     "palette": 128
   }
 ]
