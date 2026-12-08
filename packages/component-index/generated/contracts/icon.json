@@ -1,8 +1,8 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:855a22281ddd76692acf720d94c2b9bd203830872092332723b6ed88dc6e349f",
-  "entryDigest": "sha256:8cbf101736002ab5527f0e0bd4139deb3b2f7530d0e7bba298be7b442d53364b",
+  "digest": "sha256:14c4670b635edfb44e380e0ec5a9a7de8d82e3128493f8b6ce33b504f8c62d14",
+  "entryDigest": "sha256:c6082264afef6816503b58747a9fd6075403d018da9cc97326b6f5065717b1a4",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -41,15 +41,24 @@
           "name": {
             "description": "Canonical DS icon name.",
             "enum": [
-              "close",
-              "layers",
               "settings",
               "eye",
               "eye-off",
+              "layers",
               "target",
+              "close",
               "chevron-down",
               "chevron-right",
-              "circle-dashed"
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
             ]
           },
           "size": {
@@ -77,11 +86,11 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ce1e28cf3523949b43e56f8edee995c4d3fba97ed24d99a6b3ba2180433a1676",
+        "declarationDigest": "sha256:a0c59bee6a70f8ed5cd79a8133e7c33eaae76f832a1b3631ce1aa96ae1c7c4ff",
         "declarationPath": "packages/components-angular/dist/Icon.d.ts",
         "package": "@sentropic/design-system-angular",
         "propsType": "IconProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -1129,7 +1138,16 @@
               "close",
               "chevron-down",
               "chevron-right",
-              "circle-dashed"
+              "circle-dashed",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
             ]
           },
           "size": {
@@ -1336,10 +1354,10 @@
               "aria-dropeffect": {
                 "description": "Indicates what functions can be performed when a dragged object is released on the drop target.",
                 "enum": [
-                  "none",
                   "copy",
-                  "execute",
                   "link",
+                  "none",
+                  "execute",
                   "move",
                   "popup"
                 ]
@@ -2992,6 +3010,9 @@
                     "const": "form"
                   },
                   {
+                    "const": "link"
+                  },
+                  {
                     "const": "button"
                   },
                   {
@@ -3002,9 +3023,6 @@
                   },
                   {
                     "const": "row"
-                  },
-                  {
-                    "const": "link"
                   },
                   {
                     "const": "menu"
@@ -3956,11 +3974,11 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:11bc3fba838b499c1d2d8007346627a4490605bd202b47a583c4c18fdb2aa90e",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
-        "version": "0.40.0"
+        "version": "0.41.0"
       },
       "status": "partial",
       "unresolved": [
@@ -4010,13 +4028,11 @@
           "name": {
             "description": "Canonical DS icon name (see {@link IconName}).\n\nExactly one of `name` or `glyph` is expected: `glyph` wins when both\nare set, and neither renders nothing.",
             "enum": [
-              "target",
-              "code",
-              "scale",
               "settings",
               "eye",
               "eye-off",
               "layers",
+              "target",
               "close",
               "chevron-down",
               "chevron-right",
@@ -4037,6 +4053,7 @@
               "check-circle-2",
               "clock",
               "cloud",
+              "code",
               "cog",
               "compass",
               "dollar-sign",
@@ -4067,6 +4084,7 @@
               "phone",
               "receipt",
               "rocket",
+              "scale",
               "scan-search",
               "search",
               "shield",
@@ -4081,7 +4099,16 @@
               "users",
               "workflow",
               "wrench",
-              "zap"
+              "zap",
+              "upload",
+              "copy",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks"
             ]
           },
           "size": {
@@ -4106,7 +4133,7 @@
         "declarationPath": "packages/components-svelte/dist/Icon.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "IconProps",
-        "version": "0.72.0"
+        "version": "0.73.0"
       },
       "status": "partial",
       "unresolved": [],
@@ -4175,16 +4202,23 @@
           "name": {
             "enum": [
               "x",
-              "close",
-              "layers",
               "settings",
               "eye",
               "eye-off",
+              "layers",
               "target",
+              "close",
               "chevron-down",
               "chevron-right",
               "comment",
               "circle-dashed",
+              "link",
+              "trash",
+              "more-horizontal",
+              "history",
+              "rotate-ccw",
+              "user-plus",
+              "list-checks",
               "loader-circle",
               "circle-check",
               "circle-alert",
@@ -4243,7 +4277,7 @@
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",
-        "version": "0.66.0-next.0"
+        "version": "0.67.0-next.0"
       },
       "status": "partial",
       "unresolved": [],

@@ -25,12 +25,12 @@
         "lot": "P1",
         "reactSource": "Button.tsx",
         "reactLines": 26,
-        "preactLines": 27,
+        "preactLines": 31,
         "total": 163,
         "touched": 6,
         "emissionRewrites": 1,
-        "tests": 6,
-        "testLines": 101
+        "tests": 7,
+        "testLines": 117
       },
       {
         "module": "Input",
@@ -126,12 +126,12 @@
     ],
     "totals": {
       "reactLines": 631,
-      "preactLines": 742,
+      "preactLines": 746,
       "total": 3521,
       "touched": 187,
       "emissionRewrites": 16,
-      "tests": 55,
-      "testLines": 1160
+      "tests": 56,
+      "testLines": 1176
     },
     "shared": {
       "src/internal.ts": 171,

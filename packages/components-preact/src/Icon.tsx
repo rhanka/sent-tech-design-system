@@ -2,11 +2,20 @@ import {
   ChevronDown,
   ChevronRight,
   CircleDashed,
+  Copy,
+  Ellipsis,
   Eye,
   EyeOff,
+  History,
   Layers,
+  Link as LinkIcon,
+  ListChecks,
+  RotateCcw,
   Settings,
   Target,
+  Trash,
+  Upload,
+  UserPlus,
   X,
 } from "lucide-preact";
 import type { LucideIcon } from "lucide-preact";
@@ -35,6 +44,15 @@ export const ICONS = {
   "chevron-down": ChevronDown,
   "chevron-right": ChevronRight,
   "circle-dashed": CircleDashed,
+  upload: Upload,
+  copy: Copy,
+  link: LinkIcon,
+  trash: Trash,
+  "more-horizontal": Ellipsis,
+  history: History,
+  "rotate-ccw": RotateCcw,
+  "user-plus": UserPlus,
+  "list-checks": ListChecks,
 } as const;
 
 export type IconName = keyof typeof ICONS;

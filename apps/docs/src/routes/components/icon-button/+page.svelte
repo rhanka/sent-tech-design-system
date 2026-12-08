@@ -35,6 +35,11 @@
       <Badge tone="success">{t(locale.value, "statusStable")}</Badge>
     </div>
     <p>{t(locale.value, "iconButtonIntro")}</p>
+    <p>
+      {locale.value === "fr"
+        ? "Règle icon-first partout : toute action porte une icône. L'unique action primaire d'une surface associe une icône d'attaque (Button avec icon) et un libellé textuel visible ; les actions secondaires et répétées passent par LabelledIconButton (icône + infobulle + nom accessible, jamais une icône seule sans nom) ; les labels d'état restent textuels. Chaque IconButton garantit une zone cliquable/tactile d'au moins 44 × 44 px quelle que soit sa taille visuelle (sm, md, lg) ; dans un groupe compact de taille sm (32 px), prévoyez un écart minimum de 0,75 rem (12 px) pour éviter tout chevauchement des zones de clic."
+        : "Icon-first everywhere rule: every action carries an icon. The single primary action of a surface pairs a leading icon (Button with icon) and a visible text label; secondary and repeated actions use LabelledIconButton (icon + tooltip + accessible name, never icon-only without a name); state labels stay textual. Every IconButton guarantees a ≥ 44 × 44 px hit target across all visual sizes (sm, md, lg); in compact groups of size sm (32 px), keep at least a 0.75 rem (12 px) gap so hit targets do not overlap."}
+    </p>
   </section>
 
 

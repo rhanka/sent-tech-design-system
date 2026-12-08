@@ -19,6 +19,7 @@
     CircleAlert,
     X
   } from "@lucide/svelte";
+  import Button from "./Button.svelte";
 
   type FileUploaderProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {
     label?: string;
@@ -29,6 +30,7 @@
     multiple?: boolean;
     maxSizeBytes?: number;
     disabled?: boolean;
+    size?: "sm" | "md" | "lg";
     files?: File[];
     items?: FileUploadItem[];
     onfiles?: (files: File[]) => void;
@@ -49,6 +51,7 @@
     multiple = false,
     maxSizeBytes,
     disabled = false,
+    size = "md",
     files = $bindable([]),
     items,
     onfiles,
@@ -192,7 +195,9 @@
       <span class="st-fileUploader__affordance" aria-hidden="true">
         <Upload size={18} strokeWidth={2} aria-hidden="true" />
       </span>
-      <button
+      <Button
+        variant="secondary"
+        {size}
         type="button"
         class="st-fileUploader__trigger"
         {disabled}
@@ -200,7 +205,7 @@
         onkeydown={onTriggerKeydown}
       >
         {effectiveTriggerLabel}
-      </button>
+      </Button>
       <span class="st-fileUploader__hint">{dropzoneLabel}</span>
     </div>
   </div>
@@ -386,41 +391,6 @@
 
   .st-fileUploader__dropzone--dragover .st-fileUploader__affordance {
     color: var(--st-semantic-action-primary);
-  }
-
-  .st-fileUploader__trigger {
-    align-items: center;
-    background: var(--st-semantic-action-primary);
-    border: 1px solid transparent;
-    border-radius: var(--st-component-button-radius, 0.375rem);
-    color: var(--st-semantic-action-primaryText, #ffffff);
-    cursor: pointer;
-    display: inline-flex;
-    font: inherit;
-    font-weight: 600;
-    justify-content: center;
-    min-height: 2.25rem;
-    padding: 0 var(--st-spacing-3, 0.75rem);
-    transition:
-      background var(--st-motion-fast, 120ms) var(--st-motion-easing, ease),
-      box-shadow var(--st-motion-fast, 120ms) var(--st-motion-easing, ease);
-  }
-
-  .st-fileUploader__trigger:hover:not(:disabled) {
-    background: var(
-      --st-component-button-anatomy-states-hover-bg,
-      color-mix(in srgb, var(--st-semantic-action-primary) 85%, black)
-    );
-  }
-
-  .st-fileUploader__trigger:focus-visible {
-    box-shadow: 0 0 0 2px var(--st-component-control-focusRing, var(--st-semantic-border-interactive));
-    outline: none;
-  }
-
-  .st-fileUploader__trigger:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
   }
 
   .st-fileUploader__hint {

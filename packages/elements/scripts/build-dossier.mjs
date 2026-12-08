@@ -88,7 +88,7 @@ if (output.length !== 2 || entry?.fileName !== "renderer/dossier.js" || css === 
     entry.imports.length > 0 || entry.dynamicImports.length > 0) {
   throw new Error("The dossier kit must emit one self-contained module and one external stylesheet");
 }
-const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Drawer|EmptyState)\.svelte$/;
+const reviewClosure = /[\\/](?:CommentLayer|ThreadPanel|CommentComposer|CommentPin|Button|Badge|CommentAuthorship|CommentThread|OrphanList|Header|AvatarGroup|IconButton|Icon|Drawer|EmptyState)\.svelte$/;
 const inReviewClosure = (id) => reviewClosure.test(id) || id.includes("@lucide/svelte") || id.includes("dossier-review.svelte");
 const diagramClosure = /[\\/](?:DiagramSceneFigure|DiagramCard|DiagramCardHeader|DiagramZone|DiagramZoneHeader|Select)\.svelte$/;
 
@@ -177,13 +177,12 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1280 * 1024;
-// 336 KiB since Elements 0.20.0: the state@1 lifecycle family adds about 8 KiB
-// gzip (layout, primitives, profile) above the 323 KiB origin/main baseline,
-// and the sequence@1 matrix renderer shares the same lot. Measured after both
-// families merge: 339945 bytes gzip against 1299634 raw, so the raw budget is
-// unchanged and the gzip ceiling holds.
-const gzipBudget = 336 * 1024;
+const rawBudget = 1344 * 1024;
+// 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
+// 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
+// prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
+// ~7 KiB gzip, measured 1,336,105 raw and 347,032 gzip).
+const gzipBudget = 352 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

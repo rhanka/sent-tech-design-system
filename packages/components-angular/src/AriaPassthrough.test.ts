@@ -37,6 +37,9 @@ Component({ standalone: true, imports: [Button], template: `<st-button [aria-pre
 class ButtonPressedFalseHost {}
 Component({ standalone: true, imports: [Button], template: `<st-button [aria-pressed]="false">X</st-button>` })(ButtonPressedFalseHost);
 
+class ButtonIconHost {}
+Component({ standalone: true, imports: [Button], template: `<st-button icon="upload"><span>Importer</span></st-button>` })(ButtonIconHost);
+
 class InputLabelHost {}
 Component({ standalone: true, imports: [Input], template: `<st-input label="Nom" [aria-label]="'Nom du calcul'"></st-input>` })(InputLabelHost);
 
@@ -90,6 +93,17 @@ describe("AriaPassthrough (angular)", () => {
     expect(pressedFalse.getAttribute("aria-pressed")).toBe("false");
     const bare = render(ButtonBareHost).querySelector("button")!;
     expect(bare.hasAttribute("aria-pressed")).toBe(false);
+  });
+
+  it("Button renders a leading decorative icon (aria-hidden) before children when icon is provided", () => {
+    const withIcon = render(ButtonIconHost).querySelector("button")!;
+    const svg = withIcon.querySelector("svg.st-icon");
+    expect(svg).toBeTruthy();
+    expect(svg?.getAttribute("aria-hidden")).toBe("true");
+    expect(withIcon.firstElementChild?.tagName.toLowerCase()).toBe("st-icon");
+
+    const bare = render(ButtonBareHost).querySelector("button")!;
+    expect(bare.querySelector("svg.st-icon")).toBeNull();
   });
 
   it("Input renders aria-label on the inner input when provided, omits it when omitted", () => {

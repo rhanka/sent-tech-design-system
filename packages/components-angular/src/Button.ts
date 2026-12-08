@@ -1,6 +1,7 @@
 import { Component, Input as NgInput } from "@angular/core";
 
 import { classNames } from "./classNames.js";
+import { Icon, type IconName } from "./Icon.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -11,6 +12,8 @@ export type ButtonProps = {
   size?: ButtonSize;
   type?: "button" | "submit" | "reset";
   disabled?: boolean;
+  /** Optional leading decorative DS icon (spaced via `--st-component-button-anatomy-icon-gap`). */
+  icon?: IconName;
   "aria-label"?: string;
   "aria-pressed"?: boolean | string;
   class?: string;
@@ -19,6 +22,7 @@ export type ButtonProps = {
 @Component({
   selector: "st-button",
   standalone: true,
+  imports: [Icon],
   template: `
     <button
       [attr.data-st-component]="componentName"
@@ -28,6 +32,9 @@ export type ButtonProps = {
       [attr.aria-label]="ariaLabel ?? null"
       [attr.aria-pressed]="ariaPressed ?? null"
     >
+      @if (icon) {
+        <st-icon [name]="icon"></st-icon>
+      }
       <ng-content></ng-content>
     </button>
   `,
@@ -39,6 +46,7 @@ export class Button {
   @NgInput() size?: ButtonSize;
   @NgInput("type") typeInput?: "button" | "submit" | "reset";
   @NgInput() disabled?: boolean;
+  @NgInput() icon?: IconName;
   @NgInput("aria-label") ariaLabel?: string;
   @NgInput("aria-pressed") ariaPressed?: boolean | string;
   @NgInput("class") classInput?: string;

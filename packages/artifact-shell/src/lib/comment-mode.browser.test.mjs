@@ -437,7 +437,8 @@ async function main() {
     assert(true, "B-3 real :hover shows the tooltip (opacity 1)", "");
     const tooltipText = await page.evaluate(() => document.querySelector('[role="tooltip"]').textContent);
     assert(tooltipText === "SENTINEL-TOOLTIP (SENTINEL-SHORTCUT+Alt+Z)", "B-3 tooltip text is labels.tooltip verbatim", tooltipText);
-    await page.mouse.move(5, 5);
+    // Move outside the 44x44px hit area as well as the visual button box.
+    await page.mouse.move(toggleBox.x + toggleBox.width + 48, toggleBox.y + toggleBox.height + 48);
     await waitFor(
       "pointer leave hides the tooltip",
       "getComputedStyle(document.querySelector('[role=tooltip]')).opacity === '0'",
