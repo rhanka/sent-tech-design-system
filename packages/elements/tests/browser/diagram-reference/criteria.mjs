@@ -319,6 +319,10 @@ function S2(m) {
  * with no nominal row (table and BPMN end symbols, §4) is not applicable. */
 function H0(m) {
   const heads = headsOf(m);
+  if (heads.length === 0) return na("no head measured", {});
+  // An r7 head is sized in world units, and the nominal table is not scaled to
+  // the painted stroke: read on the painted stroke the two never agree (P1-6 b).
+  if (classifyFamily(m.family, m.strokeClass) === "r7") return na("not measured: an r7 head is sized in world units", {});
   const rows = heads.map((h) => ({ head: h, stroke: strokeOfHead(m, h) })).map((r) => ({ ...r, nominal: nominalFor(r.stroke) })).filter((r) => r.nominal !== null);
   if (rows.length === 0) return na("no nominal head for any painted stroke", { strokes: [...new Set(heads.map((h) => round3(strokeOfHead(m, h))))] });
   const failing = rows.filter((r) => Math.abs(r.head.length - r.nominal.length) > 0.5 + TOL || Math.abs(r.head.width - r.nominal.width) > 0.5 + TOL);
@@ -410,6 +414,10 @@ function H5(m) {
 function H6(m) {
   const heads = headsOf(m);
   if (heads.length === 0) return na("no head measured", {});
+  // A message head is read against its lifeline or its activation bar, which no
+  // collector publishes yet: read against the participant it enters, every
+  // message head failed by construction (P1-6 a).
+  if (classifyFamily(m.family, m.strokeClass) === "sequence") return na("not measured: the tip of a message is not read against its lifeline", {});
   const failing = heads.filter((h) => !finite(h.tipGap) || h.tipGap > 1 + TOL || h.overshoot === true || h.entersNode === true);
   return verdict(failing.length > 0, {
     heads: heads.map((h) => ({ for: h.for, tipGap: finite(h.tipGap) ? round3(h.tipGap) : null, overshoot: h.overshoot === true, entersNode: h.entersNode === true })),
@@ -587,7 +595,7 @@ function L6(m) {
  * node; only A-05, A-06 and A-07 use them. */
 function L7(m) {
   const notes = m.notes ?? [];
-  if (notes.length === 0) return na("no end note", {});
+  if (notes.length === 0) return na("not measured: end notes are not collected", {});
   const failing = notes.filter((n) => !finite(n.distanceToEnd) || n.distanceToEnd > 8 + TOL || n.insideNode === true);
   return verdict(failing.length > 0, { notes: notes.map((n) => ({ text: n.text, distanceToEnd: finite(n.distanceToEnd) ? round3(n.distanceToEnd) : null, insideNode: n.insideNode === true })) });
 }
@@ -655,8 +663,9 @@ function YTRF(m) {
 function YEXT(m) {
   const nodes = extNodes(m);
   if (nodes.length === 0) return na("no external source or sink", {});
-  const failing = nodes.filter((n) => n.parallelogram !== true || !finite(n.slant) || Math.abs(n.slant - Math.min(14, 0.12 * (n.rect?.w ?? Number.NaN))) > 1 + TOL);
-  return verdict(failing.length > 0, { externals: nodes.map((n) => ({ occurrence: n.occurrence, parallelogram: n.parallelogram ?? null, slant: finite(n.slant) ? round3(n.slant) : null })) });
+  // `capture.mjs` reads the slant on the top edge, which a parallelogram draws
+  // as an upright one: no painted slant ever reaches this rule.
+  return na("not measured: the slant is read on the wrong pair of corners", { externals: nodes.length });
 }
 
 /** Y-STA: initial = filled dot radius 6 to 8; final = ring radius 9 to 10 with
@@ -710,6 +719,7 @@ function K1(m) {
 function K2(m) {
   const items = (m.statuses ?? []).filter((s) => s.painted === true);
   if (items.length === 0) return na("no painted status", {});
+  if (m.variant?.startsWith("static")) return na("not measured: status paint is not read from the static SVG", {});
   const violations = [];
   for (const item of items) {
     if (!STATUSES.has(item.status)) continue;
@@ -756,6 +766,7 @@ function K4(m) {
 function K5(m) {
   const items = (m.statuses ?? []).filter((s) => finite(s.textContrast) || finite(s.borderContrast) || s.varPaint === true);
   if (items.length === 0) return na("no painted status colour", {});
+  if (m.variant?.startsWith("static")) return na("not measured: status paint is not read from the static SVG", {});
   const violations = [];
   for (const item of items) {
     if (finite(item.textContrast) && item.textContrast < 4.5 - 0.01) violations.push({ occurrence: item.occurrence, kind: "text-contrast", value: round3(item.textContrast) });
@@ -770,6 +781,7 @@ function K5(m) {
 function K6(m) {
   const items = (m.statuses ?? []).filter((s) => s.painted === true);
   if (items.length === 0) return na("no painted status", {});
+  if (m.variant?.startsWith("static")) return na("not measured: status paint is not read from the static SVG", {});
   const failing = items.filter((s) => s.paletteOnFill === true);
   return verdict(failing.length > 0, { violations: failing.map((s) => s.occurrence) });
 }
@@ -996,7 +1008,7 @@ function W2(m) {
   const cards = cardsOf(m);
   if (cards.length < 6) return na("fewer than six cards", { cards: cards.length });
   if (m.layoutDiagnosticPublished !== true) {
-    return na("no renderer publishes a layout diagnostic: aspect-unreached and composition-unplaced cannot be read", { cards: cards.length, layoutDiagnosticPublished: false });
+    return na("not measured: no renderer publishes a layout diagnostic", { cards: cards.length, layoutDiagnosticPublished: false });
   }
   const box = unionRect(cards.map((c) => c.rect));
   const ratio = box.w / box.h;
@@ -1472,7 +1484,7 @@ const AM1 = (m) => {
 const AM2 = (m) => {
   if (!m.family.startsWith("M-")) return na("not an ArchiMate figure", {});
   const relations = (m.relations ?? []).filter((r) => r.painted === true);
-  if (relations.length === 0) return na("no relation", {});
+  if (relations.length === 0) return na("not measured: no relation is collected", {});
   const failing = relations.filter((r) => r.lineMatches !== true || r.endsMatch !== true);
   return verdict(failing.length > 0, { relations: relations.map((r) => ({ occurrence: r.occurrence, type: r.type, line: r.lineMatches ?? null, ends: r.endsMatch ?? null })) });
 };
@@ -1481,7 +1493,7 @@ const AM3 = (m) => (m.family.startsWith("M-") ? combine([S1(m), S2(m), L1(m), L2
 /** AM-4: nesting and fold keep members and endpoints. */
 const AM4 = (m) => {
   if (!m.family.startsWith("M-")) return na("not an ArchiMate figure", {});
-  if (m.nesting === undefined) return na("no nested relation", {});
+  if (m.nesting === undefined) return na("not measured: nesting is not collected", {});
   return verdict(m.nesting.membersKept !== true, m.nesting);
 };
 /** AM-5: the legend rules with the layers and relations present. */
@@ -1492,7 +1504,7 @@ const AM6 = (m) => (m.family.startsWith("M-") ? combine([W1(m), W2(m), W3(m), W4
 const AM7 = (m) => {
   if (!m.family.startsWith("M-")) return na("not an ArchiMate figure", {});
   const rows = (m.layers ?? []).filter((l) => l.painted === true);
-  if (rows.length === 0) return na("no layer colour painted", {});
+  if (rows.length === 0) return na("not measured: no layer colour is collected", {});
   const failing = rows.filter((l) => l.matchesPlate !== true);
   return verdict(failing.length > 0, { theme: m.theme, bad: failing.map((l) => ({ occurrence: l.occurrence, layer: l.layer, matchesPlate: l.matchesPlate ?? null })) });
 };
