@@ -1976,6 +1976,14 @@ async function drive() {
               continue;
             }
             const reached = await driveZoom(page, step.target, await zoomOf(page));
+            // A step the camera refused is not a capture: a figure whose
+            // floor equals its ceiling (readout 100 % is the display
+            // maximum) paints the fit twice, and a ×2 file that is the fit
+            // would make M-3 and S-1 read a zoom that never happened.
+            if (step.name !== "live-fit" && Math.abs(reached - fitZoom) < 1e-3) {
+              record.captures.push({ variant: captureId, skipped: "the figure did not leave its fit zoom", zoom: reached, verdicts: {} });
+              continue;
+            }
             const fullPath = path.join(fixtureDir, `${captureId}-full.png`);
             await page.screenshot({ path: fullPath });
             const liveFigure = await page.$("figure.st-diagramSceneFigure");
@@ -1991,7 +1999,7 @@ async function drive() {
               viewportLabel: viewport.label, viewport: { width: viewport.width, height: viewport.height },
               pageUrl, screenshot: path.relative(OUT_DIR, fullPath), clip: path.relative(OUT_DIR, clipPath),
               strokeClass: fixture.strokeClass, zoomsAvailable: zoomButtons["zoom-in"] === true || zoomButtons["zoom-out"] === true,
-              zoomButtons, zoomRequested: step.target,
+              zoomButtons, zoomRequested: step.target, fitZoom,
             };
             const measurements = { ...liveMeasurements(measured, base), zoom: measured.zoom ?? reached };
             measurements.ratios = {
