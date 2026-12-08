@@ -1,0 +1,70 @@
+{
+  "a01-large-statuts": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 69
+  },
+  "a01-large-statuts-sombre": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 69
+  },
+  "archimate-couches": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 58
+  },
+  "archimate-couches-sombre": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 58
+  },
+  "archimate-couches-etroit": {
+    "minPaintedFont": 5.67,
+    "paintedCount": 58
+  },
+  "archimate-exposition-etroit": {
+    "minPaintedFont": 5.67,
+    "paintedCount": 50
+  },
+  "archimate-trajectoire": {
+    "minPaintedFont": 9,
+    "paintedCount": 69
+  },
+  "archimate-trajectoire-sombre": {
+    "minPaintedFont": 9,
+    "paintedCount": 69
+  },
+  "archimate-trajectoire-etroit": {
+    "minPaintedFont": 5.67,
+    "paintedCount": 69
+  },
+  "archimate-relations": {
+    "minPaintedFont": 11,
+    "paintedCount": 106
+  },
+  "archimate-relations-sombre": {
+    "minPaintedFont": 11,
+    "paintedCount": 106
+  },
+  "archimate-imbrication": {
+    "minPaintedFont": 12,
+    "paintedCount": 37
+  },
+  "archimate-imbrication-sombre": {
+    "minPaintedFont": 12,
+    "paintedCount": 37
+  },
+  "bpmn-complet": {
+    "minPaintedFont": 11,
+    "paintedCount": 22
+  },
+  "bpmn-complet-sombre": {
+    "minPaintedFont": 11,
+    "paintedCount": 22
+  },
+  "cascade-valeurs": {
+    "minPaintedFont": 11,
+    "paintedCount": 25
+  },
+  "sankey": {
+    "minPaintedFont": 12,
+    "paintedCount": 7
+  }
+}
