@@ -617,10 +617,10 @@ function narrowZoneStacks(
         Object.keys(inheritGrid.cells ?? {}).map((key) => [key, { column: singleCol }]),
       );
       nextGrids[scope] = {
-        ...(grid as Record<string, unknown>),
+        ...(grid as unknown as Record<string, unknown>),
         stage_columns: [singleCol],
         ...(Object.keys(rewrittenCells).length === 0 ? {} : { cells: rewrittenCells }),
-      } as GridDef;
+      } as unknown as GridDef;
     }
   }
 
@@ -647,10 +647,10 @@ function narrowZoneStacks(
         Object.keys(inheritGrid.cells ?? {}).map((key) => [key, { column: survivingCol }]),
       );
       nextGrids[scope] = {
-        ...(grid as Record<string, unknown>),
+        ...(grid as unknown as Record<string, unknown>),
         stage_columns: [survivingCol],
         ...(Object.keys(rewrittenCells).length === 0 ? {} : { cells: rewrittenCells }),
-      } as (typeof nextGrids)[string];
+      } as unknown as (typeof nextGrids)[string];
     }
   }
 
