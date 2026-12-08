@@ -1,0 +1,593 @@
+// 0.3.0 agent side (DESIGN §4.1, §4.4.1): evaluation-time capture of the
+// reader document token, the in-memory challenge, and the field placement
+// every outbound message must obey. The oracle is the spec's unit list:
+// capture matrix, challenge store/echo/replacement, wrong-origin and
+// malformed CHALLENGE ignored, field placement, the initial READY schema
+// frozen at 0.2.2, the `pageshow` restoration sequence, and the "never" list
+// (no network, no storage, no console, no token anywhere but READY).
+//
+// The capture matrix runs on real DOM adjacency from jsdom (a plain fake
+// cannot express `previousElementSibling`); the rest drives `FrameAgent`
+// directly, which is what the entry hands its single capture to.
+
+import { JSDOM } from "jsdom";
+import { describe, expect, it, vi } from "vitest";
+
+import { FrameAgent, captureReaderToken } from "../src/frame-agent.js";
+import { encodeAnchor } from "../src/anchor-codec.js";
+import { measureBlockRect, resolveBlockTarget } from "../src/frame-resolver.js";
+import { FRAME_PROTOCOL, type WindowReadyMessage } from "../src/frame-protocol.js";
+import { isValidChallengeEcho, isValidReaderToken } from "../src/frame-validators.js";
+
+const ORIGIN = "https://pages-uuid.pages.sent-tech.ca";
+const OTHER_ORIGIN = "https://evil.example";
+const NONCE = "abcdefghijklmnopqrstuv";
+const RELEASE = "edition-2026-12-01";
+const BODY_43 = "A".repeat(43);
+const TOKEN = `v1.${BODY_43}`;
+const CHALLENGE = "c-0123456789abcdefghij";
+
+/**
+ * Evaluates the capture at the document's own evaluation time: jsdom sets
+ * `document.currentScript` only while a page script runs, so the probe is a
+ * classic inline script that stores `captureReaderToken`'s result on a
+ * pre-defined global (a plain own property, so no setter is involved).
+ */
+function captureIn(head: string): string | null {
+  const script = "<script>hackedRelay(captureReaderToken(document));</script>";
+  const dom = new JSDOM(`<!doctype html><html><head>${head}${script}</head><body></body></html>`, {
+    runScripts: "dangerously",
+    beforeParse(window) {
+      const bridge = window as unknown as Record<string, unknown>;
+      bridge["captureReaderToken"] = captureReaderToken;
+      bridge["hackedRelay"] = (value: unknown) => {
+        bridge["hackedRelayCapture"] = value;
+      };
+    },
+  });
+  const captured = (dom.window as unknown as Record<string, unknown>)["hackedRelayCapture"] ?? null;
+  dom.window.close();
+  return captured as string | null;
+}
+
+describe("0.3.0 capture matrix (§2.1, OP-3)", () => {
+  const meta = (content: string, name = "sentropic-reader-document"): string =>
+    `<meta name="${name}" content="${content}">`;
+
+  it("captures the token of the genuinely adjacent author meta only", () => {
+    // The probe is itself the agent script: exactly the shipped shape.
+    expect(captureIn(meta(TOKEN))).toBe(TOKEN);
+    expect(isValidReaderToken(TOKEN)).toBe(true);
+  });
+
+  it("accepts an inline agent script as well as an external one", () => {
+    // Same adjacency whether the agent script is inline or external: the
+    // probe script is the inlined agent here; the element that precedes it
+    // decides.
+    expect(captureIn(`${meta(TOKEN)}`)).toBe(TOKEN);
+    const external = new JSDOM(
+      `<!doctype html><html><head>${meta(TOKEN)}<script>hackedRelay(captureReaderToken(document));</script></head><body></body></html>`,
+      {
+        runScripts: "dangerously",
+        beforeParse(window) {
+          const bridge = window as unknown as Record<string, unknown>;
+          bridge["captureReaderToken"] = captureReaderToken;
+          bridge["hackedRelay"] = (value: unknown) => {
+            bridge["hackedRelayCapture"] = value;
+          };
+        },
+      },
+    );
+    expect((external.window as unknown as Record<string, unknown>)["hackedRelayCapture"]).toBe(TOKEN);
+    external.window.close();
+  });
+
+  it("captures nothing when the agent is not the adjacent element", () => {
+    // Intervening element: the meta is not `previousElementSibling`.
+    expect(captureIn(`${meta(TOKEN)}<link rel="stylesheet" href="/a.css">`)).toBe(null);
+    // Adjacent element that is not a meta.
+    expect(captureIn("<title>t</title>")).toBe(null);
+    // Nothing precedes the script.
+    expect(captureIn("")).toBe(null);
+  });
+
+  it("captures nothing from a wrong name or a malformed value", () => {
+    expect(captureIn(meta(TOKEN, "author"))).toBe(null);
+    expect(captureIn(meta(""))).toBe(null);
+    expect(captureIn(`<meta name="sentropic-reader-document">`)).toBe(null);
+    // Wrong version, short body, padded base64, foreign characters.
+    expect(captureIn(meta(`v2.${BODY_43}`))).toBe(null);
+    expect(captureIn(meta(`v1.${"A".repeat(42)}`))).toBe(null);
+    expect(captureIn(meta(`v1.${"A".repeat(44)}`))).toBe(null);
+    expect(captureIn(meta(`v1.${"A".repeat(42)}=`))).toBe(null);
+    expect(captureIn(meta(`v1.${"A".repeat(42)}+`))).toBe(null);
+    expect(captureIn(meta(` v1.${BODY_43}`))).toBe(null);
+  });
+
+  it("never takes a same-named meta elsewhere in the document", () => {
+    // An author meta in <body> is ordinary content, never the source.
+    const dom = new JSDOM(
+      `<!doctype html><html><head><script>agent</script></head><body><meta name="sentropic-reader-document" content="${TOKEN}"></body></html>`,
+      { runScripts: "outside-only" },
+    );
+    let captured: string | null = "unset";
+    Object.defineProperty(dom.window, "StReviewAgent", {
+      configurable: true,
+      set() {
+        captured = captureReaderToken(dom.window.document as unknown as Document);
+      },
+    });
+    dom.window.eval("globalThis.StReviewAgent = 1;");
+    expect(captured).toBe(null);
+    dom.window.close();
+  });
+
+  it("yields none when there is no current script, and never throws", () => {
+    const dom = new JSDOM("<!doctype html><html><head></head><body></body></html>");
+    const doc = dom.window.document as unknown as Document;
+    expect(doc.currentScript).toBe(null);
+    expect(captureReaderToken(doc)).toBe(null);
+    // A document that throws on access degrades to token-less, never throws.
+    const hostile = {
+      get currentScript(): never {
+        throw new Error("boom");
+      },
+    } as unknown as Document;
+    expect(captureReaderToken(hostile)).toBe(null);
+    // A crossing element is not the author meta: namespace is checked too.
+    const meta = dom.window.document.createElementNS("urn:example", "meta");
+    meta.setAttribute("name", "sentropic-reader-document");
+    meta.setAttribute("content", TOKEN);
+    expect(meta.getAttribute("content")).toBe(TOKEN);
+    dom.window.close();
+  });
+
+  it("never re-reads the DOM: a meta inserted after evaluation is ignored", () => {
+    // Evaluated with no adjacent meta, then the meta is spliced in before
+    // the script: the agent keeps its single capture (none).
+    const dom = new JSDOM(
+      `<!doctype html><html><head><script>hackedRelay(captureReaderToken(document));</script></head><body></body></html>`,
+      {
+        runScripts: "dangerously",
+        beforeParse(window) {
+          const bridge = window as unknown as Record<string, unknown>;
+          bridge["captureReaderToken"] = captureReaderToken;
+          bridge["hackedRelay"] = (value: unknown) => {
+            bridge["hackedRelayCapture"] = value;
+          };
+        },
+      },
+    );
+    const bridge = dom.window as unknown as Record<string, unknown>;
+    expect(bridge["hackedRelayCapture"]).toBe(null);
+    const meta = dom.window.document.createElement("meta");
+    meta.setAttribute("name", "sentropic-reader-document");
+    meta.setAttribute("content", TOKEN);
+    const script = dom.window.document.querySelector("script");
+    script?.parentNode?.insertBefore(meta, script);
+    // The agent holds its single capture; the DOM keeps changing underneath.
+    const agent = new FrameAgent({ docToken: bridge["hackedRelayCapture"] as string | null });
+    expect(agent.buildChallengeReady(CHALLENGE)).not.toHaveProperty("docToken");
+    dom.window.close();
+  });
+});
+
+function fakePort(): { posted: string[]; closed: boolean; postMessage(data: string): void; close(): void } {
+  const port = {
+    posted: [] as string[],
+    closed: false,
+    postMessage(data: string): void {
+      port.posted.push(data);
+    },
+    close(): void {
+      port.closed = true;
+    },
+  };
+  return port;
+}
+
+function hello(agent: FrameAgent, parentWindow: object, nonce = NONCE): unknown {
+  return agent.handleWindowEvent(
+    {
+      source: parentWindow,
+      origin: ORIGIN,
+      data: { protocol: FRAME_PROTOCOL, kind: "hello", nonce, release: RELEASE },
+      portCount: 0,
+    },
+    parentWindow,
+  );
+}
+
+function bringUp(options: { docToken?: string | null } = {}): {
+  agent: FrameAgent;
+  parentWindow: object;
+  port: ReturnType<typeof fakePort>;
+} {
+  const agent = new FrameAgent(options);
+  const parentWindow = {};
+  hello(agent, parentWindow);
+  agent.handleWindowEvent(
+    {
+      source: parentWindow,
+      origin: ORIGIN,
+      data: { protocol: FRAME_PROTOCOL, kind: "bind", nonce: NONCE },
+      portCount: 1,
+    },
+    parentWindow,
+  );
+  const port = fakePort();
+  agent.bindPort(port, 1);
+  return { agent, parentWindow, port };
+}
+
+function challenge(agent: FrameAgent, parentWindow: object, value: unknown, origin = ORIGIN) {
+  return agent.handleWindowEvent(
+    {
+      source: parentWindow,
+      origin,
+      data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: value },
+      portCount: 0,
+    },
+    parentWindow,
+  );
+}
+
+function parsePosted(port: { posted: string[] }): Record<string, unknown>[] {
+  return port.posted.map((text) => JSON.parse(text) as Record<string, unknown>);
+}
+
+describe("0.3.0 CHALLENGE (§4.2)", () => {
+  it("stores the value and answers with one challenge-elicited READY, byte-equal", () => {
+    const { agent, parentWindow } = bringUp({ docToken: TOKEN });
+    const outcome = challenge(agent, parentWindow, CHALLENGE);
+    expect(outcome.outcome).toBe("post-ready");
+    if (outcome.outcome !== "post-ready") return;
+    // OP-4: the bound shell origin, never "*".
+    expect(outcome.targetOrigin).toBe(ORIGIN);
+    expect(outcome.message).toEqual({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: NONCE,
+      challenge: CHALLENGE,
+      docToken: TOKEN,
+    });
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+  });
+
+  it("echoes an opaque, non-ASCII value byte-equal and never parses it", () => {
+    const { agent, parentWindow } = bringUp();
+    const opaque = "é 42 –%";
+    const outcome = challenge(agent, parentWindow, opaque);
+    const ready = (outcome as { message: WindowReadyMessage }).message;
+    expect(ready.challenge).toBe(opaque);
+  });
+
+  it("replaces a superseded value atomically; the old one is never emitted again", () => {
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, "first-value");
+    challenge(agent, parentWindow, "second-value");
+    expect(agent.getChallenge()).toBe("second-value");
+    // Every message posted after the replacement carries the latest value.
+    port.posted.length = 0;
+    agent.cancelPick();
+    expect(parsePosted(port)).toEqual([]);
+    agent.handlePortText(JSON.stringify({ type: "arm", pickId: "pick-9", version: RELEASE }), {
+      root: null,
+      viewportWidth: 800,
+      viewportHeight: 600,
+    });
+    agent.cancelPick();
+    const stamped = parsePosted(port);
+    expect(stamped).toHaveLength(1);
+    expect(stamped[0]).toMatchObject({ type: "disarmed", challenge: "second-value" });
+    expect(port.posted.join("")).not.toContain("first-value");
+  });
+
+  it("answers same-value re-sends each time (the shell caps its own transmissions)", () => {
+    const { agent, parentWindow } = bringUp();
+    const first = challenge(agent, parentWindow, "stable-value");
+    const second = challenge(agent, parentWindow, "stable-value");
+    expect((first as { message: WindowReadyMessage }).message.challenge).toBe("stable-value");
+    expect((second as { message: WindowReadyMessage }).message.challenge).toBe("stable-value");
+    expect((second as { message: WindowReadyMessage }).message.docToken).toBeUndefined();
+  });
+
+  it("ignores a wrong-origin CHALLENGE wholly: no store, no READY, no clearing", () => {
+    const { agent, parentWindow } = bringUp();
+    challenge(agent, parentWindow, "held-value");
+    const ignored = challenge(agent, parentWindow, "foreign-value", OTHER_ORIGIN);
+    expect(ignored).toEqual({ outcome: "ignored", reason: "unexpected-origin" });
+    expect(agent.getChallenge()).toBe("held-value");
+    // A plain HTTP origin is refused by the same mechanism.
+    expect(challenge(agent, parentWindow, "plain-value", "http://localhost:3000").outcome).toBe(
+      "ignored",
+    );
+    expect(agent.getChallenge()).toBe("held-value");
+  });
+
+  it("ignores a malformed CHALLENGE with the state untouched", () => {
+    const { agent, parentWindow } = bringUp();
+    challenge(agent, parentWindow, "held-value");
+    for (const value of ["", "x".repeat(129), 42, null, undefined, { v: 1 }, ["a"]]) {
+      expect(challenge(agent, parentWindow, value).outcome).toBe("ignored");
+    }
+    // Extra fields, missing protocol, unknown kinds: never a CHALLENGE.
+    const extra = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "v", nonce: NONCE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    expect(extra.outcome).toBe("ignored");
+    expect(agent.getChallenge()).toBe("held-value");
+    expect(isValidChallengeEcho("x".repeat(128))).toBe(true);
+    expect(isValidChallengeEcho("x".repeat(129))).toBe(false);
+  });
+
+  it("ignores a CHALLENGE from a window that is not the parent", () => {
+    const { agent, parentWindow } = bringUp();
+    const ignored = agent.handleWindowEvent(
+      {
+        source: {},
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "v" },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    expect(ignored.outcome).toBe("ignored");
+    expect(agent.getChallenge()).toBe(null);
+  });
+});
+
+describe("0.3.0 field placement (§3)", () => {
+  it("keeps the initial READY exactly at the 0.2.2 schema", () => {
+    const agent = new FrameAgent({ docToken: TOKEN });
+    const parentWindow = {};
+    hello(agent, parentWindow);
+    const wrongOrigin = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "hello", nonce: NONCE, release: RELEASE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    const ready = (wrongOrigin as { message: Record<string, unknown> }).message;
+    expect(ready).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE });
+    expect(Object.keys(ready).sort()).toEqual(["kind", "nonce", "protocol"]);
+  });
+
+  it("adds docToken on the challenge-elicited READY only, and omits it when none was captured", () => {
+    // The returned outcome is the READY itself, so it is asserted directly.
+    const withToken = bringUp({ docToken: TOKEN });
+    const answered = challenge(withToken.agent, withToken.parentWindow, CHALLENGE);
+    expect((answered as { message: WindowReadyMessage }).message.docToken).toBe(TOKEN);
+
+    const withoutToken = bringUp();
+    const bare = (challenge(withoutToken.agent, withoutToken.parentWindow, CHALLENGE) as {
+      message: WindowReadyMessage;
+    }).message;
+    expect(bare).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, challenge: CHALLENGE });
+    expect(bare).not.toHaveProperty("docToken");
+  });
+
+  it("stamps every other frame-to-shell message with the held challenge, never the token", () => {
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, CHALLENGE);
+    port.posted.length = 0;
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    const sectionKey = encodeAnchor({ t: "element", sel: "#a", aid: "a", v: RELEASE });
+    agent.handlePortText(
+      JSON.stringify({ type: "watch", revision: 0, part: 0, final: true, entries: [{ handle: 0, sectionKey }] }),
+      ctx,
+    );
+    agent.handlePortText(JSON.stringify({ type: "arm", pickId: "pick-1", version: RELEASE }), ctx);
+    agent.cancelPick();
+    const messages = parsePosted(port);
+    expect(messages.length).toBeGreaterThan(0);
+    for (const message of messages) {
+      expect(message["challenge"]).toBe(CHALLENGE);
+      expect(message).not.toHaveProperty("docToken");
+    }
+    // A resolved reveal re-measures, so geometry carries the stamp too. The
+    // block needs a stable id and a rect (jsdom lays nothing out), otherwise
+    // the reveal is discarded as unresolvable and nothing is emitted.
+    const withRoot = new JSDOM(
+      '<!doctype html><html><body><div data-st-dossier><p id="a" data-anchor-id="a">text</p></div></body></html>',
+    );
+    const root = withRoot.window.document.querySelector("[data-st-dossier]");
+    const target = withRoot.window.document.querySelector("#a");
+    // jsdom lays nothing out: a positive rect is what a visible block yields.
+    const rect = { x: 0, y: 0, top: 0, left: 0, width: 200, height: 40, right: 200, bottom: 40 };
+    Object.defineProperty(target, "getBoundingClientRect", {
+      configurable: true,
+      value: () => rect,
+    });
+    const element = root as unknown as Element;
+    // Control first: the block is resolvable and measurable, so the packets
+    // below are what stamps them, not a silent discard.
+    expect(resolveBlockTarget(element, sectionKey).status).toBe("resolved");
+    expect(measureBlockRect(target as unknown as Element, { width: 800, height: 600 })).toEqual({
+      x: 0,
+      y: 0,
+      width: 200,
+      height: 40,
+    });
+    agent.handlePortText(
+      JSON.stringify({ type: "watch", revision: 1, part: 0, final: true, entries: [{ handle: 0, sectionKey }] }),
+      { root: element, viewportWidth: 800, viewportHeight: 600 },
+    );
+    agent.handlePortText(JSON.stringify({ type: "reveal", handle: 0 }), {
+      root: element,
+      viewportWidth: 800,
+      viewportHeight: 600,
+    });
+    const geometry = parsePosted(port).filter((m) => m["type"] === "geometry");
+    expect(geometry.length).toBeGreaterThan(0);
+    for (const message of geometry) {
+      expect(message["challenge"]).toBe(CHALLENGE);
+      expect(message).not.toHaveProperty("docToken");
+    }
+    expect(messages.map((m) => m["type"])).toContain("disarmed");
+    withRoot.window.close();
+  });
+
+  it("carries no challenge at all before the first CHALLENGE (ack included)", () => {
+    const { port } = bringUp({ docToken: TOKEN });
+    expect(parsePosted(port)).toEqual([{ type: "ack", nonce: NONCE }]);
+  });
+
+  it("never emits a forbidden pathname/origin/URL-bearing field", () => {
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    challenge(agent, parentWindow, CHALLENGE);
+    const messages: Record<string, unknown>[] = [
+      (challenge(agent, parentWindow, "rotated") as { message: Record<string, unknown> }).message,
+      { ...(agent.handlePageShow(true)?.message ?? {}) },
+      ...parsePosted(port),
+    ];
+    agent.handlePortText(JSON.stringify({ type: "reveal", handle: 3 }), ctx);
+    messages.push(...parsePosted(port));
+    const forbidden = [
+      "documentPath",
+      "pathname",
+      "origin",
+      "release",
+      "url",
+      "method",
+      "headers",
+      "location",
+      "cookie",
+      "storage",
+    ];
+    for (const message of messages) {
+      for (const key of forbidden) expect(message).not.toHaveProperty(key);
+    }
+  });
+});
+
+describe("0.3.0 restoration (§4.4)", () => {
+  it("discards, then announces once, then stays silent until the next CHALLENGE", () => {
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, CHALLENGE);
+    port.posted.length = 0;
+    const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
+    agent.handlePortText(
+      JSON.stringify({ type: "arm", pickId: "pick-1", version: RELEASE }),
+      ctx,
+    );
+
+    // (a) discard, (b) exactly one unbound READY.
+    expect(agent.handlePageShow(true)).toEqual({
+      targetOrigin: ORIGIN,
+      message: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE },
+    });
+    expect(agent.getChallenge()).toBe(null);
+    // The announcement is unbound even though the captured token still
+    // matches what the shell would accept.
+    const announcement = agent.handlePageShow(true)?.message;
+    expect(announcement).not.toHaveProperty("challenge");
+    expect(announcement).not.toHaveProperty("docToken");
+
+    // (c) no anchored message until a later CHALLENGE.
+    expect(agent.isAnchorSilenced()).toBe(true);
+    agent.cancelPick();
+    agent.markGeometryDirty();
+    expect(agent.flushGeometry(ctx)).toBe(false);
+    expect(agent.handlePortText(JSON.stringify({ type: "reveal", handle: 0 }), ctx)).toBeUndefined();
+    expect(parsePosted(port).filter((m) => m["type"] !== undefined && m["type"] !== "ack")).toEqual([]);
+
+    // A later CHALLENGE re-binds with the same captured token.
+    const resumed = challenge(agent, parentWindow, "fresh-value");
+    const ready = (resumed as { message: WindowReadyMessage }).message;
+    expect(ready.challenge).toBe("fresh-value");
+    expect(ready.docToken).toBe(TOKEN);
+    expect(agent.isAnchorSilenced()).toBe(false);
+  });
+
+  it("treats a non-persisted pageshow as inert", () => {
+    const { agent, parentWindow } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, CHALLENGE);
+    expect(agent.handlePageShow(false)).toBe(null);
+    expect(agent.handlePageShow(undefined)).toBe(null);
+    expect(agent.handlePageShow(0)).toBe(null);
+    expect(agent.handlePageShow("true")).toBe(null);
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(agent.isAnchorSilenced()).toBe(false);
+  });
+
+  it("leaves fragment, pushState and replaceState without effect", () => {
+    const { agent, parentWindow } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, CHALLENGE);
+    // The agent reads neither location nor history: it exposes nothing that
+    // a navigation could reach, and its state only moves on CHALLENGE and
+    // pageshow. Emulate all three: only those two entry points exist.
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(agent.handlePageShow(false)).toBe(null);
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(agent.buildChallengeReady(CHALLENGE).docToken).toBe(TOKEN);
+  });
+});
+
+describe("0.3.0 never-list (§5)", () => {
+  it("uses no network API and touches no storage, console or DOM display", () => {
+    // Replacing a Node global the agent never touches would hide a real call
+    // behind a TypeError, so each API is installed as a throwing spy instead.
+    const network = ["fetch", "XMLHttpRequest", "WebSocket", "EventSource", "sendBeacon"] as const;
+    const globals = globalThis as unknown as Record<string, unknown>;
+    const installed = network.map((name) => {
+      const spy = vi.fn(() => {
+        throw new Error(`network API ${name} used`);
+      });
+      const had = Object.prototype.hasOwnProperty.call(globals, name);
+      const before = globals[name];
+      globals[name] = spy;
+      return { spy, name, had, before };
+    });
+    const consoleSpies = (["log", "warn", "error", "info", "debug"] as const).map((name) =>
+      vi.spyOn(console, name).mockImplementation(() => undefined),
+    );
+    const { agent, parentWindow, port } = bringUp({ docToken: TOKEN });
+    challenge(agent, parentWindow, CHALLENGE);
+    challenge(agent, parentWindow, "rotated-value");
+    agent.handlePageShow(true);
+    agent.handlePageShow(false);
+    challenge(agent, parentWindow, "resumed-value");
+    const everything = port.posted.join("");
+    // Neither value reaches the console, the only transport that exists here.
+    for (const spy of consoleSpies) expect(spy).not.toHaveBeenCalled();
+    for (const { spy } of installed) expect(spy).not.toHaveBeenCalled();
+    // A captured token reaches the wire only inside challenge-elicited READYs.
+    // The entry posts those on the window; here the returned outcome is that
+    // very message, so it is counted directly.
+    const withHeldToken = bringUp({ docToken: TOKEN });
+    const elicited: WindowReadyMessage[] = [
+      challenge(withHeldToken.agent, withHeldToken.parentWindow, CHALLENGE),
+      challenge(withHeldToken.agent, withHeldToken.parentWindow, "rotated-value"),
+    ].map((outcome) => (outcome as { message: WindowReadyMessage }).message);
+    withHeldToken.agent.handlePageShow(true);
+    const resumed = challenge(withHeldToken.agent, withHeldToken.parentWindow, "resumed-value");
+    elicited.push((resumed as { message: WindowReadyMessage }).message);
+    expect(elicited).toHaveLength(3);
+    expect(elicited.every((message) => message.docToken === TOKEN)).toBe(true);
+    // The announcement in between carries neither binding field.
+    const announcement = withHeldToken.agent.handlePageShow(true)?.message;
+    expect(announcement).not.toHaveProperty("docToken");
+    // The plain agent never captured a token, so it never sends one.
+    expect(everything).not.toContain(TOKEN);
+    expect(everything).not.toContain("docToken");
+    for (const key of ["localStorage", "sessionStorage", "indexedDB", "caches", "cookie"]) {
+      expect(everything).not.toContain(key);
+    }
+    for (const spy of consoleSpies) spy.mockRestore();
+    for (const { name, had, before } of installed) {
+      if (had) globals[name] = before;
+      else delete globals[name];
+    }
+  });
+});

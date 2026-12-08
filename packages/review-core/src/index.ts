@@ -116,12 +116,15 @@ export {
   MAX_NONCE_LENGTH,
   MAX_PICK_ID_LENGTH,
   MAX_PORT_MESSAGE_BYTES,
+  MAX_REVIEW_CHALLENGE_LENGTH,
   MAX_SELECTOR_LENGTH,
   MAX_SELECTOR_STEPS,
   MAX_STABLE_ID_LENGTH,
   MAX_VERSION_LENGTH,
   MAX_WATCH_ENTRIES_PER_MESSAGE,
   MIN_NONCE_LENGTH,
+  READER_TOKEN_META_NAME,
+  READER_TOKEN_PATTERN,
   createTokenBucket,
 } from "./frame-protocol.js";
 export type {
@@ -146,6 +149,7 @@ export type {
   WindowBindMessage,
   WindowBridgeKind,
   WindowBridgeMessage,
+  WindowChallengeMessage,
   WindowHelloMessage,
   WindowReadyMessage,
 } from "./frame-protocol.js";
@@ -153,14 +157,17 @@ export type {
 export {
   intersectRectWithViewport,
   isAsciiOnly,
+  isChallengeEnvelope,
   isFiniteRectNumbers,
   isHttpsOrigin,
   isSafeSelector,
+  isValidChallengeEcho,
   isValidCounter,
   isValidGeometryEntry,
   isValidHandle,
   isValidNonce,
   isValidPickId,
+  isValidReaderToken,
   isValidStableId,
   isValidVersion,
   isValidWatchEntry,
@@ -194,7 +201,12 @@ export type {
   WatchAdmissionDrop,
 } from "./frame-parent.js";
 
-export { FrameAgent, viewportOf } from "./frame-agent.js";
+export {
+  FrameAgent,
+  bindOutboundMessage,
+  captureReaderToken,
+  viewportOf,
+} from "./frame-agent.js";
 export type {
   AgentDomContext,
   AgentPort,

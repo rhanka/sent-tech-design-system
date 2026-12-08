@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — review-core 0.3.0 (agent-side reader-document challenge)
+
+- `@sentropic/design-system-review-core` (`0.2.2` → `0.3.0`), agent side of `DS-REVIEW-CORE-0.3.0-SPEC.md`; no consumer pin moves (`svelte`/`elements` stay on `0.2.1`):
+  - Evaluation-time capture: the agent reads the reader-document token once, in memory, from the `<meta name="sentropic-reader-document">` element immediately preceding its own script (`document.currentScript.previousElementSibling`, closed `v1.` + 43 base64url characters). Anything else — no script, no sibling, wrong element or name, a `v2.` value — captures nothing and degrades to token-less; the document is never searched by name and the token is never re-read.
+  - New inbound `{ protocol: "stp.review/1", kind: "challenge", challenge: "<opaque>" }`, honoured in every non-disposed phase after the existing source/HTTPS/origin checks. The agent stores the value, treats it as an opaque string (non-empty, ≤ 128 characters, no alphabet check), echoes it byte-equal on one challenge-elicited READY and stamps it on every later frame-to-shell message; a rotated value supersedes the previous one atomically and a failing challenge changes no state.
+  - Field placement: the pre-challenge READY keeps the exact 0.2.2 schema; `docToken` appears on the challenge-elicited READY only and nowhere else; the restoration announcement carries neither field; no pathname, origin, release or URL-bearing field is ever emitted. `targetOrigin` stays the bound shell origin.
+  - `pageshow` with `persisted === true` discards the challenge, emits exactly one unbound restoration READY and silences every anchored message (geometry, picks, disarms) until the next CHALLENGE rebinds the same captured token; a non-persisted `pageshow` is inert, and fragments/`pushState`/`replaceState` have no effect.
+  - A realm-global, non-security guard (`Symbol.for`) stops a second inlined copy of the agent from starting twice; the message and `pageshow` listener swap now happens at evaluation, so no window event is lost while the DOM init waits for `DOMContentLoaded`.
+  - Tests: new `agent-challenge` suite (capture matrix on real jsdom adjacency, challenge store/echo/replacement, wrong-origin and malformed CHALLENGE, field placement and forbidden fields, restoration sequence, no network/storage/console use) plus the extended `agent-defer` (realm guard, evaluation-time listeners) and `agent-asset` (ASCII-case-insensitive `</script`, `<script`, `<!--`, pure-ASCII bytes with no NUL).
+
 ## Unreleased — review-core 0.2.2 (deferred agent self-start)
 
 - `@sentropic/design-system-review-core` (`0.2.1` → `0.2.2`):

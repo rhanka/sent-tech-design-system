@@ -34,9 +34,15 @@ describe("browser agent asset", () => {
     const guardIndex = source.indexOf('typeof window !== "undefined"');
     expect(guardIndex).toBeGreaterThan(-1);
     expect(source).toContain('typeof document !== "undefined"');
-    const selfStarts = source.match(/^\s*startReviewAgent\(\);/gm) ?? [];
+    const selfStarts = source.match(/^\s*startReviewAgent\(/gm) ?? [];
     expect(selfStarts).toHaveLength(1);
-    expect(source.indexOf("startReviewAgent();")).toBeGreaterThan(guardIndex);
+    const startIndex = source.search(/^\s*startReviewAgent\(/m);
+    expect(startIndex).toBeGreaterThan(guardIndex);
+    // 0.3.0: the token is captured and the listeners registered once, in the
+    // same evaluation-time guard, and handed to that single start.
+    expect(source.match(/captureReaderToken\(document\)/g) ?? []).toHaveLength(1);
+    expect(source.indexOf("captureReaderToken(document)")).toBeGreaterThan(guardIndex);
+    expect(source).toContain("startReviewAgent({ docToken })");
 
     // Bundle level: one `StReviewAgent` global, one window/document
     // guard, the bridge marker, and no ESM export surface.
@@ -51,11 +57,18 @@ describe("browser agent asset", () => {
   it("ships bytes safe to inline in a <head> script block", () => {
     // 0.2.2: pages inline dist/agent.js in <head> while the document is
     // still loading (the agent defers its start to DOMContentLoaded), so
-    // the bundle must carry no tag-breakout sequence.
+    // the bundle must carry no tag-breakout sequence. 0.3.0: the scan is
+    // ASCII-case-insensitive — the HTML parser matches `</SCRIPT` too — and
+    // the bytes stay pure ASCII with no NUL.
     const bundle = readText("dist/agent.js");
-    expect(bundle).not.toContain("</script");
-    expect(bundle).not.toContain("<script");
-    expect(bundle).not.toContain("<!--");
+    const folded = bundle.toLowerCase();
+    expect(folded).not.toContain("</script");
+    expect(folded).not.toContain("<script");
+    expect(folded).not.toContain("<!--");
+    expect(bundle).not.toContain("\u0000");
+    for (const char of bundle) {
+      expect(char.charCodeAt(0)).toBeLessThan(0x80);
+    }
   });
 
   it("yields no named ESM exports when imported", async () => {
