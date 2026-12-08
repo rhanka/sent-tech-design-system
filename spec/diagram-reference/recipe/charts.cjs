@@ -1,5 +1,5 @@
 // Chart primitives, painted px, light roles (RECIPE §9, SPEC §11).
-const { rect, esc, widthOf } = require('./draw.cjs');
+const { rect, esc } = require('./draw.cjs');
 const { t } = require('./r7.cjs');
 
 // SPEC §11.1 F-26: the legend row sits between the heading rule (y 44) and the
@@ -47,19 +47,30 @@ function waterfall(data, roles) {
       svg += t(cx, 318 + j * 14, part, 11, { anchor: 'middle', color: roles.textSecondary, slot: bandW });
     });
   });
-  // legend row (SPEC §11.1, F-26): swatches 10×10 at y [52,62], labels at
-  // baseline 61 — between the heading rule (y 44) and the plot top (y 72).
+  // legend row (SPEC §11.1, F-26, F-28): swatches 10×10 at y [52,62], labels at
+  // baseline 61 — between the heading rule (y 44) and the plot top (y 72). An
+  // entry is its swatch then its label; the row is laid out from x 696 in true
+  // metrics, each label end-anchored on its slot of ceil(true width), its
+  // swatch 4 before the slot, the entry to the west 12 before that swatch.
+  const M = roles._measure;
   let lx = p.x + p.w;
-  const items = data.legend.slice().reverse();
+  const items = data.legend.slice().reverse().map(it => {
+    const slot = Math.ceil(M.width(it.label, 12, 400, 0));
+    const x0 = lx - slot - 14;
+    const item = { kind: it.kind, label: it.label, slot, swatch: x0, text: lx };
+    lx = x0 - 12;
+    return item;
+  }).reverse();
+  svg += '<g data-chart-legend="">';
   for (const it of items) {
-    const tw = Math.ceil(widthOf(it.label, 12)) + 10 + 16;
-    const ix = lx - tw;
     const fill = it.kind === 'increase' ? roles['chart.increase'] : it.kind === 'decrease' ? roles['chart.decrease'] : roles['chart.total'];
-    svg += rect(ix + tw - 10 - 10, LEGEND_Y, 10, 10, fill, 'none', 0);
-    svg += t(ix + tw - 10 - 14, LEGEND_Y + 9, it.label, 12, { anchor: 'end', color: roles.text, slot: tw - 24 });
-    lx = ix - 8;
+    svg += '<g data-chart-entry="' + it.kind + '">' +
+      rect(it.swatch, LEGEND_Y, 10, 10, fill, 'none', 0) +
+      t(it.text, LEGEND_Y + 9, it.label, 12, { anchor: 'end', color: roles.text, slot: it.slot }) +
+      '</g>';
   }
-  return { svg };
+  svg += '</g>';
+  return { svg, legend: items };
 }
 
 // Sankey (SPEC §11.2, F-25).
