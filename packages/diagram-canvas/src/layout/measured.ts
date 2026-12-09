@@ -1344,8 +1344,11 @@ function layoutMeasuredPass(
   // Tiny scenes (two visible roots or fewer) keep the authored layout: there
   // is no multi-zone stack to win back, and forcing vertical docks obstructs
   // their short links (defect B r7 scene).
+  // hf-narrow Fix-2 (P1-1): the restack gate is the same single
+  // NARROW_MAX_WIDTH threshold the hosts use to forward the frame width
+  // (isNarrowLayoutWidth), not the narrower PHONE_MAX_WIDTH fit report.
   const narrowRestackActive =
-    options.targetWidth <= PHONE_MAX_WIDTH &&
+    isNarrowLayoutWidth(options.targetWidth) &&
     composition?.grids.root !== undefined &&
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&

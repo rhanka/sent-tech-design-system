@@ -1,0 +1,66 @@
+/**
+ * hf-narrow Fix-2 (P2-1): mounts the composed website scene on both figure
+ * hosts (Svelte and Vue) so `narrow-header.browser.test.mjs` can assert the
+ * rendered header geometry: below 600 px the title sits on its own
+ * full-width row above the controls, with or without
+ * `data-layout-target="narrow"`.
+ */
+import {
+  DIAGRAM_PRESENTATION_CONTRACT_PIN,
+  lowerLayoutHintsV2,
+  m3ProfileRegistry,
+  occurrenceRef,
+  shippedExecutorBindings,
+  type DsLayoutHintsV2,
+} from "@sentropic/diagram-core";
+import { mount } from "svelte";
+import { createApp, h } from "vue";
+import SvelteFigure from "../../../components-svelte/src/lib/DiagramSceneFigure.svelte";
+import VueFigure from "../../../components-vue/src/DiagramSceneFigure.vue";
+import raw from "../layout/fixtures/hf-narrow-sentropic-tools.json";
+
+const sceneDocument = raw as never;
+const presExt = JSON.parse(
+  (raw.extensions as { namespace: string; source: string }[]).find((e) => e.namespace === "sentropic:diagram-presentation")!.source,
+) as { entities: Record<string, { anatomy?: string; icon?: string; text?: { kicker?: string; body?: string; footer?: string } }> };
+const hintsV2 = JSON.parse(
+  (raw.extensions as { namespace: string; source: string }[]).find((e) => e.namespace === "sentropic:ds-layout-hints")!.source,
+) as DsLayoutHintsV2;
+const entities: Record<string, unknown> = {};
+for (const entity of Object.values(raw.entities) as { id: string; type: string; attributes: Record<string, { value?: string }> }[]) {
+  const local = entity.id.replace(/^entity:/, "");
+  const occ = occurrenceRef(`e.${local}` as never);
+  const title = entity.attributes["name"]?.value ?? local;
+  entities[occ] =
+    entity.type === "container"
+      ? { form: "container", anatomy: "v1", text: { title } }
+      : {
+          form: "card",
+          anatomy: presExt.entities[entity.id]?.anatomy ?? "v1",
+          icon: presExt.entities[entity.id]?.icon ?? "none",
+          text: {
+            title,
+            kicker: presExt.entities[entity.id]?.text?.kicker ?? "",
+            body: presExt.entities[entity.id]?.text?.body ?? "",
+            footer: presExt.entities[entity.id]?.text?.footer ?? "",
+          },
+        };
+}
+const props = {
+  document: sceneDocument,
+  registry: m3ProfileRegistry,
+  bindings: shippedExecutorBindings,
+  presentation: { contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN }, entities, legends: {}, categoryTokens: [] },
+  hints: lowerLayoutHintsV2(hintsV2),
+  strictIcons: false,
+  title: "Vue d'ensemble de la gouvernance de l'IA, des outils et du design system",
+} as never;
+
+const host = new URLSearchParams(location.search).get("host") === "vue" ? "vue" : "svelte";
+const scene = document.querySelector("#scene")!;
+if (host === "vue") {
+  createApp({ render: () => h(VueFigure as never, props) }).mount(scene);
+} else {
+  mount(SvelteFigure as never, { target: scene, props });
+}
+Object.assign(window, { narrowHeader: { host } });
