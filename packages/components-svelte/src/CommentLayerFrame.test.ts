@@ -238,7 +238,7 @@ describe("CommentLayer virtual frame source", () => {
 
     // Only the element anchor is watched; the text anchor never crosses the port.
     expect(stub.emitted.map((entry) => entry.sectionKey)).toEqual([skMissing]);
-    stub.emit([{ handle: stub.emitted[0]!.handle, state: "missing", resolved: true }]);
+    stub.emit([{ handle: stub.emitted[0]!.handle, state: "missing" }]);
     sizeFrame(container, 800, 600);
 
     await waitFor(() => {
@@ -407,7 +407,7 @@ describe("CommentLayer virtual frame source", () => {
     );
   });
 
-  it("keeps an unresolved thread pending (neither orphan nor announced) until the frame agent confirms", async () => {
+  it("keeps a thread pending (neither orphan nor announced) until the frame agent reports the block missing", async () => {
     const fixture = createFixture();
     const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(1)", aid: "pending-block", v: "v1" });
     const created = await fixture.adapter.create({
@@ -435,22 +435,19 @@ describe("CommentLayer virtual frame source", () => {
     const handle = stub.emitted[0]!.handle;
     const liveRegion = () => container.querySelector('[aria-live="polite"]')?.textContent?.trim() ?? "";
 
-    // Before any geometry snapshot the agent has not resolved the handle yet.
+    // Before any geometry snapshot the agent has not resolved the handle yet:
+    // the thread is pending — listed, not pinned, not an orphan, not announced.
     expect(liveRegion()).not.toMatch(/unattached|orphan/i);
     expect(onOrphansChange).toHaveBeenLastCalledWith([]);
-
-    // Agent describes the handle but has NOT confirmed the resolution: pending.
-    stub.emit([{ handle, state: "missing", resolved: false }]);
-    await waitFor(() => expect(onOrphansChange).toHaveBeenLastCalledWith([]));
-    expect(liveRegion()).not.toMatch(/unattached|orphan/i);
-    // A pending thread stays listed in the panel (no orphan section, no pin).
     expect(container.querySelector(".st-review-panel")).toBeTruthy();
     expect(container.textContent).toContain("Thread waiting on the frame agent.");
     expect(container.querySelector(".st-review-orphans")).toBeNull();
     expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(0);
 
-    // Agent confirms the resolution: the thread is now an orphan and it is announced.
-    stub.emit([{ handle, state: "missing", resolved: true }]);
+    // The agent resolved the section key against the child edition and reports
+    // the block missing (production shape: no extra flag on the geometry entry):
+    // the thread is now an orphan and it is announced.
+    stub.emit([{ handle, state: "missing" }]);
     await waitFor(() => {
       const last = onOrphansChange.mock.calls.at(-1)![0] as Array<{ threadId: string }>;
       expect(last.map((thread) => thread.threadId)).toEqual([created.threadId]);
@@ -460,7 +457,7 @@ describe("CommentLayer virtual frame source", () => {
     expect(container.textContent).toContain("Thread waiting on the frame agent.");
   });
 
-  it("does not announce an unresolved thread that simply has no geometry yet, then attaches it", async () => {
+  it("does not announce a thread that simply has no geometry yet, then attaches it", async () => {
     const fixture = createFixture();
     const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(2)", aid: "late-block", v: "v1" });
     await fixture.adapter.create({
@@ -493,7 +490,6 @@ describe("CommentLayer virtual frame source", () => {
       {
         handle: stub.emitted[0]!.handle,
         state: "visible",
-        resolved: true,
         rect: { x: 100, y: 120, width: 80, height: 40 },
       },
     ]);

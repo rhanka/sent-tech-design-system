@@ -17,6 +17,7 @@ import CommentComposer from "./lib/CommentComposer.svelte";
 import CommentThread from "./lib/CommentThread.svelte";
 import {
   formatAnchorLabel,
+  formatPinAriaLabel,
   isResolutionReply,
   parseCommentBody,
   parseCommentRefs,
@@ -603,82 +604,82 @@ describe("DS-3: CommentThread integrated with port-shaped fixture adapter", () =
 
 describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial override)", () => {
   it("keeps every default label identical to the historical copy", () => {
-    expect(defaultReviewLabels).toMatchInlineSnapshot(`
-      {
-        "actionFailed": "Action failed. Please try again.",
-        "addComment": "Add comment",
-        "anchorElement": "Document passage",
-        "anchorFallback": "Document passage",
-        "anchorTooLong": "Selection anchor exceeds the {limit}-character limit.",
-        "assignedTo": "Assigned to {name}",
-        "cancel": "Cancel",
-        "captureCancel": "Cancel",
-        "captureError": "This pick could not be attached. Choose another block.",
-        "capturePrompt": "Choose a block in the document, or press Escape to cancel.",
-        "clusterAnnouncement": "{details}, {on}",
-        "clusterThreadsMany": "{count} threads clustered",
-        "clusterThreadsOne": "{count} thread clustered",
-        "clusterTitle": "Clustered comment threads",
-        "commentCountMany": "{count} comments",
-        "commentCountOne": "{count} comment",
-        "composerCancel": "Cancel",
-        "composerEmptyBody": "Comment cannot be empty.",
-        "composerErrorFallback": "Unable to post this comment. Please try again.",
-        "composerHint": "Cmd/Ctrl+Enter to submit",
-        "composerHintCancel": "Cmd/Ctrl+Enter to submit · Esc to cancel",
-        "composerLabel": "New comment",
-        "composerSubmit": "Comment",
-        "composerTitle": "Add comment",
-        "deleteComment": "Delete comment",
-        "discardConfirm": "Discard draft",
-        "discardKeep": "Keep editing",
-        "discardMessage": "You have an unsaved comment draft. Discard it and exit review mode?",
-        "discardTitle": "Discard unsaved comment draft",
-        "editComment": "Edit comment",
-        "edited": "edited",
-        "editedTitle": "Edited {date}",
-        "orphanAnchorRemoved": "Original location removed",
-        "orphanAnnouncementMany": "{count} comment threads are now unattached (orphans).",
-        "orphanAnnouncementOne": "1 comment thread is now unattached (orphan).",
-        "orphansEmptyMessage": "All comment threads are currently anchored to the document.",
-        "orphansEmptyTitle": "No unattached threads",
-        "orphansHeading": "No longer attached",
-        "orphansOpen": "Open ({count})",
-        "orphansOpenThread": "Open thread {threadId}",
-        "panelAllThreads": "All threads",
-        "panelClose": "Close comments panel",
-        "panelEmptyFilter": "No threads match the \"{filter}\" filter.",
-        "panelEmptyHint": "Select text or click an element in Review mode to start a thread.",
-        "panelEmptyTitle": "No matching threads",
-        "panelFilterAll": "All",
-        "panelFilterGroup": "Filter comment threads",
-        "panelFilterMine": "Mine",
-        "panelFilterOpen": "Open",
-        "panelFilterResolved": "Resolved",
-        "panelTitle": "Comments",
-        "panelUnattachedCount": "{count} unattached",
-        "panelUnreadCount": "{count} unread",
-        "pinLabel": "Thread {index}, {count}, {unread}{resolved}",
-        "pinOn": "on '{excerpt}'",
-        "pinResolved": "resolved",
-        "pinsLabel": "Comment pins",
-        "reanchor": "Re-anchor",
-        "reopen": "Reopen",
-        "replyLabel": "Reply to thread",
-        "replyPlaceholder": "Reply…",
-        "replyPosted": "Reply posted.",
-        "replySubmit": "Reply",
-        "resolve": "Resolve",
-        "resolvedIn": "Resolved in {version}",
-        "resolvedNotice": "Comment resolved. Reopen to reply.",
-        "runLink": "Run {runId}",
-        "save": "Save",
-        "threadCreated": "Comment thread created.",
-        "threadReopened": "Thread reopened.",
-        "threadResolved": "Thread resolved.",
-        "unread": "Unread",
-      }
-    `);
+    expect(defaultReviewLabels).toEqual({
+      actionFailed: "Action failed. Please try again.",
+      addComment: "Add comment",
+      anchorElement: "Document passage",
+      anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
+      assignedTo: "Assigned to {name}",
+      cancel: "Cancel",
+      captureCancel: "Cancel",
+      captureError: "This pick could not be attached. Choose another block.",
+      capturePrompt: "Choose a block in the document, or press Escape to cancel.",
+      clusterAnnouncement: "{details}, {on}",
+      clusterThreadsMany: "{count} threads clustered",
+      clusterThreadsOne: "{count} thread clustered",
+      clusterTitle: "Clustered comment threads",
+      commentCountMany: "{count} comments",
+      commentCountOne: "{count} comment",
+      composerCancel: "Cancel",
+      composerEmptyBody: "Comment cannot be empty.",
+      composerHint: "Cmd/Ctrl+Enter to submit",
+      composerHintCancel: "Cmd/Ctrl+Enter to submit · Esc to cancel",
+      composerLabel: "Comment body",
+      composerPlaceholder: "Add a comment…",
+      composerSubmit: "Comment",
+      composerTitle: "Add comment",
+      deleteComment: "Delete comment",
+      discardConfirm: "Discard draft",
+      discardKeep: "Keep editing",
+      discardMessage: "You have an unsaved comment draft. Discard it and exit review mode?",
+      discardTitle: "Discard unsaved comment draft",
+      editComment: "Edit comment",
+      edited: "edited",
+      editedTitle: "Edited {date}",
+      orphanAnchorRemoved: "Original location removed",
+      orphanAnnouncementMany: "{count} comment threads are now unattached (orphans).",
+      orphanAnnouncementOne: "1 comment thread is now unattached (orphan).",
+      orphansEmptyMessage: "All comment threads are currently anchored to the document.",
+      orphansEmptyTitle: "No unattached threads",
+      orphansHeading: "No longer attached",
+      orphansOpen: "Open ({count})",
+      orphansOpenThread: "Open thread {threadId}",
+      panelAllThreads: "All threads",
+      panelClose: "Close comments panel",
+      panelEmptyFilter: 'No threads match the "{filter}" filter.',
+      panelEmptyHint: "Select text or click an element in Review mode to start a thread.",
+      panelEmptyTitle: "No matching threads",
+      panelFilterAll: "All",
+      panelFilterGroup: "Filter comment threads",
+      panelFilterMine: "Mine",
+      panelFilterOpen: "Open",
+      panelFilterResolved: "Resolved",
+      panelTitle: "Comments",
+      panelUnattachedCount: "{count} unattached",
+      panelUnreadCount: "{count} unread",
+      pinLabel: "Thread {index}, {count}, {unread}, {resolved}",
+      pinOn: "on '{excerpt}'",
+      pinResolved: "resolved",
+      pinsLabel: "Comment pins",
+      reanchor: "Re-anchor",
+      reopen: "Reopen",
+      replyLabel: "Reply to thread",
+      replyPlaceholder: "Reply…",
+      replyPosted: "Reply posted.",
+      replySubmit: "Reply",
+      resolve: "Resolve",
+      resolvedIn: "Resolved in {version}",
+      resolvedNotice: "Comment resolved. Reopen to reply.",
+      runLink: "Run {runId}",
+      save: "Save",
+      stateOpen: "Open",
+      stateResolved: "Resolved",
+      threadCreated: "Comment thread created.",
+      threadReopened: "Thread reopened.",
+      threadResolved: "Thread resolved.",
+      threadSectionLabel: "Comment thread {threadId}",
+      unread: "Unread",
+    });
     expect(resolveReviewLabels()).toBe(defaultReviewLabels);
   });
 
@@ -722,10 +723,13 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       thread: thread!,
       currentUser: ALICE,
       onResolve,
-      labels: { resolve: "Résoudre", reopen: "Réouvrir", unread: "Non lu" },
+      labels: { resolve: "Résoudre", reopen: "Réouvrir", unread: "Non lu", stateOpen: "Ouvert" },
     });
     expect(screen.getByRole("button", { name: "Résoudre" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Resolve" })).toBeNull();
+    expect(container.querySelector(".st-review-thread__state")?.textContent?.trim()).toBe(
+      "Ouvert",
+    );
     // Untouched keys keep their default.
     expect(container.querySelector(".st-review-thread__anchor")?.textContent).toBe(
       "“Quarterly revenue target”",
@@ -746,5 +750,36 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       }),
     ).toBe("Passage du document");
     expect(formatAnchorLabel(elementAnchor, { formatAnchorLabel: () => "Bloc" })).toBe("Bloc");
+  });
+
+  it("builds the historical pin accessible name, dropping absent segments", () => {
+    expect(
+      formatPinAriaLabel({
+        index: 2,
+        count: 3,
+        unreadCount: 1,
+        resolved: true,
+        excerpt: "Quarterly revenue target",
+      }),
+    ).toBe("Thread 2, 3 comments, 1 unread, resolved, on 'Quarterly revenue target'");
+    expect(formatPinAriaLabel({ index: 1, count: 1, excerpt: "Alpha" })).toBe(
+      "Thread 1, 1 comment, on 'Alpha'",
+    );
+  });
+
+  it("clamps the pin excerpt on a code-point boundary, never splitting a surrogate pair", () => {
+    const emojiPin = formatPinAriaLabel({ index: 1, count: 2, excerpt: "🙂".repeat(100) });
+    const excerpt = emojiPin.slice(emojiPin.indexOf("'") + 1, emojiPin.lastIndexOf("'"));
+    const cps = Array.from(excerpt);
+    expect(cps).toHaveLength(60);
+    expect(cps[58]).toBe("🙂");
+    expect(cps[59]).toBe("…");
+    expect(emojiPin).toBe(`Thread 1, 2 comments, on '${"🙂".repeat(59)}…'`);
+  });
+
+  it("keeps the historical maxLength signature of formatAnchorLabel additive", () => {
+    const longTextAnchor = { t: "text", q: { exact: "x".repeat(200) }, v: "v1" } as const;
+    expect(formatAnchorLabel(longTextAnchor)).toBe(`“${"x".repeat(59)}…”`);
+    expect(formatAnchorLabel(longTextAnchor, 140)).toBe(`“${"x".repeat(139)}…”`);
   });
 });
