@@ -166,7 +166,7 @@ describe("progress counters", () => {
     expect(entityProgress(entity(confirmed, { ...vetoed, readOnly: true }))).toEqual({ fieldsDecided: 2, fieldsTotal: 2, status: "reviewed" });
   });
 
-  it("leaves out the members of a group whose presence field holds a live veto", () => {
+  it("a group whose presence field holds a live veto drops its members from the count", () => {
     expect(entityProgress(entity(presence(vetoed), open, open))).toEqual({ fieldsDecided: 1, fieldsTotal: 1, status: "reviewed" });
     expect(entityProgress(entity(presence({ ...vetoed, status: "stale" }), open))).toEqual({ fieldsDecided: 0, fieldsTotal: 2, status: "todo" });
     expect(entityProgress(entity(presence(confirmed), open))).toEqual({ fieldsDecided: 1, fieldsTotal: 2, status: "in-progress" });
@@ -177,5 +177,14 @@ describe("progress counters", () => {
       { entityId: "e1", label: "Entity 1", position: 1, total: 2, fieldsDecided: 1, fieldsTotal: 1, status: "reviewed" },
       { entityId: "e2", label: "Entity 2", position: 2, total: 2, fieldsDecided: 0, fieldsTotal: 1, status: "todo" },
     ]);
+  });
+
+  it("catch-all: requests, intents, queues and state", () => {
+    // The group veto drops its members wherever they sit in the group, before counting.
+    const member = { ...presence(vetoed), fieldKey: "office[0].since", groupRole: "member" as const };
+    expect(entityProgress(entity(member, { ...member, fieldKey: "office[0].until" }, presence(vetoed)))).toEqual({ fieldsDecided: 1, fieldsTotal: 1, status: "reviewed" });
+    // `queueOf` takes entities as already ordered and numbers them from 1.
+    expect(queueOf([])).toEqual([]);
+    expect(queueOf([entity(open)]).map((item) => [item.position, item.total])).toEqual([[1, 1]]);
   });
 });
