@@ -199,9 +199,20 @@ export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
 
-/** Select the portrait layout from a positive figure width through 480 CSS px. */
+/**
+ * hf-narrow Fix-2 (P1-1): the single narrow-layout threshold, in CSS px.
+ * The hosts forward the frame width as `targetWidth` up to this width, the
+ * composed narrow restack applies up to this width, and the nominal-plan
+ * cache keys the width up to this width — one threshold in all three
+ * places, so a 414 px or 480 px phone restacks like a 390 px one instead
+ * of keeping the wide multi-column grid. This is distinct from
+ * {@link PHONE_MAX_WIDTH}, which only feeds the `fit.phone` report.
+ */
+export const NARROW_MAX_WIDTH = 480;
+
+/** Select the portrait layout from a positive figure width through {@link NARROW_MAX_WIDTH} CSS px. */
 export function isNarrowLayoutWidth(width: number): boolean {
-  return width > 0 && width <= 480;
+  return width > 0 && width <= NARROW_MAX_WIDTH;
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;

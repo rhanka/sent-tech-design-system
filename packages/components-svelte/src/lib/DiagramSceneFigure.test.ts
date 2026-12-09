@@ -1071,8 +1071,11 @@ it.each([[390, 844], [414, 736]])("uses two cards per row on a %i × %i phone", 
   expect(view.zoom()).toBeGreaterThanOrEqual(DEFAULT_MIN_READABLE_SCALE);
 });
 
-it("hf-narrow: the composed website scene is readable at 390 px with the header stacked", async () => {
-  setWindow(390, 844);
+it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked at 360, 390, 414 and 480 px", async () => {
+  // One single threshold (NARROW_MAX_WIDTH = 480) governs both the host
+  // forwarding and the engine restack, so every width up to 480 restacks.
+  for (const width of [360, 390, 414, 480]) {
+  setWindow(width, 844);
   const fixturePath = resolve(
     dirname(fileURLToPath(import.meta.url).replace(/^\/@fs(?=\/)/, "")),
     "../../../diagram-canvas/tests/layout/fixtures/hf-narrow-sentropic-tools.json",
@@ -1163,7 +1166,14 @@ it("hf-narrow: the composed website scene is readable at 390 px with the header 
     "utf8",
   );
   expect(source).toContain("@media (max-width: 599px)");
+  // Fix-2 (P1-2): the media block must come AFTER the base controls rule
+  // (`grid-column: 2`), otherwise the cascade defeats it. Rendered geometry
+  // is asserted for both hosts in the diagram-canvas browser test.
+  const mediaIndex = source.indexOf("@media (max-width: 599px)");
+  const baseControlsIndex = source.indexOf("grid-column: 2;");
+  expect(mediaIndex).toBeGreaterThan(baseControlsIndex);
   view.unmount();
+  }
 });
 
 it("uses single-card rows when the theme's readability floor prevents pairing", async () => {

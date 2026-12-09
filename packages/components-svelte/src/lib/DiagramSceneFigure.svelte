@@ -1830,21 +1830,6 @@
     grid-column: 1;
     justify-content: flex-start;
   }
-  /* hf-narrow: below phone width the header is two rows — the title takes
-     its own full-width row and the controls sit below it, so the title
-     never shares its row with the controls or wraps word by word. */
-  @media (max-width: 599px) {
-    .st-diagramSceneFigure {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .st-diagramSceneFigure-title {
-      grid-column: 1 / -1;
-    }
-    .st-diagramSceneFigure-controls {
-      grid-column: 1;
-      justify-content: flex-start;
-    }
-  }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
   }
@@ -1872,6 +1857,24 @@
     gap: var(--st-spacing-1, 0.25rem);
     grid-column: 2;
     justify-content: flex-end;
+  }
+  /* hf-narrow Fix-2 (P1-2): this block must stay AFTER the base title and
+     controls rules above — equal specificity means source order decides,
+     so placing it earlier let `grid-column: 1` / `grid-column: 2` below
+     defeat it and squeeze the title beside the controls. Below 600 px the
+     header is always two rows, whether or not the narrow layout target is
+     set: the title takes its own full-width row above the controls. */
+  @media (max-width: 599px) {
+    .st-diagramSceneFigure {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .st-diagramSceneFigure-title {
+      grid-column: 1 / -1;
+    }
+    .st-diagramSceneFigure-controls {
+      grid-column: 1;
+      justify-content: flex-start;
+    }
   }
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll) {
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));

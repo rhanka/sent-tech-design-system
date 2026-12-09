@@ -19,7 +19,7 @@ import type { Rect } from "../transform.js";
 import type { ResolvedRowGaps } from "./hints.js";
 
 /**
- * Narrow restack for phone widths (F1): when `targetWidth <= PHONE_MAX_WIDTH`
+ * Narrow restack for phone widths (F1): when `targetWidth <= NARROW_MAX_WIDTH` (480)
  * and the root grid declares more than one stage column, re-solve the staged
  * grid single-column, stacking bands/cells vertically. Wide grids keep their
  * authored columns. The single column keeps the first declared stage id so
