@@ -1,7 +1,7 @@
 import type { EntityRef, RelationRef } from "@sentropic/diagram-core";
 import { expandRect, normaliseRect, polylineIntersectsRect, rectCenter, rectContainsRect, rectFromPoints, rectsIntersect, rectUnion } from '../geometry.js';
 import { pad, placePackedLabel } from '../layout/labels.js';
-import { resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
+import { r7ArrivalRun, resolveConnectorHead, type SceneEdgeHead } from '../layout/connectorHead.js';
 import { fullSharesSegment, routeEdges, routesConflict } from '../layout/route.js';
 import type { Rect, Vec2 } from '../transform.js';
 import { connectorCornerBounds, connectorPath, parseConnectorPath, simplifyElbowPoints } from './connectorPath.js';
@@ -243,8 +243,11 @@ export function placeSceneLinkLabels<T extends { readonly occurrence: string; re
 }
 
 /** Ink of every other connector, held `FOREIGN_CLEARANCE_PX` away: the first
- * paint invariants require that much between a pill and a foreign shaft. */
-const FOREIGN_CLEARANCE_PX = 4;
+ * paint invariants require that much between a pill and a foreign shaft.
+ *
+ * World units: 4.5 px at the 0.30 floor of `REQ-R7-09`, so a pill stays 4 px
+ * from a foreign route at every display scale (L-3). */
+const FOREIGN_CLEARANCE_PX = 15;
 
 function foreignObstacles(route: ConnectorInk, others: readonly ConnectorInk[]): readonly Rect[] {
   const ink = others.flatMap(other => otherConnectorInk(route, other).map(rect => pad(rect, FOREIGN_CLEARANCE_PX)));
@@ -355,9 +358,11 @@ function spreadParallelRoutes<T extends { readonly box: Rect }>(
   const radius = Math.max(...bank.map(({ route }) => route.connector.cornerRadius));
   const halfStroke = Math.max(...bank.map(({ route }) => route.halfStroke));
   const headRoom = Math.max(...bank.map(({ route }) => route.connector.head?.lengthWorld ?? 0));
+  // H-5: the first turn also keeps the arrival run of every link of the bank.
+  const arrival = Math.max(...bank.map(({ route }) => route.connector.head === undefined ? 0 : r7ArrivalRun(route.connector.head.lengthWorld, route.connector.cornerRadius)));
   const crossOf = ({ label }: ParallelLabelRoute<T>) => verticalExit ? label.box.height : label.box.width;
   const firstTurn = Math.max(...bank.flatMap(({ start, end }) => [outward(start), outward(end)]))
-    + headRoom + radius + routeSpacing;
+    + Math.max(headRoom + radius + routeSpacing, arrival);
   let leftTrack = centre - routeSpacing;
   let rightTrack = centre + routeSpacing;
   let lane = firstTurn;
@@ -438,7 +443,7 @@ function routeThroughPill(
   if (Math.abs(startExit.x) + Math.abs(startExit.y) !== 1 || Math.abs(endExit.x) + Math.abs(endExit.y) !== 1) return undefined;
   const previousBend = points.at(-2)!;
   const approachLength = Math.hypot(end.x - previousBend.x, end.y - previousBend.y);
-  const headRoom = connector.head === undefined ? 0 : connector.head.lengthWorld + connector.cornerRadius + 1;
+  const headRoom = connector.head === undefined ? 0 : r7ArrivalRun(connector.head.lengthWorld, connector.cornerRadius);
   const endStubLength = Math.max(
     approachLength >= headRoom ? headRoom : 0,
     Math.min(approachLength, connector.strokeWidth + 1e-6),

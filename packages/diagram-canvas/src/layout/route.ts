@@ -167,7 +167,10 @@ export function labelDetour(input: {
   const allFixed = input.allFixed ?? [];
   const passableZones = input.passableZones ?? [];
   const s = { x: request.start.x + step * request.startExit.x, y: request.start.y + step * request.startExit.y };
-  const t = { x: request.end.x + step * request.endExit.x, y: request.end.y + step * request.endExit.y };
+  // H-5: the arrival stub of the request is honoured, so a detour keeps its
+  // straight run before the target border.
+  const endStep = Math.max(step, request.endStubLength ?? 0);
+  const t = { x: request.end.x + endStep * request.endExit.x, y: request.end.y + endStep * request.endExit.y };
   const clear = (points: readonly Vec2[]): boolean => {
     if (points.some(point => !inside(point))) return false;
     const lastIdx = points.length - 1;

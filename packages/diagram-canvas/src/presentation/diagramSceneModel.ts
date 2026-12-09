@@ -958,8 +958,10 @@ export function resolveSceneAtZoom(
   // a fraction under it in a live frame.
   const edgeLabelFloorSlip = 1.02;
   // Readability floor of the fitted overview: r7 keeps the DC-2a 8 px
-  // reference; ERD role labels hold 12 px (owner report of 02/12).
-  const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  // reference on the flow documents only — on every other r7 scene the label
+  // is 18 world units at every display scale (lot R2, A-04), so no floor
+  // raises it. ERD role labels hold 12 px (owner report of 02/12).
+  const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : undefined) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
   const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
@@ -1206,7 +1208,10 @@ export function resolveSceneAtZoom(
         strokeWidthCss: item.strokeWidthCss,
       });
       const neighborSpacing = computeNeighborArrivalSpacing(item.arrival, arrivalList);
-      const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing };
+      // Lot R2: on every r7 scene that is not a flow document, the head spec
+      // numbers are world units — the head keeps its proportion to the line at
+      // every display scale instead of holding a CSS px size.
+      const headInput = { cssSpec, cornerRadius, clearanceZoom, neighborSpacing, ...(isFlowDoc ? {} : { unit: "world" as const }) };
       headInputs.set(edge.occurrence, headInput);
       const head = resolveConnectorHead({ ...headInput, points: edge.points });
       if (head !== undefined) {
@@ -1703,11 +1708,11 @@ export function resolveSceneAtPaintZoom(
       paintZoom = zoom;
       scene = resolveSceneAtZoom(result, input, paintZoom);
     }
-    // Above the reference, one paint-zoom pass sizes heads and clearances to
-    // the spec CSS px (13.5 pullback, 14.8 length) instead of keeping the
-    // conservative reference oversize. Single pass: shrinking the world
+    // Above the reference, one paint-zoom pass re-sizes the world clearances to
+    // the final fit; the head spec of a non-flow r7 scene is in world units and
+    // does not follow the zoom (lot R2). Single pass: shrinking the world
     // clearances only ever shrinks the bounds, so the final fit stays within
-    // a few percent of the zoom the heads were sized at.
+    // a few percent of the zoom the clearances were sized at.
     if (scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
       if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
