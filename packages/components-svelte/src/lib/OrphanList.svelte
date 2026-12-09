@@ -10,7 +10,6 @@
   export type OrphanListProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     threads: readonly ReviewThread[];
     currentUser: CollaborationActor;
-    holdUntilResolved?: boolean;
     readState?: ThreadReadState | null;
     heading?: string;
     /** Localized copy override, merged over `defaultReviewLabels`. */
@@ -28,10 +27,7 @@
 
 <script lang="ts">
   import { Unlink } from "@lucide/svelte";
-  import {
-    getCommentStateLabel,
-    isUnread,
-  } from "@sentropic/design-system-review-core";
+  import { isUnread } from "@sentropic/design-system-review-core";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
   import CommentAuthorship from "./CommentAuthorship.svelte";
@@ -105,7 +101,7 @@
       {#each threads as thread (thread.threadId)}
         {@const rootComment = thread.comments[0]}
         {@const unread = isUnread(thread, currentUser, readState)}
-        {@const stateLabel = getCommentStateLabel(thread.state)}
+        {@const stateLabel = thread.state === "closed" ? copy.stateResolved : copy.stateOpen}
         {@const excerpt =
           thread.anchor === null
             ? labelsProp?.orphanAnchorRemoved ?? copy.orphanAnchorRemoved

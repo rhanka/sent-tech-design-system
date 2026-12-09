@@ -128,7 +128,7 @@
     getFocusableElements,
     handleFocusTrapKeydown,
   } from "./review-markdown.js";
-  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
+  import { anchorExcerpt, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   interface OverlayBox {
     top: number;
@@ -474,19 +474,19 @@
       const allResolved = entries.every((e) => e.thread.state === "closed");
       const anyActive = entries.some((e) => e.thread.threadId === effectiveActiveThreadId);
       const isCluster = entries.length > 1;
-      const excerpt = formatAnchorLabel(first.thread.anchor, {
-        labels: copy,
-        formatAnchorLabel: anchorFormatter,
-      });
+      const excerpt = anchorExcerpt(first.thread.anchor, copy);
       const unreadDetails =
         unreadCount > 0 ? `, ${fillLabel(copy.panelUnreadCount, { count: unreadCount })}` : "";
       const ariaLabel = isCluster
-        ? `${fillLabel(isCluster ? copy.clusterThreadsMany : copy.clusterThreadsOne, {
-            count: entries.length,
-          })}, ${fillLabel(
-            totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
-            { count: totalComments },
-          )}${unreadDetails}, ${fillLabel(copy.pinOn, { excerpt })}`
+        ? fillLabel(copy.clusterAnnouncement, {
+            details: `${fillLabel(copy.clusterThreadsMany, {
+              count: entries.length,
+            })}, ${fillLabel(
+              totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
+              { count: totalComments },
+            )}${unreadDetails}`,
+            on: fillLabel(copy.pinOn, { excerpt }),
+          })
         : formatPinAriaLabel({
             index: first.index,
             count: totalComments,
@@ -544,11 +544,12 @@
   });
 
   /**
-   * Three-way frame partition. A watched thread is only an orphan once the frame
-   * agent resolved its section key against the child edition and reported it
-   * unattached (`resolved`). Until that confirmation arrives (no geometry yet,
-   * or `resolved: false`) the thread is PENDING: neither pinned nor orphaned, so
-   * no orphan announcement fires before the agent resolved.
+   * Three-way frame partition. The child frame agent only reports a geometry
+   * entry once it has resolved the watched section key against the current
+   * child edition, so `state: "missing"` is the authoritative post-resolution
+   * "unattached" signal and the thread is an ORPHAN. Until that entry arrives
+   * (no geometry yet) the thread is PENDING: neither pinned nor orphaned, so
+   * no orphan announcement fires before the agent has resolved.
    */
   const framePartition = $derived.by<{
     attached: ReviewThread[];
@@ -585,12 +586,8 @@
         pending.push(thread);
         continue;
       }
-      if (entry.resolved === true && entry.state === "missing") {
-        orphaned.push(thread);
-        continue;
-      }
       if (entry.state === "missing") {
-        pending.push(thread);
+        orphaned.push(thread);
         continue;
       }
       attached.push(thread);
@@ -653,19 +650,19 @@
       const allResolved = items.every((item) => item.thread.state === "closed");
       const anyActive = items.some((item) => item.thread.threadId === effectiveActiveThreadId);
       const isCluster = items.length > 1;
-      const excerpt = formatAnchorLabel(first.thread.anchor, {
-        labels: copy,
-        formatAnchorLabel: anchorFormatter,
-      });
+      const excerpt = anchorExcerpt(first.thread.anchor, copy);
       const unreadDetails =
         unreadCount > 0 ? `, ${fillLabel(copy.panelUnreadCount, { count: unreadCount })}` : "";
       const ariaLabel = isCluster
-        ? `${fillLabel(isCluster ? copy.clusterThreadsMany : copy.clusterThreadsOne, {
-            count: items.length,
-          })}, ${fillLabel(
-            totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
-            { count: totalComments },
-          )}${unreadDetails}, ${fillLabel(copy.pinOn, { excerpt })}`
+        ? fillLabel(copy.clusterAnnouncement, {
+            details: `${fillLabel(copy.clusterThreadsMany, {
+              count: items.length,
+            })}, ${fillLabel(
+              totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
+              { count: totalComments },
+            )}${unreadDetails}`,
+            on: fillLabel(copy.pinOn, { excerpt }),
+          })
         : formatPinAriaLabel({
             index: first.order + 1,
             count: totalComments,
@@ -697,8 +694,8 @@
 
   // Notify host of orphan partition changes and politely announce newly orphaned
   // threads. In frame mode `framePartition.orphaned` only receives a thread once
-  // the frame agent confirmed it (`resolved: true`), so the announcement cannot
-  // fire while a thread is merely pending.
+  // the frame agent reported it missing (post-resolution), so the announcement
+  // cannot fire while a thread is merely pending.
   $effect(() => {
     const orphans = isFrameMode ? framePartition.orphaned : resolution.orphaned;
     onOrphansChange?.(orphans);

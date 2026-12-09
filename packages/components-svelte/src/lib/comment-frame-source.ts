@@ -30,13 +30,6 @@ export interface FrameSourceGeometry {
   handle: number;
   state: FrameSourceVisibility;
   rect?: FrameSourceRect;
-  /**
-   * Whether the frame agent confirmed the handle against the child edition.
-   * `true` means `state` is authoritative (`missing` = unattached for real);
-   * `false`/absent means the child has not resolved this handle yet, so the
-   * layer keeps the thread pending instead of calling it an orphan.
-   */
-  resolved?: boolean;
 }
 
 export interface FrameSourcePick {

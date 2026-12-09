@@ -44,9 +44,9 @@
   let {
     author,
     sponsor,
-    placeholder = "Add a comment…",
-    submitLabel = "Comment",
-    cancelLabel = "Cancel",
+    placeholder,
+    submitLabel,
+    cancelLabel,
     initialBody = "",
     autofocus = true,
     trapFocus = true,
@@ -55,7 +55,7 @@
     anchorError = null,
     error = null,
     quotePreview,
-    label = "Comment body",
+    label,
     labels: labelsProp,
     clearOnSubmit,
     class: className,
@@ -66,6 +66,11 @@
   }: CommentComposerProps = $props();
 
   const copy = $derived(resolveReviewLabels(labelsProp));
+  // Explicit props win; otherwise the label pack owns the copy so hosts can localize it.
+  const placeholderText = $derived(placeholder ?? copy.composerPlaceholder);
+  const submitText = $derived(submitLabel ?? copy.composerSubmit);
+  const cancelText = $derived(cancelLabel ?? copy.composerCancel);
+  const labelText = $derived(label ?? copy.composerLabel);
 
   let formEl: HTMLFormElement | undefined = $state();
   let textareaEl: HTMLTextAreaElement | undefined = $state();
@@ -208,10 +213,10 @@
       bind:this={textareaEl}
       class="st-review-composer__textarea"
       bind:value={body}
-      {placeholder}
+      placeholder={placeholderText}
       rows="3"
       disabled={disabled || isBusy}
-      aria-label={label}
+      aria-label={labelText}
       aria-invalid={displayedError ? "true" : undefined}
       aria-describedby={displayedError ? errorId : undefined}
       oninput={handleInput}
@@ -238,7 +243,7 @@
           disabled={isBusy}
           onclick={handleCancel}
         >
-          {cancelLabel}
+          {cancelText}
         </Button>
       {/if}
       <Button
@@ -247,7 +252,7 @@
         size="sm"
         disabled={disabled || isBusy}
       >
-        {submitLabel}
+        {submitText}
       </Button>
     </div>
   </div>

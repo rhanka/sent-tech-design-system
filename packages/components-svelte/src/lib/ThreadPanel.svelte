@@ -57,7 +57,6 @@
     countThreadsByFilter,
     countUnreadThreads,
     filterThreads,
-    getCommentStateLabel,
     isUnread,
   } from "@sentropic/design-system-review-core";
   import Badge from "./Badge.svelte";
@@ -309,7 +308,7 @@
           {#each filteredAttached as thread (thread.threadId)}
             {@const rootComment = thread.comments[0]}
             {@const unread = isUnread(thread, currentUser, readState)}
-            {@const stateLabel = getCommentStateLabel(thread.state)}
+            {@const stateLabel = thread.state === "closed" ? copy.stateResolved : copy.stateOpen}
             {@const excerpt = formatAnchorLabel(thread.anchor, {
               labels: copy,
               formatAnchorLabel: formatAnchorLabelProp ?? null,

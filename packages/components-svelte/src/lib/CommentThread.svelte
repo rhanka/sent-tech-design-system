@@ -51,7 +51,6 @@
   import { CheckCircle2, ExternalLink, Link2, Pencil, RotateCcw, Trash2 } from "@lucide/svelte";
   import {
     canEditOrDeleteComment,
-    getCommentStateLabel,
     isCommentUnread,
     type CommentState,
   } from "@sentropic/design-system-review-core";
@@ -104,7 +103,9 @@
 
   const copy = $derived(resolveReviewLabels(labelsProp));
   const effectiveState = $derived<CommentState>(optimisticState ?? thread.state);
-  const stateLabel = $derived(getCommentStateLabel(effectiveState));
+  const stateLabel = $derived(
+    effectiveState === "closed" ? copy.stateResolved : copy.stateOpen,
+  );
   const anchorExcerpt = $derived(
     formatAnchorLabel(thread.anchor, {
       labels: copy,
@@ -313,7 +314,7 @@
   {...rest}
   bind:this={threadEl}
   class={classes}
-  aria-label={`Comment thread ${thread.threadId}`}
+  aria-label={fillLabel(copy.threadSectionLabel, { threadId: thread.threadId })}
   data-thread-id={thread.threadId}
   data-thread-state={effectiveState}
 >

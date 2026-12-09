@@ -379,15 +379,33 @@ function clampString(value: string, maxLength: number): string {
 
 /**
  * Derives an anchor label from a decoded `AnchorPayload` (SPEC-r6 §3).
+ * Two additive call shapes:
+ * - `formatAnchorLabel(anchor, maxLength)` keeps the historical signature:
+ *   the excerpt is clamped to `maxLength` characters instead of the default 60.
+ * - `formatAnchorLabel(anchor, { labels, formatAnchorLabel })` uses the label
+ *   pack and/or a host formatter override.
  * Defaults to `defaultFormatAnchorLabel`: a quoted excerpt of the anchored text
  * (clamped to ~60 chars) or the neutral `labels.anchorElement` copy — never a
  * CSS selector, an anchor id or a path.
  */
 export function formatAnchorLabel(
   anchor: AnchorPayload | null,
-  options: { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null } = {},
+  maxLength?: number,
+): string;
+export function formatAnchorLabel(
+  anchor: AnchorPayload | null,
+  options?: { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null },
+): string;
+export function formatAnchorLabel(
+  anchor: AnchorPayload | null,
+  maxLengthOrOptions?:
+    | number
+    | { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null },
 ): string {
-  const { labels = defaultReviewLabels, formatAnchorLabel: formatter } = options;
+  if (typeof maxLengthOrOptions === "number") {
+    return defaultFormatAnchorLabel(anchor, defaultReviewLabels, maxLengthOrOptions);
+  }
+  const { labels = defaultReviewLabels, formatAnchorLabel: formatter } = maxLengthOrOptions ?? {};
   if (formatter) return formatter(anchor);
   return defaultFormatAnchorLabel(anchor, labels);
 }

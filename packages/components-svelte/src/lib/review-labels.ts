@@ -38,11 +38,17 @@ export interface ReviewLabels {
   panelEmptyFilter: string;
   /** Unread dot accessible name. */
   unread: string;
+  /** State badge label for an open thread. */
+  stateOpen: string;
+  /** State badge label for a resolved thread. */
+  stateResolved: string;
   /** `{count}` comment counter; the plural form is used from 2 upward. */
   commentCountOne: string;
   commentCountMany: string;
   /** Thread detail: assignee line, `{name}` is replaced. */
   assignedTo: string;
+  /** Accessible name of the thread region, `{threadId}` is replaced. */
+  threadSectionLabel: string;
   /** Thread detail: re-anchor action. */
   reanchor: string;
   resolve: string;
@@ -74,8 +80,6 @@ export interface ReviewLabels {
   orphansOpen: string;
   /** Orphan excerpt when the thread no longer carries an anchor at all. */
   orphanAnchorRemoved: string;
-  /** Composer quote preview when the anchor carries no text excerpt. */
-  anchorFallback: string;
   /** Accessible name of the composer dialog. */
   composerTitle: string;
   /** Floating "Add comment" trigger / flow button. */
@@ -99,7 +103,10 @@ export interface ReviewLabels {
   clusterThreadsMany: string;
   /** Phrase introducing the anchor excerpt in a pin's accessible name. */
   pinOn: string;
-  /** Pin accessible name, `{index}`, `{count}`, `{unread}`, `{resolved}` are replaced (empty when absent). */
+  /**
+   * Pin accessible name, `{index}`, `{count}`, `{unread}`, `{resolved}` are replaced
+   * (empty segments are dropped, so absent parts never leave a dangling separator).
+   */
   pinLabel: string;
   /** Pin accessible name keyword when the thread is resolved. */
   pinResolved: string;
@@ -108,10 +115,12 @@ export interface ReviewLabels {
   /** Anchor description used when the anchor carries no text excerpt. */
   anchorElement: string;
   // CommentComposer
+  /** Placeholder of the comment composer textarea. */
+  composerPlaceholder: string;
+  /** Accessible name of the comment composer textarea. */
   composerLabel: string;
   composerSubmit: string;
   composerCancel: string;
-  composerErrorFallback: string;
   composerEmptyBody: string;
   /** Keyboard hint when cancelling is possible. */
   composerHintCancel: string;
@@ -143,9 +152,12 @@ export const defaultReviewLabels: ReviewLabels = {
   panelEmptyHint: "Select text or click an element in Review mode to start a thread.",
   panelEmptyFilter: 'No threads match the "{filter}" filter.',
   unread: "Unread",
+  stateOpen: "Open",
+  stateResolved: "Resolved",
   commentCountOne: "{count} comment",
   commentCountMany: "{count} comments",
   assignedTo: "Assigned to {name}",
+  threadSectionLabel: "Comment thread {threadId}",
   reanchor: "Re-anchor",
   resolve: "Resolve",
   reopen: "Reopen",
@@ -167,7 +179,6 @@ export const defaultReviewLabels: ReviewLabels = {
   orphansOpenThread: "Open thread {threadId}",
   orphansOpen: "Open ({count})",
   orphanAnchorRemoved: "Original location removed",
-  anchorFallback: "Document passage",
   composerTitle: "Add comment",
   addComment: "Add comment",
   capturePrompt: "Choose a block in the document, or press Escape to cancel.",
@@ -182,14 +193,14 @@ export const defaultReviewLabels: ReviewLabels = {
   clusterThreadsOne: "{count} thread clustered",
   clusterThreadsMany: "{count} threads clustered",
   pinOn: "on '{excerpt}'",
-  pinLabel: "Thread {index}, {count}, {unread}{resolved}",
+  pinLabel: "Thread {index}, {count}, {unread}, {resolved}",
   pinResolved: "resolved",
   clusterAnnouncement: "{details}, {on}",
   anchorElement: "Document passage",
-  composerLabel: "New comment",
+  composerPlaceholder: "Add a comment…",
+  composerLabel: "Comment body",
   composerSubmit: "Comment",
   composerCancel: "Cancel",
-  composerErrorFallback: "Unable to post this comment. Please try again.",
   composerEmptyBody: "Comment cannot be empty.",
   composerHintCancel: "Cmd/Ctrl+Enter to submit · Esc to cancel",
   composerHint: "Cmd/Ctrl+Enter to submit",
@@ -247,10 +258,28 @@ function clampExcerpt(value: string, maxLength: number): string {
 export function defaultFormatAnchorLabel(
   anchor: AnchorPayload | null,
   labels: ReviewLabels = defaultReviewLabels,
+  maxLength: number = ANCHOR_EXCERPT_MAX_LENGTH,
 ): string {
   if (anchor !== null && anchor.t === "text") {
-    const excerpt = clampExcerpt(anchor.q.exact, ANCHOR_EXCERPT_MAX_LENGTH);
+    const excerpt = clampExcerpt(anchor.q.exact, maxLength);
     if (excerpt.length > 0) return `“${excerpt}”`;
+  }
+  return labels.anchorElement;
+}
+
+/**
+ * Raw text excerpt for pin accessible names (never quoted: the `labels.pinOn`
+ * template supplies the quotes). Anchors that carry no text get the neutral
+ * `labels.anchorElement` copy; a selector, an id or a path is never returned.
+ */
+export function anchorExcerpt(
+  anchor: AnchorPayload | null,
+  labels: ReviewLabels = defaultReviewLabels,
+  maxLength: number = ANCHOR_EXCERPT_MAX_LENGTH,
+): string {
+  if (anchor !== null && anchor.t === "text") {
+    const excerpt = clampExcerpt(anchor.q.exact, maxLength);
+    if (excerpt.length > 0) return excerpt;
   }
   return labels.anchorElement;
 }
