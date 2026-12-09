@@ -28,9 +28,10 @@ export function diagramAnatomyOf(
 }
 
 /**
- * Compact anatomy or an authored connector style opts into DE-2. The
- * presentation pin alone leaves full-size scenes unchanged (REQ-R7-28).
- * ERD and views containing only numbered flows keep their own routing.
+ * The r7 route is the route of every architecture scene (`generic@1`,
+ * `generic@2`), of process and dataflow scenes, and of any scene with compact
+ * anatomy or an authored connector style. ERD and views containing only
+ * numbered flows keep their own routing.
  */
 export function isR7ConnectorPresentation(
   presentation: R7PresentationLike | undefined,
@@ -64,6 +65,8 @@ export function isR7ConnectorPresentation(
     const types = relations.flatMap((relation) => relation == null ? [] : [relation.type]);
     if (types.includes("flow-step") && types.every((type) => type === "flow-step" || type === "contains")) return false;
   }
+  // Lot R2 of the 02/12 dossier: the r7 route is the route of every architecture scene, full cards included.
+  if (document?.profileRefs?.length === 1 && (document.profileRefs[0] === "generic@1" || document.profileRefs[0] === "generic@2")) return true;
 
   const effectivePresentation = presentation ?? view?.presentation?.diagram;
   if (effectivePresentation != null) {

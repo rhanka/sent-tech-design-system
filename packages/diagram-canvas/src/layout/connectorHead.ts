@@ -1,5 +1,5 @@
 import type { LinkEmphasis, StrokeStyle } from "@sentropic/diagram-core";
-import { simplifyElbowPoints } from "../presentation/connectorPath.js";
+import { DEFAULT_EDGE_CORNER_RADIUS, simplifyElbowPoints } from "../presentation/connectorPath.js";
 import type { Rect, Vec2 } from "../transform.js";
 
 /** Five closed `r7` connector stroke weight tiers mapped to CSS-px arrowhead specs. */
@@ -36,6 +36,14 @@ export function resolveConnectorHeadCssSpec(input: {
   }
   if (input.emphasis === "emphasis") return CONNECTOR_HEAD_SPECS.strong;
   return CONNECTOR_HEAD_SPECS.default;
+}
+
+/**
+ * H-5: straight arrival, in world units, kept before the target border — three
+ * head lengths, the bend radius, and the unit that `straightRoom` removes.
+ */
+export function r7ArrivalRun(headLength: number, cornerRadius: number = DEFAULT_EDGE_CORNER_RADIUS): number {
+  return 3 * headLength + cornerRadius + 1;
 }
 
 export interface SceneEdgeHead {
@@ -140,6 +148,12 @@ export function computeNeighborArrivalSpacing(
  * Compute single-source world-unit head polygon, pullback, and bounding box
  * clamped to the straight arrival leg after the final bend (`lastRunLen - rEnd - 1`)
  * and to `neighborSpacing - 2`.
+ *
+ * Two units of the spec numbers are supported. In CSS px (the default, absent
+ * `unit` or `unit: "css"`) the spec is divided by the clearance zoom, so the
+ * head keeps its CSS size as the paint zoom moves. In world units
+ * (`unit: "world"`, the r7 class of lot R2) the spec numbers are already world
+ * units: the head is not divided by the zoom, and only the clamps move.
  */
 export function resolveConnectorHead(input: {
   readonly points: readonly Vec2[];
@@ -147,10 +161,14 @@ export function resolveConnectorHead(input: {
   readonly cornerRadius: number;
   readonly clearanceZoom: number;
   readonly neighborSpacing?: number;
+  readonly unit?: "css" | "world";
 }): SceneEdgeHead | undefined {
   const arrival = extractEdgeArrivalSegment("edge", input.points, input.cornerRadius);
   if (arrival === undefined) return undefined;
-  const safeZoom = input.clearanceZoom > EPSILON && Number.isFinite(input.clearanceZoom) ? input.clearanceZoom : 0.45;
+  // `"world"`: the spec numbers are world units and the head is not divided by
+  // the zoom (r7 class, lot R2). Absent or `"css"`: unchanged.
+  const world = input.unit === "world";
+  const safeZoom = world ? 1 : (input.clearanceZoom > EPSILON && Number.isFinite(input.clearanceZoom) ? input.clearanceZoom : 0.45);
 
   const rawLengthWorld = input.cssSpec.lengthCss / safeZoom;
   const rawWidthWorld = input.cssSpec.widthCss / safeZoom;
@@ -165,7 +183,7 @@ export function resolveConnectorHead(input: {
   const lengthWorld = clean(Math.min(rawLengthWorld * scale, arrival.lastRunLen));
   const widthWorld = clean(rawWidthWorld * scale);
   const pullbackWorld = clean(
-    Math.max(0, Math.min(rawPullbackWorld * scale, lengthWorld - 1.5 / safeZoom, straightRoom)),
+    Math.max(0, Math.min(rawPullbackWorld * scale, world ? Infinity : lengthWorld - 1.5 / safeZoom, straightRoom)),
   );
 
   const { tip, ux, uy } = arrival;
