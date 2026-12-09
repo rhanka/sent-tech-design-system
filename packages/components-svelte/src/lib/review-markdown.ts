@@ -510,10 +510,20 @@ export function formatReviewError(
     return error.message;
   }
   if (error instanceof Error) {
-    const code = String((error as { code?: unknown }).code ?? "");
+    // Historical `main` matching: the message regex, or a `code` exactly equal
+    // to "section_key_too_long". Case-insensitive `code` matching (including
+    // "anchor_too_long", e.g. `AnchorTooLongError`) applies only when the
+    // host-localized `anchorTooLong` copy is actually overridden, so without an
+    // override every host-authored message is preserved byte-for-byte (P2-7).
+    const code = (error as { code?: unknown }).code;
+    const anchorTooLongOverridden =
+      labels.anchorTooLong !== defaultReviewLabels.anchorTooLong;
     if (
-      /section_key_too_long|anchor_too_long/i.test(code) ||
-      /section_key_too_long|SECTION_KEY_TOO_LONG|ANCHOR_TOO_LONG/i.test(error.message)
+      code === "section_key_too_long" ||
+      /section_key_too_long|SECTION_KEY_TOO_LONG|ANCHOR_TOO_LONG/i.test(error.message) ||
+      (anchorTooLongOverridden &&
+        typeof code === "string" &&
+        /^(?:section_key_too_long|anchor_too_long)$/i.test(code))
     ) {
       return tooLong;
     }
