@@ -101,26 +101,57 @@
   const VIEWPORT_GAP = 4;
   const VIEWPORT_MARGIN = 8;
   const MIN_PANEL_HEIGHT = 160;
+  // H04: the panel stays at least 0.5rem inside the viewport (header mode).
+  const PANEL_CLAMP_INSET = 8;
+  // H04: accumulated horizontal correction of the panel anchor. `0` keeps the
+  // origin/main inline anchoring bytes; header mode adds the missing distance.
+  let panelShift = $state(0);
 
   function computeMaxHeight() {
     if (!host || typeof window === "undefined") return;
     const rect = host.getBoundingClientRect();
     const up = placement === "top-start" || placement === "top-end";
+    // H04: header mode floors the cap at 0 instead of MIN_PANEL_HEIGHT so a
+    // short viewport never inflates the panel past its available space.
+    const floor = presentation === "header" ? 0 : MIN_PANEL_HEIGHT;
     maxHeight = up
-      ? Math.max(rect.top - VIEWPORT_GAP - VIEWPORT_MARGIN, MIN_PANEL_HEIGHT)
-      : Math.max(window.innerHeight - rect.bottom - VIEWPORT_GAP - VIEWPORT_MARGIN, MIN_PANEL_HEIGHT);
+      ? Math.max(rect.top - VIEWPORT_GAP - VIEWPORT_MARGIN, floor)
+      : Math.max(window.innerHeight - rect.bottom - VIEWPORT_GAP - VIEWPORT_MARGIN, floor);
+  }
+
+  // H04: once the panel is open, correct its anchor by the distance it sticks
+  // out of the viewport (header mode only). The shift accumulates so repeated
+  // scroll/resize corrections only add the newly missing distance; the effect
+  // cleanup resets it so a reopen measures the natural position.
+  function clampPanelToViewport() {
+    if (presentation !== "header" || !host) return;
+    const list = host.querySelector<HTMLElement>(".st-overflowMenu__list");
+    if (!list) return;
+    const rect = list.getBoundingClientRect();
+    let shift = 0;
+    if (rect.left < PANEL_CLAMP_INSET) {
+      shift = PANEL_CLAMP_INSET - rect.left;
+    } else if (rect.right > window.innerWidth - PANEL_CLAMP_INSET) {
+      shift = window.innerWidth - PANEL_CLAMP_INSET - rect.right;
+    }
+    if (shift !== 0) panelShift += shift;
   }
 
   // À l'ouverture : calcule la hauteur dispo et suit scroll/resize tant qu'ouvert.
   $effect(() => {
     if (!open) return;
     computeMaxHeight();
-    const recompute = () => computeMaxHeight();
+    tick().then(clampPanelToViewport);
+    const recompute = () => {
+      computeMaxHeight();
+      clampPanelToViewport();
+    };
     window.addEventListener("scroll", recompute, true);
     window.addEventListener("resize", recompute);
     return () => {
       window.removeEventListener("scroll", recompute, true);
       window.removeEventListener("resize", recompute);
+      panelShift = 0;
     };
   });
 
@@ -213,15 +244,19 @@
   function panelPositionStyle(): string {
     // The inner Menu owns the surface; the host only pins the panel box.
     const offset = "calc(100% + var(--st-spacing-1, 0.25rem))";
+    // H04: the anchor keeps the origin/main `0` when unshifted; a header-mode
+    // clamp moves the panel by `panelShift` px (positive = rightward).
+    const left = panelShift === 0 ? "0" : `${panelShift}px`;
+    const right = panelShift === 0 ? "0" : `${-panelShift}px`;
     let position: string;
     if (placement === "bottom-start") {
-      position = `position: absolute; left: 0; top: ${offset};`;
+      position = `position: absolute; left: ${left}; top: ${offset};`;
     } else if (placement === "top-end") {
-      position = `position: absolute; right: 0; bottom: ${offset};`;
+      position = `position: absolute; right: ${right}; bottom: ${offset};`;
     } else if (placement === "top-start") {
-      position = `position: absolute; left: 0; bottom: ${offset};`;
+      position = `position: absolute; left: ${left}; bottom: ${offset};`;
     } else {
-      position = `position: absolute; right: 0; top: ${offset};`;
+      position = `position: absolute; right: ${right}; top: ${offset};`;
     }
     const cap = maxHeight ? ` --st-menu-maxHeight: ${maxHeight}px;` : "";
     return `${position} z-index: var(--st-component-popover-zIndex, 80);${cap}`;
