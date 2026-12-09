@@ -17,6 +17,7 @@ import CommentPin from "./lib/CommentPin.svelte";
 import CommentComposer from "./lib/CommentComposer.svelte";
 import CommentThread from "./lib/CommentThread.svelte";
 import {
+  formatAnchorEncodeError,
   formatAnchorLabel,
   formatPinAriaLabel,
   formatReviewError,
@@ -589,11 +590,14 @@ describe("DS-3: CommentThread integrated with port-shaped fixture adapter", () =
     });
 
     // Optimistic rollback with role=alert when adapter rejects resolve (caller lacks comment right).
-    // The package-defined FORBIDDEN code maps onto the pack (P2-4), localized when overridden.
+    // With no localization override the adapter's historical message is preserved (P1-5);
+    // the pack copy appears only when its key is overridden (P2-4).
     fixture.setCaller({ userId: BOB.actorId, actorKind: "human", canComment: false });
     await fireEvent.click(screen.getByRole("button", { name: "Resolve" }));
     await waitFor(() =>
-      expect(screen.getByRole("alert").textContent).toMatch(/permission to do that/i),
+      expect(screen.getByRole("alert").textContent).toBe(
+        "Caller 'user-bob' does not hold the comment right.",
+      ),
     );
     // State rolled back to Open
     expect(container.querySelector(".st-review-thread__state")?.textContent?.trim()).toBe("Open");
@@ -631,8 +635,11 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       adapterProvenanceRequired: "This action requires a tool-call id.",
       addComment: "Add comment",
       anchorElement: "Document passage",
+      anchorInvalid: "This selection cannot be used as a comment anchor.",
       anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
       assignedTo: "Assigned to {name}",
+      badgeAgent: "Agent",
+      badgeNhi: "NHI",
       cancel: "Cancel",
       captureCancel: "Cancel",
       captureError: "This pick could not be attached. Choose another block.",
@@ -641,6 +648,9 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       clusterThreadsMany: "{count} threads clustered",
       clusterThreadsOne: "{count} thread clustered",
       clusterTitle: "Clustered comment threads",
+      commentBy: "Comment by {name}",
+      commentByKind: "Comment by {name}, {kind}",
+      commentByKindSponsor: "Comment by {name}, {kind}, on behalf of {sponsor}",
       commentCountMany: "{count} comments",
       commentCountOne: "{count} comment",
       composerCancel: "Cancel",
@@ -656,9 +666,14 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       discardKeep: "Keep editing",
       discardMessage: "You have an unsaved comment draft. Discard it and exit review mode?",
       discardTitle: "Discard unsaved comment draft",
+      drawerClose: "Close",
       editComment: "Edit comment",
       edited: "edited",
       editedTitle: "Edited {date}",
+      kindAgent: "agent",
+      kindHuman: "human",
+      kindNhi: "nhi",
+      onBehalfOf: "on behalf of {name}",
       orphanAnchorRemoved: "Original location removed",
       orphanAnnouncementMany: "{count} comment threads are now unattached (orphans).",
       orphanAnnouncementOne: "1 comment thread is now unattached (orphan).",
@@ -696,6 +711,8 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
       resolve: "Resolve",
       resolvedIn: "Resolved in {version}",
       resolvedNotice: "Comment resolved. Reopen to reply.",
+      reviewToggleOpenCount: "{count} open",
+      reviewToggleUnreadCount: "{count} unread",
       runLink: "Run {runId}",
       save: "Save",
       stateOpen: "Open",
@@ -891,6 +908,33 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     // Ordinary host-authored errors stay external; non-error rejections fall back to the pack.
     expect(formatReviewError(new Error("Host boom."), fr)).toBe("Host boom.");
     expect(formatReviewError("boom", fr)).toBe("Échec de l'action.");
+    // No override for a code's key: the historical adapter message is preserved
+    // byte-for-byte even when other keys are overridden (P1-5).
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("FORBIDDEN", 403, "Caller 'user-bob' does not hold the comment right."),
+        resolveReviewLabels({ adapterNotFound: "Fil introuvable." }),
+      ),
+    ).toBe("Caller 'user-bob' does not hold the comment right.");
+    expect(
+      formatReviewError(
+        new ReviewAdapterError("NOT_FOUND", 404, "Thread 'x' was not found in tenant 'y'."),
+      ),
+    ).toBe("Thread 'x' was not found in tenant 'y'.");
+    // Anchor encode failures map through the pack only when overridden (P2-4).
+    expect(
+      formatAnchorEncodeError(
+        { code: "INVALID_ANCHOR", message: "bad anchor shape", maxLength: 2048 },
+        resolveReviewLabels({ anchorInvalid: "Ancre invalide." }),
+      ),
+    ).toBe("Ancre invalide.");
+    expect(
+      formatAnchorEncodeError({
+        code: "ANCHOR_TOO_LONG",
+        message: "Encoded anchor length (3000) exceeds the 2048-character cap.",
+        maxLength: 2048,
+      }),
+    ).toBe("Encoded anchor length (3000) exceeds the 2048-character cap.");
   });
 
   it("localises the edit composer through the labels pack (P1-1)", async () => {

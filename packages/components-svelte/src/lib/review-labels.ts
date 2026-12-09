@@ -149,6 +149,30 @@ export interface ReviewLabels {
   adapterInvalidBody: string;
   adapterInvalidState: string;
   adapterInvalidTarget: string;
+  /** Accessible name head for a comment author, `{name}` is replaced. */
+  commentBy: string;
+  /** Accessible name for a non-human author, `{name}` and `{kind}` are replaced. */
+  commentByKind: string;
+  /** Accessible name for a sponsored author; `{name}`, `{kind}` and `{sponsor}` are replaced. */
+  commentByKindSponsor: string;
+  /** Visible sponsor line, `{name}` is replaced by the sponsor display label. */
+  onBehalfOf: string;
+  /** Author-kind wording inside the accessible name (historical raw kind values). */
+  kindHuman: string;
+  kindAgent: string;
+  kindNhi: string;
+  /** Visible kind badge for an agent author. */
+  badgeAgent: string;
+  /** Visible kind badge for an NHI author. */
+  badgeNhi: string;
+  /** Accessible name of the bottom-sheet Drawer close button (compact panel). */
+  drawerClose: string;
+  /** ReviewModeToggle accessible open counter, `{count}` is replaced. */
+  reviewToggleOpenCount: string;
+  /** ReviewModeToggle accessible unread counter, `{count}` is replaced. */
+  reviewToggleUnreadCount: string;
+  /** Localized copy when a selection cannot be encoded as an anchor (`INVALID_ANCHOR`). */
+  anchorInvalid: string;
 }
 
 export const defaultReviewLabels: ReviewLabels = {
@@ -236,6 +260,19 @@ export const defaultReviewLabels: ReviewLabels = {
   adapterInvalidBody: "Comment body must not be empty.",
   adapterInvalidState: "Invalid comment state.",
   adapterInvalidTarget: "Invalid comment target.",
+  commentBy: "Comment by {name}",
+  commentByKind: "Comment by {name}, {kind}",
+  commentByKindSponsor: "Comment by {name}, {kind}, on behalf of {sponsor}",
+  onBehalfOf: "on behalf of {name}",
+  kindHuman: "human",
+  kindAgent: "agent",
+  kindNhi: "nhi",
+  badgeAgent: "Agent",
+  badgeNhi: "NHI",
+  drawerClose: "Close",
+  reviewToggleOpenCount: "{count} open",
+  reviewToggleUnreadCount: "{count} unread",
+  anchorInvalid: "This selection cannot be used as a comment anchor.",
 };
 
 /** Merges a partial override over `defaultReviewLabels` (undefined entries keep the default). */

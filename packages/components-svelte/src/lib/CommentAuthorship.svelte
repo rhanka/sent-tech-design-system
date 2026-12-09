@@ -2,6 +2,7 @@
   import type { HTMLAttributes } from "svelte/elements";
   import type { CollaborationActor } from "@sentropic/design-system-review-core";
   import type { AvatarSize } from "./Avatar.svelte";
+  import type { ReviewLabels } from "./review-labels.js";
 
   export type CommentAuthorshipProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {
     /** True author (human, agent, or NHI). */
@@ -12,6 +13,8 @@
     size?: AvatarSize;
     /** Whether to render the textual attribution line beside the icon stack. */
     showLabel?: boolean;
+    /** Localized copy override, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
     class?: string;
   };
 </script>
@@ -22,15 +25,19 @@
   import Badge from "./Badge.svelte";
   import { deriveInitials } from "./Header.svelte";
   import { actorColorTone } from "./review-markdown.js";
+  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   let {
     author,
     sponsor,
     size = "sm",
     showLabel = true,
+    labels: labelsProp,
     class: className,
     ...rest
   }: CommentAuthorshipProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
 
   const isNonHuman = $derived(author.kind !== "human");
   const authorTone = $derived(actorColorTone(author.color));
@@ -40,16 +47,23 @@
   const iconSize = $derived(
     size === "sm" ? 13 : size === "md" ? 16 : size === "lg" ? 18 : 22,
   );
-  const kindBadgeLabel = $derived(author.kind === "nhi" ? "NHI" : "Agent");
+  const kindBadgeLabel = $derived(author.kind === "nhi" ? copy.badgeNhi : copy.badgeAgent);
+  const kindLabel = $derived(
+    author.kind === "nhi" ? copy.kindNhi : author.kind === "agent" ? copy.kindAgent : copy.kindHuman,
+  );
 
   const accessibleName = $derived.by(() => {
     if (sponsor) {
-      return `Comment by ${author.displayLabel}, ${author.kind}, on behalf of ${sponsor.displayLabel}`;
+      return fillLabel(copy.commentByKindSponsor, {
+        name: author.displayLabel,
+        kind: kindLabel,
+        sponsor: sponsor.displayLabel,
+      });
     }
     if (isNonHuman) {
-      return `Comment by ${author.displayLabel}, ${author.kind}`;
+      return fillLabel(copy.commentByKind, { name: author.displayLabel, kind: kindLabel });
     }
-    return `Comment by ${author.displayLabel}`;
+    return fillLabel(copy.commentBy, { name: author.displayLabel });
   });
 
   const classes = $derived(
@@ -101,7 +115,7 @@
         <Badge size="sm" tone="info" class="st-review-authorship__kind">{kindBadgeLabel}</Badge>
       {/if}
       {#if sponsor}
-        <span class="st-review-authorship__sponsor"> · on behalf of {sponsor.displayLabel}</span>
+        <span class="st-review-authorship__sponsor"> · {fillLabel(copy.onBehalfOf, { name: sponsor.displayLabel })}</span>
       {/if}
     </span>
   {/if}

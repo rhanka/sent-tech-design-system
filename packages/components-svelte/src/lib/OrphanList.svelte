@@ -123,6 +123,7 @@
                 author={rootComment.authorship.author}
                 sponsor={rootComment.authorship.sponsor}
                 size="sm"
+                labels={copy}
               />
             {/if}
             <Badge

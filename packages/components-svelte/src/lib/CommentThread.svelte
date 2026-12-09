@@ -408,6 +408,7 @@
             author={comment.authorship.author}
             sponsor={comment.authorship.sponsor}
             size="sm"
+            labels={copy}
           />
 
           <div class="st-review-thread__item-meta">

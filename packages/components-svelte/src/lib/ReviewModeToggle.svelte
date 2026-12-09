@@ -1,6 +1,7 @@
 <script lang="ts" module>
   import type { HTMLButtonAttributes } from "svelte/elements";
   import type { ReviewMode } from "./CommentLayer.svelte";
+  import type { ReviewLabels } from "./review-labels.js";
 
   export type ReviewModeToggleProps = Omit<
     HTMLButtonAttributes,
@@ -14,6 +15,8 @@
     unreadCount?: number;
     /** Visible toggle label (default "Review"). */
     label?: string;
+    /** Localized copy override for the accessible counters, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
     disabled?: boolean;
     class?: string;
     onModeChange?: (mode: ReviewMode) => void;
@@ -24,12 +27,14 @@
   import { MessageSquare } from "@lucide/svelte";
   import Badge from "./Badge.svelte";
   import Button from "./Button.svelte";
+  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   let {
     mode = "view",
     openCount = 0,
     unreadCount = 0,
     label = "Review",
+    labels: labelsProp,
     disabled = false,
     class: className,
     onModeChange,
@@ -39,10 +44,13 @@
 
   const isReview = $derived(mode === "review");
 
+  const copy = $derived(resolveReviewLabels(labelsProp));
+
   const ariaLabel = $derived.by(() => {
     const parts = [label];
-    if (openCount > 0) parts.push(`${openCount} open`);
-    if (unreadCount > 0) parts.push(`${unreadCount} unread`);
+    if (openCount > 0) parts.push(fillLabel(copy.reviewToggleOpenCount, { count: openCount }));
+    if (unreadCount > 0)
+      parts.push(fillLabel(copy.reviewToggleUnreadCount, { count: unreadCount }));
     return parts.join(", ");
   });
 
