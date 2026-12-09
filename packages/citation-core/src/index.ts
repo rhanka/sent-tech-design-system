@@ -26,5 +26,7 @@ export type * as contract from "./contract.js";
 export * from "./legacy.js";
 export * from "./contractGuards.js";
 
-// DESIGN cited-viewer §2.6 (lot 12): validator logic. Pure.
+// DESIGN cited-viewer §2.6 (lots 12 and 12b): validator logic and the client-side
+// bundle host. Both are pure; the ledger download helper is in the `./dom` subpath.
 export * from "./validator.js";
+export * from "./bundleHost.js";
