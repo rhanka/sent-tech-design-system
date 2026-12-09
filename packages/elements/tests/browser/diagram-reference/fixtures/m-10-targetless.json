@@ -1,0 +1,7 @@
+{
+  "id": "m-10",
+  "family": "M-10",
+  "target": null,
+  "refusalNote": "The corpus has no scene for T-M4 (M-10) yet: its plate is specified in spec/diagram-reference/missing-targets/SPEC.md (§7) and is « cible proposée, non validée ». The right half records that this corpus carries no fixture for the family, not a refusal of the build.",
+  "dossier": null
+}

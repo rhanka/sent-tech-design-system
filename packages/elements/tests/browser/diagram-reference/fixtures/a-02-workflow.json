@@ -1,0 +1,236 @@
+{
+  "id": "a-02-workflow",
+  "family": "A-02",
+  "target": "targets/workflow.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture a-02-workflow",
+    "hash": "a-02-workflow",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Le guichet saisit la demande puis l’atelier la vérifie et réserve l’outil disponible.",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:workflow",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "process@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:st1": {
+              "id": "entity:st1",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Saisir"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "start"
+                }
+              }
+            },
+            "entity:st2": {
+              "id": "entity:st2",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Vérifier"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "task"
+                }
+              }
+            },
+            "entity:st3": {
+              "id": "entity:st3",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réserver"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "end"
+                }
+              }
+            },
+            "entity:lane1": {
+              "id": "entity:lane1",
+              "profile": "process@1",
+              "type": "lane",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Dépôt — Guichet"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 0,
+                  "unit": "index"
+                }
+              }
+            },
+            "entity:lane2": {
+              "id": "entity:lane2",
+              "profile": "process@1",
+              "type": "lane",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Contrôle — Atelier"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 1,
+                  "unit": "index"
+                }
+              }
+            },
+            "entity:lane3": {
+              "id": "entity:lane3",
+              "profile": "process@1",
+              "type": "lane",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation — Atelier"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 2,
+                  "unit": "index"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:st1.st2": {
+              "id": "relation:st1.st2",
+              "profile": "process@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:st1"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:st2"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "demande"
+                }
+              }
+            },
+            "relation:st2.st3": {
+              "id": "relation:st2.st3",
+              "profile": "process@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:st2"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:st3"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "outil libre"
+                }
+              }
+            },
+            "relation:st1.lane1": {
+              "id": "relation:st1.lane1",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane1"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st1"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:st2.lane2": {
+              "id": "relation:st2.lane2",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane2"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st2"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:st3.lane3": {
+              "id": "relation:st3.lane3",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane3"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st3"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}

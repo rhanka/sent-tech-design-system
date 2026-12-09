@@ -1,0 +1,74 @@
+{
+  "id": "a-07-class",
+  "family": "A-07",
+  "target": "targets/class.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture a-07-class",
+    "hash": "a-07-class",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Tentative A-07",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:class",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "uml@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:reservation": {
+              "id": "entity:reservation",
+              "profile": "uml@2",
+              "type": "class",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Reservation"
+                }
+              }
+            },
+            "entity:outil": {
+              "id": "entity:outil",
+              "profile": "uml@2",
+              "type": "class",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Outil"
+                }
+              }
+            }
+          },
+          "relations": {}
+        }
+      }
+    ]
+  }
+}

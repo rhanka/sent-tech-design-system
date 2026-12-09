@@ -1,0 +1,116 @@
+{
+  "a01-large-statuts": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 69,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "a01-large-statuts-sombre": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 69,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "archimate-couches": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 58,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "archimate-couches-sombre": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 58,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "archimate-couches-etroit": {
+    "minPaintedFont": 5.67,
+    "paintedCount": 58,
+    "paintedLink": 1.1,
+    "paintedBorder": 0.63
+  },
+  "archimate-exposition": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 50,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "archimate-exposition-sombre": {
+    "minPaintedFont": 11.16,
+    "paintedCount": 50,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "archimate-exposition-etroit": {
+    "minPaintedFont": 5.67,
+    "paintedCount": 50,
+    "paintedLink": 1.1,
+    "paintedBorder": 0.63
+  },
+  "archimate-trajectoire": {
+    "minPaintedFont": 9,
+    "paintedCount": 69,
+    "paintedLink": 1.75,
+    "paintedBorder": 1
+  },
+  "archimate-trajectoire-sombre": {
+    "minPaintedFont": 9,
+    "paintedCount": 69,
+    "paintedLink": 1.75,
+    "paintedBorder": 1
+  },
+  "archimate-trajectoire-etroit": {
+    "minPaintedFont": 5.67,
+    "paintedCount": 69,
+    "paintedLink": 1.1,
+    "paintedBorder": 0.63
+  },
+  "archimate-relations": {
+    "minPaintedFont": 11,
+    "paintedCount": 91,
+    "paintedLink": 3.5,
+    "paintedBorder": 2
+  },
+  "archimate-relations-sombre": {
+    "minPaintedFont": 11,
+    "paintedCount": 91,
+    "paintedLink": 3.5,
+    "paintedBorder": 2
+  },
+  "archimate-imbrication": {
+    "minPaintedFont": 12,
+    "paintedCount": 37,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "archimate-imbrication-sombre": {
+    "minPaintedFont": 12,
+    "paintedCount": 37,
+    "paintedLink": 2.17,
+    "paintedBorder": 1.24
+  },
+  "bpmn-complet": {
+    "minPaintedFont": 11,
+    "paintedCount": 22,
+    "paintedLink": null,
+    "paintedBorder": null
+  },
+  "bpmn-complet-sombre": {
+    "minPaintedFont": 11,
+    "paintedCount": 22,
+    "paintedLink": null,
+    "paintedBorder": null
+  },
+  "cascade-valeurs": {
+    "minPaintedFont": 11,
+    "paintedCount": 25,
+    "paintedLink": null,
+    "paintedBorder": null
+  },
+  "sankey": {
+    "minPaintedFont": 12,
+    "paintedCount": 7,
+    "paintedLink": null,
+    "paintedBorder": null
+  }
+}

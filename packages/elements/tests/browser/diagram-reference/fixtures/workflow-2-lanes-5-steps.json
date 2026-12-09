@@ -1,0 +1,324 @@
+{
+  "id": "workflow-2-lanes-5-steps",
+  "family": "A-02",
+  "target": "targets/workflow.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture workflow-2-lanes-5-steps",
+    "hash": "workflow-2-lanes-5-steps",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Cinq étapes en deux couloirs",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:workflow",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "process@1"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [],
+          "entities": {
+            "entity:st1": {
+              "id": "entity:st1",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Accueillir"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "start"
+                }
+              }
+            },
+            "entity:st2": {
+              "id": "entity:st2",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Identifier"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "task"
+                }
+              }
+            },
+            "entity:st3": {
+              "id": "entity:st3",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Préparer"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "task"
+                }
+              }
+            },
+            "entity:st4": {
+              "id": "entity:st4",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Remettre"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "task"
+                }
+              }
+            },
+            "entity:st5": {
+              "id": "entity:st5",
+              "profile": "process@1",
+              "type": "step",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Clore"
+                },
+                "kind": {
+                  "kind": "enum",
+                  "value": "end"
+                }
+              }
+            },
+            "entity:lane1": {
+              "id": "entity:lane1",
+              "profile": "process@1",
+              "type": "lane",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Ouverture — Agent de prêt"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 0,
+                  "unit": "index"
+                }
+              }
+            },
+            "entity:lane2": {
+              "id": "entity:lane2",
+              "profile": "process@1",
+              "type": "lane",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Fermeture — Conductor"
+                },
+                "order": {
+                  "kind": "quantity",
+                  "value": 1,
+                  "unit": "index"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:st1.st2": {
+              "id": "relation:st1.st2",
+              "profile": "process@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:st1"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:st2"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "accueilli"
+                }
+              }
+            },
+            "relation:st2.st3": {
+              "id": "relation:st2.st3",
+              "profile": "process@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:st2"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:st3"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "identifié"
+                }
+              }
+            },
+            "relation:st3.st4": {
+              "id": "relation:st3.st4",
+              "profile": "process@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:st3"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:st4"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "préparé"
+                }
+              }
+            },
+            "relation:st4.st5": {
+              "id": "relation:st4.st5",
+              "profile": "process@1",
+              "type": "transition",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:st4"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:st5"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "remis"
+                }
+              }
+            },
+            "relation:st1.lane1": {
+              "id": "relation:st1.lane1",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane1"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st1"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:st2.lane1": {
+              "id": "relation:st2.lane1",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane1"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st2"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:st3.lane1": {
+              "id": "relation:st3.lane1",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane1"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st3"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:st4.lane2": {
+              "id": "relation:st4.lane2",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane2"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st4"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:st5.lane2": {
+              "id": "relation:st5.lane2",
+              "profile": "process@1",
+              "type": "inLane",
+              "endpoints": [
+                {
+                  "role": "lane",
+                  "target": "entity:lane2"
+                },
+                {
+                  "role": "step",
+                  "target": "entity:st5"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}

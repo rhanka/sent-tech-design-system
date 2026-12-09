@@ -1,0 +1,150 @@
+{
+  "id": "a-01-architecture",
+  "family": "A-01",
+  "target": "targets/architecture-r7.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture a-01-architecture",
+    "hash": "a-01-architecture",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "Les composants de l’atelier.",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:arch",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "generic@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:bdf81ecd8cd8daed",
+              "source": "{\"align\":\"left\",\"entities\":{\"entity:guichet\":{\"form\":\"card\",\"text\":{\"kicker\":\"PORTAIL\",\"title\":\"Guichet\",\"body\":\"Reçoit la demande de prêt\"}},\"entity:registre\":{\"form\":\"card\",\"text\":{\"kicker\":\"APPLICATION\",\"title\":\"Registre\",\"body\":\"Inscrit la réservation\"}},\"entity:atelier\":{\"form\":\"container\",\"text\":{\"kicker\":\"ATELIER\",\"subtitle\":\"Atelier\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:atelier": {
+              "id": "entity:atelier",
+              "profile": "generic@2",
+              "type": "container",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Atelier"
+                }
+              }
+            },
+            "entity:guichet": {
+              "id": "entity:guichet",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Guichet"
+                }
+              }
+            },
+            "entity:registre": {
+              "id": "entity:registre",
+              "profile": "generic@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Registre"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:atelier.guichet": {
+              "id": "relation:atelier.guichet",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:atelier"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:guichet"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:atelier.registre": {
+              "id": "relation:atelier.registre",
+              "profile": "generic@2",
+              "type": "contains",
+              "endpoints": [
+                {
+                  "role": "parent",
+                  "target": "entity:atelier"
+                },
+                {
+                  "role": "child",
+                  "target": "entity:registre"
+                }
+              ],
+              "attributes": {}
+            },
+            "relation:guichet.registre": {
+              "id": "relation:guichet.registre",
+              "profile": "generic@2",
+              "type": "link",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:guichet"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:registre"
+                }
+              ],
+              "attributes": {
+                "label": {
+                  "kind": "text",
+                  "value": "inscrit le prêt"
+                }
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}
