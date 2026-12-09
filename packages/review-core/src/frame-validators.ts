@@ -78,6 +78,9 @@ export function isValidVersion(value: unknown): value is string {
  * Reader document token: the closed `v1.` format only. A future `v2.` value
  * (or anything else) is not a token, so the agent captures nothing and
  * degrades to token-less (DESIGN §4.1).
+ * Not re-exported by the package index.
+ *
+ * @internal
  */
 export function isValidReaderToken(value: unknown): value is string {
   return typeof value === "string" && READER_TOKEN_PATTERN.test(value);
@@ -87,6 +90,9 @@ export function isValidReaderToken(value: unknown): value is string {
  * Echo guard for the opaque review challenge: non-empty, at most 128
  * characters. No alphabet check — the agent never parses the value, and a
  * non-ASCII value must survive an echo byte-equal.
+ * Not re-exported by the package index.
+ *
+ * @internal
  */
 export function isValidChallengeEcho(value: unknown): value is string {
   return (
@@ -96,10 +102,6 @@ export function isValidChallengeEcho(value: unknown): value is string {
   );
 }
 
-/** A challenge-elicited READY must never travel as the restoration announcement. */
-export function isValidRestorationReady(value: { docToken?: unknown; challenge?: unknown }): boolean {
-  return value.docToken === undefined && value.challenge === undefined;
-}
 export function isValidPickId(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -235,6 +237,9 @@ export function isValidGeometryEntry(value: unknown): value is GeometryEntry {
  * Recognises a 0.3.0 CHALLENGE envelope without accepting it: a message
  * whose `kind` is `challenge`. Shape, origin and length are still enforced
  * by `validateWindowMessage`; this only routes it ahead of the handshake.
+ * Not re-exported by the package index.
+ *
+ * @internal
  */
 export function isChallengeEnvelope(data: unknown): data is { kind: "challenge"; challenge: unknown } {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
