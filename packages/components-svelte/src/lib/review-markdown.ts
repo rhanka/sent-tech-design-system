@@ -7,6 +7,7 @@ import {
   MAX_SECTION_KEY_LENGTH,
   ReviewAdapterError,
   type AnchorPayload,
+  type ReviewAdapterErrorCode,
 } from "@sentropic/design-system-review-core";
 import {
   defaultFormatAnchorLabel,
@@ -390,11 +391,13 @@ function clampString(value: string, maxLength: number): string {
  */
 export function formatAnchorLabel(
   anchor: AnchorPayload | null,
-  maxLength?: number,
+  options?: { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null },
 ): string;
+// Historical overload declared last so `Parameters<typeof formatAnchorLabel>`
+// keeps exposing the numeric signature to existing type-level consumers.
 export function formatAnchorLabel(
   anchor: AnchorPayload | null,
-  options?: { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null },
+  maxLength?: number,
 ): string;
 export function formatAnchorLabel(
   anchor: AnchorPayload | null,
@@ -430,26 +433,31 @@ export function formatPinAriaLabel(options: {
     excerpt,
     labels = defaultReviewLabels,
   } = options;
-  const unreadPart = unreadCount > 0 ? fillLabel(labels.panelUnreadCount, { count: unreadCount }) : "";
-  const resolvedPart = resolved ? labels.pinResolved : "";
-  const head = fillLabel(labels.pinLabel, {
-    index,
-    count: fillLabel(count === 1 ? labels.commentCountOne : labels.commentCountMany, { count }),
-    unread: unreadPart,
-    resolved: resolvedPart,
-  });
-  const parts: string[] = [head];
-  const trimmedExcerpt = excerpt ? clampString(excerpt, excerptMaxLength(labels)) : "";
-  if (trimmedExcerpt.length > 0) {
-    parts.push(fillLabel(labels.pinOn, { excerpt: trimmedExcerpt }));
+  // Optional segments are decided before interpolation: an absent part is never
+  // interpolated into a template, so a localized template cannot keep a dangling
+  // separator and no separator-splitting can ever alter an excerpt.
+  const segments: string[] = [
+    fillLabel(labels.pinLabel, {
+      index,
+      count: fillLabel(count === 1 ? labels.commentCountOne : labels.commentCountMany, { count }),
+    }),
+  ];
+  if (unreadCount > 0) {
+    segments.push(fillLabel(labels.panelUnreadCount, { count: unreadCount }));
   }
-  // Drop segments left empty by the template (for example when no unread/resolved part applies).
-  const segments = parts
-    .join(", ")
-    .split(", ")
+  if (resolved) {
+    segments.push(labels.pinResolved);
+  }
+  if (excerpt !== undefined && excerpt.length > 0) {
+    const trimmedExcerpt = clampString(excerpt, excerptMaxLength(labels));
+    if (trimmedExcerpt.length > 0) {
+      segments.push(fillLabel(labels.pinOn, { excerpt: trimmedExcerpt }));
+    }
+  }
+  return segments
     .map((segment) => segment.trim())
-    .filter((segment) => segment.length > 0);
-  return segments.join(", ");
+    .filter((segment) => segment.length > 0)
+    .join(", ");
 }
 
 /** Longest excerpt kept inside the ASCII-double-quoted pin template. */
@@ -459,22 +467,44 @@ function excerptMaxLength(labels: ReviewLabels): number {
   return Math.max(12, 60 - quoted[1]!.replace("{excerpt}", "").length);
 }
 
-/** Normalize adapter/composer errors, mapping server 400 cap errors to a consistent message. */
+/**
+ * Localized copy per package-defined adapter error code: the shipped fixture
+ * adapter generates English copy for each of them, so the pack must own the
+ * message. A code missing from this mapping keeps the host-authored message.
+ */
+const ADAPTER_ERROR_LABEL_KEYS: Partial<Record<ReviewAdapterErrorCode, keyof ReviewLabels>> = {
+  NOT_FOUND: "adapterNotFound",
+  FORBIDDEN: "adapterForbidden",
+  SECTION_KEY_TOO_LONG: "anchorTooLong",
+  PROVENANCE_TOOL_CALL_ID_REQUIRED: "adapterProvenanceRequired",
+  INVALID_ASSIGNEE: "adapterInvalidAssignee",
+  INVALID_BODY: "adapterInvalidBody",
+  INVALID_STATE: "adapterInvalidState",
+  INVALID_TARGET: "adapterInvalidTarget",
+};
+
+/**
+ * Normalize adapter/composer errors, mapping the package-defined error codes to
+ * pack copy. Host-authored messages (unknown adapter codes, ordinary errors
+ * raised by host callbacks) stay external to the pack.
+ */
 export function formatReviewError(
   error: unknown,
   labels: ReviewLabels = defaultReviewLabels,
 ): string {
   const tooLong = fillLabel(labels.anchorTooLong, { limit: MAX_SECTION_KEY_LENGTH });
   if (error instanceof ReviewAdapterError) {
-    if (error.code === "SECTION_KEY_TOO_LONG") {
-      return tooLong;
+    const labelKey = ADAPTER_ERROR_LABEL_KEYS[error.code];
+    if (labelKey !== undefined) {
+      return labelKey === "anchorTooLong" ? tooLong : labels[labelKey];
     }
     return error.message;
   }
   if (error instanceof Error) {
+    const code = String((error as { code?: unknown }).code ?? "");
     if (
-      /section_key_too_long|SECTION_KEY_TOO_LONG|ANCHOR_TOO_LONG/i.test(error.message) ||
-      ((error as { code?: unknown }).code === "section_key_too_long")
+      /section_key_too_long|anchor_too_long/i.test(code) ||
+      /section_key_too_long|SECTION_KEY_TOO_LONG|ANCHOR_TOO_LONG/i.test(error.message)
     ) {
       return tooLong;
     }

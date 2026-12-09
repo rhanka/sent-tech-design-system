@@ -210,9 +210,9 @@
         const items = threadEl.querySelectorAll<HTMLElement>("[data-comment-id]");
         for (const item of items) {
           if (item.getAttribute("data-comment-id") === commentId) {
-            const btn = item.querySelector<HTMLElement>(
-              `button[aria-label="${copy.editComment.replace(/"/g, '\\"')}"]`,
-            );
+            // Stable structural attribute: never interpolate translated copy
+            // (quotes/backslashes/newlines in a label would break the selector).
+            const btn = item.querySelector<HTMLElement>("button[data-comment-action='edit']");
             if (btn) {
               btn.focus();
               return;
@@ -444,6 +444,7 @@
                     size="sm"
                     variant="ghost"
                     aria-label={copy.editComment}
+                    data-comment-action="edit"
                     disabled={pendingAction}
                     onclick={(event) => startEdit(comment.id, event)}
                   >
@@ -482,6 +483,7 @@
               submitLabel={copy.save}
               cancelLabel={copy.cancel}
               label={copy.editComment}
+              labels={copy}
               autofocus={true}
               trapFocus={true}
               clearOnSubmit={false}

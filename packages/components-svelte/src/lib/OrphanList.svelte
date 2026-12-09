@@ -103,8 +103,8 @@
         {@const unread = isUnread(thread, currentUser, readState)}
         {@const stateLabel = thread.state === "closed" ? copy.stateResolved : copy.stateOpen}
         {@const excerpt =
-          thread.anchor === null
-            ? labelsProp?.orphanAnchorRemoved ?? copy.orphanAnchorRemoved
+          thread.anchor === null && formatAnchorLabelProp == null
+            ? copy.orphanAnchorRemoved
             : formatAnchorLabel(thread.anchor, {
                 labels: copy,
                 formatAnchorLabel: formatAnchorLabelProp ?? null,

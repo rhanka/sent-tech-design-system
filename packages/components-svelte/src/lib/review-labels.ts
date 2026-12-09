@@ -34,8 +34,14 @@ export interface ReviewLabels {
   panelUnattachedCount: string;
   panelEmptyTitle: string;
   panelEmptyHint: string;
-  /** `{filter}` is replaced by the active filter label. */
+  /** `{filter}` is replaced by the localized description of the active filter. */
   panelEmptyFilter: string;
+  /** Filter description used in `panelEmptyFilter` for the `open` filter. */
+  panelEmptyFilterOpen: string;
+  /** Filter description used in `panelEmptyFilter` for the `resolved` filter. */
+  panelEmptyFilterResolved: string;
+  /** Filter description used in `panelEmptyFilter` for the `mine` filter. */
+  panelEmptyFilterMine: string;
   /** Unread dot accessible name. */
   unread: string;
   /** State badge label for an open thread. */
@@ -104,8 +110,10 @@ export interface ReviewLabels {
   /** Phrase introducing the anchor excerpt in a pin's accessible name. */
   pinOn: string;
   /**
-   * Pin accessible name, `{index}`, `{count}`, `{unread}`, `{resolved}` are replaced
-   * (empty segments are dropped, so absent parts never leave a dangling separator).
+   * Pin accessible name head, `{index}` and `{count}` are replaced. The optional
+   * unread, resolved and on-excerpt segments are appended (comma-separated)
+   * by the pin formatter and never interpolated into this template, so absent
+   * parts cannot leave a dangling separator in a localized template.
    */
   pinLabel: string;
   /** Pin accessible name keyword when the thread is resolved. */
@@ -129,6 +137,18 @@ export interface ReviewLabels {
   actionFailed: string;
   /** `{limit}` is replaced by the section-key character cap. */
   anchorTooLong: string;
+  /**
+   * Localized message per package-defined adapter error code (the fixture
+   * adapter ships English copy for each). A code the pack does not know keeps
+   * the host-authored error message.
+   */
+  adapterNotFound: string;
+  adapterForbidden: string;
+  adapterProvenanceRequired: string;
+  adapterInvalidAssignee: string;
+  adapterInvalidBody: string;
+  adapterInvalidState: string;
+  adapterInvalidTarget: string;
 }
 
 export const defaultReviewLabels: ReviewLabels = {
@@ -151,6 +171,9 @@ export const defaultReviewLabels: ReviewLabels = {
   panelEmptyTitle: "No matching threads",
   panelEmptyHint: "Select text or click an element in Review mode to start a thread.",
   panelEmptyFilter: 'No threads match the "{filter}" filter.',
+  panelEmptyFilterOpen: "open",
+  panelEmptyFilterResolved: "resolved",
+  panelEmptyFilterMine: "mine",
   unread: "Unread",
   stateOpen: "Open",
   stateResolved: "Resolved",
@@ -193,7 +216,7 @@ export const defaultReviewLabels: ReviewLabels = {
   clusterThreadsOne: "{count} thread clustered",
   clusterThreadsMany: "{count} threads clustered",
   pinOn: "on '{excerpt}'",
-  pinLabel: "Thread {index}, {count}, {unread}, {resolved}",
+  pinLabel: "Thread {index}, {count}",
   pinResolved: "resolved",
   clusterAnnouncement: "{details}, {on}",
   anchorElement: "Document passage",
@@ -206,6 +229,13 @@ export const defaultReviewLabels: ReviewLabels = {
   composerHint: "Cmd/Ctrl+Enter to submit",
   actionFailed: "Action failed. Please try again.",
   anchorTooLong: "Selection anchor exceeds the {limit}-character limit.",
+  adapterNotFound: "Comment thread not found.",
+  adapterForbidden: "You do not have permission to do that.",
+  adapterProvenanceRequired: "This action requires a tool-call id.",
+  adapterInvalidAssignee: "The assignee is not a member of this workspace.",
+  adapterInvalidBody: "Comment body must not be empty.",
+  adapterInvalidState: "Invalid comment state.",
+  adapterInvalidTarget: "Invalid comment target.",
 };
 
 /** Merges a partial override over `defaultReviewLabels` (undefined entries keep the default). */

@@ -474,7 +474,9 @@
       const allResolved = entries.every((e) => e.thread.state === "closed");
       const anyActive = entries.some((e) => e.thread.threadId === effectiveActiveThreadId);
       const isCluster = entries.length > 1;
-      const excerpt = anchorExcerpt(first.thread.anchor, copy);
+      const excerpt = anchorFormatter
+        ? anchorFormatter(first.thread.anchor)
+        : anchorExcerpt(first.thread.anchor, copy);
       const unreadDetails =
         unreadCount > 0 ? `, ${fillLabel(copy.panelUnreadCount, { count: unreadCount })}` : "";
       const ariaLabel = isCluster
@@ -650,7 +652,9 @@
       const allResolved = items.every((item) => item.thread.state === "closed");
       const anyActive = items.some((item) => item.thread.threadId === effectiveActiveThreadId);
       const isCluster = items.length > 1;
-      const excerpt = anchorExcerpt(first.thread.anchor, copy);
+      const excerpt = anchorFormatter
+        ? anchorFormatter(first.thread.anchor)
+        : anchorExcerpt(first.thread.anchor, copy);
       const unreadDetails =
         unreadCount > 0 ? `, ${fillLabel(copy.panelUnreadCount, { count: unreadCount })}` : "";
       const ariaLabel = isCluster
