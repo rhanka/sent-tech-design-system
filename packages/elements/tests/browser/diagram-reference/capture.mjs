@@ -78,14 +78,14 @@ const TSC = path.join(REPO_ROOT, "node_modules", "typescript", "bin", "tsc");
  * Markers are resolved inside the package directory, never at the root. No
  * install command is ever run (the brief forbids it at the repo root). */
 const BUILD_CHAIN = [
-  { dir: "packages/tokens", markers: ["dist/index.js"], steps: [[TSC, ["tsconfig.json"]]] },
-  { dir: "packages/diagram-core", markers: ["dist/index.js"], steps: [[TSC, ["tsconfig.json"]]] },
-  { dir: "packages/diagram-canvas", markers: ["dist/index.js"], steps: [[path.join(REPO_ROOT, "scripts", "sync-diagram-spacing.mjs"), []], [TSC, ["tsconfig.json"]]] },
-  { dir: "packages/dataviz-core", markers: ["dist/index.js"], steps: [[TSC, ["tsconfig.json"]]] },
-  { dir: "packages/review-core", markers: ["dist/index.js"], steps: [[TSC, ["tsconfig.json"]], [path.join(REPO_ROOT, "packages", "review-core", "scripts", "build-agent.mjs"), []]] },
-  { dir: "packages/themes", markers: ["dist/index.js"], steps: [[TSC, ["tsconfig.json"]], [path.join(REPO_ROOT, "packages", "themes", "scripts", "build-css.mjs"), []]] },
+  { dir: "packages/tokens", markers: ["dist/index.js"], steps: [[TSC, ["-p", "tsconfig.json"]]] },
+  { dir: "packages/diagram-core", markers: ["dist/index.js"], steps: [[TSC, ["-p", "tsconfig.json"]]] },
+  { dir: "packages/diagram-canvas", markers: ["dist/index.js"], steps: [[path.join(REPO_ROOT, "scripts", "sync-diagram-spacing.mjs"), []], [TSC, ["-p", "tsconfig.json"]]] },
+  { dir: "packages/dataviz-core", markers: ["dist/index.js"], steps: [[TSC, ["-p", "tsconfig.json"]]] },
+  { dir: "packages/review-core", markers: ["dist/index.js"], steps: [[TSC, ["-p", "tsconfig.json"]], [path.join(REPO_ROOT, "packages", "review-core", "scripts", "build-agent.mjs"), []]] },
+  { dir: "packages/themes", markers: ["dist/index.js"], steps: [[TSC, ["-p", "tsconfig.json"]], [path.join(REPO_ROOT, "packages", "themes", "scripts", "build-css.mjs"), []]] },
   { dir: "packages/components-svelte", markers: ["dist/index.js"], steps: [[path.join(REPO_ROOT, "node_modules", ".bin", "svelte-package"), []]] },
-  { dir: "packages/elements", markers: ["dist/focus-kit.js", "dist/ports/dossier-views.js", "dist/ports/diagram-svg.js", "dist/focus-kit-manifest.json"], steps: [[TSC, ["tsconfig.json"]], [TSC, ["tsconfig.dossier.json"]], [path.join(ELEMENTS, "scripts", "build-browser.mjs"), []]] },
+  { dir: "packages/elements", markers: ["dist/focus-kit.js", "dist/ports/dossier-views.js", "dist/ports/diagram-svg.js", "dist/focus-kit-manifest.json"], steps: [[TSC, ["-p", "tsconfig.json"]], [TSC, ["-p", "tsconfig.dossier.json"]], [path.join(ELEMENTS, "scripts", "build-browser.mjs"), []]] },
 ];
 
 function runStep(label, file, stepArgs, cwd) {
