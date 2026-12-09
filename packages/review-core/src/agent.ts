@@ -13,7 +13,10 @@
 
 import {
   FrameAgent,
+  buildInitialReady,
   captureReaderToken,
+  handlePageShow,
+  isChallengeElicitedReady,
   type AgentDomContext,
 } from "./frame-agent.js";
 import {
@@ -152,7 +155,7 @@ function createAgent(
   // evaluation-owned start that captured one.
   const postReady = (message: object, targetOrigin: string): void => {
     win.parent?.postMessage(
-      withReaderToken(docToken, message, agent.isChallengeElicitedReady(message)),
+      withReaderToken(docToken, message, isChallengeElicitedReady(message)),
       targetOrigin,
     );
   };
@@ -196,7 +199,7 @@ function createAgent(
   // shell challenges again (DESIGN §4.4.1).
   const onPageShow = (event: PageTransitionEvent): void => {
     if (disposed) return;
-    const announcement = agent.handlePageShow(event.persisted);
+    const announcement = handlePageShow(agent, event.persisted);
     if (announcement === null) return;
     postReady(announcement.message, announcement.targetOrigin);
   };
@@ -287,7 +290,7 @@ function createAgent(
   // lock.
   const early = evaluation === null ? null : evaluation.earlyChallenge;
   if (early !== null) {
-    postReady(agent.buildInitialReady(), early.origin);
+    postReady(buildInitialReady(agent), early.origin);
     const outcome = agent.handleWindowEvent(
       {
         source: win.parent,
