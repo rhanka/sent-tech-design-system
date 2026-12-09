@@ -228,6 +228,66 @@ const FRAME_AGENT_PUBLIC_MEMBERS = [
   "pollPickTimeout",
 ];
 
+/**
+ * Prototype of the exported `FrameAgent` class — the actual keys of the
+ * built 0.2.2 package (18 methods plus the constructor). Baseline
+ * extracted from commit `ae3aea555` (`packages/review-core` 0.2.2) by
+ * building it (`git archive ae3aea555 packages/review-core tsconfig.base.json`
+ * then `tsc -p tsconfig.json`) and listing
+ * `Object.getOwnPropertyNames(FrameAgent.prototype)` on the built
+ * `dist/index.js`. The comparison is against the whole baseline, never
+ * against the absence of selected names (P2-1).
+ */
+const FRAME_AGENT_PROTOTYPE_KEYS_022 = [
+  "acceptArm",
+  "acceptReveal",
+  "acceptWatch",
+  "bindPort",
+  "cancelPick",
+  "captureClick",
+  "constructor",
+  "discard",
+  "dispose",
+  "flushGeometry",
+  "getPhase",
+  "getStats",
+  "handlePortText",
+  "handleWindowEvent",
+  "hasCommittedHandles",
+  "isArmed",
+  "markGeometryDirty",
+  "pollPickTimeout",
+  "resolveHandle",
+];
+
+/**
+ * Own enumerable properties of a fresh `FrameAgent` instance — same built
+ * 0.2.2 baseline as above (`Object.keys(new FrameAgent())`). The 0.3.0
+ * challenge state must add no own property: it is module-scoped, so a
+ * runtime cast, `Object.keys` or a `for … in` finds none of it (P2-1).
+ */
+const FRAME_AGENT_INSTANCE_KEYS_022 = [
+  "armed",
+  "committed",
+  "committedRevision",
+  "geometryPending",
+  "lastReported",
+  "nonce",
+  "now",
+  "outboundBucket",
+  "parentOrigin",
+  "pendingParts",
+  "phase",
+  "pickTimeoutMs",
+  "port",
+  "release",
+  "resolvedCache",
+  "revision",
+  "seq",
+  "stats",
+  "usedPickIds",
+];
+
 /** 0.3.0 names that must stay out of every public entry. */
 const PRIVATE_NAMES = [
   "captureReaderToken",
@@ -352,6 +412,42 @@ describe("public surface: library entry", () => {
     expect(agent["buildChallengeReady"]).toBeUndefined();
     expect(agent["bindOutbound"]).toBeUndefined();
     expect(typeof agent["dispose"]).toBe("function");
+  });
+
+  it("holds the exported class at exactly the 0.2.2 prototype and instance keys (P2-1)", async () => {
+    // The runtime boundary is enforced as a baseline comparison: the live
+    // prototype and a fresh instance are compared, key by key, against the
+    // keys of the built 0.2.2 package — the review's count is 18 prototype
+    // methods besides the constructor. Any 0.3.0 addition (a challenge
+    // accessor, a handler, a state field) fails this equality, whichever
+    // name it carries.
+    const namespace = (await import("../src/index.js")) as Record<string, unknown>;
+    const AgentClass = namespace["FrameAgent"] as new () => Record<string, unknown>;
+    expect(Object.getOwnPropertyNames(AgentClass.prototype).sort()).toEqual(FRAME_AGENT_PROTOTYPE_KEYS_022);
+    const agent = new AgentClass();
+    expect(Object.getOwnPropertyNames(agent).sort()).toEqual(FRAME_AGENT_INSTANCE_KEYS_022);
+    // Runtime privacy of the 0.3.0 state: the challenge value, its origin,
+    // the restoration silence and the minted placeholder nonce live in a
+    // module-scoped registry, so they exist neither as own properties nor
+    // under any name a cast could read — on the class or the instance.
+    for (const name of [
+      "challengeValue",
+      "challengeOrigin",
+      "anchorSilenced",
+      "preHelloNonce",
+      "getChallenge",
+      "buildChallengeReady",
+      "bindOutbound",
+      "handlePageShow",
+      "buildInitialReady",
+      "isAnchorSilenced",
+      "isChallengeElicitedReady",
+      "acceptChallenge",
+    ]) {
+      expect(Object.prototype.hasOwnProperty.call(agent, name), `instance own key "${name}"`).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(AgentClass.prototype, name), `prototype key "${name}"`).toBe(false);
+    }
+    expect(Object.getOwnPropertySymbols(agent)).toEqual([]);
   });
 });
 

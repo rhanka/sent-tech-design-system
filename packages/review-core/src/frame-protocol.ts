@@ -79,8 +79,11 @@ export const READER_TOKEN_META_NAME = "sentropic-reader-document";
 
 /**
  * Window bootstrap kinds: parent `hello`/`bind`, child `ready`. The 0.3.0
- * CHALLENGE carries no `kind`: inside the same envelope it rides its own
- * `type` field (OP-1, ratified by the shell owner).
+ * CHALLENGE carries no `kind` on the wire: inside the same envelope it rides
+ * its own `type` field (OP-1, ratified by the shell owner). The declaration
+ * keeps `kind` optional-undefined on the CHALLENGE, so every member of
+ * `WindowBridgeMessage` still declares the discriminator and a 0.2.2
+ * consumer reading `message.kind` compiles unchanged (P2-5).
  */
 export type WindowBridgeKind = "hello" | "ready" | "bind";
 
@@ -100,22 +103,42 @@ export interface WindowHelloMessage {
  * comment data, identifier or secret. The agent treats the value as an
  * opaque string, echoes it byte-equal under the same field name on the
  * challenge-elicited READY and never parses it.
+ *
+ * `kind` stays declared optional-undefined: the wire never carries one,
+ * and no message carries both routing fields, but the property remains
+ * part of the declaration so `WindowBridgeMessage` keeps the 0.2.2
+ * guarantee that every bootstrap message exposes the `kind` discriminator
+ * (P2-5). `kind: undefined` is exactly "absent" on the wire — the shared
+ * validator refuses a CHALLENGE whose key set is not exactly
+ * `{ protocol, type, challenge }`, a present-but-undefined `kind` included.
  */
 export interface WindowChallengeMessage {
   protocol: typeof FRAME_PROTOCOL;
   type: "challenge";
   challenge: string;
+  /** Never present on the wire; keeps `kind` readable on the union (0.2.2). */
+  kind?: undefined;
+}
+
+/**
+ * Ready acknowledgement, base declaration (0.2.2, unchanged): a 0.2.2
+ * consumer may still extend this interface and construct the pre-challenge
+ * READY literal. The 0.3.0 READY shapes below extend it without removing
+ * or retyping a field, so every historical use keeps compiling and every
+ * historical value stays assignable (P2-5).
+ */
+export interface WindowReadyMessage {
+  protocol: typeof FRAME_PROTOCOL;
+  kind: "ready";
+  nonce: string;
 }
 
 /**
  * Unbound READY (0.3.0, §3): the pre-challenge initial READY and the
- * restoration announcement. Neither `challenge` nor `docToken` can appear
- * on it.
+ * restoration announcement — exactly the 0.2.2 schema, with neither
+ * `challenge` nor `docToken` admissible.
  */
-export interface WindowReadyUnboundMessage {
-  protocol: typeof FRAME_PROTOCOL;
-  kind: "ready";
-  nonce: string;
+export interface WindowReadyUnboundMessage extends WindowReadyMessage {
   challenge?: undefined;
   docToken?: undefined;
 }
@@ -125,24 +148,22 @@ export interface WindowReadyUnboundMessage {
  * with the captured `docToken` only alongside it — never without it, so
  * no token-bearing READY exists that is not challenge-bound.
  */
-export interface WindowReadyBoundMessage {
-  protocol: typeof FRAME_PROTOCOL;
-  kind: "ready";
-  nonce: string;
+export interface WindowReadyBoundMessage extends WindowReadyMessage {
   challenge: string;
   docToken?: string;
 }
 
 /**
- * Ready acknowledgement, split by binding (0.3.0, §3): the unbound shape
- * (exactly the 0.2.2 schema — `protocol` + `kind` + `nonce`) and the bound
- * shape, where `challenge` is the latest stored value and `docToken` is
- * present only when one was captured from the adjacency meta. The split
- * makes the forbidden combination — a `docToken` without a `challenge` —
- * unrepresentable in the declaration, matching what runtime validation
- * refuses. No other field is ever emitted.
+ * The permitted READY envelopes (0.3.0, §3): the unbound shape (exactly
+ * the 0.2.2 schema) and the bound shape, where `challenge` is the latest
+ * stored value and `docToken` is present only when one was captured from
+ * the adjacency meta. The split makes the forbidden combination — a
+ * `docToken` without a `challenge` — unrepresentable, matching what the
+ * runtime validator refuses (P2-2) while the exported base interface
+ * stays the 0.2.2 declaration (P2-5). Not re-exported by the package
+ * index.
  */
-export type WindowReadyMessage = WindowReadyUnboundMessage | WindowReadyBoundMessage;
+export type WindowReadyEnvelope = WindowReadyUnboundMessage | WindowReadyBoundMessage;
 
 export interface WindowBindMessage {
   protocol: typeof FRAME_PROTOCOL;
@@ -153,7 +174,8 @@ export interface WindowBindMessage {
 export type WindowBridgeMessage =
   | WindowHelloMessage
   | WindowChallengeMessage
-  | WindowReadyMessage
+  | WindowReadyUnboundMessage
+  | WindowReadyBoundMessage
   | WindowBindMessage;
 
 /** Parent-to-child port verbs. */

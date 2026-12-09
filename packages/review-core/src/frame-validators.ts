@@ -61,6 +61,17 @@ function hasExactKeys(value: Record<string, unknown>, allowed: readonly string[]
   return true;
 }
 
+/**
+ * Own-property presence, independent of the value: an explicitly present
+ * `undefined` is still a property of the envelope, so a field permitted
+ * only by its value being absent is not permitted at all. Structured
+ * clone (window `postMessage`) preserves present-`undefined` properties,
+ * so the exact property set of every envelope is checked presence-based.
+ */
+function hasField(value: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(value, key);
+}
+
 export function isValidNonce(value: unknown): value is string {
   return (
     typeof value === "string" &&
@@ -263,13 +274,11 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
   if (message["protocol"] !== FRAME_PROTOCOL) return { ok: false, reason: "window-message-protocol" };
   if (message["type"] === "challenge") {
     // 0.3.0 CHALLENGE (OP-1): `{ type: "challenge", challenge }` — the
-    // value and nothing else, not even a `kind`, nonce, release or token.
-    if (
-      message["kind"] !== undefined ||
-      message["nonce"] !== undefined ||
-      message["release"] !== undefined ||
-      message["docToken"] !== undefined
-    ) {
+    // value and nothing else, exactly the three prescribed fields. The key
+    // set is enforced presence-based, so a forbidden property is refused
+    // even when it explicitly carries `undefined` (P2-4): no `kind`,
+    // nonce, release or token on the CHALLENGE, ever.
+    if (!hasExactKeys(message, ["protocol", "type", "challenge"])) {
       return { ok: false, reason: "window-message-unknown-field" };
     }
     if (!isValidChallengeEcho(message["challenge"])) {
@@ -283,10 +292,12 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
   if (!isValidNonce(message["nonce"])) return { ok: false, reason: "window-message-nonce" };
   switch (message["kind"]) {
     case "hello":
-      if (message["challenge"] !== undefined || message["docToken"] !== undefined) {
+      // Exact key set (P2-4): a present-but-undefined `challenge`,
+      // `docToken` or `type` is refused like any other unknown property,
+      // as 0.2.2 refused every key outside the hello schema.
+      if (!hasExactKeys(message, ["protocol", "kind", "nonce", "release"])) {
         return { ok: false, reason: "window-message-unknown-field" };
       }
-      if (message["type"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
       if (!isValidVersion(message["release"])) return { ok: false, reason: "window-message-release" };
       return {
         ok: true,
@@ -298,24 +309,28 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
         } as WindowBridgeMessage,
       };
     case "ready": {
-      if (message["release"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
-      if (message["type"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
-      // 0.3.0: a challenge-elicited READY carries the latest challenge and,
-      // only with it, the captured document token. The initial READY carries
-      // neither; no other field is ever accepted.
+      // 0.3.0 READY, exact key set (P2-4): `protocol`, `kind`, `nonce`,
+      // and at most `challenge` with, only then, `docToken`. A
+      // present-but-undefined `release` or `type` is refused, and so is
+      // a present-but-undefined `challenge` or `docToken`: the unbound
+      // READY carries exactly the 0.2.2 three fields, the bound one
+      // exactly those plus the challenge (plus the token, when captured).
+      if (!hasExactKeys(message, ["protocol", "kind", "nonce", "challenge", "docToken"])) {
+        return { ok: false, reason: "window-message-unknown-field" };
+      }
       const ready: Record<string, unknown> = {
         protocol: FRAME_PROTOCOL,
         kind: "ready",
         nonce: message["nonce"],
       };
-      if (message["challenge"] !== undefined) {
+      if (hasField(message, "challenge")) {
         if (!isValidChallengeEcho(message["challenge"])) {
           return { ok: false, reason: "window-message-challenge" };
         }
         ready["challenge"] = message["challenge"];
       }
-      if (message["docToken"] !== undefined) {
-        if (message["challenge"] === undefined || !isValidReaderToken(message["docToken"])) {
+      if (hasField(message, "docToken")) {
+        if (!hasField(message, "challenge") || !isValidReaderToken(message["docToken"])) {
           return { ok: false, reason: "window-message-doctoken" };
         }
         ready["docToken"] = message["docToken"];
@@ -323,10 +338,9 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
       return { ok: true, value: ready as unknown as WindowBridgeMessage };
     }
     case "bind":
-      if (message["challenge"] !== undefined || message["docToken"] !== undefined) {
-        return { ok: false, reason: "window-message-unknown-field" };
-      }
-      if (message["release"] !== undefined || message["type"] !== undefined) {
+      // Exact key set (P2-4): the bind envelope is the bare 0.2.2 three
+      // fields — anything else, undefined-valued included, is refused.
+      if (!hasExactKeys(message, ["protocol", "kind", "nonce"])) {
         return { ok: false, reason: "window-message-unknown-field" };
       }
       return {

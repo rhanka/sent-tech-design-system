@@ -13,10 +13,17 @@
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 
-import { FrameAgent, captureReaderToken, getChallenge } from "../src/frame-agent.js";
+import {
+  FrameAgent,
+  buildInitialReady,
+  captureReaderToken,
+  getChallenge,
+  handlePageShow,
+  isAnchorSilenced,
+} from "../src/frame-agent.js";
 import { encodeAnchor } from "../src/anchor-codec.js";
 import { measureBlockRect, resolveBlockTarget } from "../src/frame-resolver.js";
-import { FRAME_PROTOCOL, type WindowReadyMessage } from "../src/frame-protocol.js";
+import { FRAME_PROTOCOL, type WindowReadyEnvelope, type WindowReadyMessage } from "../src/frame-protocol.js";
 import {
   isChallengeEnvelope,
   isValidChallengeEcho,
@@ -268,7 +275,7 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
     const { agent, parentWindow } = bringUp();
     const opaque = "é 42 –%";
     const outcome = challenge(agent, parentWindow, opaque);
-    const ready = (outcome as { message: WindowReadyMessage }).message;
+    const ready = (outcome as { message: WindowReadyEnvelope }).message;
     expect(ready.challenge).toBe(opaque);
   });
 
@@ -297,9 +304,9 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
     const { agent, parentWindow } = bringUp();
     const first = challenge(agent, parentWindow, "stable-value");
     const second = challenge(agent, parentWindow, "stable-value");
-    expect((first as { message: WindowReadyMessage }).message.challenge).toBe("stable-value");
-    expect((second as { message: WindowReadyMessage }).message.challenge).toBe("stable-value");
-    expect((second as { message: WindowReadyMessage }).message.docToken).toBeUndefined();
+    expect((first as { message: WindowReadyEnvelope }).message.challenge).toBe("stable-value");
+    expect((second as { message: WindowReadyEnvelope }).message.challenge).toBe("stable-value");
+    expect((second as { message: WindowReadyEnvelope }).message.docToken).toBeUndefined();
   });
 
   it("ignores a wrong-origin CHALLENGE wholly: no store, no READY, no clearing", () => {
@@ -380,7 +387,7 @@ describe("0.3.0 field placement (§3)", () => {
     const agent = new FrameAgent(smuggled);
     const parentWindow = {};
     hello(agent, parentWindow);
-    const bare = (challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyMessage }).message;
+    const bare = (challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyEnvelope }).message;
     expect(bare).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, challenge: CHALLENGE });
     expect(bare).not.toHaveProperty("docToken");
     expect(JSON.stringify(agent)).not.toContain(TOKEN);
@@ -458,7 +465,7 @@ describe("0.3.0 field placement (§3)", () => {
     challenge(agent, parentWindow, CHALLENGE);
     const messages: Record<string, unknown>[] = [
       (challenge(agent, parentWindow, "rotated") as { message: Record<string, unknown> }).message,
-      { ...(agent.handlePageShow(true)?.message ?? {}) },
+      { ...(handlePageShow(agent, true)?.message ?? {}) },
       ...parsePosted(port),
     ];
     agent.handlePortText(JSON.stringify({ type: "reveal", handle: 3 }), ctx);
@@ -493,19 +500,19 @@ describe("0.3.0 restoration (§4.4)", () => {
     );
 
     // (a) discard, (b) exactly one unbound READY.
-    expect(agent.handlePageShow(true)).toEqual({
+    expect(handlePageShow(agent, true)).toEqual({
       targetOrigin: ORIGIN,
       message: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE },
     });
     expect(getChallenge(agent)).toBe(null);
     // The announcement is unbound even though the captured token still
     // matches what the shell would accept.
-    const announcement = agent.handlePageShow(true)?.message;
+    const announcement = handlePageShow(agent, true)?.message;
     expect(announcement).not.toHaveProperty("challenge");
     expect(announcement).not.toHaveProperty("docToken");
 
     // (c) no anchored message until a later CHALLENGE.
-    expect(agent.isAnchorSilenced()).toBe(true);
+    expect(isAnchorSilenced(agent)).toBe(true);
     agent.cancelPick();
     agent.markGeometryDirty();
     expect(agent.flushGeometry(ctx)).toBe(false);
@@ -515,20 +522,20 @@ describe("0.3.0 restoration (§4.4)", () => {
     // A later CHALLENGE re-binds (the entry re-attaches the same captured
     // token to that READY: agent-defer.test.ts).
     const resumed = challenge(agent, parentWindow, "fresh-value");
-    const ready = (resumed as { message: WindowReadyMessage }).message;
+    const ready = (resumed as { message: WindowReadyEnvelope }).message;
     expect(ready).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, challenge: "fresh-value" });
-    expect(agent.isAnchorSilenced()).toBe(false);
+    expect(isAnchorSilenced(agent)).toBe(false);
   });
 
   it("treats a non-persisted pageshow as inert", () => {
     const { agent, parentWindow } = bringUp();
     challenge(agent, parentWindow, CHALLENGE);
-    expect(agent.handlePageShow(false)).toBe(null);
-    expect(agent.handlePageShow(undefined)).toBe(null);
-    expect(agent.handlePageShow(0)).toBe(null);
-    expect(agent.handlePageShow("true")).toBe(null);
+    expect(handlePageShow(agent, false)).toBe(null);
+    expect(handlePageShow(agent, undefined)).toBe(null);
+    expect(handlePageShow(agent, 0)).toBe(null);
+    expect(handlePageShow(agent, "true")).toBe(null);
     expect(getChallenge(agent)).toBe(CHALLENGE);
-    expect(agent.isAnchorSilenced()).toBe(false);
+    expect(isAnchorSilenced(agent)).toBe(false);
   });
 
   it("leaves fragment, pushState and replaceState without effect", () => {
@@ -538,10 +545,10 @@ describe("0.3.0 restoration (§4.4)", () => {
     // a navigation could reach, and its state only moves on CHALLENGE and
     // pageshow. Emulate all three: only those two entry points exist.
     expect(getChallenge(agent)).toBe(CHALLENGE);
-    expect(agent.handlePageShow(false)).toBe(null);
+    expect(handlePageShow(agent, false)).toBe(null);
     expect(getChallenge(agent)).toBe(CHALLENGE);
     // A same-value re-send is still answered with the very same READY.
-    expect((challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyMessage }).message).toEqual({
+    expect((challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyEnvelope }).message).toEqual({
       protocol: FRAME_PROTOCOL,
       kind: "ready",
       nonce: NONCE,
@@ -571,8 +578,8 @@ describe("0.3.0 never-list (§5)", () => {
     const { agent, parentWindow, port } = bringUp();
     challenge(agent, parentWindow, CHALLENGE);
     challenge(agent, parentWindow, "rotated-value");
-    agent.handlePageShow(true);
-    agent.handlePageShow(false);
+    handlePageShow(agent, true);
+    handlePageShow(agent, false);
     challenge(agent, parentWindow, "resumed-value");
     const everything = port.posted.join("");
     // Neither value reaches the console, the only transport that exists here.
@@ -581,18 +588,18 @@ describe("0.3.0 never-list (§5)", () => {
     // The agent holds no token, so none of its READYs carries one: the entry
     // attaches it to challenge-elicited READYs only (agent-defer.test.ts).
     const second = bringUp();
-    const elicited: WindowReadyMessage[] = [
+    const elicited: WindowReadyEnvelope[] = [
       challenge(second.agent, second.parentWindow, CHALLENGE),
       challenge(second.agent, second.parentWindow, "rotated-value"),
-    ].map((outcome) => (outcome as { message: WindowReadyMessage }).message);
-    second.agent.handlePageShow(true);
+    ].map((outcome) => (outcome as { message: WindowReadyEnvelope }).message);
+    handlePageShow(second.agent, true);
     const resumed = challenge(second.agent, second.parentWindow, "resumed-value");
-    elicited.push((resumed as { message: WindowReadyMessage }).message);
+    elicited.push((resumed as { message: WindowReadyEnvelope }).message);
     expect(elicited).toHaveLength(3);
     expect(elicited.map((message) => message.challenge)).toEqual([CHALLENGE, "rotated-value", "resumed-value"]);
     for (const message of elicited) expect(message).not.toHaveProperty("docToken");
     // The announcement in between carries neither binding field.
-    const announcement = second.agent.handlePageShow(true)?.message;
+    const announcement = handlePageShow(second.agent, true)?.message;
     expect(announcement).not.toHaveProperty("challenge");
     expect(announcement).not.toHaveProperty("docToken");
     expect(everything).not.toContain(TOKEN);
@@ -701,7 +708,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     const answer = hello(agent, parentWindow) as {
       outcome: string;
       targetOrigin: string;
-      message: WindowReadyMessage;
+      message: WindowReadyEnvelope;
     };
     // P1-1: the READY answering `hello` keeps the held challenge (§4.3), so
     // no unbound READY follows the bound one. It still echoes the `hello`
@@ -719,7 +726,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     // challenge survives every handshake answer.
     const retry = hello(agent, parentWindow, "wxyz0123456789abcde") as {
       outcome: string;
-      message: WindowReadyMessage;
+      message: WindowReadyEnvelope;
     };
     expect(retry.outcome).toBe("post-ready");
     expect(retry.message.challenge).toBe(CHALLENGE);
@@ -768,15 +775,15 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
     challenge(agent, parentWindow, CHALLENGE);
     port.posted.length = 0;
     // Two persisted pageshows, two announcements — each exactly one.
-    const first = agent.handlePageShow(true);
-    const second = agent.handlePageShow(true);
+    const first = handlePageShow(agent, true);
+    const second = handlePageShow(agent, true);
     expect(first?.message).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE });
     expect(second?.message).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE });
     expect([first, second].filter((entry) => entry !== null)).toHaveLength(2);
     expect(first?.targetOrigin).toBe(ORIGIN);
     // Non-persisted pageshows announce nothing.
-    expect(agent.handlePageShow(false)).toBe(null);
-    expect(agent.handlePageShow(undefined)).toBe(null);
+    expect(handlePageShow(agent, false)).toBe(null);
+    expect(handlePageShow(agent, undefined)).toBe(null);
     // Anchored traffic is silent and unqueued until the next CHALLENGE.
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
     agent.handlePortText(JSON.stringify({ type: "arm", pickId: "pick-1", version: RELEASE }), ctx);
@@ -784,7 +791,7 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
     agent.pollPickTimeout();
     expect(parsePosted(port)).toEqual([]);
     expect(getChallenge(agent)).toBe(null);
-    expect(agent.isAnchorSilenced()).toBe(true);
+    expect(isAnchorSilenced(agent)).toBe(true);
   });
 
   it("announces a persisted pageshow before any hello to the challenge origin", () => {
@@ -799,7 +806,7 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
       },
       parentWindow,
     );
-    const announcement = agent.handlePageShow(true);
+    const announcement = handlePageShow(agent, true);
     expect(announcement?.targetOrigin).toBe(ORIGIN);
     // P2-1: the pre-`hello` announcement carries the minted placeholder
     // nonce (open point) — a value the shared validator accepts, never an
@@ -808,14 +815,14 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
     expect(announcement?.message).not.toHaveProperty("challenge");
     expect(isValidNonce(announcement?.message.nonce)).toBe(true);
     expect(getChallenge(agent)).toBe(null);
-    expect(agent.isAnchorSilenced()).toBe(true);
+    expect(isAnchorSilenced(agent)).toBe(true);
   });
 
   it("keeps the port-handshake ack post-restoration: no challenge while none, never docToken", () => {
     const agent = new FrameAgent();
     const parentWindow = {};
     hello(agent, parentWindow);
-    expect(agent.handlePageShow(true)?.message).toEqual({
+    expect(handlePageShow(agent, true)?.message).toEqual({
       protocol: FRAME_PROTOCOL,
       kind: "ready",
       nonce: NONCE,
@@ -838,12 +845,12 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
 describe("0.3.0 validator interop (P2 shared validators)", () => {
   it("accepts the agent's own challenge-elicited READY and stamped port messages", () => {
     const { agent, parentWindow, port } = bringUp();
-    const elicited = (challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyMessage }).message;
+    const elicited = (challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyEnvelope }).message;
     expect(validateWindowMessage(elicited).ok).toBe(true);
     // The same READY as the entry posts it, token attached.
     expect(validateWindowMessage({ ...elicited, docToken: TOKEN }).ok).toBe(true);
-    expect(validateWindowMessage(agent.buildInitialReady()).ok).toBe(true);
-    expect(validateWindowMessage(agent.handlePageShow(true)?.message).ok).toBe(true);
+    expect(validateWindowMessage(buildInitialReady(agent)).ok).toBe(true);
+    expect(validateWindowMessage(handlePageShow(agent, true)?.message).ok).toBe(true);
     challenge(agent, parentWindow, CHALLENGE);
     const ctx = { root: null, viewportWidth: 800, viewportHeight: 600 };
     port.posted.length = 0;
@@ -884,7 +891,7 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     // No `hello` yet: the initial READY is the 0.2.2 schema with the
     // minted placeholder nonce (open point) — never an empty one, and
     // never the shell's, which no `hello` has supplied.
-    const initial = agent.buildInitialReady();
+    const initial = buildInitialReady(agent);
     expect(validateWindowMessage(initial).ok).toBe(true);
     expect(initial).not.toHaveProperty("challenge");
     expect(isValidNonce(initial.nonce)).toBe(true);
@@ -901,31 +908,34 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     );
     expect(elicited.outcome).toBe("post-ready");
     if (elicited.outcome !== "post-ready") return;
-    const elicitedReady = elicited.message as WindowReadyMessage;
+    const elicitedReady = elicited.message as WindowReadyEnvelope;
     expect(validateWindowMessage(elicitedReady).ok).toBe(true);
     expect(elicitedReady.challenge).toBe(CHALLENGE);
     expect(isValidNonce(elicitedReady.nonce)).toBe(true);
     // One minted placeholder per agent instance: both READYs agree.
     expect(elicitedReady.nonce).toBe(initial.nonce);
     // The pre-`hello` restoration announcement is unbound and valid too.
-    const announcement = agent.handlePageShow(true);
+    const announcement = handlePageShow(agent, true);
     expect(validateWindowMessage(announcement?.message).ok).toBe(true);
     expect(announcement?.message).not.toHaveProperty("challenge");
     expect(isValidNonce(announcement?.message.nonce)).toBe(true);
     expect(announcement?.message.nonce).toBe(initial.nonce);
     // Distinct instances mint distinct placeholders.
-    expect(new FrameAgent().buildInitialReady().nonce).not.toBe(initial.nonce);
+    expect(buildInitialReady(new FrameAgent()).nonce).not.toBe(initial.nonce);
   });
 
   it("makes a token-bearing READY without a challenge unrepresentable (P2-2)", () => {
-    // The exported READY type splits the bound and unbound shapes: the
+    // The 0.3.0 READY envelopes split the bound and unbound shapes: the
     // unbound one carries neither field, the bound one always carries
-    // `challenge`, so `docToken` cannot exist without it — the declaration
-    // now matches what the runtime validator refuses.
+    // `challenge`, so `docToken` cannot exist without it — the wire
+    // declaration matches what the runtime validator refuses. The exported
+    // base interface stays the 0.2.2 declaration (P2-5), so a token-bearing
+    // literal is an excess property there too: the forbidden combination
+    // matches no type in either direction.
     const unbound: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE };
     expect(unbound).not.toHaveProperty("challenge");
     expect(unbound).not.toHaveProperty("docToken");
-    const bound: WindowReadyMessage = {
+    const bound: WindowReadyEnvelope = {
       protocol: FRAME_PROTOCOL,
       kind: "ready",
       nonce: NONCE,
@@ -933,7 +943,7 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     };
     expect(bound.challenge).toBe(CHALLENGE);
     expect(bound).not.toHaveProperty("docToken");
-    const withToken: WindowReadyMessage = {
+    const withToken: WindowReadyEnvelope = {
       protocol: FRAME_PROTOCOL,
       kind: "ready",
       nonce: NONCE,
@@ -942,10 +952,13 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     };
     expect(withToken.challenge).toBe(CHALLENGE);
     expect(withToken.docToken).toBe(TOKEN);
-    // @ts-expect-error — P2-2: a token-bearing READY without a challenge matches no union member.
-    const forbidden: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN };
-    // The runtime validator refuses exactly the shape the declaration forbids.
+    // @ts-expect-error — P2-2: a token-bearing READY without a challenge matches no envelope member.
+    const forbidden: WindowReadyEnvelope = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN };
+    // @ts-expect-error — P2-5: the 0.2.2 interface declares no token field, so the literal is excess.
+    const forbiddenBase: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN };
+    // The runtime validator refuses exactly the shape both declarations forbid.
     expect(validateWindowMessage(forbidden).ok).toBe(false);
+    expect(validateWindowMessage(forbiddenBase).ok).toBe(false);
   });
 });
 
@@ -975,6 +988,19 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
     expect(
       validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "hello", nonce: NONCE, release: RELEASE, type: "challenge" }).ok,
     ).toBe(false);
+    // P2-4: "exactly" is presence-based. A forbidden property is refused
+    // even when it explicitly carries `undefined` — structured clone keeps
+    // present-`undefined` properties, so the value alone cannot relax the
+    // three-field schema.
+    for (const extra of ["kind", "nonce", "release", "docToken"]) {
+      const withUndefined = {
+        protocol: FRAME_PROTOCOL,
+        type: "challenge",
+        challenge: CHALLENGE,
+        [extra]: undefined,
+      };
+      expect(validateWindowMessage(withUndefined).ok, `CHALLENGE + ${extra}: undefined`).toBe(false);
+    }
   });
 
   it("echoes the value under the same `challenge` field name on the READY (OP-1, OP-4)", () => {
@@ -992,6 +1018,12 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
     // alone without a token and valid with one.
     expect(validateWindowMessage(ready).ok).toBe(true);
     expect(validateWindowMessage({ ...ready, docToken: TOKEN }).ok).toBe(true);
+    // P2-4: the READY property set is exact too — presence, not value.
+    // A present-but-undefined binding field is refused, whichever side of
+    // the bound/unbound split it lands on.
+    expect(validateWindowMessage({ ...ready, challenge: undefined }).ok).toBe(false);
+    expect(validateWindowMessage({ ...ready, docToken: undefined }).ok).toBe(false);
+    expect(validateWindowMessage({ ...ready, release: undefined, challenge: undefined, docToken: undefined }).ok).toBe(false);
   });
 
   it("accepts any non-empty opaque value of at most 128 characters (OP-2)", () => {
@@ -1003,7 +1035,7 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
     const outcome = challenge(agent, parentWindow, edge);
     expect(outcome.outcome).toBe("post-ready");
     if (outcome.outcome !== "post-ready") return;
-    expect((outcome.message as WindowReadyMessage).challenge).toBe(edge);
+    expect((outcome.message as WindowReadyEnvelope).challenge).toBe(edge);
     expect(getChallenge(agent)).toBe(edge);
     expect(
       validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "x".repeat(129) }).ok,

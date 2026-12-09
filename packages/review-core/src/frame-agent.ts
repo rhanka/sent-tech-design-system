@@ -24,7 +24,9 @@ import {
   type GeometryMessage,
   type TokenBucket,
   type ViewportRect,
-  type WindowReadyMessage,
+  type WindowReadyBoundMessage,
+  type WindowReadyEnvelope,
+  type WindowReadyUnboundMessage,
 } from "./frame-protocol.js";
 import {
   captureBlockAnchor,
@@ -182,21 +184,6 @@ export class FrameAgent {
   private armed: { pickId: string; version: string; armedAt: number } | null = null;
   private usedPickIds = new Set<string>();
   private geometryPending = false;
-  /** Latest challenge; null before the first one and after a restoration. */
-  private challengeValue: string | null = null;
-  /**
-   * Origin of the latest pre-`hello` CHALLENGE. Once `hello` fixes the bound
-   * origin, continuity is enforced against `parentOrigin` instead; a mismatch
-   * at bind time discards the challenge (fail-closed, §4.4.1).
-   */
-  private challengeOrigin: string | null = null;
-  /**
-   * Placeholder nonce of the pre-`hello` READYs (open point, §8): minted
-   * at most once per instance and used only while no `hello` nonce exists.
-   */
-  private preHelloNonce: string | null = null;
-  /** Set by a restoration announcement; cleared by the next accepted CHALLENGE. */
-  private anchorSilenced = false;
   private readonly stats: FrameAgentStats = { received: 0, discarded: 0, geometrySent: 0, picksSent: 0 };
 
   constructor(options: FrameAgentOptions = {}) {
@@ -215,77 +202,6 @@ export class FrameAgent {
 
   getStats(): FrameAgentStats {
     return { ...this.stats };
-  }
-
-  /**
-   * True while a restoration announcement suppresses every anchored message.
-   *
-   * @internal
-   */
-  isAnchorSilenced(): boolean {
-    return this.anchorSilenced;
-  }
-
-  /** The nonce of a READY sent before any `hello` (open point, §8). */
-  private localNonceValue(): string {
-    if (this.preHelloNonce === null) this.preHelloNonce = mintPreHelloNonce();
-    return this.preHelloNonce;
-  }
-
-  /**
-   * True when `message` is a challenge-elicited READY an agent built
-   * (§3): the one READY class the entry may attach its captured reader
-   * token to. Every other object — the pre-challenge READY, the
-   * restoration announcement and the READY answering `hello`, which keeps
-   * a held challenge bound — is refused, so the token never rides a
-   * message that is not the §3 challenge-elicited READY. The registry is
-   * the module-scoped `challengeElicitedReadies` below.
-   *
-   * @internal
-   */
-  isChallengeElicitedReady(message: object): boolean {
-    return challengeElicitedReadies.has(message);
-  }
-
-  /**
-   * The READY the deferred init emits before any CHALLENGE: exactly the
-   * 0.2.2 schema, so a shell pinned before 0.3.0 observes no change. The
-   * nonce is the `hello` echo once one exists, and the minted placeholder
-   * before that — never an empty string, which the shared validator
-   * refuses.
-   *
-   * @internal
-   */
-  buildInitialReady(): WindowReadyMessage {
-    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? this.localNonceValue() };
-  }
-
-  /**
-   * The READY answering `hello`: exactly the 0.2.2 pre-challenge shape,
-   * plus the held challenge when one survived the binding (§4.3 — every
-   * outbound message carries the current challenge, so no unbound READY
-   * ever follows a bound one and de-establishes the generation, DESIGN
-   * §4.4.1). It is not challenge-elicited: the entry keeps the reader
-   * token off it, so it can never establish or lift anything on its own.
-   */
-  private buildHelloReady(): WindowReadyMessage {
-    if (this.challengeValue === null) return this.buildInitialReady();
-    return {
-      protocol: FRAME_PROTOCOL,
-      kind: "ready",
-      nonce: this.nonce ?? this.localNonceValue(),
-      challenge: this.challengeValue,
-    };
-  }
-
-  /**
-   * The restoration announcement: unbound by construction — no `challenge`
-   * (already discarded) and not challenge-elicited, so the entry attaches
-   * no token to it either; it can satisfy nothing even when the captured
-   * token still matches the shell's value.
-   */
-  private buildRestorationReady(): WindowReadyMessage {
-    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? this.localNonceValue() };
   }
 
   /**
@@ -320,7 +236,7 @@ export class FrameAgent {
       if (!("type" in challenge) || challenge.type !== "challenge") {
         return { outcome: "ignored", reason: "challenge-shape" };
       }
-      return this.acceptChallenge(challenge.challenge, event.origin);
+      return acceptChallenge(this, challenge.challenge, event.origin);
     }
     if (this.phase === "bound") return { outcome: "ignored", reason: "already-bound" };
     const parsed = validateWindowMessage(event.data);
@@ -349,11 +265,13 @@ export class FrameAgent {
       // Origin continuity (§4.4.1): a challenge held from a different origin
       // than the one `hello` just bound is cross-origin state carryover —
       // discard it before entering the bound state. The next CHALLENGE
-      // starts clean against the bound origin.
-      if (this.challengeOrigin !== null && event.origin !== this.challengeOrigin) {
-        this.challengeValue = null;
+      // starts clean against the bound origin. The 0.3.0 challenge state
+      // is module-scoped (P2-1), so this reads and clears it there.
+      const state = challengeStateOf(this);
+      if (state.challengeOrigin !== null && event.origin !== state.challengeOrigin) {
+        state.challengeValue = null;
       }
-      this.challengeOrigin = null;
+      state.challengeOrigin = null;
       this.phase = "ready";
       // §4.3: every outbound message carries the current challenge — the
       // READY answering `hello` keeps a challenge that survived the
@@ -364,7 +282,7 @@ export class FrameAgent {
       return {
         outcome: "post-ready",
         targetOrigin: event.origin,
-        message: this.buildHelloReady(),
+        message: buildHelloReady(this),
       };
     }
 
@@ -383,69 +301,15 @@ export class FrameAgent {
     return { outcome: "ignored", reason: "unexpected-kind" };
   }
 
-  /**
-   * Stores a challenge that already passed the source, HTTPS and shape
-   * checks, then returns the single challenge-elicited READY answering it. A
-   * rotated value replaces and supersedes the previous one atomically; a
-   * same-value re-send is answered again. The target origin stays the bound
-   * shell origin of the handshake, never `"*"`.
-   */
-  private acceptChallenge(challenge: string, origin: string): AgentWindowOutcome {
-    if (this.parentOrigin !== null && origin !== this.parentOrigin) {
-      return { outcome: "ignored", reason: "unexpected-origin" };
-    }
-    if (this.parentOrigin === null) {
-      // Pre-`hello`: remember where the challenge came from so a later
-      // `hello` binding a different origin can discard it fail-closed.
-      this.challengeOrigin = origin;
-    }
-    this.challengeValue = challenge;
-    // A fresh challenge ends the restoration silence (§4.4).
-    this.anchorSilenced = false;
-    return {
-      outcome: "post-ready",
-      targetOrigin: this.parentOrigin ?? origin,
-      message: buildChallengeReady(this.nonce ?? this.localNonceValue(), challenge),
-    };
-  }
-
-  /**
-   * Applies one `pageshow` (DESIGN §4.4.1 restoration). Only `persisted ===
-   * true` acts, in this order: discard the challenge, emit exactly one
-   * unbound restoration READY, then stay silent for every anchored message
-   * until a later CHALLENGE re-binds the agent. Returns the announcement, or
-   * null when the event is inert.
-   *
-   * @internal
-   */
-  handlePageShow(persisted: unknown): { targetOrigin: string; message: WindowReadyMessage } | null {
-    if (this.phase === "disposed") return null;
-    // Strict identity: anything but the boolean `true` is inert.
-    if (persisted !== true) return null;
-    // A restoration before any `hello` still announces — to the origin the
-    // shell challenged from, when there is one — so the anchored silence
-    // below is paired with the announcement the shell waits for. With no
-    // origin known at all there is nobody to announce to.
-    const targetOrigin = this.parentOrigin ?? this.challengeOrigin;
-    this.challengeValue = null;
-    this.challengeOrigin = null;
-    this.anchorSilenced = true;
-    const announcement = this.buildRestorationReady();
-    if (targetOrigin === null) return null;
-    return { targetOrigin, message: announcement };
-  }
-
-  private anchorSilenceAllows(message: { type?: unknown }): boolean {
-    return !this.anchorSilenced || message.type === "ack";
-  }
-
   /** Binds the single transferred port; echoes `ack` on it. */
   bindPort(port: AgentPort, transferredCount: number): { ok: true } | { ok: false; reason: string } {
     if (this.phase !== "ready" || this.nonce === null) return { ok: false, reason: "not-ready" };
     if (transferredCount !== 1) return { ok: false, reason: "port-count" };
     this.port = port;
     this.phase = "bound";
-    port.postMessage(JSON.stringify(bindOutbound(this.challengeValue, { type: "ack", nonce: this.nonce })));
+    port.postMessage(
+      JSON.stringify(bindOutbound(challengeStateOf(this).challengeValue, { type: "ack", nonce: this.nonce })),
+    );
     return { ok: true };
   }
 
@@ -623,7 +487,7 @@ export class FrameAgent {
    */
   captureClick(target: Element, ctx: AgentDomContext): boolean {
     if (this.phase !== "bound" || this.port === null || this.armed === null) return false;
-    if (this.anchorSilenced) return false;
+    if (challengeStateOf(this).anchorSilenced) return false;
     if (this.pollPickTimeout()) return false;
     if (ctx.root === null) return false;
     const captured = captureBlockAnchor(ctx.root, target);
@@ -643,7 +507,9 @@ export class FrameAgent {
     this.usedPickIds.add(pickId);
     this.armed = null;
     this.port.postMessage(
-      JSON.stringify(bindOutbound(this.challengeValue, { type: "picked", pickId, sectionKey, rect })),
+      JSON.stringify(
+        bindOutbound(challengeStateOf(this).challengeValue, { type: "picked", pickId, sectionKey, rect }),
+      ),
     );
     this.stats.picksSent += 1;
     return true;
@@ -656,7 +522,7 @@ export class FrameAgent {
     const pickId = this.armed.pickId;
     this.armed = null;
     // Child-side disarm: tell the parent the pick ended so it can re-arm.
-    this.postAnchored({ type: "disarmed", pickId, reason: "timeout" });
+    postAnchored(this, { type: "disarmed", pickId, reason: "timeout" });
     return true;
   }
 
@@ -665,14 +531,7 @@ export class FrameAgent {
     const pickId = this.armed.pickId;
     this.armed = null;
     // Child-side disarm (Escape): tell the parent the pick ended.
-    this.postAnchored({ type: "disarmed", pickId, reason: "escape" });
-  }
-
-  /** Posts an anchored port message, silently when a restoration silences us. */
-  private postAnchored(message: object): void {
-    if (this.phase !== "bound" || this.port === null) return;
-    if (!this.anchorSilenceAllows(message)) return;
-    this.port.postMessage(JSON.stringify(bindOutbound(this.challengeValue, message)));
+    postAnchored(this, { type: "disarmed", pickId, reason: "escape" });
   }
 
   isArmed(): boolean {
@@ -686,7 +545,7 @@ export class FrameAgent {
   flushGeometry(ctx: AgentDomContext): boolean {
     if (this.phase !== "bound" || this.port === null) return false;
     // Restoration silence (§4.4.1): no anchored message, geometry included.
-    if (this.anchorSilenced) return false;
+    if (challengeStateOf(this).anchorSilenced) return false;
     if (!this.geometryPending && this.lastReported.size === this.committed.size) {
       // Still need initial results for unreported entries.
       let pending = false;
@@ -729,7 +588,9 @@ export class FrameAgent {
       const chunk = entries.slice(i, i + MAX_GEOMETRY_ENTRIES_PER_MESSAGE);
       const message: GeometryMessage = { type: "geometry", revision: this.revision, seq: this.seq, entries: chunk };
       this.seq += 1;
-      this.port.postMessage(JSON.stringify(bindOutbound(this.challengeValue, message)));
+      this.port.postMessage(
+        JSON.stringify(bindOutbound(challengeStateOf(this).challengeValue, message)),
+      );
       this.stats.geometrySent += 1;
     }
     return true;
@@ -749,9 +610,12 @@ export class FrameAgent {
 
   dispose(): void {
     this.phase = "disposed";
-    this.challengeValue = null;
-    this.challengeOrigin = null;
-    this.anchorSilenced = false;
+    // The 0.3.0 challenge state is module-scoped (P2-1); disposing clears
+    // it there, exactly as the 0.2.2 dispose clears the class state.
+    const state = challengeStateOf(this);
+    state.challengeValue = null;
+    state.challengeOrigin = null;
+    state.anchorSilenced = false;
     this.revision = -1;
     this.committedRevision = -1;
     this.committed.clear();
@@ -788,8 +652,8 @@ const challengeElicitedReadies = new WeakSet<object>();
  * message, not even a READY that merely keeps a held challenge bound — on
  * its way out.
  */
-function buildChallengeReady(nonce: string, challenge: string): WindowReadyMessage {
-  const ready: WindowReadyMessage = {
+function buildChallengeReady(nonce: string, challenge: string): WindowReadyBoundMessage {
+  const ready: WindowReadyBoundMessage = {
     protocol: FRAME_PROTOCOL,
     kind: "ready",
     nonce,
@@ -811,13 +675,215 @@ function bindOutbound<T extends object>(challenge: string | null, message: T): T
 }
 
 /**
- * Module-private view of the challenge-bearing field the accessor below
- * reads. `FrameAgent` keeps the field compile-time private; this interface
- * is the single bridge between that privacy and the module's own accessor,
- * and nothing outside this module sees the field through it.
+ * The 0.3.0 challenge state of one agent, module-private and keyed by the
+ * instance (P2-1): the latest `challengeValue`, the pre-`hello`
+ * `challengeOrigin`, the restoration silence and the minted placeholder
+ * nonce live in this WeakMap, not on the instance — TypeScript `private`
+ * is compile-time only, so a runtime-private field must not exist as an
+ * own property at all. Neither the exported prototype nor a bare instance
+ * discloses any of it; the state dies with the agent it belongs to.
  */
-interface ChallengeStateView {
+interface AgentChallengeState {
+  /** Latest challenge; null before the first one and after a restoration. */
   challengeValue: string | null;
+  /**
+   * Origin of the latest pre-`hello` CHALLENGE. Once `hello` fixes the
+   * bound origin, continuity is enforced against `parentOrigin` instead;
+   * a mismatch at bind time discards the challenge (fail-closed, §4.4.1).
+   */
+  challengeOrigin: string | null;
+  /** Set by a restoration announcement; cleared by the next accepted CHALLENGE. */
+  anchorSilenced: boolean;
+  /**
+   * Placeholder nonce of the pre-`hello` READYs (open point, §8): minted
+   * at most once per instance and used only while no `hello` nonce exists.
+   */
+  preHelloNonce: string | null;
+}
+
+const agentChallengeStates = new WeakMap<FrameAgent, AgentChallengeState>();
+
+function challengeStateOf(agent: FrameAgent): AgentChallengeState {
+  let state = agentChallengeStates.get(agent);
+  if (state === undefined) {
+    state = {
+      challengeValue: null,
+      challengeOrigin: null,
+      anchorSilenced: false,
+      preHelloNonce: null,
+    };
+    agentChallengeStates.set(agent, state);
+  }
+  return state;
+}
+
+/**
+ * Module-private view of the 0.2.2 handshake fields the module functions
+ * below read. `FrameAgent` keeps every field compile-time private, exactly
+ * as in 0.2.2; this interface is the single bridge between that privacy and
+ * the module's own 0.3.0 helpers, and nothing outside this module sees a
+ * field through it.
+ */
+interface AgentInternals {
+  phase: FrameAgentPhase;
+  parentOrigin: string | null;
+  nonce: string | null;
+  port: AgentPort | null;
+}
+
+function agentInternals(agent: FrameAgent): AgentInternals {
+  return agent as unknown as AgentInternals;
+}
+
+/** The nonce of a READY sent before any `hello` (open point, §8). */
+function mintedNonce(agent: FrameAgent): string {
+  const state = challengeStateOf(agent);
+  if (state.preHelloNonce === null) state.preHelloNonce = mintPreHelloNonce();
+  return state.preHelloNonce;
+}
+
+/**
+ * The READY the deferred init emits before any CHALLENGE: exactly the
+ * 0.2.2 schema, so a shell pinned before 0.3.0 observes no change. The
+ * nonce is the `hello` echo once one exists, and the minted placeholder
+ * before that — never an empty string, which the shared validator
+ * refuses. Module-private (P2-1): the builder is off the exported class
+ * prototype.
+ *
+ * @internal
+ */
+export function buildInitialReady(agent: FrameAgent): WindowReadyUnboundMessage {
+  return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: agentInternals(agent).nonce ?? mintedNonce(agent) };
+}
+
+/**
+ * The READY answering `hello`: exactly the 0.2.2 pre-challenge shape,
+ * plus the held challenge when one survived the binding (§4.3 — every
+ * outbound message carries the current challenge, so no unbound READY
+ * ever follows a bound one and de-establishes the generation, DESIGN
+ * §4.4.1). It is not challenge-elicited: the entry keeps the reader
+ * token off it, so it can never establish or lift anything on its own.
+ */
+function buildHelloReady(agent: FrameAgent): WindowReadyEnvelope {
+  const state = challengeStateOf(agent);
+  const held = state.challengeValue;
+  if (held === null) return buildInitialReady(agent);
+  return {
+    protocol: FRAME_PROTOCOL,
+    kind: "ready",
+    nonce: agentInternals(agent).nonce ?? mintedNonce(agent),
+    challenge: held,
+  };
+}
+
+/**
+ * The restoration announcement: unbound by construction — no `challenge`
+ * (already discarded) and not challenge-elicited, so the entry attaches
+ * no token to it either; it can satisfy nothing even when the captured
+ * token still matches the shell's value.
+ */
+function buildRestorationReady(agent: FrameAgent): WindowReadyUnboundMessage {
+  return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: agentInternals(agent).nonce ?? mintedNonce(agent) };
+}
+
+/**
+ * Stores a challenge that already passed the source, HTTPS and shape
+ * checks, then returns the single challenge-elicited READY answering it. A
+ * rotated value replaces and supersedes the previous one atomically; a
+ * same-value re-send is answered again. The target origin stays the bound
+ * shell origin of the handshake, never a wildcard.
+ */
+function acceptChallenge(agent: FrameAgent, challenge: string, origin: string): AgentWindowOutcome {
+  const view = agentInternals(agent);
+  const state = challengeStateOf(agent);
+  if (view.parentOrigin !== null && origin !== view.parentOrigin) {
+    return { outcome: "ignored", reason: "unexpected-origin" };
+  }
+  if (view.parentOrigin === null) {
+    // Pre-`hello`: remember where the challenge came from so a later
+    // `hello` binding a different origin can discard it fail-closed.
+    state.challengeOrigin = origin;
+  }
+  state.challengeValue = challenge;
+  // A fresh challenge ends the restoration silence (§4.4).
+  state.anchorSilenced = false;
+  return {
+    outcome: "post-ready",
+    targetOrigin: view.parentOrigin ?? origin,
+    message: buildChallengeReady(view.nonce ?? mintedNonce(agent), challenge),
+  };
+}
+
+/**
+ * Applies one `pageshow` (DESIGN §4.4.1 restoration). Only `persisted ===
+ * true` acts, in this order: discard the challenge, emit exactly one
+ * unbound restoration READY, then stay silent for every anchored message
+ * until a later CHALLENGE re-binds the agent. Returns the announcement, or
+ * null when the event is inert. Module-private (P2-1): the handler is off
+ * the exported class prototype.
+ *
+ * @internal
+ */
+export function handlePageShow(
+  agent: FrameAgent,
+  persisted: unknown,
+): { targetOrigin: string; message: WindowReadyUnboundMessage } | null {
+  const view = agentInternals(agent);
+  if (view.phase === "disposed") return null;
+  // Strict identity: anything but the boolean `true` is inert.
+  if (persisted !== true) return null;
+  // A restoration before any `hello` still announces — to the origin the
+  // shell challenged from, when there is one — so the anchored silence
+  // below is paired with the announcement the shell waits for. With no
+  // origin known at all there is nobody to announce to.
+  const state = challengeStateOf(agent);
+  const targetOrigin = view.parentOrigin ?? state.challengeOrigin;
+  state.challengeValue = null;
+  state.challengeOrigin = null;
+  state.anchorSilenced = true;
+  if (targetOrigin === null) return null;
+  return { targetOrigin, message: buildRestorationReady(agent) };
+}
+
+/** True while a restoration announcement suppresses every anchored message. */
+function anchorSilenceAllows(state: AgentChallengeState, message: { type?: unknown }): boolean {
+  return !state.anchorSilenced || message.type === "ack";
+}
+
+/** Posts an anchored port message, silently when a restoration silences us. */
+function postAnchored(agent: FrameAgent, message: object): void {
+  const view = agentInternals(agent);
+  if (view.phase !== "bound" || view.port === null) return;
+  if (!anchorSilenceAllows(challengeStateOf(agent), message)) return;
+  view.port.postMessage(JSON.stringify(bindOutbound(challengeStateOf(agent).challengeValue, message)));
+}
+
+/**
+ * True while a restoration announcement suppresses every anchored
+ * message. Test-side read of the module-scoped silence flag (P2-1): the
+ * accessor is off the exported class prototype, and this module is not a
+ * supported package entry point.
+ *
+ * @internal
+ */
+export function isAnchorSilenced(agent: FrameAgent): boolean {
+  return challengeStateOf(agent).anchorSilenced;
+}
+
+/**
+ * True when `message` is a challenge-elicited READY an agent built
+ * (§3): the one READY class the entry may attach its captured reader
+ * token to. Every other object — the pre-challenge READY, the
+ * restoration announcement and the READY answering `hello`, which keeps
+ * a held challenge bound — is refused, so the token never rides a
+ * message that is not the §3 challenge-elicited READY. The registry is
+ * the module-scoped `challengeElicitedReadies` above, queried here and
+ * nowhere on the exported class prototype (P2-1).
+ *
+ * @internal
+ */
+export function isChallengeElicitedReady(message: object): boolean {
+  return challengeElicitedReadies.has(message);
 }
 
 /**
@@ -830,7 +896,7 @@ interface ChallengeStateView {
  * @internal
  */
 export function getChallenge(agent: FrameAgent): string | null {
-  return (agent as unknown as ChallengeStateView).challengeValue;
+  return challengeStateOf(agent).challengeValue;
 }
 
 /** Viewport helper for entries that only know `window.innerWidth/Height`. */
