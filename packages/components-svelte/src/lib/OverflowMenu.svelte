@@ -195,7 +195,12 @@
   const hostContext: MenuHostContext = {
     rootMenuId,
     requestClose,
-    overflowClasses: true
+    overflowClasses: true,
+    // H05: the reader-header flat menu closes on Tab. A getter keeps the
+    // context object stable while reading the current `presentation`.
+    get flatKeyboardClose() {
+      return presentation === "header";
+    }
   };
   setContext(MENU_HOST_CONTEXT, hostContext);
 
@@ -203,7 +208,13 @@
     const first = host?.querySelector<HTMLButtonElement>(
       '[role="menuitem"]:not(:disabled)'
     );
-    first?.focus();
+    if (first) {
+      first.focus();
+      return;
+    }
+    // H05b: with no enabled item, keep focus on the menu element itself so
+    // Escape still returns to the trigger (the overflow list is tabindex="-1").
+    host?.querySelector<HTMLElement>('[role="menu"]')?.focus();
   }
 
   function openAndFocus() {
@@ -270,6 +281,19 @@
     const source = detail?.item
       ? (detail.item as unknown as OverflowMenuActionItem)
       : findByValue(items, value);
+    if (presentation === "header") {
+      // H05b: after a header select the focus is on the trigger and the
+      // panel is closed before the application callbacks run.
+      trigger?.focus();
+      open = false;
+      source?.onclick?.();
+      if (cascade) {
+        onselect?.(value, detail);
+      } else {
+        onselect?.(value);
+      }
+      return;
+    }
     source?.onclick?.();
     if (cascade) {
       onselect?.(value, detail);
@@ -285,9 +309,9 @@
     if (event.defaultPrevented) return;
     if (event.key === "Escape" && open) {
       event.preventDefault();
-      // Keyboard closes return focus to the trigger for cascade menus only;
-      // flat menus keep their previous behaviour (§3.6, AC-01).
-      requestClose({ focusTrigger: treeHasCascade(items) });
+      // Keyboard closes return focus to the trigger for cascade menus and
+      // for the header presentation (§3.6, AC-01, H05b).
+      requestClose({ focusTrigger: treeHasCascade(items) || presentation === "header" });
     }
   }
 
