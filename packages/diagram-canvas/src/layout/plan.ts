@@ -24,7 +24,7 @@ import type { Rect } from "../transform.js";
 import type { ComposedGridReport, ComposedPaintedGap, GridLayoutResult, StackLayoutResult } from "./compose.js";
 import { digestOf, layoutFingerprint } from "./fingerprint.js";
 import { DEFAULT_ALLOCATED_LINES, type EntityMeasurementInput, type HeaderMeasurement } from "./measure.js";
-import { DEFAULT_LAYOUT_METRICS, type LayoutOptions, type LevelOrientation, type TextRole } from "./types.js";
+import { DEFAULT_LAYOUT_METRICS, PHONE_MAX_WIDTH, type LayoutOptions, type LevelOrientation, type TextRole } from "./types.js";
 
 const byString = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
 const clean = (value: number): number => (value === 0 ? 0 : value);
@@ -403,10 +403,16 @@ export function buildLayoutKeyRecord(args: {
     metrics.edgeLabelSize !== undefined && Number.isFinite(metrics.edgeLabelSize) && metrics.edgeLabelSize > 0
       ? metrics.edgeLabelSize
       : DEFAULT_EDGE_LABEL_SIZE;
+  // hf-narrow: below the phone width the nominal plan is no longer
+  // width-independent — the narrow restack re-solves the root grid and
+  // derives zone stacks — so a plan frozen at a wide width must never be
+  // reused for a phone layout (or the reverse). Include the width (and
+  // readability floor) in the key whenever the layout is phone-narrow.
+  const includeWidth = args.includeTargetWidth || options.targetWidth <= PHONE_MAX_WIDTH;
   return {
     fingerprint: args.fingerprint,
-    ...(args.includeTargetWidth ? { targetWidth: options.targetWidth } : {}),
-    ...(args.includeTargetWidth && options.minReadableScale !== undefined
+    ...(includeWidth ? { targetWidth: options.targetWidth } : {}),
+    ...(includeWidth && options.minReadableScale !== undefined
       ? { minReadableScale: options.minReadableScale }
       : {}),
     metrics: {

@@ -31,9 +31,11 @@ export function useDiagramSceneViewport(
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
-    // Responsive card packing leaves authored compositions on their nominal layout.
-    const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
-        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
+    // Responsive card packing also drives authored compositions at a narrow
+    // frame width: the engine restacks a composed root grid single-column
+    // below the phone width (hf-narrow). Wide frames keep the nominal layout.
+    const layoutWidth = computed(() => props.targetWidth ?? (frameWidth.value !== undefined
+        && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
     const portrait = computed(() => getPortrait?.() === true);
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();
@@ -195,7 +197,7 @@ export function useDiagramSceneViewport(
     const ownsSequence = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
     const ownsFrameHeight = computed(() => isFlowScene.value || ownsSequence.value);
     const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : maxDisplayScale.value);
-    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && props.hints?.composition === undefined
+    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0)
         ? resolveMinReadableScale(minReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
     const sceneFitInput = computed(() => ({

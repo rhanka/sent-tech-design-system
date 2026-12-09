@@ -500,6 +500,21 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     grid-column: 1;
     justify-content: flex-start;
   }
+  /* hf-narrow: below phone width the header is two rows — the title takes
+     its own full-width row and the controls sit below it, so the title
+     never shares its row with the controls or wraps word by word. */
+  @media (max-width: 599px) {
+    .st-diagramSceneFigure {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .st-diagramSceneFigure-title {
+      grid-column: 1 / -1;
+    }
+    .st-diagramSceneFigure-controls {
+      grid-column: 1;
+      justify-content: flex-start;
+    }
+  }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);
   }
