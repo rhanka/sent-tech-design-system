@@ -937,6 +937,41 @@ describe("DS-3: ReviewLabels (typed label pack, defaults unchanged, partial over
     ).toBe("Encoded anchor length (3000) exceeds the 2048-character cap.");
   });
 
+  it("preserves the historical main Error.code matching without an override (P2-7)", () => {
+    const historical =
+      "Encoded anchor length (3000) exceeds the 2048-character sectionKey cap.";
+    const withCode = (code: unknown, message = "Host-authored copy.") =>
+      Object.assign(new Error(message), { code });
+    // No override: `main` only normalised an exact `section_key_too_long`
+    // code, or the historical message tokens — everything else is preserved.
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048))).toBe(historical);
+    expect(formatReviewError(withCode("ANCHOR_TOO_LONG"))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode("Anchor_Too_Long"))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode("SECTION_KEY_TOO_LONG"))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode(["section_key_too_long"]))).toBe("Host-authored copy.");
+    expect(formatReviewError(withCode("section_key_too_long"))).toBe(
+      "Selection anchor exceeds the 2048-character limit.",
+    );
+    expect(formatReviewError(new Error("boom ANCHOR_TOO_LONG boom"))).toBe(
+      "Selection anchor exceeds the 2048-character limit.",
+    );
+    expect(formatReviewError(new Error("Host boom."))).toBe("Host boom.");
+    // With an `anchorTooLong` override, package anchor codes localise in any case.
+    const fr = resolveReviewLabels({
+      anchorTooLong: "L'ancre dépasse la limite de {limit} caractères.",
+    });
+    const frenchTooLong = "L'ancre dépasse la limite de 2048 caractères.";
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048), fr)).toBe(frenchTooLong);
+    expect(formatReviewError(withCode("anchor_too_long"), fr)).toBe(frenchTooLong);
+    expect(formatReviewError(withCode("Section_Key_Too_Long"), fr)).toBe(frenchTooLong);
+    // An unrelated override does not widen the historical matching.
+    const unrelated = resolveReviewLabels({ adapterNotFound: "Fil introuvable." });
+    expect(formatReviewError(new AnchorTooLongError(3000, 2048), unrelated)).toBe(historical);
+    expect(formatReviewError(withCode("ANCHOR_TOO_LONG"), unrelated)).toBe(
+      "Host-authored copy.",
+    );
+  });
+
   it("localises the edit composer through the labels pack (P1-1)", async () => {
     const fixture = createReviewFixture();
     const sectionKey = encodeAnchor({

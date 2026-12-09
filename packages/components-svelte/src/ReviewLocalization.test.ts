@@ -164,34 +164,37 @@ const FR_LABELS = {
   anchorInvalid: "Cette sélection ne peut pas servir d'ancre de commentaire.",
 } satisfies Partial<ReviewLabels>;
 
+// Distinctive synthetic pack (P1-3): every key carries a unique marker, so a
+// label whose French value is byte-identical to the English default (`Agent`,
+// `NHI`, `agent`, `nhi`) can still prove that the override is consumed — an
+// exact rendered-value assertion against the marker fails if the component
+// falls back to the default. Placeholders keep their slots (in their original
+// order) so interpolation by the component is still exercised.
+const SYNTH_LABELS = Object.fromEntries(
+  Object.entries(defaultReviewLabels).map(([key, template]) => {
+    const placeholders = [...template.matchAll(/\{(\w+)\}/g)]
+      .map((match) => `{${match[1]}}`)
+      .join(" ");
+    return [key, placeholders ? `ZZSYNTH-${key}-ZZ ${placeholders}` : `ZZSYNTH-${key}-ZZ`];
+  }),
+) as unknown as ReviewLabels;
+
 // --- Localisation sweep helpers (P1-3) -----------------------------------
 // A snapshot collects every package-owned string surface of a rendered state:
-// accessible names (`aria-label`), `title`s, `placeholder`s and the text of
-// buttons, links, headings, live regions, alerts and authorship chips.
-// Host-authored prose (comment bodies, quoted excerpts) is not package copy,
-// so body paragraphs are intentionally not collected. The sweep is called on
-// each state while it is still open (dialogs, composers, popovers, picker),
+// every text node outside host-authored prose (comment bodies and their
+// previews — package copy lives in paragraphs, badges, hints, headings,
+// buttons, live regions and chips alike), plus `aria-label`, resolved
+// `aria-labelledby` targets, associated `<label>` text, `title`,
+// `placeholder` and `alt` attributes. The sweep is called on each state while
+// it is still open (dialogs, composers, popovers, picker, compact Drawer),
 // never only after dismissal.
 
-const SWEEP_SAMPLES: Record<string, string | number> = {
-  count: 2,
-  name: "Bob Tremblay",
-  sponsor: "Alice Martin",
-  kind: "agent",
-  threadId: "t-fr-open",
-  version: "v2",
-  date: "2025-12-01T10:00:00.000Z",
-  runId: "run-1",
-  limit: 2048,
-  index: 1,
-  excerpt: "42M €",
-  details: "2 threads clustered",
-  on: "on '42M €'",
-  filter: "mine",
-};
-
-const SWEEP_TEXT_SELECTOR =
-  'button, a, h1, h2, h3, [role="button"], [role="heading"], [aria-live], [role="alert"], .st-review-authorship__kind, .st-review-authorship__sponsor';
+const HOST_CONTENT_SELECTOR = [
+  ".st-review-thread__body",
+  ".st-review-panel__card-preview",
+  ".st-review-orphans__preview",
+  ".st-review-layer__cluster-preview",
+].join(", ");
 
 function sweepStrings(container: HTMLElement): string[] {
   const strings: string[] = [];
@@ -200,13 +203,40 @@ function sweepStrings(container: HTMLElement): string[] {
       strings.push(value.trim());
     }
   };
+  const isHostContent = (el: Element | null) =>
+    el !== null && el.closest(HOST_CONTENT_SELECTOR) !== null;
   for (const el of [container, ...container.querySelectorAll("*")]) {
+    if (isHostContent(el)) continue;
     push(el.getAttribute("aria-label"));
     push(el.getAttribute("title"));
     push(el.getAttribute("placeholder"));
+    push(el.getAttribute("alt"));
+    // Accessible names derived through `aria-labelledby` are resolved to the
+    // referenced elements' text instead of trusting rendered text alone.
+    const labelledBy = el.getAttribute("aria-labelledby");
+    if (labelledBy) {
+      for (const id of labelledBy.split(/\s+/)) {
+        if (id.length > 0) push(el.ownerDocument.getElementById(id)?.textContent);
+      }
+    }
+    // Accessible names derived from an associated `<label>` element.
+    if (
+      el instanceof HTMLInputElement ||
+      el instanceof HTMLTextAreaElement ||
+      el instanceof HTMLSelectElement
+    ) {
+      for (const label of el.labels ?? []) push(label.textContent);
+    }
   }
-  for (const el of container.querySelectorAll(SWEEP_TEXT_SELECTOR)) {
-    push(el.textContent);
+  // Every remaining text node: paragraphs, status badges, composer hints,
+  // compact-panel counters, chips and sr-only live regions included.
+  const walker = container.ownerDocument.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+  let node: Node | null;
+  while ((node = walker.nextNode()) !== null) {
+    const parent = node.parentElement;
+    if (parent === null || isHostContent(parent)) continue;
+    if (parent.tagName === "SCRIPT" || parent.tagName === "STYLE") continue;
+    push(node.textContent);
   }
   return strings;
 }
@@ -217,40 +247,71 @@ function sweepTokens(value: string): string[] {
   return value.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ]+)*/g) ?? [];
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 /**
- * Fails when any English default survives in the snapshot. Every key is
- * checked with its interpolated output (placeholders filled with fixture
- * values, counts 1 and 2): multi-word results must not appear verbatim and
- * single-word labels ("Save", "Open", "Reply…") must not appear as a
- * standalone token. No single-word default is excluded; the only skip is a
- * key whose French translation is byte-identical to the English default
- * (cognates such as `kindAgent: "agent"`), where the interpolated full
- * template assertions cover the rendered output instead.
+ * Pattern for an English template with placeholders as wildcards, so the
+ * sweep matches the *actual* interpolated values rendered (whatever thread
+ * id, count, name or excerpt the fixture carried) instead of fixed sample
+ * values. Templates without a literal word of length >= 2 (only
+ * `clusterAnnouncement`: "{details}, {on}") cannot be matched safely — any
+ * comma sentence would qualify — so they return null and are covered by the
+ * exact interpolated-value assertions on their surfaces instead.
  */
-function expectNoEnglishDefaults(container: HTMLElement, context: string): void {
+function englishDefaultPattern(template: string): RegExp | null {
+  const literal = template.replace(/\{(\w+)\}/g, " ");
+  if (!/[A-Za-zÀ-ÖØ-öø-ÿ]{2,}/.test(literal)) return null;
+  const source = template
+    .split(/\{(\w+)\}/)
+    .map((part, index) =>
+      index % 2 === 1 ? ".+?" : escapeRegExp(part).replace(/\s+/g, "\\s+"),
+    )
+    .join("");
+  // Letter boundaries keep a French cognate prefix from matching an English
+  // literal ("commentaires" must not satisfy the "comment" pattern).
+  return new RegExp(`(?<![A-Za-zÀ-ÖØ-öø-ÿ])${source}(?![A-Za-zÀ-ÖØ-öø-ÿ])`);
+}
+
+/**
+ * Fails when any English default survives in the snapshot. Single-word
+ * labels without placeholders ("Save", "Open", "Close") must not appear as a
+ * standalone token; every other template must not match its
+ * wildcard-interpolated pattern in any collected string or in the joined
+ * snapshot. The only skip is a key whose pack value is byte-identical to the
+ * English default (French cognates `kindAgent`, `kindNhi`, `badgeAgent`,
+ * `badgeNhi`) — those keys are proven consumed by exact assertions against
+ * the distinctive synthetic pack, which is never identical.
+ */
+function expectNoEnglishDefaults(
+  container: HTMLElement,
+  context: string,
+  pack: Partial<ReviewLabels> = FR_LABELS,
+): void {
+  const packValues = pack as unknown as Record<string, string | undefined>;
   const strings = sweepStrings(container);
-  const snapshot = strings.join("\n");
+  const snapshot = strings.join(" ").replace(/\s+/g, " ");
   const snapshotTokens = new Set(strings.flatMap(sweepTokens));
-  const frenchValues = FR_LABELS as Record<string, string>;
   for (const [key, englishTemplate] of Object.entries(defaultReviewLabels)) {
-    for (const count of [1, 2]) {
-      const samples = { ...SWEEP_SAMPLES, count };
-      const english = fillLabel(englishTemplate, samples);
-      const french = fillLabel(frenchValues[key]!, samples);
-      if (english === french) continue;
-      const englishTokens = sweepTokens(english);
-      if (englishTokens.length <= 1) {
-        for (const token of englishTokens) {
-          expect(
-            snapshotTokens.has(token),
-            `${key} single-word default "${token}" visible (${context})`,
-          ).toBe(false);
-        }
-      } else {
-        expect(snapshot, `${key} default "${english}" visible (${context})`).not.toContain(
-          english,
-        );
-      }
+    if (packValues[key] === englishTemplate) continue;
+    const literalTokens = sweepTokens(englishTemplate.replace(/\{(\w+)\}/g, " "));
+    const hasPlaceholder = /\{(\w+)\}/.test(englishTemplate);
+    if (!hasPlaceholder && literalTokens.length === 1) {
+      const token = literalTokens[0]!;
+      expect(
+        snapshotTokens.has(token),
+        `${key} single-word default "${token}" visible (${context})`,
+      ).toBe(false);
+      continue;
+    }
+    const pattern = englishDefaultPattern(englishTemplate);
+    if (pattern === null) continue;
+    for (const value of [...strings, snapshot]) {
+      expect(
+        pattern.test(value),
+        `${key} default "${englishTemplate}" visible as "${value}" (${context})`,
+      ).toBe(false);
     }
   }
 }
@@ -801,6 +862,15 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(compactPanelEl.querySelector(".st-drawer__close")?.getAttribute("aria-label")).toBe(
       FR_LABELS.drawerClose,
     );
+    // The compact-meta badges speak French (P1-3 counterexample): reverting
+    // either counter at ThreadPanel.svelte:413/418 to its English default
+    // must fail here — exact values plus the all-text sweep below.
+    expect(
+      compactPanelEl.querySelector(".st-review-panel__unread-count")?.textContent?.trim(),
+    ).toBe(fillLabel(FR_LABELS.panelUnreadCount, { count: 2 }));
+    expect(
+      compactPanelEl.querySelector(".st-review-panel__orphan-count")?.textContent?.trim(),
+    ).toBe(fillLabel(FR_LABELS.panelUnattachedCount, { count: 1 }));
     expectNoEnglishDefaults(compactPanelEl, "panel compact drawer open");
 
     // --- CommentLayer, DOM mode: pins, announcements, composer ------------
@@ -1058,6 +1128,103 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       "Comment by Claude Reviewer, agent, on behalf of Alice Martin",
     );
     expect(bare.container.textContent).toContain("on behalf of Alice Martin");
+  });
+
+  it("consumes a distinctive synthetic pack where French equals English (P1-3)", () => {
+    expect(Object.keys(SYNTH_LABELS).sort()).toEqual(Object.keys(defaultReviewLabels).sort());
+    // No synthetic value may coincide with its English default, otherwise the
+    // exact assertions below could not prove consumption.
+    for (const [key, template] of Object.entries(defaultReviewLabels)) {
+      expect(SYNTH_LABELS[key as keyof ReviewLabels], key).not.toBe(template);
+    }
+
+    // Authorship: kind wording and badges whose French values are identical
+    // to the English defaults (`agent`, `nhi`, `Agent`, `NHI`) are proven
+    // consumed by the synthetic markers, in the accessible name and visibly.
+    const agentCase = render(CommentAuthorship, {
+      props: { author: AGENT, sponsor: ALICE, labels: SYNTH_LABELS },
+    });
+    expect(agentCase.container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      `ZZSYNTH-commentByKindSponsor-ZZ Claude Reviewer ${SYNTH_LABELS.kindAgent} Alice Martin`,
+    );
+    expect(
+      agentCase.container.querySelector(".st-review-authorship__kind")?.textContent?.trim(),
+    ).toBe(SYNTH_LABELS.badgeAgent);
+    expect(agentCase.container.querySelector(".st-review-authorship__sponsor")?.textContent).toContain(
+      `${SYNTH_LABELS.onBehalfOf} Alice Martin`,
+    );
+    expectNoEnglishDefaults(agentCase.container, "synthetic authorship agent", SYNTH_LABELS);
+
+    const nhiCase = render(CommentAuthorship, {
+      props: { author: NHI, sponsor: BOB, labels: SYNTH_LABELS },
+    });
+    expect(nhiCase.container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      `ZZSYNTH-commentByKindSponsor-ZZ Policy Bot ${SYNTH_LABELS.kindNhi} Bob Tremblay`,
+    );
+    expect(
+      nhiCase.container.querySelector(".st-review-authorship__kind")?.textContent?.trim(),
+    ).toBe(SYNTH_LABELS.badgeNhi);
+    expectNoEnglishDefaults(nhiCase.container, "synthetic authorship nhi", SYNTH_LABELS);
+
+    // Orphan list: the open button's accessible name interpolates the actual
+    // thread id (`t-fr-orphan`), not any fixed sample value.
+    const orphanThread = buildThread(
+      "t-fr-orphan",
+      [{ id: "c4", author: NHI, sponsor: ALICE, body: "Fil détaché du document." }],
+      "open",
+      null,
+    );
+    const orphanCase = render(OrphanList, {
+      props: {
+        threads: [orphanThread],
+        currentUser: ALICE,
+        labels: SYNTH_LABELS,
+        onSelect: vi.fn(),
+        onReanchor: vi.fn(),
+        onResolve: vi.fn(),
+      },
+    });
+    const orphanButton = within(orphanCase.container).getByRole("button", {
+      name: "ZZSYNTH-orphansOpenThread-ZZ t-fr-orphan",
+    });
+    expect(orphanButton.textContent?.trim()).toBe("ZZSYNTH-orphansOpen-ZZ 1");
+    expect(
+      orphanCase.container.querySelector('[aria-label^="ZZSYNTH-commentByKindSponsor-ZZ"]'),
+    ).toBeTruthy();
+    expectNoEnglishDefaults(orphanCase.container, "synthetic orphan list", SYNTH_LABELS);
+
+    // Compact panel: both meta badges and the Drawer close button render the
+    // synthetic copy with the actual counts — a hardcoded English revert at
+    // ThreadPanel.svelte:413/418 fails these exact assertions and the sweep.
+    const attachedThread = buildThread(
+      "t-fr-attached",
+      [{ id: "c5", author: AGENT, sponsor: ALICE, body: "Chiffres vérifiés." }],
+      "open",
+      TEXT_ANCHOR,
+    );
+    const compactCase = render(ThreadPanel, {
+      props: {
+        threads: [attachedThread],
+        orphaned: [orphanThread],
+        currentUser: ALICE,
+        labels: SYNTH_LABELS,
+        compact: true,
+        onClose: vi.fn(),
+        onResolve: vi.fn(),
+        onReopen: vi.fn(),
+        onReply: vi.fn(),
+      },
+    });
+    expect(
+      compactCase.container.querySelector(".st-review-panel__unread-count")?.textContent?.trim(),
+    ).toBe(fillLabel(SYNTH_LABELS.panelUnreadCount, { count: 2 }));
+    expect(
+      compactCase.container.querySelector(".st-review-panel__orphan-count")?.textContent?.trim(),
+    ).toBe(fillLabel(SYNTH_LABELS.panelUnattachedCount, { count: 1 }));
+    expect(compactCase.container.querySelector(".st-drawer__close")?.getAttribute("aria-label")).toBe(
+      SYNTH_LABELS.drawerClose,
+    );
+    expectNoEnglishDefaults(compactCase.container, "synthetic compact panel", SYNTH_LABELS);
   });
 
   it("localises ReviewModeToggle accessible counters (P2-6)", () => {
