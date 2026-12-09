@@ -307,9 +307,13 @@
   const maskId = "diagram-connector-mask-" + arrowInstance;
   let browserMeasure = $state.raw<CardLineMeasure>();
   let frameWidth = $state<number>();
-  // Responsive card packing leaves authored compositions on their nominal layout.
-  const layoutWidth = $derived(targetWidth ?? (hints?.composition === undefined
-    && frameWidth !== undefined && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
+  // Responsive card packing also drives authored compositions at a narrow
+  // frame width: the engine restacks a composed root grid single-column
+  // below the phone width (hf-narrow), so withholding the width would leave
+  // the wide grid to be fitted at a few percent. Wide frames keep the
+  // authored composition on its nominal layout.
+  const layoutWidth = $derived(targetWidth ?? (frameWidth !== undefined
+    && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
@@ -331,7 +335,7 @@
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : maxDisplayScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
-  const portraitScale = $derived(narrow && hints?.composition === undefined
+  const portraitScale = $derived(narrow
     ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
     : undefined);
 
@@ -1825,6 +1829,21 @@
   .st-diagramSceneFigure[data-layout-target="narrow"] .st-diagramSceneFigure-controls {
     grid-column: 1;
     justify-content: flex-start;
+  }
+  /* hf-narrow: below phone width the header is two rows — the title takes
+     its own full-width row and the controls sit below it, so the title
+     never shares its row with the controls or wraps word by word. */
+  @media (max-width: 599px) {
+    .st-diagramSceneFigure {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .st-diagramSceneFigure-title {
+      grid-column: 1 / -1;
+    }
+    .st-diagramSceneFigure-controls {
+      grid-column: 1;
+      justify-content: flex-start;
+    }
   }
   .st-diagramSceneFigure--compact {
     gap: var(--st-spacing-1, 0.25rem);

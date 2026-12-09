@@ -80,7 +80,6 @@ import {
   layoutInheritedGridScope,
   layoutStackScope,
   narrowRestackGridForPhone,
-  sortNarrowStackByAdjacency,
   type ComposedGridReport,
   type ComposedGutter,
   type FreeCellItemSpec,
@@ -1332,11 +1331,10 @@ function layoutMeasuredPass(
   );
   // F1 narrow restack: below the phone width, a composed root grid with more
   // than one stage column is re-solved single-column (bands/cells stacked
-  // vertically), ordered so linked zones stay adjacent: a long cross-stack
-  // link must route around the zones between its endpoints and would widen
-  // the narrow viewBox back to (or past) the wide one. Wide keeps the
-  // authored grid. Collapsed inputs share the same treatment because
-  // `rootOrder` already reflects the fold state.
+  // vertically) in the authored reading order (hf-narrow): transverse bands
+  // flattened, remaining roots in root order. Wide keeps the authored grid.
+  // Collapsed inputs share the same treatment because `rootOrder` already
+  // reflects the fold state.
   // Real single-column restack for composed generic@2 staged grids
   // (containers with zones and labelled cross-band links): the root grid is
   // only the first half — zone interiors stay column via `stacks`, but card
@@ -1365,26 +1363,40 @@ function layoutMeasuredPass(
     return current;
   };
   if (narrowRestackActive) {
-    const pairWeight = new Map<string, number>();
-    const pairKey = (left: EntityRef, right: EntityRef): string =>
-      left < right ? `${left}|${right}` : `${right}|${left}`;
-    for (const edge of graph.edges) {
-      const left = topRootOf(edge.source.entity);
-      const right = topRootOf(edge.target.entity);
-      if (left === right) continue;
-      const key = pairKey(left, right);
-      pairWeight.set(key, (pairWeight.get(key) ?? 0) + 1);
+    // hf-narrow: the phone column keeps the authored reading order (the
+    // root grid's transverse bands flattened, then any unplaced roots in
+    // root order) instead of reordering zones by link adjacency, so a
+    // reader meets the zones in the order the author wrote them.
+    const authoredStackOrder: EntityRef[] = [];
+    for (const band of composition!.grids.root!.transverse_bands ?? []) {
+      for (const item of band.items) {
+        if (rootOrder.includes(item as EntityRef) && !authoredStackOrder.includes(item as EntityRef)) {
+          authoredStackOrder.push(item as EntityRef);
+        }
+      }
     }
-    const stackedOrder = sortNarrowStackByAdjacency(
-      rootOrder,
-      (left, right) => pairWeight.get(pairKey(left, right)) ?? 0,
-    );
+    for (const id of rootOrder) if (!authoredStackOrder.includes(id)) authoredStackOrder.push(id);
+    const stackedOrder = authoredStackOrder;
+    // Zone interiors (hf-narrow): the restacked root clamps every zone frame
+    // to the phone column, but an unhinted zone would still pack its cards
+    // in rows at the readable budget, leaving the second card past the
+    // clamped frame. Derive a single-column stack for such zones, mirroring
+    // the elements narrow rule: an authored `stacks[zone]` or `grids[zone]`
+    // always wins, only unhinted zones are derived.
+    const derivedStacks: Record<string, { readonly axis: "column" }> = {};
+    for (const id of graph.nodes.keys()) {
+      if (kinds.get(id) !== "container-expanded") continue;
+      if (composition!.stacks?.[id] !== undefined || composition!.grids[id] !== undefined) continue;
+      if (placedChildrenOf(id).length < 2) continue;
+      derivedStacks[id] = { axis: "column" };
+    }
     composition = {
       ...composition!,
       grids: {
         ...composition!.grids,
         root: narrowRestackGridForPhone(composition!.grids.root!, stackedOrder),
       },
+      stacks: { ...composition!.stacks, ...derivedStacks },
     };
   }
   const orderedChildren = new Map<EntityRef, EntityRef[]>();
