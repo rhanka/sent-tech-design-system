@@ -34,16 +34,24 @@ describe("browser agent asset", () => {
     const guardIndex = source.indexOf('typeof window !== "undefined"');
     expect(guardIndex).toBeGreaterThan(-1);
     expect(source).toContain('typeof document !== "undefined"');
-    const selfStarts = source.match(/startReviewAgent\(\)/g) ?? [];
+    // The single self-start is the evaluation-owned one: it passes the
+    // handoff explicitly (P1-1) and is the only start behind the guard.
+    const selfStarts = source.match(/createAgent\(\{\}, handoff\)/g) ?? [];
     expect(selfStarts).toHaveLength(1);
-    const startIndex = source.search(/startReviewAgent\(\)/);
+    const startIndex = source.search(/createAgent\(\{\}, handoff\)/);
     expect(startIndex).toBeGreaterThan(guardIndex);
+    // The public starter delegates with no evaluation state at all (P1-1):
+    // no public invocation can reach the token or the early slot.
+    const publicStarts = source.match(/createAgent\(options, null\)/g) ?? [];
+    expect(publicStarts).toHaveLength(1);
+    expect(source).not.toContain("startReviewAgent({ docToken })");
     // 0.3.0: the token is captured once at evaluation time and handed to
-    // that single start through the module capture — never through a new
-    // exported option.
+    // that single start through the evaluation closure — never through a
+    // new exported option, and never through module-scope state a public
+    // starter invocation could reach.
     expect(source.match(/captureReaderToken\(document\)/g) ?? []).toHaveLength(1);
     expect(source.indexOf("captureReaderToken(document)")).toBeGreaterThan(guardIndex);
-    expect(source).not.toContain("startReviewAgent({ docToken })");
+    expect(source.indexOf("const handoff: EvaluationHandoff")).toBeGreaterThan(guardIndex);
 
     // Bundle level: one `StReviewAgent` global, one window/document
     // guard, the bridge marker, and no ESM export surface.

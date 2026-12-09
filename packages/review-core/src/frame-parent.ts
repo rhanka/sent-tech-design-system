@@ -281,7 +281,9 @@ export class ReviewFrameHost {
     if (event.origin !== this.targetOrigin) return { outcome: "ignored", reason: "unexpected-origin" };
     if (event.portCount !== 0) return { outcome: "ignored", reason: "unexpected-port" };
     const parsed = validateWindowMessage(event.data);
-    if (!parsed.ok || parsed.value.kind !== "ready") {
+    // The 0.3.0 CHALLENGE envelope carries `type`, not `kind` (OP-1), so
+    // only the hello/ready/bind members of the union declare `kind`.
+    if (!parsed.ok || !("kind" in parsed.value) || parsed.value.kind !== "ready") {
       return { outcome: "ignored", reason: !parsed.ok ? parsed.reason : "unexpected-kind" };
     }
     if (parsed.value.nonce !== this.pendingNonce) {

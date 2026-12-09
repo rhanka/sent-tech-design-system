@@ -19,6 +19,7 @@ import { FRAME_PROTOCOL } from "../src/frame-protocol.js";
 import { isValidNonce, validateWindowMessage } from "../src/frame-validators.js";
 
 const ORIGIN = "https://pages-uuid.pages.sent-tech.ca";
+const OTHER_ORIGIN = "https://evil.example";
 const NONCE = "abcdefghijklmnopqrstuv";
 const RELEASE = "edition-2026-12-01";
 const TOKEN = `v1.${"A".repeat(43)}`;
@@ -242,7 +243,7 @@ function challengeEvent(parent: unknown, challenge: string, origin = ORIGIN, por
   return {
     source: parent,
     origin,
-    data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge },
+    data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge },
     ports: Array.from({ length: portCount }, () => ({})),
   };
 }
@@ -373,13 +374,13 @@ describe("browser agent early buffer (ruling 4)", () => {
     fake.dispatchWindow("message", {
       source: parent,
       origin: ORIGIN,
-      data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "extra-field", nonce: NONCE },
+      data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: "extra-field", nonce: NONCE },
       ports: [],
     });
     fake.dispatchWindow("message", {
       source: {},
       origin: ORIGIN,
-      data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "other-source" },
+      data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: "other-source" },
       ports: [],
     });
     fake.dispatchWindow("message", helloEvent(parent));
@@ -669,7 +670,17 @@ describe("browser agent reader token (§2, §3)", () => {
     await import("../src/agent.js");
     captured["content"] = OTHER_TOKEN;
     first.dispatchWindow("message", challengeEvent(parentWindow(), "value-one"));
-    expect((first.posted()[0]?.data as { docToken?: string }).docToken).toBe(TOKEN);
+    // P2-3: the first token-bearing READY passes the package's own
+    // validator — the minted pre-`hello` nonce included — like every later
+    // one, not only the bare-eye token check.
+    const firstReady = first.posted()[0]?.data as {
+      nonce?: unknown;
+      challenge?: unknown;
+      docToken?: unknown;
+    };
+    expect(firstReady.docToken).toBe(TOKEN);
+    expect(validateWindowMessage(firstReady).ok).toBe(true);
+    expect(isValidNonce(firstReady.nonce)).toBe(true);
     expect(JSON.stringify(first.posted())).not.toContain(OTHER_TOKEN);
 
     // Nothing captured: a token spliced in afterwards stays ordinary content.
@@ -711,5 +722,101 @@ describe("browser agent reader token (§2, §3)", () => {
     ]);
     expect(port.posted.join("")).not.toContain(TOKEN);
     expect(port.posted.join("")).not.toContain("docToken");
+  });
+
+  it("announces a pre-hello restoration through the entry's own posting path (P2-3)", async () => {
+    // The controller-level twin drives `handlePageShow` directly; this one
+    // goes through the entry's `pageshow` listener and its postReady — the
+    // path the shipped bundle runs — with a captured token, so the
+    // announcement proves token-less on the real exit.
+    const fake = installFakeGlobals("interactive", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    const parent = parentWindow();
+    fake.dispatchWindow("message", challengeEvent(parent, "pre-hello-value"));
+    expect(fake.posted()).toHaveLength(1);
+    const elicited = fake.posted()[0]?.data as { nonce?: unknown };
+    fake.dispatchWindow("pageshow", { persisted: true });
+    const posted = fake.posted();
+    expect(posted).toHaveLength(2);
+    // Unbound by construction: no challenge and no token — even though one
+    // was captured and still matches — validator-clean, and stamped with
+    // the same minted placeholder nonce as the elicited READY.
+    const announcement = posted[1]?.data as {
+      nonce?: unknown;
+      challenge?: unknown;
+      docToken?: unknown;
+    };
+    expect(announcement).toMatchObject({ protocol: FRAME_PROTOCOL, kind: "ready" });
+    expect(announcement).not.toHaveProperty("challenge");
+    expect(announcement).not.toHaveProperty("docToken");
+    expect(validateWindowMessage(announcement).ok).toBe(true);
+    expect(isValidNonce(announcement.nonce)).toBe(true);
+    expect(announcement.nonce).toBe(elicited.nonce);
+    // OP-4: the announcement goes to the challenge origin, never "*".
+    expect(posted[1]?.targetOrigin).toBe(ORIGIN);
+    expect(posted[1]?.targetOrigin).not.toBe("*");
+    // The anchored silence holds until the next CHALLENGE re-binds, and
+    // that answer carries the token again.
+    fake.dispatchWindow("message", challengeEvent(parent, "resumed-value"));
+    const resumed = fake.posted();
+    expect(resumed).toHaveLength(3);
+    expect(resumed[2]?.data).toEqual({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: elicited.nonce,
+      challenge: "resumed-value",
+      docToken: TOKEN,
+    });
+  });
+
+  it("never re-binds the shell origin on a repeated hello from another origin (P1-2)", async () => {
+    // Entry-level negative twin of the controller regression: a `hello`
+    // from a second HTTPS origin while the first is bound must be dropped
+    // whole — no READY, no re-bind, no challenge leak across origins.
+    const fake = installFakeGlobals("interactive");
+    vi.resetModules();
+    await import("../src/agent.js");
+    const parent = parentWindow();
+    fake.dispatchWindow("message", helloEvent(parent));
+    fake.dispatchWindow("message", challengeEvent(parent, "held-value"));
+    expect(fake.posted()).toHaveLength(2);
+    fake.dispatchWindow("message", helloEvent(parent, OTHER_ORIGIN));
+    expect(fake.posted()).toHaveLength(2);
+    fake.dispatchWindow("message", challengeEvent(parent, "leak-value", OTHER_ORIGIN));
+    expect(fake.posted()).toHaveLength(2);
+    // The bound origin still gets every answer.
+    fake.dispatchWindow("message", challengeEvent(parent, "bound-value"));
+    const posted = fake.posted();
+    expect(posted).toHaveLength(3);
+    expect((posted[2]?.data as { challenge?: string }).challenge).toBe("bound-value");
+    expect(posted[2]?.targetOrigin).toBe(ORIGIN);
+    expect(posted[2]?.targetOrigin).not.toBe("*");
+  });
+
+  it("accepts the ratified { type: 'challenge' } envelope and echoes it as `challenge` (OP-1, OP-4)", async () => {
+    const fake = installFakeGlobals("interactive", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    fake.dispatchWindow("message", challengeEvent(parentWindow(), "opaque-value"));
+    const posted = fake.posted();
+    expect(posted).toHaveLength(1);
+    const ready = posted[0]?.data as Record<string, unknown>;
+    // Same field name for the echo in READY (OP-1), token alongside it,
+    // and the validated pre-hello origin as the only target (OP-4).
+    expect(ready["challenge"]).toBe("opaque-value");
+    expect(ready["docToken"]).toBe(TOKEN);
+    expect(validateWindowMessage(ready).ok).toBe(true);
+    expect(posted[0]?.targetOrigin).toBe(ORIGIN);
+    for (const entry of posted) expect(entry.targetOrigin).not.toBe("*");
+    // The r3 `{ kind: 'challenge' }` envelope is refused on the shipped
+    // path: nothing is stored, nothing answered.
+    fake.dispatchWindow("message", {
+      source: parentWindow(),
+      origin: ORIGIN,
+      data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "old-shape" },
+      ports: [],
+    });
+    expect(fake.posted()).toHaveLength(1);
   });
 });
