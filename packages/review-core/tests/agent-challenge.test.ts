@@ -19,6 +19,7 @@ import { measureBlockRect, resolveBlockTarget } from "../src/frame-resolver.js";
 import { FRAME_PROTOCOL, type WindowReadyMessage } from "../src/frame-protocol.js";
 import {
   isValidChallengeEcho,
+  isValidNonce,
   isValidReaderToken,
   validateChildPortMessage,
   validateWindowMessage,
@@ -684,7 +685,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     expect(agent.getChallenge()).toBe("origin-b-value");
   });
 
-  it("keeps a pre-hello challenge when hello binds the same origin", () => {
+  it("keeps a pre-hello challenge when hello binds the same origin, and the READY answering hello carries it", () => {
     const agent = new FrameAgent();
     const parentWindow = {};
     agent.handleWindowEvent(
@@ -696,7 +697,33 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
       },
       parentWindow,
     );
-    hello(agent, parentWindow);
+    const answer = hello(agent, parentWindow) as {
+      outcome: string;
+      targetOrigin: string;
+      message: WindowReadyMessage;
+    };
+    // P1-1: the READY answering `hello` keeps the held challenge (§4.3), so
+    // no unbound READY follows the bound one. It still echoes the `hello`
+    // nonce like the 0.2.2 handshake answer, and passes the package's own
+    // validator.
+    expect(answer).toEqual({
+      outcome: "post-ready",
+      targetOrigin: ORIGIN,
+      message: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, challenge: CHALLENGE },
+    });
+    expect(validateWindowMessage(answer.message).ok).toBe(true);
+    expect(answer.message.challenge).toBe(CHALLENGE);
+    expect(agent.getChallenge()).toBe(CHALLENGE);
+    // A `hello` retry in phase `ready` is answered bound as well: the held
+    // challenge survives every handshake answer.
+    const retry = hello(agent, parentWindow, "wxyz0123456789abcde") as {
+      outcome: string;
+      message: WindowReadyMessage;
+    };
+    expect(retry.outcome).toBe("post-ready");
+    expect(retry.message.challenge).toBe(CHALLENGE);
+    expect(retry.message.nonce).toBe("wxyz0123456789abcde");
+    expect(validateWindowMessage(retry.message).ok).toBe(true);
     expect(agent.getChallenge()).toBe(CHALLENGE);
   });
 });
@@ -740,7 +767,12 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
     );
     const announcement = agent.handlePageShow(true);
     expect(announcement?.targetOrigin).toBe(ORIGIN);
-    expect(announcement?.message).toEqual({ protocol: FRAME_PROTOCOL, kind: "ready", nonce: "" });
+    // P2-1: the pre-`hello` announcement carries the minted placeholder
+    // nonce (open point) — a value the shared validator accepts, never an
+    // empty one — and stays unbound.
+    expect(validateWindowMessage(announcement?.message).ok).toBe(true);
+    expect(announcement?.message).not.toHaveProperty("challenge");
+    expect(isValidNonce(announcement?.message.nonce)).toBe(true);
     expect(agent.getChallenge()).toBe(null);
     expect(agent.isAnchorSilenced()).toBe(true);
   });
@@ -805,5 +837,49 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     expect(
       validateChildPortMessage({ type: "ack", nonce: NONCE, challenge: "x".repeat(129) }).ok,
     ).toBe(false);
+  });
+
+  it("accepts every READY of the pre-hello path, challenge placement included", () => {
+    // P2-1 oracle: each READY the pre-`hello` path can emit — the initial
+    // READY of the drain (ruling 4), the challenge-elicited answer
+    // (rulings 1/2) and the pre-`hello` restoration announcement — passes
+    // the package's own validator, and each carries exactly the challenge
+    // it should.
+    const agent = new FrameAgent();
+    const parentWindow = {};
+    // No `hello` yet: the initial READY is the 0.2.2 schema with the
+    // minted placeholder nonce (open point) — never an empty one, and
+    // never the shell's, which no `hello` has supplied.
+    const initial = agent.buildInitialReady();
+    expect(validateWindowMessage(initial).ok).toBe(true);
+    expect(initial).not.toHaveProperty("challenge");
+    expect(isValidNonce(initial.nonce)).toBe(true);
+    expect(initial.nonce).not.toBe(NONCE);
+    // The challenge-elicited answer carries the stored value, byte-equal.
+    const elicited = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    expect(elicited.outcome).toBe("post-ready");
+    if (elicited.outcome !== "post-ready") return;
+    const elicitedReady = elicited.message as WindowReadyMessage;
+    expect(validateWindowMessage(elicitedReady).ok).toBe(true);
+    expect(elicitedReady.challenge).toBe(CHALLENGE);
+    expect(isValidNonce(elicitedReady.nonce)).toBe(true);
+    // One minted placeholder per agent instance: both READYs agree.
+    expect(elicitedReady.nonce).toBe(initial.nonce);
+    // The pre-`hello` restoration announcement is unbound and valid too.
+    const announcement = agent.handlePageShow(true);
+    expect(validateWindowMessage(announcement?.message).ok).toBe(true);
+    expect(announcement?.message).not.toHaveProperty("challenge");
+    expect(isValidNonce(announcement?.message.nonce)).toBe(true);
+    expect(announcement?.message.nonce).toBe(initial.nonce);
+    // Distinct instances mint distinct placeholders.
+    expect(new FrameAgent().buildInitialReady().nonce).not.toBe(initial.nonce);
   });
 });

@@ -16,6 +16,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FRAME_PROTOCOL } from "../src/frame-protocol.js";
+import { isValidNonce, validateWindowMessage } from "../src/frame-validators.js";
 
 const ORIGIN = "https://pages-uuid.pages.sent-tech.ca";
 const NONCE = "abcdefghijklmnopqrstuv";
@@ -332,17 +333,26 @@ describe("browser agent early buffer (ruling 4)", () => {
     const posted = fake.posted();
     expect(posted).toHaveLength(2);
     // Initial before elicited (T3/T10 two-READY invariant), both to the
-    // challenge origin, never "*".
-    expect(posted[0]).toEqual({
-      data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: "" },
-      targetOrigin: ORIGIN,
-    });
-    expect(posted[1]?.data).toEqual({
+    // challenge origin, never "*". P2-1: both READYs pass the package's
+    // own validator — the nonce is the minted pre-`hello` placeholder
+    // (open point), never an empty one — and only the elicited one
+    // carries the challenge.
+    const initial = posted[0]?.data as { nonce?: unknown; challenge?: unknown };
+    const elicited = posted[1]?.data as { nonce?: unknown; challenge?: unknown };
+    expect(initial).toMatchObject({ protocol: FRAME_PROTOCOL, kind: "ready" });
+    expect(initial).not.toHaveProperty("challenge");
+    expect(validateWindowMessage(initial).ok).toBe(true);
+    expect(isValidNonce(initial.nonce)).toBe(true);
+    expect(initial.nonce).not.toBe(NONCE);
+    expect(elicited).toMatchObject({
       protocol: FRAME_PROTOCOL,
       kind: "ready",
-      nonce: "",
       challenge: "second-value",
     });
+    expect(validateWindowMessage(elicited).ok).toBe(true);
+    expect(isValidNonce(elicited.nonce)).toBe(true);
+    // One minted placeholder per agent: both READYs agree.
+    expect(elicited.nonce).toBe(initial.nonce);
     expect(posted[1]?.targetOrigin).toBe(ORIGIN);
     for (const entry of posted) expect(entry.targetOrigin).not.toBe("*");
     // The superseded value is never announced.
@@ -540,18 +550,25 @@ describe("browser agent reader token (§2, §3)", () => {
     vi.resetModules();
     await import("../src/agent.js");
     fake.dispatchWindow("message", challengeEvent(parentWindow(), "pre-hello-value"));
-    expect(fake.posted()).toEqual([
-      {
-        data: {
-          protocol: FRAME_PROTOCOL,
-          kind: "ready",
-          nonce: "",
-          challenge: "pre-hello-value",
-          docToken: TOKEN,
-        },
-        targetOrigin: ORIGIN,
-      },
-    ]);
+    const posted = fake.posted();
+    expect(posted).toHaveLength(1);
+    // P2-1: the elicited READY carries the echo and the token, and passes
+    // the package's own validator — the pre-`hello` nonce is the minted
+    // placeholder (open point), never an empty one.
+    const ready = posted[0]?.data as {
+      nonce?: unknown;
+      challenge?: unknown;
+      docToken?: unknown;
+    };
+    expect(ready).toMatchObject({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      challenge: "pre-hello-value",
+      docToken: TOKEN,
+    });
+    expect(validateWindowMessage(ready).ok).toBe(true);
+    expect(isValidNonce(ready.nonce)).toBe(true);
+    expect(posted[0]?.targetOrigin).toBe(ORIGIN);
   });
 
   it("drains the early CHALLENGE with the token on the elicited READY, not the initial one", async () => {
@@ -561,13 +578,68 @@ describe("browser agent reader token (§2, §3)", () => {
     fake.dispatchWindow("message", challengeEvent(parentWindow(), "early-value"));
     expect(fake.posted()).toEqual([]);
     fake.dispatch("DOMContentLoaded");
-    expect(fake.posted()).toEqual([
-      { data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: "" }, targetOrigin: ORIGIN },
-      {
-        data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: "", challenge: "early-value", docToken: TOKEN },
-        targetOrigin: ORIGIN,
-      },
-    ]);
+    const posted = fake.posted();
+    expect(posted).toHaveLength(2);
+    // The initial READY is exactly the 0.2.2 schema: minted nonce, no
+    // challenge, no token. The elicited READY adds the challenge and the
+    // token. Both pass the shared validator (P2-1 oracle).
+    const initial = posted[0]?.data as { nonce?: unknown; challenge?: unknown; docToken?: unknown };
+    const elicited = posted[1]?.data as { nonce?: unknown; challenge?: unknown; docToken?: unknown };
+    expect(initial).toMatchObject({ protocol: FRAME_PROTOCOL, kind: "ready" });
+    expect(initial).not.toHaveProperty("challenge");
+    expect(initial).not.toHaveProperty("docToken");
+    expect(validateWindowMessage(initial).ok).toBe(true);
+    expect(isValidNonce(initial.nonce)).toBe(true);
+    expect(elicited).toMatchObject({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      challenge: "early-value",
+      docToken: TOKEN,
+    });
+    expect(validateWindowMessage(elicited).ok).toBe(true);
+    expect(isValidNonce(elicited.nonce)).toBe(true);
+    expect(elicited.nonce).toBe(initial.nonce);
+    expect(posted[1]?.targetOrigin).toBe(ORIGIN);
+  });
+
+  it("keeps the held challenge on the READY answering hello, without the token", async () => {
+    // P1-1 on the shipped path: CHALLENGE, then `hello` — the second READY
+    // stays bound (the held challenge rides it, §4.3) so it can never
+    // de-establish the generation, but being `hello`-elicited and not
+    // challenge-elicited it stays token-less (§3, fail-closed open
+    // point): it clears the banner and completes the handshake, never
+    // establishes or lifts anything on its own.
+    const fake = installFakeGlobals("interactive", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    const parent = parentWindow();
+    fake.dispatchWindow("message", challengeEvent(parent, "held-value"));
+    const bound = fake.posted()[0]?.data as { challenge?: unknown; docToken?: unknown };
+    expect(bound).toMatchObject({ kind: "ready", challenge: "held-value", docToken: TOKEN });
+    expect(validateWindowMessage(bound).ok).toBe(true);
+    fake.dispatchWindow("message", helloEvent(parent));
+    const posted = fake.posted();
+    expect(posted).toHaveLength(2);
+    const answer = posted[1]?.data as Record<string, unknown>;
+    expect(answer).toEqual({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: NONCE,
+      challenge: "held-value",
+    });
+    expect(answer).not.toHaveProperty("docToken");
+    expect(validateWindowMessage(answer).ok).toBe(true);
+    expect(posted[1]?.targetOrigin).toBe(ORIGIN);
+    // The handshake completes on that bound answer: the port binds and the
+    // ack keeps the challenge continuity.
+    const port = fakePort();
+    fake.dispatchWindow("message", bindEvent(parent, port));
+    expect(port.onmessage).not.toBe(null);
+    expect(JSON.parse(port.posted[0] ?? "{}") as Record<string, unknown>).toEqual({
+      type: "ack",
+      nonce: NONCE,
+      challenge: "held-value",
+    });
   });
 
   it.each([
@@ -609,12 +681,11 @@ describe("browser agent reader token (§2, §3)", () => {
     missing["content"] = TOKEN;
     second.dispatchWindow("message", challengeEvent(parentWindow(), "value-two"));
     expect(second.posted()).toHaveLength(1);
-    expect(second.posted()[0]?.data).toEqual({
-      protocol: FRAME_PROTOCOL,
-      kind: "ready",
-      nonce: "",
-      challenge: "value-two",
-    });
+    const bare = second.posted()[0]?.data as { nonce?: unknown; challenge?: unknown };
+    expect(bare).toMatchObject({ protocol: FRAME_PROTOCOL, kind: "ready", challenge: "value-two" });
+    expect(validateWindowMessage(bare).ok).toBe(true);
+    expect(isValidNonce(bare.nonce)).toBe(true);
+    expect(JSON.stringify(second.posted())).not.toContain("docToken");
   });
 
   it("never puts the token on a port message", async () => {

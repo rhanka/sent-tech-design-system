@@ -56,12 +56,14 @@ let earlyChallenge: BufferedChallenge | null = null;
 
 /**
  * Adds the captured reader token to a challenge-elicited READY — the one
- * READY that carries `challenge` — and to nothing else (§3). The pre-challenge
- * READY and the restoration announcement carry no `challenge`, so they leave
- * untouched; port messages never come through here.
+ * READY that carries `challenge` because a CHALLENGE elicited it — and to
+ * nothing else (§3). The pre-challenge READY, the restoration announcement
+ * and the READY answering `hello` (which keeps a held challenge bound,
+ * §4.3) leave untouched: none of them can establish or lift anything, so
+ * the open point fails closed. Port messages never come through here.
  */
-function withReaderToken(message: object): object {
-  if (evaluationDocToken === null) return message;
+function withReaderToken(message: object, challengeElicited: boolean): object {
+  if (evaluationDocToken === null || !challengeElicited) return message;
   const ready = message as { kind?: unknown; challenge?: unknown };
   if (ready.kind !== "ready" || typeof ready.challenge !== "string") return message;
   return { ...message, docToken: evaluationDocToken };
@@ -135,7 +137,10 @@ export function startReviewAgent(
   // Every READY leaves through here: the single place the reader token can
   // join a message, and only a challenge-elicited one.
   const postReady = (message: object, targetOrigin: string): void => {
-    win.parent?.postMessage(withReaderToken(message), targetOrigin);
+    win.parent?.postMessage(
+      withReaderToken(message, agent.isChallengeElicitedReady(message)),
+      targetOrigin,
+    );
   };
 
   const onWindowMessage = (event: MessageEvent): void => {
