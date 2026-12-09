@@ -1,4 +1,5 @@
 <script lang="ts" module>
+  import type { Snippet } from "svelte";
   import type { IconName } from "./icons.js";
 
   /**
@@ -14,7 +15,7 @@
     /** DS icon rendered inside the button. */
     icon: IconName;
     /** Forwarded to IconButton. */
-    size?: "sm" | "md" | "lg";
+    size?: "sm" | "md" | "lg" | "touch";
     /** Forwarded to IconButton. */
     variant?: "ghost" | "secondary" | "danger";
     /** Forwarded to IconButton. */
@@ -32,6 +33,22 @@
     ariaKeyshortcuts?: string;
     /** Overrides the Tooltip content; the accessible name stays `label`. */
     tooltipContent?: string;
+    // H01b (reader header, additive only): the header controls pair the icon
+    // with an optional badge, an expansion state and a 2.75rem touch box.
+    /** Expansion state, rendered as aria-expanded on the button. */
+    expanded?: boolean;
+    /** Id of the element this button controls, rendered as aria-controls. */
+    controls?: string;
+    /** Popup kind, rendered as aria-haspopup ("menu" or "dialog"). */
+    haspopup?: "menu" | "dialog";
+    /** Rendered inside the button after the icon (e.g. an unread count badge). */
+    badge?: Snippet;
+    /** Forwarded to Icon; the DS default (18) applies when omitted. */
+    iconSize?: number;
+    /** Forwarded to Icon; the theme token applies when omitted. */
+    iconStrokeWidth?: number;
+    /** Forwarded to Tooltip as `suppressed`: no tooltip content rendered. */
+    tooltipSuppressed?: boolean;
   };
 </script>
 
@@ -51,7 +68,14 @@
     class: className,
     pressed,
     ariaKeyshortcuts,
-    tooltipContent
+    tooltipContent,
+    expanded,
+    controls,
+    haspopup,
+    badge,
+    iconSize,
+    iconStrokeWidth,
+    tooltipSuppressed
   }: LabelledIconButtonProps = $props();
 
   $effect(() => {
@@ -67,7 +91,7 @@
   const resolvedTooltipContent = $derived(tooltipContent?.trim() ? tooltipContent : label);
 </script>
 
-<Tooltip content={resolvedTooltipContent} placement={tooltipPlacement} class={className}>
+<Tooltip content={resolvedTooltipContent} placement={tooltipPlacement} class={className} suppressed={tooltipSuppressed}>
   <IconButton
     aria-label={label}
     {size}
@@ -76,7 +100,11 @@
     {onclick}
     aria-pressed={pressed}
     aria-keyshortcuts={ariaKeyshortcuts}
+    aria-expanded={expanded}
+    aria-controls={controls}
+    aria-haspopup={haspopup}
   >
-    <Icon name={icon} />
+    <Icon name={icon} size={iconSize} strokeWidth={iconStrokeWidth} />
+    {#if badge}{@render badge()}{/if}
   </IconButton>
 </Tooltip>
