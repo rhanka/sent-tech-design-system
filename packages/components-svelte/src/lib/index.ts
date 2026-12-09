@@ -714,6 +714,7 @@ export {
 export type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 export {
   actorColorTone,
+  formatAnchorEncodeError,
   formatAnchorLabel,
   formatPinAriaLabel,
   formatReviewError,

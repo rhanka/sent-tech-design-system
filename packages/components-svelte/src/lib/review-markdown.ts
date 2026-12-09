@@ -468,9 +468,10 @@ function excerptMaxLength(labels: ReviewLabels): number {
 }
 
 /**
- * Localized copy per package-defined adapter error code: the shipped fixture
- * adapter generates English copy for each of them, so the pack must own the
- * message. A code missing from this mapping keeps the host-authored message.
+ * Localized copy per package-defined adapter error code. The shipped fixture
+ * adapter generates English copy for each of them; when the host overrides the
+ * mapped key the pack copy wins, otherwise the historical adapter message is
+ * preserved. A code missing from this mapping keeps the host-authored message.
  */
 const ADAPTER_ERROR_LABEL_KEYS: Partial<Record<ReviewAdapterErrorCode, keyof ReviewLabels>> = {
   NOT_FOUND: "adapterNotFound",
@@ -487,6 +488,11 @@ const ADAPTER_ERROR_LABEL_KEYS: Partial<Record<ReviewAdapterErrorCode, keyof Rev
  * Normalize adapter/composer errors, mapping the package-defined error codes to
  * pack copy. Host-authored messages (unknown adapter codes, ordinary errors
  * raised by host callbacks) stay external to the pack.
+ *
+ * A code maps onto the pack only when its key carries a localization override
+ * (its value differs from `defaultReviewLabels`); otherwise the adapter's
+ * historical message is preserved byte-for-byte, so hosts that pass no
+ * `labels` see the exact copy every previous release showed.
  */
 export function formatReviewError(
   error: unknown,
@@ -496,7 +502,10 @@ export function formatReviewError(
   if (error instanceof ReviewAdapterError) {
     const labelKey = ADAPTER_ERROR_LABEL_KEYS[error.code];
     if (labelKey !== undefined) {
-      return labelKey === "anchorTooLong" ? tooLong : labels[labelKey];
+      if (labelKey === "anchorTooLong") return tooLong;
+      return labels[labelKey] !== defaultReviewLabels[labelKey]
+        ? labels[labelKey]
+        : error.message;
     }
     return error.message;
   }
@@ -511,6 +520,31 @@ export function formatReviewError(
     return error.message;
   }
   return labels.actionFailed;
+}
+
+/**
+ * Localized copy for a failed `tryEncodeAnchor()` result. The structured code
+ * maps onto the pack (`ANCHOR_TOO_LONG` -> `anchorTooLong` filled with the
+ * result's cap, `INVALID_ANCHOR` -> `anchorInvalid`) when the mapped key
+ * carries a localization override; otherwise the codec's historical English
+ * message is preserved byte-for-byte.
+ */
+export function formatAnchorEncodeError(
+  result: {
+    code: "ANCHOR_TOO_LONG" | "INVALID_ANCHOR";
+    message: string;
+    maxLength: number;
+  },
+  labels: ReviewLabels = defaultReviewLabels,
+): string {
+  if (result.code === "ANCHOR_TOO_LONG") {
+    return labels.anchorTooLong !== defaultReviewLabels.anchorTooLong
+      ? fillLabel(labels.anchorTooLong, { limit: result.maxLength })
+      : result.message;
+  }
+  return labels.anchorInvalid !== defaultReviewLabels.anchorInvalid
+    ? labels.anchorInvalid
+    : result.message;
 }
 
 const FOCUSABLE_SELECTOR = [

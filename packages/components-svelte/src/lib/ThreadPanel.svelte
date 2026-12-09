@@ -339,6 +339,7 @@
                       author={rootComment.authorship.author}
                       sponsor={rootComment.authorship.sponsor}
                       size="sm"
+                      labels={copy}
                     />
                   {/if}
                   <div class="st-review-panel__card-badges">
@@ -402,6 +403,7 @@
     {open}
     side="bottom"
     title={effectiveTitle}
+    closeLabel={copy.drawerClose}
     class={className}
     onclose={() => onClose?.()}
   >

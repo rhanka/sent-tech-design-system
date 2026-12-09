@@ -123,6 +123,7 @@
   import CommentPin from "./CommentPin.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
   import {
+    formatAnchorEncodeError,
     formatAnchorLabel,
     formatPinAriaLabel,
     getFocusableElements,
@@ -1398,7 +1399,7 @@
       : {
           anchor,
           sectionKey: null,
-          error: encoded.message,
+          error: formatAnchorEncodeError(encoded, copy),
           top,
           left,
           invoker,
@@ -1457,7 +1458,17 @@
   async function handleComposerSubmit(body: string) {
     const session = composerSession;
     if (!session || session.sectionKey === null) {
-      throw new Error(session?.error ?? "Unable to encode anchor for this selection.");
+      throw new Error(
+        session?.error ??
+          formatAnchorEncodeError(
+            {
+              code: "INVALID_ANCHOR",
+              message: "Unable to encode anchor for this selection.",
+              maxLength: 0,
+            },
+            copy,
+          ),
+      );
     }
     const createdSectionKey = session.sectionKey;
     const invoker = session.invoker;

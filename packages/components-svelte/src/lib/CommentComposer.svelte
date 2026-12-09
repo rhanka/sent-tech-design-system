@@ -201,7 +201,7 @@
   onsubmit={handleFormSubmit}
 >
   <div class="st-review-composer__header">
-    <CommentAuthorship {author} {sponsor} size="sm" />
+    <CommentAuthorship {author} {sponsor} size="sm" labels={copy} />
   </div>
 
   {#if quotePreview}

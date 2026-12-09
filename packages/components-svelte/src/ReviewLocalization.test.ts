@@ -9,17 +9,25 @@ import {
   type ReviewComment,
   type ReviewThread,
 } from "@sentropic/design-system-review-core";
+import CommentAuthorship from "./lib/CommentAuthorship.svelte";
 import CommentComposer from "./lib/CommentComposer.svelte";
 import CommentLayer from "./lib/CommentLayer.svelte";
 import CommentThread from "./lib/CommentThread.svelte";
 import OrphanList from "./lib/OrphanList.svelte";
+import ReviewModeToggle from "./lib/ReviewModeToggle.svelte";
 import ThreadPanel from "./lib/ThreadPanel.svelte";
 import type {
   CommentLayerFrameSource,
   FrameSourceGeometry,
   FrameSourcePick,
 } from "./lib/comment-frame-source.js";
-import { defaultReviewLabels, type ReviewLabels } from "./lib/review-labels.js";
+import {
+  defaultReviewLabels,
+  fillLabel,
+  resolveReviewLabels,
+  type ReviewLabels,
+} from "./lib/review-labels.js";
+import { formatAnchorEncodeError } from "./lib/review-markdown.js";
 
 const TENANT = "ws-fr";
 const TARGET: Pick<CommentTarget, "kind" | "id"> = { kind: "artifact", id: "art-fr-1" };
@@ -36,6 +44,20 @@ const BOB: CollaborationActor = {
   kind: "human",
   displayLabel: "Bob Tremblay",
   color: "#059669",
+};
+
+const AGENT: CollaborationActor = {
+  actorId: "agent-claude",
+  kind: "agent",
+  displayLabel: "Claude Reviewer",
+  color: "#7c3aed",
+};
+
+const NHI: CollaborationActor = {
+  actorId: "nhi-policy",
+  kind: "nhi",
+  displayLabel: "Policy Bot",
+  color: "#b45309",
 };
 
 // Full French pack: every key of `ReviewLabels` is overridden, so no English
@@ -127,11 +149,116 @@ const FR_LABELS = {
   adapterInvalidBody: "Le commentaire ne peut pas être vide.",
   adapterInvalidState: "État de commentaire invalide.",
   adapterInvalidTarget: "Cible de commentaire invalide.",
+  commentBy: "Commentaire de {name}",
+  commentByKind: "Commentaire de {name}, {kind}",
+  commentByKindSponsor: "Commentaire de {name}, {kind}, au nom de {sponsor}",
+  onBehalfOf: "au nom de {name}",
+  kindHuman: "humain",
+  kindAgent: "agent",
+  kindNhi: "nhi",
+  badgeAgent: "Agent",
+  badgeNhi: "NHI",
+  drawerClose: "Fermer",
+  reviewToggleOpenCount: "{count} ouverts",
+  reviewToggleUnreadCount: "{count} non lus",
+  anchorInvalid: "Cette sélection ne peut pas servir d'ancre de commentaire.",
 } satisfies Partial<ReviewLabels>;
+
+// --- Localisation sweep helpers (P1-3) -----------------------------------
+// A snapshot collects every package-owned string surface of a rendered state:
+// accessible names (`aria-label`), `title`s, `placeholder`s and the text of
+// buttons, links, headings, live regions, alerts and authorship chips.
+// Host-authored prose (comment bodies, quoted excerpts) is not package copy,
+// so body paragraphs are intentionally not collected. The sweep is called on
+// each state while it is still open (dialogs, composers, popovers, picker),
+// never only after dismissal.
+
+const SWEEP_SAMPLES: Record<string, string | number> = {
+  count: 2,
+  name: "Bob Tremblay",
+  sponsor: "Alice Martin",
+  kind: "agent",
+  threadId: "t-fr-open",
+  version: "v2",
+  date: "2025-12-01T10:00:00.000Z",
+  runId: "run-1",
+  limit: 2048,
+  index: 1,
+  excerpt: "42M €",
+  details: "2 threads clustered",
+  on: "on '42M €'",
+  filter: "mine",
+};
+
+const SWEEP_TEXT_SELECTOR =
+  'button, a, h1, h2, h3, [role="button"], [role="heading"], [aria-live], [role="alert"], .st-review-authorship__kind, .st-review-authorship__sponsor';
+
+function sweepStrings(container: HTMLElement): string[] {
+  const strings: string[] = [];
+  const push = (value: string | null | undefined) => {
+    if (value !== null && value !== undefined && value.trim().length > 0) {
+      strings.push(value.trim());
+    }
+  };
+  for (const el of [container, ...container.querySelectorAll("*")]) {
+    push(el.getAttribute("aria-label"));
+    push(el.getAttribute("title"));
+    push(el.getAttribute("placeholder"));
+  }
+  for (const el of container.querySelectorAll(SWEEP_TEXT_SELECTOR)) {
+    push(el.textContent);
+  }
+  return strings;
+}
+
+function sweepTokens(value: string): string[] {
+  // Hyphenated words stay one token, so fixture ids such as "t-fr-open" can
+  // never masquerade as the single-word label "open".
+  return value.match(/[A-Za-zÀ-ÖØ-öø-ÿ]+(?:-[A-Za-zÀ-ÖØ-öø-ÿ]+)*/g) ?? [];
+}
+
+/**
+ * Fails when any English default survives in the snapshot. Every key is
+ * checked with its interpolated output (placeholders filled with fixture
+ * values, counts 1 and 2): multi-word results must not appear verbatim and
+ * single-word labels ("Save", "Open", "Reply…") must not appear as a
+ * standalone token. No single-word default is excluded; the only skip is a
+ * key whose French translation is byte-identical to the English default
+ * (cognates such as `kindAgent: "agent"`), where the interpolated full
+ * template assertions cover the rendered output instead.
+ */
+function expectNoEnglishDefaults(container: HTMLElement, context: string): void {
+  const strings = sweepStrings(container);
+  const snapshot = strings.join("\n");
+  const snapshotTokens = new Set(strings.flatMap(sweepTokens));
+  const frenchValues = FR_LABELS as Record<string, string>;
+  for (const [key, englishTemplate] of Object.entries(defaultReviewLabels)) {
+    for (const count of [1, 2]) {
+      const samples = { ...SWEEP_SAMPLES, count };
+      const english = fillLabel(englishTemplate, samples);
+      const french = fillLabel(frenchValues[key]!, samples);
+      if (english === french) continue;
+      const englishTokens = sweepTokens(english);
+      if (englishTokens.length <= 1) {
+        for (const token of englishTokens) {
+          expect(
+            snapshotTokens.has(token),
+            `${key} single-word default "${token}" visible (${context})`,
+          ).toBe(false);
+        }
+      } else {
+        expect(snapshot, `${key} default "${english}" visible (${context})`).not.toContain(
+          english,
+        );
+      }
+    }
+  }
+}
 
 interface CommentSpec {
   id: string;
   author: CollaborationActor;
+  sponsor?: CollaborationActor;
   body: string;
   createdAt?: string;
   updatedAt?: string;
@@ -165,6 +292,7 @@ function buildThread(
       ...(spec.updatedAt !== undefined ? { updatedAt: spec.updatedAt } : {}),
       authorship: {
         author: spec.author,
+        ...(spec.sponsor !== undefined ? { sponsor: spec.sponsor } : {}),
         ...(spec.runId !== undefined ? { runId: spec.runId } : {}),
       },
     })),
@@ -386,10 +514,13 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     );
     expect(composer.getByRole("button", { name: FR_LABELS.composerSubmit })).toBeTruthy();
     expect(composer.getByRole("button", { name: FR_LABELS.composerCancel })).toBeTruthy();
+    // Scan while the composer is still open, before any submission/dismissal.
+    expectNoEnglishDefaults(composerEl, "composer open");
     await fireEvent.click(composer.getByRole("button", { name: FR_LABELS.composerSubmit }));
     await waitFor(() =>
       expect(composerEl.textContent).toContain(FR_LABELS.composerEmptyBody),
     );
+    expectNoEnglishDefaults(composerEl, "composer empty-body error");
     await fireEvent.input(composerEl.querySelector("textarea")!, { target: { value: "Brouillon." } });
     const failingComposerEl = track(
       render(CommentComposer, {
@@ -407,6 +538,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     await waitFor(() =>
       expect(failingComposerEl.textContent).toContain(FR_LABELS.actionFailed),
     );
+    expectNoEnglishDefaults(failingComposerEl, "composer failure error");
 
     // --- CommentThread, reply mode ---------------------------------------
     const openThread = buildThread(
@@ -420,6 +552,12 @@ describe("DS-3: full non-English label pack across the review kit", () => {
           runId: "run-1",
         },
         { id: "c2", author: BOB, body: "Je confirme les totaux." },
+        {
+          id: "c2-agent",
+          author: AGENT,
+          sponsor: ALICE,
+          body: "Recalcul automatique terminé.",
+        },
       ],
       "open",
       TEXT_ANCHOR,
@@ -462,6 +600,22 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       "Modifié le 2025-12-01T10:00:00.000Z",
     );
     expect(threadEl.textContent).toContain("Exécution run-1");
+    // Sponsored-agent authorship speaks French everywhere (P1-4): accessible
+    // name (interpolated), kind badge and the visible sponsor line.
+    const authorshipNames = [...threadEl.querySelectorAll('[aria-label^="Commentaire de"]')].map(
+      (el) => el.getAttribute("aria-label"),
+    );
+    expect(authorshipNames).toContain("Commentaire de Alice Martin");
+    expect(authorshipNames).toContain(
+      "Commentaire de Claude Reviewer, agent, au nom de Alice Martin",
+    );
+    expect(threadEl.querySelector(".st-review-authorship__kind")?.textContent?.trim()).toBe(
+      FR_LABELS.badgeAgent,
+    );
+    expect(threadEl.querySelector(".st-review-authorship__sponsor")?.textContent).toContain(
+      "au nom de Alice Martin",
+    );
+    expectNoEnglishDefaults(threadEl, "thread reply mode");
 
     // --- CommentThread, edit mode (P1-1 regression) ------------------------
     await fireEvent.click(thread.getByRole("button", { name: "Modifier le commentaire" }));
@@ -477,6 +631,8 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     );
     expect(thread.getByRole("button", { name: "Enregistrer" })).toBeTruthy();
     expect(thread.getByRole("button", { name: "Annuler" })).toBeTruthy();
+    // Scan with the edit composer still open, before Escape dismisses it.
+    expectNoEnglishDefaults(threadEl, "thread edit composer open");
     await fireEvent.input(editForm.querySelector("textarea")!, {
       target: { value: "" },
     });
@@ -506,11 +662,12 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(resolvedEl.textContent).toContain(FR_LABELS.resolvedNotice);
     // Header and footer both expose Reopen in resolved mode.
     expect(resolved.getAllByRole("button", { name: "Réouvrir" }).length).toBeGreaterThan(0);
+    expectNoEnglishDefaults(resolvedEl, "thread resolved mode");
 
     // --- OrphanList -------------------------------------------------------
     const orphanThread = buildThread(
       "t-fr-orphan",
-      [{ id: "c4", author: BOB, body: "Fil détaché du document." }],
+      [{ id: "c4", author: NHI, sponsor: ALICE, body: "Fil détaché du document." }],
       "open",
       null,
     );
@@ -537,6 +694,11 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(openButton.textContent?.trim()).toBe("Ouvrir (1)");
     expect(orphans.getByRole("button", { name: "Rattacher" })).toBeTruthy();
     expect(orphans.getByRole("button", { name: "Résoudre" })).toBeTruthy();
+    // Sponsored NHI authorship in the orphan list (P1-4).
+    expect(
+      orphanEl.querySelector('[aria-label^="Commentaire de"]')?.getAttribute("aria-label"),
+    ).toBe("Commentaire de Policy Bot, nhi, au nom de Alice Martin");
+    expectNoEnglishDefaults(orphanEl, "orphan list");
 
     const orphanEmptyEl = track(
       render(OrphanList, { props: { threads: [], currentUser: ALICE, labels: FR_LABELS } })
@@ -544,11 +706,12 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     );
     expect(orphanEmptyEl.textContent).toContain("Aucun fil non rattaché");
     expect(orphanEmptyEl.textContent).toContain(FR_LABELS.orphansEmptyMessage);
+    expectNoEnglishDefaults(orphanEmptyEl, "orphan list empty");
 
     // --- ThreadPanel: list, badges, detail actions, empty-filter (P1-2) ----
     const attachedThread = buildThread(
       "t-fr-attached",
-      [{ id: "c5", author: BOB, body: "Chiffres vérifiés." }],
+      [{ id: "c5", author: AGENT, sponsor: ALICE, body: "Chiffres vérifiés." }],
       "open",
       TEXT_ANCHOR,
     );
@@ -579,6 +742,11 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(panel.getByRole("button", { name: FR_LABELS.panelClose })).toBeTruthy();
     expect(panelEl.querySelector(".st-review-panel__card-badges")?.textContent).toContain("Ouvert");
     expect(panelEl.textContent).toContain("1 commentaire");
+    // Sponsored-agent authorship on the panel card (P1-4).
+    expect(
+      panelEl.querySelector('[aria-label^="Commentaire de"]')?.getAttribute("aria-label"),
+    ).toBe("Commentaire de Claude Reviewer, agent, au nom de Alice Martin");
+    expectNoEnglishDefaults(panelEl, "panel list");
 
     // Detail view (host-controlled activeThreadId): back link, live
     // announcements through the panel wrappers.
@@ -589,6 +757,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     await waitFor(() =>
       expect(panel.getByRole("button", { name: "Tous les fils" })).toBeTruthy(),
     );
+    expectNoEnglishDefaults(panelEl, "panel detail");
     await fireEvent.click(panel.getByRole("button", { name: "Résoudre" }));
     await waitFor(() => expect(panelEl.textContent).toContain("Fil résolu."));
     await fireEvent.click(panel.getByRole("button", { name: "Tous les fils" }));
@@ -609,6 +778,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(minePanel.textContent).toContain("Aucun fil ne correspond au filtre « les miens ».");
     expect(minePanel.textContent).not.toContain('No threads match the "mine" filter.');
     expect(minePanel.textContent).not.toContain('"mine"');
+    expectNoEnglishDefaults(minePanel, "panel empty mine filter");
 
     const allEmptyPanel = track(
       render(ThreadPanel, {
@@ -617,6 +787,21 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     );
     expect(allEmptyPanel.textContent).toContain("Aucun fil correspondant");
     expect(allEmptyPanel.textContent).toContain(FR_LABELS.panelEmptyHint);
+    expectNoEnglishDefaults(allEmptyPanel, "panel empty all filter");
+
+    // Compact panel (<48rem Drawer bottom sheet): the Drawer close button
+    // takes its accessible name from the pack (P1-4), scanned while open.
+    const compactPanelEl = track(
+      render(ThreadPanel, {
+        props: { ...panelProps, compact: true, onClose: vi.fn() },
+      }).container,
+    );
+    const compactPanel = within(compactPanelEl);
+    expect(compactPanel.getByRole("button", { name: FR_LABELS.drawerClose })).toBeTruthy();
+    expect(compactPanelEl.querySelector(".st-drawer__close")?.getAttribute("aria-label")).toBe(
+      FR_LABELS.drawerClose,
+    );
+    expectNoEnglishDefaults(compactPanelEl, "panel compact drawer open");
 
     // --- CommentLayer, DOM mode: pins, announcements, composer ------------
     const root = makeArtifactRoot(`
@@ -682,6 +867,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(
       pinLabels.some((label) => label.includes("résolu") && label.includes("Passage du document")),
     ).toBe(true);
+    expectNoEnglishDefaults(layerEl, "layer pins");
     // Orphan announcement is localized on mount.
     const layerLive = layerEl.querySelector(".st-review-layer__sr-live");
     expect(layerLive?.textContent).toContain(
@@ -697,6 +883,8 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(composerDialog.querySelector(".st-review-composer__hint")?.textContent).toBe(
       FR_LABELS.composerHintCancel,
     );
+    // Scan with the composer dialog still open, before submitting it.
+    expectNoEnglishDefaults(layerEl, "layer composer dialog open");
     await fireEvent.input(composerDialog.querySelector("textarea")!, {
       target: { value: "Nouveau commentaire sur ce passage." },
     });
@@ -752,6 +940,8 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     await waitFor(() =>
       expect(frame.getByRole("dialog", { name: "Fils de commentaires regroupés" })).toBeTruthy(),
     );
+    // Scan with the cluster popover still open, before Escape dismisses it.
+    expectNoEnglishDefaults(frameEl, "frame cluster popover open");
     await fireEvent.keyDown(frameEl.querySelector(".st-review-layer__cluster-popover")!, {
       key: "Escape",
     });
@@ -763,9 +953,12 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     await waitFor(() => expect(frame.getByRole("status")).toBeTruthy());
     expect(frameEl.textContent).toContain(FR_LABELS.capturePrompt);
     expect(frame.getByRole("button", { name: "Annuler" })).toBeTruthy();
+    // Scan with the block picker still armed, before the pick resolves.
+    expectNoEnglishDefaults(frameEl, "frame capture picker open");
     // A stale pick surfaces the localized capture error.
     stub.gates.shift()?.({ sectionKey: "pas-une-ancre", rect: { x: 1, y: 1, width: 10, height: 10 } });
     await waitFor(() => expect(frameEl.textContent).toContain(FR_LABELS.captureError));
+    expectNoEnglishDefaults(frameEl, "frame capture error");
     // A valid pick opens the composer; the draft discard dialog is localized too.
     stub.gateNextCapture = true;
     await fireEvent.click(frame.getByRole("button", { name: "Ajouter un commentaire" }));
@@ -780,6 +973,8 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(frameComposer.querySelector(".st-review-composer__quote")?.textContent).toContain(
       "Passage du document",
     );
+    // Scan with the frame composer still open, before the mode flip.
+    expectNoEnglishDefaults(frameEl, "frame composer open");
     await fireEvent.input(frameComposer.querySelector("textarea")!, {
       target: { value: "Brouillon non enregistré." },
     });
@@ -791,46 +986,155 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     );
     expect(discardDialog.textContent).toContain(FR_LABELS.discardMessage);
     expect(frame.getByRole("button", { name: FR_LABELS.discardKeep })).toBeTruthy();
+    // Scan with the discard alertdialog still open, before confirming.
+    expectNoEnglishDefaults(frameEl, "discard alertdialog open");
     await fireEvent.click(frame.getByRole("button", { name: FR_LABELS.discardConfirm }));
     await waitFor(() => expect(frame.queryByRole("alertdialog")).toBeNull());
 
-    // --- Sweep: no English default may remain visible anywhere -------------
-    // Raw-value scan for multi-word defaults only: single-word defaults
-    // ("Comment", "Reply", "Save"...) substring-match unrelated English such
-    // as the hardcoded authorship aria-label ("Comment by Alice"), so they are
-    // covered by the targeted role-based assertions above instead.
-    const rawDefaults = Object.values(defaultReviewLabels).filter(
-      (value) => value.includes(" "),
-    );
-    const sweepContainers = [...containers, frameEl];
-    // Filled English fragments that can only come from an untranslated label.
-    const englishFragmentPatterns: RegExp[] = [
-      /No threads match the/,
-      /\b1 comment\b/,
-      /\b2 comments\b/,
-      /\b1 unread\b/,
-      /\b2 unread\b/,
-      /Thread \d/,
-      /Comment thread /,
-      /on '.*'/,
-      /Open \(/,
-      /Open thread /,
-      /Assigned to /,
-      /Edited /,
-      /\bRun \d/,
-      /threads clustered/,
-      /\bunattached\b/,
-      /character limit/,
+    // Every state above was swept by `expectNoEnglishDefaults` while it was
+    // still open (composers, edit form, cluster popover, block picker,
+    // discard alertdialog, compact Drawer); nothing is scanned only after
+    // dismissal. `containers`/`track` above keep those roots reachable for
+    // debugging the individual snapshots.
+    void containers;
+  });
+
+  it("localises CommentAuthorship names, badges and sponsor lines directly (P1-4)", () => {
+    const cases: Array<{
+      author: CollaborationActor;
+      sponsor?: CollaborationActor;
+      expectedName: string;
+      expectedBadge?: string;
+    }> = [
+      { author: ALICE, expectedName: "Commentaire de Alice Martin" },
+      {
+        author: AGENT,
+        expectedName: "Commentaire de Claude Reviewer, agent",
+        expectedBadge: FR_LABELS.badgeAgent,
+      },
+      {
+        author: AGENT,
+        sponsor: ALICE,
+        expectedName: "Commentaire de Claude Reviewer, agent, au nom de Alice Martin",
+        expectedBadge: FR_LABELS.badgeAgent,
+      },
+      {
+        author: NHI,
+        sponsor: BOB,
+        expectedName: "Commentaire de Policy Bot, nhi, au nom de Bob Tremblay",
+        expectedBadge: FR_LABELS.badgeNhi,
+      },
     ];
-    for (const container of sweepContainers) {
-      // data-* attributes carry ids and encoded section keys, never copy.
-      const html = container.innerHTML.replace(/\sdata-[a-z-]+="[^"]*"/g, "");
-      for (const value of rawDefaults) {
-        expect(html, `raw default visible: ${value}`).not.toContain(value);
+    for (const testCase of cases) {
+      const { container } = render(CommentAuthorship, {
+        props: {
+          author: testCase.author,
+          sponsor: testCase.sponsor,
+          labels: FR_LABELS,
+        },
+      });
+      expect(
+        container.querySelector('[role="img"]')?.getAttribute("aria-label"),
+        testCase.expectedName,
+      ).toBe(testCase.expectedName);
+      if (testCase.expectedBadge !== undefined) {
+        expect(container.querySelector(".st-review-authorship__kind")?.textContent?.trim()).toBe(
+          testCase.expectedBadge,
+        );
       }
-      for (const pattern of englishFragmentPatterns) {
-        expect(html, `English fragment visible: ${pattern}`).not.toMatch(pattern);
+      if (testCase.sponsor !== undefined) {
+        expect(container.querySelector(".st-review-authorship__sponsor")?.textContent).toContain(
+          `au nom de ${testCase.sponsor.displayLabel}`,
+        );
       }
+      expect(container.textContent).not.toContain("Comment by");
+      expect(container.textContent).not.toContain("on behalf of");
+      expectNoEnglishDefaults(container, `authorship ${testCase.expectedName}`);
+      container.remove();
     }
+    // Historical English defaults stay byte-identical without a pack.
+    const bare = render(CommentAuthorship, { props: { author: AGENT, sponsor: ALICE } });
+    expect(bare.container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      "Comment by Claude Reviewer, agent, on behalf of Alice Martin",
+    );
+    expect(bare.container.textContent).toContain("on behalf of Alice Martin");
+  });
+
+  it("localises ReviewModeToggle accessible counters (P2-6)", () => {
+    const french = render(ReviewModeToggle, {
+      props: {
+        mode: "view",
+        openCount: 3,
+        unreadCount: 2,
+        label: "Révision",
+        labels: FR_LABELS,
+      },
+    });
+    const button = within(french.container).getByRole("button");
+    expect(button.getAttribute("aria-label")).toBe("Révision, 3 ouverts, 2 non lus");
+    expectNoEnglishDefaults(french.container, "review mode toggle");
+
+    // No pack: historical English counters are preserved.
+    const bare = render(ReviewModeToggle, {
+      props: { mode: "view", openCount: 3, unreadCount: 2 },
+    });
+    expect(within(bare.container).getByRole("button").getAttribute("aria-label")).toBe(
+      "Review, 3 open, 2 unread",
+    );
+  });
+
+  it("maps anchor encode failures onto the pack (P2-4)", async () => {
+    // Structured codec result -> pack copy when the key is overridden.
+    const french = resolveReviewLabels(FR_LABELS);
+    expect(
+      formatAnchorEncodeError(
+        {
+          code: "ANCHOR_TOO_LONG",
+          message: "oversized English codec copy",
+          maxLength: 2048,
+        },
+        french,
+      ),
+    ).toBe("L'ancre de sélection dépasse la limite de 2048 caractères.");
+    expect(
+      formatAnchorEncodeError(
+        { code: "INVALID_ANCHOR", message: "bad anchor shape", maxLength: 2048 },
+        french,
+      ),
+    ).toBe(FR_LABELS.anchorInvalid);
+    // No override: the codec's historical English message is preserved.
+    expect(
+      formatAnchorEncodeError({
+        code: "INVALID_ANCHOR",
+        message: "bad anchor shape",
+        maxLength: 2048,
+      }),
+    ).toBe("bad anchor shape");
+
+    // End-to-end: an element whose anchor id alone busts the section-key cap
+    // opens the composer with the localized ANCHOR_TOO_LONG copy.
+    const root = makeArtifactRoot(
+      `<p data-anchor-id="${"x".repeat(3000)}">Bloc trop grand pour une ancre.</p>`,
+    );
+    const { container } = render(CommentLayer, {
+      props: {
+        rootEl: root,
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments: [],
+        currentUser: ALICE,
+        labels: FR_LABELS,
+        onCreate: vi.fn(),
+      },
+    });
+    const layer = within(container);
+    await fireEvent.click(root.querySelector("p")!);
+    const dialog = await waitFor(() =>
+      layer.getByRole("dialog", { name: FR_LABELS.composerTitle }),
+    );
+    expect(dialog.textContent).toContain(FR_LABELS.anchorTooLong.replace("{limit}", "2048"));
+    expect(dialog.textContent).not.toContain("exceeds the 2048-character cap");
+    expectNoEnglishDefaults(container, "oversized anchor composer open");
   });
 });
