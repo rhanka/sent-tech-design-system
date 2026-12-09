@@ -76,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: diagram-reference-${{ github.ref_name }}-${{ github.sha }}
+          name: diagram-reference-${{ github.event.pull_request.number || github.run_id }}-${{ github.sha }}
           path: |
             tmp/diagram-reference/metrics.json
             tmp/diagram-reference/plates.manifest.json
