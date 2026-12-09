@@ -7,6 +7,8 @@
     strokeWidth?: number | string;
     color?: string;
     class?: string;
+    /** Decorative glyph: the trigger label carries the accessible name. */
+    "aria-hidden"?: boolean | "true" | "false";
   } & Record<`data-${string}`, unknown>;
 
   export type OverflowMenuIcon = Component<OverflowMenuIconProps> | string;
@@ -59,6 +61,14 @@
     triggerLabel?: string;
     dense?: boolean;
     submenuSide?: OverflowMenuSubmenuSide;
+    /**
+     * H03: visual and behavioural presentation. `"header"` renders a 2.75rem
+     * trigger with a size-20 glyph and 2.75rem menu rows (reader header);
+     * `"default"` (the default) keeps the existing compact menu unchanged.
+     */
+    presentation?: "default" | "header";
+    /** H03: trigger glyph; defaults to the `Ellipsis` « … » icon. */
+    triggerIcon?: OverflowMenuIcon;
     onselect?: (value: string, detail?: MenuSelectDetail) => void;
   };
 
@@ -71,6 +81,8 @@
     triggerLabel = "More actions",
     dense = false,
     submenuSide = "auto",
+    presentation = "default",
+    triggerIcon = Ellipsis,
     onselect,
     ...rest
   }: OverflowMenuProps = $props();
@@ -180,6 +192,12 @@
     .filter(Boolean)
     .join(" ");
 
+  // H03: header mode renders a size-20 / stroke-1.75 glyph in a 2.75rem box;
+  // default mode keeps the origin/main size-18 / stroke-2.25 trigger.
+  const TriggerIcon = $derived(triggerIcon);
+  const triggerIconSize = $derived(presentation === "header" ? 20 : 18);
+  const triggerIconStrokeWidth = $derived(presentation === "header" ? 1.75 : 2.25);
+
   function toggle() {
     if (open) {
       close();
@@ -263,7 +281,7 @@
 
 <svelte:window onkeydown={onWindowKeydown} onpointerdown={onWindowPointerDown} />
 
-<div {...rest} bind:this={host} class={classes()}>
+<div {...rest} bind:this={host} class={classes()} class:st-overflowMenu--header={presentation === "header"}>
   <button
     type="button"
     bind:this={trigger}
@@ -275,7 +293,11 @@
     onclick={toggle}
     onkeydown={onTriggerKeyDown}
   >
-    <Ellipsis size={18} strokeWidth={2.25} aria-hidden="true" />
+    {#if typeof TriggerIcon === "string"}
+      {TriggerIcon}
+    {:else}
+      <TriggerIcon size={triggerIconSize} strokeWidth={triggerIconStrokeWidth} aria-hidden="true" />
+    {/if}
   </button>
   {#if open}
     <Menu
@@ -325,6 +347,21 @@
 
   .st-overflowMenu__trigger[aria-expanded="true"] {
     background: var(--st-component-control-hoverBackground, var(--st-semantic-surface-subtle));
+  }
+
+  /* H03: header presentation — 2.75rem trigger box; the rows and the panel
+     are rendered by the inner Menu, hence :global for those two. */
+  .st-overflowMenu--header .st-overflowMenu__trigger {
+    height: var(--st-component-iconButton-touchSize, 2.75rem);
+    width: var(--st-component-iconButton-touchSize, 2.75rem);
+  }
+
+  :global(.st-overflowMenu--header .st-overflowMenu__item) {
+    min-height: 2.75rem;
+  }
+
+  :global(.st-overflowMenu--header .st-overflowMenu__list) {
+    min-width: 14rem;
   }
 
   /* Flat list/item visual (AC-37, D6): restored origin/main rules. Flat rows
