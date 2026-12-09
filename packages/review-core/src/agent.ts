@@ -22,7 +22,7 @@ import {
 import {
   isChallengeEnvelope,
   isHttpsOrigin,
-  validateWindowMessage,
+  validateWindowEnvelope,
 } from "./frame-validators.js";
 import { FRAME_PROTOCOL } from "./frame-protocol.js";
 
@@ -84,7 +84,7 @@ function bufferableChallenge(event: MessageEvent, win: Window): BufferedChalleng
   if (!isHttpsOrigin(event.origin)) return null;
   if (event.ports.length !== 0) return null;
   if (!isChallengeEnvelope(event.data)) return null;
-  const parsed = validateWindowMessage(event.data);
+  const parsed = validateWindowEnvelope(event.data);
   if (!parsed.ok) return null;
   // OP-1: the CHALLENGE rides `type`, so only that union member declares
   // it — the narrowing is the validator's own verdict.

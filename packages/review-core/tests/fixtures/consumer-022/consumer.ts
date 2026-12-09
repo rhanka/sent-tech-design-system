@@ -12,6 +12,7 @@ import {
   validateWindowMessage,
   type AgentDomContext,
   type WindowBindMessage,
+  type WindowBridgeKind,
   type WindowBridgeMessage,
   type WindowHelloMessage,
   type WindowReadyMessage,
@@ -27,25 +28,40 @@ interface TaggedReady extends WindowReadyMessage {
   tag: string;
 }
 
-/** The 0.2.2 discriminator, read directly on the union. */
+/** Exhaustiveness witness: only a `never` (a really exhaustive switch) compiles here. */
+function assertNever(value: never): never {
+  throw new Error(`unreachable bridge kind: ${String(value)}`);
+}
+
+/**
+ * The 0.2.2 discriminator, read directly on the union — with NO default
+ * branch. `message.kind` keeps its historical type, `message.nonce` is
+ * directly accessible on the whole union, and the switch stays
+ * exhaustive over the three historical kinds, so after it `message` is
+ * `never` and `assertNever` accepts it (P2-5). Any widening of the
+ * public union breaks this compilation.
+ */
 function route(message: WindowBridgeMessage): string {
+  const kind: WindowBridgeKind = message.kind;
+  const nonce: string = message.nonce;
   switch (message.kind) {
     case "hello":
-      return `hello ${message.release}`;
+      return `hello ${kind} ${message.release}`;
     case "ready":
-      return "ready";
+      return `ready ${nonce}`;
     case "bind":
-      return "bind";
-    default:
-      return "other";
+      return `bind ${kind} ${nonce}`;
   }
+  return assertNever(message);
 }
 
 /** A validated bootstrap value, routed the 0.2.2 way. */
 function consume(data: unknown): string {
   const parsed = validateWindowMessage(data);
   if (!parsed.ok) return "invalid";
-  if (parsed.value.kind === "ready") return `ready ${parsed.value.nonce}`;
+  const kind: WindowBridgeKind = parsed.value.kind;
+  const nonce: string = parsed.value.nonce;
+  if (kind === "ready") return `ready ${nonce}`;
   return route(parsed.value);
 }
 

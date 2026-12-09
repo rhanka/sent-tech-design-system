@@ -299,6 +299,8 @@ const PRIVATE_NAMES = [
   "READER_TOKEN_META_NAME",
   "MAX_REVIEW_CHALLENGE_LENGTH",
   "WindowChallengeMessage",
+  "WindowBridgeEnvelope",
+  "validateWindowEnvelope",
 ];
 
 interface ExportNames {

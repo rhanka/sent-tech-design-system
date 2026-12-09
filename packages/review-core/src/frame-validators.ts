@@ -20,6 +20,7 @@ import {
   type ParentPortMessage,
   type ViewportRect,
   type WatchEntry,
+  type WindowBridgeEnvelope,
   type WindowBridgeMessage,
 } from "./frame-protocol.js";
 
@@ -248,7 +249,7 @@ export function isValidGeometryEntry(value: unknown): value is GeometryEntry {
  * Recognises a 0.3.0 CHALLENGE envelope without accepting it: a message
  * whose `type` is `challenge` — `{ type: "challenge", challenge }` inside
  * the `stp.review/1` envelope (OP-1, ratified). Shape, origin and length
- * are still enforced by `validateWindowMessage`; this only routes it ahead
+ * are still enforced by `validateWindowEnvelope`; this only routes it ahead
  * of the handshake. Not re-exported by the package index.
  *
  * @internal
@@ -260,8 +261,17 @@ export function isChallengeEnvelope(data: unknown): data is { type: "challenge";
 
 const WINDOW_KEYS = ["protocol", "kind", "type", "nonce", "release", "challenge", "docToken"] as const;
 
-/** Validates a window bootstrap envelope for either side of the handshake. */
-export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage> {
+/**
+ * Validates a window bootstrap envelope against the internal 0.3.0
+ * envelope union: the historical hello/ready/bind shapes, the OP-1
+ * CHALLENGE, and the bound/unbound READY split carrying the P2-2
+ * guarantee (a `docToken` is refused unless a `challenge` rides along).
+ * This is the boundary the shipped agent and parent validate against.
+ * Not re-exported by the package index.
+ *
+ * @internal
+ */
+export function validateWindowEnvelope(data: unknown): Valid<WindowBridgeEnvelope> {
   if (data === null || typeof data !== "object" || Array.isArray(data)) {
     return { ok: false, reason: "window-message-not-an-object" };
   }
@@ -306,7 +316,7 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
           kind: "hello",
           nonce: message["nonce"],
           release: message["release"],
-        } as WindowBridgeMessage,
+        } as WindowBridgeEnvelope,
       };
     case "ready": {
       // 0.3.0 READY, exact key set (P2-4): `protocol`, `kind`, `nonce`,
@@ -335,7 +345,7 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
         }
         ready["docToken"] = message["docToken"];
       }
-      return { ok: true, value: ready as unknown as WindowBridgeMessage };
+      return { ok: true, value: ready as unknown as WindowBridgeEnvelope };
     }
     case "bind":
       // Exact key set (P2-4): the bind envelope is the bare 0.2.2 three
@@ -350,6 +360,26 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
     default:
       return { ok: false, reason: "window-message-kind" };
   }
+}
+
+/**
+ * Public validation boundary, signature unchanged from 0.2.2: validates
+ * against the internal envelope, then projects the verdict onto the
+ * historical public union `WindowBridgeMessage` (P2-5). Every 0.2.2
+ * envelope keeps validating exactly as before, and a bound READY —
+ * whose historical members all declare `kind` and `nonce` — is returned
+ * as the `WindowReadyMessage` it structurally is, the 0.3.0 fields
+ * riding along at runtime. The one 0.3.0 envelope with no historical
+ * member, the OP-1 CHALLENGE, is refused here as it was in 0.2.2 (it has
+ * neither `kind` nor `nonce` to project); the shipped agent and parent
+ * validate it through `validateWindowEnvelope` instead. Runtime wire
+ * rules are identical either way: same exact key sets, same refusals.
+ */
+export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage> {
+  const parsed = validateWindowEnvelope(data);
+  if (!parsed.ok) return parsed;
+  if ("type" in parsed.value) return { ok: false, reason: "window-message-kind" };
+  return { ok: true, value: parsed.value };
 }
 
 const PORT_PARENT_KEYS: Record<string, readonly string[]> = {

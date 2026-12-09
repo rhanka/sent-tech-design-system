@@ -78,12 +78,14 @@ export const READER_TOKEN_PATTERN = /^v1\.[A-Za-z0-9_-]{43}$/;
 export const READER_TOKEN_META_NAME = "sentropic-reader-document";
 
 /**
- * Window bootstrap kinds: parent `hello`/`bind`, child `ready`. The 0.3.0
- * CHALLENGE carries no `kind` on the wire: inside the same envelope it rides
- * its own `type` field (OP-1, ratified by the shell owner). The declaration
- * keeps `kind` optional-undefined on the CHALLENGE, so every member of
- * `WindowBridgeMessage` still declares the discriminator and a 0.2.2
- * consumer reading `message.kind` compiles unchanged (P2-5).
+ * Window bootstrap kinds: parent `hello`/`bind`, child `ready` — the three
+ * historical kinds, unchanged in 0.3.0. The 0.3.0 CHALLENGE is deliberately
+ * not a fourth kind: on the wire it carries no `kind` at all and rides its
+ * own `type` field instead (OP-1, ratified by the shell owner), and its
+ * declaration lives only on the internal `WindowBridgeEnvelope`, never on
+ * the public `WindowBridgeMessage`. A 0.2.2 consumer therefore keeps
+ * `message.kind: WindowBridgeKind`, direct `message.nonce` access, and
+ * exhaustiveness of a switch over the three kinds (P2-5).
  */
 export type WindowBridgeKind = "hello" | "ready" | "bind";
 
@@ -104,28 +106,38 @@ export interface WindowHelloMessage {
  * opaque string, echoes it byte-equal under the same field name on the
  * challenge-elicited READY and never parses it.
  *
- * `kind` stays declared optional-undefined: the wire never carries one,
- * and no message carries both routing fields, but the property remains
- * part of the declaration so `WindowBridgeMessage` keeps the 0.2.2
- * guarantee that every bootstrap message exposes the `kind` discriminator
- * (P2-5). `kind: undefined` is exactly "absent" on the wire — the shared
- * validator refuses a CHALLENGE whose key set is not exactly
- * `{ protocol, type, challenge }`, a present-but-undefined `kind` included.
+ * Internal only: this interface is a member of `WindowBridgeEnvelope`
+ * and is not re-exported by the package index. Keeping it out of the
+ * public `WindowBridgeMessage` is what preserves the historical contract
+ * (P2-5) — no `kind?: undefined` is declared here to fake a discriminator
+ * the wire never carries. The exact key set is enforced presence-based by
+ * the internal validator: a CHALLENGE whose key set is not exactly
+ * `{ protocol, type, challenge }` is refused, a present-but-undefined
+ * `kind` included (P2-4).
  */
 export interface WindowChallengeMessage {
   protocol: typeof FRAME_PROTOCOL;
   type: "challenge";
   challenge: string;
-  /** Never present on the wire; keeps `kind` readable on the union (0.2.2). */
-  kind?: undefined;
 }
 
 /**
- * Ready acknowledgement, base declaration (0.2.2, unchanged): a 0.2.2
+ * Ready acknowledgement, base declaration (0.2.2, verbatim): a 0.2.2
  * consumer may still extend this interface and construct the pre-challenge
  * READY literal. The 0.3.0 READY shapes below extend it without removing
  * or retyping a field, so every historical use keeps compiling and every
  * historical value stays assignable (P2-5).
+ *
+ * P2-2/P2-5 reconciliation, explicit: this exported historical interface
+ * cannot carry the stronger 0.3.0 guarantee. Under structural typing a
+ * previously constructed object that happens to carry a `docToken` is
+ * assignable to this base whatever it declares, so the forbidden
+ * token-without-challenge combination is unrepresentable only where that
+ * guarantee is actually declared — the internal `WindowReadyEnvelope`
+ * (and therefore `WindowBridgeEnvelope`) — and is refused at runtime by
+ * the validators on every path a wire message can take. Preserving the
+ * historical interface and scoping the stronger guarantee to the
+ * internal envelopes is the boundary both findings are reconciled on.
  */
 export interface WindowReadyMessage {
   protocol: typeof FRAME_PROTOCOL;
@@ -158,10 +170,11 @@ export interface WindowReadyBoundMessage extends WindowReadyMessage {
  * the 0.2.2 schema) and the bound shape, where `challenge` is the latest
  * stored value and `docToken` is present only when one was captured from
  * the adjacency meta. The split makes the forbidden combination — a
- * `docToken` without a `challenge` — unrepresentable, matching what the
- * runtime validator refuses (P2-2) while the exported base interface
- * stays the 0.2.2 declaration (P2-5). Not re-exported by the package
- * index.
+ * `docToken` without a `challenge` — unrepresentable in this internal
+ * envelope, matching what the runtime validator refuses (P2-2), while
+ * the exported base interface stays the 0.2.2 declaration (P2-5; see the
+ * reconciliation note on `WindowReadyMessage`). Not re-exported by the
+ * package index.
  */
 export type WindowReadyEnvelope = WindowReadyUnboundMessage | WindowReadyBoundMessage;
 
@@ -171,7 +184,26 @@ export interface WindowBindMessage {
   nonce: string;
 }
 
-export type WindowBridgeMessage =
+/**
+ * Public bootstrap union (0.2.2, verbatim): every member declares the
+ * `kind` discriminator and a `nonce`, so `message.kind` keeps its
+ * historical type `WindowBridgeKind`, `message.nonce` stays directly
+ * accessible, and a switch over the three historical kinds stays
+ * exhaustive with no default branch (P2-5).
+ */
+export type WindowBridgeMessage = WindowHelloMessage | WindowReadyMessage | WindowBindMessage;
+
+/**
+ * Internal 0.3.0 envelope: the public union above plus the CHALLENGE
+ * (OP-1, discriminated by `type`, never `kind`) and the bound/unbound
+ * READY split that carries the P2-2 guarantee. This is the type the
+ * shipped agent and parent validate against; the public boundary
+ * (`validateWindowMessage`) projects it back onto the historical union.
+ *
+ * @internal
+ * Not re-exported by the package index.
+ */
+export type WindowBridgeEnvelope =
   | WindowHelloMessage
   | WindowChallengeMessage
   | WindowReadyUnboundMessage
