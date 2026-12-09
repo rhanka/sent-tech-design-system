@@ -161,7 +161,10 @@ export function makeChromiumHome() {
   const stamp = `${Date.now().toString(36)}${process.pid.toString(36)}`;
   const base = path.join(tmpDir, stamp);
   mkdirSync(base, { recursive: true });
-  const link = path.join(REPO_ROOT, "x");
+  // On GitHub runners the checkout path is too deep for the 107-byte socket
+  // limit; RUNNER_TEMP is shallow (same rule as chromium-suite.mjs).
+  const linkRoot = process.env.RUNNER_TEMP && process.env.RUNNER_TEMP.trim() !== "" ? process.env.RUNNER_TEMP : REPO_ROOT;
+  const link = path.join(linkRoot, "x");
   try { rmSync(link, { force: true }); } catch { /* already gone */ }
   try { symlinkSync(base, link, "dir"); } catch { /* race: reuse */ }
   mkdirSync(path.join(base, "runtime"), { recursive: true });
