@@ -58,6 +58,34 @@ describe("IconButton — touch target & README parity", () => {
     }
   });
 
+  it("H01: size \"touch\" renders the st-iconButton--touch class with a 2.75rem box; sm, md, lg unchanged", () => {
+    const touchMatch = iconButtonCss.match(/\.st-iconButton--touch(?:\.svelte-[a-z0-9]+)?\s*\{([^}]*)\}/);
+    expect(touchMatch).toBeTruthy();
+    expect(touchMatch![1]).toMatch(/height:\s*var\(--st-component-iconButton-touchSize,\s*2\.75rem\)/);
+    expect(touchMatch![1]).toMatch(/width:\s*var\(--st-component-iconButton-touchSize,\s*2\.75rem\)/);
+
+    const icon = createRawSnippet(() => ({ render: () => "<svg aria-hidden=\"true\"></svg>" }));
+    const { container, unmount } = render(IconButton, {
+      props: { "aria-label": "Action touch", size: "touch", children: icon }
+    });
+    const button = container.querySelector("button") as HTMLButtonElement;
+    expect(button.classList.contains("st-iconButton--touch")).toBe(true);
+    expect(button.matches(".st-iconButton")).toBe(true);
+    unmount();
+
+    for (const size of ["sm", "md", "lg"] as const) {
+      const { container: sizedContainer, unmount: sizedUnmount } = render(IconButton, {
+        props: { "aria-label": `Action ${size}`, size, children: icon }
+      });
+      expect(
+        (sizedContainer.querySelector("button") as HTMLButtonElement).classList.contains(
+          `st-iconButton--${size}`
+        )
+      ).toBe(true);
+      sizedUnmount();
+    }
+  });
+
   it("README documents only real package.json exports and never imports /styles.css", () => {
     const readme = readFileSync(resolve("README.md"), "utf8");
     const pkg = JSON.parse(readFileSync(resolve("package.json"), "utf8")) as {
