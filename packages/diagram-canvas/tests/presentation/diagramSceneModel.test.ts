@@ -419,12 +419,35 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
   const heads = (scene: SceneModel): readonly SceneEdgeModel[] => scene.edges.filter((edge) => edge.head !== undefined);
 
   it("keeps the world-unit head of every link at paint zoom 0.30, 0.45 and 0.62 (R26-04)", () => {
-    for (const paintZoom of [0.3, 0.45, 0.62]) {
-      for (const edge of heads(resolvedAt("three-zones", paintZoom))) {
-        expect(edge.head!.lengthWorld, String(paintZoom)).toBeCloseTo(14.8, 3);
-        expect(edge.head!.widthWorld, String(paintZoom)).toBeCloseTo(12.4, 3);
-        expect(edge.head!.pullbackWorld, String(paintZoom)).toBeCloseTo(13.5, 3);
+    // R26-04: the head no longer depends on the zoom — the values at 0.45 and
+    // 0.62 equal those at 0.30 on every link of both scenes.
+    for (const shape of ["side-by-side", "three-zones"] as const) {
+      const base = new Map(heads(resolvedAt(shape, 0.3)).map((edge) => [edge.occurrence, edge.head!]));
+      for (const paintZoom of [0.45, 0.62]) {
+        for (const edge of heads(resolvedAt(shape, paintZoom))) {
+          const reference = base.get(edge.occurrence);
+          expect(reference, `${shape} ${edge.occurrence} at ${paintZoom}`).toBeDefined();
+          expect(edge.head!.lengthWorld, `${shape} ${edge.occurrence} lengthWorld at ${paintZoom}`).toBeCloseTo(reference!.lengthWorld, 3);
+          expect(edge.head!.widthWorld, `${shape} ${edge.occurrence} widthWorld at ${paintZoom}`).toBeCloseTo(reference!.widthWorld, 3);
+          expect(edge.head!.pullbackWorld, `${shape} ${edge.occurrence} pullbackWorld at ${paintZoom}`).toBeCloseTo(reference!.pullbackWorld, 3);
+        }
       }
+    }
+    const headOf = (scene: SceneModel, occurrence: string): SceneEdgeModel["head"] => {
+      const edge = heads(scene).find((candidate) => candidate.occurrence === occurrence);
+      if (edge?.head === undefined) throw new Error(`no headed edge ${occurrence}`);
+      return edge.head;
+    };
+    for (const paintZoom of [0.3, 0.45, 0.62]) {
+      for (const occurrence of ["occurrence:r.lnk-01", "occurrence:r.lnk-03", "occurrence:r.lnk-04"]) {
+        const head = headOf(resolvedAt("three-zones", paintZoom), occurrence);
+        expect(head.lengthWorld, `${occurrence} lengthWorld at ${paintZoom}`).toBeCloseTo(14.8, 3);
+        expect(head.widthWorld, `${occurrence} widthWorld at ${paintZoom}`).toBeCloseTo(12.4, 3);
+        expect(head.pullbackWorld, `${occurrence} pullbackWorld at ${paintZoom}`).toBeCloseTo(13.5, 3);
+      }
+      // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+      expect(headOf(resolvedAt("three-zones", paintZoom), "occurrence:r.lnk-02")!.lengthWorld, `three-zones r.lnk-02 lengthWorld at ${paintZoom}`).toBeCloseTo(6.5, 1);
+      expect(headOf(resolvedAt("side-by-side", paintZoom), "occurrence:r.lnk-01")!.lengthWorld, `side-by-side r.lnk-01 lengthWorld at ${paintZoom}`).toBeCloseTo(6.5, 1);
     }
   });
 
