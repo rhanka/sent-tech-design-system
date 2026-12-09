@@ -1,0 +1,87 @@
+name: Diagram reference (visuel + critères)
+
+on:
+  pull_request:
+    # A label is the owner's approval of a ratchet or golden update: adding or
+    # removing it has to re-run the check, or the guard could never turn green.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - "packages/diagram-core/**"
+      - "packages/diagram-canvas/**"
+      - "packages/diagram-codecs/**"
+      - "packages/elements/**"
+      - "packages/components-svelte/**"
+      - "packages/components-vue/**"
+      - "packages/tokens/**"
+      # The referential the criteria are written against, and the targets the
+      # plates are cut from (RESUME §4): a golden-only change must start the job.
+      - "spec/diagram-reference/**"
+      - ".github/workflows/diagram-reference.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diagram-reference-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  reference:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Set up Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+      - name: Require owner-visible approval for ratchet/golden updates
+        # Outside a pull request there is no label to read and no base commit to
+        # diff against: a manual dispatch is the owner's own run.
+        if: github.event_name == 'pull_request'
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # capture.mjs computes most of the verdict inputs, so a change there can
+          # move a verdict as surely as a change of the baseline or of a criterion.
+          GUARDED="packages/elements/tests/browser/diagram-reference/expected-failures.json packages/elements/tests/browser/diagram-reference/criteria.mjs packages/elements/tests/browser/diagram-reference/capture.mjs packages/elements/tests/browser/diagram-reference/fixtures spec/diagram-reference/targets"
+          if ! git diff --quiet "$BASE_SHA" HEAD -- $GUARDED; then
+            node --input-type=module -e 'if (!JSON.parse(process.env.PR_LABELS ?? "[]").includes("diagram reference change")) throw new Error("diagram-reference ratchet entry, criterion, capture code, fixture or golden changed: add the diagram reference change label and describe the update in the PR body")'
+          fi
+      - name: Install (CI only)
+        run: npm ci --no-audit --no-fund
+      - name: Build only the chain the harness reads
+        # capture.mjs builds the eight workspaces the elements bundle needs, in
+        # dependency order, and skips a step whose marker exists. A whole
+        # workspace build (apps included) costs ten minutes for nothing.
+        run: node packages/elements/tests/browser/diagram-reference/capture.mjs --build-only
+      - name: "Capture: report never fails, then gate with ratchet"
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |
+          node packages/elements/tests/browser/diagram-reference/capture.mjs --report --baseline-out tmp/diagram-reference/expected-failures.candidate.json
+          node packages/elements/tests/browser/diagram-reference/assemble-face-to-face.mjs
+          node packages/elements/tests/browser/diagram-reference/plates.mjs --verify
+          node packages/elements/tests/browser/diagram-reference/capture.mjs --gate --cached
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: diagram-reference-${{ github.event.pull_request.number || github.run_id }}-${{ github.sha }}
+          path: |
+            tmp/diagram-reference/metrics.json
+            tmp/diagram-reference/plates.manifest.json
+            tmp/diagram-reference/expected-failures.candidate.json
+            tmp/diagram-reference/captures
+            tmp/diagram-reference/plates
+            tmp/diagram-reference/dossier-part-*.json
+          retention-days: 30
