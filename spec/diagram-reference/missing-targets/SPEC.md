@@ -1,7 +1,7 @@
 # Missing targets — content specification (lot RD-03, spec part)
 
-Status: PROPOSED, 07/12/2026. Revised 08/12/2026 (F-15 to F-26, §12; owner question 7, §14). Not validated by the owner. Applies `../REFERENTIEL.md` v1 (§3, §4, §6).
-Companions: `../recipe/RECIPE.md` (how a plate is drawn), `DT-questions.md` (owner decision dossier content), `ROUND-4.md` (build list of the fourth plate round).
+Status: PROPOSED, 07/12/2026. Revised 08/12/2026 (F-15 to F-28, §12; owner question 7, §14). Not validated by the owner. Applies `../REFERENTIEL.md` v1 (§3, §4, §6).
+Companions: `../recipe/RECIPE.md` (how a plate is drawn), `DT-questions.md` (owner decision dossier content), `ROUND-4.md` and `ROUND-5.md` (build lists of the fourth and fifth plate rounds).
 
 Scope: T-M1, T-M2, T-M3, T-M4, T-M8, T-M9, T-M10, then T-M5, T-M6. Not in this lot: T-M7 (not planned), T-M11 (see §13).
 
@@ -39,6 +39,7 @@ Narrow dark plates and chart dark plates are not required: the existing targets 
 - **Units.** r7 plates are specified in world units; the plate applies one transform `translate(tx ty) scale(s)`. World origin = top-left of the content box. `x [a,b]` means from a to b. A card position is its top-left corner. Other plates are specified in painted px.
 - **Strokes (S-1), r7.** Border 2, link 3.5, in world units. Both scale with the plate, so the 1.75 ratio holds on every plate. Painted link = 3.5 × s: 2.17 px at 0.62, 1.75 px at 0.50, 1.10 px on the narrow plates (0.315), where the painted border is 0.63 px. The 1.25 px floor of S-2 is not applied to the narrow plates (§12, F-19). No emphasis link on any plate.
 - **Links.** Orthogonal, elbow radius 16, track gap ≥ 24. A link is given as `source.side → target.side` (`N S E W` = middle of that side; `@d` = offset d along the side) plus optional via-tracks. The recipe derives the polyline; nothing else is free. A port is always a point of the painted outline (H-6): on a wave-bottom element `S` is (w/2, h − 6) (§4, F-21); on a BPMN gateway the four ports are its vertices (§10, F-22).
+- **End sizes (F-27).** A size given for a link end is the size of what the end paints, outline included: its painted envelope. Length is measured along the link axis, from the contact point backwards. Width is measured across the axis. The front of the envelope is on the contact point: no end paints beyond it (H-6). An end that has an outline is drawn from a path set inside its envelope (§8). A filled end has no outline: its path is its envelope. One exception, stated where it applies: the two message-flow marks of §10 are given as paths.
 - **Labels (L-1…L-6), r7.** Pill centred on its own path, text 18, height 30. Pill position = middle of the named segment unless a centre is given. ≥ 4 painted px to any node, pill, foreign edge and head base. Every pill in this file was checked against those four clearances with the recipe's width estimator.
 - **Text.** Line breaks are authored here (`/` marks a break). The builder never wraps, shortens or rewords (D-6, X-T2). A text that leaves its slot is a stop condition, not something to fix by hand.
 - **Colour.** Token roles only (RECIPE §2). Hex values quoted here are the light-theme resolution on 07/12 and are indicative.
@@ -164,7 +165,7 @@ x [2016,2256], y [0,191]. Title « Légende ». Three entries: « Existant », �
 | Jonction | circle Ø 20; « ou » = hollow, « et » = filled | — |
 
 - **Wave bottom (F-21).** One period, depth 12. For a w × h box the outline is `M0 0 H w V h−6 Q 0.75w h−18, 0.5w h−6 Q 0.25w h+6, 0 h−6 Z`. On the 460 × 200 card: `M0 0 H460 V194 Q345 182 230 194 Q115 206 0 194 Z`. The crest (y = h − 12) is at x = 0.75 w. The trough (y = h) is at x = 0.25 w and lies on the box bottom, so the bounding box of the outline is exactly w × h. The outline crosses mid-width at y = h − 6. Same orientation as the validated `archimate-migration.png`: the right half rises, the left half bulges down. Port `S` of a wave-bottom element is (w/2, h − 6); `N`, `E`, `W` are the middles of the straight sides, unchanged. A stub halves the depth (6).
-- **Relations.** Line and ends per the M-00 table; ends in stroke units (RECIPE §6). A hollow end is filled with the surface under it: the innermost of legend frame, container, band and zone that contains the middle of the end, else the page. Dashed = `8 6`, dotted = `2 5`.
+- **Relations.** Line and ends per the M-00 table; ends in stroke units (RECIPE §6). An end size is a painted envelope; the envelope and the path of each end are in §8 (F-27). A hollow end is filled with the surface under it: the innermost of legend frame, container, band and zone that contains the middle of the end, else the page. Dashed = `8 6`, dotted = `2 5`.
 - **Verb pills.** Optional in ArchiMate; where this file gives one it is mandatory on the plate. Junction legs and plain associations carry none.
 - **Layer band.** An ArchiMate grouping: dashed `8 5` frame, border 2, grouping fill. Header in a tab at the top-left corner, tab height 128, tab width = widest header line + 32, tab fill = grouping tab fill. Tab lines: kicker « COUCHE » baseline 34, title baseline 72 (32 / 700), subtitle baseline 108 (24 / 400), all at x 16. No header rule. Cards start at +144, insets 16. No fold toggle on a static plate.
 - **Legend.** Width 316 (T-M3: 400; T-M4: 380), padding 16. Title « Légende ». Sections in this order: « Couches », « Relations », « Jonctions ». Entry pitch 40, text 24. An entry is a swatch box 56 × 28 followed by its label; the label starts 84 after the left edge of the swatch box.
@@ -441,14 +442,37 @@ Caption = one text run on one baseline: the relation name in 13 px / 700, a spac
 
 End sizes in strokes (length × width): filled arrow 4.2 × 3.5; open arrow 3.7 × 3.7; small open arrow 2.9 × 2.9; half-open arrow 3.7 × 1.85; hollow triangle 4.3 × 4.3; diamonds 4.6 × 2.9; dot 2.6. Outline of an open or hollow end = 0.6 stroke.
 
+Each size is the painted envelope of the end, outline included (§2, F-27). The table gives the envelope and the path that paints it, for the 3.5 stroke (outline 2.1). Path coordinates are local to the end: origin on the contact point, x along the link towards the node, y across the link. The whole end lies at x ≤ 0. On this plate the numbers are painted px; on an r7 plate they are world units and the painted size is the number × s.
+
+| End word | Envelope (length × width) | Path | Paint | Link line stops at x |
+|---|---|---|---|---|
+| `arrow` | 14.8 × 12.4 | `M0 0 L-14.8 -6.2 L-14.8 6.2 Z` | fill link, no outline | −13.5 |
+| `arrow-open` | 12.95 × 12.95 | `M-11.9 -5.425 L-1.05 0 L-11.9 5.425` | outline 2.1, round caps, round join, no fill | 0 |
+| `arrow-open-sm` | 10.15 × 10.15 | `M-9.1 -4.025 L-1.05 0 L-9.1 4.025` | as `arrow-open` | 0 |
+| `arrow-half-open` | 12.95 × 6.475 | `M-11.9 -5.425 L-1.05 0` | outline 2.1, round caps | 0 |
+| `triangle-hollow` | 15.05 × 15.05 | `M-2.348 0 L-14 -5.826 L-14 5.826 Z` | fill = surface under, outline 2.1, miter join | −14 |
+| `diamond-filled` | 16.1 × 10.15 | `M0 0 L-8.05 -5.075 L-16.1 0 L-8.05 5.075 Z` | fill link, no outline | −16.1 |
+| `diamond-hollow` | 16.1 × 10.15 | `M-1.969 0 L-8.05 -3.834 L-14.131 0 L-8.05 3.834 Z` | fill = surface under, outline 2.1, miter join | −14.131 |
+| `dot-filled` | 9.1 × 9.1 | circle, centre (−4.55, 0), radius 4.55 | fill link, no outline | −9.1 |
+
+How the paths follow from the envelopes, with h = half the outline = 1.05:
+- Open arrows (round caps, round join): the path is the envelope less one outline on each axis; its tip is h behind the contact point.
+- Half-open arrow: the first stroke of the open arrow, the one on the left of the travel direction (y < 0). Its width, 1.85 strokes, is measured from the link axis to the outer edge of that stroke.
+- Hollow triangle (miter join): the outer edge of the outline is the 15.05 × 15.05 triangle with its tip on the contact point. The path is that triangle moved inwards by h: side 15.05 − (1 + √5) h = 11.652, tip at x −√5 h = −2.348, base at x −(15.05 − h) = −14.
+- Hollow diamond (miter join): the outer edge of the outline is the 16.1 × 10.15 rhombus. The path is that rhombus moved inwards by h: half-diagonals 6.081 and 3.834 around the centre (−8.05, 0). The hollow diamond and the filled diamond have the same outer size.
+- The surface shows through an opening 8.25 wide in the triangle and 8.22 × 5.19 in the diamond.
+
+An envelope is measured on the raster, or on the page with `isPointInFill` and `isPointInStroke`. `getBoundingClientRect()` and `getBBox()` return the path without its outline (measured in Chromium 153): they do not measure an envelope.
+
 Acceptance:
-1. `AM-1`, `AM-2`: the eleven relations and the four access modes each match line and ends above; measured end sizes are within ±0.5 px of strokes × 3.5.
+1. `AM-1`, `AM-2`: the eleven relations and the four access modes each match line and ends above. The painted envelope of each end, outline included, is within ±0.5 px of the table on each axis. No end paints more than 0.5 px beyond its contact point.
 2. Three line families are told apart at a glance: solid, dashed `8 6`, dotted `2 5`.
 3. Hollow triangle and hollow diamond show the page surface inside, in light and in dark.
 4. Each pill sits on its line, ≥ 4 px from both ends; no text under 11 px.
 5. The nine end words of the profile are all present: `arrow`, `none`, `arrow-open`, `arrow-open-sm`, `arrow-half-open`, `triangle-hollow`, `diamond-filled`, `diamond-hollow`, `dot-filled`.
 6. The grouping stub of row 10 is a dashed frame with its tab at the top-left corner and its kind label inside the tab.
 7. In every caption the name, « · » and the tail follow each other with the font's own spacing: the same gap on the fifteen rows.
+8. The hollow diamond of row 2 has the outer size of the filled diamond of row 1. The half-open arrow of row 15 is one stroke of the open arrow of row 5: same slope, same length, 6.475 px from the link axis to its outer edge.
 
 ## 9. T-M9 — M-12 nesting plate
 
@@ -521,7 +545,7 @@ Pool and lanes (F-22). The pool header band is x [16,44] over the full pool heig
 | g1 | message | Emprunteur bottom (190, 104) → T1.N | pill « demande de prêt » at (190, 138) |
 | g2 | message | T5.N → Emprunteur bottom (584, 104) | pill « réponse » at (584, 138) |
 
-Message flow: dashed `6 4`, open circle r 3.5 at the source, hollow triangle head 8×7 at the target. Footnote at baseline y 474, 11 px secondary: « Trait plein : flux de séquence. Tirets : flux de message entre deux bassins. »
+Message flow: dashed `6 4`, open circle r 3.5 at the source, hollow triangle head 8×7 at the target. These two marks are given as paths, with the 1.5 outline centred on the path, like every shape of this section. Painted, outline included, the circle is Ø 8.5 and the head 10.6 × 9.3 (F-27; no change on the plate). Footnote at baseline y 474, 11 px secondary: « Trait plein : flux de séquence. Tirets : flux de message entre deux bassins. »
 
 Acceptance:
 1. `BP-1`: every element uses its BPMN 2.0 symbol; the end event border is twice the start border.
@@ -550,9 +574,19 @@ Heading « Outils disponibles, du 1er au 30 ». Plot x [56,696], y [72,300]; val
 | 5 | Réformés | decrease | 49 → 45 | −4 |
 | 6 | Stock au 30 | total | 0 → 45 | 45 |
 
-Connectors: 1 px line at the running level between consecutive bars. Value label 12 px / 700, 6 px above the bar top. Category labels 11 px at baseline y 318. Legend at the plot's top-right: « Hausse », « Baisse », « Total », 12 px. The legend is one row between the heading rule (y 44) and the plot top (y 72), right-aligned on the plot's right edge (x 696): swatches 10 × 10 at y [52,62], labels at baseline y 61 (F-26). Nothing of the chart is painted above y 45.
+Connectors: 1 px line at the running level between consecutive bars. Value label 12 px / 700, 6 px above the bar top. Category labels 11 px at baseline y 318. Legend at the plot's top-right: « Hausse », « Baisse », « Total », in this order from left to right, 12 px / 400. The legend is one row between the heading rule (y 44) and the plot top (y 72), right-aligned on the plot's right edge (x 696): swatches 10 × 10 at y [52,62], labels at baseline y 61 (F-26). Nothing of the chart is painted above y 45.
 
-Acceptance: `CH-1`; 40 + 12 − 18 + 15 − 4 = 45 is what the bars show; each increase or decrease is told by its signed label as well as its colour; axis and label text ≥ 11 px; one legend, clear of the heading rule; nothing clipped.
+Legend row layout (F-28), painted px, true metrics. An entry is its swatch followed by its label. The row is laid out from the right. The label « Total » ends on x 696: nothing of the row is painted east of x 696 and no blank is left before it. Each label is end-anchored on the right edge of its slot; the slot is the true width of the label rounded up to a whole px. The swatch ends 4 px before the slot. The entry to the west ends 12 px before that swatch. Swatches sit on whole pixels.
+
+| Entry | Label width (08/12) | Slot | Swatch x | Label ends at x |
+|---|---|---|---|---|
+| « Hausse » | 40.69 | 41 | [526,536] | 581 |
+| « Baisse » | 36.03 | 37 | [593,603] | 644 |
+| « Total » | 25.36 | 26 | [656,666] | 696 |
+
+The row is x [526,696], y [52,62]. The x values follow the widths; the rule above is the reference.
+
+Acceptance: `CH-1`; 40 + 12 − 18 + 15 − 4 = 45 is what the bars show; each increase or decrease is told by its signed label as well as its colour; axis and label text ≥ 11 px; one legend, clear of the heading rule; the last legend label ends on x 696 ± 0.5; each swatch is on the left of its label; nothing clipped.
 
 ### 11.2 T-M6 — C-05 Sankey, `sankey.png`, 720×380
 
@@ -612,6 +646,8 @@ Acceptance: `CH-1`; the six bands are painted; at every node, incoming and outgo
 | F-24 | Closes F-17. The narrow T-M4 legend sized its third column from its entries only (« ou », « et »), so its section title « JONCTIONS » (135.05 wide) ran 11.72 into the right padding. | §4 gains the narrow column rule: column width = the larger of the section title and 84 + the widest entry; the spare width is shared equally. Narrow T-M4: 245 + 251 + 136 = 632, spare 12, columns 249, 255 and 140; « JONCTIONS » ends 4.95 before the padding line. Narrow T-M2 and T-M3: titles narrower than their entries, columns unchanged. No frame changes. Sections changed: §4. |
 | F-25 | Review (T-M6): the six bands are absent. Builder defect (`ROUND-4.md`). §11.2 gave the bands as a rule (thickness, stacking order), not as positions. | §11.2 lists the six bands with their x extent and their y range at each end. Derived from the existing rule: no value changes. Sections changed: §11.2. |
 | F-26 | Specifier's look (T-M5, judged conformant by the review): the legend row is painted at y [42,52] and straddles the heading rule at y 44. §11.1 said « at the plot's top-right » without a y. | §11.1 places the legend row at y [52,62], between the heading rule and the plot top, right-aligned at x 696. Nothing else changes on the plate. Sections changed: §11.1. |
+| F-27 | Review of round 4 (T-M8, two plates): hollow and open ends are painted larger than their size — hollow triangle 18 px for 15.05, hollow diamond 12 for 10.15 across, open arrow 14 for 12.95, small open arrow 12 for 10.15. The reviewer asks whether a size is the path or the paint. Cause: §8 and RECIPE §6 gave one size per end without saying which; the builder took it as the path and drew the 0.6-stroke outline around it. Specifier's measure on the page (Chromium 153, `isPointInFill` and `isPointInStroke`): triangle 18.4 × 18.4, diamond 20.0 × 12.6, open arrow 15.05 × 15.0, small open arrow 12.25 × 12.2. Each of them also paints 1.05 to 2.3 beyond its contact point, onto the border of the node. Specifier's look at the same code: the half-open arrow reaches 4.3 from the link axis for 6.475, because its width was halved twice. | Decided: a size is the painted envelope, outline included. Not an owner question: the sources agree. M-2 and H-0 define head length and width as painted values. The M-00 sizes are the AM-1 marker boxes divided by 3.5 (15 × 15, 16 × 10, 13 × 13, 10 × 10); a marker box holds the whole paint, and AM-1 draws its paths inside it (hollow triangle: path 11.5 × 11 in a box of 14). Read as paths, the hollow triangle paints 5.27 strokes and 18.4 px across, above the 5.0 ratio of H-1 and the 17 px cap of H-2; and H-6 keeps an end out of its node. §2 states the rule. §8 gives the envelope and the path of each end, says how a width is measured for the half-open arrow and how an envelope is measured. No size changes: every length used for H-5, for the pill clearances and for the routes is unchanged, and no element, label or pill moves. Plates that change: the 13 that paint an open or hollow end (T-M2, T-M3, T-M4, T-M8, T-M9). The round-4 freeze of the two T-M9 plates ends, for the hollow diamond of the aggregation only. T-M1 and T-M10 keep their bytes. §10 now says that its two message-flow marks are path sizes and gives their painted size; nothing changes there. Why the build checks passed: `getBoundingClientRect()` and `getBBox()` return the path without its outline. Note for the referential author: M-2 names `getBoundingClientRect()`, which cannot measure an outlined end. Note for AN-L13a: the product markers must hold the outline inside the stated size, as AM-1 §3.2 draws them. Build list: `ROUND-5.md`. Sections changed: §2, §4, §8, §10. |
+| F-28 | Review of round 4 (T-M5): the legend row ends at x 686; §11.1 (F-26) aligns it on x 696. Cause: `ROUND-4.md`, line B-14, said « x unchanged », and the row at HEAD leaves 10 px blank after its last swatch. F-26 gave the row a y and an alignment, not a layout. Specifier's look at the same row: each swatch is painted after its label (« Hausse ■ »); §11.1 gave no order inside an entry. | Decided: SPEC is the reference (`ROUND-4.md`, header) and line B-14 was wrong on x. §11.1 now authors the row. An entry is its swatch then its label, as §4 does for every legend of this file and as the `WaterfallChart` component paints it. Gaps 4 and 12, those of the component. The label « Total » ends on x 696 with no blank after it. Swatches on whole pixels. With the 08/12 metrics the row is x [526,696]. y [52,62] and baseline 61 are unchanged (F-26). Nothing else moves on the plate. Build list: `ROUND-5.md`. Sections changed: §11.1. |
 
 ## 13. Not covered
 
@@ -623,7 +659,7 @@ Acceptance: `CH-1`; the six bands are painted; at every node, incoming and outgo
 
 Questions 1 to 6 are in `DT-questions.md`. The stop-rule review of 08/12 adds one question (F-20). It is written here because this revision may not edit `DT-questions.md`; the text below is ready to be copied into it, in French as the dossier is.
 
-Not turned into questions: D-1 352×198 against the referential's 352×154 is already question 1 (F-1); S-2 on the narrow plates is decided by the authority order (F-19) and is a note for the referential author.
+Not turned into questions: D-1 352×198 against the referential's 352×154 is already question 1 (F-1); S-2 on the narrow plates is decided by the authority order (F-19) and is a note for the referential author; the reading of an end size (F-27) is decided by M-2, H-0 and the AM-1 marker boxes; the legend row of the waterfall (F-28) is a layout the specification had not authored.
 
 To carry into `DT-questions.md` with question 7: reading time 14 minutes instead of 12; one more row in the mapping table (question 7, target T-M1, family A-01, pending corrections RD-20, RD-21, RD-22); recommended options 1-A, 2-A, 3-A, 4-A, 5-A, 6-A, 7-A.
 
