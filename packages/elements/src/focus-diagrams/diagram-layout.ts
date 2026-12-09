@@ -10,7 +10,13 @@ import {
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
 import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
-import { DossierDiagramError, readEntityProposed, readFocusHintsExtension, readFocusPresentationExtension } from "./diagram-source.js";
+import {
+  DossierDiagramError,
+  readEntityProposed,
+  readFocusHintsExtension,
+  readFocusPresentationExtension,
+  readRelationStrokeStyle,
+} from "./diagram-source.js";
 
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
@@ -40,6 +46,19 @@ const layoutFailures = new Set([
 /** Zone frame padding the engine reserves on each side of the cards it holds. */
 const ZONE_CARD_INSET = 4;
 
+/** Default container padding (16 px each side), aligned with diagram-canvas. */
+const ZONE_CONTAINER_PADDING = 16;
+/** Default horizontal gap between sibling cards, aligned with diagram-canvas. */
+const DEFAULT_CARD_GAP_X = 24;
+/** Fixed horizontal gutter between sibling zones, aligned with diagram-canvas. */
+const ZONE_GUTTER = 96;
+/** Readability floor (30%) and paint inset (1 px) from diagram-canvas camera contract. */
+const MIN_READABLE_SCALE = 0.3;
+const FIT_PAINT_INSET = 1;
+/** Card widths by anatomy (`v1`: 460, `v2`: 352) from diagramCardModel. */
+const CARD_WIDTH_V1 = 460;
+const CARD_WIDTH_V2 = 352;
+
 interface DiagramBox {
   readonly x: number;
   readonly y: number;
@@ -48,7 +67,7 @@ interface DiagramBox {
 }
 
 interface DiagramGeometryDiagnostic {
-  readonly code: "card-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox";
+  readonly code: "card-outside-zone" | "zone-outside-zone" | "zone-outside-viewbox" | "label-outside-viewbox";
   readonly path: string;
   readonly message: string;
   readonly entityId?: string;
@@ -102,15 +121,21 @@ export function diagramGeometryDiagnostics(
     return undefined;
   };
   for (const node of scene.nodes) {
-    if (node.kind !== "card") continue;
-    const zone = homeOf(node.occurrence) ?? zoneByEntity.get(node.entity);
+    if (node.kind !== "card" && node.kind !== "zone") continue;
+    const zone = node.kind === "card"
+      ? homeOf(node.occurrence) ?? zoneByEntity.get(node.entity)
+      : (() => {
+          const parent = parentOf(node.occurrence);
+          return parent === undefined ? undefined : homeOf(parent);
+        })();
     if (zone === undefined) continue;
     if (containsBox(zone.rect, node.rect, ZONE_CARD_INSET)) continue;
+    const code = node.kind === "card" ? "card-outside-zone" : "zone-outside-zone";
     diagnostics.push({
-      code: "card-outside-zone",
+      code,
       path: `nodes.${node.occurrence}`,
       entityId: node.entity,
-      message: `card ${node.occurrence} leaves the frame of ${zone.occurrence} `
+      message: `${node.kind} ${node.occurrence} leaves the frame of ${zone.occurrence} `
         + `(${node.rect.x}..${node.rect.x + node.rect.width} vs ${zone.rect.x}..${zone.rect.x + zone.rect.width})`,
     });
   }
@@ -216,6 +241,9 @@ const foldableGenericProfile: NonNullable<ReturnType<SceneLayoutInput["registry"
       attributes: [
         { name: "label", kind: "text", maxLength: 120 },
         { name: "weight", kind: "quantity", units: ["unit"] },
+        // A lowered Mermaid flowchart states a proposed link through its
+        // dashed stroke; `generic@1` must declare the attribute to carry it.
+        { name: "strokeStyle", kind: "text", maxLength: 20 },
       ],
     },
     {
@@ -283,7 +311,7 @@ export const focusSceneBindings: NonNullable<SceneLayoutInput["bindings"]> = {
       profilePin: {
         id: "generic@1",
         version: 1,
-        contentDigest: "a003981971bdf75b50f455f19d701130c81fd896aeb7f4b0f0f9fe49dd874b8a",
+        contentDigest: "d3131d6e51f0ed7ce338dbbf73720f4a3b54eac3064cb6bc0e4930aaa79ee540",
       },
       declarationAdapter: "legacy-constraints@1",
     },
@@ -335,8 +363,20 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           const form = override?.form ?? defaultFormForEntity(entity.type);
           const anatomy = override?.anatomy ?? defaultAnatomy;
           const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
+          // A lowered Mermaid workflow (flowchart marker) states only node
+          // names, while the R7 contract still needs a kicker and a
+          // description: derive them from that same name rather than refusing
+          // a legal subgraph. Every other scene keeps its authored text (or a
+          // bare title): defaulting here would relax the R7 refusal and would
+          // rewrite the frozen generic@1 replay (kit 0.5.0).
           const title = override?.text?.title ?? defaultTitleForEntity(entity);
-          const text = override?.text === undefined ? { title } : { title, ...override.text };
+          const isLoweredWorkflow =
+            (scene as unknown as { readonly flowchart?: unknown }).flowchart === true;
+          const defaultText = !isLoweredWorkflow ? undefined : form === "container"
+            ? { kicker: "ZONE", subtitle: title }
+            : form === "card" ? { kicker: "ÉTAPE", body: title } : undefined;
+          const text_ = override?.text ?? defaultText;
+          const text = text_ === undefined ? { title } : { title, ...text_ };
           return [
             occ,
             {
@@ -366,11 +406,26 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           value,
         ]),
       );
+  // An authored strokeStyle on a link (a lowered Mermaid proposed edge)
+  // must reach the renderer: it opts the scene into DE-2 connectors and keeps
+  // the dash it states instead of being dropped as a plain solid arrow.
+  const authoredRelationStyles = processScene
+    ? {}
+    : Object.fromEntries(
+        Object.values(scene.relations).flatMap((relation) => {
+          const strokeStyle = readRelationStrokeStyle(relation.attributes);
+          return strokeStyle === undefined ? [] : [[relation.id, { strokeStyle }] as const];
+        }),
+      );
   const presentation: SceneLayoutInput["presentation"] = {
-    contractPin: useV2Presentation ? DIAGRAM_PRESENTATION_V2_CONTRACT_PIN : PRESENTATION_CONTRACT_PIN,
+    contractPin:
+      useV2Presentation || Object.keys(authoredRelationStyles).length > 0
+        ? DIAGRAM_PRESENTATION_V2_CONTRACT_PIN
+        : PRESENTATION_CONTRACT_PIN,
     entities,
     legends: normalizedLegends,
     categoryTokens: presExt?.categoryTokens ?? [],
+    ...(Object.keys(authoredRelationStyles).length === 0 ? {} : { relations: authoredRelationStyles }),
     ...(presExt?.relations === undefined ? {} : { relations: presExt.relations }),
   };
   const hints = hintsExt === undefined ? undefined : lowerLayoutHintsV2(hintsExt);
@@ -409,8 +464,11 @@ export function drawDossierDiagram(
   // overflow, so the card-overflow sweep below does not apply.
   if (isSequenceScene(layout.document)) {
     const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
-    return { ...drawing, diagnostics: warnings };
+    return { ...withNarrowPansFalse(drawing, layout), diagnostics: warnings };
   }
+  const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
+  const completeText = drawing.result.status === "laid-out"
+    && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
     const options = { entityId: node.entity };
@@ -420,54 +478,463 @@ export function drawDossierDiagram(
       })
       : projectCardProps(node.presentation, options);
     if (projected.kind === "label") return [];
+    // P1a: in the narrow variant the sweep matches the renderer, which paints
+    // zones with completeText. Collapsed state already selects the folded card
+    // (foldedWidth) via projectZoneProps, so the same measure applies.
     const overflow = projected.kind === "zone"
-      ? layoutZone({ ...projected.props, autoSize: true }, measure).diagnostics
-      : layoutCard({ ...projected.props, height: node.rect.height, autoSize: true }, measure).diagnostics;
+      ? layoutZone({ ...projected.props, autoSize: true, ...(completeText ? { completeText: true } : {}) }, measure).diagnostics
+      : layoutCard({
+          ...projected.props,
+          height: node.rect.height,
+          autoSize: true,
+          ...(completeText ? { completeText: true } : {}),
+        }, measure).diagnostics;
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
   const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
-  return { ...drawing, diagnostics: [...diagnostics, ...warnings] };
+  return { ...withNarrowPansFalse(drawing, layout), diagnostics: [...diagnostics, ...warnings] };
 }
 
 /**
- * Derived single-column stacks for the narrow variant (owner report 03/12).
+ * P1b: the narrow variant asserts `zoomFit >= 0.30, no pan` by reading the
+ * SVG signal. The engine only emits `data-pans="true"` when panning and omits
+ * the attribute otherwise; make the readable state explicit in narrow so the
+ * phone contract (`data-pans="false"`) is observable. Wide SVGs stay
+ * byte-identical (no post-processing outside the narrow variant).
+ */
+function withNarrowPansFalse(drawing: SceneDrawing, layout: DossierDiagramLayout): SceneDrawing {
+  const narrowVariant = (layout.targetWidth ?? 0) > 0 && (layout.targetWidth ?? 0) <= FOCUS_NARROW_TARGET_WIDTH;
+  if (!narrowVariant) return drawing;
+  if (drawing.result.status !== "laid-out" || drawing.result.fit.pans !== false) return drawing;
+  if (drawing.svg.includes("data-pans=")) return drawing;
+  return { ...drawing, svg: drawing.svg.replace(' role="img"', ' data-pans="false" role="img"') };
+}
+
+/**
+ * Derived narrow stacking for zones in the phone variant.
  *
- * The narrow view expects the cards of a zone to pile up in one column inside
- * their frame. The engine only stacks a zone the author hinted with
- * `stacks: { axis: "column" }`: without it the zone interior packs rows, the
- * second column leaves the frame sized for one, and the layout either overflows
- * the phone budget or refuses the scene (owner's dossier: cards at x = 16/460/904
- * in 380 px frames). Deriving the hint here keeps the expectation a property of
- * the narrow variant instead of a requirement on every authored dossier.
- *
- * An authored `stacks` entry always wins, on either axis: only zones the author
- * left unstacked are derived. Each derived entry is keyed by the zone's entity
- * reference, the key the engine reads (`composition.stacks[id]`), and a stack
- * reads its children from the placement order, so every zone keeps the order it
- * authored.
+ * - Never conflict with an authored `stacks[zone]` or `grids[zone]`.
+ * - When a multi-column staged root grid holds more than two roots, collapse
+ *   `grids.root` to a single stage column instead of letting the engine
+ *   restack it — but only when two-up materialises (a sibling pair fits at
+ *   the full readable width) or containers nest: the engine restack clamps
+ *   every zone to `targetWidth - 10` (which pushes nested frames past their
+ *   parent's edge and caps leaves to 348 px), while the derived single column
+ *   keeps content-sized frames. Zones under authored hints, side-by-side
+ *   rails, or numbered cross-zone flows keep the legacy restack frame.
+ * - When zones are stacked in ONE derived column, each zone may use the full
+ *   narrow readable width: place TWO sibling cards per row with EQUAL widths
+ *   whenever two fit at the 0.30 readability threshold; otherwise stack on one
+ *   column so cards stay inside their frame (PR 420 guard).
+ * - Keep the narrow cap when zones stay side by side or under the legacy
+ *   restack or an authored single-column stack: two per row only when two
+ *   capped cards fit the narrow frame, else one column.
  */
 function narrowZoneStacks(
-  hints: NonNullable<DossierDiagramLayout["hints"]>,
-  containers: readonly SceneOccurrenceRef[],
+  scene: SceneDocument,
+  layout: DossierDiagramLayout,
+  targetWidth: number,
 ): NonNullable<DossierDiagramLayout["hints"]> {
+  const hints = layout.hints!;
   const composition = hints.composition;
-  // `lowerLayoutHintsV2` always lowers a stage-columns dossier to a full
-  // composition; a hints payload without one has no zone to stack.
   if (composition === undefined) return hints;
-  const authored = composition.stacks;
-  const derived: Record<string, { readonly axis: "column" }> = {};
-  for (const occurrence of containers) {
-    // A container occurrence is `occurrence:e.<localId>`; hints key the entity
-    // it stands for, `entity:<localId>`. Reversing `occurrenceRef` keeps the two
-    // in step instead of hand-slicing the prefixes.
+
+  type Composition = NonNullable<typeof composition>;
+  type GridDef = Composition["grids"][keyof Composition["grids"]];
+  type StackDef = Composition["stacks"][keyof Composition["stacks"]];
+  type EntityKey = SceneDocument["entities"][string]["id"];
+
+  const containerEntities = new Set<string>();
+  for (const occurrence of layout.containers) {
     const localId = localIdOf(occurrence);
-    const entity = `entity:${localId.startsWith("e.") ? localId.slice(2) : localId}`;
-    if (authored[entity as keyof typeof authored] !== undefined) continue;
-    derived[entity] = { axis: "column" };
+    containerEntities.add(`entity:${localId.startsWith("e.") ? localId.slice(2) : localId}`);
   }
+
+  // Build parent -> children map from profile-declared hierarchy relations.
+  const parentOf = new Map<string, string>();
+  const rawChildren = new Map<string, string[]>();
+  for (const relation of Object.values(scene.relations)) {
+    const profile = focusSceneRegistry.get(relation.profile);
+    const relType = profile?.relationTypes.find((entry) => entry.id === relation.type);
+    const hierarchy = relType?.hierarchy;
+    if (hierarchy === undefined) continue;
+    const parentEnd = relation.endpoints.find((ep) => ep.role === hierarchy.parentRole)?.target;
+    const childEnd = relation.endpoints.find((ep) => ep.role === hierarchy.childRole)?.target;
+    if (parentEnd === undefined || childEnd === undefined) continue;
+    parentOf.set(childEnd, parentEnd);
+    const list = rawChildren.get(parentEnd) ?? [];
+    list.push(childEnd);
+    rawChildren.set(parentEnd, list);
+  }
+
+  const orderedSiblings = (siblings: readonly string[], ordered: readonly string[] | undefined): string[] => {
+    const members = new Set(siblings);
+    const listed = (ordered ?? []).filter((member) => members.has(member));
+    const rest = siblings.filter((member) => !listed.includes(member)).sort();
+    return [...listed, ...rest];
+  };
+
+  const allEntityIds = Object.keys(scene.entities);
+  const rootEntities = orderedSiblings(
+    allEntityIds.filter((id) => !parentOf.has(id)),
+    hints.rootOrder as readonly string[] | undefined,
+  );
+  const childrenOf = (entity: string): string[] =>
+    orderedSiblings(rawChildren.get(entity) ?? [], hints.ordering?.[entity as EntityKey] as readonly string[] | undefined);
+
+  const narrowZoneMax = targetWidth - 10;
+  const narrowLeafMax = narrowZoneMax - 2 * ZONE_CONTAINER_PADDING;
+  const readableOuterBudget = (targetWidth - 2 * FIT_PAINT_INSET) / MIN_READABLE_SCALE;
+  const cardGapX = hints.cardGapX ?? DEFAULT_CARD_GAP_X;
+  const zoneGapX = Math.max(ZONE_GUTTER, hints.zoneGapX ?? ZONE_GUTTER);
+
+  const depthOf = (entity: string): number => {
+    let depth = 0;
+    let current = parentOf.get(entity);
+    const seen = new Set<string>([entity]);
+    while (current !== undefined && !seen.has(current)) {
+      seen.add(current);
+      if (containerEntities.has(current)) depth += 1;
+      current = parentOf.get(current);
+    }
+    return depth;
+  };
+
+  const authoredStacks = composition.stacks;
+
+  const leafBaseWidthOf = (entity: string): number => {
+    const occ = occurrenceRef(`e.${localIdOf(entity)}`);
+    const anatomy = layout.presentation.entities[occ]?.anatomy;
+    return anatomy === "v2" ? CARD_WIDTH_V2 : CARD_WIDTH_V1;
+  };
+
+  const gapBetween = (left: string, right: string): number =>
+    containerEntities.has(left) || containerEntities.has(right) ? zoneGapX : cardGapX;
+
+  const zoneIsAuthored = (entity: string): boolean =>
+    authoredStacks[entity as EntityKey] !== undefined || preCollapseGrids[entity] !== undefined;
+
+  // P1 probe at the full readable budget (no caps): the content width a zone
+  // would need if it paired adjacent siblings wherever two fit.
+  const probeWidthOf = (entity: string): number => {
+    if (!containerEntities.has(entity)) return leafBaseWidthOf(entity);
+    const kids = childrenOf(entity);
+    if (kids.length === 0) return leafBaseWidthOf(entity);
+    const widths = kids.map(probeWidthOf);
+    const maxInner = readableOuterBudget - 2 * ZONE_CONTAINER_PADDING * (depthOf(entity) + 1);
+    let content = 0;
+    for (let i = 0; i < kids.length; i += 1) {
+      const left = kids[i]!;
+      const right = kids[i + 1];
+      if (right !== undefined && widths[i]! + gapBetween(left, right) + widths[i + 1]! <= maxInner + 0.5) {
+        content = Math.max(content, widths[i]! + gapBetween(left, right) + widths[i + 1]!);
+        i += 1;
+      } else {
+        content = Math.max(content, widths[i]!);
+      }
+    }
+    return content + 2 * ZONE_CONTAINER_PADDING;
+  };
+
+  const pairFitsAtFullBudget = (entity: string): boolean => {
+    if (zoneIsAuthored(entity)) return false;
+    const kids = childrenOf(entity);
+    if (kids.length < 2) return false;
+    const maxInner = readableOuterBudget - 2 * ZONE_CONTAINER_PADDING * (depthOf(entity) + 1);
+    const widths = kids.map(probeWidthOf);
+    return kids.some((child, i) => {
+      const next = kids[i + 1];
+      if (next === undefined) return false;
+      return widths[i]! + gapBetween(child, next) + widths[i + 1]! <= maxInner + 0.5;
+    });
+  };
+
+  const preCollapseGrids: Record<string, GridDef> = { ...composition.grids };
+  const rootGrid = preCollapseGrids["root"];
+  const rootIsMultiColumn = rootGrid !== undefined
+    && Array.isArray(rootGrid.stage_columns)
+    && rootGrid.stage_columns.length > 1;
+  const hasNestedContainers = [...containerEntities].some((id) => {
+    const parent = parentOf.get(id);
+    return parent !== undefined && containerEntities.has(parent);
+  });
+  // Conservative signals from the authored composition: a peripheral rail, a
+  // multi-column child grid or a row stack lays zones out side by side, so
+  // collapsing for two-up would widen the drawing past zoom 0.30 (P1b).
+  const gateConservative =
+    (rootGrid?.peripheral_columns?.length ?? 0) > 0 ||
+    Object.entries(preCollapseGrids).some(([scope, grid]) =>
+      scope !== "root" && grid !== undefined
+      && Array.isArray((grid as { readonly stage_columns?: unknown }).stage_columns)
+      && ((grid as { readonly stage_columns: readonly string[] }).stage_columns.length > 1)) ||
+    Object.values(composition.stacks ?? {}).some(
+      (stack) => (stack as { readonly axis?: string } | undefined)?.axis === "row",
+    );
+  // A numbered cross-zone flow (a non-hierarchy relation spanning distinct
+  // top-level roots) keeps the single phone column: two-up zones push link
+  // detours and edge labels past the readable budget (zoom < 0.30 with pan),
+  // while link-free zones pair up safely.
+  const topRootOf = (entity: string): string => {
+    let current = entity;
+    const seen = new Set<string>([current]);
+    let parent = parentOf.get(current);
+    while (parent !== undefined && !seen.has(parent)) {
+      seen.add(current);
+      current = parent;
+      parent = parentOf.get(current);
+    }
+    return current;
+  };
+  const hasCrossZoneFlows = Object.values(scene.relations).some((relation) => {
+    const profile = focusSceneRegistry.get(relation.profile);
+    const relType = profile?.relationTypes.find((entry) => entry.id === relation.type);
+    if (relType?.hierarchy !== undefined) return false;
+    const roots = new Set<string>();
+    for (const endpoint of relation.endpoints) {
+      const target = endpoint.target;
+      if (typeof target !== "string" || !Object.hasOwn(scene.entities, target)) continue;
+      roots.add(topRootOf(target));
+      if (roots.size > 1) return true;
+    }
+    return false;
+  });
+  // P1 (owner): collapse the root to a single derived column instead of
+  // letting the engine restack it — but only when two-up materialises. The
+  // engine restack clamps every zone to `targetWidth - 10`, which forbids two
+  // cards per row even when two fit at the readability threshold; the derived
+  // single column stacks the zones identically while keeping content-sized
+  // zone frames. Nested containers keep the historical collapse; scenes whose
+  // zones stay authored (grants, authored five-zones), side by side, or
+  // crossed by numbered flows keep the legacy restack frame.
+  // P1c: never place one root in both a transverse band and a peripheral
+  // column; child `inherit` grids are rewritten to the surviving column.
+  const wouldPair = [...containerEntities].some(pairFitsAtFullBudget);
+  let nextGrids: Record<string, GridDef> = { ...composition.grids };
+  if (rootIsMultiColumn && rootEntities.length > 2
+    && (hasNestedContainers || (!gateConservative && !hasCrossZoneFlows && wouldPair))) {
+    const singleCol = rootGrid.stage_columns[0]!;
+    const peripheralItems = new Set<string>(
+      (rootGrid.peripheral_columns ?? []).flatMap((col) => col.items as readonly string[]),
+    );
+    const bandEntities = rootEntities.filter((entity) => !peripheralItems.has(entity));
+    const bands = bandEntities.map((entity, index) => ({
+      id: `n${index}`,
+      items: [entity as EntityKey],
+    }));
+    const cells = Object.fromEntries(bandEntities.map((entity) => [entity, { column: singleCol }]));
+    // Keep peripheral columns untouched (including from_band): dropping the
+    // band while keeping the side breaks start rails the same way.
+    const peripherals = rootGrid.peripheral_columns;
+    nextGrids["root"] = {
+      stage_columns: [singleCol],
+      transverse_bands: bands,
+      ...(peripherals === undefined ? {} : { peripheral_columns: peripherals }),
+      ...(rootGrid.cells === undefined ? {} : { cells }),
+    } as GridDef;
+    for (const [scope, grid] of Object.entries(nextGrids)) {
+      if (scope === "root" || grid === undefined) continue;
+      if ((grid as { readonly stage_columns?: unknown }).stage_columns !== "inherit") continue;
+      const inheritGrid = grid as unknown as {
+        readonly transverse_bands: readonly { readonly id: string; readonly items: readonly EntityKey[] }[];
+        readonly cells?: Readonly<Record<string, { readonly column: string }>>;
+      };
+      const rewrittenCells = Object.fromEntries(
+        Object.keys(inheritGrid.cells ?? {}).map((key) => [key, { column: singleCol }]),
+      );
+      nextGrids[scope] = {
+        ...(grid as unknown as Record<string, unknown>),
+        stage_columns: [singleCol],
+        ...(Object.keys(rewrittenCells).length === 0 ? {} : { cells: rewrittenCells }),
+      } as unknown as GridDef;
+    }
+  }
+
+  // When the collapse did not fire but the root is still multi-column with
+  // more than two roots, the engine restacks it with its phone frame (every
+  // zone clamped to `targetWidth - 10`, leaves to the narrow leaf max).
+  // Zones stacked by the engine keep that legacy cap.
+  const activeRoot = nextGrids["root"];
+  const engineRestackActive =
+    activeRoot !== undefined &&
+    Array.isArray(activeRoot.stage_columns) &&
+    activeRoot.stage_columns.length > 1 &&
+    rootEntities.length > 2;
+
+  // P1c: the engine restacks a multi-column root with more than two roots
+  // when we did not collapse it. An `inherit` child grid would then resolve
+  // against columns that no longer exist, so rewrite it to the surviving
+  // first column before the engine sees it.
+  if (engineRestackActive && activeRoot !== undefined && Array.isArray(activeRoot.stage_columns)) {
+    const survivingCol = (activeRoot.stage_columns as readonly string[])[0]!;
+    for (const [scope, grid] of Object.entries(nextGrids)) {
+      if (scope === "root" || grid === undefined) continue;
+      if ((grid as { readonly stage_columns?: unknown }).stage_columns !== "inherit") continue;
+      const inheritGrid = grid as unknown as {
+        readonly cells?: Readonly<Record<string, { readonly column: string }>>;
+      };
+      const rewrittenCells = Object.fromEntries(
+        Object.keys(inheritGrid.cells ?? {}).map((key) => [key, { column: survivingCol }]),
+      );
+      nextGrids[scope] = {
+        ...(grid as unknown as Record<string, unknown>),
+        stage_columns: [survivingCol],
+        ...(Object.keys(rewrittenCells).length === 0 ? {} : { cells: rewrittenCells }),
+      } as unknown as (typeof nextGrids)[string];
+    }
+  }
+
+  // P1b: when the root keeps several stage columns, a peripheral rail, a
+  // multi-column child grid or a row stack, the zones are laid out side by
+  // side. Giving each the whole readable budget (1293 px) puts two columns of
+  // cards in every zone (1616 px, zoom 0.24, pan) instead of one column per
+  // zone (864 px, zoom 0.45). Be conservative: two per row only when two fit
+  // in the narrow frame, else one column.
+  const rootIsMulti = activeRoot !== undefined
+    && Array.isArray(activeRoot.stage_columns)
+    && activeRoot.stage_columns.length > 1;
+  const hasPeripheral = (activeRoot?.peripheral_columns?.length ?? 0) > 0;
+  const hasMultiColChildGrid = Object.entries(nextGrids).some(([scope, grid]) =>
+    scope !== "root" && grid !== undefined
+    && Array.isArray((grid as { readonly stage_columns?: unknown }).stage_columns)
+    && ((grid as { readonly stage_columns: readonly string[] }).stage_columns.length > 1));
+  const hasRowStack = Object.values(composition.stacks ?? {}).some(
+    (stack) => (stack as { readonly axis?: string } | undefined)?.axis === "row",
+  );
+  const conservativeNarrow = rootIsMulti || hasPeripheral || hasMultiColChildGrid || hasRowStack;
+
+  // P1 (owner): a zone collapsed into the derived single column owns the full
+  // narrow readable width, so sibling cards keep their anatomy width and pair
+  // up whenever two fit at the threshold (equal widths when the zone is
+  // uniform). P1b + P1f + F4: the legacy engine restack, zones laid out side
+  // by side, and zones under an authored single-column stack stay capped to
+  // the narrow leaf max, so two-up never widens the drawing past zoom 0.30
+  // and authored columns keep their phone frame.
+  const zoneCapped = (entity: string): boolean =>
+    engineRestackActive || conservativeNarrow ||
+    (authoredStacks[entity as EntityKey] as { readonly axis?: string } | undefined)?.axis === "column";
+
+  const derivedStacks: Record<string, StackDef> = {};
+  const derivedGrids: Record<string, GridDef> = {};
+  const computedWidth = new Map<string, number>();
+
+  const maxInnerWidthFor = (entity: string): number => {
+    // P1b: a side-by-side root must not lend its whole readable budget to
+    // every zone. Two per row only when two capped cards fit the narrow
+    // frame; otherwise one column so the drawing keeps zoom >= 0.30, no pan.
+    if (engineRestackActive || conservativeNarrow) return narrowLeafMax;
+    // P1 (owner): a zone restacked in one column owns the full readable width.
+    return readableOuterBudget - 2 * ZONE_CONTAINER_PADDING * (depthOf(entity) + 1);
+  };
+
+  const computeContainer = (entity: string): number => {
+    const cached = computedWidth.get(entity);
+    if (cached !== undefined) return cached;
+    if (engineRestackActive) {
+      // Legacy engine restack: the engine clamps every zone to narrowZoneMax
+      // and leaves to the narrow leaf max, so size children before stacking
+      // and keep a single column unless a capped pair fits the narrow frame.
+      for (const child of childrenOf(entity)) {
+        if (containerEntities.has(child)) computeContainer(child);
+      }
+      if (authoredStacks[entity as EntityKey] === undefined && nextGrids[entity] === undefined) {
+        const children = childrenOf(entity);
+        if (children.length >= 2) {
+          const maxInner = maxInnerWidthFor(entity);
+          const pairFits = children.some((child, i) => {
+            const next = children[i + 1];
+            if (next === undefined) return false;
+            const lw = containerEntities.has(child) ? computeContainer(child) : leafBaseWidthOf(child);
+            const rw = containerEntities.has(next) ? computeContainer(next) : leafBaseWidthOf(next);
+            return lw + gapBetween(child, next) + rw <= maxInner + 0.5;
+          });
+          if (!pairFits) {
+            derivedStacks[entity] = { axis: "column" };
+          }
+        }
+      }
+      computedWidth.set(entity, narrowZoneMax);
+      return narrowZoneMax;
+    }
+    const capped = zoneCapped(entity);
+    const childWidth = (child: string): number => {
+      if (containerEntities.has(child)) return computeContainer(child);
+      const base = leafBaseWidthOf(child);
+      return capped ? Math.min(base, narrowLeafMax) : base;
+    };
+    const children = childrenOf(entity);
+    if (children.length === 0) {
+      const base = leafBaseWidthOf(entity);
+      const w = capped ? Math.min(base, narrowLeafMax) : base;
+      computedWidth.set(entity, w);
+      return w;
+    }
+    const childWidths = children.map(childWidth);
+
+    const authoredStack = authoredStacks[entity as EntityKey];
+    const authoredGrid = nextGrids[entity];
+    if (authoredStack !== undefined || authoredGrid !== undefined || children.length < 2) {
+      const contentW =
+        authoredStack?.axis === "row"
+          ? childWidths.reduce((sum, w, i) => sum + w + (i > 0 ? gapBetween(children[i - 1]!, children[i]!) : 0), 0)
+          : Math.max(...childWidths);
+      const outer = contentW + 2 * ZONE_CONTAINER_PADDING;
+      computedWidth.set(entity, outer);
+      return outer;
+    }
+
+    // Group adjacent siblings into pairs when two fit inside the zone frame at
+    // the readability threshold; otherwise keep a single column.
+    const maxInner = maxInnerWidthFor(entity);
+    const rows: string[][] = [];
+    for (let i = 0; i < children.length; i += 1) {
+      const left = children[i]!;
+      const right = children[i + 1];
+      if (right !== undefined && childWidths[i]! + gapBetween(left, right) + childWidths[i + 1]! <= maxInner + 0.5) {
+        rows.push([left, right]);
+        i += 1;
+      } else {
+        rows.push([left]);
+      }
+    }
+
+    const anyTwoUp = rows.some((row) => row.length === 2);
+    if (!anyTwoUp) {
+      derivedStacks[entity] = { axis: "column" };
+      const outer = Math.max(...childWidths) + 2 * ZONE_CONTAINER_PADDING;
+      computedWidth.set(entity, outer);
+      return outer;
+    }
+
+    derivedGrids[entity] = {
+      stage_columns: ["c0", "c1"],
+      transverse_bands: rows.map((row, idx) => ({ id: `n${idx}`, items: row as EntityKey[] })),
+      cells: Object.fromEntries(
+        rows.flatMap((row) => row.map((item, colIdx) => [item, { column: colIdx === 0 ? "c0" : "c1" }])),
+      ),
+    } as GridDef;
+
+    const maxRowW = Math.max(
+      ...rows.map((row) => {
+        if (row.length === 1) return childWidth(row[0]!);
+        return childWidth(row[0]!) + gapBetween(row[0]!, row[1]!) + childWidth(row[1]!);
+      }),
+    );
+    const outer = maxRowW + 2 * ZONE_CONTAINER_PADDING;
+    computedWidth.set(entity, outer);
+    return outer;
+  };
+
+  for (const entity of containerEntities) {
+    computeContainer(entity);
+  }
+
   return {
     ...hints,
-    composition: { ...composition, stacks: { ...authored, ...derived } },
+    composition: {
+      ...composition,
+      grids: { ...nextGrids, ...derivedGrids } as Composition["grids"],
+      stacks: { ...authoredStacks, ...derivedStacks } as Composition["stacks"],
+    },
   };
 }
 
@@ -479,9 +946,10 @@ export function prepareDossierDiagram(
 ): { layout: DossierDiagramLayout; expanded: DossierDiagramDrawing; folded: DossierDiagramDrawing } {
   const baseLayout = dossierDiagramLayout(scene);
   const narrow = options?.targetWidth !== undefined && options.targetWidth <= FOCUS_NARROW_TARGET_WIDTH;
+  const targetWidth = options?.targetWidth ?? FOCUS_NARROW_TARGET_WIDTH;
   const targetLayout = options?.targetWidth === undefined ? baseLayout : { ...baseLayout, targetWidth: options.targetWidth };
   const layout: DossierDiagramLayout = narrow && targetLayout.hints !== undefined
-    ? { ...targetLayout, hints: narrowZoneStacks(targetLayout.hints, targetLayout.containers) }
+    ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
@@ -501,8 +969,17 @@ export function prepareDossierDiagram(
   // span-2/3 folded bypasses share the 15 px gutter (380..395) to stay in
   // budget (0..395, viewBox 399). Labels that still find no segment stay
   // unplaced rather than widening past 430 px; the viewBox governs.
+  // P1a/P1b (owner 9:16): the narrow variant wraps every slot (completeText),
+  // so `card-overflow`/`zone-overflow` (truncated or fallback-v1, info) keep
+  // every character by growing the box and never refuse narrow. Only real
+  // layout failures refuse; containment is enforced by the geometry guard
+  // below. Wide keeps the exact refusal contract (byte-identical).
   const blocking = narrow
-    ? diagnostics.filter((d) => (d as { code?: string }).code !== "label-unplaced")
+    ? diagnostics.filter((d) => {
+        const code = (d as { code?: string }).code ?? "";
+        if (code === "label-unplaced") return false;
+        return layoutFailures.has(code);
+      })
     : diagnostics;
   if (blocking.length !== 0) {
     throw new DossierDiagramError(sectionId, "diagram-layout-refused",
