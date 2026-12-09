@@ -50,6 +50,20 @@
      */
     navAlign?: "start" | "center";
     /**
+     * H06 : layout de la barre. `"reader"` supprime la nav desktop et le
+     * burger, et rend la zone `readerContent` entre la marque et les actions.
+     */
+    layout?: "default" | "reader";
+    /**
+     * H06 : profil du header lecteur (§4.2) — hauteur, padding et mode de
+     * marque. Ignoré hors `layout="reader"`.
+     */
+    readerProfile?: "compact" | "medium" | "wide";
+    /** H06 : contenu du header lecteur (zone centrale `min-width: 0`). */
+    readerContent?: Snippet;
+    /** H06 : centre le contenu au profil `wide` (grille à 3 colonnes). */
+    readerCentered?: boolean;
+    /**
      * Mode d'affichage de la marque.
      * - `"icon"` (défaut) : si `logoSrc` → image seule ; sinon bigramme dans un carré+cercle.
      * - `"full"` : comportement complet logo + `brandName`/`productName`.
@@ -87,6 +101,10 @@
     actions,
     drawer,
     navAlign = "start",
+    layout = "default",
+    readerProfile = "compact",
+    readerContent,
+    readerCentered = false,
     brandMode = "icon",
     class: className,
   }: AppHeaderProps = $props();
@@ -109,6 +127,13 @@
     brandLabel ?? [brandName, productName].filter(Boolean).join(" "),
   );
 
+  // H06 : en layout reader le mode marque est forcé par le profil (§4.2) —
+  // logo seul en compact, logo + nom + produit sinon ; hors reader la prop
+  // `brandMode` garde son comportement d'origine.
+  const effectiveBrandMode = $derived(
+    layout === "reader" ? (readerProfile === "compact" ? "icon" : "full") : brandMode,
+  );
+
   // Id stable du tiroir : prop fournie sinon compteur module (SSR-safe, sans
   // crypto). Capturé une seule fois (untrack) : un id stable ne doit pas réagir.
   const resolvedDrawerId = untrack(
@@ -127,13 +152,20 @@
 </script>
 
 <header class={classes()}>
-  <div class={barClasses()}>
+  <div
+    class={barClasses()}
+    class:st-appHeader__bar--reader={layout === "reader"}
+    class:st-appHeader__bar--readerCompact={layout === "reader" && readerProfile === "compact"}
+    class:st-appHeader__bar--readerMedium={layout === "reader" && readerProfile === "medium"}
+    class:st-appHeader__bar--readerWide={layout === "reader" && readerProfile === "wide"}
+    class:st-appHeader__bar--readerCentered={layout === "reader" && readerProfile === "wide" && readerCentered}
+  >
     <!-- Logo SENT à GAUCHE (+ sous-titre). -->
     {#if logo}
       <div class="st-appHeader__logo">{@render logo()}</div>
     {:else if hasDefaultBrand}
       <a class="st-appHeader__brand" href={brandHref} aria-label={resolvedBrandLabel || undefined}>
-        {#if brandMode === 'full'}
+        {#if effectiveBrandMode === 'full'}
           {#if logoSrc}
             <img class="st-appHeader__brandMark" src={logoSrc} alt={logoAlt} aria-hidden={logoAlt ? undefined : "true"} />
           {/if}
@@ -155,8 +187,17 @@
       </a>
     {/if}
 
-    <!-- Nav desktop (masquée en mode compact). -->
-    {#if !compact}
+    {#if layout === "reader"}
+      <!-- H06 : header lecteur — ni nav desktop ni burger ; la zone centrale
+           min-width: 0 rend readerContent, les actions ferment la barre. -->
+      <div class="st-appHeader__readerContent">
+        {#if readerContent}{@render readerContent()}{/if}
+      </div>
+      <div class="st-appHeader__actions">
+        {#if actions}{@render actions()}{/if}
+      </div>
+    {:else if !compact}
+      <!-- Nav desktop (masquée en mode compact). -->
       <nav class={navClasses()} aria-label="Primary">
         {#if nav}{@render nav()}{/if}
       </nav>
@@ -188,7 +229,7 @@
   </div>
 </header>
 
-{#if compact && menuOpen && drawer}
+{#if layout === "default" && compact && menuOpen && drawer}
   <button
     type="button"
     class="st-appHeader__scrim"
@@ -224,6 +265,54 @@
   /* Quand navAlign="center" : position relative sur la bar pour ancrer la nav. */
   .st-appHeader__bar--navCenter {
     position: relative;
+  }
+
+  /* --- H06 : layout reader (§4.2) --- */
+  .st-appHeader__bar--reader {
+    align-items: center;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  /* Colonnes explicites : la marque, la zone centrale, puis les actions. */
+  .st-appHeader__bar--reader .st-appHeader__logo,
+  .st-appHeader__bar--reader .st-appHeader__brand {
+    grid-column: 1;
+  }
+
+  .st-appHeader__readerContent {
+    grid-column: 2;
+    min-width: 0;
+  }
+
+  .st-appHeader__bar--reader .st-appHeader__actions {
+    grid-column: 3;
+  }
+
+  /* Profil compact : 3.5rem (hauteur par défaut), padding rapproché. */
+  .st-appHeader__bar--readerCompact {
+    gap: var(--st-spacing-2, 0.5rem);
+    padding: 0 var(--st-spacing-2, 0.5rem);
+  }
+
+  /* Marque du profil compact : logo seul dans un carré de 2.75rem. */
+  .st-appHeader__bar--readerCompact .st-appHeader__brand {
+    justify-content: center;
+    min-height: 2.75rem;
+    min-width: 2.75rem;
+  }
+
+  /* Profils medium et wide : 4rem, padding standard (§4.2). */
+  .st-appHeader__bar--readerMedium,
+  .st-appHeader__bar--readerWide {
+    --st-component-appHeader-height: 4rem;
+    gap: var(--st-spacing-4, 1rem);
+    padding: 0 var(--st-spacing-4, 1rem);
+  }
+
+  /* Wide centré : colonne centrale contrainte à 35rem (§4.2). */
+  .st-appHeader__bar--readerCentered {
+    grid-template-columns: minmax(23.75rem, 1fr) minmax(0, 35rem) minmax(23.75rem, 1fr);
   }
 
   .st-appHeader__nav {
