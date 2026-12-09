@@ -103,4 +103,66 @@ assert.equal(core.guardValidatorEntity({
 }).ok, true);
 assert.equal(core.guardValidatorEntity({ entityId: "e1", groups: [{ groupId: "g1", fields: [{ fieldKey: "f", stream: "bad" }] }] }).ok, false);
 
-console.log("OK clean consumer: 4 pure engines behave from the installed tarball");
+// 8. Lots 12 and 12b: one verdict, decided end to end from the tarball. A veto
+//    on the presence field leaves only enter-value and takes the group's member
+//    out of the count.
+const field = (fieldKey, over = {}) => ({
+  fieldKey,
+  fieldPath: fieldKey,
+  label: fieldKey,
+  stream: { scopeRef: "s", subjectRef: "e1", slot: fieldKey },
+  groupRole: "member",
+  subjectVersion: "v1",
+  expectedRevision: 1,
+  proposed: { value: "A", valueRef: { revision: 1 } },
+  effective: { value: "A", valueRef: { revision: 1 }, by: "ai" },
+  humanDecisionRevision: null,
+  humanSelectedValueRef: null,
+  allowedActions: ["confirm", "correct", "reject", "uncertain", "ask"],
+  readOnly: false,
+  rejectReasons: [{ code: "contradicted", label: "Contradicted" }],
+  citationIds: [],
+  status: "undecided",
+  ...over,
+});
+const presence = field("office[0].__presence", { groupRole: "presence", allowedActions: ["confirm", "reject", "uncertain", "ask"] });
+const entity = {
+  entityId: "e1",
+  label: "Entity",
+  sourceIds: [],
+  groups: [{ groupId: "office[0]", label: "Office", occurrence: 0, fields: [presence, field("office[0].title")] }],
+};
+const ungrounded = { ...mapped, citationId: "c-2", sourceId: null, citedAnchor: null };
+const bundleCitations = [mapped, ungrounded];
+assert.deepEqual(core.judgedTarget(presence), { valueRef: { revision: 1 }, value: "A" });
+assert.deepEqual(core.intentTarget(presence, "enter-value"), { judgedValueRef: null, replacesHuman: null });
+const draft = core.freezeDraft("e1", presence, "reject");
+assert.ok(Object.isFrozen(draft), "a draft must be frozen when editing starts");
+const veto = core.buildIntent(draft, { reason: "contradicted", rationale: "  ", citationIds: ["c-1", "c-2"] }, bundleCitations);
+assert.deepEqual([veto.citationIds, "rationale" in veto, veto.replacesHuman], [["c-1"], false, null]);
+assert.deepEqual(core.validateIntent(presence, veto, { entityId: "e1", citations: bundleCitations }).problems, []);
+assert.equal(core.validateIntent(presence, { ...veto, reason: "made-up" }, { entityId: "e1", citations: [] }).ok, false);
+const vetoed = core.projectField(presence, veto, 2);
+assert.deepEqual([vetoed.allowedActions, vetoed.effective, vetoed.humanDecisionRevision], [["enter-value"], null, 2]);
+assert.equal(core.countedFields(entity).length, 2);
+const afterVeto = { ...entity, groups: [{ ...entity.groups[0], fields: [vetoed, field("office[0].title")] }] };
+assert.deepEqual(core.entityProgress(afterVeto), { fieldsDecided: 1, fieldsTotal: 1, status: "reviewed" });
+assert.deepEqual(core.queueOf([entity]).map((item) => [item.position, item.total, item.status]), [[1, 1, "todo"]]);
+assert.equal(core.nextUnreviewedIndex(core.queueOf([entity, entity]), 0), 1);
+const resolveSource = async () => {
+  throw new Error("no source in this fixture");
+};
+const host = core.createBundleHost({ entities: [entity], sources: [], citations: bundleCitations }, { resolveSource });
+assert.deepEqual(await host.submitVerdict(veto, new AbortController().signal), { status: "accepted", revision: 2 });
+assert.deepEqual(await host.submitVerdict(veto, new AbortController().signal), { status: "conflict", currentRevision: 2 });
+assert.equal(host.queue[0].status, "reviewed");
+assert.equal(host.serializeLedger(), core.serializeLedger([veto]));
+assert.deepEqual(JSON.parse(core.serializeLedger([veto])), [veto]);
+assert.deepEqual([core.ONTOLOGY_ACTION_KIND["enter-value"], core.INTENT_KEYS.length], ["assert", 15]);
+
+// 9. The `./dom` subpath resolves from the tarball and holds the download helper.
+const dom = await import("@sentropic/design-system-citation-core/dom");
+assert.deepEqual(Object.keys(dom), ["downloadLedger"]);
+assert.equal(typeof dom.downloadLedger, "function");
+
+console.log("OK clean consumer: the engines, the validator logic and the bundle host behave from the installed tarball");
