@@ -30,17 +30,6 @@ export interface ReviewAgentHandle {
 /** Stands in for "this realm already runs an agent", across inlined copies. */
 const REALM_STARTED = Symbol.for("sentropic.reviewAgent.started");
 
-/**
- * The reader document token captured at evaluation time (§2). It is set
- * synchronously at `dist/agent.js` evaluation, before any frame `load` the
- * shell can observe, and read by the single `startReviewAgent` call below —
- * never re-read, never displayed, never sent anywhere but a
- * challenge-elicited READY. It stays in this module scope: no option, no
- * handle field and no `FrameAgent` member carries it, so the public surface
- * is exactly the 0.2.2 one (`pickTimeoutMs`, `dispose`, the root lookup).
- */
-let evaluationDocToken: string | null = null;
-
 /** The single early-CHALLENGE slot between evaluation and deferred init. */
 interface BufferedChallenge {
   challenge: string;
@@ -48,11 +37,19 @@ interface BufferedChallenge {
 }
 
 /**
- * The early slot itself: filled by the evaluation-time listener (latest
- * valid wins), cleared by a persisted `pageshow`, and taken once by the
- * start that follows. Module-scoped like the token, never exposed.
+ * The evaluation-owned initialisation handoff (P1-1): the reader document
+ * token captured at evaluation and the early-CHALLENGE slot filled between
+ * evaluation and the deferred start. Both live in the evaluation closure
+ * below and reach exactly one agent — the single self-start — through this
+ * value. No public starter invocation can supply or read any of it: the
+ * token stays out of every option, handle field and `FrameAgent` member,
+ * so the public surface is exactly the 0.2.2 one (`pickTimeoutMs`,
+ * `dispose`, the root lookup).
  */
-let earlyChallenge: BufferedChallenge | null = null;
+interface EvaluationHandoff {
+  docToken: string | null;
+  earlyChallenge: BufferedChallenge | null;
+}
 
 /**
  * Adds the captured reader token to a challenge-elicited READY — the one
@@ -62,11 +59,15 @@ let earlyChallenge: BufferedChallenge | null = null;
  * §4.3) leave untouched: none of them can establish or lift anything, so
  * the open point fails closed. Port messages never come through here.
  */
-function withReaderToken(message: object, challengeElicited: boolean): object {
-  if (evaluationDocToken === null || !challengeElicited) return message;
+function withReaderToken(
+  docToken: string | null,
+  message: object,
+  challengeElicited: boolean,
+): object {
+  if (docToken === null || !challengeElicited) return message;
   const ready = message as { kind?: unknown; challenge?: unknown };
   if (ready.kind !== "ready" || typeof ready.challenge !== "string") return message;
-  return { ...message, docToken: evaluationDocToken };
+  return { ...message, docToken: docToken };
 }
 
 /**
@@ -81,8 +82,12 @@ function bufferableChallenge(event: MessageEvent, win: Window): BufferedChalleng
   if (event.ports.length !== 0) return null;
   if (!isChallengeEnvelope(event.data)) return null;
   const parsed = validateWindowMessage(event.data);
-  if (!parsed.ok || parsed.value.kind !== "challenge") return null;
-  return { challenge: parsed.value.challenge, origin: event.origin };
+  if (!parsed.ok) return null;
+  // OP-1: the CHALLENGE rides `type`, so only that union member declares
+  // it — the narrowing is the validator's own verdict.
+  const value = parsed.value;
+  if (!("type" in value) || value.type !== "challenge") return null;
+  return { challenge: value.challenge, origin: event.origin };
 }
 
 /** Review root precedence: DS article, Focus article/portable root, body. */
@@ -106,9 +111,17 @@ function domContext(doc: Document, win: Window): AgentDomContext {
   };
 }
 
-export function startReviewAgent(
-  options: { pickTimeoutMs?: number } = {},
+/**
+ * Creates and runs one agent controller. The evaluation-owned capture —
+ * the reader token and the early-CHALLENGE slot — reaches the controller
+ * only through `evaluation`; the public starter below passes `null`, so no
+ * public invocation can attach the token or consume the slot (P1-1).
+ */
+function createAgent(
+  options: { pickTimeoutMs?: number },
+  evaluation: EvaluationHandoff | null,
 ): ReviewAgentHandle {
+  const docToken = evaluation === null ? null : evaluation.docToken;
   const agent = new FrameAgent({ pickTimeoutMs: options.pickTimeoutMs });
   const win = window;
   const doc = win.document;
@@ -135,10 +148,11 @@ export function startReviewAgent(
   };
 
   // Every READY leaves through here: the single place the reader token can
-  // join a message, and only a challenge-elicited one.
+  // join a message, and only a challenge-elicited one — and only on the
+  // evaluation-owned start that captured one.
   const postReady = (message: object, targetOrigin: string): void => {
     win.parent?.postMessage(
-      withReaderToken(message, agent.isChallengeElicitedReady(message)),
+      withReaderToken(docToken, message, agent.isChallengeElicitedReady(message)),
       targetOrigin,
     );
   };
@@ -266,18 +280,19 @@ export function startReviewAgent(
   win.addEventListener("pagehide", onPageHide);
 
   // Drain the early slot in T3/T10 order: the unbound 0.2.2 initial READY
-  // first, then the single challenge-elicited READY. The drain goes through
-  // this very agent, so a boundOrigin that already differs from the slot
-  // origin is discarded by the agent's own origin lock.
-  const early = earlyChallenge;
-  earlyChallenge = null;
+  // first, then the single challenge-elicited READY. The slot belongs to
+  // the evaluation handoff alone — a public start never sees it — and the
+  // drain goes through this very agent, so a boundOrigin that already
+  // differs from the slot origin is discarded by the agent's own origin
+  // lock.
+  const early = evaluation === null ? null : evaluation.earlyChallenge;
   if (early !== null) {
     postReady(agent.buildInitialReady(), early.origin);
     const outcome = agent.handleWindowEvent(
       {
         source: win.parent,
         origin: early.origin,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: early.challenge },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: early.challenge },
         portCount: 0,
       },
       win.parent,
@@ -288,6 +303,16 @@ export function startReviewAgent(
   }
 
   return { dispose };
+}
+
+export function startReviewAgent(
+  options: { pickTimeoutMs?: number } = {},
+): ReviewAgentHandle {
+  // The historical 0.2.2 starter, unchanged in shape and behaviour: an
+  // ordinary controller that reaches no evaluation-owned state (P1-1) —
+  // the captured token and the early CHALLENGE slot belong to the single
+  // self-start below, which hands them over explicitly.
+  return createAgent(options, null);
 }
 
 // Self-start only as a real browser script (never under SSR or unit tests:
@@ -307,9 +332,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
   if (realm[REALM_STARTED] !== true) {
     realm[REALM_STARTED] = true;
 
-    // The token is read once, in memory: never re-read, never displayed,
-    // never sent anywhere but a challenge-elicited READY.
-    evaluationDocToken = captureReaderToken(document);
+    // The evaluation-owned state (P1-1) lives in this closure, not in the
+    // module scope: no public starter invocation can reach it. The token
+    // is read once, in memory: never re-read, never displayed, never sent
+    // anywhere but a challenge-elicited READY.
+    const docToken = captureReaderToken(document);
+    let earlyChallenge: BufferedChallenge | null = null;
     const win = window;
     let started = false;
 
@@ -342,9 +370,12 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
     const startOnce = (): void => {
       if (started) return;
       started = true;
-      // Exactly one FrameAgent per realm: this single start, which also
-      // drains the early slot through that same agent.
-      startReviewAgent();
+      // Exactly one FrameAgent per realm: this single evaluation-owned
+      // start, and only it, receives the captured token and drains the
+      // early slot through that same agent.
+      const handoff: EvaluationHandoff = { docToken, earlyChallenge };
+      earlyChallenge = null;
+      createAgent({}, handoff);
       // The deferred init owns the DOM from here: one start per realm.
       detachListeners();
     };

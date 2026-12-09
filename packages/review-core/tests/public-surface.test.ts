@@ -335,6 +335,24 @@ describe("public surface: library entry", () => {
     // No option, parameter or member of the agent module names the token.
     expect(source).not.toMatch(/docToken/);
   });
+
+  it("keeps the challenge accessors off the exported class at run time", async () => {
+    // P2-1: `@internal` and TypeScript `private` restrict declarations, not
+    // JavaScript runtime access — the review's own words. The accessors
+    // that handle the challenge value must therefore be absent from the
+    // prototype itself, not merely from the shipped declarations.
+    const namespace = (await import("../src/index.js")) as Record<string, unknown>;
+    const AgentClass = namespace["FrameAgent"] as new () => Record<string, unknown>;
+    const prototype = Object.getOwnPropertyNames(AgentClass.prototype);
+    for (const name of ["getChallenge", "buildChallengeReady", "bindOutbound"]) {
+      expect(prototype).not.toContain(name);
+    }
+    const agent = new AgentClass();
+    expect(agent["getChallenge"]).toBeUndefined();
+    expect(agent["buildChallengeReady"]).toBeUndefined();
+    expect(agent["bindOutbound"]).toBeUndefined();
+    expect(typeof agent["dispose"]).toBe("function");
+  });
 });
 
 describe("public surface: browser agent entry", () => {

@@ -195,14 +195,6 @@ export class FrameAgent {
    * at most once per instance and used only while no `hello` nonce exists.
    */
   private preHelloNonce: string | null = null;
-  /**
-   * The challenge-elicited READYs this agent built (§3): the only READY
-   * class the entry may attach its captured reader token to. The READY
-   * answering `hello` keeps a held challenge bound without joining this
-   * set, so it stays token-less and can satisfy nothing beyond the
-   * handshake (fail-closed open point).
-   */
-  private readonly challengeElicited = new WeakSet<object>();
   /** Set by a restoration announcement; cleared by the next accepted CHALLENGE. */
   private anchorSilenced = false;
   private readonly stats: FrameAgentStats = { received: 0, discarded: 0, geometrySent: 0, picksSent: 0 };
@@ -226,15 +218,6 @@ export class FrameAgent {
   }
 
   /**
-   * Latest stored challenge, or null when none is held.
-   *
-   * @internal
-   */
-  getChallenge(): string | null {
-    return this.challengeValue;
-  }
-
-  /**
    * True while a restoration announcement suppresses every anchored message.
    *
    * @internal
@@ -250,17 +233,18 @@ export class FrameAgent {
   }
 
   /**
-   * True when `message` is a challenge-elicited READY this agent built
+   * True when `message` is a challenge-elicited READY an agent built
    * (§3): the one READY class the entry may attach its captured reader
    * token to. Every other object — the pre-challenge READY, the
    * restoration announcement and the READY answering `hello`, which keeps
    * a held challenge bound — is refused, so the token never rides a
-   * message that is not the §3 challenge-elicited READY.
+   * message that is not the §3 challenge-elicited READY. The registry is
+   * the module-scoped `challengeElicitedReadies` below.
    *
    * @internal
    */
   isChallengeElicitedReady(message: object): boolean {
-    return this.challengeElicited.has(message);
+    return challengeElicitedReadies.has(message);
   }
 
   /**
@@ -274,24 +258,6 @@ export class FrameAgent {
    */
   buildInitialReady(): WindowReadyMessage {
     return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? this.localNonceValue() };
-  }
-
-  /**
-   * The challenge-elicited READY: the initial READY fields plus the latest
-   * `challenge`, built for the value just stored. The agent holds no reader
-   * token: the entry that captured one at evaluation adds it to this READY
-   * — and to no other message, not even a READY that merely keeps a held
-   * challenge bound — on its way out.
-   */
-  private buildChallengeReady(challenge: string): WindowReadyMessage {
-    const ready: WindowReadyMessage = {
-      protocol: FRAME_PROTOCOL,
-      kind: "ready",
-      nonce: this.nonce ?? this.localNonceValue(),
-      challenge,
-    };
-    this.challengeElicited.add(ready);
-    return ready;
   }
 
   /**
@@ -344,14 +310,24 @@ export class FrameAgent {
     if (isChallengeEnvelope(event.data)) {
       if (event.portCount !== 0) return { outcome: "ignored", reason: "unexpected-port" };
       const parsedChallenge = validateWindowMessage(event.data);
-      if (!parsedChallenge.ok || parsedChallenge.value.kind !== "challenge") {
+      if (!parsedChallenge.ok) {
         return { outcome: "ignored", reason: "challenge-shape" };
       }
-      return this.acceptChallenge(parsedChallenge.value.challenge, event.origin);
+      // OP-1: the CHALLENGE rides `type`, not `kind`, so only that union
+      // member declares `type` — the narrowing below is the validator's
+      // own verdict, never a second parse of the value.
+      const challenge = parsedChallenge.value;
+      if (!("type" in challenge) || challenge.type !== "challenge") {
+        return { outcome: "ignored", reason: "challenge-shape" };
+      }
+      return this.acceptChallenge(challenge.challenge, event.origin);
     }
     if (this.phase === "bound") return { outcome: "ignored", reason: "already-bound" };
     const parsed = validateWindowMessage(event.data);
     if (!parsed.ok) return { outcome: "ignored", reason: parsed.reason };
+    // A CHALLENGE is routed above and returns: nothing that reaches the
+    // handshake switch carries a `type` field.
+    if ("type" in parsed.value) return { outcome: "ignored", reason: "unexpected-kind" };
     const message = parsed.value;
 
     if (message.kind === "hello") {
@@ -359,6 +335,13 @@ export class FrameAgent {
       if (event.portCount !== 0) return { outcome: "ignored", reason: "unexpected-port" };
       if (!isValidNonce(message.nonce) || !isValidVersion(message.release)) {
         return { outcome: "ignored", reason: "hello-shape" };
+      }
+      // Origin continuity (§9 ruling 2): once a `hello` has bound the shell
+      // origin, a later `hello` from a different origin never re-binds it —
+      // the whole message is dropped, so a held challenge can never survive
+      // an origin change into the new `buildHelloReady()` answer.
+      if (this.parentOrigin !== null && event.origin !== this.parentOrigin) {
+        return { outcome: "ignored", reason: "unexpected-origin" };
       }
       this.parentOrigin = event.origin;
       this.nonce = message.nonce;
@@ -422,7 +405,7 @@ export class FrameAgent {
     return {
       outcome: "post-ready",
       targetOrigin: this.parentOrigin ?? origin,
-      message: this.buildChallengeReady(challenge),
+      message: buildChallengeReady(this.nonce ?? this.localNonceValue(), challenge),
     };
   }
 
@@ -452,16 +435,6 @@ export class FrameAgent {
     return { targetOrigin, message: announcement };
   }
 
-  /**
-   * Adds the latest held challenge to a frame-to-shell port message, and
-   * nothing else. A superseded value is never emitted again.
-   */
-  private bindOutbound<T extends object>(message: T): T & { challenge?: string } {
-    const bound: T & { challenge?: string } = { ...message };
-    if (this.challengeValue !== null) bound.challenge = this.challengeValue;
-    return bound;
-  }
-
   private anchorSilenceAllows(message: { type?: unknown }): boolean {
     return !this.anchorSilenced || message.type === "ack";
   }
@@ -472,7 +445,7 @@ export class FrameAgent {
     if (transferredCount !== 1) return { ok: false, reason: "port-count" };
     this.port = port;
     this.phase = "bound";
-    port.postMessage(JSON.stringify(this.bindOutbound({ type: "ack", nonce: this.nonce })));
+    port.postMessage(JSON.stringify(bindOutbound(this.challengeValue, { type: "ack", nonce: this.nonce })));
     return { ok: true };
   }
 
@@ -670,7 +643,7 @@ export class FrameAgent {
     this.usedPickIds.add(pickId);
     this.armed = null;
     this.port.postMessage(
-      JSON.stringify(this.bindOutbound({ type: "picked", pickId, sectionKey, rect })),
+      JSON.stringify(bindOutbound(this.challengeValue, { type: "picked", pickId, sectionKey, rect })),
     );
     this.stats.picksSent += 1;
     return true;
@@ -699,7 +672,7 @@ export class FrameAgent {
   private postAnchored(message: object): void {
     if (this.phase !== "bound" || this.port === null) return;
     if (!this.anchorSilenceAllows(message)) return;
-    this.port.postMessage(JSON.stringify(this.bindOutbound(message)));
+    this.port.postMessage(JSON.stringify(bindOutbound(this.challengeValue, message)));
   }
 
   isArmed(): boolean {
@@ -756,7 +729,7 @@ export class FrameAgent {
       const chunk = entries.slice(i, i + MAX_GEOMETRY_ENTRIES_PER_MESSAGE);
       const message: GeometryMessage = { type: "geometry", revision: this.revision, seq: this.seq, entries: chunk };
       this.seq += 1;
-      this.port.postMessage(JSON.stringify(this.bindOutbound(message)));
+      this.port.postMessage(JSON.stringify(bindOutbound(this.challengeValue, message)));
       this.stats.geometrySent += 1;
     }
     return true;
@@ -793,6 +766,71 @@ export class FrameAgent {
     }
     this.port = null;
   }
+}
+
+/**
+ * The challenge-elicited READYs an agent built (§3): the only READY class
+ * the entry may attach its captured reader token to. Module-scoped and
+ * keyed by the READY object itself: membership dies with the message, and
+ * no method that reads or writes it stays on the exported class prototype
+ * (P2-1) — the READY answering `hello` keeps a held challenge bound without
+ * joining this set, so it stays token-less and can satisfy nothing beyond
+ * the handshake (fail-closed open point).
+ */
+const challengeElicitedReadies = new WeakSet<object>();
+
+/**
+ * Builds the challenge-elicited READY: the initial READY fields plus the
+ * latest `challenge`, for the value just stored. Module-private (P2-1):
+ * the builder is off the exported class prototype, so no public import can
+ * mint a token-eligible READY. The agent holds no reader token: the entry
+ * that captured one at evaluation adds it to this READY — and to no other
+ * message, not even a READY that merely keeps a held challenge bound — on
+ * its way out.
+ */
+function buildChallengeReady(nonce: string, challenge: string): WindowReadyMessage {
+  const ready: WindowReadyMessage = {
+    protocol: FRAME_PROTOCOL,
+    kind: "ready",
+    nonce,
+    challenge,
+  };
+  challengeElicitedReadies.add(ready);
+  return ready;
+}
+
+/**
+ * Adds the latest held challenge to a frame-to-shell port message, and
+ * nothing else. A superseded value is never emitted again. Module-private
+ * (P2-1): the stamper is off the exported class prototype.
+ */
+function bindOutbound<T extends object>(challenge: string | null, message: T): T & { challenge?: string } {
+  const bound: T & { challenge?: string } = { ...message };
+  if (challenge !== null) bound.challenge = challenge;
+  return bound;
+}
+
+/**
+ * Module-private view of the challenge-bearing field the accessor below
+ * reads. `FrameAgent` keeps the field compile-time private; this interface
+ * is the single bridge between that privacy and the module's own accessor,
+ * and nothing outside this module sees the field through it.
+ */
+interface ChallengeStateView {
+  challengeValue: string | null;
+}
+
+/**
+ * Latest stored challenge of one agent, or null when none is held.
+ * Entry- and test-side substitute for the removed `getChallenge()` method
+ * (P2-1): the accessor is off the exported class prototype, and this
+ * module is not a supported package entry point — no public import can
+ * reach the value through it.
+ *
+ * @internal
+ */
+export function getChallenge(agent: FrameAgent): string | null {
+  return (agent as unknown as ChallengeStateView).challengeValue;
 }
 
 /** Viewport helper for entries that only know `window.innerWidth/Height`. */

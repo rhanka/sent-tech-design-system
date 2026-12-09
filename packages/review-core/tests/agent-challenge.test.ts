@@ -13,11 +13,12 @@
 import { JSDOM } from "jsdom";
 import { describe, expect, it, vi } from "vitest";
 
-import { FrameAgent, captureReaderToken } from "../src/frame-agent.js";
+import { FrameAgent, captureReaderToken, getChallenge } from "../src/frame-agent.js";
 import { encodeAnchor } from "../src/anchor-codec.js";
 import { measureBlockRect, resolveBlockTarget } from "../src/frame-resolver.js";
 import { FRAME_PROTOCOL, type WindowReadyMessage } from "../src/frame-protocol.js";
 import {
+  isChallengeEnvelope,
   isValidChallengeEcho,
   isValidNonce,
   isValidReaderToken,
@@ -233,7 +234,7 @@ function challenge(agent: FrameAgent, parentWindow: object, value: unknown, orig
     {
       source: parentWindow,
       origin,
-      data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: value },
+      data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: value },
       portCount: 0,
     },
     parentWindow,
@@ -260,7 +261,7 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
       nonce: NONCE,
       challenge: CHALLENGE,
     });
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
   });
 
   it("echoes an opaque, non-ASCII value byte-equal and never parses it", () => {
@@ -275,7 +276,7 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
     const { agent, parentWindow, port } = bringUp();
     challenge(agent, parentWindow, "first-value");
     challenge(agent, parentWindow, "second-value");
-    expect(agent.getChallenge()).toBe("second-value");
+    expect(getChallenge(agent)).toBe("second-value");
     // Every message posted after the replacement carries the latest value.
     port.posted.length = 0;
     agent.cancelPick();
@@ -306,12 +307,12 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
     challenge(agent, parentWindow, "held-value");
     const ignored = challenge(agent, parentWindow, "foreign-value", OTHER_ORIGIN);
     expect(ignored).toEqual({ outcome: "ignored", reason: "unexpected-origin" });
-    expect(agent.getChallenge()).toBe("held-value");
+    expect(getChallenge(agent)).toBe("held-value");
     // A plain HTTP origin is refused by the same mechanism.
     expect(challenge(agent, parentWindow, "plain-value", "http://localhost:3000").outcome).toBe(
       "ignored",
     );
-    expect(agent.getChallenge()).toBe("held-value");
+    expect(getChallenge(agent)).toBe("held-value");
   });
 
   it("ignores a malformed CHALLENGE with the state untouched", () => {
@@ -325,13 +326,13 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
       {
         source: parentWindow,
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "v", nonce: NONCE },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: "v", nonce: NONCE },
         portCount: 0,
       },
       parentWindow,
     );
     expect(extra.outcome).toBe("ignored");
-    expect(agent.getChallenge()).toBe("held-value");
+    expect(getChallenge(agent)).toBe("held-value");
     expect(isValidChallengeEcho("x".repeat(128))).toBe(true);
     expect(isValidChallengeEcho("x".repeat(129))).toBe(false);
   });
@@ -342,13 +343,13 @@ describe("0.3.0 CHALLENGE (§4.2)", () => {
       {
         source: {},
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "v" },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: "v" },
         portCount: 0,
       },
       parentWindow,
     );
     expect(ignored.outcome).toBe("ignored");
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
   });
 });
 
@@ -496,7 +497,7 @@ describe("0.3.0 restoration (§4.4)", () => {
       targetOrigin: ORIGIN,
       message: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE },
     });
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
     // The announcement is unbound even though the captured token still
     // matches what the shell would accept.
     const announcement = agent.handlePageShow(true)?.message;
@@ -526,7 +527,7 @@ describe("0.3.0 restoration (§4.4)", () => {
     expect(agent.handlePageShow(undefined)).toBe(null);
     expect(agent.handlePageShow(0)).toBe(null);
     expect(agent.handlePageShow("true")).toBe(null);
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
     expect(agent.isAnchorSilenced()).toBe(false);
   });
 
@@ -536,9 +537,9 @@ describe("0.3.0 restoration (§4.4)", () => {
     // The agent reads neither location nor history: it exposes nothing that
     // a navigation could reach, and its state only moves on CHALLENGE and
     // pageshow. Emulate all three: only those two entry points exist.
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
     expect(agent.handlePageShow(false)).toBe(null);
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
     // A same-value re-send is still answered with the very same READY.
     expect((challenge(agent, parentWindow, CHALLENGE) as { message: WindowReadyMessage }).message).toEqual({
       protocol: FRAME_PROTOCOL,
@@ -615,7 +616,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
       {
         source: parentWindow,
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
         portCount: 0,
       },
       parentWindow,
@@ -625,7 +626,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     expect(outcome.targetOrigin).toBe(ORIGIN);
     expect(outcome.targetOrigin).not.toBe("*");
     expect(agent.getPhase()).toBe("idle");
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
   });
 
   it("refuses a CHALLENGE carrying a transferred port, like hello", () => {
@@ -635,13 +636,13 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
       {
         source: parentWindow,
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
         portCount: 1,
       },
       parentWindow,
     );
     expect(refused).toEqual({ outcome: "ignored", reason: "unexpected-port" });
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
   });
 
   it("locks post-hello CHALLENGE to the bound origin: foreign origins dropped whole", () => {
@@ -649,12 +650,12 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     expect(agent.getPhase()).toBe("bound");
     const foreign = challenge(agent, parentWindow, "foreign-value", OTHER_ORIGIN);
     expect(foreign).toEqual({ outcome: "ignored", reason: "unexpected-origin" });
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
     const bound = challenge(agent, parentWindow, CHALLENGE);
     expect(bound.outcome).toBe("post-ready");
     if (bound.outcome !== "post-ready") return;
     expect(bound.targetOrigin).toBe(ORIGIN);
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
   });
 
   it("discards a pre-hello challenge when hello binds a different origin", () => {
@@ -664,25 +665,25 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
       {
         source: parentWindow,
         origin: "https://shell-a.pages.sent-tech.ca",
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: "origin-a-value" },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: "origin-a-value" },
         portCount: 0,
       },
       parentWindow,
     );
     expect(early.outcome).toBe("post-ready");
-    expect(agent.getChallenge()).toBe("origin-a-value");
+    expect(getChallenge(agent)).toBe("origin-a-value");
     // `hello` binds origin B: the origin-A challenge is discarded before
     // entering the bound state (fail-closed, §4.4.1).
     hello(agent, parentWindow);
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
     // The bound origin is now the shell origin: a challenge from it is
     // accepted, one from the discarded origin is dropped whole.
     const foreign = challenge(agent, parentWindow, "late-a-value", "https://shell-a.pages.sent-tech.ca");
     expect(foreign.outcome).toBe("ignored");
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
     const bound = challenge(agent, parentWindow, "origin-b-value");
     expect(bound.outcome).toBe("post-ready");
-    expect(agent.getChallenge()).toBe("origin-b-value");
+    expect(getChallenge(agent)).toBe("origin-b-value");
   });
 
   it("keeps a pre-hello challenge when hello binds the same origin, and the READY answering hello carries it", () => {
@@ -692,7 +693,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
       {
         source: parentWindow,
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
         portCount: 0,
       },
       parentWindow,
@@ -713,7 +714,7 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     });
     expect(validateWindowMessage(answer.message).ok).toBe(true);
     expect(answer.message.challenge).toBe(CHALLENGE);
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
     // A `hello` retry in phase `ready` is answered bound as well: the held
     // challenge survives every handshake answer.
     const retry = hello(agent, parentWindow, "wxyz0123456789abcde") as {
@@ -724,7 +725,40 @@ describe("0.3.0 origin identity (ruling 1–2)", () => {
     expect(retry.message.challenge).toBe(CHALLENGE);
     expect(retry.message.nonce).toBe("wxyz0123456789abcde");
     expect(validateWindowMessage(retry.message).ok).toBe(true);
-    expect(agent.getChallenge()).toBe(CHALLENGE);
+    expect(getChallenge(agent)).toBe(CHALLENGE);
+  });
+
+  it("never re-binds the origin on a repeated hello (P1-2 negative)", () => {
+    // A second `hello` used to overwrite `parentOrigin` while the
+    // controller was still in phase `ready`, letting a foreign origin
+    // inherit a held challenge into the next READY answer. Origin
+    // continuity drops the whole message instead (§9 ruling 2).
+    const agent = new FrameAgent();
+    const parentWindow = {};
+    hello(agent, parentWindow);
+    challenge(agent, parentWindow, "held-value");
+    expect(getChallenge(agent)).toBe("held-value");
+    const foreign = agent.handleWindowEvent(
+      {
+        source: parentWindow,
+        origin: OTHER_ORIGIN,
+        data: { protocol: FRAME_PROTOCOL, kind: "hello", nonce: "wxyz0123456789abcde", release: RELEASE },
+        portCount: 0,
+      },
+      parentWindow,
+    );
+    expect(foreign).toEqual({ outcome: "ignored", reason: "unexpected-origin" });
+    // The bound origin stands, the held challenge never crosses it, and
+    // the foreign origin never acquires an answer.
+    expect(getChallenge(agent)).toBe("held-value");
+    const leak = challenge(agent, parentWindow, "leak-value", OTHER_ORIGIN);
+    expect(leak).toEqual({ outcome: "ignored", reason: "unexpected-origin" });
+    expect(getChallenge(agent)).toBe("held-value");
+    const bound = challenge(agent, parentWindow, "after-value");
+    expect(bound.outcome).toBe("post-ready");
+    if (bound.outcome !== "post-ready") return;
+    expect(bound.targetOrigin).toBe(ORIGIN);
+    expect(getChallenge(agent)).toBe("after-value");
   });
 });
 
@@ -749,7 +783,7 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
     agent.cancelPick();
     agent.pollPickTimeout();
     expect(parsePosted(port)).toEqual([]);
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
     expect(agent.isAnchorSilenced()).toBe(true);
   });
 
@@ -760,7 +794,7 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
       {
         source: parentWindow,
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
         portCount: 0,
       },
       parentWindow,
@@ -773,7 +807,7 @@ describe("0.3.0 restoration counting (P2 announ­cement oracle)", () => {
     expect(validateWindowMessage(announcement?.message).ok).toBe(true);
     expect(announcement?.message).not.toHaveProperty("challenge");
     expect(isValidNonce(announcement?.message.nonce)).toBe(true);
-    expect(agent.getChallenge()).toBe(null);
+    expect(getChallenge(agent)).toBe(null);
     expect(agent.isAnchorSilenced()).toBe(true);
   });
 
@@ -860,7 +894,7 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
       {
         source: parentWindow,
         origin: ORIGIN,
-        data: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE },
+        data: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
         portCount: 0,
       },
       parentWindow,
@@ -881,5 +915,101 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     expect(announcement?.message.nonce).toBe(initial.nonce);
     // Distinct instances mint distinct placeholders.
     expect(new FrameAgent().buildInitialReady().nonce).not.toBe(initial.nonce);
+  });
+
+  it("makes a token-bearing READY without a challenge unrepresentable (P2-2)", () => {
+    // The exported READY type splits the bound and unbound shapes: the
+    // unbound one carries neither field, the bound one always carries
+    // `challenge`, so `docToken` cannot exist without it — the declaration
+    // now matches what the runtime validator refuses.
+    const unbound: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE };
+    expect(unbound).not.toHaveProperty("challenge");
+    expect(unbound).not.toHaveProperty("docToken");
+    const bound: WindowReadyMessage = {
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: NONCE,
+      challenge: CHALLENGE,
+    };
+    expect(bound.challenge).toBe(CHALLENGE);
+    expect(bound).not.toHaveProperty("docToken");
+    const withToken: WindowReadyMessage = {
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: NONCE,
+      challenge: CHALLENGE,
+      docToken: TOKEN,
+    };
+    expect(withToken.challenge).toBe(CHALLENGE);
+    expect(withToken.docToken).toBe(TOKEN);
+    // @ts-expect-error — P2-2: a token-bearing READY without a challenge matches no union member.
+    const forbidden: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN };
+    // The runtime validator refuses exactly the shape the declaration forbids.
+    expect(validateWindowMessage(forbidden).ok).toBe(false);
+  });
+});
+
+describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", () => {
+  it("accepts exactly { type: 'challenge', challenge } inside the stp.review/1 envelope (OP-1)", () => {
+    // OP-1 as ratified: `{ type: 'challenge', challenge: '<opaque>' }` inside
+    // the existing envelope — no `kind`, and nothing else.
+    const parsed = validateWindowMessage({
+      protocol: FRAME_PROTOCOL,
+      type: "challenge",
+      challenge: CHALLENGE,
+    });
+    expect(parsed).toEqual({
+      ok: true,
+      value: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
+    });
+    expect(isChallengeEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE })).toBe(true);
+    // The r3 `{ kind: 'challenge' }` envelope is refused, as is any extra
+    // field, a missing value, or a non-challenge `type` on a window message.
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE }).ok,
+    ).toBe(false);
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE, nonce: NONCE }).ok,
+    ).toBe(false);
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge" }).ok).toBe(false);
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "hello", nonce: NONCE, release: RELEASE, type: "challenge" }).ok,
+    ).toBe(false);
+  });
+
+  it("echoes the value under the same `challenge` field name on the READY (OP-1, OP-4)", () => {
+    const { agent, parentWindow } = bringUp();
+    const outcome = challenge(agent, parentWindow, CHALLENGE);
+    expect(outcome.outcome).toBe("post-ready");
+    if (outcome.outcome !== "post-ready") return;
+    const ready = outcome.message as Record<string, unknown>;
+    expect(ready["kind"]).toBe("ready");
+    expect(ready["challenge"]).toBe(CHALLENGE);
+    // OP-4: the answer targets the bound shell origin, never "*".
+    expect(outcome.targetOrigin).toBe(ORIGIN);
+    expect(outcome.targetOrigin).not.toBe("*");
+    // The echo rides the field name the shared validator accepts on READY,
+    // alone without a token and valid with one.
+    expect(validateWindowMessage(ready).ok).toBe(true);
+    expect(validateWindowMessage({ ...ready, docToken: TOKEN }).ok).toBe(true);
+  });
+
+  it("accepts any non-empty opaque value of at most 128 characters (OP-2)", () => {
+    const { agent, parentWindow } = bringUp();
+    const edge = "x".repeat(128);
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: edge }).ok,
+    ).toBe(true);
+    const outcome = challenge(agent, parentWindow, edge);
+    expect(outcome.outcome).toBe("post-ready");
+    if (outcome.outcome !== "post-ready") return;
+    expect((outcome.message as WindowReadyMessage).challenge).toBe(edge);
+    expect(getChallenge(agent)).toBe(edge);
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "x".repeat(129) }).ok,
+    ).toBe(false);
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "" }).ok).toBe(false);
+    expect(isValidChallengeEcho("x".repeat(128))).toBe(true);
+    expect(isValidChallengeEcho("x".repeat(129))).toBe(false);
   });
 });

@@ -77,8 +77,12 @@ export const READER_TOKEN_PATTERN = /^v1\.[A-Za-z0-9_-]{43}$/;
  */
 export const READER_TOKEN_META_NAME = "sentropic-reader-document";
 
-/** Window bootstrap kinds: parent `hello`/`challenge`/`bind`, child `ready`. */
-export type WindowBridgeKind = "hello" | "challenge" | "ready" | "bind";
+/**
+ * Window bootstrap kinds: parent `hello`/`bind`, child `ready`. The 0.3.0
+ * CHALLENGE carries no `kind`: inside the same envelope it rides its own
+ * `type` field (OP-1, ratified by the shell owner).
+ */
+export type WindowBridgeKind = "hello" | "ready" | "bind";
 
 export interface WindowHelloMessage {
   protocol: typeof FRAME_PROTOCOL;
@@ -90,30 +94,55 @@ export interface WindowHelloMessage {
 }
 
 /**
- * Parent liveness challenge (0.3.0). Carries the challenge value and nothing
- * else: no comment data, identifier or secret. The agent treats it as an
- * opaque string, echoes it byte-equal and never parses it.
+ * Parent liveness challenge (0.3.0, OP-1 ratified by the shell owner):
+ * `{ type: "challenge", challenge }` inside the existing `stp.review/1`
+ * envelope. Carries the challenge value and nothing else: no `kind`, no
+ * comment data, identifier or secret. The agent treats the value as an
+ * opaque string, echoes it byte-equal under the same field name on the
+ * challenge-elicited READY and never parses it.
  */
 export interface WindowChallengeMessage {
   protocol: typeof FRAME_PROTOCOL;
-  kind: "challenge";
+  type: "challenge";
   challenge: string;
 }
 
 /**
- * Ready acknowledgement, either pre-challenge (exactly the 0.2.2 schema:
- * `protocol` + `kind` + `nonce`) or challenge-elicited, where `challenge` is
- * the latest stored value and `docToken` is present only when one was
- * captured from the adjacency meta (`challenge` is always present whenever
- * `docToken` is). No other field is ever emitted.
+ * Unbound READY (0.3.0, §3): the pre-challenge initial READY and the
+ * restoration announcement. Neither `challenge` nor `docToken` can appear
+ * on it.
  */
-export interface WindowReadyMessage {
+export interface WindowReadyUnboundMessage {
   protocol: typeof FRAME_PROTOCOL;
   kind: "ready";
   nonce: string;
-  challenge?: string;
+  challenge?: undefined;
+  docToken?: undefined;
+}
+
+/**
+ * Bound READY (0.3.0, §3): always carries the latest stored `challenge`,
+ * with the captured `docToken` only alongside it — never without it, so
+ * no token-bearing READY exists that is not challenge-bound.
+ */
+export interface WindowReadyBoundMessage {
+  protocol: typeof FRAME_PROTOCOL;
+  kind: "ready";
+  nonce: string;
+  challenge: string;
   docToken?: string;
 }
+
+/**
+ * Ready acknowledgement, split by binding (0.3.0, §3): the unbound shape
+ * (exactly the 0.2.2 schema — `protocol` + `kind` + `nonce`) and the bound
+ * shape, where `challenge` is the latest stored value and `docToken` is
+ * present only when one was captured from the adjacency meta. The split
+ * makes the forbidden combination — a `docToken` without a `challenge` —
+ * unrepresentable in the declaration, matching what runtime validation
+ * refuses. No other field is ever emitted.
+ */
+export type WindowReadyMessage = WindowReadyUnboundMessage | WindowReadyBoundMessage;
 
 export interface WindowBindMessage {
   protocol: typeof FRAME_PROTOCOL;

@@ -235,18 +235,19 @@ export function isValidGeometryEntry(value: unknown): value is GeometryEntry {
 
 /**
  * Recognises a 0.3.0 CHALLENGE envelope without accepting it: a message
- * whose `kind` is `challenge`. Shape, origin and length are still enforced
- * by `validateWindowMessage`; this only routes it ahead of the handshake.
- * Not re-exported by the package index.
+ * whose `type` is `challenge` — `{ type: "challenge", challenge }` inside
+ * the `stp.review/1` envelope (OP-1, ratified). Shape, origin and length
+ * are still enforced by `validateWindowMessage`; this only routes it ahead
+ * of the handshake. Not re-exported by the package index.
  *
  * @internal
  */
-export function isChallengeEnvelope(data: unknown): data is { kind: "challenge"; challenge: unknown } {
+export function isChallengeEnvelope(data: unknown): data is { type: "challenge"; challenge: unknown } {
   if (data === null || typeof data !== "object" || Array.isArray(data)) return false;
-  return (data as Record<string, unknown>)["kind"] === "challenge";
+  return (data as Record<string, unknown>)["type"] === "challenge";
 }
 
-const WINDOW_KEYS = ["protocol", "kind", "nonce", "release", "challenge", "docToken"] as const;
+const WINDOW_KEYS = ["protocol", "kind", "type", "nonce", "release", "challenge", "docToken"] as const;
 
 /** Validates a window bootstrap envelope for either side of the handshake. */
 export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage> {
@@ -260,9 +261,15 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
     }
   }
   if (message["protocol"] !== FRAME_PROTOCOL) return { ok: false, reason: "window-message-protocol" };
-  if (message["kind"] === "challenge") {
-    // 0.3.0 CHALLENGE: the value and nothing else — no nonce, no release.
-    if (message["nonce"] !== undefined || message["release"] !== undefined || message["docToken"] !== undefined) {
+  if (message["type"] === "challenge") {
+    // 0.3.0 CHALLENGE (OP-1): `{ type: "challenge", challenge }` — the
+    // value and nothing else, not even a `kind`, nonce, release or token.
+    if (
+      message["kind"] !== undefined ||
+      message["nonce"] !== undefined ||
+      message["release"] !== undefined ||
+      message["docToken"] !== undefined
+    ) {
       return { ok: false, reason: "window-message-unknown-field" };
     }
     if (!isValidChallengeEcho(message["challenge"])) {
@@ -270,7 +277,7 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
     }
     return {
       ok: true,
-      value: { protocol: FRAME_PROTOCOL, kind: "challenge", challenge: message["challenge"] },
+      value: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: message["challenge"] },
     };
   }
   if (!isValidNonce(message["nonce"])) return { ok: false, reason: "window-message-nonce" };
@@ -279,6 +286,7 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
       if (message["challenge"] !== undefined || message["docToken"] !== undefined) {
         return { ok: false, reason: "window-message-unknown-field" };
       }
+      if (message["type"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
       if (!isValidVersion(message["release"])) return { ok: false, reason: "window-message-release" };
       return {
         ok: true,
@@ -291,6 +299,7 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
       };
     case "ready": {
       if (message["release"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
+      if (message["type"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
       // 0.3.0: a challenge-elicited READY carries the latest challenge and,
       // only with it, the captured document token. The initial READY carries
       // neither; no other field is ever accepted.
@@ -317,7 +326,9 @@ export function validateWindowMessage(data: unknown): Valid<WindowBridgeMessage>
       if (message["challenge"] !== undefined || message["docToken"] !== undefined) {
         return { ok: false, reason: "window-message-unknown-field" };
       }
-      if (message["release"] !== undefined) return { ok: false, reason: "window-message-unknown-field" };
+      if (message["release"] !== undefined || message["type"] !== undefined) {
+        return { ok: false, reason: "window-message-unknown-field" };
+      }
       return {
         ok: true,
         value: { protocol: FRAME_PROTOCOL, kind: message["kind"], nonce: message["nonce"] },
