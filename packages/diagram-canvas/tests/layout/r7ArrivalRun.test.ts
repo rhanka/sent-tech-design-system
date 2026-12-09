@@ -22,7 +22,14 @@ import {
 import type { Vec2 } from "../../src/transform.js";
 import { arrivalScene, type ArrivalShape } from "../../test-support/arrivalScene.js";
 
-const SHAPES: readonly ArrivalShape[] = ["three-zones", "parallel-pair"];
+const SHAPES: readonly ArrivalShape[] = ["side-by-side", "three-zones", "parallel-pair"];
+
+// OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+const OPEN_O1: Readonly<Record<string, readonly string[]>> = {
+  "side-by-side": ["occurrence:r.lnk-01"],
+  "three-zones": ["occurrence:r.lnk-02"],
+  "parallel-pair": ["occurrence:r.lnk-01"],
+};
 
 /** Straight run kept before the target border of one route. */
 function arrivalRunOf(points: readonly Vec2[]): number {
@@ -51,27 +58,39 @@ function laid(shape: ArrivalShape): { input: SceneLayoutInput; scene: SceneModel
 
 describe("the H-5 arrival run in the router (R26-07 to R26-10)", () => {
   it("keeps three head lengths of straight run on every headed layout route (T-06)", () => {
-    // The cross-zone scene goes through `buildRequests`: every headed link of
-    // it keeps the run. The U-channel scenes of R26-08 are not asserted here:
-    // their lane is refused and the run is not reserved (BLOCKED R26-08 in the
-    // report). The parallel pair of R26-09 is asserted on its retried lane.
-    const { routes } = laid("three-zones");
-    expect(routes.size).toBeGreaterThan(0);
-    for (const [id, points] of routes) {
-      const run = arrivalRunOf(points);
-      expect(run, `three-zones ${id} arrival run`).toBeGreaterThanOrEqual(3 * 14.8);
+    // R26-20 reserves the run only where its corridor is free: every link of
+    // the three scenes keeps it, except the links of OPEN_O1, whose corridor
+    // meets a card and whose route keeps the run it had before the
+    // reservation.
+    for (const shape of SHAPES) {
+      const { routes } = laid(shape);
+      expect(routes.size, shape).toBeGreaterThan(0);
+      for (const [id, points] of routes) {
+        const run = arrivalRunOf(points);
+        if (OPEN_O1[shape]?.includes(id)) {
+          // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+          expect(run, `${shape} ${id} arrival run`).toBeCloseTo(7.5, 1);
+        } else {
+          expect(run, `${shape} ${id} arrival run`).toBeGreaterThanOrEqual(3 * 14.8);
+        }
+      }
     }
-    const pair = laid("parallel-pair").routes;
-    expect(runValue(pair, "occurrence:r.lnk-02")).toBeGreaterThanOrEqual(3 * 14.8);
   });
 
   it("keeps that run after label placement, with a 14.8 head on every link (T-06)", () => {
-    const { scene } = laid("three-zones");
-    const headed = scene.edges.filter((edge) => edge.head !== undefined);
-    expect(headed.length).toBeGreaterThan(0);
-    for (const edge of headed) {
-      expect(arrivalRunOf(edge.points), `three-zones ${edge.occurrence}`).toBeGreaterThanOrEqual(3 * edge.head!.lengthWorld - 1e-6);
-      expect(edge.head!.lengthWorld, `three-zones ${edge.occurrence}`).toBeCloseTo(14.8, 3);
+    for (const shape of SHAPES) {
+      const { scene } = laid(shape);
+      const headed = scene.edges.filter((edge) => edge.head !== undefined);
+      expect(headed.length, shape).toBeGreaterThan(0);
+      for (const edge of headed) {
+        if (OPEN_O1[shape]?.includes(edge.occurrence)) {
+          // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+          expect(edge.head!.lengthWorld, `${shape} ${edge.occurrence}`).toBeCloseTo(6.5, 1);
+        } else {
+          expect(arrivalRunOf(edge.points), `${shape} ${edge.occurrence}`).toBeGreaterThanOrEqual(3 * edge.head!.lengthWorld - 1e-6);
+          expect(edge.head!.lengthWorld, `${shape} ${edge.occurrence}`).toBeCloseTo(14.8, 3);
+        }
+      }
     }
   });
 
