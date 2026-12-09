@@ -19,6 +19,7 @@ import {
   validateParentPortMessage,
   validateWindowMessage,
 } from "../src/index.js";
+import { validateWindowEnvelope } from "../src/frame-validators.js";
 
 describe("bridge message limits (DESIGN §49)", () => {
   it("pins the agreed budgets as constants", () => {
@@ -78,6 +79,74 @@ describe("bridge message limits (DESIGN §49)", () => {
     expect(validateWindowMessage({ protocol: "other", kind: "hello", nonce, release: "r1" }).ok).toBe(false);
     expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "hello", nonce: "short", release: "r1" }).ok).toBe(false);
     expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce }).ok).toBe(true);
+  });
+
+  it("enforces the exact property set of the CHALLENGE envelope at the internal boundary, undefined-valued included (P2-4)", () => {
+    const challenge = "c-0123456789abcdefghij";
+    const exact = { protocol: FRAME_PROTOCOL, type: "challenge", challenge };
+    expect(validateWindowEnvelope(exact).ok).toBe(true);
+    // Presence, not value, defines the schema: structured clone preserves
+    // present-`undefined` properties, so a forbidden field carrying
+    // `undefined` is still a fourth property and is refused.
+    for (const extra of ["kind", "nonce", "release", "docToken", "junk"]) {
+      const present = { ...exact, [extra]: "x" };
+      expect(validateWindowEnvelope(present).ok, `CHALLENGE + ${extra}`).toBe(false);
+      const undefinedValued = { ...exact, [extra]: undefined };
+      expect(validateWindowEnvelope(undefinedValued).ok, `CHALLENGE + ${extra}: undefined`).toBe(false);
+    }
+    expect(validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge" }).ok).toBe(false);
+    expect(validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "" }).ok).toBe(false);
+    // The public historical boundary has no CHALLENGE member (no `kind`,
+    // no `nonce` to project), so it refuses the exact envelope as 0.2.2
+    // did, while accepting a bound READY as the historical ready member.
+    expect(validateWindowMessage(exact)).toEqual({ ok: false, reason: "window-message-kind" });
+    const nonce = "abcdefghijklmnopqrstuv";
+    const bound = validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, challenge });
+    expect(bound.ok).toBe(true);
+    if (bound.ok) {
+      expect(bound.value.kind).toBe("ready");
+      expect(bound.value.nonce).toBe(nonce);
+    }
+  });
+
+  it("enforces the exact property set of the READY envelope, bound and unbound (P2-4)", () => {
+    const nonce = "abcdefghijklmnopqrstuv";
+    const challenge = "c-0123456789abcdefghij";
+    const token = `v1.${"A".repeat(43)}`;
+    // Unbound: exactly the 0.2.2 three fields.
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce }).ok).toBe(true);
+    for (const extra of ["challenge", "docToken", "release", "type", "junk"]) {
+      const undefinedValued = { protocol: FRAME_PROTOCOL, kind: "ready", nonce, [extra]: undefined };
+      expect(validateWindowMessage(undefinedValued).ok, `unbound READY + ${extra}: undefined`).toBe(false);
+    }
+    // Bound: the 0.2.2 fields plus the challenge, plus the token only with it.
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, challenge }).ok).toBe(true);
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, challenge, docToken: token }).ok,
+    ).toBe(true);
+    for (const extra of ["release", "type", "junk"]) {
+      const undefinedValued = { protocol: FRAME_PROTOCOL, kind: "ready", nonce, challenge, [extra]: undefined };
+      expect(validateWindowMessage(undefinedValued).ok, `bound READY + ${extra}: undefined`).toBe(false);
+    }
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, challenge, docToken: undefined }).ok).toBe(false);
+    // A token without a challenge is refused on the wire exactly as in the
+    // declarations (P2-2), valued or undefined.
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, docToken: token }).ok).toBe(false);
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, docToken: undefined }).ok).toBe(false);
+  });
+
+  it("keeps the hello and bind property sets at the 0.2.2 fields, undefined-valued extras refused (P2-4)", () => {
+    const nonce = "abcdefghijklmnopqrstuv";
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "hello", nonce, release: "r1" }).ok).toBe(true);
+    for (const extra of ["challenge", "docToken", "type", "junk"]) {
+      const undefinedValued = { protocol: FRAME_PROTOCOL, kind: "hello", nonce, release: "r1", [extra]: undefined };
+      expect(validateWindowMessage(undefinedValued).ok, `hello + ${extra}: undefined`).toBe(false);
+    }
+    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "bind", nonce }).ok).toBe(true);
+    for (const extra of ["challenge", "docToken", "release", "type", "junk"]) {
+      const undefinedValued = { protocol: FRAME_PROTOCOL, kind: "bind", nonce, [extra]: undefined };
+      expect(validateWindowMessage(undefinedValued).ok, `bind + ${extra}: undefined`).toBe(false);
+    }
   });
 });
 
