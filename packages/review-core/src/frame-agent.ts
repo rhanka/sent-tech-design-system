@@ -84,6 +84,46 @@ const PICK_TIMEOUT_MS = 120_000;
 // build guard reads the agent bytes and refuses anything that could fetch.
 const HTML_NAMESPACE = ["ht", "tp://www.", "w3.org/1999/xhtml"].join("");
 
+// Alphabet and length of the minted pre-`hello` nonce: 32 chars of the
+// 0.2.2 nonce alphabet, inside the 16–64 bound the shared validator keeps.
+const PRE_HELLO_NONCE_ALPHABET =
+  "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-";
+const PRE_HELLO_NONCE_LENGTH = 32;
+
+/**
+ * Mints the placeholder nonce of a READY sent before any `hello` (open
+ * point, §8): the spec fixes no value there, and the 0.2.2 schema the
+ * shared validator enforces admits no empty nonce, so the agent mints its
+ * own opaque value — once per instance, only until `hello` supplies the
+ * echo. Crypto randomness when the realm provides it, `Math.random`
+ * otherwise: the placeholder is no secret and correlates nothing (a
+ * `bind` is refused before `hello` on phase alone, whatever its nonce),
+ * so the fallback fails closed too.
+ */
+function mintPreHelloNonce(): string {
+  try {
+    const realmCrypto = (globalThis as unknown as {
+      crypto?: { getRandomValues?(bytes: Uint8Array): Uint8Array };
+    }).crypto;
+    if (typeof realmCrypto?.getRandomValues === "function") {
+      const bytes = new Uint8Array(PRE_HELLO_NONCE_LENGTH);
+      realmCrypto.getRandomValues(bytes);
+      let minted = "";
+      for (const byte of bytes) {
+        minted += PRE_HELLO_NONCE_ALPHABET.charAt(byte & 63);
+      }
+      if (minted.length === PRE_HELLO_NONCE_LENGTH) return minted;
+    }
+  } catch {
+    /* fall through to Math.random */
+  }
+  let nonce = "";
+  while (nonce.length < PRE_HELLO_NONCE_LENGTH) {
+    nonce += PRE_HELLO_NONCE_ALPHABET.charAt(Math.floor(Math.random() * 64));
+  }
+  return nonce;
+}
+
 export interface FrameAgentOptions {
   now?: (() => number) | undefined;
   pickTimeoutMs?: number | undefined;
@@ -150,6 +190,19 @@ export class FrameAgent {
    * at bind time discards the challenge (fail-closed, §4.4.1).
    */
   private challengeOrigin: string | null = null;
+  /**
+   * Placeholder nonce of the pre-`hello` READYs (open point, §8): minted
+   * at most once per instance and used only while no `hello` nonce exists.
+   */
+  private preHelloNonce: string | null = null;
+  /**
+   * The challenge-elicited READYs this agent built (§3): the only READY
+   * class the entry may attach its captured reader token to. The READY
+   * answering `hello` keeps a held challenge bound without joining this
+   * set, so it stays token-less and can satisfy nothing beyond the
+   * handshake (fail-closed open point).
+   */
+  private readonly challengeElicited = new WeakSet<object>();
   /** Set by a restoration announcement; cleared by the next accepted CHALLENGE. */
   private anchorSilenced = false;
   private readonly stats: FrameAgentStats = { received: 0, discarded: 0, geometrySent: 0, picksSent: 0 };
@@ -190,34 +243,83 @@ export class FrameAgent {
     return this.anchorSilenced;
   }
 
+  /** The nonce of a READY sent before any `hello` (open point, §8). */
+  private localNonceValue(): string {
+    if (this.preHelloNonce === null) this.preHelloNonce = mintPreHelloNonce();
+    return this.preHelloNonce;
+  }
+
+  /**
+   * True when `message` is a challenge-elicited READY this agent built
+   * (§3): the one READY class the entry may attach its captured reader
+   * token to. Every other object — the pre-challenge READY, the
+   * restoration announcement and the READY answering `hello`, which keeps
+   * a held challenge bound — is refused, so the token never rides a
+   * message that is not the §3 challenge-elicited READY.
+   *
+   * @internal
+   */
+  isChallengeElicitedReady(message: object): boolean {
+    return this.challengeElicited.has(message);
+  }
+
   /**
    * The READY the deferred init emits before any CHALLENGE: exactly the
-   * 0.2.2 schema, so a shell pinned before 0.3.0 observes no change.
+   * 0.2.2 schema, so a shell pinned before 0.3.0 observes no change. The
+   * nonce is the `hello` echo once one exists, and the minted placeholder
+   * before that — never an empty string, which the shared validator
+   * refuses.
    *
    * @internal
    */
   buildInitialReady(): WindowReadyMessage {
-    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? "" };
+    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? this.localNonceValue() };
   }
 
   /**
    * The challenge-elicited READY: the initial READY fields plus the latest
    * `challenge`, built for the value just stored. The agent holds no reader
-   * token: the entry that captured one at evaluation adds it to this READY,
-   * and to no other message, on its way out.
+   * token: the entry that captured one at evaluation adds it to this READY
+   * — and to no other message, not even a READY that merely keeps a held
+   * challenge bound — on its way out.
    */
   private buildChallengeReady(challenge: string): WindowReadyMessage {
-    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? "", challenge };
+    const ready: WindowReadyMessage = {
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: this.nonce ?? this.localNonceValue(),
+      challenge,
+    };
+    this.challengeElicited.add(ready);
+    return ready;
+  }
+
+  /**
+   * The READY answering `hello`: exactly the 0.2.2 pre-challenge shape,
+   * plus the held challenge when one survived the binding (§4.3 — every
+   * outbound message carries the current challenge, so no unbound READY
+   * ever follows a bound one and de-establishes the generation, DESIGN
+   * §4.4.1). It is not challenge-elicited: the entry keeps the reader
+   * token off it, so it can never establish or lift anything on its own.
+   */
+  private buildHelloReady(): WindowReadyMessage {
+    if (this.challengeValue === null) return this.buildInitialReady();
+    return {
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: this.nonce ?? this.localNonceValue(),
+      challenge: this.challengeValue,
+    };
   }
 
   /**
    * The restoration announcement: unbound by construction — no `challenge`
-   * (already discarded), hence nothing the entry could attach a token to, so
-   * it can satisfy nothing even when the captured token still matches the
-   * shell's value.
+   * (already discarded) and not challenge-elicited, so the entry attaches
+   * no token to it either; it can satisfy nothing even when the captured
+   * token still matches the shell's value.
    */
   private buildRestorationReady(): WindowReadyMessage {
-    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? "" };
+    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? this.localNonceValue() };
   }
 
   /**
@@ -270,11 +372,16 @@ export class FrameAgent {
       }
       this.challengeOrigin = null;
       this.phase = "ready";
-      // Pre-challenge READY: exactly the 0.2.2 schema, no `challenge` field.
+      // §4.3: every outbound message carries the current challenge — the
+      // READY answering `hello` keeps a challenge that survived the
+      // binding, so no unbound READY follows the bound one on the
+      // CHALLENGE-before-`hello` path (DESIGN §4.4.1 de-establishment).
+      // Without a held challenge this is exactly the 0.2.2 pre-challenge
+      // READY.
       return {
         outcome: "post-ready",
         targetOrigin: event.origin,
-        message: this.buildInitialReady(),
+        message: this.buildHelloReady(),
       };
     }
 
