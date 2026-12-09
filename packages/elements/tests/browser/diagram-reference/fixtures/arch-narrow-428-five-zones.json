@@ -1,0 +1,7 @@
+{
+  "id": "arch-narrow-428-five-zones",
+  "family": "A-01",
+  "target": "targets/architecture-r7.png",
+  "dossierPath": "tests/fixtures/diag-narrow-five-zones-no-stacks-dossier.json",
+  "note": "The #428 narrow dossier itself (its two-up-on-narrow behaviour is the P-3 reference of the lot row)."
+}

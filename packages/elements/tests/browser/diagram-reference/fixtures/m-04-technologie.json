@@ -1,0 +1,110 @@
+{
+  "id": "m-04-technologie",
+  "family": "M-04",
+  "target": "targets/archimate-technologie.png",
+  "dossier": {
+    "ref": "decision-diagram-reference",
+    "subject": "Diagram reference corpus",
+    "title": "Reference fixture m-04-technologie",
+    "hash": "m-04-technologie",
+    "cursor": "2026-12-07T00:00:00Z",
+    "readability": {
+      "ownerRequestQuote": "Harness corpus.",
+      "stakes": "The matching plates guide the renderer fixes.",
+      "stakesLevel": "low",
+      "readingBudgetMinutes": 1
+    },
+    "provenance": {
+      "source": "diagram-reference",
+      "readAt": "2026-12-07T00:00:00Z"
+    },
+    "amendmentTrace": [],
+    "interactions": [],
+    "sections": [
+      {
+        "kind": "diagram",
+        "id": "figure",
+        "targetRef": "decision-diagram-reference",
+        "alt": "héberge — node vers artifact",
+        "syntax": "mermaid",
+        "source": "The embedded scene is authoritative.",
+        "scene": {
+          "documentId": "document:archimate",
+          "schemaVersion": {
+            "major": 1,
+            "minor": 1
+          },
+          "revision": 0,
+          "profileRefs": [
+            "archimate@2"
+          ],
+          "typeDefinitions": {},
+          "ports": {},
+          "resources": {},
+          "extensions": [
+            {
+              "namespace": "sentropic:diagram-presentation",
+              "schemaVersion": "2",
+              "scope": {
+                "kind": "document"
+              },
+              "validation": "validated",
+              "contentHash": "fnv1a64:0b6144a6e31ba8cb",
+              "source": "{\"anatomy\":\"v1\",\"align\":\"center\",\"entities\":{\"entity:whole\":{\"form\":\"card\",\"text\":{\"kicker\":\"Nœud\",\"body\":\"Se regroupe\"}},\"entity:part\":{\"form\":\"card\",\"text\":{\"kicker\":\"Artefact\",\"body\":\"Se regroupe\"}}}}"
+            }
+          ],
+          "entities": {
+            "entity:whole": {
+              "id": "entity:whole",
+              "profile": "archimate@2",
+              "type": "node",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Atelier de prêt"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "technology"
+                }
+              }
+            },
+            "entity:part": {
+              "id": "entity:part",
+              "profile": "archimate@2",
+              "type": "artifact",
+              "attributes": {
+                "name": {
+                  "kind": "text",
+                  "value": "Réservation d’outils"
+                },
+                "layer": {
+                  "kind": "enum",
+                  "value": "technology"
+                }
+              }
+            }
+          },
+          "relations": {
+            "relation:whole.part": {
+              "id": "relation:whole.part",
+              "profile": "archimate@2",
+              "type": "assignment",
+              "endpoints": [
+                {
+                  "role": "source",
+                  "target": "entity:whole"
+                },
+                {
+                  "role": "target",
+                  "target": "entity:part"
+                }
+              ],
+              "attributes": {}
+            }
+          }
+        }
+      }
+    ]
+  }
+}
