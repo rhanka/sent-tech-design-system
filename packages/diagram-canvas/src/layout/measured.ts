@@ -5,6 +5,7 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
+import { r7ArrivalRun, resolveConnectorHeadCssSpec } from "./connectorHead.js";
 import { layoutLifecycle } from "./lifecycle.js";
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
@@ -977,6 +978,11 @@ function layoutMeasuredPass(
   };
   const hints: LayoutHints = options.hints ?? {};
   let composition = hints.composition;
+  // H-5: on the r7 class the head is world-unit geometry, so the straight run
+  // kept before the target border is a fixed world length. Flow documents keep
+  // the CSS-px head of their own path and are left untouched.
+  const flowProfile = document.profileRefs.length === 1 && (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1" || document.profileRefs[0] === "state@1");
+  const worldHeads = r7Routing && routeSpacing > 0 && !flowProfile;
   const zoneRule = r7Routing || composition !== undefined;
   const gaps = resolveGaps(options.hints, metrics);
   const globalStretch = hints.stretch ?? false;
@@ -3052,6 +3058,21 @@ function layoutMeasuredPass(
     // edge keeps its bridge and its label is reported unplaced.
     const drawingTop = Math.min(0, ...[...rects.values()].map((rect) => rect.y));
     const drawingBottom = Math.max(0, ...[...rects.values()].map((rect) => rect.y + rect.height));
+    // H-5: world-unit straight run kept before the target border of one drawn
+    // link — three head lengths of its own head spec, the bend radius, and the
+    // unit that `straightRoom` removes. Zero for every link the router must not
+    // reserve for: no head, an ERD relation, a numbered flow step.
+    const arrivalRunOf = (edge: DrawnEdge): number => {
+      if (!worldHeads) return 0;
+      const occurrence = projected.relationOccurrences[edge.occurrence];
+      if (occurrence === undefined) return 0;
+      const semantic = document.relations[occurrence.relation];
+      if (semantic?.profile === "erd@1" || semantic?.type === "flow-step") return 0;
+      const relStyle = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
+      if ((resolveArrowhead(occurrence.arrowhead ?? relStyle?.arrowhead)?.canonicalKind ?? "arrow") === "none") return 0;
+      const emphasis = resolveLinkEmphasis(occurrence.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
+      return r7ArrivalRun(resolveConnectorHeadCssSpec({ emphasis }).lengthCss, metrics.edgeCornerRadius);
+    };
     const sideOverrides = new Map<RelationRef, { readonly source: PortSide; readonly target: PortSide; readonly turn: boolean }>();
     const labelledPairs = new Map<string, number>();
     const usedUTracks = new Map<string, number>();
@@ -3104,10 +3125,13 @@ function layoutMeasuredPass(
       const depth = (sideBySide ? size.height : size.width) + 2 * probe;
       const pitch = Math.max(depth + 2 * metrics.labelMargin, routeSpacing > 0 ? routeSpacing : 0);
       const uEdgeClearance = routeSpacing > 0 ? borderClearance : 0;
+      // H-5: the lane run must sit far enough from the two card borders to keep
+      // the arrival run, so the lane starts half its depth past that run.
+      const uLaneOffset = Math.max(uEdgeClearance, arrivalRunOf(edge) - depth / 2);
       const laneFreeRow = (side: "south" | "north", attempt: number, ignoreWithinBottom = false): boolean => {
         const base = side === "south"
-          ? Math.max(a.y + a.height, b.y + b.height) + uEdgeClearance
-          : Math.min(a.y, b.y) - depth - uEdgeClearance;
+          ? Math.max(a.y + a.height, b.y + b.height) + uLaneOffset
+          : Math.min(a.y, b.y) - depth - uLaneOffset;
         const top = side === "south" ? base + attempt * pitch : base - attempt * pitch;
         const centres = [a.x + a.width / 2, b.x + b.width / 2];
         const lane: Rect = { x: Math.min(...centres), y: top, width: Math.abs(centres[0]! - centres[1]!), height: depth };
@@ -3132,8 +3156,8 @@ function layoutMeasuredPass(
       };
       const laneFreeCol = (side: "east" | "west", attempt: number): boolean => {
         const base = side === "east"
-          ? Math.max(a.x + a.width, b.x + b.width) + uEdgeClearance
-          : Math.min(a.x, b.x) - depth - uEdgeClearance;
+          ? Math.max(a.x + a.width, b.x + b.width) + uLaneOffset
+          : Math.min(a.x, b.x) - depth - uLaneOffset;
         const left = side === "east" ? base + attempt * pitch : base - attempt * pitch;
         const centres = [a.y + a.height / 2, b.y + b.height / 2];
         const lane: Rect = { x: left, y: Math.min(...centres), width: depth, height: Math.abs(centres[0]! - centres[1]!) };
@@ -3196,7 +3220,7 @@ function layoutMeasuredPass(
         if (r7Routing && composition !== undefined && !placed && within !== undefined && containerKey !== "root") {
           for (let attempt = used; attempt < used + 3; attempt += 1) {
             if (laneFreeRow("south", attempt, true)) {
-              const southTop = Math.max(a.y + a.height, b.y + b.height) + uEdgeClearance + attempt * pitch;
+              const southTop = Math.max(a.y + a.height, b.y + b.height) + uLaneOffset + attempt * pitch;
               const overflow = Math.ceil(southTop + depth - (within.y + within.height));
               if (overflow > 0) {
                 const current = activeSouthUExtra?.get(containerKey as EntityRef) ?? 0;
@@ -3607,6 +3631,9 @@ function layoutMeasuredPass(
           startExit: pair.source.exit,
           end: pair.target.point,
           endExit: pair.target.exit,
+          // H-5: the router keeps the straight arrival run of a headed r7 link,
+          // so the head is never clamped short of its world-unit length.
+          ...(arrivalRunOf(edge) > 0 ? { endStubLength: arrivalRunOf(edge) } : {}),
           passable,
           // BF-3: an edge whose two ends share an expanded container stays in its content box.
           ...(within === undefined ? {} : { within }),
@@ -4045,7 +4072,9 @@ function layoutMeasuredPass(
           || (lastLeg.x - request.end.x) * request.endExit.x + (lastLeg.y - request.end.y) * request.endExit.y <= 0) return;
         const firstLen = Math.hypot(firstLeg.x - request.start.x, firstLeg.y - request.start.y);
         const lastLen = Math.hypot(lastLeg.x - request.end.x, lastLeg.y - request.end.y);
-        if (routeSpacing > 0 && (firstLen < borderClearance - 1e-4 || lastLen < borderClearance - 1e-4)) return;
+        // H-5: a lane that leaves less than the arrival run of a headed r7 link
+        // is refused, so the pair falls back to the retry below.
+        if (routeSpacing > 0 && (firstLen < borderClearance - 1e-4 || lastLen < Math.max(borderClearance, request.endStubLength ?? 0) - 1e-4)) return;
         const within = request.within;
         if (within !== undefined && points.some(point => point.x < within.x || point.y < within.y
           || point.x > within.x + within.width || point.y > within.y + within.height)) return;
