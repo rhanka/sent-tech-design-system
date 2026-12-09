@@ -1,0 +1,67 @@
+{
+  "schemaVersion": 2,
+  "ref": "decision:mandat-anon",
+  "subject": "Mandate architecture, anonymised zones and cards",
+  "title": "Mandate architecture (anonymised fixture for P1e/P1f)",
+  "cursor": "revision:mandat-anon-1",
+  "sections": [
+    {
+      "kind": "diagram",
+      "id": "architecture-mandat-anon",
+      "targetRef": "architecture-mandat-anon",
+      "syntax": "mermaid",
+      "source": "flowchart LR\n  prep[\"Card one\"]\n  arch[\"Card two\"]\n  coffre[\"Card three\"]\n  rep[\"Card four\"]\n  ann[\"Card five\"]\n  verif[\"Card six\"]\n  mem[\"Card seven\"]",
+      "alt": "Four zones holding seven cards, staged across four columns.",
+      "citationRefs": [],
+      "scene": {
+        "documentId": "document:architecture-mandat-anon",
+        "schemaVersion": { "major": 1, "minor": 1 },
+        "revision": 0,
+        "profileRefs": ["generic@2"],
+        "typeDefinitions": {},
+        "ports": {},
+        "resources": {},
+        "extensions": [
+          {
+            "contentHash": "fnv1a64:5b2d09c36772aba6",
+            "namespace": "sentropic:diagram-presentation",
+            "schemaVersion": "2",
+            "scope": { "kind": "document" },
+            "validation": "validated",
+            "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:zone-a\":{\"text\":{\"kicker\":\"Side A\",\"title\":\"Zone Alpha\",\"subtitle\":\"Entry and archives here\"}},\"entity:zone-b\":{\"text\":{\"kicker\":\"Side B\",\"title\":\"Zone Beta\",\"subtitle\":\"Keys and local copy here\"}},\"entity:zone-c\":{\"text\":{\"kicker\":\"Side C\",\"title\":\"Zone Gamma\",\"subtitle\":\"Central directory and check\"}},\"entity:zone-d\":{\"text\":{\"kicker\":\"Side D\",\"title\":\"Zone Delta\",\"subtitle\":\"Memory access granted here\"}},\"entity:card-1\":{\"anatomy\":\"v1\",\"icon\":\"document\",\"text\":{\"kicker\":\"K1\",\"body\":\"First body text\"}},\"entity:card-2\":{\"anatomy\":\"v1\",\"icon\":\"db\",\"text\":{\"kicker\":\"K2\",\"body\":\"Second body text\"}},\"entity:card-3\":{\"anatomy\":\"v1\",\"icon\":\"shield\",\"text\":{\"kicker\":\"K3\",\"body\":\"Third body text\"}},\"entity:card-4\":{\"anatomy\":\"v1\",\"icon\":\"workstation\",\"text\":{\"kicker\":\"K4\",\"body\":\"Fourth body text\"}},\"entity:card-5\":{\"anatomy\":\"v1\",\"icon\":\"people\",\"text\":{\"kicker\":\"K5\",\"body\":\"Fifth body text\"}},\"entity:card-6\":{\"anatomy\":\"v1\",\"icon\":\"check\",\"text\":{\"kicker\":\"K6\",\"body\":\"Sixth body text\"}},\"entity:card-7\":{\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"K7\",\"body\":\"Seventh body text\"}}}}"
+          },
+          {
+            "contentHash": "fnv1a64:0c6ef9e9c9c9a281",
+            "namespace": "sentropic:ds-layout-hints",
+            "schemaVersion": "2",
+            "scope": { "kind": "document" },
+            "validation": "validated",
+            "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"a\",\"b\",\"c\",\"d\"],\"transverse_bands\":[{\"id\":\"band\",\"items\":[\"entity:zone-a\",\"entity:zone-b\",\"entity:zone-c\",\"entity:zone-d\"]}],\"cells\":{\"entity:zone-a\":{\"column\":\"a\"},\"entity:zone-b\":{\"column\":\"b\"},\"entity:zone-c\":{\"column\":\"c\"},\"entity:zone-d\":{\"column\":\"d\"}}}},\"legend\":\"bottom\"}"
+          }
+        ],
+        "entities": {
+          "entity:zone-a": { "id": "entity:zone-a", "profile": "generic@2", "type": "container", "attributes": { "name": { "kind": "text", "value": "Zone Alpha" } } },
+          "entity:zone-b": { "id": "entity:zone-b", "profile": "generic@2", "type": "container", "attributes": { "name": { "kind": "text", "value": "Zone Beta" } } },
+          "entity:zone-c": { "id": "entity:zone-c", "profile": "generic@2", "type": "container", "attributes": { "name": { "kind": "text", "value": "Zone Gamma" } } },
+          "entity:zone-d": { "id": "entity:zone-d", "profile": "generic@2", "type": "container", "attributes": { "name": { "kind": "text", "value": "Zone Delta" } } },
+          "entity:card-1": { "id": "entity:card-1", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card One" } } },
+          "entity:card-2": { "id": "entity:card-2", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card Two" } } },
+          "entity:card-3": { "id": "entity:card-3", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card Three" } } },
+          "entity:card-4": { "id": "entity:card-4", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card Four" } } },
+          "entity:card-5": { "id": "entity:card-5", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card Five" } } },
+          "entity:card-6": { "id": "entity:card-6", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card Six" } } },
+          "entity:card-7": { "id": "entity:card-7", "profile": "generic@2", "type": "node", "attributes": { "name": { "kind": "text", "value": "Card Seven" } } }
+        },
+        "relations": {
+          "relation:c1": { "id": "relation:c1", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-a" }, { "role": "child", "target": "entity:card-1" }], "attributes": {} },
+          "relation:c2": { "id": "relation:c2", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-a" }, { "role": "child", "target": "entity:card-2" }], "attributes": {} },
+          "relation:c3": { "id": "relation:c3", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-b" }, { "role": "child", "target": "entity:card-3" }], "attributes": {} },
+          "relation:c4": { "id": "relation:c4", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-b" }, { "role": "child", "target": "entity:card-4" }], "attributes": {} },
+          "relation:c5": { "id": "relation:c5", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-c" }, { "role": "child", "target": "entity:card-5" }], "attributes": {} },
+          "relation:c6": { "id": "relation:c6", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-c" }, { "role": "child", "target": "entity:card-6" }], "attributes": {} },
+          "relation:c7": { "id": "relation:c7", "profile": "generic@2", "type": "contains", "endpoints": [{ "role": "parent", "target": "entity:zone-d" }, { "role": "child", "target": "entity:card-7" }], "attributes": {} }
+        }
+      }
+    }
+  ]
+}
