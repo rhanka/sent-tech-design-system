@@ -43,7 +43,7 @@ import {
   isValidVersion,
   parseBoundedPortMessage,
   validateChildPortMessage,
-  validateWindowMessage,
+  validateWindowEnvelope,
 } from "./frame-validators.js";
 
 export type FrameHostPhase = "idle" | "handshake" | "port-open" | "bound" | "closed";
@@ -280,11 +280,12 @@ export class ReviewFrameHost {
     if (event.source !== this.frameWindow) return { outcome: "ignored", reason: "unexpected-source" };
     if (event.origin !== this.targetOrigin) return { outcome: "ignored", reason: "unexpected-origin" };
     if (event.portCount !== 0) return { outcome: "ignored", reason: "unexpected-port" };
-    const parsed = validateWindowMessage(event.data);
-    // The `kind` discriminator is guaranteed on every member of the union:
-    // the 0.3.0 CHALLENGE declares it optional-undefined, so this stays the
-    // 0.2.2 narrowing — a consumer needs no modification for 0.3.0 (P2-5).
-    if (!parsed.ok || parsed.value.kind !== "ready") {
+    const parsed = validateWindowEnvelope(event.data);
+    // Internal boundary: the CHALLENGE rides `type`, never `kind`, so the
+    // handshake narrowing is `"kind" in value` first — a CHALLENGE (or any
+    // non-READY envelope) reaching the parent is ignored, exactly as a
+    // non-READY kind was in 0.2.2 (P2-5).
+    if (!parsed.ok || !("kind" in parsed.value) || parsed.value.kind !== "ready") {
       return { outcome: "ignored", reason: !parsed.ok ? parsed.reason : "unexpected-kind" };
     }
     if (parsed.value.nonce !== this.pendingNonce) {

@@ -19,6 +19,7 @@ import {
   validateParentPortMessage,
   validateWindowMessage,
 } from "../src/index.js";
+import { validateWindowEnvelope } from "../src/frame-validators.js";
 
 describe("bridge message limits (DESIGN §49)", () => {
   it("pins the agreed budgets as constants", () => {
@@ -80,21 +81,32 @@ describe("bridge message limits (DESIGN §49)", () => {
     expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce }).ok).toBe(true);
   });
 
-  it("enforces the exact property set of the CHALLENGE envelope, undefined-valued included (P2-4)", () => {
+  it("enforces the exact property set of the CHALLENGE envelope at the internal boundary, undefined-valued included (P2-4)", () => {
     const challenge = "c-0123456789abcdefghij";
     const exact = { protocol: FRAME_PROTOCOL, type: "challenge", challenge };
-    expect(validateWindowMessage(exact).ok).toBe(true);
+    expect(validateWindowEnvelope(exact).ok).toBe(true);
     // Presence, not value, defines the schema: structured clone preserves
     // present-`undefined` properties, so a forbidden field carrying
     // `undefined` is still a fourth property and is refused.
     for (const extra of ["kind", "nonce", "release", "docToken", "junk"]) {
       const present = { ...exact, [extra]: "x" };
-      expect(validateWindowMessage(present).ok, `CHALLENGE + ${extra}`).toBe(false);
+      expect(validateWindowEnvelope(present).ok, `CHALLENGE + ${extra}`).toBe(false);
       const undefinedValued = { ...exact, [extra]: undefined };
-      expect(validateWindowMessage(undefinedValued).ok, `CHALLENGE + ${extra}: undefined`).toBe(false);
+      expect(validateWindowEnvelope(undefinedValued).ok, `CHALLENGE + ${extra}: undefined`).toBe(false);
     }
-    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge" }).ok).toBe(false);
-    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "" }).ok).toBe(false);
+    expect(validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge" }).ok).toBe(false);
+    expect(validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "" }).ok).toBe(false);
+    // The public historical boundary has no CHALLENGE member (no `kind`,
+    // no `nonce` to project), so it refuses the exact envelope as 0.2.2
+    // did, while accepting a bound READY as the historical ready member.
+    expect(validateWindowMessage(exact)).toEqual({ ok: false, reason: "window-message-kind" });
+    const nonce = "abcdefghijklmnopqrstuv";
+    const bound = validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "ready", nonce, challenge });
+    expect(bound.ok).toBe(true);
+    if (bound.ok) {
+      expect(bound.value.kind).toBe("ready");
+      expect(bound.value.nonce).toBe(nonce);
+    }
   });
 
   it("enforces the exact property set of the READY envelope, bound and unbound (P2-4)", () => {

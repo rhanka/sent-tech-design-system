@@ -30,6 +30,7 @@ import {
   isValidNonce,
   isValidReaderToken,
   validateChildPortMessage,
+  validateWindowEnvelope,
   validateWindowMessage,
 } from "../src/frame-validators.js";
 
@@ -924,14 +925,18 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     expect(buildInitialReady(new FrameAgent()).nonce).not.toBe(initial.nonce);
   });
 
-  it("makes a token-bearing READY without a challenge unrepresentable (P2-2)", () => {
-    // The 0.3.0 READY envelopes split the bound and unbound shapes: the
-    // unbound one carries neither field, the bound one always carries
-    // `challenge`, so `docToken` cannot exist without it — the wire
-    // declaration matches what the runtime validator refuses. The exported
-    // base interface stays the 0.2.2 declaration (P2-5), so a token-bearing
-    // literal is an excess property there too: the forbidden combination
-    // matches no type in either direction.
+  it("makes a token-bearing READY without a challenge unrepresentable in the internal envelope (P2-2), reconciled with the historical base (P2-5)", () => {
+    // Reconciled boundary (r6 P2-2 + P2-5, fix-6): the stronger guarantee
+    // lives on the INTERNAL `WindowReadyEnvelope` only. There the split is
+    // real: the unbound shape carries neither field, the bound one always
+    // carries `challenge`, so `docToken` cannot exist without it — for a
+    // fresh literal AND for a previously constructed object assigned
+    // structurally (the r6 probe). The exported `WindowReadyMessage` stays
+    // the verbatim 0.2.2 interface (P2-5): a token-bearing literal is an
+    // excess property there, but the same preconstructed object IS
+    // structurally assignable to the historical base — that boundary is
+    // accepted explicitly here, and the runtime validators refuse the
+    // shape on every wire path regardless of the declaration used.
     const unbound: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE };
     expect(unbound).not.toHaveProperty("challenge");
     expect(unbound).not.toHaveProperty("docToken");
@@ -954,11 +959,29 @@ describe("0.3.0 validator interop (P2 shared validators)", () => {
     expect(withToken.docToken).toBe(TOKEN);
     // @ts-expect-error — P2-2: a token-bearing READY without a challenge matches no envelope member.
     const forbidden: WindowReadyEnvelope = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN };
+    // P2-2 structural (the r6 probe): a preconstructed token-bearing object
+    // is refused by the internal envelope too, not only as a fresh literal.
+    const smuggled: WindowReadyMessage & { docToken: string } = {
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: NONCE,
+      docToken: TOKEN,
+    };
+    // @ts-expect-error — P2-2 structural: `docToken` without `challenge` matches neither envelope member.
+    const forbiddenStructural: WindowReadyEnvelope = smuggled;
     // @ts-expect-error — P2-5: the 0.2.2 interface declares no token field, so the literal is excess.
     const forbiddenBase: WindowReadyMessage = { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, docToken: TOKEN };
-    // The runtime validator refuses exactly the shape both declarations forbid.
-    expect(validateWindowMessage(forbidden).ok).toBe(false);
+    // The accepted P2-5 boundary, stated positively: the same preconstructed
+    // object is assignable to the historical exported base. The guarantee
+    // was never available there under structural typing; it is scoped to
+    // the internal envelope above and to runtime validation below.
+    const acceptedByBase: WindowReadyMessage = smuggled;
+    expect(acceptedByBase.nonce).toBe(NONCE);
+    // Runtime validation refuses the forbidden shape at both boundaries.
+    expect(validateWindowEnvelope(forbidden).ok).toBe(false);
+    expect(validateWindowEnvelope(smuggled).ok).toBe(false);
     expect(validateWindowMessage(forbiddenBase).ok).toBe(false);
+    expect(validateWindowMessage(smuggled).ok).toBe(false);
   });
 });
 
@@ -966,7 +989,7 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
   it("accepts exactly { type: 'challenge', challenge } inside the stp.review/1 envelope (OP-1)", () => {
     // OP-1 as ratified: `{ type: 'challenge', challenge: '<opaque>' }` inside
     // the existing envelope — no `kind`, and nothing else.
-    const parsed = validateWindowMessage({
+    const parsed = validateWindowEnvelope({
       protocol: FRAME_PROTOCOL,
       type: "challenge",
       challenge: CHALLENGE,
@@ -975,18 +998,24 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
       ok: true,
       value: { protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE },
     });
+    // The public historical boundary has no CHALLENGE member to project
+    // onto (no `kind`, no `nonce`), so it refuses the envelope exactly as
+    // 0.2.2 did; the shipped agent validates it at the internal boundary.
+    expect(
+      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE }),
+    ).toEqual({ ok: false, reason: "window-message-kind" });
     expect(isChallengeEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE })).toBe(true);
     // The r3 `{ kind: 'challenge' }` envelope is refused, as is any extra
     // field, a missing value, or a non-challenge `type` on a window message.
     expect(
-      validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE }).ok,
+      validateWindowEnvelope({ protocol: FRAME_PROTOCOL, kind: "challenge", challenge: CHALLENGE }).ok,
     ).toBe(false);
     expect(
-      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE, nonce: NONCE }).ok,
+      validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: CHALLENGE, nonce: NONCE }).ok,
     ).toBe(false);
-    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge" }).ok).toBe(false);
+    expect(validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge" }).ok).toBe(false);
     expect(
-      validateWindowMessage({ protocol: FRAME_PROTOCOL, kind: "hello", nonce: NONCE, release: RELEASE, type: "challenge" }).ok,
+      validateWindowEnvelope({ protocol: FRAME_PROTOCOL, kind: "hello", nonce: NONCE, release: RELEASE, type: "challenge" }).ok,
     ).toBe(false);
     // P2-4: "exactly" is presence-based. A forbidden property is refused
     // even when it explicitly carries `undefined` — structured clone keeps
@@ -999,7 +1028,7 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
         challenge: CHALLENGE,
         [extra]: undefined,
       };
-      expect(validateWindowMessage(withUndefined).ok, `CHALLENGE + ${extra}: undefined`).toBe(false);
+      expect(validateWindowEnvelope(withUndefined).ok, `CHALLENGE + ${extra}: undefined`).toBe(false);
     }
   });
 
@@ -1030,7 +1059,7 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
     const { agent, parentWindow } = bringUp();
     const edge = "x".repeat(128);
     expect(
-      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: edge }).ok,
+      validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: edge }).ok,
     ).toBe(true);
     const outcome = challenge(agent, parentWindow, edge);
     expect(outcome.outcome).toBe("post-ready");
@@ -1038,9 +1067,9 @@ describe("0.3.0 OP-1/OP-2/OP-4 literals (shell-owner resolutions, ratified)", ()
     expect((outcome.message as WindowReadyEnvelope).challenge).toBe(edge);
     expect(getChallenge(agent)).toBe(edge);
     expect(
-      validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "x".repeat(129) }).ok,
+      validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "x".repeat(129) }).ok,
     ).toBe(false);
-    expect(validateWindowMessage({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "" }).ok).toBe(false);
+    expect(validateWindowEnvelope({ protocol: FRAME_PROTOCOL, type: "challenge", challenge: "" }).ok).toBe(false);
     expect(isValidChallengeEcho("x".repeat(128))).toBe(true);
     expect(isValidChallengeEcho("x".repeat(129))).toBe(false);
   });

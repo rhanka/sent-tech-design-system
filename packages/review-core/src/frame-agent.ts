@@ -44,7 +44,7 @@ import {
   isValidVersion,
   parseBoundedPortMessage,
   validateParentPortMessage,
-  validateWindowMessage,
+  validateWindowEnvelope,
 } from "./frame-validators.js";
 
 export type FrameAgentPhase = "idle" | "ready" | "bound" | "disposed";
@@ -225,7 +225,7 @@ export class FrameAgent {
     // transferred port, exactly like `hello`.
     if (isChallengeEnvelope(event.data)) {
       if (event.portCount !== 0) return { outcome: "ignored", reason: "unexpected-port" };
-      const parsedChallenge = validateWindowMessage(event.data);
+      const parsedChallenge = validateWindowEnvelope(event.data);
       if (!parsedChallenge.ok) {
         return { outcome: "ignored", reason: "challenge-shape" };
       }
@@ -239,7 +239,7 @@ export class FrameAgent {
       return acceptChallenge(this, challenge.challenge, event.origin);
     }
     if (this.phase === "bound") return { outcome: "ignored", reason: "already-bound" };
-    const parsed = validateWindowMessage(event.data);
+    const parsed = validateWindowEnvelope(event.data);
     if (!parsed.ok) return { outcome: "ignored", reason: parsed.reason };
     // A CHALLENGE is routed above and returns: nothing that reaches the
     // handshake switch carries a `type` field.
