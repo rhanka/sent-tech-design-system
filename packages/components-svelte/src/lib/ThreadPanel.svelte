@@ -77,6 +77,13 @@
     { id: "resolved", label: "Resolved" },
     { id: "mine", label: "Mine" },
   ];
+  // Localized filter descriptions for the empty-filter sentence; the raw
+  // `open`/`resolved`/`mine` identifiers never reach visible copy.
+  const EMPTY_FILTER_DESCRIPTION_KEYS = {
+    open: "panelEmptyFilterOpen",
+    resolved: "panelEmptyFilterResolved",
+    mine: "panelEmptyFilterMine",
+  } as const;
 
   let {
     threads,
@@ -126,6 +133,13 @@
 
   const isCompact = $derived(compact ?? mediaCompact);
   const effectiveFilter = $derived<ThreadFilter>(filter ?? localFilter);
+  const emptyFilterMessage = $derived(
+    effectiveFilter === "all"
+      ? copy.panelEmptyHint
+      : fillLabel(copy.panelEmptyFilter, {
+          filter: copy[EMPTY_FILTER_DESCRIPTION_KEYS[effectiveFilter]],
+        }),
+  );
 
   const orphanIds = $derived(new Set(orphaned.map((t) => t.threadId)));
   const attachedOnly = $derived(threads.filter((t) => !orphanIds.has(t.threadId)));
@@ -296,12 +310,7 @@
         />
       </div>
     {:else if filteredAttached.length === 0 && filteredOrphaned.length === 0}
-      <EmptyState
-        title={copy.panelEmptyTitle}
-        message={effectiveFilter === "all"
-          ? copy.panelEmptyHint
-          : fillLabel(copy.panelEmptyFilter, { filter: effectiveFilter })}
-      />
+      <EmptyState title={copy.panelEmptyTitle} message={emptyFilterMessage} />
     {:else}
       {#if filteredAttached.length > 0}
         <ul class="st-review-panel__list">
