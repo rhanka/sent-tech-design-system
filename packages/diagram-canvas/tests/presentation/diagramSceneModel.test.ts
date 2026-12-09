@@ -420,18 +420,18 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
 
   it("keeps the world-unit head of every link at paint zoom 0.30, 0.45 and 0.62 (R26-04)", () => {
     for (const paintZoom of [0.3, 0.45, 0.62]) {
-      for (const edge of heads(resolvedAt("side-by-side", paintZoom))) {
-        const emphasised = edge.emphasis === "emphasis";
-        expect(edge.head!.lengthWorld, String(paintZoom)).toBeCloseTo(emphasised ? 17 : 14.8, 3);
-        expect(edge.head!.widthWorld, String(paintZoom)).toBeCloseTo(emphasised ? 14.3 : 12.4, 3);
-        expect(edge.head!.pullbackWorld, String(paintZoom)).toBeCloseTo(emphasised ? 15.5 : 13.5, 3);
-      }
       for (const edge of heads(resolvedAt("three-zones", paintZoom))) {
         expect(edge.head!.lengthWorld, String(paintZoom)).toBeCloseTo(14.8, 3);
+        expect(edge.head!.widthWorld, String(paintZoom)).toBeCloseTo(12.4, 3);
+        expect(edge.head!.pullbackWorld, String(paintZoom)).toBeCloseTo(13.5, 3);
       }
     }
   });
 
+  // The emphasised head (17 x 14.3, pullback 15.5) needs an emphasised link,
+  // which view validation only accepts under the @2 pin; its world-unit size is
+  // read from the head spec by T-01 (connectorHeadWorld.test.ts) instead of
+  // being re-derived from a scene whose presentation pin this helper fixes.
   it("leaves the overview label size undefined on an r7 scene that is not a flow document (R26-05)", () => {
     for (const paintZoom of [0.3, 0.45, 0.62]) {
       expect(resolvedAt("side-by-side", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
