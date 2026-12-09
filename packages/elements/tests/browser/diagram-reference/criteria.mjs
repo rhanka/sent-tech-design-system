@@ -320,18 +320,45 @@ function S2(m) {
 // ------------------------------------------------------------ H-0…H-7
 
 /** H-0: the painted head equals the nominal of its stroke, ±0.5 px. A stroke
- * with no nominal row (table and BPMN end symbols, §4) is not applicable. */
+ * with no nominal row (table and BPMN end symbols, §4) is not applicable.
+ * An r7 head is sized in world units, so it is graded in world units: the
+ * painted length over the world scale of its own stroke, against the nominal
+ * row of that world stroke. */
 function H0(m) {
   const heads = headsOf(m);
   if (heads.length === 0) return na("no head measured", {});
-  // An r7 head is sized in world units, and the nominal table is not scaled to
-  // the painted stroke: read on the painted stroke the two never agree (P1-6 b).
-  if (classifyFamily(m.family, m.strokeClass) === "r7") return na("not measured: an r7 head is sized in world units", {});
+  if (classifyFamily(m.family, m.strokeClass) === "r7") return H0World(m, heads);
   const rows = heads.map((h) => ({ head: h, stroke: strokeOfHead(m, h) })).map((r) => ({ ...r, nominal: nominalFor(r.stroke) })).filter((r) => r.nominal !== null);
   if (rows.length === 0) return na("no nominal head for any painted stroke", { strokes: [...new Set(heads.map((h) => round3(strokeOfHead(m, h))))] });
   const failing = rows.filter((r) => Math.abs(r.head.length - r.nominal.length) > 0.5 + TOL || Math.abs(r.head.width - r.nominal.width) > 0.5 + TOL);
   return verdict(failing.length > 0, {
     heads: rows.map((r) => ({ for: r.head.for, stroke: round3(r.stroke), length: round3(r.head.length), width: round3(r.head.width), expected: [r.nominal.length, r.nominal.width] })),
+  });
+}
+
+/** H-0 for the r7 class: `scale` is the painted stroke over the world stroke of
+ * the same link, and the head is compared with the nominal of the world stroke
+ * once that nominal is scaled back to the screen. */
+function H0World(m, heads) {
+  const rows = heads
+    .map((head) => ({ head, edge: edgesOf(m).find((e) => e.occurrence === head.for) }))
+    .filter((r) => r.edge !== undefined && r.edge.vectorEffect !== "non-scaling-stroke" && finite(r.edge.strokeWorld) && finite(r.edge.stroke) && r.edge.strokeWorld > 0)
+    .map((r) => ({ ...r, scale: r.edge.stroke / r.edge.strokeWorld, nominal: nominalFor(r.edge.strokeWorld) }))
+    .filter((r) => r.nominal !== null);
+  if (rows.length === 0) return na("not measured: no r7 head on a world-scaled stroke", {});
+  const failing = rows.filter((r) => Math.abs(r.head.length - r.nominal.length * r.scale) > 0.5 + TOL || Math.abs(r.head.width - r.nominal.width * r.scale) > 0.5 + TOL);
+  return verdict(failing.length > 0, {
+    unit: "world",
+    heads: rows.map((r) => ({
+      for: r.head.for,
+      strokeWorld: round3(r.edge.strokeWorld),
+      scale: round3(r.scale),
+      length: round3(r.head.length),
+      width: round3(r.head.width),
+      lengthWorld: round3(r.head.length / r.scale),
+      widthWorld: round3(r.head.width / r.scale),
+      expected: [r.nominal.length, r.nominal.width],
+    })),
   });
 }
 
@@ -1279,6 +1306,92 @@ const ARCH5 = family("A-01")((m) => {
 const ARCH6 = family("A-01")((m) => combine([W1(m), W2(m), W3(m), W4(m)]));
 /** ARCH-7: P-1…P-5. */
 const ARCH7 = family("A-01")((m) => combine([P1(m), P2(m), P3(m), P4(m), P5(m)]));
+/** ARCH-18: on the r7 class two routes keep 24 world units between their
+ * parallel runs, and a run keeps 15 world units from a card or zone side it
+ * runs along (`REQ-R7-13`, `REQ-R7-14`). Graded in world units: the painted
+ * geometry over the world scale of the route's own stroke. */
+const ARCH18 = family("A-01")((m) => {
+  const ROUTE_SPACING = 24;
+  const BORDER_CLEARANCE = 15;
+  const routes = edgesOf(m)
+    .filter((e) => (e.points ?? []).length > 1)
+    .map((e) => {
+      const scale = finite(e.stroke) && finite(e.strokeWorld) && e.strokeWorld > 0 ? e.stroke / e.strokeWorld : null;
+      return { edge: e, scale };
+    })
+    .filter((r) => r.scale !== null && r.scale > 0 && r.edge.vectorEffect !== "non-scaling-stroke" && finite(r.edge.strokeWorld) && r.edge.strokeWorld >= 3.25);
+  if (routes.length === 0) return na("no r7 route measured", {});
+
+  // Runs of one route: consecutive steps of one orientation, in screen space.
+  const runsOf = (route) => {
+    const points = route.edge.points;
+    const out = [];
+    let current = null;
+    const flush = () => {
+      if (current === null) return;
+      if ((current.hi - current.lo) / route.scale >= 8) out.push(current);
+      current = null;
+    };
+    for (let i = 1; i < points.length; i += 1) {
+      const from = points[i - 1];
+      const to = points[i];
+      const dx = to.x - from.x;
+      const dy = to.y - from.y;
+      const horizontal = Math.abs(dy) <= 0.05 && Math.abs(dx) > 0;
+      const vertical = Math.abs(dx) <= 0.05 && Math.abs(dy) > 0;
+      if (!horizontal && !vertical) {
+        flush();
+        continue;
+      }
+      const o = horizontal ? "h" : "v";
+      const at = horizontal ? (from.y + to.y) / 2 : (from.x + to.x) / 2;
+      const lo = horizontal ? Math.min(from.x, to.x) : Math.min(from.y, to.y);
+      const hi = horizontal ? Math.max(from.x, to.x) : Math.max(from.y, to.y);
+      if (current !== null && current.o === o && Math.abs(current.at - at) <= 0.5) {
+        current.lo = Math.min(current.lo, lo);
+        current.hi = Math.max(current.hi, hi);
+        current.at = (current.at + at) / 2;
+      } else {
+        flush();
+        current = { o, at, lo, hi, occurrence: route.edge.occurrence, scale: route.scale };
+      }
+    }
+    flush();
+    return out;
+  };
+  const runs = routes.flatMap(runsOf);
+
+  const spacing = [];
+  for (let i = 0; i < runs.length; i += 1) {
+    for (let j = i + 1; j < runs.length; j += 1) {
+      const a = runs[i];
+      const b = runs[j];
+      if (a.occurrence === b.occurrence || a.o !== b.o) continue;
+      const overlap = (Math.min(a.hi, b.hi) - Math.max(a.lo, b.lo)) / Math.max(a.scale, b.scale);
+      if (overlap <= 1) continue;
+      const gap = Math.abs(a.at - b.at) / Math.max(a.scale, b.scale);
+      if (gap < ROUTE_SPACING - 0.5) spacing.push({ a: a.occurrence, b: b.occurrence, orientation: a.o, distance: round3(gap) });
+    }
+  }
+
+  const borders = [];
+  for (const run of runs) {
+    for (const node of [...cardsOf(m), ...zonesOf(m)]) {
+      const rect = node.rect;
+      const sides = run.o === "h"
+        ? [{ at: rect.y, lo: rect.x, hi: rect.x + rect.w, side: "top" }, { at: rect.y + rect.h, lo: rect.x, hi: rect.x + rect.w, side: "bottom" }]
+        : [{ at: rect.x, lo: rect.y, hi: rect.y + rect.h, side: "left" }, { at: rect.x + rect.w, lo: rect.y, hi: rect.y + rect.h, side: "right" }];
+      for (const side of sides) {
+        const overlap = (Math.min(run.hi, side.hi) - Math.max(run.lo, side.lo)) / run.scale;
+        if (overlap <= 1) continue;
+        const distance = Math.abs(run.at - side.at) / run.scale;
+        if (distance < BORDER_CLEARANCE - 0.5) borders.push({ occurrence: run.occurrence, node: node.occurrence, orientation: run.o, side: side.side, distance: round3(distance) });
+      }
+    }
+  }
+
+  return verdict(spacing.length > 0 || borders.length > 0, { routes: routes.length, runs: runs.length, spacing, borders });
+});
 
 /** WF-1: every step sits in a lane, every lane shows its stage and responsible;
  * a `process@1` scene without lanes is refused (`workflow-lanes-required`). */
@@ -1582,6 +1695,7 @@ export const CRITERIA = [
   { id: "X-T1", check: XT1 }, { id: "X-T2", check: XT2 },
   { id: "ARCH-1", check: ARCH1 }, { id: "ARCH-2", check: ARCH2 }, { id: "ARCH-3", check: ARCH3 },
   { id: "ARCH-4", check: ARCH4 }, { id: "ARCH-5", check: ARCH5 }, { id: "ARCH-6", check: ARCH6 }, { id: "ARCH-7", check: ARCH7 },
+  { id: "ARCH-18", check: ARCH18 },
   { id: "WF-1", check: WF1 }, { id: "WF-2", check: WF2 }, { id: "WF-3", check: WF3 }, { id: "WF-4", check: WF4 }, { id: "WF-5", check: WF5 },
   { id: "SEQ-1", check: SEQ1 }, { id: "SEQ-2", check: SEQ2 }, { id: "SEQ-3", check: SEQ3 }, { id: "SEQ-4", check: SEQ4 },
   { id: "DF-1", check: DF1 }, { id: "DF-2", check: DF2 }, { id: "DF-3", check: DF3 }, { id: "DF-4", check: DF4 }, { id: "DF-5", check: DF5 },
