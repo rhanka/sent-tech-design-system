@@ -28,7 +28,9 @@ function portOf(node, spec) {
   let p, dir;
   switch (m[1]) {
     case 'N': p = [x + w / 2 + off, y]; dir = [0, -1]; break;
-    case 'S': p = [x + w / 2 + off, y + h]; dir = [0, 1]; break;
+    // SPEC §4 F-21: the outline of a wave-bottom element crosses mid-width at
+    // h − 6, so `S` sits on the painted outline, not on the box bottom.
+    case 'S': p = [x + w / 2 + off, y + h - (node.wave ? 6 : 0)]; dir = [0, 1]; break;
     case 'E': p = [x + w, y + h / 2 + off]; dir = [1, 0]; break;
     case 'W': p = [x, y + h / 2 + off]; dir = [-1, 0]; break;
   }
@@ -85,48 +87,58 @@ function shorten(pts, headPull, tailPull) {
 }
 
 // --- ends (§6, world units for the 3.5 stroke) ------------------------------
+//
+// A size is the painted envelope of the end, outline included, and its front
+// is on the contact point (SPEC §2, §8, F-27): an outlined end is drawn from a
+// path set one outline inside its envelope, so what it paints is `len × wid`
+// and nothing crosses the contact point.
 
 const ENDS = {
   'arrow': { len: 14.8, wid: 12.4, pull: 13.5, paint: 'filled-link' },
-  'arrow-open': { len: 12.95, wid: 12.95, pull: 0, paint: 'open' },
-  'arrow-open-sm': { len: 10.15, wid: 10.15, pull: 0, paint: 'open' },
-  'arrow-half-open': { len: 12.95, wid: 6.5, pull: 0, paint: 'half-open' },
-  'triangle-hollow': { len: 15.05, wid: 15.05, pull: 15.05, paint: 'hollow-tri' },
+  // path 10.85 × 10.85, its tip 1.05 behind the contact point: 12.95 painted
+  // with the 2.1 round-capped outline.
+  'arrow-open': { len: 12.95, wid: 12.95, pull: 0, paint: 'open', d: 'M-11.9 -5.425 L-1.05 0 L-11.9 5.425' },
+  'arrow-open-sm': { len: 10.15, wid: 10.15, pull: 0, paint: 'open', d: 'M-9.1 -4.025 L-1.05 0 L-9.1 4.025' },
+  // the first stroke of `arrow-open`, width measured from the link axis.
+  'arrow-half-open': { len: 12.95, wid: 6.475, pull: 0, paint: 'half-open', d: 'M-11.9 -5.425 L-1.05 0' },
+  // path 11.652 × 11.652, its tip 2.348 behind the contact point: the miter
+  // outline reaches the 15.05 × 15.05 envelope with less than 1.05 to spare.
+  'triangle-hollow': { len: 15.05, wid: 15.05, pull: 14, paint: 'hollow-tri', d: 'M-2.348 0 L-14 -5.826 L-14 5.826 Z' },
   'diamond-filled': { len: 16.1, wid: 10.15, pull: 16.1, paint: 'filled-diamond' },
-  'diamond-hollow': { len: 16.1, wid: 10.15, pull: 16.1, paint: 'hollow-diamond' },
+  // path 12.162 × 7.668 centred 8.05 behind the contact point.
+  'diamond-hollow': { len: 16.1, wid: 10.15, pull: 14.131, paint: 'hollow-diamond', d: 'M-1.969 0 L-8.05 -3.834 L-14.131 0 L-8.05 3.834 Z' },
   'dot-filled': { len: 9.1, wid: 9.1, pull: 9.1, paint: 'dot' },
   'none': { len: 0, wid: 0, pull: 0, paint: 'none' }
 };
 
 // tip: node-edge contact point; u: unit vector in the direction of travel
-// (from the line toward the node). Draws the end in world coords.
+// (from the line toward the node). Draws the end in world coords. The group
+// carries `data-end=<word>` so check 24 can scan the paint in its own space.
 function endSvg(word, tip, u, roles, under) {
   const e = ENDS[word];
   if (!e || e.paint === 'none') return '';
   const ang = Math.atan2(u[1], u[0]) * 180 / Math.PI;
   const L = e.len, W = e.wid;
-  const g = '<g transform="translate(' + tip[0] + ' ' + tip[1] + ') rotate(' + ang + ')">';
+  const g = '<g data-end="' + word + '" transform="translate(' + tip[0] + ' ' + tip[1] + ') rotate(' + ang + ')">';
+  const mid = ' data-hollow="' + (tip[0] - u[0] * L / 2) + ' ' + (tip[1] - u[1] * L / 2) + '"';
   switch (e.paint) {
     case 'filled-link':
       return g + '<path d="M0 0 L' + (-L) + ' ' + (-W / 2) + ' L' + (-L) + ' ' + (W / 2) + ' Z" fill="' + roles.link + '"/></g>';
     case 'open':
-      return g +
-        '<path d="M' + (-L) + ' ' + (-W / 2) + ' L0 0 L' + (-L) + ' ' + (W / 2) +
-        '" fill="none" stroke="' + roles.link + '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>';
+      return g + '<path d="' + e.d + '" fill="none" stroke="' + roles.link +
+        '" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></g>';
     case 'half-open':
-      return g +
-        '<path d="M' + (-L) + ' ' + (-W / 2) + ' L0 0" fill="none" stroke="' + roles.link +
+      return g + '<path d="' + e.d + '" fill="none" stroke="' + roles.link +
         '" stroke-width="2.1" stroke-linecap="round"/></g>';
     case 'hollow-tri':
-      return g + '<path d="M0 0 L' + (-L) + ' ' + (-W / 2) + ' L' + (-L) + ' ' + (W / 2) +
-        ' Z" fill="' + under + '" stroke="' + roles.link +
-        '" stroke-width="2.1" stroke-linejoin="miter"/></g>';
+      return g + '<path' + mid + ' data-k="triangle-hollow" d="' + e.d +
+        '" fill="' + under + '" stroke="' + roles.link + '" stroke-width="2.1" stroke-linejoin="miter"/></g>';
     case 'filled-diamond':
       return g + '<path d="M0 0 L' + (-L / 2) + ' ' + (-W / 2) + ' L' + (-L) + ' 0 L' + (-L / 2) + ' ' + (W / 2) +
         ' Z" fill="' + roles.link + '"/></g>';
     case 'hollow-diamond':
-      return g + '<path d="M0 0 L' + (-L / 2) + ' ' + (-W / 2) + ' L' + (-L) + ' 0 L' + (-L / 2) + ' ' + (W / 2) +
-        ' Z" fill="' + under + '" stroke="' + roles.link + '" stroke-width="2.1"/></g>';
+      return g + '<path' + mid + ' data-k="diamond-hollow" d="' + e.d +
+        '" fill="' + under + '" stroke="' + roles.link + '" stroke-width="2.1" stroke-linejoin="miter"/></g>';
     case 'dot':
       return g + '<circle cx="' + (-L / 2) + '" cy="0" r="' + (W / 2) + '" fill="' + roles.link + '"/></g>';
   }
@@ -148,6 +160,14 @@ function endBase(word, tip, u) {
 
 // --- link ------------------------------------------------------------------
 
+// Hooks for §11.14: the link id, the two node ids, and the two route ends
+// (start, end) BEFORE pullback, in the path's own user space.
+function linkHooks(opts) {
+  if (!opts.id) return '';
+  return ' data-link="' + opts.id + '" data-from="' + (opts.fromId || '') + '" data-to="' + (opts.toId || '') +
+    '" data-p0="' + opts.ends[0][0] + ' ' + opts.ends[0][1] + '" data-p1="' + opts.ends[1][0] + ' ' + opts.ends[1][1] + '"';
+}
+
 function linkSvg(pts, opts, roles) {
   const dash = opts.dash === 'dashed' ? ' stroke-dasharray="' + roles._dashDashed + '"'
     : opts.dash === 'dotted' ? ' stroke-dasharray="' + roles._dashDotted + '"' : '';
@@ -163,7 +183,8 @@ function linkSvg(pts, opts, roles) {
     } else d += ' L' + c[0] + ' ' + c[1];
   }
   d += ' L' + P[P.length - 1][0] + ' ' + P[P.length - 1][1];
-  let out = '<path d="' + d + '" fill="none" stroke="' + roles.link + '" stroke-width="' + LINK_W +
+  const hooks = linkHooks(Object.assign({ ends: [pts[0], pts[pts.length - 1]] }, opts));
+  let out = '<path d="' + d + '"' + hooks + ' fill="none" stroke="' + roles.link + '" stroke-width="' + LINK_W +
     '" stroke-linecap="butt" stroke-linejoin="round"' + dash + '/>';
   const uStart = dirBetween(P[1] || P[0], P[0]); // toward the start node
   const uEnd = dirBetween(P[P.length - 2] || P[P.length - 1], P[P.length - 1]);
@@ -210,7 +231,7 @@ function badgeGeom(word, measured, measure) {
   return { w: Math.max.apply(null, candidates) + 16, h: 24 };
 }
 
-function cardOrigin(x, y, spec, roles, numbers) {
+function cardOrigin(x, y, spec, roles, numbers, id) {
   // spec: {kicker, title, desc:[lines], status, origin, glyph}
   const W = 352, H = 198;
   const status = spec.status;
@@ -221,7 +242,8 @@ function cardOrigin(x, y, spec, roles, numbers) {
   const accent = status === 'new' ? roles['status.new.accent']
     : status === 'third-party' ? roles['status.third.border'] : roles['card.border'];
   const dash = status === 'new' ? ' stroke-dasharray="' + numbers.zone.proposedDashArray + '"' : '';
-  let svg = rect(x, y, W, H, fill, border, 0, 'stroke-width="2"' + dash);
+  let svg = rect(x, y, W, H, fill, border, 0, 'stroke-width="2" data-outline="card"' +
+    (id ? ' data-node="' + id + '"' : '') + dash);
   // accent bar x [0,6]
   svg += rect(x, y, 6, H, accent, 'none', 0);
   // glyph 52×52 at (12,8), scaled to fit (draw.cjs glyph box is 22 wide)
@@ -265,8 +287,9 @@ function zone(box, level, header, roles) {
 
 // --- legend (RECIPE §5) -------------------------------------------------------
 
-// Width a narrow-legend column needs: 56 swatch + 28 gap + the widest label,
-// and the widest section title in its own cell.
+// Width a narrow-legend column needs (SPEC §4 F-24): the larger of its section
+// title width and 84 + its widest entry label, in true metrics. A title wider
+// than its column would otherwise run into the right padding (F-17).
 function columnNeeds(sec, roles) {
   const m = roles._measure;
   const w = (s, px, weight, space) => (m ? m.width(s, px, weight, space) : widthOf(s, px) * (weight === 700 ? 1.06 : 1) + (space || 0) * px * Array.from(s).length);
@@ -293,24 +316,29 @@ function legendHeight(sections) {
   return y + 16;
 }
 
-// sections: [{title, entries:[{label, paint}]}], paint = 'swatch:<fill>|<stroke>' or
-// 'line:<dash>:<startEnd>:<endEnd>:<under>' (mini line specimen 56 units).
+// sections: [{title, entries:[{label, paint}]}], paint is an object:
+//   {kind: 'status'|'layer'|'composition', fill, border, dash?}
+//   {kind: 'junction', hollow: true|false}      (painted as junction() does)
+//   {kind: 'line', dash, start, end}            (mini line specimen 56 units)
 function legend(box, title, sections, roles, narrow) {
   const PAD = 16; // RECIPE §5 padding, on all four sides
   // Frame = the box itself. `x`/`y` are in local units: wide and 720 plates
   // draw unwrapped, narrow plates sit inside a scaled `world()` group, and only
   // there do the frame bboxes land on the painted plate.
   let svg = rect(box.x, box.y, box.w, box.h, roles['card.surface'], roles['zone.border'], 0, 'stroke-width="1"');
-  svg += '<g data-legend-frame data-box="' + [box.x, box.y, box.w, box.h].join(' ') +
+  svg += '<g data-legend-frame="" data-box="' + [box.x, box.y, box.w, box.h].join(' ') +
     '" data-legend-padding="' + PAD + '">';
   svg += t(box.x + 16, box.y + 38, title, 24, { weight: 700, color: roles['text'], slot: box.w - 32 });
-  // Narrow columns: content width (swatch 56 + 28 gap + label) plus an equal
-  // share of the leftover space, so the sections stay side by side in the box.
+  // Narrow columns (SPEC §4 F-24): each column is at least as wide as its
+  // section title and as its swatch + label; the spare width is shared
+  // equally between the columns.
   let colX = [0], colW = [0];
   if (narrow) {
     const inner = box.w - 32;
     const needs = sections.map(sec => columnNeeds(sec, roles));
-    const demand = needs.map(n => 84 + n.entry);
+    // A column holds its section title with the 16-unit right margin the title
+    // is drawn with, and its widest entry behind an 84-unit swatch box.
+    const demand = needs.map(n => Math.max(n.title + 16, 84 + n.entry));
     const total = demand.reduce((a, b) => a + b, 0);
     const spare = Math.max(0, inner - total);
     colX = []; colW = [];
@@ -328,6 +356,8 @@ function legend(box, title, sections, roles, narrow) {
       ' needed for ' + sections.reduce((n, s) => n + s.entries.length, 0) + ' entries (§13: report, do not clip)');
   }
   const pitch = 40;
+  // SPEC §4: a hollow end inside the legend is filled with the legend surface,
+  // whichever surface the legend stands on.
   for (let si = 0; si < sections.length; si++) {
     const sec = sections[si];
     if (narrow) {
@@ -338,7 +368,7 @@ function legend(box, title, sections, roles, narrow) {
       const px = colX[si];
       const sx = box.x + 16 + px;
       cy = box.y + 38;
-      svg += t(sx, cy + 36, sec.title.toUpperCase(), 22, { weight: 400, color: roles['textSecondary'], slot: Math.max(need.title, colW[si] - 32), space: 0.88 });
+      svg += t(sx, cy + 36, sec.title.toUpperCase(), 22, { weight: 400, color: roles['textSecondary'], slot: colW[si] - 16, space: 0.88 });
       let ey = cy + 36;
       for (const e of sec.entries) {
         ey += pitch;
@@ -362,26 +392,39 @@ function legend(box, title, sections, roles, narrow) {
   return { svg, rect: { x: box.x, y: box.y, w: box.w, h: box.h } };
 }
 
+// SPEC §4 « Legend swatch forms » (F-18): every form is painted inside the
+// 56 × 28 swatch box, whose origin `x, y` is its top-left corner. A swatch
+// never takes its fill from its border role.
+function swatchSvg(x, y, p, roles) {
+  const PAD = 'stroke-width="2"';
+  if (p.kind === 'status' || p.kind === 'layer' || p.kind === 'composition') {
+    const dash = p.dash ? ' stroke-dasharray="' + p.dash + '"' : '';
+    let s = rect(x + 1, y + 1, 54, 26, p.fill, p.border, 0, PAD + dash);
+    if (p.kind === 'composition') s += rect(x + 10, y + 10, 36, 12, p.fill, p.border, 0, PAD);
+    return '<g data-swatch="' + p.kind + '" data-fill-role="' + p.fillRole + '" data-border-role="' + p.borderRole + '">' + s + '</g>';
+  }
+  if (p.kind === 'junction') {
+    // Same paint as junction(): « ou » hollow 2.5, « et » filled with the
+    // junction border colour.
+    const cx = x + 28, cy = y + 14;
+    const s = p.hollow
+      ? '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="' + roles['am.junction.fill'] + '" stroke="' + roles['am.junction.border'] + '" stroke-width="2.5"/>'
+      : '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="' + roles['am.junction.border'] + '" stroke="' + roles['am.junction.border'] + '" stroke-width="2.5"/>';
+    return '<g data-swatch="junction:' + (p.hollow ? 'or' : 'and') + '">' + s + '</g>';
+  }
+  if (p.kind === 'line') {
+    const pts = [[x, y + 14], [x + 56, y + 14]];
+    return '<g data-swatch="line:' + p.start + ':' + p.end + '">' +
+      linkSvg(pts, { dash: p.dash, start: p.start, end: p.end, under: p.under }, roles) + '</g>';
+  }
+  throw new Error('legend swatch: unknown kind ' + p.kind);
+}
+
 function entryPaint(x, y, e, roles, slot) {
   // Swatch and label are one entry: the group carries the frame's padding so
   // the build can check that the entry stays inside the frame (§11).
-  let svg = '';
-  if (e.paint.startsWith('swatch:')) {
-    const [, fill, stroke] = e.paint.split('|');
-    svg += rect(x, y, 56, 28, fill, stroke, 0, 'stroke-width="1"');
-  } else if (e.paint.startsWith('line:')) {
-    const [, dash, start, end, under] = e.paint.split(':');
-    const pts = [[x, y + 14], [x + 56, y + 14]];
-    const roles2 = Object.assign({}, roles, { _dashDashed: roles._dashDashed, _dashDotted: roles._dashDotted });
-    svg += linkSvg(pts, { dash, start, end, under }, roles2);
-  } else if (e.paint.startsWith('miniContainer:')) {
-    // Composition legend entry: mini container holding a mini card (SPEC §6.1/§4)
-    const [, fill, stroke] = e.paint.split('|');
-    svg += rect(x, y, 56, 28, fill, stroke, 0, 'stroke-width="1" stroke-dasharray="8 5"');
-    svg += rect(x + 10, y + 6, 36, 16, fill, stroke, 0, 'stroke-width="1"');
-  }
-  svg += t(x + 84, y + 14 + 8, e.label, 24, { color: roles['text'], slot });
-  return '<g data-legend-entry>' + svg + '</g>';
+  const svg = swatchSvg(x, y, e.paint, roles) + t(x + 84, y + 14 + 8, e.label, 24, { color: roles['text'], slot });
+  return '<g data-legend-entry="">' + svg + '</g>';
 }
 
 module.exports = { world, portOf, route, linkSvg, pillR7, pillGeom, cardOrigin, zone, legend, legendHeight, badgeGeom, ENDS, endBase, segLen, t };

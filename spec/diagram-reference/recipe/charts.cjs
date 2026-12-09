@@ -1,6 +1,10 @@
 // Chart primitives, painted px, light roles (RECIPE §9, SPEC §11).
-const { rect, esc, widthOf } = require('./draw.cjs');
+const { rect, esc } = require('./draw.cjs');
 const { t } = require('./r7.cjs');
+
+// SPEC §11.1 F-26: the legend row sits between the heading rule (y 44) and the
+// plot top (y 72).
+const LEGEND_Y = 52;
 
 // Value waterfall (SPEC §11.1).
 // data: {plot:{x,y,w,h}, unit, ticks:[0,10,...,60], pxPerUnit, bands:[{label,kind,from,to,valueLabel}], legend:[{label,kind}]}
@@ -43,57 +47,52 @@ function waterfall(data, roles) {
       svg += t(cx, 318 + j * 14, part, 11, { anchor: 'middle', color: roles.textSecondary, slot: bandW });
     });
   });
-  // legend top-right of the plot
+  // legend row (SPEC §11.1, F-26, F-28): swatches 10×10 at y [52,62], labels at
+  // baseline 61 — between the heading rule (y 44) and the plot top (y 72). An
+  // entry is its swatch then its label; the row is laid out from x 696 in true
+  // metrics, each label end-anchored on its slot of ceil(true width), its
+  // swatch 4 before the slot, the entry to the west 12 before that swatch.
+  const M = roles._measure;
   let lx = p.x + p.w;
-  const items = data.legend.slice().reverse();
+  const items = data.legend.slice().reverse().map(it => {
+    const slot = Math.ceil(M.width(it.label, 12, 400, 0));
+    const x0 = lx - slot - 14;
+    const item = { kind: it.kind, label: it.label, slot, swatch: x0, text: lx };
+    lx = x0 - 12;
+    return item;
+  }).reverse();
+  svg += '<g data-chart-legend="">';
   for (const it of items) {
-    const tw = Math.ceil(widthOf(it.label, 12)) + 10 + 16;
-    const ix = lx - tw;
     const fill = it.kind === 'increase' ? roles['chart.increase'] : it.kind === 'decrease' ? roles['chart.decrease'] : roles['chart.total'];
-    svg += rect(ix + tw - 10 - 10, p.y - 30, 10, 10, fill, 'none', 0);
-    svg += t(ix + tw - 10 - 14, p.y - 21, it.label, 12, { anchor: 'end', color: roles.text, slot: tw - 24 });
-    lx = ix - 8;
+    svg += '<g data-chart-entry="' + it.kind + '">' +
+      rect(it.swatch, LEGEND_Y, 10, 10, fill, 'none', 0) +
+      t(it.text, LEGEND_Y + 9, it.label, 12, { anchor: 'end', color: roles.text, slot: it.slot }) +
+      '</g>';
   }
-  return { svg };
+  svg += '</g>';
+  return { svg, legend: items };
 }
 
-// Sankey (SPEC §11.2).
-// data: {cols:[{x}], nodes:[{id,col,value,y0,label}], links:[{from,to,value}]}
+// Sankey (SPEC §11.2, F-25).
+// data: {nodes:[{id,col,value,y0,label,order}], links:[{from,to,value,fromY,toY}]}
+// The six bands are those of the SPEC §11.2 table: a band runs from the right
+// face of its source node to the left face of its target node, between the two
+// y ranges the table gives. Bands are painted before the nodes and the labels.
 function sankey(data, roles) {
-  const nodeW = 16, pxPerUnit = 2, topY = 76;
+  const nodeW = 16, pxPerUnit = 2;
   const byId = {};
   for (const n of data.nodes) byId[n.id] = n;
   const colX = [56, 352, 648];
   let svg = '';
-  // Band stacking: at each node, bands stack in the order of their far node
-  // (top to bottom) — group by source/target, each sorted by far-node top.
-  const links = data.links.map(l => ({ from: byId[l.from], to: byId[l.to], v: l.value }));
-  const outGroups = {}, inGroups = {};
-  for (const l of links) {
-    (outGroups[l.from.id] = outGroups[l.from.id] || []).push(l);
-    (inGroups[l.to.id] = inGroups[l.to.id] || []).push(l);
-  }
-  for (const id of Object.keys(outGroups)) outGroups[id].sort((a, b) => byId[a.to.id].y0 - byId[b.to.id].y0);
-  for (const id of Object.keys(inGroups)) inGroups[id].sort((a, b) => byId[a.from.id].y0 - byId[b.from.id].y0);
-  const outOff = {}, inOff = {};
-  for (const n of data.nodes) { outOff[n.id] = n.y0; inOff[n.id] = n.y0; }
-  const finalBands = [];
-  for (const l of links) {
-    const src = byId[l.from.id], dst = byId[l.to.id];
-    const th = l.value * pxPerUnit;
-    // offset within source group order
-    const so = outGroups[l.from.id].filter(o => byId[o.to.id].y0 < dst.y0).reduce((s, o) => s + o.value * pxPerUnit, 0);
-    const si = inGroups[l.to.id].filter(o => byId[o.from.id].y0 < src.y0).reduce((s, o) => s + o.value * pxPerUnit, 0);
-    finalBands.push({ src, dst, sy0: src.y0 + so, dy0: dst.y0 + si, th, v: l.value });
-  }
-  const colOf = n => colX[n.col - 1];
-  for (const b of finalBands) {
-    const x0 = colOf(b.src) + nodeW, x1 = colOf(b.dst);
+  for (const l of data.links) {
+    const src = byId[l.from], dst = byId[l.to];
+    const x0 = colX[src.col - 1] + nodeW, x1 = colX[dst.col - 1];
     const mx = (x0 + x1) / 2;
-    const sy1 = b.sy0 + b.th, dy1 = b.dy0 + b.th;
-    svg += '<path d="M' + x0 + ' ' + b.sy0 + ' C ' + mx + ' ' + b.sy0 + ', ' + mx + ' ' + b.dy0 + ', ' + x1 + ' ' + b.dy0 +
+    const [sy0, sy1] = l.fromY, [dy0, dy1] = l.toY;
+    svg += '<path data-band="' + l.from + '&gt;' + l.to + '" d="M' + x0 + ' ' + sy0 +
+      ' C ' + mx + ' ' + sy0 + ', ' + mx + ' ' + dy0 + ', ' + x1 + ' ' + dy0 +
       ' L ' + x1 + ' ' + dy1 + ' C ' + mx + ' ' + dy1 + ', ' + mx + ' ' + sy1 + ', ' + x0 + ' ' + sy1 + ' Z"' +
-      ' fill="' + roles['chart.category' + b.src.order] + '" fill-opacity="0.38"/>';
+      ' fill="' + roles['chart.category' + src.order] + '" fill-opacity="0.38"/>';
   }
   // nodes
   for (const n of data.nodes) {
