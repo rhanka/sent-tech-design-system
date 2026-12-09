@@ -25,3 +25,6 @@ export type { ResolveSource, SourcePayload } from "./types.js";
 export type * as contract from "./contract.js";
 export * from "./legacy.js";
 export * from "./contractGuards.js";
+
+// DESIGN cited-viewer §2.6 (lot 12): validator logic. Pure.
+export * from "./validator.js";
