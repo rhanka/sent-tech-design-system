@@ -3073,6 +3073,25 @@ function layoutMeasuredPass(
       const emphasis = resolveLinkEmphasis(occurrence.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
       return r7ArrivalRun(resolveConnectorHeadCssSpec({ emphasis }).lengthCss, metrics.edgeCornerRadius);
     };
+    // H-5: the arrival run is reserved only where it has room. Its corridor —
+    // from the target border out to the run plus one border clearance, one
+    // border clearance wide on each side — must hold no shape of this edge and
+    // must end inside the content box the two ends share. Elsewhere the link
+    // keeps the route it had before the reservation (RD-26 amendment 1).
+    const arrivalStubOf = (edge: DrawnEdge, id: RelationRef, end: Vec2, endExit: Vec2, within: Rect | undefined): number => {
+      const run = arrivalRunOf(edge);
+      if (run <= 0) return 0;
+      const reach = run + borderClearance;
+      const far = { x: end.x + reach * endExit.x, y: end.y + reach * endExit.y };
+      if (within !== undefined && (far.x < within.x || far.y < within.y || far.x > within.x + within.width || far.y > within.y + within.height)) return 0;
+      const corridor: Rect = {
+        x: Math.min(end.x + endExit.x, far.x) - Math.abs(endExit.y) * borderClearance,
+        y: Math.min(end.y + endExit.y, far.y) - Math.abs(endExit.x) * borderClearance,
+        width: Math.abs(endExit.x) * (reach - 1) + 2 * Math.abs(endExit.y) * borderClearance,
+        height: Math.abs(endExit.y) * (reach - 1) + 2 * Math.abs(endExit.x) * borderClearance,
+      };
+      return shapesOf(id).some((shape) => rectsIntersect(shape, corridor)) ? 0 : run;
+    };
     const sideOverrides = new Map<RelationRef, { readonly source: PortSide; readonly target: PortSide; readonly turn: boolean }>();
     const labelledPairs = new Map<string, number>();
     const usedUTracks = new Map<string, number>();
@@ -3127,7 +3146,7 @@ function layoutMeasuredPass(
       const uEdgeClearance = routeSpacing > 0 ? borderClearance : 0;
       // H-5: the lane run must sit far enough from the two card borders to keep
       // the arrival run, so the lane starts half its depth past that run.
-      const uLaneOffset = Math.max(uEdgeClearance, arrivalRunOf(edge) - depth / 2);
+      let uLaneOffset = Math.max(uEdgeClearance, arrivalRunOf(edge) - depth / 2);
       const laneFreeRow = (side: "south" | "north", attempt: number, ignoreWithinBottom = false): boolean => {
         const base = side === "south"
           ? Math.max(a.y + a.height, b.y + b.height) + uLaneOffset
@@ -3188,7 +3207,8 @@ function layoutMeasuredPass(
             : Math.max(a.y + a.height, b.y + b.height) >= drawingBottom
               ? "south"
               : undefined;
-      let placed = false;
+      let placed = false as boolean;
+      const placeU = (): void => {
       if (sideBySide) {
         const preference: readonly ("south" | "north")[] =
           outside === undefined
@@ -3244,6 +3264,14 @@ function layoutMeasuredPass(
           }
           if (placed) break;
         }
+      }
+      };
+      placeU();
+      // H-5: a lane that has no room at the arrival offset falls back to the
+      // border clearance, so the label keeps its U channel (RD-26 amendment 1).
+      if (!placed && uLaneOffset > uEdgeClearance) {
+        uLaneOffset = uEdgeClearance;
+        placeU();
       }
     }
 
@@ -3623,6 +3651,7 @@ function layoutMeasuredPass(
           ...projectedAncestorsOf(targetRole.occurrence),
         ]);
         const within = withinOf.get(occurrenceId);
+        const arrivalStub = arrivalStubOf(edge, occurrenceId, pair.target.point, pair.target.exit, within);
         return {
           ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
           id: occurrenceId,
@@ -3632,8 +3661,9 @@ function layoutMeasuredPass(
           end: pair.target.point,
           endExit: pair.target.exit,
           // H-5: the router keeps the straight arrival run of a headed r7 link,
-          // so the head is never clamped short of its world-unit length.
-          ...(arrivalRunOf(edge) > 0 ? { endStubLength: arrivalRunOf(edge) } : {}),
+          // so the head is never clamped short of its world-unit length,
+          // where the corridor of that run is free.
+          ...(arrivalStub > 0 ? { endStubLength: arrivalStub } : {}),
           passable,
           // BF-3: an edge whose two ends share an expanded container stays in its content box.
           ...(within === undefined ? {} : { within }),
