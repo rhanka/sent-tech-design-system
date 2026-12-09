@@ -20,6 +20,10 @@ import { FRAME_PROTOCOL } from "../src/frame-protocol.js";
 const ORIGIN = "https://pages-uuid.pages.sent-tech.ca";
 const NONCE = "abcdefghijklmnopqrstuv";
 const RELEASE = "edition-2026-12-01";
+const TOKEN = `v1.${"A".repeat(43)}`;
+const OTHER_TOKEN = `v1.${"B".repeat(43)}`;
+const META_NAME = "sentropic-reader-document";
+const XHTML_NAMESPACE = "http://www.w3.org/1999/xhtml";
 
 type Listener = (event: unknown) => void;
 
@@ -35,7 +39,7 @@ interface PostedMessage {
 
 interface FakeEnvironment {
   started(): { observers: number; intervals: number };
-  dispatch(type: string): void;
+  dispatch(type: string, event?: unknown): void;
   dispatchWindow(type: string, event: unknown): void;
   posted(): PostedMessage[];
   windowOptionsFor(type: string): unknown[];
@@ -58,7 +62,16 @@ function saveOriginals(): void {
   }
 }
 
-function installFakeGlobals(readyState: string): FakeEnvironment {
+/**
+ * `readerMeta` stands for the element immediately preceding the agent's own
+ * script: its attributes are read live, so a test can change them after the
+ * evaluation and prove the token is never re-read. `null` means the script
+ * has no current-script element at all (the pre-0.3.0 harness shape).
+ */
+function installFakeGlobals(
+  readyState: string,
+  readerMeta: Record<string, string> | null = null,
+): FakeEnvironment {
   saveOriginals();
   let observers = 0;
   let intervals = 0;
@@ -71,7 +84,16 @@ function installFakeGlobals(readyState: string): FakeEnvironment {
   const doc = {
     readyState,
     body: null,
-    currentScript: null,
+    currentScript:
+      readerMeta === null
+        ? null
+        : {
+            previousElementSibling: {
+              namespaceURI: XHTML_NAMESPACE,
+              localName: "meta",
+              getAttribute: (name: string): string | null => readerMeta[name] ?? null,
+            },
+          },
     fonts: undefined,
     querySelector: (): null => null,
     addEventListener: (type: string, fn: Listener, options?: unknown): void => {
@@ -159,10 +181,10 @@ function installFakeGlobals(readyState: string): FakeEnvironment {
 
   return {
     started: (): { observers: number; intervals: number } => ({ observers, intervals }),
-    dispatch: (type: string): void => {
+    dispatch: (type: string, event: unknown = {}): void => {
       const list = [...(docListeners.get(type) ?? [])];
       for (const entry of list) {
-        entry.fn({});
+        entry.fn(event);
         if (entry.once) {
           doc.removeEventListener(type, entry.fn);
         }
@@ -180,6 +202,38 @@ function installFakeGlobals(readyState: string): FakeEnvironment {
     posted: (): PostedMessage[] => [...posted],
     windowOptionsFor: (type: string): unknown[] => winOptions.get(type) ?? [],
     documentOptionsFor: (type: string): unknown[] => docOptions.get(type) ?? [],
+  };
+}
+
+function parentWindow(): unknown {
+  return (globalThis as unknown as { window: { parent: unknown } }).window.parent;
+}
+
+interface FakePort {
+  posted: string[];
+  onmessage: ((event: { data: unknown; ports: unknown[] }) => void) | null;
+  postMessage(data: string): void;
+  close(): void;
+}
+
+function fakePort(): FakePort {
+  const port: FakePort = {
+    posted: [],
+    onmessage: null,
+    postMessage(data: string): void {
+      port.posted.push(data);
+    },
+    close(): void {},
+  };
+  return port;
+}
+
+function bindEvent(parent: unknown, port: FakePort, origin = ORIGIN): Record<string, unknown> {
+  return {
+    source: parent,
+    origin,
+    data: { protocol: FRAME_PROTOCOL, kind: "bind", nonce: NONCE },
+    ports: [port],
   };
 }
 
@@ -269,8 +323,7 @@ describe("browser agent early buffer (ruling 4)", () => {
     const fake = installFakeGlobals("loading");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", challengeEvent(parent, "first-value"));
     fake.dispatchWindow("message", challengeEvent(parent, "second-value"));
     // Nothing leaves before the deferred init.
@@ -300,8 +353,7 @@ describe("browser agent early buffer (ruling 4)", () => {
     const fake = installFakeGlobals("loading");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", challengeEvent(parent, "kept-value"));
     // Invalid shape, plain HTTP, wrong source, transferred port, extra field
     // and non-challenge kinds: none overwrites the slot.
@@ -335,8 +387,7 @@ describe("browser agent early buffer (ruling 4)", () => {
     const fake = installFakeGlobals("loading");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", challengeEvent(parent, "first-origin-value"));
     fake.dispatchWindow("message", challengeEvent(parent, "second-origin-value", "https://second.example"));
     fake.dispatch("DOMContentLoaded");
@@ -352,8 +403,7 @@ describe("browser agent early buffer (ruling 4)", () => {
     const fake = installFakeGlobals("loading");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", challengeEvent(parent, "cleared-value"));
     fake.dispatchWindow("pageshow", { persisted: true });
     fake.dispatch("DOMContentLoaded");
@@ -366,8 +416,7 @@ describe("browser agent early buffer (ruling 4)", () => {
     const fake = installFakeGlobals("loading");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", challengeEvent(parent, "single-agent-value"));
     fake.dispatch("DOMContentLoaded");
     const posted = fake.posted();
@@ -390,8 +439,7 @@ describe("browser agent bfcache restoration (P1)", () => {
     const fake = installFakeGlobals("interactive");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", helloEvent(parent));
     expect(fake.posted()).toHaveLength(1);
     // Persisted pagehide = bfcache entry: the agent must stay alive.
@@ -418,8 +466,7 @@ describe("browser agent bfcache restoration (P1)", () => {
     const fake = installFakeGlobals("interactive");
     vi.resetModules();
     await import("../src/agent.js");
-    const parent = (globalThis as unknown as Record<string, { parent: unknown }>)["window"]
-      .parent as unknown;
+    const parent = parentWindow();
     fake.dispatchWindow("message", helloEvent(parent));
     expect(fake.posted()).toHaveLength(1);
     fake.dispatchWindow("pagehide", { persisted: false });
@@ -427,5 +474,171 @@ describe("browser agent bfcache restoration (P1)", () => {
     fake.dispatchWindow("pageshow", { persisted: true });
     fake.dispatchWindow("message", challengeEvent(parent, "after-dispose"));
     expect(fake.posted()).toHaveLength(1);
+  });
+});
+
+// P2 (public token surface): the reader token never travels through an
+// option, a handle field or the agent class. It is captured once at
+// evaluation into the entry's module scope and attached, by the entry alone,
+// to the challenge-elicited READY — so its placement is asserted here, on
+// the very path the shipped bundle runs.
+describe("browser agent reader token (§2, §3)", () => {
+  const readerMeta = (content: string, name = META_NAME): Record<string, string> => ({ name, content });
+
+  it("attaches the captured token to challenge-elicited READYs only", async () => {
+    const fake = installFakeGlobals("interactive", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    const parent = parentWindow();
+    fake.dispatchWindow("message", helloEvent(parent));
+    // Initial READY: exactly the 0.2.2 schema.
+    expect(fake.posted()).toEqual([
+      { data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE }, targetOrigin: ORIGIN },
+    ]);
+    // First challenge, a same-value re-send, then a rotation: each answer
+    // carries the echo and the same captured token, to the bound origin.
+    fake.dispatchWindow("message", challengeEvent(parent, "first-value"));
+    fake.dispatchWindow("message", challengeEvent(parent, "first-value"));
+    fake.dispatchWindow("message", challengeEvent(parent, "rotated-value"));
+    expect(fake.posted().slice(1)).toEqual(
+      ["first-value", "first-value", "rotated-value"].map((challenge) => ({
+        data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, challenge, docToken: TOKEN },
+        targetOrigin: ORIGIN,
+      })),
+    );
+    // Restoration announcement: unbound, neither field.
+    fake.dispatchWindow("pageshow", { persisted: true });
+    expect(fake.posted()[4]).toEqual({
+      data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE },
+      targetOrigin: ORIGIN,
+    });
+    // The next CHALLENGE re-binds with the same captured token.
+    fake.dispatchWindow("message", challengeEvent(parent, "resumed-value"));
+    const posted = fake.posted();
+    expect(posted).toHaveLength(6);
+    expect(posted[5]).toEqual({
+      data: {
+        protocol: FRAME_PROTOCOL,
+        kind: "ready",
+        nonce: NONCE,
+        challenge: "resumed-value",
+        docToken: TOKEN,
+      },
+      targetOrigin: ORIGIN,
+    });
+    // The token rides exactly the four elicited READYs, never "*".
+    const carriers = posted.filter((entry) => JSON.stringify(entry.data).includes(TOKEN));
+    expect(carriers).toHaveLength(4);
+    for (const entry of carriers) {
+      expect(entry.targetOrigin).toBe(ORIGIN);
+      expect(entry.data).toHaveProperty("challenge");
+    }
+  });
+
+  it("answers a pre-hello CHALLENGE with the token to its validated origin only", async () => {
+    const fake = installFakeGlobals("interactive", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    fake.dispatchWindow("message", challengeEvent(parentWindow(), "pre-hello-value"));
+    expect(fake.posted()).toEqual([
+      {
+        data: {
+          protocol: FRAME_PROTOCOL,
+          kind: "ready",
+          nonce: "",
+          challenge: "pre-hello-value",
+          docToken: TOKEN,
+        },
+        targetOrigin: ORIGIN,
+      },
+    ]);
+  });
+
+  it("drains the early CHALLENGE with the token on the elicited READY, not the initial one", async () => {
+    const fake = installFakeGlobals("loading", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    fake.dispatchWindow("message", challengeEvent(parentWindow(), "early-value"));
+    expect(fake.posted()).toEqual([]);
+    fake.dispatch("DOMContentLoaded");
+    expect(fake.posted()).toEqual([
+      { data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: "" }, targetOrigin: ORIGIN },
+      {
+        data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: "", challenge: "early-value", docToken: TOKEN },
+        targetOrigin: ORIGIN,
+      },
+    ]);
+  });
+
+  it.each([
+    ["no current script", null],
+    ["a wrong meta name", readerMeta(TOKEN, "description")],
+    ["a v2 token", readerMeta(`v2.${"A".repeat(43)}`)],
+    ["a malformed token", readerMeta("v1.short")],
+  ])("degrades to token-less with %s", async (_label, meta) => {
+    const fake = installFakeGlobals("interactive", meta);
+    vi.resetModules();
+    await import("../src/agent.js");
+    const parent = parentWindow();
+    fake.dispatchWindow("message", helloEvent(parent));
+    fake.dispatchWindow("message", challengeEvent(parent, "some-value"));
+    expect(fake.posted()[1]).toEqual({
+      data: { protocol: FRAME_PROTOCOL, kind: "ready", nonce: NONCE, challenge: "some-value" },
+      targetOrigin: ORIGIN,
+    });
+    expect(JSON.stringify(fake.posted())).not.toContain("docToken");
+  });
+
+  it("never re-reads the token after evaluation", async () => {
+    // Captured once: a later change of the adjacent meta is not picked up.
+    const captured = readerMeta(TOKEN);
+    const first = installFakeGlobals("interactive", captured);
+    vi.resetModules();
+    await import("../src/agent.js");
+    captured["content"] = OTHER_TOKEN;
+    first.dispatchWindow("message", challengeEvent(parentWindow(), "value-one"));
+    expect((first.posted()[0]?.data as { docToken?: string }).docToken).toBe(TOKEN);
+    expect(JSON.stringify(first.posted())).not.toContain(OTHER_TOKEN);
+
+    // Nothing captured: a token spliced in afterwards stays ordinary content.
+    vi.resetModules();
+    delete (globalThis as Record<string, unknown>)[REALM_KEY as unknown as string];
+    const missing = readerMeta("not-a-token");
+    const second = installFakeGlobals("interactive", missing);
+    await import("../src/agent.js");
+    missing["content"] = TOKEN;
+    second.dispatchWindow("message", challengeEvent(parentWindow(), "value-two"));
+    expect(second.posted()).toHaveLength(1);
+    expect(second.posted()[0]?.data).toEqual({
+      protocol: FRAME_PROTOCOL,
+      kind: "ready",
+      nonce: "",
+      challenge: "value-two",
+    });
+  });
+
+  it("never puts the token on a port message", async () => {
+    const fake = installFakeGlobals("interactive", readerMeta(TOKEN));
+    vi.resetModules();
+    await import("../src/agent.js");
+    const parent = parentWindow();
+    fake.dispatchWindow("message", helloEvent(parent));
+    fake.dispatchWindow("message", challengeEvent(parent, "held-value"));
+    const port = fakePort();
+    fake.dispatchWindow("message", bindEvent(parent, port));
+    expect(port.onmessage).not.toBe(null);
+    port.onmessage?.({
+      data: JSON.stringify({ type: "arm", pickId: "pick-1", version: RELEASE }),
+      ports: [],
+    });
+    fake.dispatch("keydown", { key: "Escape" });
+    const sent = port.posted.map((text) => JSON.parse(text) as Record<string, unknown>);
+    // Positive control: the port did carry stamped messages.
+    expect(sent).toEqual([
+      { type: "ack", nonce: NONCE, challenge: "held-value" },
+      { type: "disarmed", pickId: "pick-1", reason: "escape", challenge: "held-value" },
+    ]);
+    expect(port.posted.join("")).not.toContain(TOKEN);
+    expect(port.posted.join("")).not.toContain("docToken");
   });
 });

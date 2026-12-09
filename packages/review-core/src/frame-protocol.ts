@@ -55,13 +55,26 @@ export const MAX_NONCE_LENGTH = 64;
 /**
  * Bounds of the 0.3.0 CHALLENGE value. Opaque to the agent: no alphabet
  * check, only non-empty and at most 128 characters (DESIGN §4.4.1).
+ * Not re-exported by the package index.
+ *
+ * @internal
  */
 export const MAX_REVIEW_CHALLENGE_LENGTH = 128;
 
-/** Reader document token: `v1.` + unpadded base64url of a 32-byte HMAC. */
+/**
+ * Reader document token: `v1.` + unpadded base64url of a 32-byte HMAC.
+ * Not re-exported by the package index.
+ *
+ * @internal
+ */
 export const READER_TOKEN_PATTERN = /^v1\.[A-Za-z0-9_-]{43}$/;
 
-/** Name of the author meta the reader token is carried on. */
+/**
+ * Name of the author meta the reader token is carried on.
+ * Not re-exported by the package index.
+ *
+ * @internal
+ */
 export const READER_TOKEN_META_NAME = "sentropic-reader-document";
 
 /** Window bootstrap kinds: parent `hello`/`challenge`/`bind`, child `ready`. */

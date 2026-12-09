@@ -87,11 +87,6 @@ const HTML_NAMESPACE = ["ht", "tp://www.", "w3.org/1999/xhtml"].join("");
 export interface FrameAgentOptions {
   now?: (() => number) | undefined;
   pickTimeoutMs?: number | undefined;
-  /**
-   * Reader document token captured at evaluation by the entry (`agent.ts`).
-   * Fixed for the life of the agent; `null` when nothing was captured.
-   */
-  docToken?: string | null | undefined;
 }
 
 /**
@@ -104,6 +99,12 @@ export interface FrameAgentOptions {
  * document is never searched by name, so a same-named meta elsewhere is
  * ordinary content. Returns null instead of throwing, so head evaluation
  * never fails (§6).
+ *
+ * Entry-only: the `./agent` entry calls it once at evaluation and keeps the
+ * result in its own module scope. It is not re-exported by the package
+ * index, and no agent option or method accepts a token.
+ *
+ * @internal
  */
 export function captureReaderToken(doc: Document): string | null {
   try {
@@ -119,25 +120,6 @@ export function captureReaderToken(doc: Document): string | null {
   } catch {
     return null;
   }
-}
-
-/**
- * Adds the 0.3.0 binding fields to any frame-to-shell message: the latest
- * stored `challenge` once one is held, and `docToken` only where the caller
- * asks for it (the challenge-elicited READY). A superseded value is never
- * emitted again, and no other field is ever added.
- */
-export function bindOutboundMessage<T extends object>(
-  message: T,
-  state: { readonly challenge: string | null; readonly docToken: string | null },
-  options: { includeDocToken?: boolean } = {},
-): T & { challenge?: string; docToken?: string } {
-  const bound: T & { challenge?: string; docToken?: string } = { ...message };
-  if (state.challenge !== null) bound.challenge = state.challenge;
-  if (options.includeDocToken === true && state.docToken !== null && state.challenge !== null) {
-    bound.docToken = state.docToken;
-  }
-  return bound;
 }
 
 export class FrameAgent {
@@ -160,8 +142,6 @@ export class FrameAgent {
   private armed: { pickId: string; version: string; armedAt: number } | null = null;
   private usedPickIds = new Set<string>();
   private geometryPending = false;
-  /** Captured once at evaluation from the adjacency meta; never re-read. */
-  private readonly docTokenValue: string | null;
   /** Latest challenge; null before the first one and after a restoration. */
   private challengeValue: string | null = null;
   /**
@@ -177,7 +157,6 @@ export class FrameAgent {
   constructor(options: FrameAgentOptions = {}) {
     this.now = options.now ?? Date.now;
     this.pickTimeoutMs = options.pickTimeoutMs ?? PICK_TIMEOUT_MS;
-    this.docTokenValue = isValidReaderToken(options.docToken) ? options.docToken : null;
     this.outboundBucket = createTokenBucket({
       perSecond: GEOMETRY_MESSAGES_PER_SECOND,
       burst: GEOMETRY_MESSAGE_BURST,
@@ -193,12 +172,20 @@ export class FrameAgent {
     return { ...this.stats };
   }
 
-  /** Latest stored challenge, or null when none is held (never the token). */
+  /**
+   * Latest stored challenge, or null when none is held.
+   *
+   * @internal
+   */
   getChallenge(): string | null {
     return this.challengeValue;
   }
 
-  /** True while a restoration announcement suppresses every anchored message. */
+  /**
+   * True while a restoration announcement suppresses every anchored message.
+   *
+   * @internal
+   */
   isAnchorSilenced(): boolean {
     return this.anchorSilenced;
   }
@@ -206,6 +193,8 @@ export class FrameAgent {
   /**
    * The READY the deferred init emits before any CHALLENGE: exactly the
    * 0.2.2 schema, so a shell pinned before 0.3.0 observes no change.
+   *
+   * @internal
    */
   buildInitialReady(): WindowReadyMessage {
     return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? "" };
@@ -213,26 +202,21 @@ export class FrameAgent {
 
   /**
    * The challenge-elicited READY: the initial READY fields plus the latest
-   * `challenge` and, iff one was captured, `docToken` (never on any other
-   * class). Built for the value just stored.
+   * `challenge`, built for the value just stored. The agent holds no reader
+   * token: the entry that captured one at evaluation adds it to this READY,
+   * and to no other message, on its way out.
    */
-  buildChallengeReady(challenge: string): WindowReadyMessage {
-    const ready: WindowReadyMessage = {
-      protocol: FRAME_PROTOCOL,
-      kind: "ready",
-      nonce: this.nonce ?? "",
-      challenge,
-    };
-    if (this.docTokenValue !== null) ready.docToken = this.docTokenValue;
-    return ready;
+  private buildChallengeReady(challenge: string): WindowReadyMessage {
+    return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? "", challenge };
   }
 
   /**
    * The restoration announcement: unbound by construction — no `challenge`
-   * (already discarded) and no `docToken`, so it can satisfy nothing even
-   * when the captured token still matches the shell's value.
+   * (already discarded), hence nothing the entry could attach a token to, so
+   * it can satisfy nothing even when the captured token still matches the
+   * shell's value.
    */
-  buildRestorationReady(): WindowReadyMessage {
+  private buildRestorationReady(): WindowReadyMessage {
     return { protocol: FRAME_PROTOCOL, kind: "ready", nonce: this.nonce ?? "" };
   }
 
@@ -341,6 +325,8 @@ export class FrameAgent {
    * unbound restoration READY, then stay silent for every anchored message
    * until a later CHALLENGE re-binds the agent. Returns the announcement, or
    * null when the event is inert.
+   *
+   * @internal
    */
   handlePageShow(persisted: unknown): { targetOrigin: string; message: WindowReadyMessage } | null {
     if (this.phase === "disposed") return null;
@@ -359,16 +345,14 @@ export class FrameAgent {
     return { targetOrigin, message: announcement };
   }
 
-  /** Adds the held challenge (and, on READY only, the token) to a message. */
-  bindOutbound<T extends object>(
-    message: T,
-    options: { includeDocToken?: boolean } = {},
-  ): T & { challenge?: string; docToken?: string } {
-    return bindOutboundMessage(
-      message,
-      { challenge: this.challengeValue, docToken: this.docTokenValue },
-      options,
-    );
+  /**
+   * Adds the latest held challenge to a frame-to-shell port message, and
+   * nothing else. A superseded value is never emitted again.
+   */
+  private bindOutbound<T extends object>(message: T): T & { challenge?: string } {
+    const bound: T & { challenge?: string } = { ...message };
+    if (this.challengeValue !== null) bound.challenge = this.challengeValue;
+    return bound;
   }
 
   private anchorSilenceAllows(message: { type?: unknown }): boolean {
