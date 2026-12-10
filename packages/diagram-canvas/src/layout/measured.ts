@@ -7,7 +7,7 @@ import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
 import { r7ArrivalRun, resolveConnectorHeadCssSpec } from "./connectorHead.js";
 import { layoutLifecycle } from "./lifecycle.js";
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, MIN_R7_EDGE_LABEL_CSS_PX, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -180,6 +180,9 @@ import {
   refusedLayout,
   resolveRowPack,
   ROOT_LEVEL_KEY,
+  STRAIGHT_LABEL_MAX_EXTRA_GAP,
+  STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO,
+  responsiveUnzoomAllowed,
   validateRowPack,
   type LayoutMetrics,
   type LayoutOptions,
@@ -1807,10 +1810,26 @@ function layoutMeasuredPass(
    * and orientations chosen. With a plan, shelves and orientations are the
    * frozen ones of pass 1 and the listed gutters take their asked gap.
    */
+  // Owner r3 option D guard across passes: light-spacing demands are only
+  // raised in the first two placement passes. A dense scene whose gutters
+  // keep trading a widened gap against the channel audit settles back on
+  // the baseline routing instead of oscillating to the round cap; budget
+  // fallbacks recorded in those first passes still emit in the final pass.
+  let straightLabelPasses = 0;
+  const straightLabelFallbacksAll = new Map<string, StraightLabelFallbackAccum>();
+  interface StraightLabelFallbackAccum {
+    readonly edgeId: string;
+    readonly neededGap: number;
+    readonly currentGap: number;
+    readonly extraGap: number;
+    readonly maxExtraGap: number;
+    readonly reason: string;
+  }
   const runPass = (
     plan: PassPlan | undefined,
     orientationOverrides?: ReadonlyMap<string, LevelOrientation>,
   ): PassOutcome => {
+    straightLabelPasses += 1;
     const warnings: LayoutWarning[] = [];
     const overflows: MeasurementOverflow[] = [];
     const warnOverflow = (overflow: MeasurementOverflow, zone: boolean): void => {
@@ -3097,6 +3116,70 @@ function layoutMeasuredPass(
     const usedUTracks = new Map<string, number>();
     const southUDemand = new Map<EntityRef, number>();
     const potentialSouthUDemand = new Map<string, { readonly containerId: EntityRef; readonly needed: number }>();
+    // Owner r3, option D (light spacing): a labelled sibling link whose
+    // straight bridge is too short for its label asks its gap to widen by
+    // the missing amount — within the stated budget — instead of taking the
+    // U lane below. Accepted demands are mapped onto gutters after routing
+    // (like the unplaced-label probe) and drive one more pass; a demand the
+    // budget cannot pay falls back to the U lane and is reported.
+    interface StraightLabelDemand {
+      readonly edgeId: string;
+      readonly neededGap: number;
+      readonly band: Rect;
+      readonly level: string;
+      readonly horizontal: boolean;
+    }
+    interface StraightLabelFallback {
+      readonly edgeId: string;
+      readonly neededGap: number;
+      readonly currentGap: number;
+      readonly extraGap: number;
+      readonly maxExtraGap: number;
+      readonly reason: string;
+    }
+    const straightLabelDemands = new Map<string, StraightLabelDemand>();
+    const straightLabelFallbacks = new Map<string, StraightLabelFallback>();
+    const bundledEdgeIds = new Set(Object.values(edgeBundles).flatMap((bundle) => bundle.members.map(String)));
+    const straightBaseLabelSize = metrics.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    const straightLabelPillPad = metrics.labelMargin / 2 * (straightBaseLabelSize / DEFAULT_EDGE_LABEL_SIZE);
+    const drawingWidthNow = Math.max(0, ...[...rects.values()].map((rect) => rect.x + rect.width)) - Math.min(0, ...[...rects.values()].map((rect) => rect.x));
+    const drawingHeightNow = Math.max(0, ...[...rects.values()].map((rect) => rect.y + rect.height)) - Math.min(0, ...[...rects.values()].map((rect) => rect.y));
+    let acceptedStraightExtra = 0;
+    const layoutZoomAtWidth = (width: number): number => width > 0
+      ? Math.min(1, Math.max(narrowCards ? narrowScale : MIN_ZOOM, (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width))
+      : 1;
+    const overviewLabelSizeAt = (zoom: number): number => straightBaseLabelSize * zoom < MIN_R7_EDGE_LABEL_CSS_PX * 1.02
+      ? Math.ceil(MIN_R7_EDGE_LABEL_CSS_PX * 1.02 / zoom * 64) / 64
+      : straightBaseLabelSize;
+    const wrapStraightLabel = (text: string, measureWidth: (line: string) => number, maxWidth: number): string[] => {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length < 2) return [text];
+      const greedy = (width: number): string[] => {
+        const lines: string[] = [];
+        let current = words[0]!;
+        for (const word of words.slice(1)) {
+          const candidate = `${current} ${word}`;
+          if (measureWidth(candidate) <= width) current = candidate;
+          else { lines.push(current); current = word; }
+        }
+        lines.push(current);
+        return lines;
+      };
+      const atMax = greedy(maxWidth);
+      if (atMax.length <= 3) return atMax;
+      let lo = Math.ceil(Math.max(...words.map((word) => measureWidth(word))));
+      let hi = Math.ceil(measureWidth(words.join(" ")));
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (greedy(mid).length <= 3) hi = mid; else lo = mid + 1;
+      }
+      return greedy(lo);
+    };
+    const hasAuthoredGapHint = (horizontal: boolean): boolean => {
+      if ((horizontal ? hints.cardGapX : hints.cardGapY) !== undefined) return true;
+      const visit = (group: LayoutGroup): boolean => group.gapAfter !== undefined || group.items.some((item) => isLayoutGroup(item) && visit(item));
+      return (hints.grouping ?? []).some(visit);
+    };
     for (const edge of [...drawnEdges].sort((left, right) => byString(left.occurrence, right.occurrence))) {
       const id = edge.occurrence as unknown as RelationRef;
       const size = routeSizes.get(id);
@@ -3128,6 +3211,84 @@ function layoutMeasuredPass(
           height: vBridge,
         };
         if (vBridge >= size.height + 2 * metrics.labelMargin && !shapesOf(id).some((shape) => rectsIntersect(shape, band))) continue;
+      }
+      // Option D (owner r3): widen this gap lightly instead of detouring,
+      // when the straight bridge plus its label is within the budget —
+      // at most +48 world units per gap and at most +12% of the parent
+      // zone extent along the gap axis, the axis cap, and (at narrow
+      // widths) the responsive unzoom floor of 0.85x the fit with the
+      // wrapped label still fitting at its readable size. A demand the
+      // budget cannot pay keeps the U lane below and is reported after
+      // routing. Zone-to-zone gutters and authored gaps stay fixed.
+      const straightEligible = worldHeads && composition === undefined && nominalPlan === undefined
+        && straightLabelPasses <= 2
+        && placementParentOf(source) !== undefined && placementParentOf(source) === placementParentOf(target)
+        && (options.edgeLabelTreatment ?? "wrapped") === "wrapped"
+        && !bundledEdgeIds.has(String(edge.occurrence))
+        && kinds.get(source) !== "container-expanded" && kinds.get(target) !== "container-expanded"
+        && kinds.get(source) !== "legend-expanded" && kinds.get(target) !== "legend-expanded"
+        && !hasAuthoredGapHint(sideBySide);
+      if (straightEligible) {
+        const alongSize = sideBySide ? size.width : size.height;
+        const currentGap = sideBySide ? bridge : vBridge;
+        // Label plus its two margins, rounded up to the half unit: the
+        // channel audit expects exactly this gap for a placed label, and
+        // the half-unit cushion keeps the widened pass settled on it.
+        const neededGap = Math.ceil((alongSize + 2 * metrics.labelMargin) * 2) / 2;
+        const extraGap = neededGap - currentGap;
+        const gapBand: Rect = sideBySide
+          ? { x: Math.min(a.x + a.width, b.x + b.width), y: Math.max(a.y, b.y), width: bridge, height: Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) }
+          : { x: Math.max(a.x, b.x), y: Math.min(a.y + a.height, b.y + b.height), width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height: vBridge };
+        if (extraGap <= 0) continue;
+        if (!shapesOf(id).some((shape) => rectsIntersect(shape, gapBand))) {
+          const shared = sharedContainerOf(source, target);
+          const zoneRect = shared === undefined ? undefined : rects.get(shared);
+          const zoneExtent = zoneRect === undefined
+            ? (sideBySide ? drawingWidthNow : drawingHeightNow)
+            : (sideBySide ? zoneRect.width : zoneRect.height);
+          const maxExtraGap = Math.min(STRAIGHT_LABEL_MAX_EXTRA_GAP, STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO * zoneExtent);
+          const axisMaxGap = sideBySide ? rowGaps.maxX : rowGaps.maxY;
+          let reason: string | undefined;
+          if (extraGap > maxExtraGap + 1e-9) reason = "extra-gap-budget";
+          else if (neededGap > axisMaxGap + 1e-9) reason = "axis-cap";
+          else if (narrowCards) {
+            const extentNow = sideBySide ? drawingWidthNow : drawingHeightNow;
+            const totalExtra = acceptedStraightExtra + extraGap;
+            if (!responsiveUnzoomAllowed(1 / Math.max(1, extentNow), 1 / Math.max(1, extentNow + totalExtra))) {
+              reason = "unzoom-floor";
+            } else if (sideBySide) {
+              const zoomWidened = layoutZoomAtWidth(drawingWidthNow + totalExtra);
+              const scale = overviewLabelSizeAt(zoomWidened) / straightBaseLabelSize;
+              const freeWidened = neededGap - 2 * metrics.labelMargin - 2 * straightLabelPillPad * scale;
+              const text = edgeLabelOf(document, edge.relation);
+              const measureWidth = (line: string): number => edgeLabelMeasure({
+                text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+              }).width * scale;
+              const wrapped = text === undefined ? [String(alongSize)] : wrapStraightLabel(text, measureWidth, freeWidened);
+              const wrappedWidth = text === undefined ? alongSize * scale : Math.max(...wrapped.map((line) => measureWidth(line)));
+              if (wrappedWidth > freeWidened + 1e-9) reason = "readability";
+            }
+          }
+          if (reason === undefined) {
+            acceptedStraightExtra += extraGap;
+            straightLabelDemands.set(String(edge.occurrence), {
+              edgeId: String(edge.occurrence),
+              neededGap,
+              band: gapBand,
+              level: shared === undefined ? ROOT_LEVEL_KEY : String(representativeOf(shared)),
+              horizontal: sideBySide,
+            });
+            continue;
+          }
+          straightLabelFallbacks.set(String(edge.occurrence), {
+            edgeId: String(edge.occurrence), neededGap, currentGap, extraGap, maxExtraGap, reason,
+          });
+          if (!straightLabelFallbacksAll.has(String(edge.occurrence))) {
+            straightLabelFallbacksAll.set(String(edge.occurrence), {
+              edgeId: String(edge.occurrence), neededGap, currentGap, extraGap, maxExtraGap, reason,
+            });
+          }
+        }
       }
       const probe = metrics.labelMargin;
       const pairKey = [source, target].sort().join("|");
@@ -4646,6 +4807,28 @@ function layoutMeasuredPass(
     for (const id of [...retryObstructed].sort(byString)) {
       warnings.push({ code: "route-obstructed", refs: [id], message: `no orthogonal route around the obstacles was found for ${id}; an elbow is drawn instead` });
     }
+    // Option D fallback diagnostics (owner r3): a labelled link the light
+    // spacing budget could not straighten keeps its detour, named once.
+    for (const fallback of [...straightLabelFallbacksAll.values()].sort((left, right) => byString(left.edgeId, right.edgeId))) {
+      const route = retryRoutes.get(fallback.edgeId as RelationRef);
+      if (route === undefined || route.length < 2) continue;
+      const straight = route.every((point) => point.y === route[0]!.y) || route.every((point) => point.x === route[0]!.x);
+      if (straight) continue;
+      warnings.push({
+        severity: "info",
+        code: "label-spacing-budget-exhausted",
+        refs: [fallback.edgeId],
+        message: `labelled link ${fallback.edgeId} keeps its detour: straightening needs a gap of ${clean(fallback.neededGap)} against ${clean(fallback.currentGap)} (extra ${clean(fallback.extraGap)} over a budget of ${clean(fallback.maxExtraGap)}; ${fallback.reason})`,
+        details: {
+          occurrence: fallback.edgeId,
+          reason: fallback.reason,
+          neededGap: clean(fallback.neededGap),
+          currentGap: clean(fallback.currentGap),
+          extraGap: clean(fallback.extraGap),
+          maxExtraGap: clean(fallback.maxExtraGap),
+        },
+      });
+    }
 
     // §3.5 edge-aware gaps (BF-6). Every gutter of every run, read back from
     // the seated boxes: an across gutter is the lane between two shelves, an
@@ -4861,6 +5044,25 @@ function layoutMeasuredPass(
         if (needed > effectiveMax || needed <= gutter.gap) continue;
         requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, needed));
       }
+    }
+
+    // Option D demands onto their gutters (owner r3): the gutter whose
+    // strip crosses the straight bridge band, in the shared level, never a
+    // fixed zone gutter, a frozen inner gutter or an authored gap.
+    for (const demand of [...straightLabelDemands.values()].sort((left, right) => byString(left.edgeId, right.edgeId))) {
+      const gutter = gutters
+        .filter((candidate) => candidate.id.startsWith(`${demand.level}|`)
+          && !(zoneRule && candidate.zone)
+          && !isFrozenInnerGutter(candidate.id)
+          && !candidate.authoredBase
+          && candidate.strips.some((strip) => rectsIntersect(strip, demand.band)))
+        .sort((left, right) => byString(left.id, right.id))[0];
+      if (gutter === undefined) continue;
+      const effectiveMax = zoneRule && gutter.horizontal
+        ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
+        : gutter.max;
+      if (demand.neededGap > effectiveMax || demand.neededGap <= gutter.gap) continue;
+      requested.set(gutter.id, Math.max(requested.get(gutter.id) ?? 0, demand.neededGap));
     }
 
     for (const channel of channels) {
