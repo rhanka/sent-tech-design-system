@@ -114,6 +114,33 @@ describe("benevaTheme", () => {
     expect(css).toContain("--st-buttonSecondary-borderWidth: 4px;");
   });
 
+  it("emits display/section fonts but documents they reach no heading anatomy", () => {
+    // Pinned createComponent 0.16.1 TypographyRolesInput = control/field/label/
+    // link only: no heading role exists, and .st-typography headings set no
+    // font-family — so the measured display/section tokens stay brand record
+    // until the builder ships a heading channel (MAPPING.md Typography).
+    const component = benevaTheme.tokens.component as ThemeComponent;
+    const flat = JSON.stringify(component);
+    expect(flat).not.toContain("matter-semibold");
+    expect(flat).not.toContain("suisse_worksmedium");
+    expect(component.button.anatomy?.typography).toMatchObject({
+      family: "'matter-medium', sans-serif",
+    });
+  });
+
+  it("carries the inverse-focus override as a token only (resolver has no inverse channel)", () => {
+    // focusOf reads strategy/width/offset/color/inset and ignores
+    // inverseColor: the built focus anatomy keeps the violet outline and
+    // exposes no inverse leaf — consumers apply --st-focus-inverseColor
+    // themselves (MAPPING.md À confirmer).
+    const css = compileTheme(benevaTheme);
+    const component = benevaTheme.tokens.component as ThemeComponent;
+    const focus = component.button.anatomy?.focus as Record<string, unknown>;
+    expect(focus).toMatchObject({ color: "#4b009b", outline: "3px solid #4b009b" });
+    expect(focus).not.toHaveProperty("inverseColor");
+    expect(css).toContain("--st-focus-inverseColor: #ffffff;");
+  });
+
   it("publishes the measured radii (pill buttons, 4px fields, 8px product cards)", () => {
     const css = compileTheme(benevaTheme);
     expect(css).toContain("--st-radius-pill: 999px;");

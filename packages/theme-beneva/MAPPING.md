@@ -34,7 +34,7 @@ names its selector and page, or is marked DERIVED.
 | Sentropic role | Value | Source (selector · page · date, or derivation) |
 | --- | --- | --- |
 | `action.primary` | `#4b009b` | MEASURED `--violet`/`--primary`; computed `rgb(75,0,155)` on `button#menuConnexionTriggerDesktop`, `button#edit-actions-submit`, product CTAs · home, inner, product · 2026-12-09 |
-| `action.primaryHover` | `#4b009b` | MEASURED unchanged on hover: CDP mouse hover 1.1s, recomputed background still `rgb(75,0,155)` · inner · 2026-12-09. (`#361972` `--violet-dark` is a palette/data-vis step only, not a hover.) |
+| `action.primaryHover` | `#4b009b` | MEASURED unchanged on hover: CDP mouse hover 1.1s on `button#edit-actions-submit.webform-button--submit.button--primary` ("Envoyer", inner form page), recomputed background still `rgb(75,0,155)`; same result on `button#menuConnexionTriggerDesktop.cl_button--primary` ("Me connecter") · inner · 2026-12-09 (evidence: `tmp/theme-beneva-measure/probe3.mjs` `hover()` + `probe3-raw.json` `hoverSubmit`/`hoverLogin`). (`#361972` `--violet-dark` is a palette/data-vis step only, not a hover.) |
 | `action.primaryText` | `#ffffff` | MEASURED white text (`color: rgb(255,255,255)`) on the same violet buttons · home, inner, product · 2026-12-09 |
 | `action.secondary` | `#ffffff` | MEASURED outline-pill fill on `a.skip--link.button` ("Sauter au contenu") · inner · 2026-12-09 |
 | `action.secondaryText` | `#4b009b` | MEASURED violet text on `a.skip--link.button` · inner · 2026-12-09 |
@@ -81,7 +81,14 @@ names its selector and page, or is marked DERIVED.
 - Focus outline **offset** 2px — width (3px) and colour measured, offset not read.
 - Focus on inverse surfaces: `focus.inverseColor` `#ffffff` is DERIVED (white
   is 11.85:1 on the measured violet inverse surface, where the 3px violet
-  outline would be 1:1). No inverse-context focus specimen was measured.
+  outline would be 1:1). No inverse-context focus specimen was measured, and
+  the pinned `focusOf` resolver (`packages/tokens/src/component.ts`) reads
+  only `strategy | width | offset | color | inset` — `inverseColor` compiles
+  to `--st-focus-inverseColor` but reaches NO anatomy leaf (verified: the
+  built `focus` anatomy carries no inverse channel, the `:focus-visible`
+  outline/boxShadow stay violet). Consumers on violet surfaces must apply
+  `var(--st-focus-inverseColor)` themselves until the builder ships an
+  inverse-focus channel (out of scope for this theme package).
 - Prose-link hover underline — nav hover measured underline-less violet.
 - Spacing exact steps, shadow specs (measured cards/buttons/inputs carry
   **none**; soft shadows kept for generic raised roles), motion easing, z-index,
@@ -93,6 +100,11 @@ names its selector and page, or is marked DERIVED.
 - Data-vis arrangement — coherent proposal from measured tokens, not an
   official Beneva scale.
 - Contract limitations of the pinned `createComponent` (0.16.1):
+  - Heading typography: `TypographyRolesInput` has no heading role
+    (`control | field | label | link` only), and `.st-typography` headings set
+    no `font-family` — `--st-font-display` / `--st-font-section` are emitted
+    but not consumed (see Typography). Only `typography.control` (buttons),
+    `typography.field`, `typography.label` and `typography.link` reach anatomy.
   - `buttonSecondary.borderWidth` (measured 4px) is encoded as a token
     (`--st-buttonSecondary-borderWidth`) but the secondary resolver consumes
     colours only; the rendered secondary border width still follows the
@@ -124,6 +136,18 @@ All measured 2026-12-09; families are *names only* (no binaries bundled).
 - Sizes measured: body 22px/26.4px; prose 18px/24.75px; h3 28px; field 16px;
   label 18px/20px; button 18px (header) and 20px (submit). CTAs are sentence
   case (NOT uppercase), footer subtitles are the uppercase exception.
+- Rendering limitation (pinned `createComponent` 0.16.1): `TypographyRolesInput`
+  (`packages/tokens/src/component.ts:24`) supports only
+  `control | field | label | link` — there is NO heading role, and the shared
+  `.st-typography` heading rules (`packages/components-react/src/styles.css`,
+  `.st-typography--display/h1/h2/h3…`) set size/weight/spacing but NO
+  `font-family`, so headings inherit the body font. `--st-font-display`
+  (matter-semibold, measured h1/h3) and `--st-font-section`
+  (suisse_worksmedium, measured h2 section titles) are therefore EMITTED but
+  not consumed by any heading component today: rendered headings read the
+  inherited body stack (`matter-regular`), not their measured cut. The two
+  tokens stay as the measured brand record for a future builder heading role;
+  the gap is structural (builder contract), not a token error.
 
 ## Signatures anatomiques
 All measured 2026-12-09 unless marked DERIVED.

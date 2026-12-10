@@ -111,6 +111,10 @@ const foundation = {
   // (measured h2.cp-section-title__title home 42px and hero side title 22px).
   // We reference the *names* only. Mono is not part of Beneva — the Sentropic
   // mono stack is kept (à confirmer).
+  // Contract limitation: the pinned createComponent (0.16.1) typography roles
+  // are control/field/label/link only — no heading role — and .st-typography
+  // headings set no font-family, so display/section are emitted but not
+  // consumed (documented in MAPPING.md Typography).
   font: {
     sans: "'matter-regular', sans-serif",
     display: "'matter-semibold', sans-serif",
@@ -219,8 +223,10 @@ const foundation = {
   // violet footer/hero panel) that violet outline is 1:1 — invisible — so
   // `inverseColor` carries the derived override: white, 11.85:1 on #4b009b.
   // No inverse-context focus specimen was measured (derived, à confirmer);
-  // the pinned createComponent focus resolver consumes the single `color`
-  // above, so consumers on inverse surfaces must apply `inverseColor`
+  // the pinned createComponent focusOf resolver reads only
+  // strategy/width/offset/color/inset and ignores `inverseColor`, so the
+  // built focus anatomy carries no inverse channel — consumers on inverse
+  // surfaces must apply `var(--st-focus-inverseColor)` themselves
   // (contract limitation documented in MAPPING.md).
   focus: {
     strategy: "outline",
@@ -412,7 +418,7 @@ const semantic = {
   },
   action: {
     primary: benevaColor.violet.primary, // #4b009b primary button (measured)
-    primaryHover: benevaColor.violet.primary, // #4b009b — measured hover leaves the fill unchanged (CDP hover, inner page)
+    primaryHover: benevaColor.violet.primary, // #4b009b — measured hover leaves the fill unchanged (CDP 1.1s hover on button#edit-actions-submit, inner page; same on #menuConnexionTriggerDesktop)
     primaryText: benevaColor.white, // white text on violet (measured)
     secondary: benevaColor.white, // #ffffff outline-pill fill (measured specimen)
     secondaryHover: benevaColor.violet.tint, // #f1ebf7 (à confirmer)
