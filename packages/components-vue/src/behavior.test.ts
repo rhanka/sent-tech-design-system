@@ -267,6 +267,23 @@ describe("Vue behavioral parity — primitives", () => {
       expect(div.exists()).toBe(true);
       wrapper.unmount();
     });
+
+    it("renders children without a style element for an invalid tenant theme", () => {
+      const invalidTheme = {
+        id: "probe",
+        label: "Probe",
+        mode: "light",
+        tokens: { probe: { color: "red;}body{color:red" } },
+      };
+      const wrapper = mount(ThemeProvider, {
+        props: { theme: invalidTheme as never },
+        slots: { default: "child" },
+        attachTo: document.body,
+      });
+      expect(wrapper.find("div[data-st-theme]").exists()).toBe(true);
+      expect(document.head.querySelector('style[data-st-theme-provider="probe"]')).toBeNull();
+      wrapper.unmount();
+    });
   });
 
   // --- Export surface (batch 1) ---

@@ -173,6 +173,36 @@ describe("validateTenantTheme legitimate values", () => {
   });
 });
 
+describe("selectChevron guard lane", () => {
+  it("rejects !important smuggled inside the chevron data URI", () => {
+    const result = validateTenantTheme(
+      themeAt("selectChevron", 'url("data:image/svg+xml,!important") no-repeat right 0.75rem center')
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors[0].reason).toMatch(/!important/);
+  });
+
+  it("rejects comment and expression payloads inside the chevron data URI", () => {
+    for (const payload of [
+      'url("data:image/svg+xml,/*x") no-repeat right 0.75rem center',
+      'url("data:image/svg+xml,expression(x)") no-repeat right 0.75rem center'
+    ]) {
+      expect(validateTenantTheme(themeAt("selectChevron", payload)).ok).toBe(false);
+    }
+  });
+
+  it("still accepts the shipped chevron with its single backslash quirk", () => {
+    expect(
+      validateTenantTheme(
+        themeAt(
+          "selectChevron",
+          'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3C/svg%3E\\") no-repeat right 0.75rem center'
+        )
+      ).ok
+    ).toBe(true);
+  });
+});
+
 describe("compileTheme defence in depth", () => {
   it("validates values in compileThemeStyleTag and compileThemeWithModes", () => {
     expect(() => compileThemeStyleTag(themeWith("red;evil"))).toThrow(/tokens\.probe\.color/);
@@ -183,6 +213,10 @@ describe("compileTheme defence in depth", () => {
     expect(() => compileTheme(sentTechTheme, { selector: 'x"></style><script>alert(1)</script>' })).toThrow(
       /<\/style/
     );
+  });
+
+  it("refuses any selector carrying a raw <", () => {
+    expect(() => compileTheme(sentTechTheme, { selector: "<img src=x onerror=alert(1)>" })).toThrow(/selector/);
   });
 
   it("refuses an unsafe namespace", () => {

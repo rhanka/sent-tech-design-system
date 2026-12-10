@@ -11,8 +11,8 @@ function assertSafeOptions(options: CompileThemeOptions): void {
   if (options.namespace !== undefined && !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(options.namespace)) {
     throw new Error("Invalid compile namespace: must match /^[a-zA-Z][a-zA-Z0-9_-]*$/");
   }
-  if (options.selector !== undefined && /[{}]/.test(options.selector)) {
-    throw new Error("Invalid compile selector: must not contain { or }");
+  if (options.selector !== undefined && /[<{}]/.test(options.selector)) {
+    throw new Error("Invalid compile selector: must not contain <, { or } (</style breakout risk)");
   }
 }
 
@@ -20,11 +20,14 @@ function assertSafeOptions(options: CompileThemeOptions): void {
  * Defence in depth: the compiled CSS is injected through
  * `{@html <style>…</style>}` by ThemeProvider, so refuse any output that
  * could close the style element, even if a future grammar hole let a value
- * through the validator.
+ * through the validator. No legitimate compiled CSS contains a raw `<`
+ * (token values, selectors and namespaces all reject it), so the guard
+ * rejects `<` outright rather than only the `</style` spelling. Callers
+ * must pass the CSS body, never a string already wrapped in a style tag.
  */
 function assertNoStyleBreakout(css: string): void {
-  if (/<\/style/i.test(css)) {
-    throw new Error("Refusing to emit CSS containing </style");
+  if (/<\/style/i.test(css) || css.includes("<")) {
+    throw new Error("Refusing to emit CSS containing </style or a raw <");
   }
 }
 
@@ -45,9 +48,11 @@ export function compileThemeStyleTag(input: unknown, options: CompileThemeOption
   assertTenantThemeValues(input);
   assertSafeOptions(options);
   const theme = input as TenantTheme;
-  const css = `<style data-st-theme-style="${theme.id}">\n${compileTheme(theme, options)}</style>`;
-  assertNoStyleBreakout(css);
-  return css;
+  // Check the CSS body before wrapping it: asserting on the wrapped tag
+  // would fire on this function's own closing </style>.
+  const body = compileTheme(theme, options);
+  assertNoStyleBreakout(body);
+  return `<style data-st-theme-style="${theme.id}">\n${body}</style>`;
 }
 
 /**

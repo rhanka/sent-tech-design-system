@@ -187,9 +187,11 @@ const TEXT_DECORATION = FULL(`(?:none|underline|line-through|overline|inherit|${
 const BORDER_STYLE_RE = FULL(String.raw`(?:none|solid|dashed|dotted|double|groove|ridge|inset|outset|inherit)`);
 const CURSOR = FULL(String.raw`(?:auto|default|pointer|text|not-allowed|inherit)`);
 
-// Substrings that are never legitimate in a token value (the chevron shape
-// above is matched before these guards run, so its `url(`/`"`/`\`/`;` are
-// unaffected). Each maps to one injection vector from the security brief.
+// Substrings that are never legitimate in a token value. The chevron lane
+// runs CHEVRON_GUARDS instead: the same vectors, minus the narrow pieces
+// its closed shape needs (`url("…")`, the `;charset=utf-8` segment, and the
+// single shipped `\"` quirk before the closing quote). Each guard maps to
+// one injection vector from the security brief.
 const GUARDS: Array<{ test: RegExp; reason: string }> = [
   { test: /</, reason: "must not contain < (vector: < / </style)" },
   { test: />/, reason: "must not contain > (vector: < / </style)" },
@@ -208,6 +210,28 @@ const GUARDS: Array<{ test: RegExp; reason: string }> = [
   { test: /javascript:/i, reason: "must not contain javascript: URLs" },
   { test: /&/, reason: "must not contain & (entity smuggling)" },
   { test: /\/\//, reason: "must not contain // (comment smuggling)" }
+];
+
+// Guards that hold on the chevron lane too. The chevron shape is closed, so
+// these can only fire on payload content inside the data URI (for example
+// `!important`), never on a shipped chevron. Exempted by construction, and
+// pinned by RE.chevron instead: the single `url("…")` wrapper, the optional
+// `;charset=utf-8` segment, the `//` inside an `http://` xmlns, and one
+// backslash directly before the closing quote (checked in checkValue).
+const CHEVRON_GUARDS: Array<{ test: RegExp; reason: string }> = [
+  { test: /</, reason: "must not contain < (vector: < / </style)" },
+  { test: />/, reason: "must not contain > (vector: < / </style)" },
+  { test: /<\/style/i, reason: "must not contain </style" },
+  { test: /[{}]/, reason: "must not contain { or } (vector: rule breakout)" },
+  { test: /[\n\r\0]/, reason: "must not contain newlines (vector: newline)" },
+  { test: /\/\*/, reason: "must not contain comments (vector: /* */)" },
+  { test: /\*\//, reason: "must not contain comments (vector: /* */)" },
+  { test: /expression\(/i, reason: "must not contain expression( (vector: expression()" },
+  { test: /@import/i, reason: "must not contain @import (vector: @import)" },
+  { test: /@/, reason: "must not contain @ rules" },
+  { test: /!important/i, reason: "must not contain !important" },
+  { test: /javascript:/i, reason: "must not contain javascript: URLs" },
+  { test: /&/, reason: "must not contain & (entity smuggling)" }
 ];
 
 function trunc(value: string): string {
@@ -303,9 +327,35 @@ function kindForKey(segments: string[]): { kind: KindName; re: RegExp; label: st
 }
 
 function checkValue(path: string, value: string, segments: string[], errors: ThemeValueError[]): void {
-  // The chevron shape carries url("/quotes/backslash/semicolon by design;
-  // match it before the generic guards so legitimate select chevrons pass.
-  if (segments[segments.length - 1] === "selectChevron" && RE.chevron.test(value)) return;
+  // The chevron shape carries url("/quotes by design, so it cannot run the
+  // generic guards verbatim. It still runs CHEVRON_GUARDS plus the two
+  // position-pinned checks below, so no guard vector is skipped silently.
+  if (segments[segments.length - 1] === "selectChevron" && RE.chevron.test(value)) {
+    for (const guard of CHEVRON_GUARDS) {
+      if (guard.test.test(value)) {
+        errors.push({ path, reason: `Rejected token value ${JSON.stringify(trunc(value))}: ${guard.reason}` });
+        return;
+      }
+    }
+    // One backslash is tolerated, only directly before the closing quote
+    // (the shipped `\"` quirk). Any other backslash is rejected.
+    if (value.replace('\\")', '")').includes("\\")) {
+      errors.push({
+        path,
+        reason: `Rejected token value ${JSON.stringify(trunc(value))}: must not contain backslashes`
+      });
+      return;
+    }
+    // The only tolerated semicolon is the `;charset=utf-8` segment.
+    if (value.replace(";charset=utf-8", "").includes(";")) {
+      errors.push({
+        path,
+        reason: `Rejected token value ${JSON.stringify(trunc(value))}: must not contain ; (vector: declaration breakout)`
+      });
+      return;
+    }
+    return;
+  }
 
   for (const guard of GUARDS) {
     if (guard.test.test(value)) {

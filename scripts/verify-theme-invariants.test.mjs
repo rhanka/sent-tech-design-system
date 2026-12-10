@@ -471,6 +471,8 @@ test("interactive colours clear their WCAG floor on the theme's own surface", ()
 
 test("brand theme packages stay private and unlicensed, on the exact pins", () => {
   const publicIds = new Set(["theme-canada", "theme-dsfr", "theme-quebec", "theme-latex"]);
+  const currentThemes = manifestOf("themes").version;
+  const currentTokens = manifestOf("tokens").version;
   const offenders = [];
   let referenceTsconfig = null;
 
@@ -491,7 +493,12 @@ test("brand theme packages stay private and unlicensed, on the exact pins", () =
 
     const themes = manifest.dependencies?.["@sentropic/design-system-themes"];
     const tokens = manifest.dependencies?.["@sentropic/design-system-tokens"];
-    if (themes !== tokens) offenders.push(`${dir}: themes ${themes} vs tokens ${tokens}`);
+    // A matched pair, or the current pair when the two core versions have
+    // diverged (themes 0.23.0 next to tokens 0.22.0 after the value
+    // validator lot): both are exact pins on a published core pair.
+    const matchedPair = themes === tokens;
+    const currentPair = themes === currentThemes && tokens === currentTokens;
+    if (!matchedPair && !currentPair) offenders.push(`${dir}: themes ${themes} vs tokens ${tokens}`);
     if (!/^\d+\.\d+\.\d+$/.test(themes ?? "")) offenders.push(`${dir}: pin not exact (${themes})`);
   }
 

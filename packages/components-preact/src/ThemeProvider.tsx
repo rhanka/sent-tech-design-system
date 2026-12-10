@@ -1,4 +1,9 @@
-import { compileTheme, sentTechTheme, type TenantTheme } from "@sentropic/design-system-themes";
+import {
+  compileTheme,
+  sentTechTheme,
+  validateTenantTheme,
+  type TenantTheme,
+} from "@sentropic/design-system-themes";
 import { useMemo } from "preact/hooks";
 import { useInsertionEffect } from "./runtime.js";
 import type { ComponentChildren } from "./runtime.js";
@@ -14,16 +19,28 @@ export type ThemeProviderProps = {
 export function ThemeProvider({ theme = sentTechTheme, namespace = "st", children }: ThemeProviderProps) {
   const themeValue = useValue(theme);
   const namespaceValue = useValue(namespace);
+  // Themes arrive as JSON from apps, so values are untrusted: validate
+  // before compiling. An invalid theme renders without a style element
+  // instead of throwing during render, matching the Svelte provider.
+  const validation = useMemo(() => validateTenantTheme(themeValue), [themeValue]);
+  const validId = validation.ok ? validation.theme.id : null;
   const css = useMemo(
-    () => compileTheme(themeValue, { selector: `[data-st-theme="${themeValue.id}"]`, namespace: namespaceValue }),
-    [namespaceValue, themeValue],
+    () =>
+      validation.ok
+        ? compileTheme(validation.theme, {
+            selector: `[data-st-theme="${validation.theme.id}"]`,
+            namespace: namespaceValue,
+          })
+        : "",
+    [namespaceValue, validation],
   );
 
   useInsertionEffect(() => {
-    const selector = `style[data-st-theme-provider="${themeValue.id}"]`;
+    if (!validId) return;
+    const selector = `style[data-st-theme-provider="${validId}"]`;
     const existing = document.head.querySelector<HTMLStyleElement>(selector);
     const style = existing ?? document.createElement("style");
-    style.dataset.stThemeProvider = themeValue.id;
+    style.dataset.stThemeProvider = validId;
     style.textContent = css;
 
     if (!existing) {
@@ -35,7 +52,7 @@ export function ThemeProvider({ theme = sentTechTheme, namespace = "st", childre
         style.parentNode.removeChild(style);
       }
     };
-  }, [css, themeValue.id]);
+  }, [css, validId]);
 
   return <div data-st-theme={themeValue.id}>{children}</div>;
 }
