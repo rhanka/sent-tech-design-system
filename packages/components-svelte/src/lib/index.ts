@@ -727,7 +727,7 @@ export { createLayoutCache } from "@sentropic/diagram-canvas";
 export type { LayoutCacheConfig, LayoutCacheStats } from "@sentropic/diagram-canvas";
 export type { DiagramSceneSize, SceneLayoutCache } from "@sentropic/diagram-canvas/diagramSceneModel";
 export { shippedSceneBindings, shippedSceneRegistry } from "@sentropic/diagram-canvas/diagramSceneModel";
-export { DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, lowerLayoutHintsV2, occurrenceRef } from "@sentropic/diagram-core";
+export { DIAGRAM_PRESENTATION_V2_CONTRACT_PIN, lowerLayoutHintsV2, occurrenceRef } from "@sentropic/diagram-canvas/focus-bridge";
 
 // Survey kit (S-3)
 export { default as SurveyForm } from "./SurveyForm.svelte";
