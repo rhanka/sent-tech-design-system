@@ -33,6 +33,14 @@ export const DEFAULT_LINK_EMPHASIS_STROKE_WIDTH = 5;
 /** Original DC-2a edge-label readability reference, CSS px. */
 export const MIN_EDGE_LABEL_CSS_PX = 8;
 /**
+ * Readability floor of a non-flow r7 edge label, CSS px. Owner report of
+ * 09/12 on PR #440: the no-floor 18-world label rendered too small at phone
+ * fit (5.8 px at 360 px) while the old 8 px DC-2a floor rendered too large,
+ * so the floor sits between the two at 7 px. Above the floor zoom the label
+ * stays 18 world units at every display scale.
+ */
+export const MIN_R7_EDGE_LABEL_CSS_PX = 7;
+/**
  * ERD role-label readability floor, CSS px. Owner report of 02/12: role labels
  * of 9–12 units painted at 8.2–9.6 px once a 1200 px viewport fit the scene.
  */

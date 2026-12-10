@@ -63,6 +63,7 @@ import {
   FIT_PAINT_INSET,
   MIN_EDGE_LABEL_CSS_PX,
   MIN_ERD_EDGE_LABEL_CSS_PX,
+  MIN_R7_EDGE_LABEL_CSS_PX,
   diagramAnatomyOf, isR7ConnectorPresentation,
   layoutFolded,
   layoutMeasured,
@@ -429,6 +430,16 @@ export interface SceneLayoutInput {
   readonly legendTitle?: string;
   /** Optional custom labels for automatic link-style legend entries, keyed by `linkStyleKey(...)`. */
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /**
+   * Treatment of a multi-word r7 link label whose one-line width exceeds the
+   * free run of its route (owner report of 09/12, PR #440): `wrapped` breaks
+   * it at word boundaries onto at most three lines and keeps the pill centred
+   * on the route; `leader` keeps one line beside the route behind a short
+   * leader; `longer-segment` keeps one line centred on the route's longest
+   * segment. Absent means `DEFAULT_EDGE_LABEL_TREATMENT`. Only constrained
+   * labels differ between treatments; every other label is placed as before.
+   */
+  readonly edgeLabelTreatment?: EdgeLabelTreatment;
   /** View-level category palette overrides (`category` -> palette slot, token, or CSS colour). */
   readonly palette?: Readonly<Record<string, string>>;
   readonly resolveGlyph?: (name: string) => import("./diagramCardModel.js").DiagramGlyphPaths | undefined;
@@ -707,7 +718,74 @@ function edgeLabelOf(document: SceneDocument, relation: string): string | undefi
     : undefined;
 }
 
-type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette">;
+type SceneResolveInput = Pick<SceneLayoutInput, "document" | "presentation" | "measureLines" | "metrics" | "iconBindings" | "strictIcons" | "view" | "resolveGlyph" | "flows" | "depthParityStart" | "legend" | "legendTitle" | "legendLabels" | "palette" | "edgeLabelTreatment">;
+
+/**
+ * How a constrained multi-word r7 link label is treated (owner report of
+ * 09/12, PR #440). `wrapped` is option A of the preview proposals, `leader`
+ * option B and `longer-segment` option C; the owner's choice is a one-line
+ * switch of `DEFAULT_EDGE_LABEL_TREATMENT` or a per-scene
+ * `edgeLabelTreatment` input.
+ */
+export type EdgeLabelTreatment = "wrapped" | "leader" | "longer-segment";
+
+/** Recommended treatment (option A): wrapped on the route, pill centred. */
+export const DEFAULT_EDGE_LABEL_TREATMENT: EdgeLabelTreatment = "wrapped";
+
+/**
+ * Greedy word wrap of an edge label: whole words only, never a break inside
+ * a word, at most `maxLines` lines. When `maxWidth` cannot hold the text in
+ * `maxLines` lines even with the widest word on its own line, the widest
+ * word still paints whole, so a line may exceed `maxWidth` by that word.
+ */
+export function wrapEdgeLabelWords(
+  text: string,
+  measureWidth: (line: string) => number,
+  maxWidth: number,
+  maxLines = 3,
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length < 2) return [text];
+  const greedy = (width: number): string[] => {
+    const lines: string[] = [];
+    let current = words[0]!;
+    for (const word of words.slice(1)) {
+      const candidate = `${current} ${word}`;
+      if (measureWidth(candidate) <= width) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = word;
+      }
+    }
+    lines.push(current);
+    return lines;
+  };
+  const atMax = greedy(maxWidth);
+  if (atMax.length <= maxLines) return atMax;
+  const longestWord = Math.max(...words.map((word) => measureWidth(word)));
+  const oneLine = measureWidth(words.join(" "));
+  let lo = Math.ceil(longestWord);
+  let hi = Math.ceil(oneLine);
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (greedy(mid).length <= maxLines) hi = mid;
+    else lo = mid + 1;
+  }
+  return greedy(lo);
+}
+
+/** Longest straight run of a route, and the segment indexes achieving it. */
+function longestRouteSegment(points: readonly Vec2[]): { readonly length: number; readonly index: number } {
+  let best = { length: -1, index: -1 };
+  for (let index = 1; index < points.length; index += 1) {
+    const a = points[index - 1]!;
+    const b = points[index]!;
+    const length = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+    if (length > best.length) best = { length, index: index - 1 };
+  }
+  return best;
+}
 
 /**
  * The drawable scene of one laid-out result: nodes at emitted geometry,
@@ -958,10 +1036,12 @@ export function resolveSceneAtZoom(
   // a fraction under it in a live frame.
   const edgeLabelFloorSlip = 1.02;
   // Readability floor of the fitted overview: r7 keeps the DC-2a 8 px
-  // reference on the flow documents only — on every other r7 scene the label
-  // is 18 world units at every display scale (lot R2, A-04), so no floor
-  // raises it. ERD role labels hold 12 px (owner report of 02/12).
-  const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : undefined) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  // reference on the flow documents only. On every other r7 scene the label
+  // is 18 world units at every display scale (lot R2, A-04) above a 7 px
+  // floor (owner report of 09/12: between the old 8 px floor, too large,
+  // and no floor, too small at phone fit). ERD role labels hold 12 px
+  // (owner report of 02/12).
+  const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : MIN_R7_EDGE_LABEL_CSS_PX) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
   const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
@@ -1058,6 +1138,9 @@ export function resolveSceneAtZoom(
     }
   }
   const placeLinkLabels = r7Connectors && !isFlowDoc;
+  const edgeLabelTreatment = input.edgeLabelTreatment ?? DEFAULT_EDGE_LABEL_TREATMENT;
+  const wrappedLabelSizes = new Map<string, { readonly width: number; readonly height: number }>();
+  const constrainedLabelIds = new Set<string>();
   const unplacedLabelIds = new Set(placeLinkLabels
     ? result.warnings.flatMap(warning => warning.code === "label-unplaced" ? warning.refs : [])
     : []);
@@ -1116,9 +1199,39 @@ export function resolveSceneAtZoom(
       allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
       folded: false,
     });
-    const lines = semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines;
+    let lines = semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines;
+    let labelSize = semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height };
+    // Constrained multi-word label (owner report of 09/12): when the free
+    // run of the route — its longest straight segment less the clearances
+    // the pill keeps on both sides — cannot hold the one-line label, the
+    // selected treatment applies. Widths are compared at the effective
+    // (floor-scaled) size the pill paints at, on the layout route, before
+    // any placement reroute. `wrapped` breaks the text at word boundaries
+    // onto at most three lines; the wrapped size is stored at the base
+    // size placements expect.
+    if (placeLinkLabels && semantic?.profile !== 'erd@1' && label.split(/\s+/).filter(Boolean).length >= 2) {
+      const pillPadEff = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
+      const freeWidth = longestRouteSegment(points).length - 2 * margin - 2 * pillPadEff;
+      const constrained = freeWidth > 0 && layout.width * labelScale > freeWidth;
+      if (constrained) constrainedLabelIds.add(id);
+      if (constrained && edgeLabelTreatment === "wrapped") {
+        const measureWidthEff = (line: string): number => edgeLabelMeasure({
+          text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+        }).width * labelScale;
+        const wrapped = wrapEdgeLabelWords(label, measureWidthEff, freeWidth, 3);
+        if (wrapped.length > 1) {
+          lines = wrapped;
+          const lineHeightBase = layout.height / Math.max(1, layout.lines.length);
+          labelSize = {
+            width: Math.max(...wrapped.map((line) => measureWidthEff(line))) / labelScale,
+            height: wrapped.length * lineHeightBase,
+          };
+          wrappedLabelSizes.set(id, labelSize);
+        }
+      }
+    }
     labelLines.set(id, lines);
-    entries.push({ id, route: points, size: semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
+    entries.push({ id, route: points, size: labelSize });
   }
   const labels: SceneLabelModel[] = [];
   let bounds: Rect | undefined;
@@ -1161,7 +1274,16 @@ export function resolveSceneAtZoom(
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
-    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: scaledBox, ...(erd ? { erd: true } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
+    // A wrapped label keeps the placement centre (on the route) and takes
+    // the wrapped size, scaled like every other label box.
+    const wrappedSize = wrappedLabelSizes.get(id);
+    const sizedBox = wrappedSize === undefined ? scaledBox : {
+      x: scaledBox.x + (scaledBox.width - wrappedSize.width * labelScale) / 2,
+      y: scaledBox.y + (scaledBox.height - wrappedSize.height * labelScale) / 2,
+      width: wrappedSize.width * labelScale,
+      height: wrappedSize.height * labelScale,
+    };
+    labels.push({ occurrence: id as SceneOccurrenceRef, lines: labelLines.get(id) ?? [], box: sizedBox, ...(erd ? { erd: true } : {}), ...("leader" in placement ? { leader: placement.leader as readonly Vec2[] } : {}),
       ...(result.edgeBundles?.[id] === undefined ? {} : { title: result.edgeBundles[id]!.title }),
       ...(chip === undefined ? {} : { bundle: labelScale === 1 ? chip : {
         ...chip, groups: chip.groups.map(group => ({ ...group, top: group.top * labelScale, height: group.height * labelScale })),
@@ -1294,7 +1416,10 @@ export function resolveSceneAtZoom(
         points: edge.points,
         strokeWidth: edge.r7 ? connectorStrokeWidth(edge, strokeMetrics) : 1.5,
         cornerRadius: edge.r7 ? cornerRadius : 0,
-        ...(edge.r7 ? {} : { fixed: true as const }),
+        // A constrained label under options B/C keeps its layout route:
+        // making room by rerouting it would dissolve the case the
+        // treatment exists for.
+        ...(edge.r7 && !(edgeLabelTreatment !== "wrapped" && constrainedLabelIds.has(String(edge.occurrence))) ? {} : { fixed: true as const }),
         ...(edge.head === undefined ? {} : { head: edge.head, headInput: headInputs.get(edge.occurrence)! }),
         ...(zone === undefined || routeBounds === undefined || !rectContainsRect(zone.rect, routeBounds)
           ? {} : { within: zone.rect }),
@@ -1338,7 +1463,7 @@ export function resolveSceneAtZoom(
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
     : 0;
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
-  const clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
+  let clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
       points: edge.points,
@@ -1359,6 +1484,59 @@ export function resolveSceneAtZoom(
       0,
       undefined,
       clearLimit));
+  // Options B and C for a constrained multi-word label (owner report of
+  // 09/12): the pill keeps its one line. `leader` moves it beside the
+  // route's longest segment behind a short leader, on the first side that
+  // clears every shape and pill by `margin`; `longer-segment` centres it on
+  // that segment. A label no side can seat keeps its on-route placement.
+  if (placeLinkLabels && edgeLabelTreatment !== "wrapped") {
+    const pointsByOccurrence = new Map(edges.map((edge) => [String(edge.occurrence), edge.points] as const));
+    clearedLabels = clearedLabels.map((label, index) => {
+      const points = pointsByOccurrence.get(String(label.occurrence));
+      if (points === undefined || !constrainedLabelIds.has(String(label.occurrence))) return label;
+      const segment = longestRouteSegment(points);
+      if (segment.index < 0) return label;
+      const a = points[segment.index]!;
+      const b = points[segment.index + 1]!;
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (edgeLabelTreatment === "longer-segment") {
+        return { ...label, box: { x: mid.x - label.box.width / 2, y: mid.y - label.box.height / 2, width: label.box.width, height: label.box.height } };
+      }
+      // Beside the longest segment first, then beside the route's other
+      // segments: a U leg between two cards leaves no room beside it, but
+      // the space past its bottom run seats the pill.
+      const others = clearedLabels.filter((_, otherIndex) => otherIndex !== index).map((other) => other.box);
+      const runs = points.slice(1).map((point, runIndex) => {
+        const from = points[runIndex]!;
+        return {
+          from, to: point,
+          length: Math.abs(point.x - from.x) + Math.abs(point.y - from.y),
+          mid: { x: (from.x + point.x) / 2, y: (from.y + point.y) / 2 },
+        };
+      }).sort((left, right) => right.length - left.length);
+      for (const run of runs) {
+        const horizontal = run.from.y === run.to.y;
+        const offset = (horizontal ? label.box.height : label.box.width) / 2 + margin + 12;
+        for (const side of [1, -1]) {
+          const centre = horizontal ? { x: run.mid.x, y: run.mid.y + side * offset } : { x: run.mid.x + side * offset, y: run.mid.y };
+          const box = { x: centre.x - label.box.width / 2, y: centre.y - label.box.height / 2, width: label.box.width, height: label.box.height };
+          const padded = { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
+          // A blocker holding the route point itself (an expanded zone's
+          // interior) cannot veto a seat beside its own route; cards and
+          // title bands, which the route only docks on, still can.
+          const blocked = labelBlockers.some((blocker) => rectsIntersect(blocker, padded)
+            && !(blocker.x <= run.mid.x && run.mid.x <= blocker.x + blocker.width && blocker.y <= run.mid.y && run.mid.y <= blocker.y + blocker.height));
+          if (blocked || others.some((other) => rectsIntersect(other, box))) continue;
+          const edgePoint = horizontal
+            ? { x: centre.x, y: centre.y - side * (label.box.height / 2) }
+            : { x: centre.x - side * (label.box.width / 2), y: centre.y };
+          const { onRoute: _onRoute, ...rest } = label;
+          return { ...rest, box, leader: [run.mid, edgePoint] };
+        }
+      }
+      return label;
+    });
+  }
   if (result.fit.narrowCards) {
     // On r7, opaque pills already paint above the SVG connector layer. Omit
     // the mask cutout when a zoomed pill covers enough of any painted edge
