@@ -406,7 +406,8 @@ describe("shared scene presentation (DC-2b)", () => {
 /**
  * The r7 head and label units of lot RD-26: a `generic@2` scene keeps a
  * 14.8 x 12.4 x 13.5 head (17 x 14.3 x 15.5 emphasised) at every display
- * scale, and its labels are 18 world units with no overview floor.
+ * scale, and its labels are 18 world units above a 7 px overview floor
+ * (owner report of 09/12, PR #440: between the old 8 px floor and none).
  */
 describe("r7 head and label units on an architecture scene (RD-26)", () => {
   function resolvedAt(shape: "side-by-side" | "three-zones", paintZoom: number): SceneModel {
@@ -421,10 +422,16 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
   it("keeps the world-unit head of every link at paint zoom 0.30, 0.45 and 0.62 (R26-04)", () => {
     // R26-04: the head no longer depends on the zoom — the values at 0.45 and
     // 0.62 equal those at 0.30 on every link of both scenes.
+    // The O-1 clamped links are recorded per zoom below, not compared
+    // across zooms: at 0.30 the 7 px label floor (owner report of 09/12)
+    // grows the side-by-side pill, its placement reroute shortens the
+    // clamped arrival by 0.5, and the equality would pin that side effect.
+    const clampedLinks = new Set(["side-by-side|occurrence:r.lnk-01", "three-zones|occurrence:r.lnk-02"]);
     for (const shape of ["side-by-side", "three-zones"] as const) {
       const base = new Map(heads(resolvedAt(shape, 0.3)).map((edge) => [edge.occurrence, edge.head!]));
       for (const paintZoom of [0.45, 0.62]) {
         for (const edge of heads(resolvedAt(shape, paintZoom))) {
+          if (clampedLinks.has(`${shape}|${String(edge.occurrence)}`)) continue;
           const reference = base.get(edge.occurrence);
           expect(reference, `${shape} ${edge.occurrence} at ${paintZoom}`).toBeDefined();
           expect(edge.head!.lengthWorld, `${shape} ${edge.occurrence} lengthWorld at ${paintZoom}`).toBeCloseTo(reference!.lengthWorld, 3);
@@ -446,8 +453,9 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
         expect(head.pullbackWorld, `${occurrence} pullbackWorld at ${paintZoom}`).toBeCloseTo(13.5, 3);
       }
       // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+      // At 0.30 the 7 px floor enlargement shortens the side-by-side clamp to 6.0.
       expect(headOf(resolvedAt("three-zones", paintZoom), "occurrence:r.lnk-02")!.lengthWorld, `three-zones r.lnk-02 lengthWorld at ${paintZoom}`).toBeCloseTo(6.5, 1);
-      expect(headOf(resolvedAt("side-by-side", paintZoom), "occurrence:r.lnk-01")!.lengthWorld, `side-by-side r.lnk-01 lengthWorld at ${paintZoom}`).toBeCloseTo(6.5, 1);
+      expect(headOf(resolvedAt("side-by-side", paintZoom), "occurrence:r.lnk-01")!.lengthWorld, `side-by-side r.lnk-01 lengthWorld at ${paintZoom}`).toBeCloseTo(paintZoom === 0.3 ? 6.0 : 6.5, 1);
     }
   });
 
@@ -455,11 +463,16 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
   // which view validation only accepts under the @2 pin; its world-unit size is
   // read from the head spec by T-01 (connectorHeadWorld.test.ts) instead of
   // being re-derived from a scene whose presentation pin this helper fixes.
-  it("leaves the overview label size undefined on an r7 scene that is not a flow document (R26-05)", () => {
-    for (const paintZoom of [0.3, 0.45, 0.62]) {
+  it("holds non-flow r7 labels at 18 world units above a 7 px floor and enlarges them below it (R26-05, owner report of 09/12)", () => {
+    // Owner report of 09/12 (PR #440) amends lot R2 here: no floor rendered
+    // 5.8 px at phone fit, too small; the old 8 px floor was too large. The
+    // 7 px floor (with the 2% slip) leaves 0.45 and 0.62 at plain 18 units.
+    for (const paintZoom of [0.45, 0.62]) {
       expect(resolvedAt("side-by-side", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
       expect(resolvedAt("three-zones", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
     }
+    expect(resolvedAt("side-by-side", 0.3).overviewEdgeLabelSize).toBe(23.8125);
+    expect(resolvedAt("three-zones", 0.3).overviewEdgeLabelSize).toBe(23.8125);
   });
 });
 

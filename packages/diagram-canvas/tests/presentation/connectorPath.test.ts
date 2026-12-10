@@ -198,7 +198,7 @@ describe("connectorPath — DE-2 rounded elbows", () => {
 describe("the r7 route of a full-card architecture scene (RD-26)", () => {
   const shapes = ["side-by-side", "three-zones"] as const;
 
-  it("paints every link as an r7 path with one head and 18-unit labels (T-07)", () => {
+  it("paints every link as an r7 path with one head and floor-sized labels (T-07)", () => {
     for (const shape of shapes) {
       for (const targetWidth of [1440, 428]) {
         const { input } = arrivalScene(shape);
@@ -216,7 +216,13 @@ describe("the r7 route of a full-card architecture scene (RD-26)", () => {
         expect(heads.length, `${shape}@${targetWidth}`).toBe(links.length);
         const labels = [...rendered.svg.matchAll(/<g [^>]*data-scene-label="[^"]*"[^>]*>/g)].map((match) => match[0]);
         expect(labels.length, `${shape}@${targetWidth}`).toBeGreaterThan(0);
-        for (const label of labels) expect(label, `${shape}@${targetWidth}`).toContain('font-size="18"');
+        // 18 world units above the floor zoom; below it the 7 px overview
+        // floor (owner report of 09/12) enlarges the painted size.
+        const expectedSize = rendered.scene.overviewEdgeLabelSize ?? 18;
+        for (const label of labels) {
+          const size = Number(/font-size="([\d.]+)"/.exec(label)?.[1]);
+          expect(size, `${shape}@${targetWidth}`).toBeCloseTo(expectedSize, 3);
+        }
       }
     }
   });
