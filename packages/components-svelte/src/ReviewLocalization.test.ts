@@ -1151,7 +1151,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       agentCase.container.querySelector(".st-review-authorship__kind")?.textContent?.trim(),
     ).toBe(SYNTH_LABELS.badgeAgent);
     expect(agentCase.container.querySelector(".st-review-authorship__sponsor")?.textContent).toContain(
-      `${SYNTH_LABELS.onBehalfOf} Alice Martin`,
+      fillLabel(SYNTH_LABELS.onBehalfOf, { name: "Alice Martin" }),
     );
     expectNoEnglishDefaults(agentCase.container, "synthetic authorship agent", SYNTH_LABELS);
 
