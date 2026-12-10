@@ -24,6 +24,22 @@ describe("ThemeProvider (Preact)", () => {
     expect(style?.textContent).toContain("--st-semantic-text-primary");
   });
 
+  it("renders children without a style element for an invalid tenant theme", () => {
+    const invalidTheme = {
+      id: "probe",
+      label: "Probe",
+      mode: "light",
+      tokens: { probe: { color: "red;}body{color:red" } },
+    } as unknown as typeof sentTechTheme;
+    render(
+      <ThemeProvider theme={invalidTheme}>
+        <Button>Still here</Button>
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Still here" })).toBeTruthy();
+    expect(document.head.querySelector('style[data-st-theme-provider="probe"]')).toBeNull();
+  });
+
   it("runs in the layout phase: a child layout effect does not see the stylesheet yet", () => {
     let seenByLayoutEffect: boolean | undefined;
     function Probe() {

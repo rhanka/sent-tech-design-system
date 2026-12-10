@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createComponent, foundation, semantic } from "@sentropic/design-system-tokens";
-import { compileTheme, compileThemeWithModes } from "./compile.js";
+import { compileTheme, compileThemeStyleTag, compileThemeWithModes } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
 
 describe("compileTheme", () => {
@@ -32,6 +32,15 @@ describe("compileTheme", () => {
     expect(css).toContain('[data-st-theme="icon-override"]');
     expect(css).toContain("--st-component-icon-strokeWidth: 1.5;");
     expect(css).toContain("--st-component-icon-color: rgb(0 90 200);");
+  });
+
+  it("wraps the compiled CSS body in a style tag without asserting on the tag itself", () => {
+    const tag = compileThemeStyleTag(sentTechTheme);
+    expect(tag.startsWith('<style data-st-theme-style="sent-tech">\n')).toBe(true);
+    expect(tag.endsWith("</style>")).toBe(true);
+    // Exactly one closing tag: the wrapper's own. The body must not add one.
+    expect(tag.match(/<\/style>/gi)).toHaveLength(1);
+    expect(tag).toContain(compileTheme(sentTechTheme));
   });
 
   it("rejects malformed themes", () => {
