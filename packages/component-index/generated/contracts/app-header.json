@@ -1,8 +1,8 @@
 {
   "componentId": "app-header",
   "contractSource": "derived",
-  "digest": "sha256:f9e1cef24f5af22fc2d65fbd43991aff8ffb068b24b3b905788adeca3f2ea41a",
-  "entryDigest": "sha256:206e980776d1b632d70934d701f783228d3a85fd9df647fe3204ce0f1e654f07",
+  "digest": "sha256:e73293e58da3171477996faf2a509a2909ba9bb600e7026eb960d1cfadf7cdb6",
+  "entryDigest": "sha256:680a0e25bea2db22e0e7b7b77af2bb3cc826e07d4f31b221fdbef2a836af32b9",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -224,6 +224,13 @@
             "description": "Id du tiroir, partagé entre `aria-controls` (burger) et `id` (drawer).\nAuto-généré et stable si non fourni.",
             "type": "string"
           },
+          "layout": {
+            "description": "H06 : layout de la barre. `\"reader\"` supprime la nav desktop et le\nburger, et rend la zone `readerContent` entre la marque et les actions.",
+            "enum": [
+              "default",
+              "reader"
+            ]
+          },
           "logoAlt": {
             "description": "Texte alternatif du logo (décoratif par défaut).",
             "type": "string"
@@ -250,6 +257,18 @@
           "productName": {
             "description": "Sous-titre produit affiché sous le nom (ex. « Design System », « dataviz »).",
             "type": "string"
+          },
+          "readerCentered": {
+            "description": "H06 : centre le contenu au profil `wide` (grille à 3 colonnes).",
+            "type": "boolean"
+          },
+          "readerProfile": {
+            "description": "H06 : profil du header lecteur (§4.2) — hauteur, padding et mode de\nmarque. Ignoré hors `layout=\"reader\"`.",
+            "enum": [
+              "compact",
+              "medium",
+              "wide"
+            ]
           }
         },
         "type": "object"
@@ -267,10 +286,13 @@
         },
         {
           "name": "nav"
+        },
+        {
+          "name": "readerContent"
         }
       ],
       "source": {
-        "declarationDigest": "sha256:85c68bfe3d419c388c608b25d6a4d4212a5b8fe6aa6387e4d82ce05c1765b37e",
+        "declarationDigest": "sha256:35aa491663e7c914b238fa078f2d98b6f7c02572b53016ebd5e0a3a564076045",
         "declarationPath": "packages/components-svelte/dist/AppHeader.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "AppHeaderProps",

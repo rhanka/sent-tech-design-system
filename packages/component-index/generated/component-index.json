@@ -148,7 +148,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:206e980776d1b632d70934d701f783228d3a85fd9df647fe3204ce0f1e654f07",
+      "digest": "sha256:680a0e25bea2db22e0e7b7b77af2bb3cc826e07d4f31b221fdbef2a836af32b9",
       "frameworks": [
         "svelte",
         "react",
@@ -2696,7 +2696,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:70db390dae2b3af3d42648271b7c15342928f1e617386ca3cf489e85fd657963",
+      "digest": "sha256:84a6d5edaa563adf0c8859acec429a824de92dff4adc7ccdc526863a8314432b",
       "frameworks": [
         "svelte",
         "react",
@@ -2858,7 +2858,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:be4275d718963f799292cc481a01266012d86b841c102dd23b73e099a4d1c4ea",
+      "digest": "sha256:e0e4d36ebadb4ef2e4da1bc1869c8f45c77a37364a367777335ee4a00cead9fa",
       "frameworks": [
         "svelte",
         "vue"
@@ -3124,7 +3124,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:c51885cdec1b1cca9452837279c46f6c79d9383e36bdb2554021a090a8c671bc",
+      "digest": "sha256:0f8963bee71a6363f50f86a72a74139e08105266a0aabbbb3ee3989e5558676c",
       "frameworks": [
         "svelte",
         "react",
@@ -3529,7 +3529,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:d7b5f08b063acac7d814b246eb4802700a1f050c27cfdb3598ab9cde8fdff30c",
+      "digest": "sha256:d4764f21c476be71ebd1a16408f3b2ee8f1678feff45c94f51b81dcbab8ee0f1",
       "frameworks": [
         "svelte",
         "react",
@@ -5538,7 +5538,7 @@
       "deliveryChannels": [
         "source"
       ],
-      "digest": "sha256:63a0c88ddd8f1aa03214901c3cf3ed97d2c85b2a82f8bb4d9dff324a491979d3",
+      "digest": "sha256:c7bc6b5ad51a73331df43524b71adcb4ad9deb0e088f7e9bb4b99c49dc0b32f6",
       "frameworks": [
         "svelte",
         "react",
@@ -6016,6 +6016,6 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "registryRevision": "sha256:f53dc0e2305a012c34c50f01b86af00d08daf5ef925334dd784e3c79c95050e5",
-  "sourceCommit": "2151637e68ed2750507f9e336c00ac0be88f9927"
+  "registryRevision": "sha256:42f5aac5348b336144d09b5e7c2e2537cb896a23a64912ca3717c2017f5d27ad",
+  "sourceCommit": "5e29cae26ec162a614cbefb64efa9828b847724c"
 }

@@ -86,6 +86,7 @@
     upload: { fr: "Téléverser, importer un fichier.", en: "Upload, import a file." },
     copy: { fr: "Copier dans le presse-papier.", en: "Copy to clipboard." },
     link: { fr: "Lien, copier le lien.", en: "Link, copy link." },
+    share: { fr: "Partager, diffuser.", en: "Share, distribute." },
     trash: { fr: "Supprimer, mettre à la corbeille.", en: "Delete, move to trash." },
     "more-horizontal": { fr: "Plus d'actions (menu contextuel).", en: "More actions (overflow menu)." },
     history: { fr: "Historique, versions précédentes.", en: "History, previous versions." },
