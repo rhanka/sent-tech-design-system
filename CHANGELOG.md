@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Focus-bridge occurrenceRef re-export (Diagram Canvas 0.32.0)
+
+- `@sentropic/diagram-canvas` `0.32.0` (next minor above `0.31.0`, no version is reused): `occurrenceRef` joins the `focus-bridge` re-exports from `@sentropic/diagram-core`, so the published `./focus-bridge` entry carries every symbol `@sentropic/design-system-svelte` re-exports from it. The exact pins move with the canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.32.0`, and `package-lock.json` follows. No consumer version changes in this entry: Elements `0.22.0` is already published pinning canvas `0.31.0` and is not republished, so its `0.32.0` workspace pin ships only with the next Elements bump. Publish order: `diagram-canvas-v0.32.0` first, then each pinning consumer at its next version tag.
+
 ## Unreleased — review-core 0.3.0 (agent-side reader-document challenge)
 
 - `@sentropic/design-system-review-core` (`0.2.2` → `0.3.0`), agent side of `DS-REVIEW-CORE-0.3.0-SPEC.md`; no consumer pin moves (`svelte`/`elements` stay on `0.2.1`):
