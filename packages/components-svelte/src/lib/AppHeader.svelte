@@ -287,6 +287,10 @@
 
   .st-appHeader__bar--reader .st-appHeader__actions {
     grid-column: 3;
+    /* La disposition par défaut plaque les actions à droite avec
+       space-between ; en grille il faut l'équivalent, sinon en profil
+       wide centré les actions restent collées à la zone centrale. */
+    justify-self: end;
   }
 
   /* Profil compact : 3.5rem (hauteur par défaut), padding rapproché. */
