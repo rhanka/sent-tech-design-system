@@ -1,23 +1,53 @@
 import { toCssVariables } from "@sentropic/design-system-tokens";
 import { assertTenantTheme, type TenantTheme } from "./schema.js";
+import { assertTenantThemeValues } from "./values.js";
 
 export interface CompileThemeOptions {
   selector?: string;
   namespace?: string;
 }
 
+function assertSafeOptions(options: CompileThemeOptions): void {
+  if (options.namespace !== undefined && !/^[a-zA-Z][a-zA-Z0-9_-]*$/.test(options.namespace)) {
+    throw new Error("Invalid compile namespace: must match /^[a-zA-Z][a-zA-Z0-9_-]*$/");
+  }
+  if (options.selector !== undefined && /[{}]/.test(options.selector)) {
+    throw new Error("Invalid compile selector: must not contain { or }");
+  }
+}
+
+/**
+ * Defence in depth: the compiled CSS is injected through
+ * `{@html <style>…</style>}` by ThemeProvider, so refuse any output that
+ * could close the style element, even if a future grammar hole let a value
+ * through the validator.
+ */
+function assertNoStyleBreakout(css: string): void {
+  if (/<\/style/i.test(css)) {
+    throw new Error("Refusing to emit CSS containing </style");
+  }
+}
+
 export function compileTheme(input: unknown, options: CompileThemeOptions = {}): string {
   assertTenantTheme(input);
+  assertTenantThemeValues(input);
+  assertSafeOptions(options);
   const theme = input as TenantTheme;
   const selector = options.selector ?? `[data-st-theme="${theme.id}"]`;
   const namespace = options.namespace ?? "st";
-  return toCssVariables(theme.tokens, selector, namespace);
+  const css = toCssVariables(theme.tokens, selector, namespace);
+  assertNoStyleBreakout(css);
+  return css;
 }
 
 export function compileThemeStyleTag(input: unknown, options: CompileThemeOptions = {}): string {
   assertTenantTheme(input);
+  assertTenantThemeValues(input);
+  assertSafeOptions(options);
   const theme = input as TenantTheme;
-  return `<style data-st-theme-style="${theme.id}">\n${compileTheme(theme, options)}</style>`;
+  const css = `<style data-st-theme-style="${theme.id}">\n${compileTheme(theme, options)}</style>`;
+  assertNoStyleBreakout(css);
+  return css;
 }
 
 /**
@@ -32,6 +62,8 @@ export function compileThemeStyleTag(input: unknown, options: CompileThemeOption
  */
 export function compileThemeWithModes(input: unknown, options: CompileThemeOptions = {}): string {
   assertTenantTheme(input);
+  assertTenantThemeValues(input);
+  assertSafeOptions(options);
   const theme = input as TenantTheme;
   const namespace = options.namespace ?? "st";
 
@@ -59,5 +91,7 @@ export function compileThemeWithModes(input: unknown, options: CompileThemeOptio
   const explicitBlock = toCssVariables(theme.tokensDark, explicitSelector, namespace)
     .replace(/\{/, `{\n  color-scheme: dark;`);
 
-  return [lightBlock, autoBlock, explicitBlock].join("\n\n");
+  const css = [lightBlock, autoBlock, explicitBlock].join("\n\n");
+  assertNoStyleBreakout(css);
+  return css;
 }
