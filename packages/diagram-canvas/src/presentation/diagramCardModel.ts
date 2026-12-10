@@ -1063,6 +1063,28 @@ export function wrapSlot(text: string, role: "kicker" | "title" | "body" | "foot
   return [...measure(text, role, width + WRAP_TOLERANCE, Number.MAX_SAFE_INTEGER).lines];
 }
 
+/**
+ * hf-narrow Fix-3: wrap at word boundaries only (the measurer's break
+ * opportunities: spaces and the `·/_.-` separators), never inside a word.
+ * A word wider than `width` on its own is shortened with `…` — the last
+ * resort, never a mid-word break. Lines are identical to {@link wrapSlot}
+ * whenever every word fits. A measurer without per-line widths keeps
+ * {@link wrapSlot}.
+ */
+export function wrapAtWords(text: string, role: "kicker" | "title" | "body" | "footer", width: number, measure: CardLineMeasure): string[] {
+  if (text.trim() === "") return [];
+  const widthOf = (line: string): number | undefined => measure(line, role, Number.MAX_SAFE_INTEGER, 1).lineWidths?.[0];
+  if (widthOf(text) === undefined) return wrapSlot(text, role, width, measure);
+  const limit = width + WRAP_TOLERANCE;
+  const words = createCardMeasure((line) => widthOf(line) ?? 0, "word-wrap", false);
+  return words(text, role, limit, Number.MAX_SAFE_INTEGER).lines.map((line) => {
+    if ((widthOf(line) ?? 0) <= limit) return line;
+    const chars = [...line];
+    while (chars.length > 1 && (widthOf(chars.join("").trimEnd() + "…") ?? 0) > limit) chars.pop();
+    return chars.join("").trimEnd() + "…";
+  });
+}
+
 /** Header text start and measure of a card box `width` wide (one derivation for every card). */
 function cardHeaderText(
   base: CardGeometry,
@@ -1844,8 +1866,13 @@ export function layoutZone(
   // Owner 02/12 — complete wrapper boxes: the kicker and the title of an
   // unfolded zone are never shortened with `…`; they wrap and the header
   // block (hence the frame) grows to hold every line.
-  const kickerTexts = props.kicker === undefined ? [] : wrapSlot(props.kicker, "kicker", headerTextWidth, measure);
-  const titleTexts = wrapSlot(props.title, "title", headerTextWidth, measure);
+  // hf-narrow Fix-3 (P1-A): a complete (narrow) zone header breaks at word
+  // boundaries only; the engine widens the phone column to its widest word,
+  // so a word wider than the header is ellipsized as a last resort, never
+  // broken mid-word. Wide headers keep the shared wrap.
+  const headerWrap = props.completeText ? wrapAtWords : wrapSlot;
+  const kickerTexts = props.kicker === undefined ? [] : headerWrap(props.kicker, "kicker", headerTextWidth, measure);
+  const titleTexts = headerWrap(props.title, "title", headerTextWidth, measure);
   // Optional slots (review pass 2, item 10): the same shared derivation as
   // the card — the 70 px icon floor applies only with the icon, and the
   // text band is centred in the block exactly like the Svelte header row

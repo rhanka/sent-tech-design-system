@@ -417,6 +417,10 @@ export function buildLayoutKeyRecord(args: {
     ...(includeWidth && options.minReadableScale !== undefined
       ? { minReadableScale: options.minReadableScale }
       : {}),
+    // hf-narrow Fix-3: the display scale sizes the narrow phone column.
+    ...(includeWidth && options.maxDisplayScale !== undefined
+      ? { maxDisplayScale: options.maxDisplayScale }
+      : {}),
     metrics: {
       ...Object.fromEntries(
         (

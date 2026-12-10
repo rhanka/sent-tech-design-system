@@ -214,6 +214,44 @@ export const NARROW_MAX_WIDTH = 480;
 export function isNarrowLayoutWidth(width: number): boolean {
   return width > 0 && width <= NARROW_MAX_WIDTH;
 }
+
+/**
+ * hf-narrow Fix-3: below this figure width, in CSS px, the scene figure header
+ * stacks the title on its own full-width row above the camera controls. The
+ * hosts read it against the measured frame width (`data-header="stacked"`),
+ * not against the viewport, so a narrow figure in a wide page stacks too.
+ */
+export const NARROW_HEADER_MAX_WIDTH = 599;
+
+/** Whether a measured figure width stacks the header (see {@link NARROW_HEADER_MAX_WIDTH}). */
+export function isNarrowHeaderWidth(width: number): boolean {
+  return width > 0 && width <= NARROW_HEADER_MAX_WIDTH;
+}
+
+/**
+ * hf-narrow Fix-3 (P1-B): whether a host forwards a narrow frame width to
+ * the engine for these hints. A scene without a composition always does
+ * (responsive card packing). A composed scene does only when the phone
+ * column can hold everything its author placed side by side:
+ *
+ * - no peripheral column on the root grid — the single-column restack keeps
+ *   it beside the stack with its `from_band` dropped, stretched over the
+ *   whole stack (empty bands), and the legend loses its free cell;
+ * - no child grid with several stage columns and no `row` stack — the
+ *   restack cannot fold them, so their cards would overflow the column.
+ *
+ * Other compositions keep their nominal layout and pan, exactly as before
+ * hf-narrow (the same conservative signals as the elements narrow gate).
+ */
+export function forwardsNarrowLayoutWidth(hints: LayoutHints | undefined): boolean {
+  const composition = hints?.composition;
+  if (composition === undefined) return true;
+  if ((composition.grids.root.peripheral_columns?.length ?? 0) > 0) return false;
+  for (const [scope, grid] of Object.entries(composition.grids)) {
+    if (scope !== "root" && Array.isArray(grid?.stage_columns) && grid.stage_columns.length > 1) return false;
+  }
+  return !Object.values(composition.stacks).some((stack) => stack?.axis === "row");
+}
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;
 
@@ -255,6 +293,16 @@ export interface LayoutOptions {
   readonly targetWidth: number;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
+  /**
+   * hf-narrow Fix-3 (P1-A): the display scale a host paints a narrow drawing
+   * at when it fits, in (0, 1) — the scene figure camera cap, token
+   * `diagramScene.maxDisplayScale` (0.62). The composed narrow restack then
+   * lays its phone column out in world px as `targetWidth / maxDisplayScale`,
+   * so the painted column fills the frame. Absent (static renders painted at
+   * 1:1), the column stays `targetWidth - 10` world px. Read only by the
+   * narrow restack.
+   */
+  readonly maxDisplayScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
   readonly viewId?: ViewRef;
   readonly metrics?: Partial<LayoutMetrics>;
