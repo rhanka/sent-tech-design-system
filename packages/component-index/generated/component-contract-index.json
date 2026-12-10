@@ -1,5 +1,5 @@
 {
-  "contractsRevision": "sha256:3af474f4bcd3740833c649e49d271fd07decb1edb552d89a888c452162e02c69",
+  "contractsRevision": "sha256:e71f27395d5a026eb44ff4c4b5c02ac5e37265e6c4b4bcb3275529c270d86f36",
   "counts": {
     "byFramework": {
       "angular": {
@@ -2608,7 +2608,7 @@
         "vue": "none"
       },
       "componentId": "time-series-line-chart",
-      "contractDigest": "sha256:11c1064122a3e20f868a3e46afaac6339eebeeccd61166a6368c8c98026e1381",
+      "contractDigest": "sha256:220be37d0ef3e8b82e49f44c4a1d120119f1bba5de3c416ea81915080cfabd5c",
       "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
       "path": "contracts/time-series-line-chart.json",
       "producerId": "sentropic-ds"
@@ -2941,5 +2941,5 @@
     "version": "0.3.0"
   },
   "producerId": "sentropic-ds",
-  "sourceCommit": "5f3a56dda81165f693f4d0e31e630895544032c1"
+  "sourceCommit": "fb52ff73733b6fa60458e24b1b7974705746e312"
 }
