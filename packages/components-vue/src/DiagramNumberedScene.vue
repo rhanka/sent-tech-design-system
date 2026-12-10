@@ -33,7 +33,7 @@ const maskId = 'diagram-connector-mask-' + hostId;
 const strings = computed(() => ({ ...DEFAULT_LABELS, ...props.labels }));
 const flowOptions = computed(() => ({ ...props.flows, countTemplate: strings.value.count }));
 const tokens = shallowRef<FlowTokens>(DEFAULT_FLOW_TOKENS);
-const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl: frame, viewportEl: viewport, measureForNode, measureLines, effectiveMetrics, r7Mode, layoutWidth, portrait, portraitScale, narrowDisplayScale, headerStacked,
   fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
   viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
   setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -56,6 +56,7 @@ const layoutKeys = computed(() => [
       JSON.stringify(props.rowPack ?? null),
       layoutWidth.value,
       portraitScale.value,
+      narrowDisplayScale.value,
       measureLines.value,
       measureLines.value.version,
       JSON.stringify(flowOptions.value),
@@ -89,6 +90,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
     ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
     ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
     ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
+    ...(narrowDisplayScale.value === undefined ? {} : { maxDisplayScale: narrowDisplayScale.value }),
 }));
 
 const layoutPass = useLiveDiagramLayout(layoutInput, layoutKeys, r7Mode, () => props.foldPresets ?? []);
@@ -305,7 +307,7 @@ const scenarioId = useId();
 </script>
 
 <template>
-  <figure ref="figureEl" :class="['st-diagramSceneFigure', props.compact ? 'st-diagramSceneFigure--compact' : undefined, props.fitToWindow ? 'st-diagramSceneFigure--fitToWindow' : undefined, fullscreen ? 'st-diagramSceneFigure--fullscreen' : undefined, fallbackFullscreen ? 'st-diagramSceneFigure--fullscreenFallback' : undefined]" :aria-label="props.label ?? props.title" :data-zoom="zoom" :data-zoom-readout="readout" :data-layout-target="portrait ? 'narrow' : undefined" :data-fit-to-window="props.fitToWindow ? 'true' : undefined" :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode" :data-scene-refused="layout.status === 'refused' ? layout.refusals[0]?.code : undefined" @keydown="onFigureKeydown">
+  <figure ref="figureEl" :class="['st-diagramSceneFigure', props.compact ? 'st-diagramSceneFigure--compact' : undefined, props.fitToWindow ? 'st-diagramSceneFigure--fitToWindow' : undefined, fullscreen ? 'st-diagramSceneFigure--fullscreen' : undefined, fallbackFullscreen ? 'st-diagramSceneFigure--fullscreenFallback' : undefined]" :aria-label="props.label ?? props.title" :data-zoom="zoom" :data-zoom-readout="readout" :data-layout-target="portrait ? 'narrow' : undefined" :data-header="headerStacked ? 'stacked' : undefined" :data-fit-to-window="props.fitToWindow ? 'true' : undefined" :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode" :data-scene-refused="layout.status === 'refused' ? layout.refusals[0]?.code : undefined" @keydown="onFigureKeydown">
     <figcaption v-if="props.title !== undefined" class="st-diagramSceneFigure-title">{{ props.title }}</figcaption>
     <div ref="controlsEl" class="st-diagramSceneFigure-controls" role="group" :aria-label="strings.controls">
       <button type="button" class="st-iconButton st-iconButton--sm st-iconButton--secondary" :aria-label="strings.zoomOut" :disabled="zoom <= fit.minZoom" @click="zoomOut"><DiagramControlGlyph size="var(--st-component-button-anatomy-density-sm-fontSize)" /></button>
