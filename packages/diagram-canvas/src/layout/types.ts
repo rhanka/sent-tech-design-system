@@ -154,6 +154,31 @@ export type LevelOrientation = "rows" | "columns";
 /** Level key of the root level in orientation records (§4.1). */
 export const ROOT_LEVEL_KEY = "root";
 
+/**
+ * Owner r3 light-spacing budget (09/12, PR #440, option D): a labelled link
+ * between two sibling nodes straightens instead of detouring when widening
+ * the gap between its ends by at most this many world units — and by at most
+ * {@link STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO} of the parent zone extent
+ * along the gap axis — makes room for the straight link plus its label.
+ * Beyond the budget the current (detour) routing stands and the layout
+ * reports one `label-spacing-budget-exhausted` warning for the link.
+ */
+export const STRAIGHT_LABEL_MAX_EXTRA_GAP = 48;
+/** Parent-zone growth cap of the light-spacing budget, as a share of its extent along the gap axis. */
+export const STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO = 0.12;
+/**
+ * Responsive unzoom floor (owner r3): at narrow widths a light widening may
+ * lower the fit scale, but never below this share of the unwidened fit —
+ * a very slight unzoom is preferred over a detour, a larger one is not.
+ */
+export const RESPONSIVE_UNZOOM_FLOOR_RATIO = 0.85;
+
+/** True when `widenedZoom` stays at or above the responsive unzoom floor of `unwidenedZoom`. */
+export function responsiveUnzoomAllowed(unwidenedZoom: number, widenedZoom: number): boolean {
+  if (!(unwidenedZoom > 0) || !(widenedZoom > 0)) return false;
+  return widenedZoom >= RESPONSIVE_UNZOOM_FLOOR_RATIO * unwidenedZoom - 1e-9;
+}
+
 /** One place where row-pack defaults resolve (§6.1), so cache keys see numbers only. */
 export function resolveRowPack(options: RowPackOptions | undefined): ResolvedRowPack {
   return {
@@ -284,6 +309,13 @@ export interface LayoutOptions {
   readonly legend?: import("../presentation/linkLegend.js").LinkLegendAnchor;
   readonly legendTitle?: string;
   readonly legendLabels?: Readonly<Record<string, string>>;
+  /**
+   * Presentation edge-label treatment forwarded by the scene host (owner r3):
+   * the layout light-spacing rule (option D) applies only under `wrapped`
+   * (the default A treatment); `leader` and `longer-segment` keep the
+   * detour their treatment exists for. Absent means `wrapped`.
+   */
+  readonly edgeLabelTreatment?: "wrapped" | "leader" | "longer-segment";
 }
 
 /** The outcome of the L-R5 / L-R7 decision for one call. Derived, never persisted. */
@@ -324,7 +356,9 @@ export type LayoutWarningCode =
   | "docking-overflow"
   | "composition-unplaced"
   | "aspect-unreached"
-  | "comb-fallback";
+  | "comb-fallback"
+  /** Owner r3 (option D): the light-spacing budget could not straighten this labelled link; its detour stands. */
+  | "label-spacing-budget-exhausted";
 
 export interface LayoutWarning {
   readonly severity?: "info";

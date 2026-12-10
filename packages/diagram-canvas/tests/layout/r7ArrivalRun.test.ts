@@ -25,10 +25,13 @@ import { arrivalScene, type ArrivalShape } from "../../test-support/arrivalScene
 const SHAPES: readonly ArrivalShape[] = ["side-by-side", "three-zones", "parallel-pair"];
 
 // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+// Owner r3 (09/12, option D): the side-by-side link and the first
+// parallel-pair link now straighten under the light-spacing budget (their
+// gap widens 96 -> 125.5), so they leave this list and hold a full 14.8
+// head; the three-zones link below stays clamped. The arrival-run logic
+// itself is unchanged.
 const OPEN_O1: Readonly<Record<string, readonly string[]>> = {
-  "side-by-side": ["occurrence:r.lnk-01"],
   "three-zones": ["occurrence:r.lnk-02"],
-  "parallel-pair": ["occurrence:r.lnk-01"],
 };
 
 /** Straight run kept before the target border of one route. */

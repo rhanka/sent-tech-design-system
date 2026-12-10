@@ -422,11 +422,11 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
   it("keeps the world-unit head of every link at paint zoom 0.30, 0.45 and 0.62 (R26-04)", () => {
     // R26-04: the head no longer depends on the zoom — the values at 0.45 and
     // 0.62 equal those at 0.30 on every link of both scenes.
-    // The O-1 clamped links are recorded per zoom below, not compared
-    // across zooms: at 0.30 the 7 px label floor (owner report of 09/12)
-    // grows the side-by-side pill, its placement reroute shortens the
-    // clamped arrival by 0.5, and the equality would pin that side effect.
-    const clampedLinks = new Set(["side-by-side|occurrence:r.lnk-01", "three-zones|occurrence:r.lnk-02"]);
+    // The remaining O-1 clamped link is recorded per zoom below, not
+    // compared across zooms. Owner r3 (09/12, option D) straightens the
+    // side-by-side link under the light-spacing budget, so it holds its
+    // full 14.8 head at every zoom and joins the equality comparison.
+    const clampedLinks = new Set(["three-zones|occurrence:r.lnk-02"]);
     for (const shape of ["side-by-side", "three-zones"] as const) {
       const base = new Map(heads(resolvedAt(shape, 0.3)).map((edge) => [edge.occurrence, edge.head!]));
       for (const paintZoom of [0.45, 0.62]) {
@@ -453,9 +453,10 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
         expect(head.pullbackWorld, `${occurrence} pullbackWorld at ${paintZoom}`).toBeCloseTo(13.5, 3);
       }
       // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
-      // At 0.30 the 7 px floor enlargement shortens the side-by-side clamp to 6.0.
       expect(headOf(resolvedAt("three-zones", paintZoom), "occurrence:r.lnk-02")!.lengthWorld, `three-zones r.lnk-02 lengthWorld at ${paintZoom}`).toBeCloseTo(6.5, 1);
-      expect(headOf(resolvedAt("side-by-side", paintZoom), "occurrence:r.lnk-01")!.lengthWorld, `side-by-side r.lnk-01 lengthWorld at ${paintZoom}`).toBeCloseTo(paintZoom === 0.3 ? 6.0 : 6.5, 1);
+      // Owner r3 (option D): the side-by-side link straightens within the
+      // light-spacing budget and holds its full head at every zoom.
+      expect(headOf(resolvedAt("side-by-side", paintZoom), "occurrence:r.lnk-01")!.lengthWorld, `side-by-side r.lnk-01 lengthWorld at ${paintZoom}`).toBeCloseTo(14.8, 3);
     }
   });
 

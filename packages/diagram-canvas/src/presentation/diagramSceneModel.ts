@@ -502,6 +502,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
+    ...(input.edgeLabelTreatment === undefined ? {} : { edgeLabelTreatment: input.edgeLabelTreatment }),
     ...(input.hints?.composition !== undefined && input.legend !== undefined ? { legend: input.legend } : {}),
     ...(forwardLegendMeta && input.legendTitle !== undefined ? { legendTitle: input.legendTitle } : {}),
     ...(forwardLegendMeta && input.legendLabels !== undefined ? { legendLabels: input.legendLabels } : {}),
@@ -1535,6 +1536,46 @@ export function resolveSceneAtZoom(
         }
       }
       return label;
+    });
+  }
+  // Option A guard (owner r3): a wrapped on-route pill never crosses its
+  // enclosing zone border. When the centred box would, its centre slides
+  // along the route segment it sits on until the box is inside the zone
+  // (inset by the label margin); a pill wider than the zone interior on
+  // that axis centres on the zone instead — the layout light-spacing
+  // diagnostic already names such a link.
+  if (placeLinkLabels) {
+    const zoneByOccurrence = new Map<string, Rect>();
+    for (const edge of edges) {
+      const endpoints = view.relationOccurrences[edge.occurrence]!.endpoints.map(({ occurrence }) =>
+        view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
+      const [source, target] = endpoints;
+      const targetAncestors = new Set(flowAncestors[target ?? ""]);
+      const enclosingZone = (flowAncestors[source ?? ""] ?? []).find((id) => targetAncestors.has(id));
+      const zone = nodes.find((node) => node.occurrence === enclosingZone);
+      if (zone !== undefined) zoneByOccurrence.set(String(edge.occurrence), zone.rect);
+    }
+    const pointsByOccurrence = new Map(edges.map((edge) => [String(edge.occurrence), edge.points] as const));
+    clearedLabels = clearedLabels.map((label) => {
+      if (label.onRoute !== true) return label;
+      const zone = zoneByOccurrence.get(String(label.occurrence));
+      const points = pointsByOccurrence.get(String(label.occurrence));
+      if (zone === undefined || points === undefined) return label;
+      const centreX = label.box.x + label.box.width / 2;
+      const centreY = label.box.y + label.box.height / 2;
+      let horizontal: boolean | undefined;
+      for (let index = 1; index < points.length; index += 1) {
+        const a = points[index - 1]!;
+        const b = points[index]!;
+        if (a.y === b.y && Math.abs(centreY - a.y) <= 1 && centreX >= Math.min(a.x, b.x) - 1 && centreX <= Math.max(a.x, b.x) + 1) { horizontal = true; break; }
+        if (a.x === b.x && Math.abs(centreX - a.x) <= 1 && centreY >= Math.min(a.y, b.y) - 1 && centreY <= Math.max(a.y, b.y) + 1) { horizontal = false; break; }
+      }
+      if (horizontal === undefined) return label;
+      const { x, y, width, height } = label.box;
+      const shifted = horizontal
+        ? { x: width > zone.width - 2 * margin ? zone.x + (zone.width - width) / 2 : Math.min(Math.max(x, zone.x + margin), zone.x + zone.width - margin - width), y }
+        : { x, y: height > zone.height - 2 * margin ? zone.y + (zone.height - height) / 2 : Math.min(Math.max(y, zone.y + margin), zone.y + zone.height - margin - height) };
+      return shifted.x === x && shifted.y === y ? label : { ...label, box: { ...shifted, width, height } };
     });
   }
   if (result.fit.narrowCards) {
