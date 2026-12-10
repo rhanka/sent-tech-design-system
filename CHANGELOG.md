@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Tenant theme value validator (Themes 0.23.0)
+
+- `@sentropic/design-system-themes` (`0.22.0` → `0.23.0`): tenant themes arrive as JSON from apps, so token values are now validated as untrusted input before they reach the `{@html <style>…</style>}` injection in `ThemeProvider`:
+  - New `validateTenantTheme(input)` (`{ ok: true, theme } | { ok: false, errors: [{ path, reason }] }`) and `assertTenantThemeValues(input)`, with a closed per-kind grammar (hex/rgb/hsl/transparent/currentColor colours; px/rem/em/%/ch or bare lengths; font stacks; weights incl. variable 650; line heights; letter spacing; single and layered shadows; durations; cubic-bezier/easing keywords; z-index integers; opacity; field/focus/tabs/cursor/transition/transform enums; SVG path/viewBox/dasharray geometry; `data:image/svg+xml` select chevrons only). Every rejection names the token path.
+  - Legitimate extensions beyond the brief's list, each observed in shipped themes and covered by tests: `oklch()`, `color-mix()`, `linear-gradient()`, camelCase `var(--st-*)` references, `inherit` sizes, unitless SVG counts/widths, `outline-color` shorthands, text-enum `var()` aliases, `transition: all` + `border`/`background`/`opacity`, `indicatorMode: background`, negative lengths, multi-value box lengths, `ch` units.
+  - New structural JSON Schema `schema/tenant-theme.schema.json`, exported as `./schema/tenant-theme.schema.json`.
+  - `compileTheme`, `compileThemeStyleTag` and `compileThemeWithModes` validate values, check the selector/namespace options, and refuse any output containing `</style` (case-insensitive) as defence in depth. `ThemeProvider` validates first and renders no style element for an invalid theme.
+  - Tests: one per injection vector (`}`, `;`, `<`, `</style`, `url(`, `expression(`, `@import`, comments, newline, plus `javascript:`, `!important`), structure/error-path cases, and a sweep running every `packages/theme-*` through the validator (all valid) and the compiler (no `</style` in output). No publication.
+
 ## Unreleased — review-core 0.3.0 (agent-side reader-document challenge)
 
 - `@sentropic/design-system-review-core` (`0.2.2` → `0.3.0`), agent side of `DS-REVIEW-CORE-0.3.0-SPEC.md`; no consumer pin moves (`svelte`/`elements` stay on `0.2.1`):

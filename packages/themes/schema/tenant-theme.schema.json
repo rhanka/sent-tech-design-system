@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sentropic.dev/schemas/tenant-theme.json",
+  "title": "TenantTheme",
+  "description": "Structural JSON Schema for a tenant theme. Token values are validated against a closed per-kind grammar by validateTenantTheme / assertTenantThemeValues (packages/themes/src/values.ts); this schema only constrains the shape so apps (cv) can pre-validate JSON payloads.",
+  "type": "object",
+  "required": ["id", "label", "mode", "tokens"],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]{1,64}$",
+      "description": "Theme identifier, also used as the CSS scope [data-st-theme]."
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "^[^\\u0000-\\u001f\\u007f-\\u009f<>]*$",
+      "description": "Human-readable label: printable text, no angle brackets or control characters."
+    },
+    "mode": {
+      "enum": ["light", "dark"]
+    },
+    "tokens": { "$ref": "#/$defs/tokenTree" },
+    "tokensDark": { "$ref": "#/$defs/tokenTree" }
+  },
+  "$defs": {
+    "tokenValue": {
+      "type": ["string", "number"],
+      "description": "A single token leaf. Strings must match the closed value grammar (see values.ts); numbers must be finite."
+    },
+    "tokenTree": {
+      "type": "object",
+      "propertyNames": { "pattern": "^[A-Za-z0-9_-]{1,64}$" },
+      "additionalProperties": {
+        "anyOf": [{ "$ref": "#/$defs/tokenTree" }, { "$ref": "#/$defs/tokenValue" }]
+      }
+    }
+  }
+}
