@@ -15,8 +15,6 @@
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
     NARROW_FIT_ASPECT,
-    forwardsNarrowLayoutWidth,
-    isNarrowHeaderWidth,
     isNarrowLayoutWidth,
     isR7ConnectorPresentation,
     resolveMinReadableScale,
@@ -37,6 +35,7 @@
   import IconButton from "./IconButton.svelte";
   import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from "./diagramRenderedBounds.js";
   import { measureRenderedSceneFont } from "./diagramFontMeasure.js";
+  import { forwardsNarrowLayoutWidth, isNarrowHeaderWidth } from "./diagramNarrowGate.js";
   import Select from "./Select.svelte";
   import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "@sentropic/diagram-canvas";
   import { INITIAL_FLOW_STATE, visibleOf, effectiveTarget, highlightOf, flowStateOf, reduce, describeTarget, announce, flowHitSize, stepChange, stepsOf, type FlowState, type FlowAction, type Visible, type StepChange, type EffectiveTarget, type FlowStrings } from "@sentropic/diagram-canvas/flowModel";
