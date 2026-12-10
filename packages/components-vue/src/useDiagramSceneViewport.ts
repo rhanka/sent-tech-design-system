@@ -1,9 +1,10 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue';
-import { clampZoom, DEFAULT_MAX_DISPLAY_SCALE, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, forwardsNarrowLayoutWidth, isNarrowHeaderWidth, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { clampZoom, DEFAULT_MAX_DISPLAY_SCALE, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
 import { measureRenderedSceneFont } from './diagramFontMeasure.js';
+import { forwardsNarrowLayoutWidth, isNarrowHeaderWidth } from './diagramNarrowGate.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
 
 /** Shared client measurement and camera policy for both Vue scene hosts. */
