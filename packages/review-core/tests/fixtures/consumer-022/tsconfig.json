@@ -1,0 +1,17 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "strict": true,
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "skipLibCheck": true,
+    "types": [],
+    "baseUrl": ".",
+    "paths": {
+      "@sentropic/design-system-review-core": ["../../../dist/index.d.ts"],
+      "@sentropic/design-system-review-core/agent": ["../../../dist/agent.d.ts"]
+    }
+  },
+  "include": ["consumer.ts"]
+}
