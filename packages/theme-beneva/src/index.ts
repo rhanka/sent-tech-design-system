@@ -17,14 +17,14 @@ import type { TenantTheme } from "@sentropic/design-system-themes";
  * never font binaries. Sources and the full mapping table are in MAPPING.md.
  *
  * Beneva colour reference (measured, light theme):
- *   Beneva violet (action / CTA / brand)  #4b009b   --violet / --primary, buttons, footer, headings, prose
- *   Beneva violet dark                    #361972   --violet-dark / --violet-925 (hover step, à confirmer)
+ *   Beneva violet (action / CTA / brand)  #4b009b   --violet / --primary, buttons, footer, headings, prose; measured hover keeps this fill unchanged
+ *   Beneva violet dark                    #361972   --violet-dark / --violet-925 (darkest palette step, data-vis; NOT a hover)
  *   Beneva violet mid                     #7840b4   --violet-700
  *   Beneva violet soft                    #8f60c1   --violet-600
  *   Beneva violet tint                    #f1ebf7   --violet-100 (subtle fill)
  *   Page background                       #f0f0ef   --gray, computed body background
  *   Field/label ink                       #404040   --dark, inputs and labels (rgb(64,64,64))
- *   Muted text                            #737373   derived AA from --gray-medium-light #8c8c8c (à confirmer)
+ *   Muted text                            #666666   derived text-role assignment of measured --gray-dove; ≥4.5:1 on white and on #f0f0ef (role à confirmer)
  *   Field border                          #666666   --gray-dove, measured input border rgb(102,102,102)
  *   Subtle border                         #d9d9d9   --gray-light / --gray-alto
  *   Danger / error                        #c6252a   --error / --red-dark
@@ -36,7 +36,7 @@ const benevaColor = {
   // prose text and the footer band all carry it (site token --violet/--primary).
   violet: {
     primary: "#4b009b", // --violet / --primary — CTA fill, footer, headings, prose, links
-    dark: "#361972", // --violet-dark / --violet-925 — darkest step (hover step à confirmer)
+    dark: "#361972", // --violet-dark / --violet-925 — darkest palette step (data-vis; measured button hover stays #4b009b)
     mid: "#7840b4", // --violet-700
     soft: "#8f60c1", // --violet-600
     tint: "#f1ebf7" // --violet-100 — subtle violet-tinted fill
@@ -47,7 +47,7 @@ const benevaColor = {
   ink: {
     primary: "#4b009b", // measured prose/heading colour rgb(75,0,155)
     secondary: "#404040", // --dark rgb(64,64,64) — field text and labels
-    muted: "#737373" // derived: --gray-medium-light #8c8c8c darkened in HSL steps to AA on white (à confirmer)
+    muted: "#666666" // derived text-role assignment of measured --gray-dove #666666 — 5.74:1 on white, 5.04:1 on page #f0f0ef (role à confirmer)
   },
   // Neutral greys are the site's --gray family (slightly warm, not green-tinted).
   grey: {
@@ -78,7 +78,7 @@ const foundation = {
     blue: {
       10: benevaColor.violet.tint, // #f1ebf7 --violet-100 lightest tint
       60: benevaColor.violet.primary, // #4b009b primary action (Beneva violet CTA)
-      80: benevaColor.violet.dark // #361972 --violet-dark darker step (hover, à confirmer)
+      80: benevaColor.violet.dark // #361972 --violet-dark darker palette step (not the hover role: measured hover unchanged)
     },
     // Beneva has no separate cyan/accent; the Sentropic "cyan" accent slot is
     // mapped onto the violet mid scale (the brand's own secondary steps).
@@ -105,11 +105,16 @@ const foundation = {
   },
   // Beneva sets its UI in Matter (measured families matter-regular /
   // matter-medium / matter-semibold, each a separate face) with Suisse Works
-  // Medium for section subtitles. We reference the *names* only. Mono is not
-  // part of Beneva — the Sentropic mono stack is kept (à confirmer).
+  // Medium for section titles. The two heading families are DISTINCT roles,
+  // never one fallback stack: `display` = matter-semibold (measured h1 inner/
+  // product 70px and h3.h5 home 28px), `section` = suisse_worksmedium
+  // (measured h2.cp-section-title__title home 42px and hero side title 22px).
+  // We reference the *names* only. Mono is not part of Beneva — the Sentropic
+  // mono stack is kept (à confirmer).
   font: {
     sans: "'matter-regular', sans-serif",
-    display: "'matter-semibold', 'suisse_worksmedium', sans-serif",
+    display: "'matter-semibold', sans-serif",
+    section: "'suisse_worksmedium', sans-serif",
     mono: "'SFMono-Regular', Consolas, 'Liberation Mono', 'Courier New', monospace"
   },
   // Standard rem spacing scale. Beneva's raw spacing steps were not read off
@@ -142,12 +147,14 @@ const foundation = {
     medium: "0 4px 12px rgb(0 0 0 / 0.10)",
     floating: "0 8px 24px rgb(0 0 0 / 0.14)"
   },
-  // Measured durations: header button transitions run 0.3s on
-  // background-color/color/border-color/outline; outline-offset animates 0.2s.
+  // Measured durations (MEASURE.md, 2026-12-09): header button transitions
+  // run 0.3s on background-color/color/border-color/outline; the field
+  // outline-offset transition animates 0.2s. No 500ms transition was measured;
+  // `slow` is a derived step (à confirmer).
   motion: {
-    fast: "200ms", // outline-offset transition (measured)
-    normal: "300ms", // primary button transition (measured)
-    slow: "500ms", // logo/header blend (measured 0.5s)
+    fast: "200ms", // outline-offset transition (measured, inner fields)
+    normal: "300ms", // primary button transition (measured, header button)
+    slow: "500ms", // derived step — no 500ms transition in MEASURE.md (à confirmer)
     easing: "cubic-bezier(0.4, 0, 0.2, 1)"
   },
   // z-index roles are not Beneva-specific; kept aligned with the Sentropic base.
@@ -167,11 +174,19 @@ const foundation = {
     thick: "2px" // --border-default-width (measured token)
   },
   borderStyle: { solid: "solid" },
-  // Measured control geometry: header button 44px high (11px×24px padding,
-  // 18px type), submit button 60px high (16px×24px padding, 20px type).
-  // sm brackets below md (à confirmer).
+  // Measured control geometry (MEASURE.md, 2026-12-09): fields are 51px high
+  // with 16px padding on all sides (input#edit-prenom, inner); the header
+  // button is 44px high (11px×24px padding, 18px type) and the submit button
+  // 60px high (16px×24px padding, 20px type). Fields read the shared `density`
+  // scale, buttons read `buttonDensity` over it — so md carries the FIELD
+  // geometry (51px / 16px) and buttonDensity.md keeps the measured header
+  // button (44px / 11px×24px). sm brackets below md (à confirmer).
   density: {
     sm: { controlHeight: "2.5rem", paddingBlock: "0.5rem", paddingInline: "1.25rem", gap: "0.5rem", minWidth: "2.5rem", fontSize: "1rem" },
+    md: { controlHeight: "3.1875rem", paddingBlock: "1rem", paddingInline: "1rem", gap: "0.5rem", minWidth: "2.75rem", fontSize: "1.125rem" },
+    lg: { controlHeight: "3.75rem", paddingBlock: "1rem", paddingInline: "1.5rem", gap: "0.5rem", minWidth: "3.75rem", fontSize: "1.25rem" }
+  },
+  buttonDensity: {
     md: { controlHeight: "2.75rem", paddingBlock: "0.6875rem", paddingInline: "1.5rem", gap: "0.5rem", minWidth: "2.75rem", fontSize: "1.125rem" },
     lg: { controlHeight: "3.75rem", paddingBlock: "1rem", paddingInline: "1.5rem", gap: "0.5rem", minWidth: "3.75rem", fontSize: "1.25rem" }
   },
@@ -179,7 +194,11 @@ const foundation = {
   // (computed fontWeight 400 on matter-medium/matter-semibold faces). CTAs are
   // sentence case, never uppercase.
   typography: {
-    control: { family: "'matter-medium', sans-serif", size: "1.125rem", weight: "400", lineHeight: "1.2", letterSpacing: "0", textTransform: "none", textDecoration: "none", decorationThickness: "auto", decorationOffset: "auto" },
+    // Measured header button: matter-medium 18px / 18px, letter-spacing −0.18px
+    // (button#menuConnexionTriggerDesktop). lineHeight "1" gives exactly 18px
+    // at this size. The submit button specimen differs (20px/24px, −0.5px) —
+    // shared-control approximation, documented in MAPPING.md.
+    control: { family: "'matter-medium', sans-serif", size: "1.125rem", weight: "400", lineHeight: "1", letterSpacing: "-0.18px", textTransform: "none", textDecoration: "none", decorationThickness: "auto", decorationOffset: "auto" },
     field: { family: "'matter-regular', sans-serif", size: "1rem", weight: "400", lineHeight: "1.5", letterSpacing: "0", textTransform: "none", textDecoration: "none", decorationThickness: "auto", decorationOffset: "auto" },
     label: { family: "'matter-medium', sans-serif", size: "1.125rem", weight: "400", lineHeight: "1.25rem", letterSpacing: "0", textTransform: "none", textDecoration: "none", decorationThickness: "auto", decorationOffset: "auto" },
     // Beneva links are violet (#4b009b); nav links turn violet on hover with
@@ -195,13 +214,20 @@ const foundation = {
   cursor: { interactive: "pointer", disabled: "not-allowed", text: "text" },
   iconSize: { sm: "0.875rem", md: "1rem", lg: "1.25rem" },
   // Beneva FOCUS (keyboard Tab, :focus-visible) = a 3px solid violet OUTLINE
-  // on fields/selects (measured on select#edit-province). Offset not separately
-  // read (à confirmer).
+  // on fields/selects (measured on select#edit-province, inner page). Offset
+  // not separately read (à confirmer). On INVERSE surfaces (the measured
+  // violet footer/hero panel) that violet outline is 1:1 — invisible — so
+  // `inverseColor` carries the derived override: white, 11.85:1 on #4b009b.
+  // No inverse-context focus specimen was measured (derived, à confirmer);
+  // the pinned createComponent focus resolver consumes the single `color`
+  // above, so consumers on inverse surfaces must apply `inverseColor`
+  // (contract limitation documented in MAPPING.md).
   focus: {
     strategy: "outline",
     width: "3px",
     offset: "2px",
     color: benevaColor.violet.primary, // #4b009b — Beneva focuses in its brand violet
+    inverseColor: benevaColor.white, // derived inverse-surface override (à confirmer)
     inset: "0"
   },
   // Beneva form fields are BOXED (outline): white fill, 1px solid #666666
@@ -211,6 +237,8 @@ const foundation = {
   // 40px (2.5rem) right gutter (site icon chevron--down__grey.svg).
   field: {
     style: "outline",
+    radiusTop: "4px", // measured input/select radius (builder defaults to radius.md = card 8px)
+    radiusBottom: "4px", // measured input/select radius
     fillBg: benevaColor.white, // #ffffff
     underlineColor: benevaColor.grey.strong, // #666666 (unused for outline, kept for completeness)
     underlineWidth: "1px",
@@ -229,11 +257,15 @@ const foundation = {
     hoverBackground: benevaColor.violet.tint // #f1ebf7 (à confirmer)
   },
   // Beneva secondary/outline button specimen = the skip-link pill: white fill,
-  // violet text, violet border (measured a.skip--link.button). The soft hover
-  // fill is the violet tint (à confirmer).
+  // violet text, 4px violet border, 100px radius (measured a.skip--link.button,
+  // inner page). The soft hover fill is the violet tint (à confirmer).
+  // `borderWidth` encodes the measured 4px as a token; the pinned
+  // createComponent secondary resolver consumes colours only (contract
+  // limitation documented in MAPPING.md).
   buttonSecondary: {
     background: benevaColor.white, // #ffffff white outline pill
     border: benevaColor.violet.primary, // #4b009b violet border
+    borderWidth: "4px", // measured specimen border (a.skip--link.button, inner)
     hoverBackground: benevaColor.violet.tint // #f1ebf7 on hover (à confirmer)
   },
   // Beneva header nav: matter-regular 18px links (measured), active/hover in
@@ -369,7 +401,7 @@ const semantic = {
   text: {
     primary: benevaColor.ink.primary, // #4b009b measured prose/heading colour
     secondary: benevaColor.ink.secondary, // #404040 --dark field/label ink
-    muted: benevaColor.ink.muted, // #737373 derived AA from --gray-medium-light (à confirmer)
+    muted: benevaColor.ink.muted, // #666666 derived text-role assignment of measured --gray-dove; AA on white and page grey (role à confirmer)
     inverse: benevaColor.white, // white on the violet surfaces
     link: benevaColor.violet.primary // #4b009b — Beneva links are brand violet
   },
@@ -379,8 +411,8 @@ const semantic = {
     interactive: benevaColor.violet.primary // #4b009b focus / interactive
   },
   action: {
-    primary: benevaColor.violet.primary, // #4b009b primary button (measured, hover unchanged)
-    primaryHover: benevaColor.violet.dark, // #361972 --violet-dark step (hover role à confirmer)
+    primary: benevaColor.violet.primary, // #4b009b primary button (measured)
+    primaryHover: benevaColor.violet.primary, // #4b009b — measured hover leaves the fill unchanged (CDP hover, inner page)
     primaryText: benevaColor.white, // white text on violet (measured)
     secondary: benevaColor.white, // #ffffff outline-pill fill (measured specimen)
     secondaryHover: benevaColor.violet.tint, // #f1ebf7 (à confirmer)
