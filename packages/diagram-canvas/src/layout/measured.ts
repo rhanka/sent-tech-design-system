@@ -117,6 +117,7 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
+import { buildScene } from "../scene.js";
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
@@ -503,6 +504,30 @@ const LANE_TOLERANCE = 0.5;
 const OUTER_LANES = 6;
 /** MAJ-1: at most one widening round after pass 1 (BF-6); afterwards the set only shrinks. */
 const WIDEN_ROUNDS = 1;
+/** hf-narrow Fix-3: world px the narrow restack's route gutters add around the phone column (8 each side). */
+const NARROW_ROUTE_GUTTERS = 16;
+/**
+ * hf-narrow Fix-3: a display-scaled narrow layout whose routed gutters make
+ * the drawing this much wider than the column plus the reserved gutters
+ * (more than 5 % of display scale lost) is laid out once more on the
+ * content-floor column.
+ */
+const NARROW_GUTTER_RETRY_RATIO = 1.05;
+
+/**
+ * hf-narrow Fix-3: what a state pass reports about its display-scaled narrow
+ * column, so {@link layoutMeasured} can retry once on the content floor.
+ */
+interface NarrowColumnProbe {
+  /** Lay the column out at its content floor instead of filling the frame. */
+  readonly floorColumn?: boolean;
+  /** Column width the pass used (set only with a display-scaled narrow column). */
+  column?: number;
+  /** Content-floor column width of the same pass. */
+  floor?: number;
+}
+/** hf-narrow Fix-3: the break opportunities of the card measurer — a word, its trailing separator included. */
+const HEADER_WORD_TOKENS = /[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu;
 
 export interface LayoutExecutionContext {
   readonly plan?: NominalCompositionPlan;
@@ -856,17 +881,45 @@ export function layoutMeasured(
       ...(prevalidatedGraph === undefined ? {} : { shared: { graph: prevalidatedGraph } }),
     };
   }
-  const first = layoutMeasuredPass(document, options, sourceView, new Set(), stateCtx);
-  if (first.status !== "laid-out" || first.flowTargets === undefined) return first;
-  const forced = new Set<string>();
-  const failed = new Set(first.warnings.filter((w) => w.code === "route-obstructed" || w.code === "badge-unplaced").flatMap((w) => w.refs));
-  const plan = planFlows(document, first.view, options.registry, options, new Set());
-  for (const [key, members] of plan.groups) {
-    if (members.length >= 2 && !first.flowBundles?.some((b) => b.id === key) && members.some((m) => failed.has(m.occurrence))) forced.add(key);
-  }
-  if (forced.size === 0) return first;
-  const repaired = layoutMeasuredPass(document, options, sourceView, forced, stateCtx);
-  return repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
+  const statePass = (probe: NarrowColumnProbe): LayoutResult => {
+    const first = layoutMeasuredPass(document, options, sourceView, new Set(), stateCtx, probe);
+    if (first.status !== "laid-out" || first.flowTargets === undefined) return first;
+    const forced = new Set<string>();
+    const failed = new Set(first.warnings.filter((w) => w.code === "route-obstructed" || w.code === "badge-unplaced").flatMap((w) => w.refs));
+    const plan = planFlows(document, first.view, options.registry, options, new Set());
+    for (const [key, members] of plan.groups) {
+      if (members.length >= 2 && !first.flowBundles?.some((b) => b.id === key) && members.some((m) => failed.has(m.occurrence))) forced.add(key);
+    }
+    if (forced.size === 0) return first;
+    const repaired = layoutMeasuredPass(document, options, sourceView, forced, stateCtx, probe);
+    return repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
+  };
+  const probe: NarrowColumnProbe = {};
+  const result = statePass(probe);
+  // hf-narrow Fix-3 (P2-A): the display-scaled column reserves
+  // NARROW_ROUTE_GUTTERS for the routes beside it. When the routed gutters
+  // are much wider (links on both sides of the stack), the fit would zoom the
+  // whole drawing out to frame them; lay the state out once more on the
+  // content-floor column (the widest card and header word with their zone
+  // paddings) and keep the narrower drawing. Routed gutters change with the
+  // column, so the floor, not a subtraction, bounds the retry to one pass.
+  // The nominal plan is shared by both passes.
+  if (result.status !== "laid-out" || probe.column === undefined || probe.floor === undefined) return result;
+  const drawn = drawnWidthOf(document, result);
+  if (drawn <= (probe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return result;
+  if (probe.floor >= probe.column - 1) return result;
+  const retried = statePass({ floorColumn: true });
+  return retried.status === "laid-out" && drawnWidthOf(document, retried) < drawn ? retried : result;
+}
+
+/**
+ * hf-narrow Fix-3: the drawn width of a laid-out view, world px — the union
+ * of its node boxes and edge routes (routes may run left of x = 0, which
+ * `fit.width` does not count).
+ */
+function drawnWidthOf(document: SemanticDocument, result: Extract<LayoutResult, { status: "laid-out" }>): number {
+  const view = result.view;
+  return buildScene({ document, views: { [view.viewId]: view } }, view.viewId).bounds?.width ?? result.fit.width;
 }
 
 function layoutMeasuredPass(
@@ -875,6 +928,7 @@ function layoutMeasuredPass(
   sourceView: ViewDocument | undefined,
   forced: ReadonlySet<string>,
   planCtx?: PlanExecutionContext,
+  narrowProbe?: NarrowColumnProbe,
 ): LayoutResult {
   if (!Number.isFinite(options.targetWidth) || options.targetWidth <= 0) {
     return refusedLayout([
@@ -1354,8 +1408,81 @@ function layoutMeasuredPass(
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
   // Reserve the phone column for zones and its padded interior for leaves.
-  const narrowZoneMax = options.targetWidth - 10;
+  const narrowDisplayScale = narrowRestackActive && options.maxDisplayScale !== undefined
+    && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0 && options.maxDisplayScale < 1
+    ? options.maxDisplayScale : undefined;
+  const narrowFloor = narrowDisplayScale === undefined ? undefined : narrowColumnFloor();
+  const narrowZoneMax = narrowDisplayScale === undefined || narrowFloor === undefined
+    ? options.targetWidth - 10
+    : narrowProbe?.floorColumn === true ? narrowFloor : Math.max(narrowColumnBudget(narrowDisplayScale), narrowFloor);
+  if (narrowFloor !== undefined && narrowProbe !== undefined) {
+    narrowProbe.column = narrowZoneMax;
+    narrowProbe.floor = narrowFloor;
+  }
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
+  // hf-narrow Fix-3 (P1-A, P2-A): with a display-scaled column, a top-level
+  // zone fills the column (the single stage column stretches every zone to
+  // it), so the painted stack spans the frame instead of leaving an empty
+  // band beside content-sized zones. Static renders keep content widths.
+  const narrowFillsColumn = narrowDisplayScale !== undefined;
+  const narrowOuterOf = (id: EntityRef, outer: number): number =>
+    narrowFillsColumn && placementParentOf(id) === undefined ? narrowZoneMax : Math.min(outer, narrowZoneMax);
+  /**
+   * hf-narrow Fix-3 (P1-A): the phone column width, in world px. A static
+   * render paints at 1:1 and keeps the historical `targetWidth - 10`. A host
+   * painting at a display scale below 1 (`options.maxDisplayScale`, the
+   * scene figure camera cap 0.62) gets the column that fills the frame at
+   * that scale (this budget), never narrower than {@link narrowColumnFloor};
+   * layoutMeasured retries once on the floor alone when the routed gutters
+   * make the drawing much wider than the frame.
+   */
+  function narrowColumnBudget(scale: number): number {
+    return (options.targetWidth - 2 * FIT_PAINT_INSET) / scale - NARROW_ROUTE_GUTTERS;
+  }
+  /**
+   * hf-narrow Fix-3 (P1-A): the content floor of the phone column — the
+   * widest card at its nesting depth plus its zone paddings, and the widest
+   * zone header word plus the header reserve — so cards keep their painted
+   * width inside their zone and zone titles break only at word boundaries;
+   * the fit zooms out instead. The floor stops at the readability ceiling
+   * (the column painted at the readable floor): past it a header word is
+   * ellipsized by the zone layout, never broken.
+   */
+  function narrowColumnFloor(): number {
+    const ceiling = (options.targetWidth - 2 * FIT_PAINT_INSET) / narrowScale - NARROW_ROUTE_GUTTERS;
+    const depthOf = (id: EntityRef): number => {
+      let depth = 0;
+      for (let parent = placementParentOf(id); parent !== undefined; parent = placementParentOf(parent)) depth += 1;
+      return depth;
+    };
+    let floor = 0;
+    for (const id of graph!.nodes.keys()) {
+      if (!visible(id)) continue;
+      const kind = kinds.get(id);
+      const nesting = 2 * contentInset * depthOf(id);
+      if (kind === "leaf" || kind === "container-collapsed") {
+        floor = Math.max(floor, cardWidthOf(representativeOf(id)) + nesting);
+      } else if (kind === "container-expanded") {
+        floor = Math.max(floor, widestHeaderWordOf(id) + nesting);
+      }
+    }
+    return Math.min(floor, ceiling);
+  }
+  /** Outer zone width that holds the widest kicker or title word of its header on one line. */
+  function widestHeaderWordOf(id: EntityRef): number {
+    const occurrence = representativeOf(id);
+    const geometry = anatomyZoneGeometry(occurrenceAnatomy(occurrence));
+    const hasIcon = presentation!.entities[occurrence]?.icon !== "none";
+    const reserve = geometry.headerTextInset - (hasIcon ? 0 : geometry.iconSize + geometry.iconTextGap);
+    const slots = slotTexts(document, presentation!, occurrence, id);
+    let widest = 0;
+    for (const role of ["kicker", "title"] as const) {
+      for (const word of slots[role]?.match(HEADER_WORD_TOKENS) ?? []) {
+        widest = Math.max(widest, measure({ text: word, role, availableWidth: UNWRAPPED_PROBE_WIDTH, allocatedLines: 1, folded: false }).width);
+      }
+    }
+    return widest === 0 ? 0 : Math.ceil(widest + reserve + 1);
+  }
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -1914,7 +2041,11 @@ function layoutMeasuredPass(
       southUExtraMap?: ReadonlyMap<EntityRef, number>,
     ): string => {
       const uKey = southUExtraKey(entity, southUExtraMap);
-      const base = `${nominalPlan!.planDigest}|${entity}|${descendantFoldKey(entity)}|${inheritedKey ?? ""}`;
+      // hf-narrow Fix-3: a display-scaled phone column varies with the fold
+      // state (its content floor) and the gutter retry; sizes memoised under
+      // one column are never restored under another.
+      const columnKey = narrowFloor === undefined ? "" : `|col=${narrowZoneMax}`;
+      const base = `${nominalPlan!.planDigest}|${entity}|${descendantFoldKey(entity)}|${inheritedKey ?? ""}${columnKey}`;
       return uKey === "" ? base : `${base}|u=${uKey}`;
     };
     const restoreMemoEntry = (entry: SubtreeMemoEntry): void => {
@@ -2487,7 +2618,10 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          outer = Math.min(outer, narrowZoneMax);
+          const contentOuter = Math.min(outer, narrowZoneMax);
+          outer = narrowOuterOf(id, outer);
+          // A zone filling the column centres its content (seatBox offset).
+          if (outer > contentOuter) naturalWidths.set(id, contentOuter);
           narrowHeaderHeight = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2510,7 +2644,10 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          outer = Math.min(outer, narrowZoneMax);
+          const contentOuter = Math.min(outer, narrowZoneMax);
+          outer = narrowOuterOf(id, outer);
+          // A zone filling the column centres its content (seatBox offset).
+          if (outer > contentOuter) naturalWidths.set(id, contentOuter);
           narrowHeaderHeightGrid = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2564,7 +2701,10 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
       if (narrowRestackActive) {
-        outer = Math.min(outer, narrowZoneMax);
+        const contentOuter = Math.min(outer, narrowZoneMax);
+        outer = narrowOuterOf(id, outer);
+        // A zone filling the column centres its content (seatBox offset).
+        if (outer > contentOuter) naturalWidths.set(id, contentOuter);
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
       }
       outerWidths.set(id, outer);

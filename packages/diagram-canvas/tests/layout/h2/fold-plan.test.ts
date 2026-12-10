@@ -1002,6 +1002,11 @@ describe("H2.5 fold-aware nominal plan, plan cache, subtree memo (D-6), invarian
     expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 480 }, baseView)).not.toBe(basePlanKey);
     expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 414 }, baseView))
       .not.toBe(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 480 }, baseView));
+    // hf-narrow Fix-3: the host display scale sizes the narrow phone column,
+    // so it keys the narrow plan and leaves the wide key untouched.
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 390, maxDisplayScale: 0.62 }, baseView))
+      .not.toBe(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 390 }, baseView));
+    expect(computeCompositionPlanKey(exA.document, { ...baseOpts, targetWidth: 1200, maxDisplayScale: 0.62 }, baseView)).toBe(basePlanKey);
     expect(
       computeCompositionPlanKey(
         exA.document,
