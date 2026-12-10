@@ -27,12 +27,13 @@ The release model follows Graphify: GitHub Actions verifies the repo, packs the 
 
 ### Focus-bridge occurrenceRef re-export
 
-Minor bump of `@sentropic/diagram-canvas` (`0.31.0` → `0.32.0`, tag `diagram-canvas-v0.32.0`), the next minor above `0.31.0` (no version is reused), carrying `occurrenceRef` in the `./focus-bridge` re-exports from `@sentropic/diagram-core` so every symbol `@sentropic/design-system-svelte` re-exports from that subpath exists in the published tarball. The exact pins move with it: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.32.0`, and `package-lock.json` follows. Elements stays `0.22.0`.
+Minor bump of `@sentropic/diagram-canvas` (`0.31.0` → `0.32.0`, tag `diagram-canvas-v0.32.0`), the next minor above `0.31.0` (no version is reused), carrying `occurrenceRef` in the `./focus-bridge` re-exports from `@sentropic/diagram-core` so every symbol `@sentropic/design-system-svelte` re-exports from that subpath exists in the published tarball. The exact pins move with it in the workspace: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.32.0`, and `package-lock.json` follows. This entry bumps no consumer version, and no already-published consumer tag is republished: Elements `0.22.0` is already on npm pinning canvas `0.31.0` (tag `elements-v0.22.0` exists), so the Elements `0.32.0` pin above ships only with the next Elements version bump, never at `0.22.0`. The same holds for every other pinning consumer: its `0.32.0` pin ships at its next unpublished version, not by re-pushing a current tag.
 
-Publish order after merge (each waiting for the previous `post-publish-check` to turn green):
+Publish order after merge (each waiting for the previous `post-publish-check` to turn green; `scripts/verify-deps-published.mjs` fails closed on unpublished pins where the workflow carries it, so the order below is mandatory):
 
-1. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`)
-2. The pinning consumers (`elements-v0.22.0`, the next `svelte` tag, and the others re-pinned above)
+1. `diagram-canvas-v0.32.0` (`diagram-canvas-publish.yml`; its `verify-deps-published` step requires `@sentropic/diagram-core@0.20.0`, already on npm)
+2. `@sentropic/design-system-svelte` at its next version bump and tag (the consumer whose entry re-exports `occurrenceRef`; `svelte-publish.yml` fails closed until canvas `0.32.0` is on npm)
+3. The remaining pinning consumers, each at its own next version bump and tag (`vue`, `diagram-codecs`); `elements` joins this step only when its version is bumped past `0.22.0` — `elements-publish.yml` has no `verify-deps-published` step, so nothing fails closed there, but publishing `0.22.0` again would only answer `EPUBLISHCONFLICT`
 
 ### Narrow two-up equal widths in canvas
 
