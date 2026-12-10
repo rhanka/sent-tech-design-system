@@ -11,9 +11,12 @@
     renderStateBoxSvg, renderStateTable,
     clampZoom,
     createLayoutCache,
+    DEFAULT_MAX_DISPLAY_SCALE,
     DEFAULT_MIN_READABLE_SCALE,
     FIT_ASPECT,
     NARROW_FIT_ASPECT,
+    forwardsNarrowLayoutWidth,
+    isNarrowHeaderWidth,
     isNarrowLayoutWidth,
     isR7ConnectorPresentation,
     resolveMinReadableScale,
@@ -311,9 +314,10 @@
   // frame width: the engine restacks a composed root grid single-column
   // below the phone width (hf-narrow), so withholding the width would leave
   // the wide grid to be fitted at a few percent. Wide frames keep the
-  // authored composition on its nominal layout.
+  // authored composition on its nominal layout, and so does a composition
+  // with peripheral columns (hf-narrow Fix-3, `forwardsNarrowLayoutWidth`).
   const layoutWidth = $derived(targetWidth ?? (frameWidth !== undefined
-    && isNarrowLayoutWidth(frameWidth) ? frameWidth : undefined));
+    && isNarrowLayoutWidth(frameWidth) && forwardsNarrowLayoutWidth(hints) ? frameWidth : undefined));
   const effectiveMeasure = $derived(sceneCardMeasure(measure === defaultCardMeasure ? browserMeasure ?? measure : measure));
   let tokenMetrics = $state.raw<Partial<LayoutMetrics>>({});
   const effectiveMetrics = $derived({ ...tokenMetrics, ...metrics });
@@ -335,9 +339,14 @@
   const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : maxDisplayScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
-  const portraitScale = $derived(narrow
+  const portraitScale = $derived(narrow && forwardsNarrowLayoutWidth(hints)
     ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
     : undefined);
+  // hf-narrow Fix-3 (P1-A): the narrow restack lays its phone column out in
+  // world px at the scale this camera paints a fitting drawing at.
+  const narrowDisplayScale = $derived(portraitScale === undefined
+    ? undefined
+    : effectiveMaxDisplayScale ?? DEFAULT_MAX_DISPLAY_SCALE);
 
   const layoutKeys = $derived([
     semanticDocument,
@@ -349,6 +358,7 @@
     JSON.stringify(rowPack ?? null),
     layoutWidth,
     portraitScale,
+    narrowDisplayScale,
     lineMeasurer,
     lineMeasurer.version,
     JSON.stringify(flowOptions),
@@ -389,6 +399,7 @@
     ...(rowPack === undefined ? {} : { rowPack }),
     ...(layoutWidth === undefined ? {} : { targetWidth: layoutWidth }),
     ...(portraitScale === undefined ? {} : { minReadableScale: portraitScale }),
+    ...(narrowDisplayScale === undefined ? {} : { maxDisplayScale: narrowDisplayScale }),
   });
 
   let layoutRevision = $state(0);
@@ -1414,6 +1425,7 @@
   aria-label={label ?? title}
   data-zoom={zoom}
   data-layout-target={portrait ? "narrow" : undefined}
+  data-header={frameWidth !== undefined && isNarrowHeaderWidth(frameWidth) ? "stacked" : undefined}
   data-zoom-readout={readout}
   data-fit-to-window={fitToWindow ? "true" : undefined}
   data-view-all={viewAll ? "true" : undefined}
@@ -1858,23 +1870,22 @@
     grid-column: 2;
     justify-content: flex-end;
   }
-  /* hf-narrow Fix-2 (P1-2): this block must stay AFTER the base title and
-     controls rules above — equal specificity means source order decides,
-     so placing it earlier let `grid-column: 1` / `grid-column: 2` below
-     defeat it and squeeze the title beside the controls. Below 600 px the
-     header is always two rows, whether or not the narrow layout target is
-     set: the title takes its own full-width row above the controls. */
-  @media (max-width: 599px) {
-    .st-diagramSceneFigure {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .st-diagramSceneFigure-title {
-      grid-column: 1 / -1;
-    }
-    .st-diagramSceneFigure-controls {
-      grid-column: 1;
-      justify-content: flex-start;
-    }
+  /* hf-narrow Fix-3 (P1-C): below a 600 px figure width
+     (`isNarrowHeaderWidth` on the measured frame width) the header is two
+     rows, whether or not the narrow layout target is set: the title takes
+     its own full-width row above the controls. An attribute, not a raw-px
+     media query (token lint), and it follows the figure width rather than
+     the viewport. The attribute selectors outrank the base title and
+     controls rules whatever the source order. */
+  .st-diagramSceneFigure[data-header="stacked"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-title {
+    grid-column: 1 / -1;
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
   }
   .st-diagramSceneFigure-controls :global(.st-diagramSceneFigure-viewAll) {
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));

@@ -1155,25 +1155,65 @@ it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked a
     }
   }
 
-  // Header: title on its own row above the controls (narrow layout target
-  // stacks both, and the <600 px media rule keeps the title full-width).
+  // Fix-3 (P1-A): every card keeps its painted (anatomy) width inside its
+  // zone: the phone column is laid out at the 0.62 display scale.
+  for (const cards of Object.values(containment)) {
+    for (const card of cards) expect(view.rectOf(card).width).toBe(460);
+  }
+
+  // Header: title on its own row above the controls. Fix-3 (P1-C): the
+  // stacked header follows the measured figure width (`data-header`), not a
+  // raw-px media query (token lint); attribute selectors outrank the base
+  // title and controls rules whatever their order.
   const caption = view.root.querySelector("figcaption.st-diagramSceneFigure-title");
   const controls = view.root.querySelector(".st-diagramSceneFigure-controls");
   expect(caption?.textContent?.trim()).toContain("Vue d'ensemble");
   expect(caption !== null && controls !== null && (caption.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  expect(view.figure.dataset.header).toBe("stacked");
   const source = readFileSync(
     resolve(dirname(fileURLToPath(import.meta.url).replace(/^\/@fs(?=\/)/, "")), "DiagramSceneFigure.svelte"),
     "utf8",
   );
-  expect(source).toContain("@media (max-width: 599px)");
-  // Fix-2 (P1-2): the media block must come AFTER the base controls rule
-  // (`grid-column: 2`), otherwise the cascade defeats it. Rendered geometry
-  // is asserted for both hosts in the diagram-canvas browser test.
-  const mediaIndex = source.indexOf("@media (max-width: 599px)");
-  const baseControlsIndex = source.indexOf("grid-column: 2;");
-  expect(mediaIndex).toBeGreaterThan(baseControlsIndex);
+  expect(source).not.toContain("@media (max-width: 599px)");
+  expect(source).toContain('.st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-title');
   view.unmount();
   }
+});
+
+it("hf-narrow Fix-3 (P1-B): a composition with peripheral columns keeps its nominal layout on a phone", async () => {
+  setWindow(390, 844);
+  const tools = entityRef("tools");
+  const hints = {
+    composition: {
+      grids: {
+        root: {
+          stage_columns: ["c0", "c1"],
+          transverse_bands: [{ id: "b0", items: [entityRef("a"), entityRef("b")] }, { id: "b1", items: [entityRef("c")] }],
+          peripheral_columns: [{ id: "side", side: "start", items: [tools] }],
+          cells: { [entityRef("a")]: { column: "c0" }, [entityRef("b")]: { column: "c1" }, [entityRef("c")]: { column: "c0" } },
+        },
+      },
+      stacks: {}, aspect: "free", fanIn: "separate", fanOut: "separate", legend: "host",
+    },
+  } as unknown as NonNullable<DiagramSceneFigureProps["hints"]>;
+  const view = mount({ ...sceneOf("peripheral-phone", ["a", "b", "c", "tools"].map(id => ({ id }))), hints });
+  await tick();
+  // No narrow restack: the scene keeps its authored grid, as on main.
+  expect(view.figure.dataset.sceneRefused).toBeUndefined();
+  expect(view.figure.querySelector("[data-scene-occurrence]")).not.toBeNull();
+  expect(view.figure.dataset.layoutTarget).toBeUndefined();
+  expect(view.layouts.at(-1)?.status).toBe("laid-out");
+  // The header still stacks below 600 px.
+  expect(view.figure.dataset.header).toBe("stacked");
+  view.unmount();
+});
+
+it("hf-narrow Fix-3 (P1-C): a wide figure keeps the shared header row", async () => {
+  setWindow(1024, 768);
+  const view = mount(sceneOf("wide-header", ["a", "b"].map(id => ({ id }))));
+  await tick();
+  expect(view.figure.dataset.header).toBeUndefined();
+  view.unmount();
 });
 
 it("uses single-card rows when the theme's readability floor prevents pairing", async () => {
