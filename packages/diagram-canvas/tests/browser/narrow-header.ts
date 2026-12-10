@@ -4,7 +4,11 @@
  * rendered header geometry: below 600 px the title sits on its own
  * full-width row above the controls, with or without
  * `data-layout-target="narrow"`.
+ * hf-narrow Fix-3 (P2-C): with the production theme (cards and zones paint
+ * their real borders, fonts and paddings), so the test can also assert the
+ * painted card inside its painted zone and zone titles broken at words only.
  */
+import { compileTheme, sentTechTheme } from "@sentropic/design-system-themes";
 import {
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
   lowerLayoutHintsV2,
@@ -56,6 +60,14 @@ const props = {
   title: "Vue d'ensemble de la gouvernance de l'IA, des outils et du design system",
 } as never;
 
+const theme = document.createElement("style");
+theme.textContent = compileTheme(sentTechTheme);
+document.head.append(theme);
+document.body.dataset["stTheme"] = "sent-tech";
+const titles = Object.fromEntries(
+  Object.entries(entities).map(([occ, entry]) => [occ, (entry as { text: { title: string } }).text.title]),
+);
+
 const host = new URLSearchParams(location.search).get("host") === "vue" ? "vue" : "svelte";
 const scene = document.querySelector("#scene")!;
 if (host === "vue") {
@@ -63,4 +75,4 @@ if (host === "vue") {
 } else {
   mount(SvelteFigure as never, { target: scene, props });
 }
-Object.assign(window, { narrowHeader: { host } });
+Object.assign(window, { narrowHeader: { host, titles } });
