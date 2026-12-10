@@ -1425,8 +1425,14 @@ function layoutMeasuredPass(
   // it), so the painted stack spans the frame instead of leaving an empty
   // band beside content-sized zones. Static renders keep content widths.
   const narrowFillsColumn = narrowDisplayScale !== undefined;
-  const narrowOuterOf = (id: EntityRef, outer: number): number =>
-    narrowFillsColumn && placementParentOf(id) === undefined ? narrowZoneMax : Math.min(outer, narrowZoneMax);
+  // An authored legend is no zone: routes skirt zone frames at the border
+  // clearance, but never an authored legend. It keeps its content width, a
+  // content inset clear of each column side, and seatBox centres it, so the
+  // side-gutter routes stay clear of its frame at any painted scale.
+  const narrowOuterOf = (id: EntityRef, outer: number): number => {
+    if (!narrowFillsColumn || placementParentOf(id) !== undefined) return Math.min(outer, narrowZoneMax);
+    return kinds.get(id) === "legend-expanded" ? Math.min(outer, narrowZoneMax - 2 * contentInset) : narrowZoneMax;
+  };
   /**
    * hf-narrow Fix-3 (P1-A): the phone column width, in world px. A static
    * render paints at 1:1 and keeps the historical `targetWidth - 10`. A host
@@ -2970,6 +2976,13 @@ function layoutMeasuredPass(
         return;
       }
       const natural = packedSizes.get(id)!;
+      // hf-narrow Fix-3: the stretched phone column seats a top-level authored
+      // legend at its content width, centred (see narrowOuterOf).
+      if (narrowFillsColumn && kind === "legend-expanded" && forcedSize !== undefined
+        && forcedSize.width > natural.width && placementParentOf(id) === undefined) {
+        seatBox(id, x + (forcedSize.width - natural.width) / 2, y, { width: natural.width, height: forcedSize.height });
+        return;
+      }
       const size = forcedSize === undefined
         ? natural
         : { width: Math.max(natural.width, forcedSize.width), height: Math.max(natural.height, forcedSize.height) };

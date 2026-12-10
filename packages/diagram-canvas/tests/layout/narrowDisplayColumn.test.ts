@@ -18,7 +18,7 @@ import {
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
 import { FIT_PAINT_INSET } from "../../src/camera.js";
-import { createLayoutCache, forwardsNarrowLayoutWidth, isNarrowHeaderWidth, NARROW_HEADER_MAX_WIDTH, type LayoutHints } from "../../src/layout/index.js";
+import { createLayoutCache, DEFAULT_ROUTE_BORDER_CLEARANCE, forwardsNarrowLayoutWidth, isNarrowHeaderWidth, NARROW_HEADER_MAX_WIDTH, type LayoutHints } from "../../src/layout/index.js";
 import {
   anatomyCardGeometry,
   cardLineMeasurer,
@@ -189,6 +189,48 @@ describe("hf-narrow Fix-3: routed gutters do not zoom the phone column out (P2-A
     }
     // The drawing, gutters included, still shows at (nearly) the 0.62 display cap.
     expect((width - 2 * FIT_PAINT_INSET) / scene.bounds!.width).toBeGreaterThanOrEqual(0.6);
+  });
+
+  // diagram first paint (r7-category-tone 390, zone-routage folded): the
+  // stretched column put the authored legend at full width, 2 world px from
+  // the side-gutter route (under the route border clearance, and under the
+  // 0.5 px check tolerance once painted below 0.25). The legend now keeps
+  // its content width, centred, and every route keeps the border clearance.
+  it.each([
+    [360, "none"], [390, "none"], [390, "zone-routage"], [390, "zone-garde"], [414, "zone-routage"], [480, "none"],
+  ])("keeps the authored legend centred and clear of every route at %i px (folded: %s)", (width, folded) => {
+    const fixture = r7CategoryToneFixture({ folded: false });
+    const input = {
+      document: fixture.document,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: fixture.presentation,
+      hints: fixture.hints,
+      collapsed: folded === "none" ? [] : [occurrenceRef(`e.${folded}`)],
+      targetWidth: width,
+      minReadableScale: 0.3,
+      maxDisplayScale: 0.62,
+      cache: createLayoutCache(),
+      measureLines: cardLineMeasurer(measure),
+    } as unknown as SceneLayoutInput;
+    const result = layoutScene(input);
+    if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
+    const scene = resolveSceneAtZoom(result, input, result.fit.zoom);
+    const legend = scene.nodes.find((node) => node.occurrence === occurrenceRef("e.legende"))!.rect;
+    const column = scene.nodes.find((node) => node.occurrence === occurrenceRef("e.zone-stockage"))!.rect;
+    const left = legend.x - column.x;
+    const right = column.x + column.width - legend.x - legend.width;
+    expect(left).toBeGreaterThanOrEqual(16);
+    expect(Math.abs(left - right)).toBeLessThan(1);
+    for (const edge of scene.edges) {
+      for (let i = 1; i < edge.points.length; i++) {
+        const a = edge.points[i - 1]!;
+        const b = edge.points[i]!;
+        const dx = Math.max(legend.x - Math.max(a.x, b.x), Math.min(a.x, b.x) - legend.x - legend.width, 0);
+        const dy = Math.max(legend.y - Math.max(a.y, b.y), Math.min(a.y, b.y) - legend.y - legend.height, 0);
+        expect(Math.hypot(dx, dy), `${edge.occurrence} segment ${i}`).toBeGreaterThanOrEqual(DEFAULT_ROUTE_BORDER_CLEARANCE - 1e-6);
+      }
+    }
   });
 
   it("keeps the website column filling the frame (no retry when the gutters fit)", () => {
