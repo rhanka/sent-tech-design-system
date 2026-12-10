@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — Focus-bridge occurrenceRef re-export (Diagram Canvas 0.32.0)
+
+- `@sentropic/diagram-canvas` `0.32.0` (next minor above `0.31.0`, no version is reused): `occurrenceRef` joins the `focus-bridge` re-exports from `@sentropic/diagram-core`, so the published `./focus-bridge` entry carries every symbol `@sentropic/design-system-svelte` re-exports from it. The exact pins move with the canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.32.0`, and `package-lock.json` follows. Elements stays `0.22.0`. Publish order: `diagram-canvas-v0.32.0` first, then the pinning consumers.
+
 ## Unreleased — Narrow two-up equal widths in canvas (Diagram Canvas 0.31.0)
 
 - `@sentropic/diagram-canvas` `0.31.0` (carries the `measured.ts` fix to the published Elements `0.22.0`):

@@ -4,11 +4,11 @@ import {
   occurrenceRef,
   shippedSceneBindings,
   shippedSceneRegistry,
-} from "./lib/index.js";
+} from "../dist/index.js";
 import type {
   SceneDocument,
   ScenePresentation,
-} from "./lib/index.js";
+} from "../dist/index.js";
 import { describe, expect, it } from "vitest";
 
 describe("Diagram re-exports from DS index", () => {
