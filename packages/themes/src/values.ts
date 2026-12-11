@@ -110,7 +110,9 @@ const OPACITY = String.raw`(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+|${VAR})`;
 const ZINDEX = String.raw`(?:-?\d+)`;
 // Observed transition vocabulary across shipped themes: `all`, the five
 // base properties, plus `border`, `background` and `opacity`.
-const TRANSITION_PROP = String.raw`(?:background-color|background|border-color|border|color|box-shadow|outline-color|outline|opacity)`;
+// `outline-offset` joined with theme-beneva 0.2.0 on main
+// (`"background-color, color, border-color, outline, outline-offset"`).
+const TRANSITION_PROP = String.raw`(?:background-color|background|border-color|border|color|box-shadow|outline-color|outline-offset|outline|opacity)`;
 const TRANSITION_LIST = `(?:all|${TRANSITION_PROP}(?:\\s*,\\s*${TRANSITION_PROP})*)`;
 const TRANSFORM = `(?:none|translate[XY]\\(\\s*(?:0|${SNUM}(?:px|rem|em|%))\\s*\\))`;
 const BORDER_STYLE = String.raw`(?:none|solid|dashed|dotted|double|inherit)`;
