@@ -249,6 +249,12 @@ export interface LayoutOptions {
    * the column by the renderer. Default off (slot capped at the phone frame).
    */
   readonly phoneKeepsWideCards?: boolean;
+  /**
+   * Opt-in (default off): an over-wide unlaned `process@1` flow wraps its ranks
+   * onto rows and routes every edge from its own endpoints (phone and wide
+   * reading column). Off, the historical process geometry is unchanged.
+   */
+  readonly processRowWrap?: boolean;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */

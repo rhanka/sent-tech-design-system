@@ -12,8 +12,12 @@
  * an orthogonal shortest-path search over a grid of channel lines that treats
  * every box as an obstacle, forbids two edges from sharing a grid segment,
  * charges bends and crossings, and docks on distinct ports. Edge labels are
- * placed afterwards on a segment of their own edge; a label that finds no
- * clean place is reported, never silently dropped.
+ * placed afterwards ON a segment of their own edge (the label centre lies on
+ * it and no unrelated edge or box is touched); a label that finds no such
+ * place is reported, never silently dropped. Self-loops are routed like any
+ * other edge. An edge that cannot be routed within the obstacle, port and
+ * segment rules (or the routing budget) is refused with a diagnostic: it
+ * gets no route at all, never an obstacle-blind fallback.
  */
 import type { Rect, Vec2 } from "../transform.js";
 
@@ -38,7 +42,7 @@ export interface WrapInput {
   /** Real step ids per rank, in rank order and in the order inside the rank. */
   readonly ranks: readonly (readonly string[])[];
   readonly edges: readonly WrapEdge[];
-  readonly selfLoops: readonly { readonly id: string; readonly from: string }[];
+  readonly selfLoops: readonly { readonly id: string; readonly from: string; readonly label?: { readonly width: number; readonly height: number } }[];
   readonly targetWidth: number;
   readonly labelMargin: number;
 }
@@ -48,6 +52,10 @@ export interface WrapOutput {
   readonly routes: ReadonlyMap<string, readonly Vec2[]>;
   readonly labels: ReadonlyMap<string, Rect>;
   readonly unplacedLabels: readonly string[];
+  /** Edges (and self-loops) that found no valid route: they have no entry in `routes`. */
+  readonly unroutedEdges: readonly string[];
+  /** True when the routing budget stopped the search before every edge was routed. */
+  readonly budgetExceeded: boolean;
   readonly width: number;
   readonly height: number;
   /** True when at least one row holds two columns. */
@@ -56,10 +64,24 @@ export interface WrapOutput {
 
 const SRC_APPROACH = 36;
 const DST_APPROACH = 36;
-const FILL_PITCH = 20;
+const FILL_PITCH = 30;
 const BEND_COST = 60;
 const NODE_REUSE_COST = 120;
-const BOX_CLEARANCE = 3;
+/** Least distance, in px, between a route and any card frame. */
+const BOX_CLEARANCE = 6;
+/** Parallel routes closer than this get a cost surcharge (left return lanes need ~30 px). */
+const LANE_SPACING = 30;
+/** Running beyond the canvas width (the widening a phone cannot afford) costs this much more. */
+/** A turn after a run shorter than this is a jog and costs extra. */
+const JOG_LENGTH = 20;
+const JOG_COST = 150;
+const OUTSIDE_FACTOR = 10;
+const HALO_FACTOR = 2.2;
+/** Heap pops allowed for one edge, and for the whole scene. */
+const MAX_POPS_PER_EDGE = 120_000;
+const MAX_POPS_TOTAL = 1_200_000;
+/** Soft cap on grid nodes: the filler pitch widens until the grid fits. */
+const MAX_GRID_NODES = 22_000;
 
 type Side = "R" | "L" | "T" | "B";
 const SIDES: readonly Side[] = ["R", "L", "T", "B"];
@@ -82,21 +104,29 @@ interface Port {
   readonly side: Side;
   readonly key: string;
   readonly point: Vec2;
+  /** Overflow port, used only when the standard ones are exhausted. */
+  readonly extra: boolean;
 }
 
-function portsOf(rect: Rect, centreSidesOnly: boolean, id: string): Port[] {
+/**
+ * Ports are integers by construction (the caller rounds every box to even
+ * integer sizes), so a port and the grid line through it are the same number
+ * and no approach segment can come out slanted. `extended` adds the overflow
+ * ports used only when the standard ones are exhausted.
+ */
+function portsOf(rect: Rect, centreSidesOnly: boolean, id: string, extended = false): Port[] {
   const cx = rect.x + rect.width / 2;
   const cy = rect.y + rect.height / 2;
   const ys = centreSidesOnly ? [0] : [0, -12, 12];
-  const xs = rect.width >= 100 ? [0, -24, 24] : [0];
+  const xs = rect.width >= 100 ? [0, -24, 24, ...(extended && rect.width >= 150 ? [-48, 48] : [])] : [0];
   const ports: Port[] = [];
   for (const dy of ys) {
-    ports.push({ side: "R", key: `${id}:R:${dy}`, point: { x: rect.x + rect.width, y: cy + dy } });
-    ports.push({ side: "L", key: `${id}:L:${dy}`, point: { x: rect.x, y: cy + dy } });
+    ports.push({ side: "R", key: `${id}:R:${dy}`, point: { x: rect.x + rect.width, y: cy + dy }, extra: false });
+    ports.push({ side: "L", key: `${id}:L:${dy}`, point: { x: rect.x, y: cy + dy }, extra: false });
   }
   for (const dx of xs) {
-    ports.push({ side: "T", key: `${id}:T:${dx}`, point: { x: cx + dx, y: rect.y } });
-    ports.push({ side: "B", key: `${id}:B:${dx}`, point: { x: cx + dx, y: rect.y + rect.height } });
+    ports.push({ side: "T", key: `${id}:T:${dx}`, point: { x: cx + dx, y: rect.y }, extra: Math.abs(dx) === 48 });
+    ports.push({ side: "B", key: `${id}:B:${dx}`, point: { x: cx + dx, y: rect.y + rect.height }, extra: Math.abs(dx) === 48 });
   }
   return ports;
 }
@@ -197,22 +227,41 @@ function mergeLines(mandatory: readonly number[], fillers: readonly number[]): n
   const kept = [...lines];
   for (const filler of [...fillers].sort((a, b) => a - b)) {
     const rounded = Math.round(filler * 100) / 100;
-    if (!kept.some((line) => Math.abs(line - rounded) < 7)) kept.push(rounded);
+    if (!kept.some((line) => Math.abs(line - rounded) < 12)) kept.push(rounded);
   }
   return kept.sort((a, b) => a - b);
 }
-
 /** Most a phone label pill may hang outside the 380 px column, in px. */
-const OVERHANG = 64;
+const OVERHANG = 62;
+
+/** Smallest even integer not below the value: every box centre is then an integer too. */
+const evenCeil = (value: number): number => {
+  const ceil = Math.ceil(value - 1e-9);
+  return ceil % 2 === 0 ? ceil : ceil + 1;
+};
+
+const byCodeUnit = (left: string, right: string): number => (left < right ? -1 : left > right ? 1 : 0);
+
+interface RouteJob {
+  readonly id: string;
+  readonly from: string;
+  readonly to: string;
+  readonly back: boolean;
+  readonly loop: boolean;
+  readonly label?: { readonly width: number; readonly height: number };
+}
 
 export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const narrow = input.targetWidth <= 390;
   const margin = input.labelMargin;
-  const gutterX = narrow ? 64 : 48;
+  const gutterX = narrow ? 96 : 48;
   const marginY = 40;
   const rowGapY = 96;
-  const siblingGap = 40;
-  const stepById = new Map(input.steps.map((step) => [step.id, step] as const));
+  const siblingGap = 48;
+  // Integer, even sizes: ports, grid lines and approach points are then exactly
+  // the same numbers, whatever fractional size the measurer returned.
+  const steps = input.steps.map((step) => ({ ...step, width: evenCeil(step.width), height: evenCeil(step.height) }));
+  const stepById = new Map(steps.map((step) => [step.id, step] as const));
 
   // ---- columns --------------------------------------------------------------
   const columns = input.ranks
@@ -268,7 +317,7 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       if (row.length < 2) continue;
       const natural = row.reduce((sum, index, position) => sum + columns[index]!.width + (position + 1 < row.length ? gapAfter[index]! : 0), 0);
       const extra = Math.max(0, rowCapacity - natural) / (row.length - 1);
-      for (const index of row.slice(0, -1)) extraAfter[index] = Math.min(extra, 400);
+      for (const index of row.slice(0, -1)) extraAfter[index] = Math.floor(Math.min(extra, 400));
     }
   }
   const rects = new Map<string, Rect>();
@@ -294,34 +343,43 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     rowSpans.push({ top: cursorY, bottom: cursorY + rowHeight });
     cursorY += rowHeight + rowGapY;
   }
-  const canvasWidth = Math.max(contentRight + gutterX, narrow ? input.targetWidth - 10 : 0);
-  const canvasHeight = cursorY - rowGapY + marginY;
+  const canvasWidth = Math.ceil(Math.max(contentRight + gutterX, narrow ? input.targetWidth - 10 : 0));
+  const canvasHeight = Math.ceil(cursorY - rowGapY + marginY);
   const boxes = [...rects.values()];
   const boxObstacles = boxes.map((rect) => inflate(rect, BOX_CLEARANCE));
 
   // ---- grid -----------------------------------------------------------------
+  // Mandatory lines are derived from the ports themselves (and their approach
+  // points), so a port can never sit a hair off its grid line.
   const mandatoryX: number[] = [];
   const mandatoryY: number[] = [];
-  for (const step of input.steps) {
+  for (const step of steps) {
     const rect = rects.get(step.id);
     if (rect === undefined) continue;
-    const cx = rect.x + rect.width / 2;
-    const cy = rect.y + rect.height / 2;
-    mandatoryX.push(rect.x, rect.x + rect.width, cx, rect.x - SRC_APPROACH, rect.x - DST_APPROACH, rect.x + rect.width + SRC_APPROACH, rect.x + rect.width + DST_APPROACH);
-    mandatoryY.push(rect.y, rect.y + rect.height, cy, rect.y - SRC_APPROACH, rect.y - DST_APPROACH, rect.y + rect.height + SRC_APPROACH, rect.y + rect.height + DST_APPROACH);
-    if (rect.width >= 100) mandatoryX.push(cx - 24, cx + 24);
-    if (!step.centreSidesOnly) mandatoryY.push(cy - 12, cy + 12);
+    for (const port of portsOf(rect, step.centreSidesOnly, step.id, true)) {
+      const approach = approachPoint(port, SRC_APPROACH);
+      mandatoryX.push(port.point.x, approach.x);
+      mandatoryY.push(port.point.y, approach.y);
+    }
   }
-  const fillX: number[] = [];
-  for (let x = 6; x < canvasWidth - 4; x += FILL_PITCH) {
-    if (!columnSpans.some((span) => x > span.left - 1 && x < span.right + 1)) fillX.push(x);
+  const buildLines = (pitch: number): { xs: number[]; ys: number[] } => {
+    const fillX: number[] = [];
+    for (let x = 6; x < canvasWidth - 4; x += pitch) {
+      if (!columnSpans.some((span) => x > span.left - 1 && x < span.right + 1)) fillX.push(Math.round(x));
+    }
+    const fillY: number[] = [];
+    for (let y = 6; y < canvasHeight - 4; y += pitch) {
+      if (!rowSpans.some((span) => y > span.top - 1 && y < span.bottom + 1)) fillY.push(Math.round(y));
+    }
+    return { xs: mergeLines(mandatoryX.filter((x) => x >= 4), fillX), ys: mergeLines(mandatoryY.filter((y) => y >= 4), fillY) };
+  };
+  let pitch = FILL_PITCH;
+  let lines = buildLines(pitch);
+  while (lines.xs.length * lines.ys.length > MAX_GRID_NODES && pitch < 400) {
+    pitch = Math.ceil(pitch * 1.3);
+    lines = buildLines(pitch);
   }
-  const fillY: number[] = [];
-  for (let y = 6; y < canvasHeight - 4; y += FILL_PITCH) {
-    if (!rowSpans.some((span) => y > span.top - 1 && y < span.bottom + 1)) fillY.push(y);
-  }
-  const xs = mergeLines(mandatoryX.filter((x) => x >= 4), fillX);
-  const ys = mergeLines(mandatoryY.filter((y) => y >= 4), fillY);
+  const { xs, ys } = lines;
   const nx = xs.length;
   const ny = ys.length;
   const nodeCount = nx * ny;
@@ -332,60 +390,164 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       if (boxObstacles.some((rect) => strictlyInside(rect, xs[i]!, ys[j]!))) blocked[nodeIndex(i, j)] = 1;
     }
   }
-  const lineIndex = (lines: readonly number[], value: number): number => {
-    let best = -1;
-    let bestDelta = Number.POSITIVE_INFINITY;
-    lines.forEach((line, index) => {
-      const delta = Math.abs(line - value);
-      if (delta < bestDelta) {
-        bestDelta = delta;
-        best = index;
-      }
-    });
-    return bestDelta < 0.5 ? best : -1;
+  const lineIndex = (values: readonly number[], value: number): number => {
+    let low = 0;
+    let high = values.length - 1;
+    while (low <= high) {
+      const mid = (low + high) >> 1;
+      const delta = values[mid]! - value;
+      if (Math.abs(delta) < 0.5) return mid;
+      if (delta < 0) low = mid + 1;
+      else high = mid - 1;
+    }
+    return -1;
   };
   const nodeAt = (point: Vec2): number => {
     const i = lineIndex(xs, point.x);
     const j = lineIndex(ys, point.y);
     return i < 0 || j < 0 ? -1 : nodeIndex(i, j);
   };
-  const neighbour = (index: number, dir: number): number => {
-    const i = index % nx;
-    const j = (index - i) / nx;
-    const ni = i + DIRS[dir]!.x;
-    const nj = j + DIRS[dir]!.y;
-    if (ni < 0 || nj < 0 || ni >= nx || nj >= ny) return -1;
-    const next = nodeIndex(ni, nj);
-    if (blocked[next] === 1) return -1;
-    const mx = (xs[i]! + xs[ni]!) / 2;
-    const my = (ys[j]! + ys[nj]!) / 2;
-    if (boxObstacles.some((rect) => strictlyInside(rect, mx, my))) return -1;
-    return next;
+  // Valid transitions, computed once: nbr[node * 4 + dir] is the neighbour or -1.
+  const nbr = new Int32Array(nodeCount * 4).fill(-1);
+  const linkNodes = (a: number, b: number, dirAB: number, mx: number, my: number): void => {
+    if (blocked[a] === 1 || blocked[b] === 1) return;
+    if (boxObstacles.some((rect) => strictlyInside(rect, mx, my))) return;
+    nbr[a * 4 + dirAB] = b;
+    nbr[b * 4 + (dirAB ^ 1)] = a;
   };
+  for (let j = 0; j < ny; j += 1) {
+    for (let i = 0; i < nx; i += 1) {
+      if (i + 1 < nx) linkNodes(nodeIndex(i, j), nodeIndex(i + 1, j), 0, (xs[i]! + xs[i + 1]!) / 2, ys[j]!);
+      if (j + 1 < ny) linkNodes(nodeIndex(i, j), nodeIndex(i, j + 1), 2, xs[i]!, (ys[j]! + ys[j + 1]!) / 2);
+    }
+  }
+  const nodeX = (node: number): number => xs[node % nx]!;
+  const nodeY = (node: number): number => ys[(node / nx) | 0]!;
 
   const usedEdges = new Set<number>();
+  const haloEdges = new Set<number>();
   const nodeUsed = new Uint8Array(nodeCount);
   const usedPorts = new Set<string>();
   const routes = new Map<string, Vec2[]>();
+  const unrouted: string[] = [];
+  const edgeKey = (a: number, b: number): number => Math.min(a, b) * nodeCount + Math.max(a, b);
 
-  const sortedEdges = [...input.edges].sort((left, right) => {
+  /** Unit grid edges along an axis-aligned segment (both ends must be on grid lines). */
+  const segmentKeys = (a: Vec2, b: Vec2): number[] => {
+    const keys: number[] = [];
+    const i1 = lineIndex(xs, a.x);
+    const i2 = lineIndex(xs, b.x);
+    const j1 = lineIndex(ys, a.y);
+    const j2 = lineIndex(ys, b.y);
+    if (i1 < 0 || i2 < 0 || j1 < 0 || j2 < 0) return keys;
+    if (j1 === j2) {
+      for (let i = Math.min(i1, i2); i < Math.max(i1, i2); i += 1) keys.push(edgeKey(nodeIndex(i, j1), nodeIndex(i + 1, j1)));
+    } else if (i1 === i2) {
+      for (let j = Math.min(j1, j2); j < Math.max(j1, j2); j += 1) keys.push(edgeKey(nodeIndex(i1, j), nodeIndex(i1, j + 1)));
+    }
+    return keys;
+  };
+  /** Rows (or columns) within LANE_SPACING of a reserved middle segment cost more to run alongside. */
+  const addHalo = (a: Vec2, b: Vec2): void => {
+    if (Math.abs(a.y - b.y) < 1e-6) {
+      for (let j = 0; j < ny; j += 1) {
+        const gap = Math.abs(ys[j]! - a.y);
+        if (gap < 0.5 || gap >= LANE_SPACING) continue;
+        for (const key of segmentKeys({ x: a.x, y: ys[j]! }, { x: b.x, y: ys[j]! })) haloEdges.add(key);
+      }
+    } else if (Math.abs(a.x - b.x) < 1e-6) {
+      for (let i = 0; i < nx; i += 1) {
+        const gap = Math.abs(xs[i]! - a.x);
+        if (gap < 0.5 || gap >= LANE_SPACING) continue;
+        for (const key of segmentKeys({ x: xs[i]!, y: a.y }, { x: xs[i]!, y: b.y })) haloEdges.add(key);
+      }
+    }
+  };
+
+  // Self-loops are routed like every other edge: from a right/bottom port back
+  // to a top/left port of the same step, last, so they never steal the ports
+  // forward edges need.
+  const straightShot = (job: RouteJob): boolean => {
+    const a = rects.get(job.from);
+    const b = rects.get(job.to);
+    return a !== undefined && b !== undefined && !job.back && a.y + a.height / 2 === b.y + b.height / 2 && b.x > a.x + a.width;
+  };
+  const jobs: RouteJob[] = [
+    ...input.edges.map((edge): RouteJob => ({ ...edge, loop: false })),
+    ...input.selfLoops.map((loop): RouteJob => ({ id: loop.id, from: loop.from, to: loop.from, back: false, loop: true, ...(loop.label === undefined ? {} : { label: loop.label }) })),
+  ].sort((left, right) => {
+    if (left.loop !== right.loop) return left.loop ? 1 : -1;
+    // An edge that can leave straight through a side port toward its neighbour
+    // in the same row goes first, so a decision's single side port is not
+    // taken by an edge that has better exits.
+    const lr = straightShot(left) ? 0 : 1;
+    const rr = straightShot(right) ? 0 : 1;
+    if (lr !== rr) return lr - rr;
     const l = distanceBetween(rects.get(left.from), rects.get(left.to));
     const r = distanceBetween(rects.get(right.from), rects.get(right.to));
-    return Number(left.back) - Number(right.back) || l - r || (left.id < right.id ? -1 : left.id > right.id ? 1 : 0);
+    return Number(left.back) - Number(right.back) || l - r || byCodeUnit(left.id, right.id);
   });
 
-  const routeEdge = (edge: WrapEdge): Vec2[] | undefined => {
-    const sourceStep = stepById.get(edge.from);
-    const targetStep = stepById.get(edge.to);
-    const sourceRect = rects.get(edge.from);
-    const targetRect = rects.get(edge.to);
-    if (sourceStep === undefined || targetStep === undefined || sourceRect === undefined || targetRect === undefined) return undefined;
-    const mode = edge.back ? "back" : "fwd";
-    const sourcePorts = portsOf(sourceRect, sourceStep.centreSidesOnly, edge.from).filter((port) => !usedPorts.has(port.key));
-    const targetPorts = portsOf(targetRect, targetStep.centreSidesOnly, edge.to).filter((port) => !usedPorts.has(port.key));
+  const dist = new Float64Array(nodeCount * 4);
+  const parent = new Int32Array(nodeCount * 4);
+  let totalPops = 0;
+  let budgetExceeded = false;
 
-    const dist = new Float64Array(nodeCount * 4).fill(Number.POSITIVE_INFINITY);
-    const parent = new Int32Array(nodeCount * 4).fill(-1);
+  const headObstacles: Rect[] = [];
+  const headOf = (route: readonly Vec2[]): Rect => {
+    const a = route[route.length - 2]!;
+    const b = route[route.length - 1]!;
+    const dx = Math.sign(b.x - a.x);
+    const dy = Math.sign(b.y - a.y);
+    const tail = { x: b.x - dx * 32, y: b.y - dy * 32 };
+    const pad = (axis: number): number => (axis === 0 ? 12 : 0);
+    return {
+      x: Math.min(tail.x, b.x) - pad(dx),
+      y: Math.min(tail.y, b.y) - pad(dy),
+      width: Math.abs(tail.x - b.x) + 2 * pad(dx),
+      height: Math.abs(tail.y - b.y) + 2 * pad(dy),
+    };
+  };
+  const touchesOtherRoute = (box: Rect, own: string): boolean => {
+    for (const [id, route] of routes) {
+      if (id === own) continue;
+      for (let k = 0; k + 1 < route.length; k += 1) {
+        const a = route[k]!;
+        const b = route[k + 1]!;
+        const segment: Rect = { x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2 };
+        if (overlaps(box, segment)) return true;
+      }
+    }
+    return false;
+  };
+  interface Candidate {
+    readonly route: Vec2[];
+    readonly raw: Vec2[];
+    readonly chain: readonly number[];
+    readonly ports: readonly [Port, Port];
+  }
+  const routeJob = (job: RouteJob, extended: boolean, strictLanes: boolean, excluded: ReadonlySet<string> | undefined): Candidate | undefined => {
+    const sourceStep = stepById.get(job.from);
+    const targetStep = stepById.get(job.to);
+    const sourceRect = rects.get(job.from);
+    const targetRect = rects.get(job.to);
+    if (sourceStep === undefined || targetStep === undefined || sourceRect === undefined || targetRect === undefined) return undefined;
+    const mode = job.back ? "back" : "fwd";
+    const usable = (port: Port): boolean => {
+      if (usedPorts.has(port.key) || excluded?.has(port.key) === true) return false;
+      if (port.extra && !extended) return false;
+      // The port-to-approach stub is part of the route: it must be free too.
+      return segmentKeys(port.point, approachPoint(port, SRC_APPROACH)).every((key) => !usedEdges.has(key));
+    };
+    let sourcePorts = portsOf(sourceRect, sourceStep.centreSidesOnly, job.from, true).filter(usable);
+    let targetPorts = portsOf(targetRect, targetStep.centreSidesOnly, job.to, true).filter(usable);
+    if (job.loop) {
+      sourcePorts = sourcePorts.filter((port) => port.side === "R" || port.side === "B");
+      targetPorts = targetPorts.filter((port) => port.side === "T" || port.side === "L");
+    }
+
+    dist.fill(Number.POSITIVE_INFINITY);
+    parent.fill(-1);
     const startPort = new Map<number, Port>();
     const heap = new MinHeap();
     for (const port of sourcePorts) {
@@ -401,19 +563,61 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
         heap.push(cost, state);
       }
     }
+    // The first and last unit of a route may sit inside another lane's halo: ports are fixed.
+    const dockNodes = new Set<number>(startPort.size === 0 ? [] : [...startPort.keys()].map((state) => (state / 4) | 0));
+    const targetsByNode = new Map<number, { readonly port: Port; readonly inward: number }[]>();
+    for (const port of targetPorts) {
+      const node = nodeAt(approachPoint(port, DST_APPROACH));
+      if (node < 0 || blocked[node] === 1) continue;
+      const list = targetsByNode.get(node) ?? [];
+      dockNodes.add(node);
+      list.push({ port, inward: opposite(dirOfSide(port.side)) });
+      targetsByNode.set(node, list);
+    }
+    if (heap.size === 0 || targetsByNode.size === 0) return undefined;
+
+    let bestCost = Number.POSITIVE_INFINITY;
+    let bestState = -1;
+    let bestPort: Port | undefined;
+    let pops = 0;
     while (heap.size > 0) {
       const { key, value: state } = heap.pop();
       if (key > dist[state]!) continue;
+      // Every later state costs at least `key`, and a target adds more: nothing can beat the best.
+      if (key >= bestCost) break;
+      pops += 1;
+      totalPops += 1;
+      if (pops > MAX_POPS_PER_EDGE || totalPops > MAX_POPS_TOTAL) {
+        budgetExceeded = true;
+        break;
+      }
       const node = (state / 4) | 0;
       const dir = state % 4;
+      // A turn right after a very short run is a jog (a 6 px step between two nearby grid lines).
+      const before = parent[state]!;
+      const previous = before < 0 ? -1 : (before / 4) | 0;
+      const shortRun = previous >= 0 && Math.abs(nodeX(node) - nodeX(previous)) + Math.abs(nodeY(node) - nodeY(previous)) < JOG_LENGTH;
+      const targets = targetsByNode.get(node);
+      if (targets !== undefined) {
+        for (const { port, inward } of targets) {
+          const total = key + DST_APPROACH + ENTER_COST[mode][port.side] + (dir === inward ? 0 : BEND_COST + (shortRun ? JOG_COST : 0));
+          if (total < bestCost) {
+            bestCost = total;
+            bestState = state;
+            bestPort = port;
+          }
+        }
+      }
       for (let next = 0; next < 4; next += 1) {
         if (next === opposite(dir)) continue;
-        const to = neighbour(node, next);
+        const to = nbr[node * 4 + next]!;
         if (to < 0) continue;
-        const edgeKey = Math.min(node, to) * nodeCount + Math.max(node, to);
-        if (usedEdges.has(edgeKey)) continue;
-        const length = Math.abs(xs[to % nx]! - xs[node % nx]!) + Math.abs(ys[((to / nx) | 0)]! - ys[((node / nx) | 0)]!);
-        const cost = key + length + (next === dir ? 0 : BEND_COST) + (nodeUsed[to] === 1 ? NODE_REUSE_COST : 0);
+        const unit = edgeKey(node, to);
+        if (usedEdges.has(unit)) continue;
+        if (strictLanes && haloEdges.has(unit) && !dockNodes.has(node) && !dockNodes.has(to)) continue;
+        const length = Math.abs(nodeX(to) - nodeX(node)) + Math.abs(nodeY(to) - nodeY(node));
+        const outside = nodeX(to) > canvasWidth - 2 || nodeX(node) > canvasWidth - 2;
+        const cost = key + length * (haloEdges.has(unit) ? HALO_FACTOR : 1) * (outside ? OUTSIDE_FACTOR : 1) + (next === dir ? 0 : BEND_COST + (shortRun ? JOG_COST : 0)) + (nodeUsed[to] === 1 ? NODE_REUSE_COST : 0);
         const nextState = to * 4 + next;
         if (cost < dist[nextState]!) {
           dist[nextState] = cost;
@@ -422,162 +626,156 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
         }
       }
     }
-    let bestCost = Number.POSITIVE_INFINITY;
-    let bestState = -1;
-    let bestPort: Port | undefined;
-    for (const port of targetPorts) {
-      const approach = approachPoint(port, DST_APPROACH);
-      const node = nodeAt(approach);
-      if (node < 0 || blocked[node] === 1) continue;
-      const inward = opposite(dirOfSide(port.side));
-      for (let dir = 0; dir < 4; dir += 1) {
-        const state = node * 4 + dir;
-        const base = dist[state]!;
-        if (!Number.isFinite(base)) continue;
-        const total = base + DST_APPROACH + ENTER_COST[mode][port.side] + (dir === inward ? 0 : BEND_COST);
-        if (total < bestCost) {
-          bestCost = total;
-          bestState = state;
-          bestPort = port;
-        }
-      }
-    }
     if (bestState < 0 || bestPort === undefined) return undefined;
     const chain: number[] = [];
     for (let state = bestState; state >= 0; state = parent[state]!) chain.push(state);
     chain.reverse();
     const first = startPort.get(chain[0]!)!;
-    const points: Vec2[] = [first.point];
+    const raw: Vec2[] = [first.point];
     for (const state of chain) {
       const node = (state / 4) | 0;
-      points.push({ x: xs[node % nx]!, y: ys[(node / nx) | 0]! });
+      raw.push({ x: nodeX(node), y: nodeY(node) });
     }
-    points.push(bestPort.point);
-    usedPorts.add(first.key);
-    usedPorts.add(bestPort.key);
-    for (let k = 1; k < chain.length; k += 1) {
-      const a = (chain[k - 1]! / 4) | 0;
-      const b = (chain[k]! / 4) | 0;
-      usedEdges.add(Math.min(a, b) * nodeCount + Math.max(a, b));
+    raw.push(bestPort.point);
+    return { route: simplify(raw), raw, chain, ports: [first, bestPort] };
+  };
+  /** Reserve the COMPLETE route (port stubs included), its ports and its lane halo. */
+  const commit = (job: RouteJob, candidate: Candidate): void => {
+    const { raw, chain, ports } = candidate;
+    usedPorts.add(ports[0].key);
+    usedPorts.add(ports[1].key);
+    for (let k = 0; k + 1 < raw.length; k += 1) {
+      for (const key of segmentKeys(raw[k]!, raw[k + 1]!)) usedEdges.add(key);
+      if (k > 0 && k + 2 < raw.length) addHalo(raw[k]!, raw[k + 1]!);
     }
     for (const state of chain) nodeUsed[(state / 4) | 0] = 1;
-    return simplify(points);
+    routes.set(job.id, candidate.route);
+    headObstacles.push(headOf(candidate.route));
   };
-
-  for (const edge of sortedEdges) {
-    const route = routeEdge(edge);
-    if (route !== undefined) routes.set(edge.id, route);
-    else {
-      const a = rects.get(edge.from)!;
-      const b = rects.get(edge.to)!;
-      const start = { x: a.x + a.width / 2, y: a.y + a.height };
-      const end = { x: b.x + b.width / 2, y: b.y };
-      routes.set(edge.id, simplify([start, { x: start.x, y: (start.y + end.y) / 2 }, { x: end.x, y: (start.y + end.y) / 2 }, end]));
-    }
-  }
-  for (const loop of input.selfLoops) {
-    const rect = rects.get(loop.from);
-    if (rect === undefined) continue;
-    const out = 24;
-    const start = { x: rect.x + rect.width * 0.75, y: rect.y };
-    const end = { x: rect.x + rect.width * 0.25, y: rect.y };
-    routes.set(loop.id, [start, { x: start.x, y: start.y - out }, { x: end.x, y: end.y - out }, end]);
-  }
-
-  // ---- labels ---------------------------------------------------------------
-  const headObstacles: Rect[] = [];
-  for (const route of routes.values()) {
-    const a = route[route.length - 2];
-    const b = route[route.length - 1];
-    if (a === undefined || b === undefined) continue;
-    const dx = Math.sign(b.x - a.x);
-    const dy = Math.sign(b.y - a.y);
-    const tail = { x: b.x - dx * 32, y: b.y - dy * 32 };
-    const pad = (axis: number): number => (axis === 0 ? 12 : 0);
-    headObstacles.push({
-      x: Math.min(tail.x, b.x) - pad(dx),
-      y: Math.min(tail.y, b.y) - pad(dy),
-      width: Math.abs(tail.x - b.x) + 2 * pad(dx),
-      height: Math.abs(tail.y - b.y) + 2 * pad(dy),
-    });
-  }
   const labels = new Map<string, Rect>();
   const unplaced: string[] = [];
   const takenLabels: Rect[] = [];
-  const labelled = [...input.edges].filter((edge) => edge.label !== undefined && routes.has(edge.id))
-    .sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
-  const crossingPenalty = (box: Rect, own: string): number => {
-    let count = 0;
-    const near = inflate(box, 8);
-    for (const [id, route] of routes) {
-      if (id === own) continue;
+  // Hard rule: the label centre lies on a segment of ITS OWN route and the
+  // pill touches no other route, no box, no other label and no arrowhead. A
+  // pill may overhang a short segment (the centre stays on it). With no such
+  // spot the label is reported unplaced; it is never moved beside its edge.
+  const placeLabel = (job: RouteJob, route: readonly Vec2[]): Rect | undefined => {
+    const size = job.label!;
+    const ownHead = headOf(route);
+    let best: { readonly box: Rect; readonly score: number } | undefined;
+    for (const relaxed of [false, true]) {
+      if (best !== undefined) break;
       for (let k = 0; k + 1 < route.length; k += 1) {
         const a = route[k]!;
         const b = route[k + 1]!;
-        const segment: Rect = { x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2 };
-        if (overlaps(box, segment)) count += 2;
-        else if (overlaps(near, segment)) count += 1;
-      }
-    }
-    return count;
-  };
-  for (const edge of labelled) {
-    const size = edge.label!;
-    const route = routes.get(edge.id)!;
-    let best: { readonly box: Rect; readonly score: number } | undefined;
-    // Second pass drops the strict "label fits its segment" rule: a label may
-    // overhang a short segment as long as it hits no box, no label and no head.
-    // Stage 0 anchors the pill ON its own edge; only when no spot is free does
-    // stage 1 let it sit beside the edge.
-    for (const [onEdgeOnly, relaxed] of [[true, false], [true, true], [false, false], [false, true]] as const) {
-    if (best !== undefined) break;
-    for (let k = 0; k + 1 < route.length; k += 1) {
-      const a = route[k]!;
-      const b = route[k + 1]!;
-      const horizontal = Math.abs(a.y - b.y) < 1e-6;
-      const length = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
-      const along = horizontal ? size.width : size.height;
-      if (!relaxed && length < along + 2 * margin) continue;
-      if (relaxed && length < Math.min(along, 24)) continue;
-      for (const [ratio, ratioCost] of [[0.5, 0], [0.35, 1], [0.65, 1], [0.2, 2], [0.8, 2], [0.05, 3], [0.95, 3]] as const) {
-        const span = Math.max(0, length - along - 2 * margin);
-        const offset = relaxed ? length * ratio : margin + along / 2 + span * ratio;
-        const centre: Vec2 = horizontal
-          ? { x: Math.min(a.x, b.x) + offset, y: a.y }
-          : { x: a.x, y: Math.min(a.y, b.y) + offset };
-        const modes: (readonly [Vec2, number])[] = [[{ x: 0, y: 0 }, 0]];
-        for (const [away, awayCost] of onEdgeOnly ? [] : [[margin + 3, 5], [margin + 14, 9], [margin + 30, 16]] as const) {
-          modes.push(
-            ...(horizontal
-              ? ([[{ x: 0, y: -(size.height / 2 + away) }, awayCost], [{ x: 0, y: size.height / 2 + away }, awayCost]] as const)
-              : ([[{ x: size.width / 2 + away, y: 0 }, awayCost], [{ x: -(size.width / 2 + away), y: 0 }, awayCost]] as const)),
-          );
-        }
-        for (const [shift, modeCost] of modes) {
-          const box: Rect = {
-            x: centre.x + shift.x - size.width / 2,
-            y: centre.y + shift.y - size.height / 2,
-            width: size.width,
-            height: size.height,
-          };
+        const horizontal = Math.abs(a.y - b.y) < 1e-6;
+        const length = Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
+        const along = horizontal ? size.width : size.height;
+        if (!relaxed && length < along + 2 * margin) continue;
+        if (relaxed && length < Math.min(along, 24)) continue;
+        // Scan the whole segment: a pill can sit in a gap between two boxes even
+        // when the segment itself runs alongside them.
+        const lo = relaxed ? 0 : margin + along / 2;
+        const hi = relaxed ? length : length - margin - along / 2;
+        const steps = Math.max(1, Math.ceil((hi - lo) / 6));
+        for (let n = 0; n <= steps; n += 1) {
+          const offset = lo + ((hi - lo) * n) / steps;
+          const ratioCost = Math.abs(offset - length / 2) * 0.02;
+          const centre: Vec2 = horizontal
+            ? { x: Math.min(a.x, b.x) + offset, y: a.y }
+            : { x: a.x, y: Math.min(a.y, b.y) + offset };
+          const box: Rect = { x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height };
           const padded = inflate(box, margin);
-          if (narrow && (padded.x < -OVERHANG || padded.x + padded.width > input.targetWidth - 10 + OVERHANG)) continue;
-          if (padded.y < 0) continue;
+          if (narrow ? padded.x < -OVERHANG || padded.x + padded.width > input.targetWidth - 10 + OVERHANG : padded.x < 0 || padded.x + padded.width > canvasWidth + SRC_APPROACH) continue;
           if (boxes.some((rect) => overlaps(rect, padded))) continue;
           if (takenLabels.some((taken) => overlaps(inflate(taken, margin), padded))) continue;
-          if (headObstacles.some((head) => overlaps(head, box))) continue;
-          const score = modeCost + ratioCost + 20 * crossingPenalty(box, edge.id) - Math.min(length, 600) * 0.05;
-          if (best === undefined || score < best.score) best = { box, score: score + (relaxed ? 40 : 0) };
+          if (overlaps(ownHead, box) || headObstacles.some((head) => overlaps(head, box))) continue;
+          if (touchesOtherRoute(box, job.id)) continue;
+          const score = ratioCost - Math.min(length, 600) * 0.05;
+          if (best === undefined || score < best.score) best = { box, score };
         }
       }
     }
+    return best?.box;
+  };
+
+  /** Key of the port a finished route starts from (or ends on). */
+  const portKeyAt = (job: RouteJob, route: readonly Vec2[], end: "start" | "end"): string | undefined => {
+    const point = end === "start" ? route[0] : route[route.length - 1];
+    const id = end === "start" ? job.from : job.to;
+    const step = stepById.get(id);
+    const rect = rects.get(id);
+    if (point === undefined || step === undefined || rect === undefined) return undefined;
+    return portsOf(rect, step.centreSidesOnly, id, true).find((port) => port.point.x === point.x && port.point.y === point.y)?.key;
+  };
+  const resetState = (): void => {
+    usedEdges.clear();
+    haloEdges.clear();
+    nodeUsed.fill(0);
+    usedPorts.clear();
+    routes.clear();
+    unrouted.length = 0;
+    headObstacles.length = 0;
+    labels.clear();
+    unplaced.length = 0;
+    takenLabels.length = 0;
+  };
+  /**
+   * One full pass: route every edge (spaced lanes first, then plain, then the
+   * overflow ports; an edge that fits none is refused, never faked), then place
+   * every label against the FINAL routes.
+   */
+  const solve = (excludedByJob: ReadonlyMap<string, ReadonlySet<string>>): void => {
+    resetState();
+    for (const job of jobs) {
+      if (budgetExceeded) {
+        unrouted.push(job.id);
+        continue;
+      }
+      const excluded = excludedByJob.get(job.id);
+      const candidate =
+        routeJob(job, false, true, excluded) ??
+        (budgetExceeded ? undefined : routeJob(job, false, false, excluded)) ??
+        (budgetExceeded ? undefined : routeJob(job, true, false, excluded));
+      if (candidate === undefined) unrouted.push(job.id);
+      else commit(job, candidate);
     }
-    if (best === undefined) unplaced.push(edge.id);
-    else {
-      labels.set(edge.id, best.box);
-      takenLabels.push(best.box);
+    const labelled = jobs.filter((job) => job.label !== undefined && routes.has(job.id)).sort((left, right) => byCodeUnit(left.id, right.id));
+    for (const job of labelled) {
+      const box = placeLabel(job, routes.get(job.id)!);
+      if (box === undefined) unplaced.push(job.id);
+      else {
+        labels.set(job.id, box);
+        takenLabels.push(box);
+      }
+    }
+  };
+  // A label with no spot sends its edge to other ports on the next pass (bounded).
+  const excludedByJob = new Map<string, Set<string>>();
+  let best: { routes: Map<string, Vec2[]>; labels: Map<string, Rect>; unplaced: string[]; unrouted: string[] } | undefined;
+  const MAX_PASSES = 8;
+  for (let pass = 0; pass < MAX_PASSES; pass += 1) {
+    solve(excludedByJob);
+    const score = unrouted.length * 1000 + unplaced.length;
+    const bestScore = best === undefined ? Number.POSITIVE_INFINITY : best.unrouted.length * 1000 + best.unplaced.length;
+    if (score < bestScore) best = { routes: new Map(routes), labels: new Map(labels), unplaced: [...unplaced], unrouted: [...unrouted] };
+    if (score === 0 || budgetExceeded) break;
+    for (const id of unplaced) {
+      const route = routes.get(id);
+      const job = jobs.find((candidate) => candidate.id === id);
+      if (route === undefined || job === undefined) continue;
+      const port = portKeyAt(job, route, pass % 2 === 0 ? "end" : "start");
+      if (port !== undefined) (excludedByJob.get(id) ?? excludedByJob.set(id, new Set()).get(id)!).add(port);
     }
   }
+  routes.clear();
+  labels.clear();
+  unplaced.length = 0;
+  unrouted.length = 0;
+  for (const [id, route] of best!.routes) routes.set(id, route);
+  for (const [id, box] of best!.labels) labels.set(id, box);
+  unplaced.push(...best!.unplaced);
+  unrouted.push(...best!.unrouted);
 
   // ---- extents --------------------------------------------------------------
   let minX = Number.POSITIVE_INFINITY;
@@ -605,18 +803,22 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     maxX = 1;
     maxY = 1;
   }
-  // A small paint inset keeps stroke and arrowheads inside the viewBox.
+  // A small paint inset keeps stroke and arrowheads inside the viewBox. The
+  // shift is an integer so every route stays exactly orthogonal.
   const inset = 6;
-  const shiftX = inset - minX;
-  const shiftY = inset - minY;
+  const shiftX = inset - Math.floor(minX);
+  const shiftY = inset - Math.floor(minY);
   const shiftRect = (rect: Rect): Rect => ({ x: rect.x + shiftX, y: rect.y + shiftY, width: rect.width, height: rect.height });
+  const sortedById = <T,>(map: ReadonlyMap<string, T>): [string, T][] => [...map].sort((l, r) => byCodeUnit(l[0], r[0]));
   return {
-    rects: new Map([...rects].map(([id, rect]) => [id, shiftRect(rect)] as const)),
-    routes: new Map([...routes].map(([id, route]) => [id, route.map((point) => ({ x: point.x + shiftX, y: point.y + shiftY }))] as const)),
-    labels: new Map([...labels].map(([id, box]) => [id, shiftRect(box)] as const)),
-    unplacedLabels: unplaced,
-    width: maxX - minX + 2 * inset,
-    height: maxY - minY + 2 * inset,
+    rects: new Map(sortedById(rects).map(([id, rect]) => [id, shiftRect(rect)] as const)),
+    routes: new Map(sortedById(routes).map(([id, route]) => [id, route.map((point) => ({ x: point.x + shiftX, y: point.y + shiftY }))] as const)),
+    labels: new Map(sortedById(labels).map(([id, box]) => [id, shiftRect(box)] as const)),
+    unplacedLabels: [...unplaced].sort(byCodeUnit),
+    unroutedEdges: [...unrouted].sort(byCodeUnit),
+    budgetExceeded,
+    width: Math.ceil(maxX) - Math.floor(minX) + 2 * inset,
+    height: Math.ceil(maxY) - Math.floor(minY) + 2 * inset,
     multiColumn: rows.some((row) => row.length > 1),
   };
 }

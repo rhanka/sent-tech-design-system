@@ -448,6 +448,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     containers,
     ...(hints === undefined ? {} : { hints }),
     phoneKeepsWideCards: true,
+    processRowWrap: true,
     legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
