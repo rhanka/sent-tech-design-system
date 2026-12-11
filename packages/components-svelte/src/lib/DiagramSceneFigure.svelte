@@ -1383,6 +1383,7 @@
   // rules), in the scaled plane's world units. Bundle and ERD role labels
   // keep the neutral label border from the CSS fallback.
   const labelPillVars = (edgeLabel: SceneLabelModel): string => {
+    if (edgeLabel.bare === true) return ";--st-diagram-label-pill-width:0px";
     if (edgeLabel.bundle !== undefined || edgeLabel.erd === true || scene === undefined) return "";
     const edge = scene.edges.find((candidate) => candidate.occurrence === edgeLabel.occurrence);
     if (edge === undefined) return "";

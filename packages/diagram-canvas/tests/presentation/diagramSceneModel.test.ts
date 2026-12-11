@@ -406,8 +406,8 @@ describe("shared scene presentation (DC-2b)", () => {
 /**
  * The r7 head and label units of lot RD-26: a `generic@2` scene keeps a
  * 14.8 x 12.4 x 13.5 head (17 x 14.3 x 15.5 emphasised) at every display
- * scale, and its labels are 18 world units above a 7 px overview floor
- * (owner report of 09/12, PR #440: between the old 8 px floor and none).
+ * scale, and its labels are 18 world units above an 8 px overview floor
+ * (owner ruling of 11/12, PR #440: the 7 px floor of r2 is removed).
  */
 describe("r7 head and label units on an architecture scene (RD-26)", () => {
   function resolvedAt(shape: "side-by-side" | "three-zones", paintZoom: number): SceneModel {
@@ -464,16 +464,17 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
   // which view validation only accepts under the @2 pin; its world-unit size is
   // read from the head spec by T-01 (connectorHeadWorld.test.ts) instead of
   // being re-derived from a scene whose presentation pin this helper fixes.
-  it("holds non-flow r7 labels at 18 world units above a 7 px floor and enlarges them below it (R26-05, owner report of 09/12)", () => {
-    // Owner report of 09/12 (PR #440) amends lot R2 here: no floor rendered
-    // 5.8 px at phone fit, too small; the old 8 px floor was too large. The
-    // 7 px floor (with the 2% slip) leaves 0.45 and 0.62 at plain 18 units.
-    for (const paintZoom of [0.45, 0.62]) {
+  it("holds non-flow r7 labels at 18 world units above an 8 px floor and enlarges them below it (R26-05, owner ruling of 11/12)", () => {
+    // Owner ruling of 11/12 (PR #440): the floor is 8 px again (with the 2% slip,
+    // 8.16 px), so 0.62 stays at plain 18 units and 0.45 is enlarged just enough.
+    expect(resolvedAt("side-by-side", 0.45).overviewEdgeLabelSize).toBe(18.140625);
+    expect(resolvedAt("three-zones", 0.45).overviewEdgeLabelSize).toBe(18.140625);
+    for (const paintZoom of [0.62]) {
       expect(resolvedAt("side-by-side", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
       expect(resolvedAt("three-zones", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
     }
-    expect(resolvedAt("side-by-side", 0.3).overviewEdgeLabelSize).toBe(23.8125);
-    expect(resolvedAt("three-zones", 0.3).overviewEdgeLabelSize).toBe(23.8125);
+    expect(resolvedAt("side-by-side", 0.3).overviewEdgeLabelSize).toBe(27.203125);
+    expect(resolvedAt("three-zones", 0.3).overviewEdgeLabelSize).toBe(27.203125);
   });
 });
 
