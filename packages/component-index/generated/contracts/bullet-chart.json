@@ -1,7 +1,7 @@
 {
   "componentId": "bullet-chart",
   "contractSource": "derived",
-  "digest": "sha256:316d5f7cafe6cc18c3b721569d6f2849e784ab9c92b616ea9641511c9ff35a26",
+  "digest": "sha256:5798ea33f3eb2eb12eeffaeeb330175312a51178518da94611b7e1c81611e6c8",
   "entryDigest": "sha256:8cf2f9afcef67dd16c25a3f9230a508034b5c4872fd184b418692457f035a2b1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -161,7 +161,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6f42c584229ccffb3ff040c3a52bae21b32fdc0df0807f002fed99f0a525c843",
+        "declarationDigest": "sha256:a85c51ff722f6605e00ce844a1e3ded9a845d985dfaa3e78860c22118ae36355",
         "declarationPath": "packages/components-react/dist/BulletChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BulletChartProps",
@@ -326,7 +326,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d91c3e695303315ec9bb5557aea9063e446ff418cb7acf8d086f4ceedb4d2a2d",
+        "declarationDigest": "sha256:c651abd1d75f243457a132a1f305f78d1b2f112f85a24e5d80cdaf122c2c6fd1",
         "declarationPath": "packages/components-vue/dist/BulletChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BulletChartProps",

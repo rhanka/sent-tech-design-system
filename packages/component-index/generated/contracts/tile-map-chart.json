@@ -1,7 +1,7 @@
 {
   "componentId": "tile-map-chart",
   "contractSource": "derived",
-  "digest": "sha256:1324af3dc840348bbd807f11f21e900416e2d8a3d7cd2ee0753029c000287f03",
+  "digest": "sha256:62723767ec11c53eb60d9390b6fb36da4309dd77f25210901f7c76557a2c4f0c",
   "entryDigest": "sha256:19f53876bd519f1c49f1a73f54fc3057143c65d35e6ab5b6de6f55aeea0626ab",
   "format": "component-contract/v1",
   "frameworks": {
@@ -145,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e0b8d935b5c12b1851bb8f8482d32cc48581be47aad316653d12896f9ebcb44c",
+        "declarationDigest": "sha256:ed421113663172a6a32f3048b06167c596b88481f9fc38c9712e3a09b4f9d0af",
         "declarationPath": "packages/components-react/dist/TileMapChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileMapChartProps",
@@ -294,7 +294,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7d86217e7f8f4bbea9547b0f51cb7ad692f4cbf6aaf952e795738bd8e30cf354",
+        "declarationDigest": "sha256:e3113dfd412b87704937dea5c4182eb04104c77a302ddc0031b3079a48ce75e5",
         "declarationPath": "packages/components-vue/dist/TileMapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileMapChartProps",

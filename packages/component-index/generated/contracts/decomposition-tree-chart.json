@@ -1,7 +1,7 @@
 {
   "componentId": "decomposition-tree-chart",
   "contractSource": "derived",
-  "digest": "sha256:5bfca8df638422da24ba44ee86fd266132916f7ff4d8155c34f9b5bf2e54762a",
+  "digest": "sha256:930a2770ed9de31a9bde687f2bc9a1a39ce9bcd52a462d8f0ab5e56f1ce1f238",
   "entryDigest": "sha256:0a76feb14c718d968f6a3e6568b322768151c741a97a32a0e010da3171bbc803",
   "format": "component-contract/v1",
   "frameworks": {
@@ -210,7 +210,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:edd322fdb276bcf03f294000de2310a78bdc7a53424ce9778eb2da36b7c5b765",
+        "declarationDigest": "sha256:4958704f3d7c46a36baf56247aca2ef5d285244b47131855b4c123324ce0230f",
         "declarationPath": "packages/components-react/dist/DecompositionTreeChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DecompositionTreeChartProps",
@@ -423,7 +423,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:86fd8b32e3b07d8a86bebd34235b196bfd8f2f0028f0a8ee1b956a5e57900237",
+        "declarationDigest": "sha256:ad78da8fa9b9b65a75ce1301982b0260c7f281d82b7b72fb865552440b10b845",
         "declarationPath": "packages/components-vue/dist/DecompositionTreeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DecompositionTreeChartProps",

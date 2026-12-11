@@ -1,7 +1,7 @@
 {
   "componentId": "textarea",
   "contractSource": "derived",
-  "digest": "sha256:62330e6c0553e9e149711b0d6da5c8124d0e08ecde3dae1cde747d66fd53293c",
+  "digest": "sha256:cb366d9d6b8394ac8aefbdb48b32109d902415367bb5c6e9b3d2990dc0ec5862",
   "entryDigest": "sha256:694d1a5fde4b35a0a37c723099a73739770a78c9679c42b2402e472c7f818fc7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -156,7 +156,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TextareaProps",
@@ -330,7 +330,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:681795a3189b04add37643adfb579b2f10fc99058fc67b5184394d89b688f884",
+        "declarationDigest": "sha256:b1ca694d180bed8c1fce451424f3bb80ee09efdfc48f4ed02f9e5e618c81b329",
         "declarationPath": "packages/components-vue/dist/Textarea.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TextareaProps",

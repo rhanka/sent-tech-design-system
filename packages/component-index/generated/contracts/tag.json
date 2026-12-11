@@ -1,7 +1,7 @@
 {
   "componentId": "tag",
   "contractSource": "derived",
-  "digest": "sha256:9002a0b836b8b02aa01546f2623b632ed9a01f75876feda23ef74e5d13e81221",
+  "digest": "sha256:44044ddafc5e40ab13ccc01ed340c0272effe8f7658d40459b0f8006d5673c5a",
   "entryDigest": "sha256:975864ab7f2ed3d46bc0dda67bbe406bcef7fd5d8c6e98f6fc6bd2d65fb7fa65",
   "format": "component-contract/v1",
   "frameworks": {
@@ -130,7 +130,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TagProps",
@@ -285,7 +285,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9e084d542d586e634feffabcbd7f014b9e672dacff318a3507780e37ca31ccda",
+        "declarationDigest": "sha256:45462d0a22039aa38b26b339419cd5a8af642301af39b718bbb925f7855d3d0c",
         "declarationPath": "packages/components-vue/dist/Tag.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TagProps",

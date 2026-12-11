@@ -1,7 +1,7 @@
 {
   "componentId": "message-actions",
   "contractSource": "derived",
-  "digest": "sha256:336239d998b12c65619db2a4aa7258cf7f268d4b2ec91d815cb24fd29646a390",
+  "digest": "sha256:83ac721941cd45433eb760ec2c467ee0728cea93c3ea9a3abecbbdec48bf9ea2",
   "entryDigest": "sha256:73bce85679f04d95ba22a3cc399c78f53fd99d9c20381c739d01a98c8c99fc42",
   "format": "component-contract/v1",
   "frameworks": {
@@ -165,7 +165,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MessageActionsProps",
@@ -390,7 +390,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:df7ed75f0d6bebfbb31cbc92b775802d63ba8a0180f3eb9b431d5df12c9a078f",
+        "declarationDigest": "sha256:9b19b887ee74632ed8f20cd6e7f9df533b01cdbd2d448dd9d5f04e964ad036d1",
         "declarationPath": "packages/components-vue/dist/MessageActions.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MessageActionsProps",

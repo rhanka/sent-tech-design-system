@@ -1,7 +1,7 @@
 {
   "componentId": "chat-message",
   "contractSource": "derived",
-  "digest": "sha256:faefe6026ca1435d7f714ba9265448c10f4434f665dbc79cbdb7d6458f373b23",
+  "digest": "sha256:794def10d8992833a9c800da98d6b1fc70be87563d652d71de0e66f0b6551226",
   "entryDigest": "sha256:8fb7f0ce16daa633e10622fe0ee46e708acd76e8342e2e8970b29abe138026ad",
   "format": "component-contract/v1",
   "frameworks": {
@@ -164,7 +164,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatMessageProps",
@@ -359,7 +359,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:c7ac479c7d302e1241d64f1a41325bfa155e5b1baf8cc37da982a7de96b7d9d1",
+        "declarationDigest": "sha256:818264f4ce90a0317129b652017c96ea13849afa9f43df067e9d3de5a100bb34",
         "declarationPath": "packages/components-vue/dist/ChatMessage.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatMessageProps",

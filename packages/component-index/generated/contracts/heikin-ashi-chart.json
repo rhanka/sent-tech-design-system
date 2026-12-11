@@ -1,7 +1,7 @@
 {
   "componentId": "heikin-ashi-chart",
   "contractSource": "derived",
-  "digest": "sha256:e742180cea97faa09fea035659f27a40a1999164cb51d42ca3e24763041663f0",
+  "digest": "sha256:25968d2f483054509b7ea7c1a097da72157614c8b0a90fecb1e6ec1a53482ade",
   "entryDigest": "sha256:5b61c55ed064016f8f75865e6e798669498d3a0ea4fb86ebcf8f7db67feaab9b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -153,7 +153,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:171df0eedaf00478a90c3abdb4593cf2de8ab66dbc74e1169dc6ee9df90e377f",
+        "declarationDigest": "sha256:256c5dcd41685fbfe8f7acb6b0a70efbb90e52bdd00b0cf44a4ed8a461a642ea",
         "declarationPath": "packages/components-react/dist/HeikinAshiChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HeikinAshiChartProps",
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ee0029cd3bc3c0421b2aa07931262d003717c1eb9f61e00a323446748fc08b7d",
+        "declarationDigest": "sha256:1b5d2222a1343854710529ed27aef5053408042791cb80762e55864bb7dfbed9",
         "declarationPath": "packages/components-vue/dist/HeikinAshiChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HeikinAshiChartProps",

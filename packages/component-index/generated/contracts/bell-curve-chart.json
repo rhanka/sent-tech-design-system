@@ -1,7 +1,7 @@
 {
   "componentId": "bell-curve-chart",
   "contractSource": "derived",
-  "digest": "sha256:62f2b7186ef30b136a2f55ea7269dd00503fa4b9fa67e99cf5a4bd6f7bbe2c2a",
+  "digest": "sha256:e3bed451538d8dd175cd903942c460778ed1879ec5e670832f9d0593d2abc3b4",
   "entryDigest": "sha256:7f41405b35657ad80012f8431fbdc4f8d3d48a7f47ee036a96106f8cabf7688d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -129,7 +129,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:49c594ef5bf509ca8dc925a4a79c915f600391e7d95d32d0c604c55999b9ec35",
+        "declarationDigest": "sha256:8b39b5523439d81741b4dbfbe3d0226ee691c4926a5e8d6a613a27852aa0eca3",
         "declarationPath": "packages/components-react/dist/BellCurveChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BellCurveChartProps",
@@ -262,7 +262,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1ebfd0fbd4afb6d5e3119893ad40fb4fded56acec5a64dc0be59078aa4886e57",
+        "declarationDigest": "sha256:c1358efcbc3464ee8fde430e02dcaaa1215d1af3fde9434dd92dd572649677a2",
         "declarationPath": "packages/components-vue/dist/BellCurveChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BellCurveChartProps",

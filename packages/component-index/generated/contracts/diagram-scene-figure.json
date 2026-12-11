@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:2789289cf1ce8189ae3458e3fc41a75cd4a8c615bcb5d33a04a0f15b6205cdc3",
+  "digest": "sha256:7fea49eba74fcdba7437624ca24c5f0f00b3b63c6a7eeaca59146144633e9094",
   "entryDigest": "sha256:055073ed0696c4a2905e3a53387f115342f6a20d6513eac58bc39c3cc20c745a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -11732,7 +11732,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:76c6b3e3fe98f0eeb0113b47985c32bc47eb5060a0f3276b0381d371e6b9f494",
+        "declarationDigest": "sha256:61e8fd31f7747ea8344295249628e9514f045a862abee30c3bc007869fe70e81",
         "declarationPath": "packages/components-vue/dist/DiagramSceneFigure.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramSceneFigureProps",

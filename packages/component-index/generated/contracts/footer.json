@@ -1,7 +1,7 @@
 {
   "componentId": "footer",
   "contractSource": "derived",
-  "digest": "sha256:a75d02e19a5227c31cba2f169738d3b5ef50f35d01c0065281f58cf0699b815f",
+  "digest": "sha256:6d350c6ef7ebbcc04773d675a4a1508dda5b8aafdad495c7129bf3e4b170fde4",
   "entryDigest": "sha256:cbcfc3a48ab9e4699ce0cc14bb3efd2ada14608ac1a7cb0eeefeac436bbeceb3",
   "format": "component-contract/v1",
   "frameworks": {
@@ -234,7 +234,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FooterProps",
@@ -482,7 +482,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:90e7a1c7f2420f81c921c1438076fd4e640a5d4dfe890622f0921017dc8f008f",
+        "declarationDigest": "sha256:03079f051747ac1787f9bfdad42fe5342122ccfbd4439b380f818794dae1369f",
         "declarationPath": "packages/components-vue/dist/Footer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FooterProps",

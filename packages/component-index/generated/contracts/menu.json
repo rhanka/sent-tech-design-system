@@ -1,7 +1,7 @@
 {
   "componentId": "menu",
   "contractSource": "derived",
-  "digest": "sha256:418b8bd10bfc4a270d7fc2a5640b907927742d4f5f0a441e8ad8e97a55e0b4ff",
+  "digest": "sha256:312f3cc186148ae9467713032185aa9579556abb4ecc660075a1bd76a3eb8296",
   "entryDigest": "sha256:0f8963bee71a6363f50f86a72a74139e08105266a0aabbbb3ee3989e5558676c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -390,7 +390,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MenuProps",
@@ -856,7 +856,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b577d49943e757f5406ee5f569341174d011045e3430ef27f7a25f3e715c2048",
+        "declarationDigest": "sha256:87f6b8f0cfa6b8d715d22f2c7099d4d81d17e97b58ad34255798cb015d623c0f",
         "declarationPath": "packages/components-vue/dist/Menu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MenuProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "skip-link",
   "contractSource": "derived",
-  "digest": "sha256:9990eef745951a0ef86cee8e8d892cc56ad51abc77dc54a6ef1e104cecdc32e6",
+  "digest": "sha256:4a06d1d600898d33b9cfd12b4da559f0ac8d3a5655f31984aa8193a568ec8801",
   "entryDigest": "sha256:e976480511c0e209f61a70dcca9fe17c4e2fa7fd8c62606bbb92997169efa829",
   "format": "component-contract/v1",
   "frameworks": {
@@ -64,7 +64,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SkipLinkProps",
@@ -144,7 +144,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:d5f3fb640170508be805dad5099daf6b8ee479b0ccb5205bdaa11d416d1cd265",
+        "declarationDigest": "sha256:01e174a94fae5a4dd5a112b00ff595bd878439d987c8398d9b7625f3e4094f52",
         "declarationPath": "packages/components-vue/dist/SkipLink.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SkipLinkProps",

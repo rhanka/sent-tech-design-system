@@ -1,7 +1,7 @@
 {
   "componentId": "chat-thread",
   "contractSource": "derived",
-  "digest": "sha256:27cd2622162c8adfbe541b582bf60324e1763db17c45313f2010a99ab35ee13e",
+  "digest": "sha256:56149dfa358a8fefb2cbc293d5b473b615bb7c0a40598355f66d479655bc3d2e",
   "entryDigest": "sha256:12591db73a3c6d53647b686f0b6fdd510bb6c714895c200088bf4362ed18cb24",
   "format": "component-contract/v1",
   "frameworks": {
@@ -171,7 +171,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatThreadProps",
@@ -415,7 +415,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4eafd41ac7e33056f265ccb76aa0ecf3f32a1b54322c6d8ee9eea5a04564ab13",
+        "declarationDigest": "sha256:fe95344d72be875c60b7920ee2031f55d2b54d9c92679a9d0b06aece2ce78f4a",
         "declarationPath": "packages/components-vue/dist/ChatThread.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatThreadProps",

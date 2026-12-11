@@ -1,7 +1,7 @@
 {
   "componentId": "unordered-list",
   "contractSource": "derived",
-  "digest": "sha256:45dbe47262d155237413cf95a7bec5fda689fc33b2f320d73cc9c6b4ac13761e",
+  "digest": "sha256:e6524c6fbcddeec3374b989acd21a5ad3c43bb7d76c1dc338392af762b9f0580",
   "entryDigest": "sha256:831fed9b1c58d10d4cd0e6c73ec16194ade2e26882130faa83cde2ebc9e307d5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -117,7 +117,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "UnorderedListProps",
@@ -328,7 +328,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b64b388dea069c2a2ae9c171853e5e68a0dfc54e955eb17adfec8ae8f2b44ade",
+        "declarationDigest": "sha256:7d3f989c2087aa47aaaa9f02e967a746098a8d16db57bb7b20de4179f304ae52",
         "declarationPath": "packages/components-vue/dist/UnorderedList.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "UnorderedListProps",

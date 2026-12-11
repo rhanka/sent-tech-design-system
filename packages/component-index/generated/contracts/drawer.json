@@ -1,7 +1,7 @@
 {
   "componentId": "drawer",
   "contractSource": "derived",
-  "digest": "sha256:5cfbcf73db0a31d427213a442472180e22bd2d60dd8b63fd3f6239aabbfde050",
+  "digest": "sha256:4ba7c552e44eb8d7d752fc61cac3d6e5300ca1bbfee055372e8824e1093dff9f",
   "entryDigest": "sha256:733e1eb1126dfb511d5238f285c4457d73be9cb58380a857b6930daa50b967ae",
   "format": "component-contract/v1",
   "frameworks": {
@@ -128,7 +128,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DrawerProps",
@@ -268,7 +268,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9c9b348dff6145a45770760e3a4c59a78934616b32d2ebb0f384955c01d8cb8f",
+        "declarationDigest": "sha256:e6f7a97b64360b4885dd832613547691e726066b1912564e5959f671f5fa29a6",
         "declarationPath": "packages/components-vue/dist/Drawer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DrawerProps",

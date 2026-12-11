@@ -1,7 +1,7 @@
 {
   "componentId": "app-chrome",
   "contractSource": "derived",
-  "digest": "sha256:a3ac8603036602f922f48d24ba76fa4059e5d7c40eefae889c861beb88220021",
+  "digest": "sha256:469501b43d91fa0f23b6efa41ef851a34014be9494d0d040d7bf3f79a4c7c747",
   "entryDigest": "sha256:3b7e9d12e20fe759cd82b0447f074cd5d0b75eb6fc53db99288facf3238950a5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -459,7 +459,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:4dc02f55992c3bb3483f03535b583282166d7b7e1fd60ec0b7c43720b53d0d94",
+        "declarationDigest": "sha256:1f18e1efb808d7f78c211015ad8d0bb6f43b4a3417da71ae8c184954db642583",
         "declarationPath": "packages/components-react/dist/AppChrome.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AppChromeProps",
@@ -968,7 +968,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ab89e3dfa46de9035d153a844021864a0ff04001023909ed15c2da077fa7e70c",
+        "declarationDigest": "sha256:df3cf753a35ebc1132c606c839582d6b1d57e3df1e93861891a04bf572c56c5b",
         "declarationPath": "packages/components-vue/dist/AppChrome.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AppChromeProps",

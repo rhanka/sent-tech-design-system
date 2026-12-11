@@ -1,7 +1,7 @@
 {
   "componentId": "dependency-wheel-chart",
   "contractSource": "derived",
-  "digest": "sha256:a35aad66d1c21cce603ba3403afd3c55b0d12b5f69de8aca7b337564d76e02cd",
+  "digest": "sha256:80b7bb9d6b2dbe42a01b2fffbd4a51e8ac2f6e614df57869ad778c638d3a256d",
   "entryDigest": "sha256:b211c6498cf5b35d1b7140ceb5d0466dde5bbf220eb26e954fe0bc9b02462184",
   "format": "component-contract/v1",
   "frameworks": {
@@ -168,7 +168,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1d5a95924c592cbaecb399d58c59a0959f77f02b0a44ea37dfea663e05a0fd0c",
+        "declarationDigest": "sha256:291e1e7ffcecda6647268e42ec545bd2ddcd6f1340893048e4b90132cf02f780",
         "declarationPath": "packages/components-react/dist/DependencyWheelChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DependencyWheelChartProps",
@@ -337,7 +337,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:530a7200e9a376c52693054516c5943401665ccd3cee919474e9f7c5da89e930",
+        "declarationDigest": "sha256:02c627f6c47a83b12d771259ea7e24f99a4f2ed9d3950c7296b578837bdaad30",
         "declarationPath": "packages/components-vue/dist/DependencyWheelChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DependencyWheelChartProps",

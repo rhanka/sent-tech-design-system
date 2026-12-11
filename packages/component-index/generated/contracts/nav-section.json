@@ -1,7 +1,7 @@
 {
   "componentId": "nav-section",
   "contractSource": "derived",
-  "digest": "sha256:43f9ed127caeb002105ebb9a2853b992833e26d63605c097414a7668b083f56c",
+  "digest": "sha256:5a0722a8a92ca169b2671dfab377360cb739009c1768a37153571e972fd49d4d",
   "entryDigest": "sha256:616493c1057df9c584a2d8d0c92d5695fd112ba4be161df26e00327e34abc5ac",
   "format": "component-contract/v1",
   "frameworks": {
@@ -112,7 +112,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f5af5cea51be9663d9d10f37f815c8b75b63a7b99d4c0809041cf4a83b0937ae",
+        "declarationDigest": "sha256:bbc4752fddcf010dcb77750ddb2fd34bd6c378c217b1ee2fb82d7f7d8c4fc216",
         "declarationPath": "packages/components-react/dist/NavSection.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NavSectionProps",
@@ -259,7 +259,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ca5ad6a310d77d1784d997b0bf6a64e9b063f76f18b9434247b708d1dfe3f90f",
+        "declarationDigest": "sha256:f29dbed49aee3f713f0a844f81d9e750a1f0fd34473ee468ec949cc628511ad0",
         "declarationPath": "packages/components-vue/dist/NavSection.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NavSectionProps",

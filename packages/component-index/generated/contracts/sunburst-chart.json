@@ -1,7 +1,7 @@
 {
   "componentId": "sunburst-chart",
   "contractSource": "derived",
-  "digest": "sha256:c127f916d342ec3a872002b305a7df35677c795674953e32ee220227f3379edb",
+  "digest": "sha256:a8bc405c5849b5de0822aa8d8358b489ce2f43446743634eb4bd7fbf139d55ba",
   "entryDigest": "sha256:ac1a5b6f3372bf81b1f98663d748a771cb058f5501f76003450b79d34a8f4e7a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -165,7 +165,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:55963dbe2e0f09d2d2348c58b93c716b396f97a9a657cf11b468f0bb6a7a7fa1",
+        "declarationDigest": "sha256:b96347d29b6f8bd2a02ebd335eeee4176eeb62a840b5ba8957d50d45a1b3fcc1",
         "declarationPath": "packages/components-react/dist/SunburstChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SunburstChartProps",
@@ -332,7 +332,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1dbc7eeb382435a35368aa1b0904fa7f640d091019fa9f3f057328d496313d8b",
+        "declarationDigest": "sha256:1af1033c84e328a9fe0941e5f6e5b6a14e4be5037564d882c6bcb7bdbfa2f0b4",
         "declarationPath": "packages/components-vue/dist/SunburstChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SunburstChartProps",

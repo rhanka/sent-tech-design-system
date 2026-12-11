@@ -1,7 +1,7 @@
 {
   "componentId": "treemap-chart",
   "contractSource": "derived",
-  "digest": "sha256:11ca5382be2170ff39c72e65f0e3aa2cbcc2f95c1bf03c4a27c0fab92723a030",
+  "digest": "sha256:21865167d5cc2f30ac3de60aa1cf77f158e9261d072e0de71734e945cfca4f43",
   "entryDigest": "sha256:df478e69a2d693252a6e1eb21519e56182902352307fecc61e6403640ad750c5",
   "format": "component-contract/v1",
   "frameworks": {
@@ -187,7 +187,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:122f8efb602208290b44f956928aeae027d1f56d1fdc6a1256ab9f215aa38236",
+        "declarationDigest": "sha256:f0a50478ee640deecb3348d1658254f46d7d248acbaa0428979015af3bd9cd0e",
         "declarationPath": "packages/components-react/dist/TreemapChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TreemapChartProps",
@@ -378,7 +378,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7682d3c06b2da183816b623b049320ac13c6c72a375a9170f7ec0d3d975d760a",
+        "declarationDigest": "sha256:396200e55d8890a8a8384c5f74a6bc258057879823c31e011cdafc1d8a87a12e",
         "declarationPath": "packages/components-vue/dist/TreemapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TreemapChartProps",

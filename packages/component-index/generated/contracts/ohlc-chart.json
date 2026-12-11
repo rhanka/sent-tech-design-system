@@ -1,7 +1,7 @@
 {
   "componentId": "ohlc-chart",
   "contractSource": "derived",
-  "digest": "sha256:345215ae31c76c94f9f1c4d5bf9592cf5966924a66eb20a56c767ad87ae4a92a",
+  "digest": "sha256:e32d2daf9cd5ab0af1032398e429a8cd6b6a3e685788ed67d60f431254f6f2fc",
   "entryDigest": "sha256:619566633d9ab5b34590a55b42b472100cb84cd3613e34c50a0f66edb217b33f",
   "format": "component-contract/v1",
   "frameworks": {
@@ -632,7 +632,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:386d8d579493ebe3b10792fcf8832fd6fde48cd45483494f0ef67d9d0911dfab",
+        "declarationDigest": "sha256:4ab1243993bb4bdbd49f80720c4ae2d4e97b44bce80ca4eca3a90ece2c3c3db6",
         "declarationPath": "packages/components-react/dist/OHLCChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OHLCChartProps",
@@ -1283,7 +1283,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0fbd76ceaa82f2f099d605e03755afc0d7388c34b553d39b70f07c050122008e",
+        "declarationDigest": "sha256:0caf1a64d51cd2f5cb0d690e67b656ded9f8ff7c9d6f1c30c9aa6c4f0031eb4e",
         "declarationPath": "packages/components-vue/dist/OHLCChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OHLCChartProps",
