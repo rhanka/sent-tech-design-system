@@ -1,7 +1,7 @@
 {
   "componentId": "state-timeline-chart",
   "contractSource": "derived",
-  "digest": "sha256:6d620f65a6fdb839efd8732fe4cb3f0c58556cc00958cf71491d0141e2b6fbbf",
+  "digest": "sha256:613134f1c2e42d08b423807de8b455c97f6c1bd90f6548e7e20f2e23b5e9732a",
   "entryDigest": "sha256:26aff89b2ec0faf24a18bdc123c2c98a69c64b005fbca27cb268379f1dfd04b6",
   "format": "component-contract/v1",
   "frameworks": {
@@ -222,7 +222,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1c07b0a2059107c00296cbb1612d1a1d61e143c37d829ddf3d8a56595f31a5e9",
+        "declarationDigest": "sha256:aa22185528f8bbc9f2500d39639dd0eb5d7c5a863d9e1efc836c0cb9be5858c2",
         "declarationPath": "packages/components-react/dist/StateTimelineChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StateTimelineChartProps",
@@ -447,7 +447,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:691fa7a51f73a34e61f29489daf9eda2d9e03f8c8b99e7eabca4d38e8d660e50",
+        "declarationDigest": "sha256:983fd7b88cfea6dd2716638d6e1dc164ad9e73ace262529660e5b9bb41c5738f",
         "declarationPath": "packages/components-vue/dist/StateTimelineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StateTimelineChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "popper",
   "contractSource": "derived",
-  "digest": "sha256:7b3df0e6e151baa0ca0f46fc82f0e7f2fd469a4398d06d66fd200268137036a4",
+  "digest": "sha256:9b2b7a4b795101f1a2859a4ea72a4100c53b4f4679c60f0d2b2d1ca069346c89",
   "entryDigest": "sha256:89c4425bc613f3205bc4673e5c1c525f159c938a6f214f0ce417d67d0382fd28",
   "format": "component-contract/v1",
   "frameworks": {
@@ -530,7 +530,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:be3a30ce92639e164c232fe80d267b802dcefccd5027621c767afd41b965bc55",
+        "declarationDigest": "sha256:25eacea8e0d11a0fef3f3bbd9f5cbc4e6a5a31b661fe50e9f46a7247ac083316",
         "declarationPath": "packages/components-vue/dist/Popper.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PopperProps",

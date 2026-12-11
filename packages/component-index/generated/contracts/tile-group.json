@@ -1,7 +1,7 @@
 {
   "componentId": "tile-group",
   "contractSource": "derived",
-  "digest": "sha256:2acb773b5170acec4f8872a87e64a47e51c6ed0fdc0e7e1f88f4f6729684f06d",
+  "digest": "sha256:b8750c735d96f7e4001fdb32eb90dbe529f84096f509fda4d72d175bfbba582b",
   "entryDigest": "sha256:8edc69cf246fde88ad58f619d79c855b45354fce7f8cf3827379534afc3cbad2",
   "format": "component-contract/v1",
   "frameworks": {
@@ -199,7 +199,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileGroupProps",
@@ -462,7 +462,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:3f7d91c9d9f99b0b29b7768257e48d778c5e047de72e076620cadac275b70ced",
+        "declarationDigest": "sha256:ec4559bf564000efc31e3684d6b37beba7cd81a0247dca6f9482132da798d094",
         "declarationPath": "packages/components-vue/dist/TileGroup.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileGroupProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "toast",
   "contractSource": "derived",
-  "digest": "sha256:4af2aa45f9df7f87a451e18814463553c4660d8113ab34a5c766cf477347e481",
+  "digest": "sha256:262c3232f353ba75f820840c495ac0c48120afe6e6f8de9df02078fe9a560ffe",
   "entryDigest": "sha256:ba91cbfbcbc5f4ab78a3a98cd1eb91449fd3f0fb33c393e2ecef9265edd87a49",
   "format": "component-contract/v1",
   "frameworks": {
@@ -192,7 +192,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToastProps",
@@ -465,7 +465,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:3ab3680c49ea50c8f18981eb2e863f732f283c1c19a8c49d35f64d83049d7283",
+        "declarationDigest": "sha256:31105b9f4a850f48e909b250abdbe6f12195b6dcc7da4f13427fe1bbdd4dcd39",
         "declarationPath": "packages/components-vue/dist/Toast.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToastProps",

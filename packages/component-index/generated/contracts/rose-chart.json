@@ -1,7 +1,7 @@
 {
   "componentId": "rose-chart",
   "contractSource": "derived",
-  "digest": "sha256:7018e841b0c28a85bf74b4610050b751d2ef4d15529f0a10b99494354277dc40",
+  "digest": "sha256:dd4d733c16d726b6b2cf61c1d7844a5551f427d3a8c4a99ba334a54c496915e9",
   "entryDigest": "sha256:6262243d984c4f44cb9bed539eca92b5b92046023b6b97ab8abd5e7be740d3a2",
   "format": "component-contract/v1",
   "frameworks": {
@@ -153,7 +153,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:05f2635c042c81923b74b4ebcad0362133675d85626fc454f9759dc55c0835eb",
+        "declarationDigest": "sha256:25fb647a058bbe99710ceac0ace69592debae64059b0679e9cdb0c8cffae2e48",
         "declarationPath": "packages/components-react/dist/RoseChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RoseChartProps",
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:46b0299631659a17acd3fbb136d7904f3ef56e0057d16bf992cbc9efa5c46e87",
+        "declarationDigest": "sha256:1c61fb477ec5acd4eba5da691e0a134c3e0203034f1fd01de7fb069f09592ac2",
         "declarationPath": "packages/components-vue/dist/RoseChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RoseChartProps",

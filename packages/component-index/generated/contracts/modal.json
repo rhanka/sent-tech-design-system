@@ -1,7 +1,7 @@
 {
   "componentId": "modal",
   "contractSource": "derived",
-  "digest": "sha256:6a2a24705faff68503f814bba4f761599486dcedf037e8e9e16abca41c0f0420",
+  "digest": "sha256:5eeb1ee897a29e57d2855d413593c76de390f613c124d7a5815fb76d7a3c2d5a",
   "entryDigest": "sha256:2a4a09dae31eab8dd3b6c395a66066bde4b660edbc2f5c2fa0c088efdb0ae2fa",
   "format": "component-contract/v1",
   "frameworks": {
@@ -120,7 +120,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ModalProps",
@@ -244,7 +244,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:4b6c5ebb261f75f96e3e618172fdd7fa924b032060d39611fb5d5c56b96048c4",
+        "declarationDigest": "sha256:6c8fe33561f17fb76f016c3a4fc625265454b12528cf60ad8aa961590f083877",
         "declarationPath": "packages/components-vue/dist/Modal.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ModalProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "arc-diagram-chart",
   "contractSource": "derived",
-  "digest": "sha256:422e70cc4b7a5436dad15c63675f4bce2960dc6943dd5716610d2b178988c425",
+  "digest": "sha256:21b39ac57b1c52d9e08126b43b62bc4530eebe60ced59b3d80d4ea5aabe09954",
   "entryDigest": "sha256:335ce7b9374acc144d6030a5fd9c00e665ec6a42e3ddc34d5f0c8366cbbcb2f4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -168,7 +168,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2c406d3565c74c52b76d4f00b6babf5f243d1dc09dd8ea05976e005b98adecc0",
+        "declarationDigest": "sha256:04767afeebe19ee4c6cbb8145c96e31b4b401bd1a177f3abb625079fc7cf1e93",
         "declarationPath": "packages/components-react/dist/ArcDiagramChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ArcDiagramChartProps",
@@ -337,7 +337,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9e34440a59db81064c5133043ca30b57c7a54baa4a5310be82fe4bf6f137a529",
+        "declarationDigest": "sha256:125e9c678b258b9f2b396551d420458620fe0e441f2b1db094ec6ebc223261aa",
         "declarationPath": "packages/components-vue/dist/ArcDiagramChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ArcDiagramChartProps",

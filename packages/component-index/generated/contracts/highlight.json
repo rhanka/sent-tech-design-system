@@ -1,7 +1,7 @@
 {
   "componentId": "highlight",
   "contractSource": "derived",
-  "digest": "sha256:32e4559a91d1df1d245ad2193e0e9c57ad1efc0a518d02fbbb1f2de0161a100d",
+  "digest": "sha256:3a19707b0efdeb222bfb5e30dc73e70e095c83fbe5dd804f7fb481d25f776683",
   "entryDigest": "sha256:c117c2e06afcf95be12a97f503198dac76daca14fa96312100c73c0001d29070",
   "format": "component-contract/v1",
   "frameworks": {
@@ -91,7 +91,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HighlightProps",
@@ -200,7 +200,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:8b3e247d65fecf1e5660c6cd81cae34046498ea7649b11d32c2044ef74e37192",
+        "declarationDigest": "sha256:796fe14388cd00ad35f964af0295245ea8f1ec8e64aca9100388c82099b54bcc",
         "declarationPath": "packages/components-vue/dist/Highlight.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HighlightProps",

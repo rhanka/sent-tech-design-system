@@ -1,7 +1,7 @@
 {
   "componentId": "anomaly-swim-lane-chart",
   "contractSource": "derived",
-  "digest": "sha256:1398d6b8f21d3c6b866f9a742c21346efd3a0baa43db6e7b1d5acd7a3d047d6a",
+  "digest": "sha256:223c848c14878e14df583cc8211086689fbc3cfb30056f480c4c6e762bb6526c",
   "entryDigest": "sha256:e3b5cf2b8640dafd83fad7885cbcd9d5b1ad836d25925e7552b0e8b3739bc3fa",
   "format": "component-contract/v1",
   "frameworks": {
@@ -190,7 +190,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:9cb950bbaec57e436320ffddea60601bca04342f4f5b72f8ddfa759c748b1438",
+        "declarationDigest": "sha256:c6d7b7149cd0c527f462b72879f96007969fefd967658b1de7b1001c2d1c5622",
         "declarationPath": "packages/components-react/dist/AnomalySwimLaneChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AnomalySwimLaneChartProps",
@@ -383,7 +383,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b184b9bb3138a75db14f29224a7aa48a5e312c88cdc3e71038fd90585d1f9599",
+        "declarationDigest": "sha256:b1664859c8bcab33e5ae278834fd75c457b16f00d3ace430b0b093013b436589",
         "declarationPath": "packages/components-vue/dist/AnomalySwimLaneChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AnomalySwimLaneChartProps",

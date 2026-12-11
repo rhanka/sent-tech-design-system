@@ -1,7 +1,7 @@
 {
   "componentId": "marimekko-chart",
   "contractSource": "derived",
-  "digest": "sha256:3b5e753bf593e3313760f0eead6ff5e9784cf2206010885a27219b61faf75209",
+  "digest": "sha256:b01d7fcfd340ff92df5bf896c2e155442b045c9d26db98e45f38c1ff9b29bcae",
   "entryDigest": "sha256:ae696708c20e017860fce3dcdf013df5df2d3c6b965c5a1697288099c368b790",
   "format": "component-contract/v1",
   "frameworks": {
@@ -199,7 +199,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f685f0eadde2919da72f26833b47e6da0ea9b801b4da57ba77399f082c1492ca",
+        "declarationDigest": "sha256:bf9e208c3b01220f915631c87f2375fa8899bda3406d73f5ac888fa6a400421a",
         "declarationPath": "packages/components-react/dist/MarimekkoChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "MarimekkoChartProps",
@@ -402,7 +402,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a515cea18e9893ec70a94dc1cc730c1e2260f57b25a008ad4cf4958c409b7ee8",
+        "declarationDigest": "sha256:b8bafb590fd59ddb95aca221cb633ad0864c15672786f7c30b0b0d91ebba579d",
         "declarationPath": "packages/components-vue/dist/MarimekkoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "MarimekkoChartProps",

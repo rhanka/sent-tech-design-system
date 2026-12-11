@@ -1,7 +1,7 @@
 {
   "componentId": "time-picker",
   "contractSource": "derived",
-  "digest": "sha256:3476e360e0edd6cd2a63f8009fb3e49510891398fbf9fce06e4303ebda0d0669",
+  "digest": "sha256:5c26f63446a5d0ebf4051b8d3e2911879d0b4c7290593df02940ebdc5fa6a956",
   "entryDigest": "sha256:d2b0a8d19227b6054b9fdac5454590568191be3bcebe53cdbbc0232ae86ab08a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -156,7 +156,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TimePickerProps",
@@ -339,7 +339,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:b6f97e6e2f2b38a7105119bf795fabfbf346817dcefc9325bd8968647072a383",
+        "declarationDigest": "sha256:052beb985a9036b181cf71f8970081dcbc6ee0b85032c03d18a4a006f123fc72",
         "declarationPath": "packages/components-vue/dist/TimePicker.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TimePickerProps",

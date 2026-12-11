@@ -1,7 +1,7 @@
 {
   "componentId": "aspect-ratio",
   "contractSource": "derived",
-  "digest": "sha256:10fa36c156d3ded196af33aa175e48ca431b2d4622461ce7e9a7f777e0147ab3",
+  "digest": "sha256:2c7134609b71cc8a168ca9ea59a5a6ee37030568d360c261e587b76bf8a0c75b",
   "entryDigest": "sha256:7fd3d227b9b2fd753f8c713b8b030396741e8df59205fa2828f8f1ceaab90c14",
   "format": "component-contract/v1",
   "frameworks": {
@@ -78,7 +78,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AspectRatioProps",
@@ -163,7 +163,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:289644e80fa8fa212a312975881aef3d4fbefa6d48354dbcdd57e4e2ee6f6c6e",
+        "declarationDigest": "sha256:6e9060c7a21a6ac7dae3981424b5c3c4d931d17d49aaec027741a56a4b9cb3d4",
         "declarationPath": "packages/components-vue/dist/AspectRatio.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AspectRatioProps",

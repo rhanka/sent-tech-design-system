@@ -1,7 +1,7 @@
 {
   "componentId": "breadcrumb",
   "contractSource": "derived",
-  "digest": "sha256:902f40c1e140eb64033bd085586a763323abc673a8f95313c1df44aa0cdacaa8",
+  "digest": "sha256:61327a65b1c8abe8d777b3b73496e39e792f2ab93982ab91a1fb61147c202813",
   "entryDigest": "sha256:f21ccf7180fbef3159da620ba79e52d6305e4d92f1ea26c044eeb345ea1440c0",
   "format": "component-contract/v1",
   "frameworks": {
@@ -125,7 +125,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BreadcrumbProps",
@@ -277,7 +277,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:cd56440b76a991f142d42974424584f836ff0d213cdeac1a9a4721a18db1317d",
+        "declarationDigest": "sha256:4f7dea6ee722e11fe65d761027d3bc42fbe3c89ee3902e5714a890ae35aaeb2b",
         "declarationPath": "packages/components-vue/dist/Breadcrumb.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BreadcrumbProps",

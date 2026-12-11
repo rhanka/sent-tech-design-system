@@ -1,7 +1,7 @@
 {
   "componentId": "toggle",
   "contractSource": "derived",
-  "digest": "sha256:04c8a6c6a36b7d783aa62693daf3c4361928b655f97ca736550eb9dd442d2055",
+  "digest": "sha256:88967c4455b4daf55caeefdcfc60d9afbf8bcbdfadd26b6e99ae79b654fa1359",
   "entryDigest": "sha256:1a47a63186da8257e957b50b980a44f84bda9076f73a7d924af4edf3eaab4c2b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -137,7 +137,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToggleProps",
@@ -310,7 +310,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7fad4e64cf4898c49a884c8d5aab0dbeaec8ed1d8820b1220401f107e18bdaed",
+        "declarationDigest": "sha256:67e95ad0da883b6baad20b53ee8c0ed444f0f7339217311b41fb9ecde17b3732",
         "declarationPath": "packages/components-vue/dist/Toggle.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToggleProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "chord-diagram",
   "contractSource": "derived",
-  "digest": "sha256:1ce755ac702048b2dd9160c92cc0974fe19a9a0547419886f7bb04886a5467c1",
+  "digest": "sha256:60a329013bc31c24ca976041d08ca2105aaee030566b3a38ebecb5a4bd6621f8",
   "entryDigest": "sha256:4c0f868f28168912271fa67d1702a84a3a3eb1cc6d91ecee7ec44f32cee0bbeb",
   "format": "component-contract/v1",
   "frameworks": {
@@ -168,7 +168,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:23a2892c156cf21cc216c643d1db527225bf8916b52b8eae7e7cdd96d0c07c6d",
+        "declarationDigest": "sha256:707ce01cc93d12df20a8469ecae2c33ab909d4419e6edd473a0ca3b8248700d0",
         "declarationPath": "packages/components-react/dist/ChordDiagram.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChordDiagramProps",
@@ -337,7 +337,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:8728b794fbc9aba267f92ac9730099eb269712ecac5cd070cd513b2d930f99d8",
+        "declarationDigest": "sha256:fe38b29f4058511efa26dbc87de84ed440ca69a04e2bfcc331ff9c5ad3f581d7",
         "declarationPath": "packages/components-vue/dist/ChordDiagram.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChordDiagramProps",

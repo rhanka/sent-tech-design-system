@@ -1,7 +1,7 @@
 {
   "componentId": "dropdown",
   "contractSource": "derived",
-  "digest": "sha256:4208c916ee50c84d0e276791569207252e9b06432f876d4291ffda3d73a73812",
+  "digest": "sha256:1003e0fe3f0732eb3179a3982d2146fcc1774c39f0bc1d1d0b2692b6c4508d8e",
   "entryDigest": "sha256:79042a4642722233ad9aa10352bece9409866bf0c36a1d2f72cf7a12c3922f70",
   "format": "component-contract/v1",
   "frameworks": {
@@ -184,7 +184,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DropdownProps",
@@ -407,7 +407,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:317d3128c387810f82700fb28c2306cdc5e20889286f63dcbf17b722e31b5611",
+        "declarationDigest": "sha256:489df8290d4d8cf5935ca055c529feeeda77ce5cecb9e91c483e4dc36b51761a",
         "declarationPath": "packages/components-vue/dist/Dropdown.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DropdownProps",
