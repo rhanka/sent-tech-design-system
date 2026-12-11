@@ -14,6 +14,7 @@ import { defineComponent, nextTick, reactive, shallowRef } from 'vue';
 import { render, cleanup } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { edgePointsOf } from "../../diagram-canvas/tests/host-support/edgePoints.js";
 import DiagramCard from './DiagramCard.vue';
 import DiagramCardHeader from './DiagramCardHeader.vue';
 import DiagramZone from './DiagramZone.vue';
@@ -1180,7 +1181,7 @@ describe('scene host DOM and camera/fold behavior', () => {
       const [tx, ty, scale] = match.slice(1).map(Number) as [number, number, number];
       if (this === world) return new DOMRect(snap(tx), snap(ty), 0, 0);
       if (this.matches('[data-scene-edge]')) {
-        const pts = (this.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean).map(p => p.split(',').map(Number) as [number, number]);
+        const pts = edgePointsOf(this).map(({ x, y }) => [x, y] as [number, number]);
         if (pts.length === 0) return new DOMRect();
         const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
         const left = snap(tx + Math.min(...xs) * scale), top = snap(ty + Math.min(...ys) * scale);
@@ -1219,8 +1220,7 @@ describe('scene host DOM and camera/fold behavior', () => {
         expect(ty + (y + h) * zoom).toBeLessThanOrEqual(height + 0.5);
       }
       for (const edge of root.querySelectorAll('[data-scene-edge]')) {
-        for (const pt of (edge.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean)) {
-          const [px, py] = pt.split(',').map(Number) as [number, number];
+        for (const { x: px, y: py } of edgePointsOf(edge)) {
           expect(tx + px * zoom).toBeGreaterThanOrEqual(-0.5);
           expect(ty + py * zoom).toBeGreaterThanOrEqual(-0.5);
           expect(tx + px * zoom).toBeLessThanOrEqual(frameW + 0.5);
