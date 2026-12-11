@@ -486,14 +486,18 @@
     border: 1px solid
       var(--st-component-review-panel-border, var(--st-semantic-border-subtle));
     border-radius: var(--st-component-review-panel-radius, var(--st-radius-md, 0.5rem));
+    box-sizing: border-box;
     color: var(--st-semantic-text-primary);
     display: grid;
     gap: var(--st-spacing-3, 0.75rem);
     grid-template-rows: auto auto 1fr;
-    max-width: var(--st-component-review-panel-maxWidth, 26rem);
-    min-width: var(--st-component-review-panel-minWidth, 22rem);
+    /* Clamp every size to the containing block: below the 22rem floor the
+       panel shrinks instead of overflowing (longer localized filter labels
+       then wrap via .st-review-panel__filters instead of being cut off). */
+    max-width: min(var(--st-component-review-panel-maxWidth, 26rem), 100%);
+    min-width: min(var(--st-component-review-panel-minWidth, 22rem), 100%);
     padding: var(--st-spacing-4, 1rem);
-    width: var(--st-component-review-panel-width, 24rem);
+    width: min(var(--st-component-review-panel-width, 24rem), 100%);
   }
 
   .st-review-panel__header {
