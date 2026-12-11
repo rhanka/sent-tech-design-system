@@ -173,7 +173,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
 
   it("is publishable, like the public dependency it names (DC-2a BF-5)", () => {
     expect(manifest.name).toBe("@sentropic/diagram-canvas");
-    expect(manifest.version).toBe("0.31.0");
+    expect(manifest.version).toBe("0.32.0");
     // DC-2a BF-5: `@sentropic/design-system-svelte` depends on this package for
     // the scene host (`DiagramSceneFigure`), and a PUBLISHED package naming a
     // private one installs broken for everyone. The manifest therefore drops
@@ -252,7 +252,7 @@ describe("the manifest keeps the promises the repository's guards rely on", () =
     const section = (file: string, level: string, title: string): string | undefined =>
       sections(file, level).find((entry) => entry.startsWith(level) && entry.split("\n")[0]!.includes(title));
     const releases = [
-      ["packages/diagram-canvas", "0.31.0", "diagram-canvas", "Narrow two-up equal widths in canvas", "Narrow two-up equal widths in canvas"],
+      ["packages/diagram-canvas", "0.32.0", "diagram-canvas", "Focus-bridge occurrenceRef re-export", "Focus-bridge occurrenceRef re-export"],
       ["packages/elements", "0.22.0", "elements", "Narrow two-up in zones and nested subgraphs", "Narrow two-up in zones and nested subgraphs"],
       ["packages/components-svelte", "0.73.0", "svelte", "Icon-first buttons", "Icon-first buttons"],
       ["packages/components-vue", "0.67.0-next.0", "vue", "Icon-first buttons", "Icon-first buttons"],
