@@ -1,7 +1,7 @@
 {
   "componentId": "column-range-chart",
   "contractSource": "derived",
-  "digest": "sha256:01749e2fc69f7c9ba0952b01f89bd62b7a6849fb88a3b5197ccb2dca8897d191",
+  "digest": "sha256:365cc1a2e847df5d44a5c17f61c775dd14f9757cea14110dcc6cf935795be91e",
   "entryDigest": "sha256:fa54ddb76b723095d586be6f1264f5bcd235d2463094fdd56b83c83f03675daf",
   "format": "component-contract/v1",
   "frameworks": {
@@ -198,7 +198,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e0375e8dc5a945c2854c6aaeeb5107fc61b1d943d7f66118244954b1de02a209",
+        "declarationDigest": "sha256:6897171b13c03071aff934ea9b0263eebdd3d950359531ac354aafcd4ec2f244",
         "declarationPath": "packages/components-react/dist/ColumnRangeChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ColumnRangeChartProps",
@@ -401,7 +401,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:5a8f2906af58d5191eed1ec466cfa982374d3e963b0fb8d51d90d20cc8d0b27d",
+        "declarationDigest": "sha256:869a0141be9058708ddc017b3cfb711507ae44fdec9bc652a363f049394f4565",
         "declarationPath": "packages/components-vue/dist/ColumnRangeChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColumnRangeChartProps",

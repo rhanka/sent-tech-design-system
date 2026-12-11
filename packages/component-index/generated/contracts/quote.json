@@ -1,7 +1,7 @@
 {
   "componentId": "quote",
   "contractSource": "derived",
-  "digest": "sha256:9dc814b649fb6557610bf95f0c1c266d0f4bb685c68f12c7dc63682ea6a54054",
+  "digest": "sha256:3a62f39b82e1933527eecadd4fbea9783e59fe5f07fccd5d31e16a545327198d",
   "entryDigest": "sha256:8951ac537f3b86cd9284625bb341e6fb52ed150598c2d7110e0293a169653296",
   "format": "component-contract/v1",
   "frameworks": {
@@ -85,7 +85,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "QuoteProps",
@@ -196,7 +196,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:b8deaae22ca09102143d9d516b6eee3176cdec36cf41d67704f645e7b34890d0",
+        "declarationDigest": "sha256:62671a4944c146318c1336f434af7d974d54c82b0143bdd43a354b36572aee0d",
         "declarationPath": "packages/components-vue/dist/Quote.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "QuoteProps",

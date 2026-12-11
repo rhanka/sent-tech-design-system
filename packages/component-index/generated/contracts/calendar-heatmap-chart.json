@@ -1,7 +1,7 @@
 {
   "componentId": "calendar-heatmap-chart",
   "contractSource": "derived",
-  "digest": "sha256:b45037f238bff0a795f690743cf800bff68732b613388acdafc33c4c405ea244",
+  "digest": "sha256:0dd786d0137ce23edbd66ed9dd336be18147812f1680b302c53f0853853b63a0",
   "entryDigest": "sha256:68b2c5357ab6238a2e8da5c835deef15b2d438fddce8a50ffdc856ac1cea062c",
   "format": "component-contract/v1",
   "frameworks": {
@@ -141,7 +141,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:562490a7bdc523f02e94637269e7b8c84a5cc8ec381556c30a47f9e7177ccd21",
+        "declarationDigest": "sha256:68225080789ff42ad4878b25641e3d28462dacfefc5a56aa778cc93a46a236b2",
         "declarationPath": "packages/components-react/dist/CalendarHeatmapChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CalendarHeatmapChartProps",
@@ -286,7 +286,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7f38ef752182312c2d544bf3d94eb020031d06df38b86e690206ab8df4bdd6d5",
+        "declarationDigest": "sha256:8e912b582f2d4a6be0ecfc940cecea7995aee5d78ddc298b79082eb1e305859f",
         "declarationPath": "packages/components-vue/dist/CalendarHeatmapChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CalendarHeatmapChartProps",

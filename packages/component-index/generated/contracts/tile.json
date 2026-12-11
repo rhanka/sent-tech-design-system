@@ -1,7 +1,7 @@
 {
   "componentId": "tile",
   "contractSource": "derived",
-  "digest": "sha256:8e299846f06c9b4640ca3ec98b3346c7e50ac8b05da92859b36558c7263250d4",
+  "digest": "sha256:f49c83f13a1f1a10e9d476e3ffb0b39733f29840359eb75a854944d25574ecbc",
   "entryDigest": "sha256:aa1a49bc458dc855f6f84fc6596899d076be309e9657e11a241de747e74f337b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -145,7 +145,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "TileProps",
@@ -321,7 +321,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:e5e8388c1acb4fe66cbea171600ae8bcf88a2084f56f227b11149d61021e77ff",
+        "declarationDigest": "sha256:8a6ca5ef17537f1503facefb3d49abaddaa5e4ba48ea06f489f22dfc3f871a85",
         "declarationPath": "packages/components-vue/dist/Tile.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "TileProps",

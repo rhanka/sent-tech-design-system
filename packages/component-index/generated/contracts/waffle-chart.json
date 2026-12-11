@@ -1,7 +1,7 @@
 {
   "componentId": "waffle-chart",
   "contractSource": "derived",
-  "digest": "sha256:ed567250dabdc4826e242cc15402a51a7137c01849ea6ea41be0de88e3c6c60e",
+  "digest": "sha256:c9475ab2466317eba2e1002b40c6a1aaaad6f836adad74fc212ecacbd90ddd95",
   "entryDigest": "sha256:892c962874b016d3ac60aaea8deab3530f70dac5a5a43ed439deb192a37a9152",
   "format": "component-contract/v1",
   "frameworks": {
@@ -168,7 +168,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:550d9cc32cf13d6010817a6fd113983ceea52c7e290639807349a8e28bfd4cb5",
+        "declarationDigest": "sha256:ce4fb9905dc3e69bf193659275ad393862d230feeaf318377bb66689878df632",
         "declarationPath": "packages/components-react/dist/WaffleChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "WaffleChartProps",
@@ -339,7 +339,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f41722c0aea385b95526f72dbfeb841d1ab9cf6c4625a5e045dc7d2119b8e91d",
+        "declarationDigest": "sha256:2c593c985d600e747e5f85b59a4c979b60504dce69e6fff2fe005e2bfad2ffeb",
         "declarationPath": "packages/components-vue/dist/WaffleChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WaffleChartProps",

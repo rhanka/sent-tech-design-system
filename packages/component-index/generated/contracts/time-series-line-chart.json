@@ -1,7 +1,7 @@
 {
   "componentId": "time-series-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:220be37d0ef3e8b82e49f44c4a1d120119f1bba5de3c416ea81915080cfabd5c",
+  "digest": "sha256:ec5637e2a6e79683c3431abdfd6b4e8d8d2b361ed06db9c64e3c6dc3ae623df7",
   "entryDigest": "sha256:360c124ae6ea84d8ba8de60c28fc93d9fdb5e90331c944cacea5260d07003411",
   "format": "component-contract/v1",
   "frameworks": {
@@ -389,7 +389,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ba19226781aa0a4e1d85e277fedb3198f8a37b05bb9646fb35699b6980117645",
+        "declarationDigest": "sha256:a08fe9c5ff0799703cb91f61b1c03c9adf67c0db4384dd1292257d63e7bb43fb",
         "declarationPath": "packages/dataviz-react/dist/lib/TimeSeriesLineChart.d.ts",
         "package": "@sentropic/dataviz-react",
         "propsType": "TimeSeriesLineChartProps",

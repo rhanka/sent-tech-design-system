@@ -1,7 +1,7 @@
 {
   "componentId": "renko-chart",
   "contractSource": "derived",
-  "digest": "sha256:a10353f1c6f64600459ece6da562beeed96e2b7b6d4c717d0a5bfa35a65849f3",
+  "digest": "sha256:b30049175579e340c4443a684911e27b904e3e4b8aed5835f7f635466b67b80e",
   "entryDigest": "sha256:dd29a356f5aaa9f4c86c054a740bb48f198e3b63707f561b5299155ca6e1753d",
   "format": "component-contract/v1",
   "frameworks": {
@@ -142,7 +142,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6b2f64ef9f962c2ed225106640e754b1104856aaa89a8de3e3a3fa7c70082b46",
+        "declarationDigest": "sha256:2adf1130213735f97aba4723daadf8935a9e3f31466539fcf4e493c5ed9079ca",
         "declarationPath": "packages/components-react/dist/RenkoChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "RenkoChartProps",
@@ -289,7 +289,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a65495f494b1208e29b1a2c3c547cc228391951d7c71c3019f8d7210f5591478",
+        "declarationDigest": "sha256:4cca93a2ff6d1dcb03beecdc3682280cd0e7bbb52334566478a6e679abf4b31e",
         "declarationPath": "packages/components-vue/dist/RenkoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RenkoChartProps",

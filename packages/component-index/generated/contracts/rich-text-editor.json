@@ -1,7 +1,7 @@
 {
   "componentId": "rich-text-editor",
   "contractSource": "derived",
-  "digest": "sha256:5e6bb4ec9fb3de28f5303ac5829cd2872dc59de4ff70544216fb90caa4bc7112",
+  "digest": "sha256:035acaf1a2812b91fb3f8c983746e909f589be75d68931b3ec351fef41836b4c",
   "entryDigest": "sha256:cb4067d651c4d08d2ee38322e338dc5564c81d34ac256e033fe57be604420f48",
   "format": "component-contract/v1",
   "frameworks": {
@@ -3449,7 +3449,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:695ee75b55421f71264e0115a06c13cfd5b1ea4ec5ad86703913d3d836a5a065",
+        "declarationDigest": "sha256:cd4b9d08096e52705c2a4996afe55106416a2204569b52e28dea0b45d5651627",
         "declarationPath": "packages/components-vue/dist/rich-text-editor/RichTextEditor.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "RichTextEditorProps",

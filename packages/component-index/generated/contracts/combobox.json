@@ -1,7 +1,7 @@
 {
   "componentId": "combobox",
   "contractSource": "derived",
-  "digest": "sha256:44ab3311435ed5997f21000467724b6027c0fc25a5072102257d3a66055b1438",
+  "digest": "sha256:9056bdbd782c748817ece5990e5be77bb2425640fdbda9c398fe538fd0bd889b",
   "entryDigest": "sha256:70fcc041fa3837488cf62bfd31ca7b722c136f03887f536107e5ad896a866562",
   "format": "component-contract/v1",
   "frameworks": {
@@ -257,7 +257,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ComboboxProps",
@@ -640,7 +640,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:f0f23dc4a4b90260f7b260a46f8f3d470b1c4fddb20054e4c5cb533e454ce7e5",
+        "declarationDigest": "sha256:b2f0cdfd9195c9aea9ad5426d6bbc711174ce2f9ce0ec4000cbd0e0b32cef7f8",
         "declarationPath": "packages/components-vue/dist/Combobox.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ComboboxProps",

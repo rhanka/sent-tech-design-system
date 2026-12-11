@@ -1,7 +1,7 @@
 {
   "componentId": "overflow-menu",
   "contractSource": "derived",
-  "digest": "sha256:e47bbb51d9da284f7154eff31ac499a309c68eff65f48d83e3fb4753f3024177",
+  "digest": "sha256:77612ed13994e34b13ce6f473a2b430d625bf003eaa9c73c5d64597fad167d7d",
   "entryDigest": "sha256:d4764f21c476be71ebd1a16408f3b2ee8f1678feff45c94f51b81dcbab8ee0f1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -434,7 +434,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "OverflowMenuProps",
@@ -1043,7 +1043,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9ffbff9ca15942b8386c58872bc7fe3b3cff6d5c2ca6c562d2030d6c891bb34e",
+        "declarationDigest": "sha256:981f48e0ac870d4eb5923ca6c8e8968c1ced443c68cb1bfc5495d4b7c7af74b2",
         "declarationPath": "packages/components-vue/dist/OverflowMenu.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "OverflowMenuProps",

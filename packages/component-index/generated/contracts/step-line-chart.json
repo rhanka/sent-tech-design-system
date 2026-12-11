@@ -1,7 +1,7 @@
 {
   "componentId": "step-line-chart",
   "contractSource": "derived",
-  "digest": "sha256:88b02a1668bb8e2de85b7683a27eb776f5c034bed8dc11155088c6c42d455b61",
+  "digest": "sha256:3449dd338515d90b5b119e2418d2cb626f857613b12889e03f789a284ed50f69",
   "entryDigest": "sha256:b61153f29bca54579ada2dd25e4a2a4435d54bb82095efd532105c9ba3ddb7bf",
   "format": "component-contract/v1",
   "frameworks": {
@@ -167,7 +167,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:ddf1d0a904b81169e461465ddd2aa7f2b1a06fe4781b67295e1bff6b66902fff",
+        "declarationDigest": "sha256:069937b91dba072a584e3d0cbcc56679e09df918c26328a0f735f842d7048a4a",
         "declarationPath": "packages/components-react/dist/StepLineChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "StepLineChartProps",
@@ -338,7 +338,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0cd24d2748ad2500c202064d01a9ddbe8a734ea3d6e5fea805512f35ec5e6058",
+        "declarationDigest": "sha256:b02d7b4e27f4d54fa6cb43d498c87d9e8d0e3c087cb40bdae943d7c2fc0baca5",
         "declarationPath": "packages/components-vue/dist/StepLineChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StepLineChartProps",

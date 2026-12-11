@@ -1,7 +1,7 @@
 {
   "componentId": "chat-composer",
   "contractSource": "derived",
-  "digest": "sha256:345328c8e3fa7db3d0e4f6b757b963992fcc1ab5aca6f132e52847d8f9ac5dfd",
+  "digest": "sha256:8812ccbd3a9d368893ea29c3352a47b3dc0b5a88693c2b5fb85944bd388d0384",
   "entryDigest": "sha256:9468b0d187e13ac1003f74a8de09b62f7a5337cfc9eb91a260f2c53facc346c1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -128,7 +128,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ChatComposerProps",
@@ -341,7 +341,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:528bf89e71f1bf3361f1a32106cdbcf6c6f3ce5df3a3113904278ed13c5c3907",
+        "declarationDigest": "sha256:c4f831745d71814faa55fa39b9cd975c5aaae9e2ea0e96c6c81922f4a0b487db",
         "declarationPath": "packages/components-vue/dist/ChatComposer.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ChatComposerProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "data-table",
   "contractSource": "derived",
-  "digest": "sha256:c7babc0db1c746293cde86cd03b892b9c2ccda4abebcceae18ca5a5fde01442d",
+  "digest": "sha256:8fe32abe6ee9af0139bed725bd4b73f0f2fd4cd552395ea20f6b1506c5464e33",
   "entryDigest": "sha256:ae2768a5c98fe0ef5216c103cb3698e1930f941a09ac381e21326041b637e38b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -589,7 +589,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:530786f01be0654a039eb6d2c29e8617db74a9165990a3d07fe995ed1a037925",
+        "declarationDigest": "sha256:3de9d80b2663365173af6bbf44fcdb5882c1a57d459b65f83067cf78d30bdc3b",
         "declarationPath": "packages/components-react/dist/DataTable.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DataTableProps",
@@ -1233,7 +1233,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:9579aca3550c6fc5feb7ad5ba9dbaeed0b2ed002de4801d0abbbc9f4fd38ee17",
+        "declarationDigest": "sha256:96643c9ad5d8e2ebc740e15cec8515fbb37e25c0237186b50ce229364f229c18",
         "declarationPath": "packages/components-vue/dist/DataTable.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DataTableProps",

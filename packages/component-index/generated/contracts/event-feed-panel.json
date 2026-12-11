@@ -1,7 +1,7 @@
 {
   "componentId": "event-feed-panel",
   "contractSource": "derived",
-  "digest": "sha256:c995491604ff661d3534c9d9a9d486758e8b446a8a299e7fb97b18f0ba5edd28",
+  "digest": "sha256:04b966302f6d24b48b141527eeb5866d04032ab1a506ba6f2b239a63a49678b9",
   "entryDigest": "sha256:ea8915ff409bc1253448eead924001e18df5095c276b41e80b4e7ac5facd41c4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -180,7 +180,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f649a64d95f18c38bd75b46bc6723ba34b35532a64caca59005ce556e5a523df",
+        "declarationDigest": "sha256:e214d2203454d16acd6fc3a86a4075a9936bc77b5c0456749991717d4f56b6e5",
         "declarationPath": "packages/components-react/dist/EventFeedPanel.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "EventFeedPanelProps",
@@ -367,7 +367,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:a93959f38a301f1cb041602d19ff5d063b65e2ef9487f14032793fa88822dfb6",
+        "declarationDigest": "sha256:aa1844c29dac3720199087ca8f18207e43caf7f61e9ff5bcf7fbe085df3a0604",
         "declarationPath": "packages/components-vue/dist/EventFeedPanel.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EventFeedPanelProps",

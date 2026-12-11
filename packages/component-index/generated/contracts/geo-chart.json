@@ -1,7 +1,7 @@
 {
   "componentId": "geo-chart",
   "contractSource": "derived",
-  "digest": "sha256:c364b6bac79b8a52dfa609b5baf4e3461ac7b6a36965354be0a4ce353afb9458",
+  "digest": "sha256:219d8fdc39dec14dcb8613fea2288a1873b5739c340312b90f52e377868c72ff",
   "entryDigest": "sha256:0e077bfb0689f714f7ab73d4f12f7f23f7be233383d35443a3b626a458121ba6",
   "format": "component-contract/v1",
   "frameworks": {
@@ -1242,7 +1242,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c9a68ba333070efde50f4041d65542bdbe737d3e85db2d2cd2d9338d29465fda",
+        "declarationDigest": "sha256:d05a9ce15741d1e424f4023aa42fb8fbca07674e18c923afd3a70ef9eb9a2d60",
         "declarationPath": "packages/components-react/dist/GeoChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "GeoChartProps",
@@ -2489,7 +2489,7 @@
       ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:e3945ef6bbf458382239651e8cf5527e66cea667b4e587715107ed3c844b6878",
+        "declarationDigest": "sha256:84d20ca4d25f0db2a64ebd6067d351bd9a0aeb81d6a477186787405d8516da32",
         "declarationPath": "packages/components-vue/dist/GeoChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "GeoChartProps",

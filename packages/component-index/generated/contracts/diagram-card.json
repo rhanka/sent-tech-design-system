@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:f6d69ee7a6df9044d27c3ece3ec8b6939ef89462aa43ed63c9fbef65c35ecaa2",
+  "digest": "sha256:849c12babd0a1e7a831b9e080aa2ffc679e85cb3054382b0c9a051d8e1d16d92",
   "entryDigest": "sha256:a567c8508a9dac78b3c6b587730eb8df3d6e193d2b57344316850866856a5647",
   "format": "component-contract/v1",
   "frameworks": {
@@ -641,7 +641,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:2e95867d54e0162b687106b66be44b6291130772e99c8f19d8709efc72d2b1c7",
+        "declarationDigest": "sha256:189f373607f242a29590ad05c794266c88d1e0d35229cb7372006e81a11f73e2",
         "declarationPath": "packages/components-vue/dist/DiagramCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DiagramCardProps",

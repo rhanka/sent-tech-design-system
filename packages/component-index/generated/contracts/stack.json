@@ -1,7 +1,7 @@
 {
   "componentId": "stack",
   "contractSource": "derived",
-  "digest": "sha256:064ac3d3b0f2bd49073d72853bbd0fac7e723fc11690c8656196aa9639de4279",
+  "digest": "sha256:8bfb59808641dc8ef61654b8da9a2f0a880abaa9030c249f4342f98830384561",
   "entryDigest": "sha256:52c53eab4b04d4d06f251f468b65edfe2e89b70bf06fce2d38af8fffb6296303",
   "format": "component-contract/v1",
   "frameworks": {
@@ -238,7 +238,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:7db8da6fd96f8de59ddcb16a3199ffc13fdfbf0d0d3b8cd9396fcc0f1cd12426",
+        "declarationDigest": "sha256:8505c25aba5356bcb522bcd594e745cf61e13e688a7171c4d33f8b43df2ccd4f",
         "declarationPath": "packages/components-vue/dist/Stack.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "StackProps",

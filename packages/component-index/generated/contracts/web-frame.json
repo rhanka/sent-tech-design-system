@@ -1,7 +1,7 @@
 {
   "componentId": "web-frame",
   "contractSource": "derived",
-  "digest": "sha256:12ca62cbb202a854571db2e5187b058e35f69e66dab32aeccccfa1138b952ea9",
+  "digest": "sha256:1c65d88123c6b498871f6f19e341cc7369e0202dc89aed3233c316d9d389bd51",
   "entryDigest": "sha256:caf11675dad0951679ee32073ea4686d88a1aa729e22986454de58d896ba4dae",
   "format": "component-contract/v1",
   "frameworks": {
@@ -126,7 +126,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:48e55d3cb4115c5ad0d5081b28a04f198b225db4f542973c27034e2718d837ae",
+        "declarationDigest": "sha256:8d79c5d739685b6d70dba8723591d908ba06b4235f7b4890cbee24bbbda9dc81",
         "declarationPath": "packages/dataviz-react/dist/lib/ObjectLayers.d.ts",
         "package": "@sentropic/dataviz-react",
         "propsType": "WebFrameProps",
@@ -327,7 +327,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:6637e819947d08936c34f7f07bfcf812b726ae8023a141cf7f6d8c5ad63bc214",
+        "declarationDigest": "sha256:fe1d8414d2524f4e60382ff63deb6cbeca16e15a9172b9087b8f612f69803609",
         "declarationPath": "packages/components-vue/dist/WebFrame.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "WebFrameProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "force-graph",
   "contractSource": "derived",
-  "digest": "sha256:fbf9d7a973fd5d9ede9ae7d930d198c3e4979de971e6049f3bb0586c91d56670",
+  "digest": "sha256:bdc6858451ca03c62b8b750162c965eae57fba569665a7d4ca943cc6dede3f0d",
   "entryDigest": "sha256:5eae02ac89c23704c9e034e95dc6a16b1fa69c42d4819c5dbc1af89096adf0cd",
   "format": "component-contract/v1",
   "frameworks": {
@@ -648,7 +648,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ForceGraphProps",
@@ -1025,7 +1025,7 @@
           "kind": "function",
           "name": "onNodeHover",
           "reason": "function surface has no JSON Schema form",
-          "sourceType": "(node: ForceGraphNode | null) => void"
+          "sourceType": "(node: any) => void"
         },
         {
           "kind": "function",
@@ -1043,9 +1043,7 @@
       "events": [
         {
           "name": "edgeHover",
-          "payload": {
-            "$ref": "#/$defs/ForceGraphEdge"
-          }
+          "payload": {}
         },
         {
           "name": "mergeComplete",
@@ -1072,22 +1070,11 @@
         },
         {
           "name": "nodeHover",
-          "payload": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/ForceGraphNode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
+          "payload": {}
         },
         {
           "name": "onEdgeHover",
-          "payload": {
-            "$ref": "#/$defs/ForceGraphEdge"
-          }
+          "payload": {}
         },
         {
           "name": "onMergeComplete",
@@ -1114,16 +1101,7 @@
         },
         {
           "name": "onNodeHover",
-          "payload": {
-            "anyOf": [
-              {
-                "$ref": "#/$defs/ForceGraphNode"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
+          "payload": {}
         },
         {
           "name": "onOpenEntity",
@@ -1155,170 +1133,6 @@
         "Slot surface is not represented in Vue declaration types; slots list is declaration-derived only."
       ],
       "props": {
-        "$defs": {
-          "ForceGraphEdge": {
-            "additionalProperties": false,
-            "properties": {
-              "dash": {
-                "description": "Typed dash pattern for the stroke. Independent of `weak`.\n\"solid\" = none, \"dashed\" = \"6 4\", \"dotted\" = \"1 4\", \"long-dash\" = \"12 6\".\nWhen omitted, falls back to the `weak` styling.",
-                "enum": [
-                  "solid",
-                  "dashed",
-                  "dotted",
-                  "long-dash"
-                ]
-              },
-              "emphasis": {
-                "description": "Emphasise the edge (e.g. a reconciliation/match relation) with a thicker,\nfully-opaque stroke. Defaults to false.",
-                "type": "boolean"
-              },
-              "relation": {
-                "description": "Optional relation label, surfaced in the tooltip on hover/focus.",
-                "type": "string"
-              },
-              "source": {
-                "description": "Source node id.",
-                "type": "string"
-              },
-              "target": {
-                "description": "Target node id.",
-                "type": "string"
-              },
-              "weak": {
-                "description": "When true the link renders as a dashed/faded \"weak\" link. Lets callers\nmap a confidence dimension onto link strength without extra props.\nEquivalent to `dash: \"dashed\"` plus a faded stroke (kept for back-compat).",
-                "type": "boolean"
-              },
-              "width": {
-                "description": "Explicit stroke width override in px. Takes precedence over `emphasis`.",
-                "type": "number"
-              }
-            },
-            "required": [
-              "source",
-              "target"
-            ],
-            "type": "object"
-          },
-          "ForceGraphLegendEntry": {
-            "additionalProperties": false,
-            "properties": {
-              "dash": {
-                "description": "Typed dash pattern for an edge legend swatch. Independent of `weak`.\nWhen set, the swatch line uses the matching dash-array.",
-                "enum": [
-                  "solid",
-                  "dashed",
-                  "dotted",
-                  "long-dash"
-                ]
-              },
-              "label": {
-                "description": "Label shown in the legend.",
-                "type": "string"
-              },
-              "shape": {
-                "description": "Shape for this entry (node legend). Absent = line-style legend entry.",
-                "enum": [
-                  "circle",
-                  "square",
-                  "diamond",
-                  "box",
-                  "dot",
-                  "star",
-                  "hexagon",
-                  "roundedbox",
-                  "triangle"
-                ]
-              },
-              "tone": {
-                "description": "Tone for this entry. Defaults to category1.",
-                "enum": [
-                  "category1",
-                  "category2",
-                  "category3",
-                  "category4",
-                  "category5",
-                  "category6",
-                  "category7",
-                  "category8"
-                ]
-              },
-              "weak": {
-                "description": "When true, renders as a dashed line (edge legend).",
-                "type": "boolean"
-              }
-            },
-            "required": [
-              "label"
-            ],
-            "type": "object"
-          },
-          "ForceGraphNode": {
-            "additionalProperties": false,
-            "properties": {
-              "fx": {
-                "description": "Pin the node to a fixed position (ignored by the simulation).",
-                "type": "number"
-              },
-              "fy": {
-                "type": "number"
-              },
-              "group": {
-                "anyOf": [
-                  {
-                    "type": "string"
-                  },
-                  {
-                    "type": "number"
-                  }
-                ],
-                "description": "Grouping key (e.g. node type or community). Nodes sharing a group get\nthe same tone when `tone` is not set explicitly."
-              },
-              "id": {
-                "description": "Stable identifier; referenced by edges.",
-                "type": "string"
-              },
-              "label": {
-                "description": "Visible label (falls back to id).",
-                "type": "string"
-              },
-              "shape": {
-                "description": "Visual shape for the node. Defaults to 'dot' (circle).\nSupported: 'dot'|'circle', 'diamond', 'star', 'hexagon', 'box'|'square', 'triangle'.",
-                "enum": [
-                  "circle",
-                  "square",
-                  "diamond",
-                  "box",
-                  "dot",
-                  "star",
-                  "hexagon",
-                  "roundedbox",
-                  "triangle"
-                ]
-              },
-              "tone": {
-                "description": "Explicit data-vis tone; overrides the group-derived tone.",
-                "enum": [
-                  "category1",
-                  "category2",
-                  "category3",
-                  "category4",
-                  "category5",
-                  "category6",
-                  "category7",
-                  "category8"
-                ]
-              },
-              "weight": {
-                "description": "Relative node radius weight (defaults to 1).",
-                "type": "number"
-              }
-            },
-            "required": [
-              "id"
-            ],
-            "type": "object"
-          }
-        },
         "additionalProperties": false,
         "properties": {
           "class": {
@@ -1328,9 +1142,7 @@
             "type": "number"
           },
           "edges": {
-            "items": {
-              "$ref": "#/$defs/ForceGraphEdge"
-            },
+            "items": {},
             "type": "array"
           },
           "focusId": {
@@ -1349,9 +1161,7 @@
             "type": "string"
           },
           "legend": {
-            "items": {
-              "$ref": "#/$defs/ForceGraphLegendEntry"
-            },
+            "items": {},
             "type": "array"
           },
           "legendLabel": {
@@ -1385,9 +1195,7 @@
             "type": "number"
           },
           "nodes": {
-            "items": {
-              "$ref": "#/$defs/ForceGraphNode"
-            },
+            "items": {},
             "type": "array"
           },
           "repulsion": {
@@ -1418,10 +1226,53 @@
         ],
         "type": "object"
       },
-      "replaced": [],
+      "replaced": [
+        {
+          "name": "edgeHover.args",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "ForceGraphEdge"
+        },
+        {
+          "name": "edges[]",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "ForceGraphEdge"
+        },
+        {
+          "name": "legend[]",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "ForceGraphLegendEntry"
+        },
+        {
+          "name": "nodeHover.args",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "any"
+        },
+        {
+          "name": "nodes[]",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "ForceGraphNode"
+        },
+        {
+          "name": "onEdgeHover.edge",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "ForceGraphEdge"
+        },
+        {
+          "name": "onNodeHover.node",
+          "reason": "any JSON value, stated in the row",
+          "replacement": "{}",
+          "sourceType": "any"
+        }
+      ],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c1c5b40381c0d164f90bb683ea5a0eda38acdf12baaa6f30409fa146c1cfd1b3",
+        "declarationDigest": "sha256:21d2e86d2e14ededad8e016e6ff36d5abfa1a6a89c8d2d19679e842dd85a1d9b",
         "declarationPath": "packages/components-vue/dist/ForceGraph.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ForceGraphProps",

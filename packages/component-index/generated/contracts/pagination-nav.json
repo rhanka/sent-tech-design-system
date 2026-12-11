@@ -1,7 +1,7 @@
 {
   "componentId": "pagination-nav",
   "contractSource": "derived",
-  "digest": "sha256:54686513f6cea8d380d5c560835664ed3d231c8df14bb0d8910131d1bb9808da",
+  "digest": "sha256:dace0cd1ba50dfe5f77e4b7d1e31d1b8d4d4d403f9bdbf488f81e8e2b7875154",
   "entryDigest": "sha256:00294d3cf4e0e6c5345c1302aa323fa743e24fc1148ffe1429c8304138835318",
   "format": "component-contract/v1",
   "frameworks": {
@@ -120,7 +120,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "PaginationNavProps",
@@ -259,7 +259,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d902c9a445b330c6107004c591219fc7f3e2ed15212e2ab84b4b8fea2af90b13",
+        "declarationDigest": "sha256:6b39dfa26889773089572d9d0e8f3a540229b135029ddadc11a3dfe28f085721",
         "declarationPath": "packages/components-vue/dist/PaginationNav.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "PaginationNavProps",

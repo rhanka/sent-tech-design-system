@@ -1,7 +1,7 @@
 {
   "componentId": "error-bar-chart",
   "contractSource": "derived",
-  "digest": "sha256:0662e5900fefa8e51c6e03af24501981748f55d91e762cc1b4823dbb00fe311b",
+  "digest": "sha256:437a77973529c955ba9a9381a381ae3242c34d3b9edb61533cc4f637551f8567",
   "entryDigest": "sha256:aa29a85f5cb5185fb966885838cac424641ca42480b1f7362c8cda8191f126da",
   "format": "component-contract/v1",
   "frameworks": {
@@ -169,7 +169,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:f0a209565dca5051b1f0df21ea5aeba543824dd46a4e3efa3da976d927de04c7",
+        "declarationDigest": "sha256:2c97e55686650325ccac43b5f004a97a72e8acba6afc057bff8f5e0d5cc5ccf7",
         "declarationPath": "packages/components-react/dist/ErrorBarChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ErrorBarChartProps",
@@ -342,7 +342,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:5a5a7efe02c0822da76d7574029db24dbcca057fbff5e9722a55035222616266",
+        "declarationDigest": "sha256:8e4c3fe7bcb28fc2eefdb4d8665ce6c5940154ddbf497f0a555acd287d9df2e6",
         "declarationPath": "packages/components-vue/dist/ErrorBarChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ErrorBarChartProps",

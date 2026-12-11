@@ -1,7 +1,7 @@
 {
   "componentId": "copy-button",
   "contractSource": "derived",
-  "digest": "sha256:59891a30649f64df5e6394bccee53504211f4d6ef3c047bbfb3ef92274c8cbb0",
+  "digest": "sha256:d027cf5fcccd641b1e8aedfd7d0a19ba6db12d0cc108aa0e220b594c945abace",
   "entryDigest": "sha256:3ec43c5aa6d69c9784c1b4e1a617cd0a9933cdff9f1013a9e4939696251e7f33",
   "format": "component-contract/v1",
   "frameworks": {
@@ -104,7 +104,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "CopyButtonProps",
@@ -244,7 +244,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d3d3fccde329380caa58774f6e3ec722b2e0750d04ba3c34f5eec994d7974da7",
+        "declarationDigest": "sha256:23f88065f532b28e785ac271b6548e0e2d9cfca80e7a163c16258be9c4e6e917",
         "declarationPath": "packages/components-vue/dist/CopyButton.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "CopyButtonProps",

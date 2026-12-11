@@ -1,7 +1,7 @@
 {
   "componentId": "number-input",
   "contractSource": "derived",
-  "digest": "sha256:1ebf990b1ad79b2884fab5a47f27c787e89da544135a12f0a68e8deb5ff5ce62",
+  "digest": "sha256:d319e9fa2687c6a72818de1925556bb383daa443caff46f0980a21123eb18786",
   "entryDigest": "sha256:f3cce51beb95b5495933b2acb7f4cee198f30d42cdc0a74a59aa3b63261347b6",
   "format": "component-contract/v1",
   "frameworks": {
@@ -226,7 +226,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "NumberInputProps",
@@ -485,7 +485,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ebf38b98a1294c5cebd953c83f2aee9afeb29856d32954c74fdf425788ad6f9e",
+        "declarationDigest": "sha256:b3c2958d7878c21d8b1baa22828eef94ce5c2b07fa14a3c7f45940ad9f86cbe5",
         "declarationPath": "packages/components-vue/dist/NumberInput.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "NumberInputProps",

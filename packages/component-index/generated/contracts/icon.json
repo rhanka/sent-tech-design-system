@@ -1,7 +1,7 @@
 {
   "componentId": "icon",
   "contractSource": "derived",
-  "digest": "sha256:fec8784c42d01c48ee4cd1fd04a7806206142186429b5dd9236481f09585f746",
+  "digest": "sha256:f823e06e78c9b471fe70c098f0fa36dddc12cc77b5f83d21285fa8e94a82a0dc",
   "entryDigest": "sha256:c6082264afef6816503b58747a9fd6075403d018da9cc97326b6f5065717b1a4",
   "format": "component-contract/v1",
   "frameworks": {
@@ -3974,7 +3974,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "IconProps",
@@ -4274,7 +4274,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:81fbc2b8522a78c9b652c82f8a8b676a975588df6776be08090f139a42518cef",
+        "declarationDigest": "sha256:42932cdd752b5b76138cca6dd7d47974e9acbfbf35ca1453354e2c1ae123e226",
         "declarationPath": "packages/components-vue/dist/Icon.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "IconProps",

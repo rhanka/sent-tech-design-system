@@ -1,7 +1,7 @@
 {
   "componentId": "variable-pie-chart",
   "contractSource": "derived",
-  "digest": "sha256:c5021d9012e19b6fa5ed245fd86c0a45a67eef31414d0e179d056caf10ab1651",
+  "digest": "sha256:214ba3e66b348ab283a40a26d5c76faa9179142e452bd012ab969092d14bf802",
   "entryDigest": "sha256:d1bc148bfe29c6a6f63db32e5e0590bbda4dbf6c4c359e4200f34b555a7f7109",
   "format": "component-contract/v1",
   "frameworks": {
@@ -161,7 +161,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:813a77f740cce0ed5db6eea5cdc2b569fe941e493b85558809885f6b7d8d2967",
+        "declarationDigest": "sha256:9d07cb4db8bfbeb4cd75ec5d29d801bd10eb5ee720221e7b536bcbf5f3e9944f",
         "declarationPath": "packages/components-react/dist/VariablePieChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "VariablePieChartProps",
@@ -326,7 +326,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:913ceeb10735b2c9c7869e12ba3d88e8af8f92f8bd350f5f8358e495ad30ce5c",
+        "declarationDigest": "sha256:db76e44bbed102ba2077f1adfb82299041d9a6c18b485299537eb23f0e843714",
         "declarationPath": "packages/components-vue/dist/VariablePieChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "VariablePieChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "filter-bar",
   "contractSource": "derived",
-  "digest": "sha256:b41ad06cbdd826521cfcaed47c6b58bd929b0d188917aeb7a3c3b1160fd82a32",
+  "digest": "sha256:1becf565dd52d5187bceea7601e0540ca8379c9c02cf3a6b13b4ecdecef9e199",
   "entryDigest": "sha256:a63fefc1d1e20571aa9e680f234125f3b769d68742853cee0e22627854d84059",
   "format": "component-contract/v1",
   "frameworks": {
@@ -89,7 +89,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FilterBarProps",
@@ -192,7 +192,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:fe077088c0d3e01289996479045feff1d43d9bbac852c572f7bcd49ac123003e",
+        "declarationDigest": "sha256:0739e713a0b5747d7187f31ba1e0e499ecaf92eae5c7ce62774ea1d3b9379413",
         "declarationPath": "packages/components-vue/dist/FilterBar.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FilterBarProps",

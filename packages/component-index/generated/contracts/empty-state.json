@@ -1,7 +1,7 @@
 {
   "componentId": "empty-state",
   "contractSource": "derived",
-  "digest": "sha256:2139998a01df9b257a61ad84b42d3ee702d1a82a9b7c08f8f1a558391cfad04c",
+  "digest": "sha256:a54d12e267b71dd34b4fa585c7d928440cff22fa1d220e7f5b8a1cc2859ae565",
   "entryDigest": "sha256:a21822046fb8755f65b5d4434af113e15f6a0337432db79df9c45696a784cff7",
   "format": "component-contract/v1",
   "frameworks": {
@@ -98,7 +98,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
+        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "EmptyStateProps",
@@ -221,7 +221,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:2e4c43a61191c6f3ab7c700093b5dad35da2b3d4be3b85e7170897a3b0ebb753",
+        "declarationDigest": "sha256:43ef6d270863018c2ce6228de2ebdb26cc2f55bfcc199f5c687bed42e6ef4d8a",
         "declarationPath": "packages/components-vue/dist/EmptyState.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "EmptyStateProps",
