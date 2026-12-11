@@ -21,7 +21,8 @@ import {
   type ViewDocument,
 } from "@sentropic/diagram-core";
 import type { Rect, Vec2 } from "../transform.js";
-import type { LineMeasurer } from "./measure.js";
+import { scaleEdgeLabelMeasurer, type LineMeasurer } from "./measure.js";
+import { layoutWrappedProcess } from "./processWrap.js";
 import { refusedLayout, type FlowDirection, type LayoutOptions, type LayoutResult, type LayoutWarning } from "./types.js";
 
 export const PROCESS_LAYOUT_SPACING = {
@@ -32,6 +33,9 @@ export const PROCESS_LAYOUT_SPACING = {
   corridorGap: 24,
   parallelOffset: 10,
 } as const;
+
+/** Narrowest target width at which an over-wide process flow wraps onto rows instead of switching to TB. */
+const PROCESS_WRAP_MIN_WIDTH = 900;
 
 export const PROCESS_BOX_BOUNDS = {
   minWidth: 140,
@@ -391,6 +395,10 @@ interface PlacedGeometry {
   readonly waypointsByRelation: ReadonlyMap<string, readonly Vec2[]>;
   readonly width: number;
   readonly height: number;
+  /** Own label boxes per relation id (wrapped layout only); absent = the painter places labels. */
+  readonly labelBoxesByRelation?: ReadonlyMap<string, Rect>;
+  /** Relation ids with a label that found no clean place (wrapped layout only). */
+  readonly unplacedLabels?: readonly string[];
 }
 
 /**
@@ -1567,6 +1575,36 @@ export function layoutProcess(
           ? "left-to-right"
           : "top-to-bottom";
 
+  // Focus interim fix: an unlaned `process@1` flow that does not fit in one
+  // row wraps its ranks onto rows (a phone holds one rank per row) and routes
+  // every edge from its own endpoints, instead of the legacy vertical restack
+  // that merged branches into one chain. Authored `LR` and `TB` directions,
+  // lanes and dataflow keep their historical geometry.
+  // Wrapping applies to the phone width and to a wide reading column (>= 900 px,
+  // the Focus wide variant); the mid range keeps rule P-R1 (switch to TB) as pinned.
+  const wrapEligible =
+    !isDataflow &&
+    lanes.length === 0 &&
+    steps.length > 0 &&
+    flowExt?.direction !== "LR" &&
+    (options.targetWidth <= 390 || options.targetWidth >= PROCESS_WRAP_MIN_WIDTH);
+  if (wrapEligible && lrGeometry.width > options.targetWidth) {
+    const narrowTarget = options.targetWidth <= 390;
+    const stackedTb =
+      flowExt?.direction === "TB" || narrowTarget
+        ? buildGeometryForDirection("top-to-bottom", steps, lanes, laneOfStep, ranked, boxes, cycleBroken.forwardEdges, cycleBroken.backEdges, cycleBroken.selfLoops, options.measureLines)
+        : undefined;
+    const keepTb = stackedTb !== undefined && (flowExt?.direction === "TB" ? !narrowTarget || stackedTb.width <= options.targetWidth : stackedTb.width <= options.targetWidth);
+    if (flowExt?.direction === "TB" && !narrowTarget) {
+      // authored TB at a wide target keeps the authored geometry
+    } else if (keepTb) {
+      return finishProcessLayout(document, options, source, steps, lanes, edges, stackedTb!, "top-to-bottom", resolvedNotation, isDataflow);
+    } else {
+      const wrapped = wrapProcessGeometry(steps, ranked, boxes, edges, cycleBroken, resolvedNotation.entities, options);
+      return finishProcessLayout(document, options, source, steps, lanes, edges, wrapped, wrapped.direction, resolvedNotation, isDataflow);
+    }
+  }
+
   const placed =
     chosenDirection === "left-to-right"
       ? lrGeometry
@@ -1596,6 +1634,70 @@ export function layoutProcess(
     return finishProcessLayout(document, options, source, steps, lanes, edges, stacked, chosenDirection, resolvedNotation, isDataflow);
   }
   return finishProcessLayout(document, options, source, steps, lanes, edges, placed, chosenDirection, resolvedNotation, isDataflow);
+}
+
+function wrapProcessGeometry(
+  steps: readonly Entity[],
+  ranked: RankedGraph,
+  boxes: ReadonlyMap<EntityRef, MeasuredProcessStepBox>,
+  edges: readonly ProcessEdge[],
+  cycleBroken: CycleBreakResult,
+  resolvedEntities: Readonly<Record<string, ResolvedNotationEntity | undefined>>,
+  options: LayoutOptions,
+): PlacedGeometry {
+  const metrics = options.metrics?.labelMargin ?? 4;
+  // Flow edge labels paint at 12 px against the 18 px measurement base.
+  const measureLabel =
+    options.measureLines === undefined
+      ? undefined
+      : scaleEdgeLabelMeasurer(options.measureLines, options.metrics?.edgeLabelSize ?? 12, 18);
+  const backIds = new Set(cycleBroken.backEdges.map((edge) => edge.id));
+  const wrapEdges = edges
+    .filter((edge) => edge.from !== edge.to && boxes.has(edge.from) && boxes.has(edge.to))
+    .map((edge) => {
+      const size =
+        edge.label === undefined
+          ? undefined
+          : measureLabel === undefined
+            ? { width: approxTextWidth(edge.label, 12) + 8, height: 18.7 }
+            : measureLabel({ text: edge.label, role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false });
+      return {
+        id: edge.id,
+        from: edge.from as string,
+        to: edge.to as string,
+        back: backIds.has(edge.id),
+        ...(size === undefined ? {} : { label: { width: size.width, height: size.height } }),
+      };
+    });
+  const out = layoutWrappedProcess({
+    steps: steps.map((step) => {
+      const box = boxes.get(step.id)!;
+      const variant = resolvedEntities[step.id]?.variant as string | undefined;
+      return {
+        id: step.id as string,
+        width: box.width,
+        height: box.height,
+        centreSidesOnly: !(variant === undefined || variant === "task" || variant === "subprocess"),
+      };
+    }),
+    ranks: ranked.ranks.map((rank) => rank.filter((id) => !ranked.dummies.has(id))),
+    edges: wrapEdges,
+    selfLoops: cycleBroken.selfLoops.map((edge) => ({ id: edge.id, from: edge.from as string })),
+    targetWidth: options.targetWidth,
+    labelMargin: metrics,
+  });
+  const stepRects = new Map<EntityRef, Rect>();
+  for (const [id, rect] of out.rects) stepRects.set(id as EntityRef, rect);
+  return {
+    direction: out.multiColumn ? "left-to-right" : "top-to-bottom",
+    stepRects,
+    laneRects: new Map(),
+    waypointsByRelation: out.routes,
+    width: out.width,
+    height: out.height,
+    labelBoxesByRelation: out.labels,
+    unplacedLabels: out.unplacedLabels,
+  };
 }
 
 function finishProcessLayout(
@@ -1629,10 +1731,15 @@ function finishProcessLayout(
   }
 
   const relationOccurrences: Record<string, RelationOccurrence> = {};
+  const labelBoxes: Record<string, Rect> = {};
+  const unplacedOccurrences: string[] = [];
   for (const edge of edges) {
     const occId =
       Object.values(source?.relationOccurrences ?? {}).find((o) => o.relation === edge.id)?.id ??
       occurrenceRef(`r.${edge.id.slice(edge.id.indexOf(":") + 1)}`);
+    const ownBox = placed.labelBoxesByRelation?.get(edge.id);
+    if (ownBox !== undefined) labelBoxes[occId] = ownBox;
+    if (placed.unplacedLabels?.includes(edge.id) === true) unplacedOccurrences.push(occId);
     const fromOcc = stepOccIdByEntity.get(edge.from)!;
     const toOcc = stepOccIdByEntity.get(edge.to)!;
     const resolvedRel = resolvedNotation.relations[edge.id];
@@ -1664,7 +1771,11 @@ function finishProcessLayout(
   const width = Math.max(1, placed.width);
   const height = Math.max(1, placed.height);
   const zoom = Math.min(1, options.targetWidth / width);
-  const warnings: LayoutWarning[] = [];
+  const warnings: LayoutWarning[] = unplacedOccurrences.map((occId) => ({
+    code: "label-unplaced" as const,
+    refs: [occId],
+    message: `no segment holds the label of ${occId}`,
+  }));
 
   return {
     status: "laid-out",
@@ -1678,6 +1789,7 @@ function finishProcessLayout(
       phone: options.targetWidth <= 390,
     },
     warnings,
+    ...(placed.labelBoxesByRelation === undefined ? {} : { labelBoxes }),
     orientations: { root: chosenDirection === "left-to-right" ? "columns" : "rows" },
   };
 }
