@@ -1,4 +1,5 @@
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { edgePointsOf } from "../../diagram-canvas/tests/host-support/edgePoints.js";
 import { readFileSync, writeFileSync } from 'node:fs';
 import { cleanup, render } from '@testing-library/svelte';
 import { tick } from 'svelte';
@@ -66,7 +67,7 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
       const extent = viewport.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
       const label = world.querySelector<HTMLElement>('[data-scene-label="occurrence:rel-ont-17"]')!;
       const edge = world.querySelector('[data-scene-edge="occurrence:rel-ont-17"]')!;
-      const xOfLeftmostPoint = Math.min(...edge.getAttribute('points')!.split(' ').map(point => Number(point.split(',')[0])));
+      const xOfLeftmostPoint = Math.min(...edgePointsOf(edge).map(point => point.x));
       const paintedLabel = rect(label);
       expect(label.textContent).toContain('reads');
       expect(label.textContent).toContain('writes');
@@ -207,8 +208,8 @@ for (const host of hosts) describe(`${host.name} h-cond probe regressions`, () =
         const boxes = [...view.element.querySelectorAll<HTMLElement>('[data-scene-occurrence],[data-scene-label]')].map(rect);
         // Routes are part of the probe's union too, including segments that
         // lie outside the node bbox. Markers dock inside endpoint cards.
-        for (const edge of view.element.querySelectorAll('[data-scene-edge]')) for (const point of edge.getAttribute('points')!.split(' ')) {
-          const [x, y] = point.split(',').map(Number); boxes.push({ x, y, width: 0, height: 0 });
+        for (const edge of view.element.querySelectorAll('[data-scene-edge]')) for (const { x, y } of edgePointsOf(edge)) {
+          boxes.push({ x, y, width: 0, height: 0 });
         }
         const left = Math.min(...boxes.map(r => r.x));
         const top = Math.min(...boxes.map(r => r.y));

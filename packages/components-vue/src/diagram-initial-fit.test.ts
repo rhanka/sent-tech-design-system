@@ -8,6 +8,7 @@ import { cardLineMeasurer, defaultCardMeasure, lineBoxHeight, CARD_GEOMETRY } fr
 import SvelteScene from '../../components-svelte/src/lib/DiagramSceneFigure.svelte';
 import VueScene from './DiagramSceneFigure.vue';
 import { erdFixture } from '../../diagram-canvas/tests/host-support/erdFixture.js';
+import { edgePointsOf } from "../../diagram-canvas/tests/host-support/edgePoints.js";
 import { hCondInput } from '../../diagram-canvas/tests/layout/dc2a/h-cond.js';
 import { flowFixture } from '../../diagram-canvas/test-support/flowFixture.js';
 
@@ -70,9 +71,7 @@ function geometry(element: Element) {
   const zoom = Number(figure.dataset.zoom);
   const [tx, ty] = /translate\(([-\d.e+]+)px,\s*([-\d.e+]+)px\)/.exec(world.style.transform)!.slice(1).map(Number);
   const boxes = [...element.querySelectorAll<HTMLElement>('[data-scene-occurrence],[data-scene-label]')].map(rect);
-  const paths = [...element.querySelectorAll('[data-scene-edge]')].map(edge => edge.getAttribute('points')!.trim().split(/\s+/).map(point => {
-    const [x, y] = point.split(',').map(Number); return { x, y };
-  }));
+  const paths = [...element.querySelectorAll('[data-scene-edge]')].map(edge => edgePointsOf(edge));
   const all = [...boxes, ...paths.flat().map(point => ({ ...point, width: 0, height: 0 }))];
   const left = Math.min(...all.map(box => box.x)), top = Math.min(...all.map(box => box.y));
   const right = Math.max(...all.map(box => box.x + box.width)), bottom = Math.max(...all.map(box => box.y + box.height));
@@ -660,13 +659,15 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
   for (const scene of cases) it(`should initially clear every connector from every ${scene.name} label`, async () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1440);
     const view = await host.mount(scene.input());
-    const { paths } = geometry(view.element);
+    const edges = [...view.element.querySelectorAll('[data-scene-edge]')].map(edge => ({ occurrence: edge.getAttribute('data-scene-edge'), path: edgePointsOf(edge) }));
     const labels = [...view.element.querySelectorAll<HTMLElement>('[data-scene-label]')];
     if (scene.name.startsWith('numbered flows')) expect(view.element.querySelectorAll('[data-flow-badge]').length).toBeGreaterThan(0);
     else expect(labels.length).toBeGreaterThan(0);
     for (const label of labels) {
       const box = rect(label);
-      for (const path of paths) for (let i = 1; i < path.length; i++) {
+      for (const { occurrence, path } of edges) for (let i = 1; i < path.length; i++) {
+        // An r7 pill sits on its own link by design (lot R2): only the other links are held clear of it.
+        if (label.dataset.connectorMode === 'r7' && label.hasAttribute('data-on-route') && occurrence === label.dataset.sceneLabel) continue;
         const a = path[i - 1]!, b = path[i]!;
         // All layout routes are orthogonal; include token clearance and stroke.
         const dx = Math.max(box.x - Math.max(a.x, b.x), Math.min(a.x, b.x) - box.x - box.width, 0);
@@ -824,7 +825,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
         const [tx, ty, scale] = match.slice(1).map(Number) as [number, number, number];
         if (this === world) return new DOMRect(snap(tx), snap(ty), 0, 0);
         if (this.matches('[data-scene-edge]')) {
-          const pts = (this.getAttribute('points') ?? '').trim().split(/\s+/).filter(Boolean).map(p => p.split(',').map(Number) as [number, number]);
+          const pts = edgePointsOf(this).map(({ x, y }) => [x, y] as [number, number]);
           if (pts.length === 0) return new DOMRect();
           const xs = pts.map(([x]) => x), ys = pts.map(([, y]) => y);
           const left = snap(tx + Math.min(...xs) * scale), top = snap(ty + Math.min(...ys) * scale);
