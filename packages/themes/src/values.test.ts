@@ -152,6 +152,7 @@ describe("validateTenantTheme legitimate values", () => {
     ["outline colour (shipped diagram)", "#001f33", "focusOutline"],
     ["outline (shipped focus)", "3px solid #1354ec", "focusOutline"],
     ["transition list (shipped)", "background-color, border-color, color, outline-color", "property"],
+    ["transition list with outline-offset (shipped beneva)", "background-color, color, border-color, outline, outline-offset", "property"],
     ["transform (shipped)", "translateY(-1px)", "transform"],
     ["opacity (shipped)", "0.4", "opacity"],
     ["dash array (shipped diagram)", "8 6", "linkDashDashed"],
