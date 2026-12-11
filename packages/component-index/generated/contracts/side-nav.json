@@ -1,7 +1,7 @@
 {
   "componentId": "side-nav",
   "contractSource": "derived",
-  "digest": "sha256:74f02ac9474bc3b4f69ab7f795a8685c6c7f9e63477d9cb77b7b2497d3d46b6e",
+  "digest": "sha256:4a6e46617be075164696d47e9db78fd09ddecafd58ddb57b96c84657efa5682f",
   "entryDigest": "sha256:6efb0c47c051a5b0cfa5e647c7b28d1a241b4d870f70b8e80f0fd19d9d8870c2",
   "format": "component-contract/v1",
   "frameworks": {
@@ -137,7 +137,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "SideNavProps",
@@ -295,7 +295,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:77c97fd5179e17b76eb08195b76733e15ea999d61e9bc95b5dbe4e8408007b8a",
+        "declarationDigest": "sha256:79e233361e573734e19f33591e09603d1237655cbb4b7f60621bab2a98ecb48b",
         "declarationPath": "packages/components-vue/dist/SideNav.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "SideNavProps",

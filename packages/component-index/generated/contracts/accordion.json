@@ -1,7 +1,7 @@
 {
   "componentId": "accordion",
   "contractSource": "derived",
-  "digest": "sha256:e3df028293acba9b7fb64eec1ccd5e2c585ff2793694567ba96183221b722d16",
+  "digest": "sha256:1a05496064653f5b6606631fa99649f1b77c13dc997a7977b1b7ec32c24b44db",
   "entryDigest": "sha256:5272ae718b002b59c5d8eaea82433155c0a4e6077ae9e78b79cb5442f161d165",
   "format": "component-contract/v1",
   "frameworks": {
@@ -221,7 +221,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "AccordionProps",
@@ -468,7 +468,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:3bdfc2cab37d8627558c491366c6a0d28c360e53b714e1e077105b7488bb140b",
+        "declarationDigest": "sha256:63343fd8da52f87bd8dc45e5aed298fe507093c7c8ef05fc631048e9e62c6ca0",
         "declarationPath": "packages/components-vue/dist/Accordion.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "AccordionProps",

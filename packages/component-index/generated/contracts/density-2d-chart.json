@@ -1,7 +1,7 @@
 {
   "componentId": "density-2d-chart",
   "contractSource": "derived",
-  "digest": "sha256:f74de36a187b93a2bbd829fcdfec6511be0d8ce6d94e11849a0c62e4266e8593",
+  "digest": "sha256:5c77747e102be1077b9c1941d607983c2f0fddf1d25b84efd946c35d794611b7",
   "entryDigest": "sha256:e259d30bdd7513aab5eae0d4ece206d1cb3b18a7a1c1ef7decffd1112230d794",
   "format": "component-contract/v1",
   "frameworks": {
@@ -158,7 +158,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:372a705304e2ca3a7f870280044ed4413abca476e042edf1a15c2933ce3d4526",
+        "declarationDigest": "sha256:850d836e5409679d4d8a0bfdf8c1df0a91004fa79cf9d6285147f6ff4935f505",
         "declarationPath": "packages/components-react/dist/Density2DChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "Density2DChartProps",
@@ -319,7 +319,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:aa27fc4b0ec7d2662852d84ed28a7f05db6890bd1ac198bf4a3853d5f68cab7d",
+        "declarationDigest": "sha256:6936ba897c32b2dcb54c6792490239b5fce0226df52cd541b5dc4dfa4daa762f",
         "declarationPath": "packages/components-vue/dist/Density2DChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "Density2DChartProps",

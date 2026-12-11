@@ -1,7 +1,7 @@
 {
   "componentId": "config-item-card",
   "contractSource": "derived",
-  "digest": "sha256:6fb0a135194cfc4b94ea70c61e547c5664157dbce46e477cf675c5da221f16e8",
+  "digest": "sha256:57d569935df6e2db89ad161075fd5c4b509a326c96cda2dc88c09b7383ac6b1f",
   "entryDigest": "sha256:c11829261aa6ee72e1fdb123e69d25ae6e3c75f3b2f08abe5a1b07e099b2cbe9",
   "format": "component-contract/v1",
   "frameworks": {
@@ -229,7 +229,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:2a994357b0a6954ade88aba83c477d14c7173dada68c3a63c7ee0b4776a4bda4",
+        "declarationDigest": "sha256:2abec5c3793cc8c8451e6e9b718743aab6fcc230acd016289519b6e8b671ded6",
         "declarationPath": "packages/components-react/dist/ConfigItemCard.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ConfigItemCardProps",
@@ -495,7 +495,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:30edd06a66e50cc2ae8100d0906dba5f65ce705edd350ac77e5a26f092c344a7",
+        "declarationDigest": "sha256:e29404ac42b642097892934b90ced781fc6a501e5ee11c74ce0455b8e2d75004",
         "declarationPath": "packages/components-vue/dist/ConfigItemCard.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ConfigItemCardProps",

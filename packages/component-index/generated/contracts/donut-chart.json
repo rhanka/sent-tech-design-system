@@ -1,7 +1,7 @@
 {
   "componentId": "donut-chart",
   "contractSource": "derived",
-  "digest": "sha256:fffb7fd52ad758a68fd517568be88c292256df1cbdfeb5fd4c01781a2e81ab8a",
+  "digest": "sha256:05d60c1270fed29adf76eddfcee052a17218fc37a0e141ec30a52255ec5e07dd",
   "entryDigest": "sha256:0ff623bc0323d762fc3086f6bfa54bd6c2ab17d00a43218ff906e46e3cad4347",
   "format": "component-contract/v1",
   "frameworks": {
@@ -235,7 +235,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:0bba4e6bd1e42f0cb65187f890018f225b1d673d551d430c98054fee60f82939",
+        "declarationDigest": "sha256:eabc8d7b6694e1abb662094932c6fec3207bab60e96c9c6399163f6165359643",
         "declarationPath": "packages/components-react/dist/DonutChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "DonutChartProps",
@@ -475,7 +475,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:20f9752eedb8018d0561d3506eb8c55fb67158b6678443205a871703b5adc958",
+        "declarationDigest": "sha256:e5e49a46c884db620d5ee6076789376671fb7df668eb033d766641ea47f175a9",
         "declarationPath": "packages/components-vue/dist/DonutChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "DonutChartProps",

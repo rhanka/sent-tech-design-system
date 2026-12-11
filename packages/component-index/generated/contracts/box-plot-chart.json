@@ -1,7 +1,7 @@
 {
   "componentId": "box-plot-chart",
   "contractSource": "derived",
-  "digest": "sha256:6f5a024ebf2683166b1b61633ee388270cf385b19892dafb79a7629ab016d6f6",
+  "digest": "sha256:873a406e5344dcd1f2c5bc459efbcaad6a95393151a5f0528ba6cb7bdca0e474",
   "entryDigest": "sha256:7289b5d52916d61a0705da4920e4c9a49cf3f7ec19c5d36ec142cbc38a424bec",
   "format": "component-contract/v1",
   "frameworks": {
@@ -197,7 +197,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:934bf379eb61c72d79c5c8e7d0e247bf55e76ff269a5b1efac332eef58d69dc1",
+        "declarationDigest": "sha256:f5103427cdea7b70b90f7293a573047d403e4efdb1796726634e7e481ec45ccf",
         "declarationPath": "packages/components-react/dist/BoxPlotChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BoxPlotChartProps",
@@ -398,7 +398,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d49089cf132d019b094217cad8864356a89f2ad9c043614a3a134ad6d00e1a9a",
+        "declarationDigest": "sha256:8ed2f0bcdb5365013ff48c0407a03eb7590f56401e88a64d58dad249f369b90b",
         "declarationPath": "packages/components-vue/dist/BoxPlotChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BoxPlotChartProps",

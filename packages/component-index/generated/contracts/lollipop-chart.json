@@ -1,7 +1,7 @@
 {
   "componentId": "lollipop-chart",
   "contractSource": "derived",
-  "digest": "sha256:a9a8d705a631601387625849df88220366842e1311f2dd227b6f45a9454cc8c9",
+  "digest": "sha256:afc2ca06245896b4c00c01cb3712f5ae6216de77ae516022fedee740dfa63b41",
   "entryDigest": "sha256:08a121fcec02c558db4e5bd4c5aeb6677aff7f4b771d9a5a0011d22369d4b61b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -190,7 +190,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:5bf23cb651e05ea806635197783ef520493f0d21456019a90ba3ecb1b8b9e745",
+        "declarationDigest": "sha256:3e94a1dc4501ff9566277fb5a5d456e5ea1bae923ddd6907af6dd1937fb04fa8",
         "declarationPath": "packages/components-react/dist/LollipopChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "LollipopChartProps",
@@ -385,7 +385,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:09dbe45c0d430ab323521d1f5801af8eeec388807e381aff12cc1004c6825d03",
+        "declarationDigest": "sha256:48c422be38c47ea7a774dcd60c89e2e38cd57db88d2c8c7386613475b6474d94",
         "declarationPath": "packages/components-vue/dist/LollipopChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "LollipopChartProps",

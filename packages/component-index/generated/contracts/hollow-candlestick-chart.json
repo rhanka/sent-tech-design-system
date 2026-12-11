@@ -1,7 +1,7 @@
 {
   "componentId": "hollow-candlestick-chart",
   "contractSource": "derived",
-  "digest": "sha256:8a9f847af13ccc2f500b9896b58d79ab48538eda731583fef96c0f025049fe58",
+  "digest": "sha256:d9bb242d80d25e62adf800a9e3d5a92806e5a56a1a79029d7186f8c4a4588bdf",
   "entryDigest": "sha256:167a5900b569aa4edcdd44dc6168dab53addd0d143a4280add0ceb2460b2f285",
   "format": "component-contract/v1",
   "frameworks": {
@@ -153,7 +153,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:d9c0427ff866dc9987d75af4fab9c74f5f0de3a2f0adf0bd2f90fc7ea87a4a81",
+        "declarationDigest": "sha256:6652e919778e5f0226a152e6f906048901bb935130f0121a9545bcaab16f687b",
         "declarationPath": "packages/components-react/dist/HollowCandlestickChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "HollowCandlestickChartProps",
@@ -310,7 +310,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:1f1167975fcab6baa000308f9f20dacb9303aabb22feeee0c1f14b242449c9ba",
+        "declarationDigest": "sha256:bfa3c33c030f0bb25b2f4e77e71e7c0456b88ef979623ec5d0719af2f47bcf68",
         "declarationPath": "packages/components-vue/dist/HollowCandlestickChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "HollowCandlestickChartProps",

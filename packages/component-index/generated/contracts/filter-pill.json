@@ -1,7 +1,7 @@
 {
   "componentId": "filter-pill",
   "contractSource": "derived",
-  "digest": "sha256:8516763e475430cbc5156cc39c09364e6ea2297ae15415f3693493cc84e37eb4",
+  "digest": "sha256:9f7d52b5a20951acfa7bf92b03080b0f25588fdf146d0bd4e5c1ced552965f3e",
   "entryDigest": "sha256:2930c435268ce73567e6074414178866914556f4e1635449ba61230bb854609b",
   "format": "component-contract/v1",
   "frameworks": {
@@ -140,7 +140,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "FilterPillProps",
@@ -298,7 +298,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:c0fa42876346b3350dbf638287505b35ae878e7e3f53247470b82344ee49cf04",
+        "declarationDigest": "sha256:2038e6d96fb7bec55ae5547cef4a72de6f45cffc80950bcaabed20745e6e7827",
         "declarationPath": "packages/components-vue/dist/FilterPill.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "FilterPillProps",

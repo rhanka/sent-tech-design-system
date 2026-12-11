@@ -1,7 +1,7 @@
 {
   "componentId": "toggletip",
   "contractSource": "derived",
-  "digest": "sha256:861e9c49b6450fce335c7aea1b54b5502f425ac54c41526f03dcaaaa0ed5236f",
+  "digest": "sha256:21e5f0396012824a81af7e56d349966859c4652b9b4a2bf9a055586e737775fa",
   "entryDigest": "sha256:6ce5b49adfa5255fd442b5a368f948c3995710dcb31f48ac0b8d1583a58db1a1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -116,7 +116,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:678729099fee6da57de6909b83c9f39c099c8d63f152d0ea753110362c3f4acc",
+        "declarationDigest": "sha256:901e328efb5b80b26be48aedcab548125451f19ff5e18661ebf49233ccc35be6",
         "declarationPath": "packages/components-react/dist/catalog.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ToggletipProps",
@@ -259,7 +259,7 @@
         }
       ],
       "source": {
-        "declarationDigest": "sha256:ca7d365bbb89e3bfc53dd5a05e0a7537f7b81fe980f6106313c541a33380d407",
+        "declarationDigest": "sha256:3782da147132fafc410f0ddce17c0eb681637416fdd154e20e60358854c8cfbe",
         "declarationPath": "packages/components-vue/dist/Toggletip.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ToggletipProps",

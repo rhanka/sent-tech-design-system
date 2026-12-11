@@ -1,7 +1,7 @@
 {
   "componentId": "bump-chart",
   "contractSource": "derived",
-  "digest": "sha256:57be42553c329ecb1bade67895e6efe58f4201d2d0862f885895caedc32f18a3",
+  "digest": "sha256:706fc1f35f513ac3c9eda25169dea7b5c6f0c85e6012cd34ca040810844820ff",
   "entryDigest": "sha256:7f026773106e6534b9b3437e3907c57540270ed9f52f17ac6a7f7c8ff7e4ae77",
   "format": "component-contract/v1",
   "frameworks": {
@@ -178,7 +178,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:66684f07798fe3272d2ebc4710cd896daec861e8f6e3678d4c834dc482e52d16",
+        "declarationDigest": "sha256:bb5e83b0a47f0b17b6306e785d537c7daeb08c3dcb08d67f33c8f1ea8a3977da",
         "declarationPath": "packages/components-react/dist/BumpChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "BumpChartProps",
@@ -361,7 +361,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:52bada7fca7d34e4fe8759ace597fa0db2ca0ad2b001cbf1165615ca38a44060",
+        "declarationDigest": "sha256:6938dab72fb59f07ba137ec4684252f1527ee2d3508ab61e4a3c578a33387b66",
         "declarationPath": "packages/components-vue/dist/BumpChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "BumpChartProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "column-pyramid-chart",
   "contractSource": "derived",
-  "digest": "sha256:788d9d1a3f55f24d5bb1ad2b9ba4848a146bb755a55fbae0b4d8a47a78198eef",
+  "digest": "sha256:f3ea970b9ce5c45ca870d23942696dea2fc4bd55adad7e00ecdd1aefbb7d8b05",
   "entryDigest": "sha256:3cbf83ad2d9e105e97bfbfbfb4f48638598d9d64395fd4a09f0dbce08dc5daa8",
   "format": "component-contract/v1",
   "frameworks": {
@@ -178,7 +178,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:7f034c82ef434c4db006921b896adf61e386a5d350939c76e90560e91176581c",
+        "declarationDigest": "sha256:7b0739a45f8085c0f770f4c663b9eea927465b8e3c5b5152121ef63a1a6a957e",
         "declarationPath": "packages/components-react/dist/ColumnPyramidChart.d.ts",
         "package": "@sentropic/design-system-react",
         "propsType": "ColumnPyramidChartProps",
@@ -361,7 +361,7 @@
       "replaced": [],
       "slots": [],
       "source": {
-        "declarationDigest": "sha256:94768223e5c45592a1093aff753d85377e150ff97c15e980c90b1e099dd15564",
+        "declarationDigest": "sha256:f177f71e5fa0eea9c6d65d7a5273f0f6a025c5c5ca73aaa0075e8ac7a3ff37c8",
         "declarationPath": "packages/components-vue/dist/ColumnPyramidChart.vue.d.ts",
         "package": "@sentropic/design-system-vue",
         "propsType": "ColumnPyramidChartProps",
