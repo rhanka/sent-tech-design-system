@@ -103,6 +103,87 @@ describe("DE-2 link tokens, emphasis token and edge-label size", () => {
     expect(biggerLabel.box.height).toBeCloseTo(baseLabel.box.height * (24 / 18), 4);
   });
 
+  it("paints each link-label pill border with its link stroke width and ink, in world units (owner r4)", () => {
+    const paintOf = (svg: string, occurrence: string) => {
+      const edge = svg.match(new RegExp(`<(?:path|polyline) data-scene-edge="${occurrence}"[^>]*>`))?.[0];
+      const pill = svg.match(new RegExp(`<g data-scene-label="${occurrence}"[^>]*><rect[^>]*>`))?.[0];
+      expect(edge, `edge ${occurrence}`).toBeTruthy();
+      expect(pill, `pill ${occurrence}`).toBeTruthy();
+      const attr = (tag: string, name: string) => tag.match(new RegExp(`${name}="([^"]*)"`))?.[1];
+      return {
+        edgeWidth: attr(edge!, "stroke-width"),
+        edgeStroke: attr(edge!, "stroke"),
+        pillWidth: attr(pill!, "stroke-width"),
+        pillStroke: attr(pill!, "stroke"),
+      };
+    };
+    const expectPillsMatchLinks = (svg: string, occurrences: readonly string[]) => {
+      expect(occurrences.length).toBeGreaterThan(0);
+      for (const occurrence of occurrences) {
+        const paint = paintOf(svg, occurrence);
+        expect(paint.pillWidth, `${occurrence} pill width equals its link stroke width`).toBe(paint.edgeWidth);
+        expect(paint.pillStroke, `${occurrence} pill ink equals its link ink`).toBe(paint.edgeStroke);
+      }
+    };
+
+    // r7: default, emphasis and related (arrowhead none) links, each pill
+    // following its own link, at two paint widths (world units, unzoomed
+    // and fitted alike).
+    const fixture = r7NestedFixture();
+    const [emphasisOccurrence, relatedOccurrence] = fixture.relations.map((relation) => relation.occurrence);
+    const styled = {
+      ...fixture,
+      presentation: {
+        ...fixture.presentation,
+        relations: {
+          "relation:lnk-01": { emphasis: "emphasis" as const },
+          "relation:lnk-02": { arrowhead: "none" as const },
+        },
+      },
+    };
+    for (const targetWidth of [360, 1440]) {
+      const rendered = renderSceneSvg({
+        ...styled,
+        measureLines,
+        collapsed: [],
+        targetWidth,
+        metrics: { linkStrokeWidth: 4, linkRelatedStrokeWidth: 2.25, linkEmphasisStrokeWidth: 6 },
+        edgeLabelTreatment: "wrapped",
+      });
+      expect(rendered.scene.r7Connectors).toBe(true);
+      const labelled = rendered.scene.labels.filter((label) => label.bundle === undefined).map((label) => String(label.occurrence));
+      expectPillsMatchLinks(rendered.svg, labelled);
+      expect(paintOf(rendered.svg, String(emphasisOccurrence)).pillWidth).toBe("6");
+      expect(paintOf(rendered.svg, String(relatedOccurrence)).pillWidth).toBe("2.25");
+      const resting = labelled.find((occurrence) => occurrence !== String(emphasisOccurrence) && occurrence !== String(relatedOccurrence))!;
+      expect(paintOf(rendered.svg, resting).pillWidth).toBe("4");
+    }
+
+    // Non-r7 (v1 flow scene): the pill follows the 1.5 edgeStroke polyline
+    // of its link.
+    const flowSource = flowFixture(3, { labels: true, folded: true, reverse: true });
+    const v1Rendered = renderSceneSvg({
+      document: flowSource.document,
+      registry: flowSource.options.registry,
+      bindings: flowSource.options.bindings,
+      presentation: flowSource.presentation,
+      measureLines,
+      collapsed: [],
+      flows: { fanOutMax: 4 },
+    });
+    expect(v1Rendered.scene.r7Connectors).toBe(false);
+    expectPillsMatchLinks(
+      v1Rendered.svg,
+      v1Rendered.scene.labels.filter((label) => label.bundle === undefined).map((label) => String(label.occurrence)),
+    );
+    const firstPill = paintOf(v1Rendered.svg, String(v1Rendered.scene.labels[0]!.occurrence));
+    expect(firstPill).toMatchObject({
+      edgeWidth: "1.5",
+      pillWidth: "1.5",
+      pillStroke: "var(--st-component-diagramScene-edgeStroke, #64748b)",
+    });
+  });
+
   it("recomputes footer connector cutouts and label clearance from linkStrokeWidth on r7 scenes", () => {
     const fixture = r7NestedFixture();
     const narrowInput = { ...fixture, measureLines, collapsed: [], metrics: { linkStrokeWidth: 2.5 } };

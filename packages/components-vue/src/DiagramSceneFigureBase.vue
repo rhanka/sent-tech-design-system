@@ -15,7 +15,7 @@ import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
 import DiagramControlGlyph from './DiagramControlGlyph.vue';
 import { projectCardProps, projectZoneProps } from './diagramCardModel.js';
-import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
+import { collapsedOccurrencesOf, connectorDashArray, connectorDashPaint, connectorMarkerIds, connectorMarkerRef, connectorPath, DEFAULT_EDGE_CORNER_RADIUS, DEFAULT_SCENE_LABELS, displayedRects, extraConnectorMarkers, foldTransitionMs, linkLegendBoxStyle, linkLegendSwatchGeometry, parseEasing, rectsOf, resolveSceneAtPaintZoom, sameRects, sceneConnectorMask, scenePaintPlane, type SceneLabelModel, type SceneNodeModel, type SceneOccurrenceRef, type SceneLayoutInput, } from './diagramSceneModel.js';
 import type { DiagramSceneFigureProps as SceneFigureProps, DiagramSceneFigureLabels, DiagramSceneCamera, SceneCollapsedOccurrences } from './DiagramSceneFigure.types.js';
 export type DiagramSceneFigureProps = SceneFigureProps;
 const props = withDefaults(defineProps<DiagramSceneFigureProps>(), { strictIcons: true });
@@ -316,6 +316,29 @@ const legendEntries = computed(() => scene.value?.linkLegend?.entries.map(entry 
 const edgeCornerRadius = computed(() => effectiveMetrics.value.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS);
 const pathOf = (items: readonly { readonly x: number; readonly y: number }[], endTrim = 0) => connectorPath(items, edgeCornerRadius.value, endTrim);
 const pointsOf = (items: readonly { readonly x: number; readonly y: number }[]) => items.map(point => `${point.x},${point.y}`).join(' ');
+// Owner r4: a link label's pill border takes the stroke width and ink of
+// its own link (the same var chains as the .st-diagramSceneFigure-edge
+// rules), in the scaled plane's world units. Bundle and ERD role labels
+// keep the neutral label border from the CSS fallback.
+const labelPillVars = (edgeLabel: SceneLabelModel): string => {
+  const current = scene.value;
+  if (edgeLabel.bundle !== undefined || edgeLabel.erd === true || current === undefined) return '';
+  const edge = current.edges.find(candidate => candidate.occurrence === edgeLabel.occurrence);
+  if (edge === undefined) return '';
+  const linkColor = "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))";
+  const emphasisColor = "var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive))";
+  const edgeColor = "var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong))";
+  const paint = (width: string, color: string) => `;--st-diagram-label-pill-width:${width};--st-diagram-label-pill-color:${color}`;
+  if (current.processConnectors === true) {
+    return paint("var(--st-component-diagramScene-processStrokeWidth, 2.5px)", edge.emphasis === "emphasis" ? emphasisColor : edgeColor);
+  }
+  if (edge.r7 === true) {
+    if (edge.emphasis === "emphasis") return paint("var(--st-diagram-link-emphasis-stroke-width, var(--st-component-diagramScene-linkEmphasisStrokeWidth, 5px))", emphasisColor);
+    if (edge.arrowhead === "none") return paint("var(--st-diagram-link-related-stroke-width, var(--st-component-diagramScene-linkRelatedStrokeWidth, 3.5px))", linkColor);
+    return paint("var(--st-diagram-link-stroke-width, var(--st-component-diagramScene-linkStrokeWidth, 3.5px))", linkColor);
+  }
+  return paint("var(--st-component-diagramZone-borderWidth, 1.5px)", edgeColor);
+};
 const worldStyle = computed(() => `transform:translate(${placement.value.translateX}px,${placement.value.translateY}px) scale(${zoom.value})`);
 </script>
 
@@ -427,7 +450,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               </template>
               </template>
               <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
-                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
+                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${labelPillVars(edgeLabel)}${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
@@ -675,7 +698,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   .st-diagramSceneFigure-edgeLabel {
     box-sizing: border-box;
     background: var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised));
-    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderWidth, 1px) var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+    box-shadow: inset 0 0 0 var(--st-diagram-label-pill-width, var(--st-component-diagramScene-labelBorderWidth, 1px)) var(--st-diagram-label-pill-color, var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)));
     align-items: center;
     color: var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary));
     display: flex;
