@@ -8,6 +8,7 @@ import type { SceneLabelModel, SceneModel } from "@sentropic/diagram-canvas/diag
  * (leading `;`), empty when the label keeps the neutral border.
  */
 export function labelPillVars(scene: SceneModel | undefined, edgeLabel: SceneLabelModel): string {
+  if (edgeLabel.bare === true) return ";--st-diagram-label-pill-width:0px";
   if (edgeLabel.bundle !== undefined || edgeLabel.erd === true || scene === undefined) return "";
   const edge = scene.edges.find((candidate) => candidate.occurrence === edgeLabel.occurrence);
   if (edge === undefined) return "";

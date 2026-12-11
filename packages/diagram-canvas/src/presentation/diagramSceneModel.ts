@@ -651,6 +651,8 @@ export interface SceneLabelModel {
   readonly leader?: readonly Vec2[];
   readonly erd?: boolean;
   readonly onRoute?: true;
+  /** The pill drops its border: no room for the 6 CSS px card clearance (PR #440 r5, last resort). */
+  readonly bare?: true;
 }
 
 type SceneLabelPlacement = ReturnType<typeof placeSceneLinkLabels<SceneLabelModel>>;
@@ -1042,6 +1044,8 @@ export function resolveSceneAtZoom(
   // floor (owner report of 09/12: between the old 8 px floor, too large,
   // and no floor, too small at phone fit). ERD role labels hold 12 px
   // (owner report of 02/12).
+  /** Minimum CSS px between a link pill outer edge and a card (PR #440 r5). */
+  const PILL_CARD_CLEARANCE_CSS_PX = 6;
   const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : MIN_R7_EDGE_LABEL_CSS_PX) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
   const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
@@ -1576,6 +1580,48 @@ export function resolveSceneAtZoom(
         ? { x: width > zone.width - 2 * margin ? zone.x + (zone.width - width) / 2 : Math.min(Math.max(x, zone.x + margin), zone.x + zone.width - margin - width), y }
         : { x, y: height > zone.height - 2 * margin ? zone.y + (zone.height - height) / 2 : Math.min(Math.max(y, zone.y + margin), zone.y + zone.height - margin - height) };
       return shifted.x === x && shifted.y === y ? label : { ...label, box: { ...shifted, width, height } };
+    });
+  }
+  // PR #440 r5: the pill outer edge keeps at least PILL_CARD_CLEARANCE_CSS_PX
+  // from every card (its border is the link stroke width). In order: wrap the
+  // label onto more lines, reduce the horizontal padding, and as a last resort
+  // drop the pill border. The pill stays centred on its route.
+  if (placeLinkLabels && edgeLabelTreatment === "wrapped") {
+    const need = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
+    const cardRects = nodes.filter((node) => node.kind === "card").map((node) => node.rect);
+    const axisGap = (a: Rect, b: Rect): number => Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
+    clearedLabels = clearedLabels.map((label) => {
+      if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
+      const nearest = Math.min(...cardRects.map((rect) => axisGap(label.box, rect)));
+      if (!(nearest < need)) return label;
+      const deficit = need - nearest;
+      const text = label.lines.join(" ");
+      const pad = pillPadding;
+      const measureWidthEff = (line: string): number => edgeLabelMeasure({
+        text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+      }).width * labelScale;
+      const textWidth = Math.max(...label.lines.map((line) => measureWidthEff(line)));
+      const lineHeight = label.box.height / Math.max(1, label.lines.length);
+      const centreX = label.box.x + label.box.width / 2;
+      const centreY = label.box.y + label.box.height / 2;
+      const rebuilt = (lines: readonly string[], width: number): SceneLabelModel => {
+        const height = lines.length * lineHeight;
+        return { ...label, lines, box: { x: centreX - width / 2, y: centreY - height / 2, width, height } };
+      };
+      const clears = (candidate: SceneLabelModel): boolean => Math.min(...cardRects.map((rect) => axisGap(candidate.box, rect))) >= need - 1e-6;
+      // 1. Wrap: a narrower measure, at most three lines; then 2. reduce the
+      // horizontal padding down to the text.
+      const wrapped = wrapEdgeLabelWords(text, measureWidthEff, Math.max(0, textWidth - 2 * deficit), 3);
+      const lines = wrapped.length <= 3 && wrapped.join("\n") !== label.lines.join("\n") ? wrapped : label.lines;
+      const linesWidth = Math.max(...lines.map((line) => measureWidthEff(line)));
+      if (lines !== label.lines) {
+        const padded = rebuilt(lines, linesWidth + 2 * pad);
+        if (clears(padded)) return padded;
+      }
+      const tight = rebuilt(lines, lines === label.lines ? Math.max(linesWidth, label.box.width - 2 * deficit) : linesWidth);
+      if (clears(tight)) return tight;
+      // 3. Drop the pill border; the box keeps the tightest width.
+      return { ...tight, bare: true };
     });
   }
   if (result.fit.narrowCards) {

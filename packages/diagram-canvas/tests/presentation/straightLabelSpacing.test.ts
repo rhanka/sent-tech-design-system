@@ -81,6 +81,10 @@ const centreOnPaintedRoute = (points: readonly { x: number; y: number }[], box: 
   });
 };
 
+/** Gap between two rects along either axis (0 when they touch, negative when they overlap). */
+const rectGap = (a: { x: number; y: number; width: number; height: number }, b: typeof a): number =>
+  Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
+
 const isStraight = (points: readonly { x: number; y: number }[]): boolean =>
   points.length >= 2 && (points.every((p) => p.y === points[0]!.y) || points.every((p) => p.x === points[0]!.x));
 
@@ -183,11 +187,28 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
     expect(ratio).toBeLessThan(1);
     expect(ratio).toBeGreaterThanOrEqual(RESPONSIVE_UNZOOM_FLOOR_RATIO);
 
-    // Text stays at or above the 7 px r7 readability floor at the paint fit.
+    // Text stays at or above the 8 px r7 readability floor at the paint fit.
     const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(360, 800), false);
     if (scene.bounds === undefined) throw new Error("scene without bounds");
     const { zoom } = sceneFit({ bounds: scene.bounds, ...viewportOf(360, 800) });
     const labelCssPx = (scene.overviewEdgeLabelSize ?? 18) * zoom;
-    expect(labelCssPx).toBeGreaterThanOrEqual(7);
+    expect(labelCssPx).toBeGreaterThanOrEqual(8);
+  });
+
+  // PR #440 r5: the pill border is thicker (link stroke width, 3.5 world units
+  // painted inside the box), so the pill outer edge must keep 6 CSS px from every card.
+  it.each(VIEWPORTS)("pill outer edge keeps 6 CSS px from both cards at $width px", ({ width, height }) => {
+    const input = a01Input("inscrit le prêt", width);
+    const laid = layoutScene(input) as SceneLaidOut;
+    const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(width, height), false);
+    const label = scene.labels.find((candidate) => String(candidate.occurrence).includes("guichet.registre"))!;
+    if (scene.bounds === undefined) throw new Error("scene without bounds");
+    const { zoom } = sceneFit({ bounds: scene.bounds, ...viewportOf(width, height) });
+    for (const card of scene.nodes.filter((node) => node.kind === "card")) {
+      const gap = rectGap(label.box, card.rect);
+      // Wrap, then less padding, then (last resort) no pill border.
+      if (label.bare !== true) expect(gap * zoom, String(card.occurrence)).toBeGreaterThanOrEqual(6);
+      else expect(gap, "bare pill never overlaps a card").toBeGreaterThan(0);
+    }
   });
 });

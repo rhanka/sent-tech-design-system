@@ -142,13 +142,13 @@ describe("constrained r7 link label treatments (owner report of 09/12)", () => {
     expect(label.box.y + label.box.height / 2).toBeCloseTo(best.mid.y, 6);
   });
 
-  it("holds a 7 px floor between the old 8 px floor and no floor", () => {
+  it("holds the 8 px floor (owner ruling of 11/12)", () => {
     const { input, laid } = laidScene("inscrit le prêt");
     const atPhoneFit = resolveSceneAtZoom(laid, input, 0.322);
-    expect(atPhoneFit.overviewEdgeLabelSize).toBe(22.1875);
+    expect(atPhoneFit.overviewEdgeLabelSize).toBe(25.34375);
     const rendered = atPhoneFit.overviewEdgeLabelSize! * 0.322;
-    expect(rendered).toBeGreaterThanOrEqual(7.14);
-    expect(rendered).toBeLessThan(8.16);
+    expect(rendered).toBeGreaterThanOrEqual(8);
+    expect(rendered).toBeLessThan(8.3);
     // Above the floor zoom the label is the plain 18 world units.
     expect(resolveSceneAtZoom(laid, input, 0.62).overviewEdgeLabelSize).toBeUndefined();
   });

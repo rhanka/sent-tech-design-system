@@ -3234,7 +3234,7 @@ function layoutMeasuredPass(
         // Label plus its two margins, rounded up to the half unit: the
         // channel audit expects exactly this gap for a placed label, and
         // the half-unit cushion keeps the widened pass settled on it.
-        const neededGap = Math.ceil((alongSize + 2 * metrics.labelMargin) * 2) / 2;
+                const neededGap = Math.ceil((alongSize + 2 * metrics.labelMargin) * 2) / 2;
         const extraGap = neededGap - currentGap;
         const gapBand: Rect = sideBySide
           ? { x: Math.min(a.x + a.width, b.x + b.width), y: Math.max(a.y, b.y), width: bridge, height: Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) }
