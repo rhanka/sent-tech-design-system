@@ -399,6 +399,8 @@ interface PlacedGeometry {
   readonly labelBoxesByRelation?: ReadonlyMap<string, Rect>;
   /** Relation ids with a label that found no clean place (wrapped layout only). */
   readonly unplacedLabels?: readonly string[];
+  /** Relation ids that found no valid route (wrapped layout only); they carry no waypoints. */
+  readonly unroutedEdges?: readonly string[];
 }
 
 /**
@@ -1587,6 +1589,9 @@ export function layoutProcess(
     lanes.length === 0 &&
     steps.length > 0 &&
     flowExt?.direction !== "LR" &&
+    // Default OFF: only a host that asks (the Focus dossier path) gets the wrapped
+    // layout; every other consumer keeps the historical geometry byte for byte.
+    options.processRowWrap === true &&
     (options.targetWidth <= 390 || options.targetWidth >= PROCESS_WRAP_MIN_WIDTH);
   if (wrapEligible && lrGeometry.width > options.targetWidth) {
     const narrowTarget = options.targetWidth <= 390;
@@ -1652,21 +1657,24 @@ function wrapProcessGeometry(
       ? undefined
       : scaleEdgeLabelMeasurer(options.measureLines, options.metrics?.edgeLabelSize ?? 12, 18);
   const backIds = new Set(cycleBroken.backEdges.map((edge) => edge.id));
+  const labelSize = (edge: ProcessEdge): { width: number; height: number } | undefined => {
+    if (edge.label === undefined) return undefined;
+    const size =
+      measureLabel === undefined
+        ? { width: approxTextWidth(edge.label, 12) + 8, height: 18.7 }
+        : measureLabel({ text: edge.label, role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false });
+    return { width: size.width, height: size.height };
+  };
   const wrapEdges = edges
     .filter((edge) => edge.from !== edge.to && boxes.has(edge.from) && boxes.has(edge.to))
     .map((edge) => {
-      const size =
-        edge.label === undefined
-          ? undefined
-          : measureLabel === undefined
-            ? { width: approxTextWidth(edge.label, 12) + 8, height: 18.7 }
-            : measureLabel({ text: edge.label, role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false });
+      const size = labelSize(edge);
       return {
         id: edge.id,
         from: edge.from as string,
         to: edge.to as string,
         back: backIds.has(edge.id),
-        ...(size === undefined ? {} : { label: { width: size.width, height: size.height } }),
+        ...(size === undefined ? {} : { label: size }),
       };
     });
   const out = layoutWrappedProcess({
@@ -1682,7 +1690,12 @@ function wrapProcessGeometry(
     }),
     ranks: ranked.ranks.map((rank) => rank.filter((id) => !ranked.dummies.has(id))),
     edges: wrapEdges,
-    selfLoops: cycleBroken.selfLoops.map((edge) => ({ id: edge.id, from: edge.from as string })),
+    selfLoops: cycleBroken.selfLoops
+      .filter((edge) => boxes.has(edge.from))
+      .map((edge) => {
+        const size = labelSize(edge);
+        return { id: edge.id, from: edge.from as string, ...(size === undefined ? {} : { label: size }) };
+      }),
     targetWidth: options.targetWidth,
     labelMargin: metrics,
   });
@@ -1697,6 +1710,7 @@ function wrapProcessGeometry(
     height: out.height,
     labelBoxesByRelation: out.labels,
     unplacedLabels: out.unplacedLabels,
+    unroutedEdges: out.unroutedEdges,
   };
 }
 
@@ -1733,6 +1747,7 @@ function finishProcessLayout(
   const relationOccurrences: Record<string, RelationOccurrence> = {};
   const labelBoxes: Record<string, Rect> = {};
   const unplacedOccurrences: string[] = [];
+  const unroutedOccurrences: string[] = [];
   for (const edge of edges) {
     const occId =
       Object.values(source?.relationOccurrences ?? {}).find((o) => o.relation === edge.id)?.id ??
@@ -1740,6 +1755,7 @@ function finishProcessLayout(
     const ownBox = placed.labelBoxesByRelation?.get(edge.id);
     if (ownBox !== undefined) labelBoxes[occId] = ownBox;
     if (placed.unplacedLabels?.includes(edge.id) === true) unplacedOccurrences.push(occId);
+    if (placed.unroutedEdges?.includes(edge.id) === true) unroutedOccurrences.push(occId);
     const fromOcc = stepOccIdByEntity.get(edge.from)!;
     const toOcc = stepOccIdByEntity.get(edge.to)!;
     const resolvedRel = resolvedNotation.relations[edge.id];
@@ -1771,11 +1787,18 @@ function finishProcessLayout(
   const width = Math.max(1, placed.width);
   const height = Math.max(1, placed.height);
   const zoom = Math.min(1, options.targetWidth / width);
-  const warnings: LayoutWarning[] = unplacedOccurrences.map((occId) => ({
-    code: "label-unplaced" as const,
-    refs: [occId],
-    message: `no segment holds the label of ${occId}`,
-  }));
+  const warnings: LayoutWarning[] = [
+    ...unplacedOccurrences.map((occId) => ({
+      code: "label-unplaced" as const,
+      refs: [occId],
+      message: `no segment holds the label of ${occId}`,
+    })),
+    ...unroutedOccurrences.map((occId) => ({
+      code: "route-obstructed" as const,
+      refs: [occId],
+      message: `no valid route (ports, obstacles or routing budget) for ${occId}`,
+    })),
+  ];
 
   return {
     status: "laid-out",
