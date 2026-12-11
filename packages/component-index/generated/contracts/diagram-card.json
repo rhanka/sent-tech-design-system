@@ -1,8 +1,8 @@
 {
   "componentId": "diagram-card",
   "contractSource": "derived",
-  "digest": "sha256:1997f3bfb653e80fb56feee07dbaefdd8a3c265f3f430f866ce2a7ad9cc3d511",
-  "entryDigest": "sha256:5900fe7a6e5c77ce6f99b7e9ee3e3b4ddd9e3a2f01a27d20433d5ec328d362b1",
+  "digest": "sha256:f6d69ee7a6df9044d27c3ece3ec8b6939ef89462aa43ed63c9fbef65c35ecaa2",
+  "entryDigest": "sha256:a567c8508a9dac78b3c6b587730eb8df3d6e193d2b57344316850866856a5647",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

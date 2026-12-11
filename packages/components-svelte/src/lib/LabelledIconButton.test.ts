@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/svelte";
+import { createRawSnippet } from "svelte";
 import {
   ChevronDown,
   ChevronRight,
@@ -8,6 +9,7 @@ import {
   Layers,
   MessageSquare,
   Settings,
+  Share2,
   Target,
   X
 } from "@lucide/svelte";
@@ -42,8 +44,9 @@ const PRE_EXISTING: Array<[IconName, unknown]> = [
 
 describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
   it("the icon catalogue keeps the eight pre-existing mappings and adds comment -> MessageSquare and circle-dashed -> CircleDashed", () => {
-    // Ten catalogue names, then the 62-name site marketing set and 9 UI action icons appended after them.
-    expect(ICON_NAMES).toHaveLength(81);
+    // Ten catalogue names, then the 62-name site marketing set and 10 UI
+    // action icons appended after them (H01c adds `share`).
+    expect(ICON_NAMES).toHaveLength(82);
     expect(ICON_NAMES.slice(0, 10)).toContain("comment");
     for (const [name, glyph] of PRE_EXISTING) {
       expect(ICONS[name], `mapping for "${name}" changed`).toBe(glyph);
@@ -52,6 +55,15 @@ describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
     expect(ICONS.comment).toBe(MessageSquare);
     expect(ICON_NAMES).toContain("circle-dashed");
     expect(ICONS["circle-dashed"]).toBe(CircleDashed);
+  });
+
+  it("H01c: the catalogue adds the share action icon mapping share -> Share2", () => {
+    expect(ICON_NAMES).toContain("share");
+    expect(ICONS.share).toBe(Share2);
+    // The ten CA-L1/site-marketing witnesses stay untouched.
+    for (const [name, glyph] of PRE_EXISTING) {
+      expect(ICONS[name], `mapping for "${name}" changed`).toBe(glyph);
+    }
   });
 
   it("renders exactly one button whose accessible name is exactly the label", () => {
@@ -147,5 +159,67 @@ describe("W-1.0 LabelledIconButton (CA-L1 fold-in)", () => {
     } finally {
       warn.mockRestore();
     }
+  });
+
+  it("H01b: forwards expanded / controls / haspopup and renders the badge after the icon", () => {
+    const { container, unmount } = render(LabelledIconButton, {
+      props: {
+        label: LABEL,
+        icon: "comment",
+        expanded: true,
+        controls: "comments-panel",
+        haspopup: "dialog",
+        badge: createRawSnippet(() => ({ render: () => "<span>3</span>" }))
+      }
+    });
+    const button = container.querySelector("button") as HTMLButtonElement;
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.getAttribute("aria-controls")).toBe("comments-panel");
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    // The badge snippet renders inside the button, after the icon svg.
+    const children = Array.from(button.children);
+    expect(children[0].tagName.toLowerCase()).toBe("svg");
+    expect(children[1]?.tagName.toLowerCase()).toBe("span");
+    expect(children[1]?.textContent).toBe("3");
+    unmount();
+
+    const { container: closed } = render(LabelledIconButton, {
+      props: { label: LABEL, icon: "comment", expanded: false }
+    });
+    expect(
+      (closed.querySelector("button") as HTMLButtonElement).getAttribute("aria-expanded")
+    ).toBe("false");
+  });
+
+  it("H01b: forwards iconSize and iconStrokeWidth to the Icon", () => {
+    const { container } = render(LabelledIconButton, {
+      props: { label: LABEL, icon: "comment", iconSize: 20, iconStrokeWidth: 1.75 }
+    });
+    const svg = container.querySelector("button svg") as SVGSVGElement;
+    expect(svg.getAttribute("width")).toBe("20");
+    expect(svg.getAttribute("height")).toBe("20");
+    expect(svg.getAttribute("stroke-width")).toBe("1.75");
+  });
+
+  it("H01b: without the new props the DOM equals the origin/main default render", () => {
+    const { container } = render(LabelledIconButton, { props: { label: LABEL, icon: "comment" } });
+    const button = container.querySelector("button") as HTMLButtonElement;
+    // Structure: tooltip wrapper > trigger span > button > one svg; tooltip
+    // content span with the label. Nothing else, exactly as before H01b.
+    expect(container.children).toHaveLength(1);
+    expect(container.firstElementChild?.classList.contains("st-tooltip")).toBe(true);
+    expect(container.querySelectorAll(".st-tooltip__trigger").length).toBe(1);
+    expect(container.querySelectorAll("button").length).toBe(1);
+    expect(button.className).toContain("st-iconButton");
+    expect(button.className).toContain("st-iconButton--md");
+    expect(button.className).toContain("st-iconButton--ghost");
+    expect(button.children).toHaveLength(1);
+    expect(button.children[0].tagName.toLowerCase()).toBe("svg");
+    expect(button.getAttribute("aria-label")).toBe(LABEL);
+    expect(button.hasAttribute("aria-expanded")).toBe(false);
+    expect(button.hasAttribute("aria-controls")).toBe(false);
+    expect(button.hasAttribute("aria-haspopup")).toBe(false);
+    expect(container.querySelectorAll('[role="tooltip"]')).toHaveLength(1);
+    expect(container.querySelector('[role="tooltip"]')?.textContent).toBe(LABEL);
   });
 });
