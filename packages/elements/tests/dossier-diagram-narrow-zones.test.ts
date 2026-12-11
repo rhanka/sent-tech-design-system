@@ -59,6 +59,8 @@ interface Measured {
   readonly zones: readonly (Box & { readonly occurrence: string; readonly title?: string })[];
   readonly cards: readonly (Box & { readonly occurrence: string; readonly zone?: string })[];
   readonly labels: readonly (Box & { readonly occurrence: string })[];
+  /** Width the drawing is displayed at (the SVG width attribute): viewBox scaled to the column. */
+  readonly displayedWidth: number;
 }
 
 const TARGET_WIDTH = 390;
@@ -118,7 +120,8 @@ function measure(laid: Prepared): Measured {
       return { occurrence: String(node.occurrence), ...(zone === undefined ? {} : { zone }), ...node.rect };
     });
   const labels = laid.expanded.scene.labels.map((label) => ({ occurrence: String(label.occurrence), ...label.box }));
-  return { viewBox: box, zones, cards, labels };
+  const displayedWidth = Number(laid.expanded.svg.match(/<svg[^>]* width="([\d.]+)"/)?.[1] ?? Number.NaN);
+  return { viewBox: box, zones, cards, labels, displayedWidth };
 }
 
 /** Assert every card sits inside the frame that holds it, with the engine's padding. */
@@ -183,7 +186,10 @@ function expectInsideViewBox(measured: Measured): void {
     expect({ label: label.occurrence, left: label.x >= left - 0.5 }).toEqual({ label: label.occurrence, left: true });
     expect({ label: label.occurrence, right: label.x + label.width <= right + 0.5 }).toEqual({ label: label.occurrence, right: true });
   }
-  expect(measured.viewBox.width).toBeLessThanOrEqual(NARROW_BUDGET);
+  // A card wider than the phone frame (460 px v1) keeps its anatomy and its
+  // frame grows with it: the drawing is then scaled to the column, so the
+  // budget is the width it is DISPLAYED at, not the world width of the viewBox.
+  expect(measured.displayedWidth).toBeLessThanOrEqual(NARROW_BUDGET);
 }
 
 /** Assert no zone title escapes the frame that paints it. */

@@ -21,6 +21,13 @@ import {
 /** Pinned column width for Focus `process@1` diagrams (72ch column, scale >= 0.9 under P-R1). */
 export const FOCUS_PROCESS_TARGET_WIDTH = 640;
 
+/**
+ * Wide default for `process@1` ONLY (dataflow@1 and state@1 keep the 640 pin
+ * above): the Focus reading column is 992 px, a flow that does not fit one row
+ * wraps onto rows at this width instead of falling back to a vertical stack.
+ */
+export const FOCUS_PROCESS_WIDE_TARGET_WIDTH = 992;
+
 /** Narrow viewport width (< 900 px) for static responsive diagram variants, aligned with PHONE_MAX_WIDTH. */
 export const FOCUS_NARROW_TARGET_WIDTH = 390;
 
@@ -42,6 +49,9 @@ const layoutFailures = new Set([
   "channel-capacity-exceeded",
   "docking-overflow",
 ]);
+
+/** Slack over the narrow target before a displayed drawing counts as past the column (the DS `<= ~430` contract). */
+const NARROW_DISPLAY_SLACK = 40;
 
 /** Zone frame padding the engine reserves on each side of the cards it holds. */
 const ZONE_CARD_INSET = 4;
@@ -437,12 +447,15 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     measureLines: processScene ? processMeasureLines : measureLines,
     containers,
     ...(hints === undefined ? {} : { hints }),
+    phoneKeepsWideCards: true,
     legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),
     ...(presExt?.palette === undefined ? {} : { palette: presExt.palette }),
     ...(presExt?.depthParityStart === undefined ? {} : { depthParityStart: presExt.depthParityStart }),
-    ...(processScene ? { targetWidth: FOCUS_PROCESS_TARGET_WIDTH } : {}),
+    ...(processScene
+      ? { targetWidth: isProcessScene(scene) ? FOCUS_PROCESS_WIDE_TARGET_WIDTH : FOCUS_PROCESS_TARGET_WIDTH }
+      : {}),
   };
 }
 
@@ -928,8 +941,15 @@ function narrowZoneStacks(
     computeContainer(entity);
   }
 
+  // The phone restack orders unlisted roots by UTF-16 order, which swaps zones
+  // the author declared first (a workspace drawn above the instance that
+  // holds it). Absent an authored root order, the declaration order wins.
+  const declaredRootOrder = hints.rootOrder === undefined && rootEntities.length > 2
+    ? allEntityIds.filter((id) => !parentOf.has(id)) as unknown as NonNullable<typeof hints.rootOrder>
+    : undefined;
   return {
     ...hints,
+    ...(declaredRootOrder === undefined ? {} : { rootOrder: declaredRootOrder }),
     composition: {
       ...composition,
       grids: { ...nextGrids, ...derivedGrids } as Composition["grids"],
@@ -977,7 +997,10 @@ export function prepareDossierDiagram(
   const blocking = narrow
     ? diagnostics.filter((d) => {
         const code = (d as { code?: string }).code ?? "";
-        if (code === "label-unplaced") return false;
+        // A process label that finds no place is a transition drawn without its
+        // label: the reader cannot tell which branch carries which condition.
+        // Process layout now places every label or reports it, so it blocks.
+        if (code === "label-unplaced" && !isProcessScene(scene)) return false;
         return layoutFailures.has(code);
       })
     : diagnostics;
@@ -998,6 +1021,17 @@ export function prepareDossierDiagram(
       throw new DossierDiagramError(sectionId, "diagram-layout-refused",
         `The DS narrow layout does not fit its viewport: ${[...new Set(geometry.map(({ code }) => code))].join(", ")}`,
         geometry);
+    }
+    // The drawing as displayed (viewBox scaled by the SVG width attribute) must
+    // fit the phone column: a card frame that grows past it is clipped by the page.
+    // Flows and sequences size themselves (their own zoom and pan contract).
+    const wide = isFlowScene(scene) || isSequenceScene(scene) ? [] : [expanded, ...(folded === expanded ? [] : [folded])].flatMap((drawing) => {
+      const shown = Number(drawing.svg.match(/<svg[^>]* width="([\d.]+)"/)?.[1] ?? Number.NaN);
+      return Number.isFinite(shown) && shown > targetWidth + NARROW_DISPLAY_SLACK ? [shown] : [];
+    });
+    if (wide.length !== 0) {
+      throw new DossierDiagramError(sectionId, "diagram-layout-refused",
+        `The DS narrow layout does not fit its viewport: drawing displayed ${Math.round(Math.max(...wide))} px wide in a ${targetWidth} px column`);
     }
   }
   return { layout, expanded, folded };
