@@ -244,6 +244,19 @@ export interface LayoutOptions {
    * exactly this value and re-lays out when it changes.
    */
   readonly targetWidth: number;
+  /**
+   * Phone restack: when a leaf card is painted wider than the phone frame
+   * (v1 cards are 460 px), let the frame grow around it instead of capping the
+   * layout slot below the painted card. Opt-in; the drawing is then scaled to
+   * the column by the renderer. Default off (slot capped at the phone frame).
+   */
+  readonly phoneKeepsWideCards?: boolean;
+  /**
+   * Opt-in (default off): an over-wide unlaned `process@1` flow wraps its ranks
+   * onto rows and routes every edge from its own endpoints (phone and wide
+   * reading column). Off, the historical process geometry is unchanged.
+   */
+  readonly processRowWrap?: boolean;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
@@ -347,7 +360,9 @@ export type LayoutRefusalCode =
   | "layout-hint-invalid"
   | "measure-lines-missing"
   | "stretch-unstable"
-  | "row-pack-invalid";
+  | "row-pack-invalid"
+  /** A relation found no valid route (ports, obstacles or routing budget) and carries no waypoints. */
+  | "route-obstructed";
 
 export interface LayoutRefusal {
   readonly code: LayoutRefusalCode;
