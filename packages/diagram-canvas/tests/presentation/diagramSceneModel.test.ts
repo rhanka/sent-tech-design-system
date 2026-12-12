@@ -16,7 +16,7 @@ import {
   type SceneModel,
   type SceneNodeModel,
 } from "../../src/presentation/diagramSceneModel.js";
-import { arrivalScene } from "../../test-support/arrivalScene.js";
+import { arrivalScene, type ArrivalSceneOptions } from "../../test-support/arrivalScene.js";
 import type { DiagramSceneFigureLabels } from "../../src/presentation/diagramSceneTypes.js";
 import { pinnedMeasurer, sceneInput } from "../layout/dc2a/scenes.js";
 
@@ -410,8 +410,12 @@ describe("shared scene presentation (DC-2b)", () => {
  * (owner ruling of 11/12, PR #440: the 7 px floor of r2 is removed).
  */
 describe("r7 head and label units on an architecture scene (RD-26)", () => {
-  function resolvedAt(shape: "side-by-side" | "three-zones", paintZoom: number): SceneModel {
-    const { input } = arrivalScene(shape);
+  // Owner ruling of 12/12 (Rule A): the r7 label box and its readability floor
+  // belong to the scenes that explicitly ask for r7. `r7Label` authors the
+  // default `arrow` head on every link, which opts the scene in without
+  // changing its geometry; the head units below hold either way.
+  function resolvedAt(shape: "side-by-side" | "three-zones", paintZoom: number, options: ArrivalSceneOptions = {}): SceneModel {
+    const { input } = arrivalScene(shape, options);
     const result = layoutScene(input);
     if (result.status !== "laid-out") throw new Error("scene refused: " + JSON.stringify(result.refusals));
     return resolveSceneAtZoom(result, input, paintZoom);
@@ -440,7 +444,7 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
         }
       }
     }
-    const headOf = (scene: SceneModel, occurrence: string): SceneEdgeModel["head"] => {
+    const headOf = (scene: SceneModel, occurrence: string): NonNullable<SceneEdgeModel["head"]> => {
       const edge = heads(scene).find((candidate) => candidate.occurrence === occurrence);
       if (edge?.head === undefined) throw new Error(`no headed edge ${occurrence}`);
       return edge.head;
@@ -460,6 +464,8 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
     }
   });
 
+  const R7: ArrivalSceneOptions = { r7Label: true };
+
   // The emphasised head (17 x 14.3, pullback 15.5) needs an emphasised link,
   // which view validation only accepts under the @2 pin; its world-unit size is
   // read from the head spec by T-01 (connectorHeadWorld.test.ts) instead of
@@ -467,14 +473,20 @@ describe("r7 head and label units on an architecture scene (RD-26)", () => {
   it("holds non-flow r7 labels at 18 world units above an 8 px floor and enlarges them below it (R26-05, owner ruling of 11/12)", () => {
     // Owner ruling of 11/12 (PR #440): the floor is 8 px again (with the 2% slip,
     // 8.16 px), so 0.62 stays at plain 18 units and 0.45 is enlarged just enough.
-    expect(resolvedAt("side-by-side", 0.45).overviewEdgeLabelSize).toBe(18.140625);
-    expect(resolvedAt("three-zones", 0.45).overviewEdgeLabelSize).toBe(18.140625);
+    expect(resolvedAt("side-by-side", 0.45, R7).overviewEdgeLabelSize).toBe(18.140625);
+    expect(resolvedAt("three-zones", 0.45, R7).overviewEdgeLabelSize).toBe(18.140625);
     for (const paintZoom of [0.62]) {
+      expect(resolvedAt("side-by-side", paintZoom, R7).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
+      expect(resolvedAt("three-zones", paintZoom, R7).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
+    }
+    expect(resolvedAt("side-by-side", 0.3, R7).overviewEdgeLabelSize).toBe(27.203125);
+    expect(resolvedAt("three-zones", 0.3, R7).overviewEdgeLabelSize).toBe(27.203125);
+    // Rule A (owner ruling of 12/12): the same scene without the opt-in keeps
+    // its own label boxes — no pill floor and no 18-unit enlargement.
+    for (const paintZoom of [0.3, 0.45, 0.62]) {
       expect(resolvedAt("side-by-side", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
       expect(resolvedAt("three-zones", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
     }
-    expect(resolvedAt("side-by-side", 0.3).overviewEdgeLabelSize).toBe(27.203125);
-    expect(resolvedAt("three-zones", 0.3).overviewEdgeLabelSize).toBe(27.203125);
   });
 });
 
