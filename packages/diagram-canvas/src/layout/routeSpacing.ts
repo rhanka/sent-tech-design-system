@@ -71,6 +71,8 @@ export interface CheckedRoute {
   readonly passable?: ReadonlySet<string>;
   /** Shared comb group id: segments, elbows, and docks shared by members of one comb are exempt among themselves (§4.6 step 7). */
   readonly combGroupId?: string;
+  /** Shared archimate fan id: the members paint ONE head, so their shared dock point and trunk are exempt among themselves. */
+  readonly fanGroupId?: string;
 }
 
 export interface SpacingBarrier {
@@ -276,6 +278,9 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       const right = parsed[j]!;
       const sameComb =
         left.route.combGroupId !== undefined && left.route.combGroupId === right.route.combGroupId;
+      // Fan members share the trunk out of their one head, like comb members.
+      const sameFan =
+        left.route.fanGroupId !== undefined && left.route.fanGroupId === right.route.fanGroupId;
       const rightLast = Math.max(0, right.route.points.length - 2);
       let reportedOverlap = false;
       let minParallelGap = Number.POSITIVE_INFINITY;
@@ -286,7 +291,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
           if (overlap <= EPS) continue;
           const sep = Math.abs(segA.coord - segB.coord);
           // Segments shared by members of the same comb (trunk / hub segment) are exempt among themselves (§4.6 step 7).
-          if (sameComb && sep <= EPS) continue;
+          if ((sameComb || sameFan) && sep <= EPS) continue;
           // A shared port can have a short escape stub. Long overlaps and
           // coincident straight routes remain conflicts.
           if (
@@ -324,8 +329,9 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       for (const e1 of left.elbows) {
         for (const e2 of right.elbows) {
           const dist = Math.hypot(e1.x - e2.x, e1.y - e2.y);
-          // Shared trunk/hub join elbows of the same comb are exempt among themselves (§4.6 step 7).
-          if (sameComb && dist <= EPS) continue;
+          // Shared trunk/hub join elbows of the same comb, or the shared head join of one archimate fan,
+          // are exempt among themselves (§4.6 step 7).
+          if ((sameComb || sameFan) && dist <= EPS) continue;
           if (dist < minElbowDist) minElbowDist = dist;
         }
       }
@@ -349,6 +355,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
     readonly port: string | undefined;
     readonly isArrowhead: boolean;
     readonly combGroupId: string | undefined;
+    readonly fanGroupId: string | undefined;
   }
   const docksByEntity = new Map<string, DockPoint[]>();
   const arrowheads: DockPoint[] = [];
@@ -370,6 +377,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       port: route.sourcePort,
       isArrowhead: hasStartArrow,
       combGroupId: route.combGroupId,
+      fanGroupId: route.fanGroupId,
     };
     const endEntry: DockPoint = {
       routeId: route.id,
@@ -378,6 +386,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       port: route.targetPort,
       isArrowhead: hasEndArrow,
       combGroupId: route.combGroupId,
+      fanGroupId: route.fanGroupId,
     };
     pushDock(startEntry);
     pushDock(endEntry);
@@ -392,6 +401,8 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
         if (a.port !== undefined && a.port === b.port && samePoint(a.point, b.point)) continue;
         // Shared hub dock of members in the same comb is exempt among themselves (§4.6 step 7).
         if (a.combGroupId !== undefined && a.combGroupId === b.combGroupId && samePoint(a.point, b.point)) continue;
+        // Members of one archimate fan share one head, hence one dock point.
+        if (a.fanGroupId !== undefined && a.fanGroupId === b.fanGroupId && samePoint(a.point, b.point)) continue;
         // Pairs of arrowhead tips on the same entity are counted once below as `arrowhead-spacing`.
         if (a.isArrowhead && b.isArrowhead) continue;
         const dist = Math.hypot(a.point.x - b.point.x, a.point.y - b.point.y);

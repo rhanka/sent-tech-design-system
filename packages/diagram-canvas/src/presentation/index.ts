@@ -188,6 +188,7 @@ export {
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
 export type {
+  ArchimateEdgeDiagnostic,
   ArchimateEdgePaint,
   ArchimateHeadKind,
   ArchimateRelationSpec,
@@ -209,4 +210,4 @@ export {
   isArchimateDocument,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
-export { archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";
+export { archimateEdgeDiagnostics, archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";

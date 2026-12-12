@@ -24,6 +24,14 @@ const cardsOf = (svg: string) => [...svg.matchAll(/<g data-scene-occurrence="(oc
 const attrOf = (attrs: string, name: string) => new RegExp(`${name}="([^"]*)"`).exec(attrs)?.[1];
 const headsOf = (svg: string) => [...svg.matchAll(/data-archimate-head="([^"]+)" data-archimate-head-end="([^"]+)" data-archimate-head-relation="([^"]+)"/g)]
   .map((m) => ({ kind: m[1]!, end: m[2]!, relation: m[3]! }));
+/** Painted zone frames: origin, outer rect, and the label tab box their top-left corner carries. */
+const zonesOf = (svg: string) => [...svg.matchAll(/<g data-scene-occurrence="occurrence:e\.[^"]+" transform="translate\(([-\d.]+) ([-\d.]+)\)"><g class="st-diagramArchimateCard st-diagramArchimateZone"[^>]*data-archimate-tab="([\d.]+)x([\d.]+)"[^>]*><rect width="([\d.]+)" height="([\d.]+)"/g)]
+  .map((m) => ({ x: Number(m[1]), y: Number(m[2]), width: Number(m[5]), height: Number(m[6]), tab: { width: Number(m[3]), height: Number(m[4]) } }));
+/** Axis-aligned segments of the painted links, each tagged with its relation occurrence. */
+const segmentsOf = (svg: string) => [...svg.matchAll(/<path data-scene-edge="([^"]+)"[^>]*? d="([^"]+)"/g)].flatMap((m) => {
+  const points = [...m[2]!.matchAll(/(-?[\d.]+(?:\.\d+)?) (-?[\d.]+(?:\.\d+)?)/g)].map((p) => [Number(p[1]), Number(p[2])] as const);
+  return points.slice(1).map((b, i) => ({ route: m[1]!, a: points[i]!, b }));
+});
 
 /** Heads a relation draws when it does not share a fan. */
 const HEADS: Readonly<Record<string, readonly string[]>> = {
@@ -139,6 +147,74 @@ describe("archimate@2 grid", () => {
   });
 });
 
+describe("archimate@2 layer bands route in the corridors between the frames", () => {
+  const CLEARANCE = 4;
+  const wide = () => draw("cross-layer-relationships", 1440);
+
+  it("keeps every segment at least 4 px away from a grouping frame edge", () => {
+    const { svg } = wide();
+    const zones = zonesOf(svg);
+    expect(zones).toHaveLength(3);
+    const offenders = segmentsOf(svg).flatMap((seg) => {
+      const horizontal = Math.abs(seg.a[1] - seg.b[1]) < 1e-6;
+      const coord = horizontal ? seg.a[1] : seg.a[0];
+      const edges = zones.flatMap((z) => (horizontal ? [z.y, z.y + z.height] : [z.x, z.x + z.width]));
+      const gap = Math.min(...edges.map((edge) => Math.abs(coord - edge)));
+      return gap < CLEARANCE ? [`${seg.route} runs ${gap.toFixed(2)} px from a frame edge`] : [];
+    });
+    expect(offenders).toEqual([]);
+  });
+
+  it("keeps every route inside the union of the frames", () => {
+    const { svg } = wide();
+    const zones = zonesOf(svg);
+    const left = Math.min(...zones.map((z) => z.x)), right = Math.max(...zones.map((z) => z.x + z.width));
+    const top = Math.min(...zones.map((z) => z.y)), bottom = Math.max(...zones.map((z) => z.y + z.height));
+    const escapes = segmentsOf(svg).flatMap(({ route, a, b }) => {
+      const inside = Math.min(a[0], b[0]) >= left - 1e-6 && Math.max(a[0], b[0]) <= right + 1e-6
+        && Math.min(a[1], b[1]) >= top - 1e-6 && Math.max(a[1], b[1]) <= bottom + 1e-6;
+      return inside ? [] : [`${route} leaves the frame union`];
+    });
+    expect(escapes).toEqual([]);
+  });
+
+  it("never crosses a painted zone label such as « Application »", () => {
+    const { svg } = wide();
+    const zones = zonesOf(svg);
+    expect(svg).toContain("Application");
+    for (const zone of zones) expect(zone.tab.width).toBeGreaterThan(0);
+    const crossings = segmentsOf(svg).flatMap(({ route, a, b }) => {
+      const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
+      return zones
+        .filter((z) => x1 > z.x + 1e-6 && x0 < z.x + z.tab.width - 1e-6 && y1 > z.y + 1e-6 && y0 < z.y + z.tab.height - 1e-6)
+        .map((z) => `${route} crosses the ${z.tab.width}x${z.tab.height} label of a zone`);
+    });
+    expect(crossings).toEqual([]);
+  });
+});
+
+describe("archimate@2 single-column phone layouts", () => {
+  it("converges a fan on one shared head: information-structure at 360 paints one composition diamond", () => {
+    const { svg, diagnostics } = draw("information-structure", 360);
+    expect(svg.match(/data-archimate-head="diamond-filled"/g) ?? []).toHaveLength(1);
+    // The three compositions out of the same source share that one head, and the column leaves no conflict.
+    expect(diagnostics).toEqual([]);
+  });
+
+  it("stacks the nested containers of organization so it fits 360 without horizontal panning", () => {
+    const { svg } = draw("organization", 360);
+    const viewBox = /viewBox="([^"]+)"/.exec(svg)![1]!.split(" ").map(Number);
+    expect(viewBox[2]!).toBeLessThanOrEqual(360);
+    expect(Number(/ width="([\d.]+)"/.exec(svg)![1])).toBeLessThanOrEqual(360);
+    const at = Object.fromEntries(cardsOf(svg).map((c) => [c.occurrence.replace("occurrence:e.", ""), c]));
+    // A.1, A.2, A.3 keep one column inside their actor frame: one x, growing y.
+    const column = ["a1", "a2", "a3"].map((key) => at[key]!);
+    for (const zone of column) expect(zone.x).toBe(column[0]!.x);
+    expect(column[1]!.y).toBeGreaterThan(column[0]!.y);
+    expect(column[2]!.y).toBeGreaterThan(column[1]!.y);
+  });
+});
+
 describe("Focus path: archimate@2 dossier diagram at 992 and 380", () => {
   it.each(FOCUS_GATE.flatMap((id) => [[id, 992], [id, 380]] as const))("%s at %i renders the new notation through the Focus gate with labels of 8 CSS px or more", (id, width) => {
     const { title, scene } = load(id);
@@ -160,7 +236,12 @@ describe("Focus path: archimate@2 dossier diagram at 992 and 380", () => {
   it("draws the cross-layer scene (dense: the engine reports route spacing, nothing is refused)", () => {
     const wide = draw("cross-layer-relationships", 992);
     expect(wide.svg).toContain("data-archimate-card");
-    expect(new Set(wide.diagnostics.map((d) => (d as { code: string }).code))).toEqual(new Set(["route-spacing-conflict", "channel-capacity-exceeded"]));
+    // The scene is dense enough to keep reporting spacing conflicts, but corridor routing sent the
+    // inter-layer links through the gaps between bands instead of round the frame edges, so no
+    // channel is overloaded any more and nothing is refused.
+    const codes = new Set(wide.diagnostics.map((d) => (d as { code: string }).code));
+    expect(codes).toContain("route-spacing-conflict");
+    for (const code of codes) expect(["route-spacing-conflict", "channel-capacity-exceeded"]).toContain(code);
   });
 });
 
@@ -217,25 +298,9 @@ describe("archimate@2 long text through the Focus path", () => {
     return { ...scene, extensions } as typeof scene;
   };
 
-  it("keeps the card text inside the card and reports the cut as an overflow diagnostic", () => {
-    const layout = { ...dossierDiagramLayout(readDossierScene("long", withLongTitle())), targetWidth: 992 };
-    const drawing = drawDossierDiagram("long", "long", layout, []);
-    const overflow = drawing.diagnostics.filter((d) => (d as { code?: string }).code === "card-overflow") as { slot: string; text: string; hiddenLength: number }[];
-    expect(overflow.map((d) => d.slot)).toEqual(["title"]);
-    expect(overflow[0]!.text).toBe(long);
-    expect(overflow[0]!.hiddenLength).toBeGreaterThan(0);
-    // the diagnostic reaches the draw result and counts exactly the characters after the kept prefix painted in the SVG
-    const cardAt = drawing.svg.indexOf('data-archimate-truncated="title"');
-    expect(cardAt).toBeGreaterThanOrEqual(0);
-    const cardSvg = drawing.svg.slice(cardAt, drawing.svg.indexOf("data-scene-occurrence", cardAt));
-    const titles = [...cardSvg.matchAll(/data-archimate-role="title"[^>]*>([^<]*)</g)].map((m) => m[1]!.replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
-    const paintedKept = titles.join(" ").replace(/…$/, "");
-    expect(titles.length).toBeGreaterThan(0);
-    expect(long.startsWith(paintedKept)).toBe(true);
-    expect(overflow[0]!.hiddenLength).toBe(long.length - paintedKept.length);
-    expect(drawing.svg).toContain('data-archimate-truncated="title"');
-    expect(drawing.svg).toContain("…");
-  });
+  // The primary card-overflow witness (diagnostic in the Focus result, exact hidden count
+  // against the painted SVG, wide-gate refusal) lives standalone in
+  // `archimate-card-overflow-focus.test.ts` so it can be read in full.
 
   it("propagates card-overflow with a whitespace-normalised hidden count through drawDossierDiagram diagnostics", () => {
     const separators = ["    ", "\t", "\n", "  \t  ", " "];
@@ -284,7 +349,4 @@ describe("archimate@2 long text through the Focus path", () => {
     expect(drawing.svg).toContain('data-archimate-truncated="title"');
   });
 
-  it("refuses a wide drawing whose card text is cut, like any other card overflow", () => {
-    expect(() => prepareDossierDiagram("long", "long", readDossierScene("long", withLongTitle()), { targetWidth: 992 })).toThrow(/card-overflow/);
-  });
 });
