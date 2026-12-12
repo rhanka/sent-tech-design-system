@@ -300,6 +300,13 @@ export interface LayoutFit {
   readonly phone: boolean;
   /** Portrait card layout uses fully wrapped, content-sized cards. */
   readonly narrowCards?: true;
+  /**
+   * Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both
+   * the display cap and the readable floor of the camera, so the applied zoom
+   * is exactly the planned one instead of a second, independent fit of the same
+   * drawing.
+   */
+  readonly erdScale?: number;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */
@@ -345,7 +352,14 @@ export type LayoutRefusalCode =
   | "layout-hint-invalid"
   | "measure-lines-missing"
   | "stretch-unstable"
-  | "row-pack-invalid";
+  | "row-pack-invalid"
+  /**
+   * No ERD grid skeleton could be committed (DESIGN-r2 §6.7): exhausted
+   * channel, slot, width, height or scale capacity, or an exhausted search
+   * budget. The plan refuses rather than publishing partial geometry, and the
+   * relational annex still lists every entity and relationship.
+   */
+  | "erd-layout-infeasible";
 
 export interface LayoutRefusal {
   readonly code: LayoutRefusalCode;

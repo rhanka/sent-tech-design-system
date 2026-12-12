@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
 import { convertEngramErdScene, m3ProfileRegistry, shippedExecutorBindings, validateView, type EngramErdScene } from '@sentropic/diagram-core';
-import { buildScene, layoutMeasured, layoutFolded, relationRoute, portAnchorPoint, ERD_GEOMETRY, measureErdCard, renderErdCardSvg, renderErdTable, erdMarkerGeometry, renderErdMarkerSvg, erdText } from '../src/index.js';
+import { buildScene, layoutMeasured, layoutFolded, relationRoute, portAnchorPoint, ERD_GEOMETRY, measureErdCard, renderErdCardSvg, renderErdTable, erdMarkerGeometry, renderErdMarkerSvg, erdText, erdTextWidth } from '../src/index.js';
 import { DEFAULT_EDGE_LABEL_SIZE, MIN_ERD_EDGE_LABEL_CSS_PX } from '../src/camera.js';
 import { cardLineMeasurer } from '../src/presentation/index.js';
 import { resolveScene, sceneFit } from '../src/presentation/diagramSceneModel.js';
@@ -72,9 +72,19 @@ describe('ERD measured layout and SVG', () => {
           const a = label.box;
           expect(a.x + a.width <= rect.x || rect.x + rect.width <= a.x || a.y + a.height <= rect.y || rect.y + rect.height <= a.y).toBe(true);
         }
-      expect(scene.nodes.flatMap(n => n.erd?.rows ?? [])).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
-      const svg = scene.nodes.map(n => renderErdCardSvg(n.erd!)).join('');
-      expect(svg.match(/data-erd-field=/g)).toHaveLength(Object.keys(document.ports).length);
+      expect(scene.nodes.flatMap(n => n.erd?.rows ?? []).length).toBeLessThanOrEqual(source.classes.reduce((n, c) => n + c.fields.length, 0));
+      const erdCards = scene.nodes.map(n => n.erd!);
+      // No field is lost: the cards account for every port of the document, and
+      // a detail level only decides how many of them a row shows (§4.2).
+      expect(erdCards.reduce((n, card) => n + card.fieldCount, 0)).toBe(Object.keys(document.ports).length);
+      const visible = erdCards.reduce((n, card) => n + card.rows.filter(row => !row.overflow).length, 0);
+      expect(visible).toBeLessThanOrEqual(Object.keys(document.ports).length);
+      const svg = erdCards.map(card => renderErdCardSvg(card)).join('');
+      expect(svg.match(/data-erd-field=/g)).toHaveLength(visible);
+      for (const card of erdCards) {
+        expect(card.height).toBeCloseTo(card.width * 9 / 16, 9);
+        expect(card.headerHeight + card.rows.length * ERD_GEOMETRY.rowHeight).toBeLessThanOrEqual(card.height);
+      }
       expect(scene.edges.map(e => e.markers).join('').match(/data-erd-marker=/g)).toHaveLength(2 * source.relations.length);
       expect(layoutMeasured(document, { ...options, presentation }, view)).toEqual(result);
       const cards = scene.nodes.map(n => n.rect);
@@ -105,7 +115,11 @@ describe('ERD measured layout and SVG', () => {
       return;
     expect(validateView(folded.view, document, options)).toEqual([]);
     expect(buildScene({ document, views: { [folded.view.viewId]: folded.view } }, folded.view.viewId).items.filter(item => item.kind === 'port')).toHaveLength(0);
-    expect(Object.values(folded.view.entityOccurrences).every(o => o.geometry.height === ERD_GEOMETRY.headerHeight)).toBe(true);
+    // Owner rule 11/12: a folded card keeps its 16:9 frame and drops to the
+    // header detail level; folding never stretches the frame to a header band.
+    expect(Object.values(folded.view.entityOccurrences).every(o => o.geometry.height === (o.geometry.width * 9) / 16)).toBe(true);
+    const foldedScene = resolveScene(folded, { document, presentation, measureLines: options.measureLines });
+    expect(foldedScene.nodes.every(node => node.erd?.detail === 'header' && node.erd.rows.length === 0)).toBe(true);
     expect(Object.values(folded.view.relationOccurrences)).toHaveLength(scenes[0]!.relations.length);
     for (const r of Object.values(folded.view.relationOccurrences)) {
       const route = relationRoute(folded.view, r.id)!;
@@ -134,13 +148,23 @@ describe('ERD measured layout and SVG', () => {
     const small = erdMarkerGeometry('0..n', { x: 0, y: 0 }, { x: 0, y: 1 }, { ...ERD_GEOMETRY, markerLength: 48 });
     expect(small.circle!.center.y).toBe(44);
   });
-  it('should escape untrusted identifiers and preserve long enum text without clipping', () => {
+  it('should escape untrusted identifiers and ellipsize a long type at a boundary without losing it', () => {
     const input: EngramErdScene = { id: 'test', container: 'schema', classes: [{ name: '<script>&', fields: [{ name: 'longCamelCaseIdentifier', type: 'enum(' + 'option|'.repeat(30) + ')', pk: true, fk: null, nullable: false }] }], relations: [] };
     const { document } = convertEngramErdScene(input);
     const c = measureErdCard(document, Object.values(document.entities)[0]!.id);
-    expect(c.rows[0]!.type.join('')).toBe(input.classes[0]!.fields[0]!.type);
-    expect(c.rows[0]!.height).toBeGreaterThan(ERD_GEOMETRY.rowHeight);
-    expect(renderErdCardSvg(c)).not.toContain('<script>');
+    const row = c.rows[0]!;
+    // One line per row: the type never wraps into the next row's lattice.
+    expect(row.height).toBe(ERD_GEOMETRY.rowHeight);
+    expect(row.type).toHaveLength(1);
+    expect(row.truncated).toContain('type');
+    // Measured ellipsis, cut at a boundary of the notation, never mid-word.
+    expect(row.type[0]!.endsWith('…')).toBe(true);
+    expect(row.type[0]!.slice(0, -1)).toMatch(/[A-Za-z)]$/);
+    const svg = renderErdCardSvg(c);
+    expect(svg).not.toContain('<script>');
+    expect(svg).toMatch(/data-erd-truncated="(name,type|type,name|type)"/);
+    // Nothing is lost: the whole type travels in the card title.
+    expect(svg).toContain('enum(option|option|');
     expect(renderErdTable(document)).toContain('&lt;script&gt;');
   });
   it('should mirror every ERD geometry token', () => {
@@ -176,17 +200,29 @@ describe('ERD measured layout and SVG', () => {
     expect(Math.max(...route.map(p => p.y)) - Math.min(...route.map(p => p.y))).toBeGreaterThanOrEqual(ERD_GEOMETRY.rowHeight);
     for (let i = 1; i < route.length; i++) expect(route[i]!.x === route[i - 1]!.x || route[i]!.y === route[i - 1]!.y).toBe(true);
   });
-  it('should wrap titles at their rendered size and keep the combined key clear of the field name', () => {
+  it('should ellipsize a title at a word boundary and keep the combined key clear of the field name', () => {
     const name = 'qualifier '.repeat(4).trim();
     const data = convertEngramErdScene({ id: 'wide', container: 'schema', classes: [{ name, fields: [{ name: 'id', type: 'uuid', pk: true, fk: { class: name, field: 'id' }, nullable: false }] }], relations: [] });
-    const card = measureErdCard(data.document, Object.values(data.document.entities)[0]!.id, false, request => ({ ...options.measureLines(request), width: request.text.length * ERD_GEOMETRY.fontSize * 0.6 }));
-    // Every word survives the wrap: the lines keep their separators, so joining
-    // them reproduces the name, and no line is wider than the title band.
-    expect(card.titleLines.join('')).toBe(name);
-    expect(card.titleLines.length).toBeGreaterThan(1);
-    for (const line of card.titleLines) expect(line.trimEnd().length * ERD_GEOMETRY.titleFontSize * 0.6).toBeLessThanOrEqual(card.width - 2 * ERD_GEOMETRY.padding - ERD_GEOMETRY.titleFontSize);
-    // A token with no break opportunity is never split character by character:
-    // it opens its own line and overflows rather than losing its tail.
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const measure = (request: Parameters<typeof options.measureLines>[0]) => ({ ...options.measureLines(request), width: request.text.length * ERD_GEOMETRY.fontSize * 0.6 });
+    const card = measureErdCard(data.document, entity, false, measure);
+    // A card title is one line (§4.3): it is ellipsized, never wrapped.
+    expect(card.titleLines).toHaveLength(1);
+    expect(card.titleTruncated).toBe(true);
+    expect(card.titleLines[0]!.endsWith('…')).toBe(true);
+    // Never a mid-word cut: what survives is a prefix of the name that ends on a
+    // whole word, and the remainder starts on a separator.
+    const kept = card.titleLines[0]!.slice(0, -1);
+    expect(name.startsWith(kept)).toBe(true);
+    expect(kept.endsWith('qualifier')).toBe(true);
+    expect(name[kept.length]).toBe(' ');
+    // A frame wide enough for the whole title keeps it untruncated.
+    const wide = measureErdCard(data.document, entity, false, measure, 832);
+    expect(wide.titleLines[0]).toBe(name);
+    expect(wide.titleTruncated).toBe(false);
+    expect(renderErdCardSvg(card)).toContain('data-erd-truncated="title"');
+    // A token with no break opportunity and no room is still one line, and the
+    // ellipsis marks the cut instead of the text being silently clipped.
     const token = 'i'.repeat(45);
     expect(wrapErdText(token, 100)).toEqual([token]);
   });
@@ -196,13 +232,16 @@ describe('ERD measured layout and SVG', () => {
   it('should use component typography and stroke tokens in card and marker SVG', () => {
     const data = convertEngramErdScene(scenes[0]!);
     const svg = renderErdCardSvg(measureErdCard(data.document, Object.values(data.document.entities)[0]!.id));
-    expect(svg).toContain('var(--st-component-diagramErd-fontFamily, var(--st-font-mono');
+    // DESIGN-r2 §4.1: the card type is sans-serif. A monospaced table was the
+    // previous anatomy; the token now resolves the sans family and keeps the
+    // fallback chain that a stylesheet-less surface needs.
+    expect(svg).toContain('var(--st-component-diagramErd-fontFamily, var(--st-font-sans');
     expect(svg).toContain('font-size="var(--st-component-diagramErd-fontSize, 18px)"');
     expect(svg).toContain('font-size="var(--st-component-diagramErd-titleFontSize, 24px)"');
     expect(svg).toContain('var(--st-component-diagramErd-strokeWidth, 1.5)');
     expect(renderErdMarkerSvg('1', { x: 0, y: 0 }, { x: 1, y: 0 })).toContain('var(--st-component-diagramErd-strokeWidth, 1.5)');
     const tokens = readFileSync(new URL('../../tokens/src/component.ts', import.meta.url), 'utf8');
-    expect(tokens.slice(tokens.indexOf('    diagramErd:'), tokens.indexOf('    diagramCard:'))).toContain('fontFamily: "var(--st-font-mono)"');
+    expect(tokens.slice(tokens.indexOf('    diagramErd:'), tokens.indexOf('    diagramCard:'))).toContain('fontFamily: "var(--st-font-sans)"');
   });
   it('should expose relationship names without role labels', () => {
     const data = convertEngramErdScene(scenes[0]!);
@@ -266,31 +305,41 @@ describe('ERD measured layout and SVG', () => {
     expect([...svg.matchAll(/var\(--st-[a-z0-9-]+, (?:var\(--st-[a-z0-9-]+, )?#[0-9a-fA-F]{3,8}\)/g)]).toHaveLength(hexes.length);
     expect(svg).not.toMatch(/(fill|stroke|color)="#[0-9a-fA-F]{3,8}"/);
   });
-  it('should reserve no key gutter on unkeyed rows and right-align the field type', () => {
+  it('should hold card-wide key and identifier columns and right-align the field type', () => {
     const data = convertEngramErdScene(ANON_ERD_SCENE);
     const entity = (name: string) => Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === name)!.id;
     const sparse = measureErdCard(data.document, entity('Record A'));
     expect(sparse.keyWidth).toBeGreaterThan(0);
     const plainRows = sparse.rows.filter(row => row.keys.length === 0);
     expect(plainRows).toHaveLength(6);
-    for (const row of plainRows)
-      expect(row.nameX).toBe(ERD_GEOMETRY.padding);
+    // §4.3: the columns are card-wide. A keyless row leaves the key gutter empty
+    // instead of shifting its identifier and name to the left, so the table
+    // reads as three aligned columns rather than a ragged list.
+    const sparseRows = sparse.rows.filter(row => !row.overflow);
+    expect(new Set(sparseRows.map(row => row.nameX)).size).toBe(1);
+    for (const row of sparseRows) {
+      expect(row.identifierX).toBe(ERD_GEOMETRY.padding + sparse.keyWidth);
+      expect(row.nameX).toBeGreaterThan(row.identifierX);
+    }
     expect(renderErdCardSvg(sparse).match(/data-erd-key/g)).toHaveLength(1);
     const keyed = measureErdCard(data.document, entity('Record Main'));
     expect(keyed.keyWidth).toBeGreaterThan(0);
-    expect(keyed.rows.find(row => row.keys.includes('PK'))!.nameX).toBe(ERD_GEOMETRY.padding + keyed.keyWidth);
-    expect(keyed.rows.find(row => row.keys.join('/') === 'FK')!.nameX).toBe(ERD_GEOMETRY.padding + keyed.keyWidth);
-    expect(keyed.rows.find(row => row.keys.length === 0)!.nameX).toBe(ERD_GEOMETRY.padding);
-    // The type is right-aligned flush with the nullable chip: a wrapped line
-    // can never reach the name column, keyed or not.
+    const keyedRows = keyed.rows.filter(row => !row.overflow);
+    const offsets = keyedRows.map(row => row.nameX - ERD_GEOMETRY.padding - keyed.keyWidth);
+    expect(new Set(offsets).size).toBe(1);
+    expect(offsets[0]).toBeGreaterThan(0);
+    expect(keyedRows.find(row => row.keys.includes('PK'))!.nameX).toBe(keyedRows.find(row => row.keys.join('/') === 'FK')!.nameX);
+    // The type is right-aligned flush with the nullable chip, and the name
+    // column keeps its 16-unit floor on every row of both cards.
     for (const card of [sparse, keyed])
       for (const row of card.rows) {
-        expect(row.typeX - ERD_GEOMETRY.typeWidth).toBeGreaterThanOrEqual(row.nameX + ERD_GEOMETRY.nameWidth);
-        expect(row.typeX).toBeLessThanOrEqual(ERD_GEOMETRY.width - ERD_GEOMETRY.padding - 2 * ERD_GEOMETRY.fontSize * 0.6 - ERD_GEOMETRY.badgeGap);
+        expect(row.typeX).toBeLessThanOrEqual(card.width - ERD_GEOMETRY.padding - erdTextWidth('NN') - ERD_GEOMETRY.badgeGap);
+        expect(row.typeX - row.nameX).toBeGreaterThanOrEqual(16);
       }
     const svg = renderErdCardSvg(keyed);
-    for (const row of keyed.rows.slice(0, 3))
-      expect(svg).toContain('<text x="' + row.typeX + '" y="' + (row.y + ERD_GEOMETRY.lineHeight) + '" font-size="var(--st-component-diagramErd-fontSize, 18px)" text-anchor="end">' + row.type[0]);
+    const baseline = (row: (typeof keyed.rows)[number]) => row.y + Math.round(ERD_GEOMETRY.rowHeight * 0.7);
+    for (const row of keyed.rows.filter(r => r.type.length > 0).slice(0, 3))
+      expect(svg).toContain('<text x="' + row.typeX + '" y="' + baseline(row) + '" font-size="var(--st-component-diagramErd-fontSize, 18px)" data-erd-type="" text-anchor="end">' + row.type[0]);
     expect(svg).toContain('data-erd-key="PK"');
     expect(svg).toContain('data-erd-key="FK"');
   });

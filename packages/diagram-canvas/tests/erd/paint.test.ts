@@ -124,7 +124,9 @@ describe('ERD paint audit (L1 exit gates)', () => {
           expect(defects.labelCss).toBeGreaterThanOrEqual(frozen.defects.labelCss!);
           expect(defects.titleCss).toBeGreaterThanOrEqual(frozen.defects.titleCss!);
           expect(report.displayScale).toBeGreaterThanOrEqual(frozen.displayScale - 1e-9);
-          expect(report.viewBox.width).toBeCloseTo(frozen.viewBox.width, 3);
+          // A narrower painting is the improvement the L3 grid exists for, so the
+          // frozen width is an upper bound, never a target.
+          expect(report.viewBox.width).toBeLessThanOrEqual(frozen.viewBox.width + 1e-6);
         });
 
         it('should be byte-identical on a second run', () => {
@@ -160,7 +162,8 @@ describe('ERD word wrap', () => {
   it('should keep the full text of a wrapped ERD card row available to the annex', () => {
     const data = convertEngramErdScene(loadErdFixture('erd-hub-12'));
     const card = measureErdCard(data.document, Object.values(data.document.entities).find(entity => erdText(entity.attributes, 'name') === 'E01')!.id, false, cardLineMeasurer());
-    for (const row of card.rows) {
+    // The overflow row of the keys level is a count, not a field row.
+    for (const row of card.rows.filter(row => !row.overflow)) {
       expect(row.name.join(''), row.field.id).toBe(row.field.name);
       expect(midWordBreaks(row.name, row.field.name), row.field.id).toEqual([]);
     }
