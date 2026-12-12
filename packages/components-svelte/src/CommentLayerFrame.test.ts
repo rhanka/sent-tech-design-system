@@ -244,10 +244,12 @@ describe("CommentLayer virtual frame source", () => {
     await waitFor(() => {
       expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(0);
     });
-    // Both threads stay listed in the panel as unattached.
+    // Both threads stay listed in the panel: the text anchor is a structural
+    // orphan, the confirmed missing block lands in the orphan section.
     expect(container.querySelector(".st-review-panel")).toBeTruthy();
     expect(container.textContent).toContain("Legacy text thread stays list-only.");
     expect(container.textContent).toContain("Missing block thread.");
+    await waitFor(() => expect(container.querySelector(".st-review-orphans")).toBeTruthy());
     expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });
 
@@ -403,5 +405,139 @@ describe("CommentLayer virtual frame source", () => {
     expect([...vignette.classList].some((name) => name.startsWith("st-review-authorship__vignette--tone-"))).toBe(
       true,
     );
+  });
+
+  it("keeps a thread pending (neither orphan nor announced) until the frame agent reports the block missing", async () => {
+    const fixture = createFixture();
+    const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(1)", aid: "pending-block", v: "v1" });
+    const created = await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "Thread waiting on the frame agent.",
+    });
+    const comments = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+    const onOrphansChange = vi.fn();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onReply: vi.fn(),
+        onOrphansChange,
+      },
+    });
+
+    const handle = stub.emitted[0]!.handle;
+    const liveRegion = () => container.querySelector('[aria-live="polite"]')?.textContent?.trim() ?? "";
+
+    // Before any geometry snapshot the agent has not resolved the handle yet:
+    // the thread is pending — listed, not pinned, not an orphan, not announced.
+    expect(liveRegion()).not.toMatch(/unattached|orphan/i);
+    expect(onOrphansChange).toHaveBeenLastCalledWith([]);
+    expect(container.querySelector(".st-review-panel")).toBeTruthy();
+    expect(container.textContent).toContain("Thread waiting on the frame agent.");
+    expect(container.querySelector(".st-review-orphans")).toBeNull();
+    expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(0);
+
+    // The agent resolved the section key against the child edition and reports
+    // the block missing (production shape: no extra flag on the geometry entry):
+    // the thread is now an orphan and it is announced.
+    stub.emit([{ handle, state: "missing" }]);
+    await waitFor(() => {
+      const last = onOrphansChange.mock.calls.at(-1)![0] as Array<{ threadId: string }>;
+      expect(last.map((thread) => thread.threadId)).toEqual([created.threadId]);
+    });
+    await waitFor(() => expect(liveRegion()).toMatch(/unattached \(orphan\)/i));
+    expect(container.querySelector(".st-review-orphans")).toBeTruthy();
+    expect(container.textContent).toContain("Thread waiting on the frame agent.");
+  });
+
+  it("does not announce a thread that simply has no geometry yet, then attaches it", async () => {
+    const fixture = createFixture();
+    const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(2)", aid: "late-block", v: "v1" });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "Thread pinned once the child answers.",
+    });
+    const comments: ReviewComment[] = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+    const onOrphansChange = vi.fn();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onReply: vi.fn(),
+        onOrphansChange,
+      },
+    });
+
+    const liveRegion = () => container.querySelector('[aria-live="polite"]')?.textContent?.trim() ?? "";
+    expect(liveRegion()).not.toMatch(/unattached|orphan/i);
+    expect(onOrphansChange).toHaveBeenLastCalledWith([]);
+
+    stub.emit([
+      {
+        handle: stub.emitted[0]!.handle,
+        state: "visible",
+        rect: { x: 100, y: 120, width: 80, height: 40 },
+      },
+    ]);
+    sizeFrame(container, 800, 600);
+
+    await waitFor(() => {
+      expect(container.querySelectorAll(".st-review-layer__pin-slot")).toHaveLength(1);
+    });
+    expect(onOrphansChange).toHaveBeenLastCalledWith([]);
+    expect(liveRegion()).not.toMatch(/unattached|orphan/i);
+  });
+
+  it("renders the layer and its panel copy from a partial labels override", async () => {
+    const fixture = createFixture();
+    const sk = encodeAnchor({ t: "element", sel: "p:nth-of-type(1)", aid: "labelled", v: "v1" });
+    await fixture.adapter.create({
+      tenant: "ws",
+      target: { ...TARGET, sectionKey: sk },
+      body: "Thread on a labelled layer.",
+    });
+    const comments: ReviewComment[] = await fixture.adapter.list("ws", TARGET);
+    const stub = createStubSource();
+
+    const { container } = render(CommentLayer, {
+      props: {
+        mode: "review",
+        target: TARGET,
+        artifactVersion: "v1",
+        comments,
+        currentUser: ALICE,
+        anchorSource: stub.source,
+        onReply: vi.fn(),
+        labels: {
+          addComment: "Ajouter un commentaire",
+          pinsLabel: "Repères de commentaire",
+          panelTitle: "Remarques",
+          panelFilterGroup: "Filtrer les fils",
+          panelFilterAll: "Tous",
+        },
+      },
+    });
+
+    expect(screen.getByRole("button", { name: "Ajouter un commentaire" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Repères de commentaire" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Remarques" })).toBeTruthy();
+    expect(screen.getByRole("group", { name: "Filtrer les fils" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Tous/ })).toBeTruthy();
+    // Untouched keys keep their English default.
+    expect(container.textContent).toContain("1 comment");
   });
 });
