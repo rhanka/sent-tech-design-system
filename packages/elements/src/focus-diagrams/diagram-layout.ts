@@ -9,7 +9,7 @@ import {
   type SceneLayoutInput,
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
-import { ARCHIMATE_SCENE_METRICS, archimateEntityOf, archimateNodeOverflow, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { ARCHIMATE_SCENE_METRICS, archimateEdgeDiagnostics, archimateEntityOf, archimateNodeOverflow, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import {
   DossierDiagramError,
   readEntityProposed,
@@ -508,7 +508,10 @@ export function drawDossierDiagram(
     return [...overflow].filter((item) => item.code === "card-overflow" || item.code === "zone-overflow");
   });
   const warnings = drawing.result.warnings.filter(({ code }) => layoutFailures.has(code) || code.endsWith("-overflow"));
-  return { ...withNarrowPansFalse(drawing, layout), diagnostics: [...diagnostics, ...warnings] };
+  // archimate@2 two-headed relations whose heads had to shrink below the recognisable minimum
+  // to fit their route are reported the same way, through this draw result.
+  const edgeDiagnostics = archimateEdgeDiagnostics(drawing.scene.edges) as unknown as (CardDiagnostic | ZoneDiagnostic)[];
+  return { ...withNarrowPansFalse(drawing, layout), diagnostics: [...diagnostics, ...edgeDiagnostics, ...warnings] };
 }
 
 /**
