@@ -19,7 +19,9 @@ import {
   archimateTextOverflow,
   renderArchimateEdgeSvg,
   renderArchimateHeadLayer,
+  renderArchimateShaftLayer,
   renderArchimateShaftSvg,
+  renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "../../src/presentation/archimate-sparx.js";
 import { defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
@@ -115,6 +117,15 @@ describe("archimate@2 relations", () => {
   });
   const points = [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 200, y: 100 }];
   const heads = (svg: string) => [...svg.matchAll(/data-archimate-head="([^"]+)" data-archimate-head-end="([^"]+)"/g)].map((m) => `${m[2]}:${m[1]}`);
+  const pathPoints = (svg: string): [number, number][] => {
+    const nums = [.../ d="([^"]+)"/.exec(svg)![1]!.matchAll(/-?\d+(?:\.\d+)?/g)].map((n) => Number(n[0]));
+    const pts: [number, number][] = [];
+    for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i]!, nums[i + 1]!]);
+    return pts;
+  };
+  const polygonPoints = (svg: string): [number, number][] =>
+    [...svg.matchAll(/<polygon points="([^"]+)"/g)].flatMap((m) => m[1]!.split(" ").map((point) => point.split(",").map(Number) as [number, number]));
+  const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
   it.each([
     ["composition", {}, ["source:diamond-filled"], undefined],
@@ -227,6 +238,125 @@ describe("archimate@2 relations", () => {
     expect(elbow).toContain("data-archimate-head=\"arrow\"");
     expect(elbow).not.toMatch(/NaN/);
   });
+
+  it("sizes the head from the terminal run, not the total length: (0,0)->(100,0)->(100,2)", () => {
+    const spec = archimateRelationOf(relation("specialization"))!;
+    const route = [{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 2 }];
+    const svg = renderArchimateEdgeSvg({ occurrence: "occurrence:r.t", points: route, spec });
+    const triangle = polygonPoints(svg);
+    expect(triangle).toHaveLength(3);
+    expect(triangle).toContainEqual([100, 2]);
+    // the triangle fits the 2 long terminal run: its base sits on the bend (y = 0), never above it
+    for (const point of triangle) expect(point[1]).toBeGreaterThanOrEqual(-1e-9);
+    const base = triangle.filter((point) => point[1] !== 2);
+    const baseCenter: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
+    expect(baseCenter[1]).toBeCloseTo(0, 1);
+    expect(dist([100, 2], baseCenter)).toBeCloseTo(2, 1); // head length = terminal run, scale = 2/13
+    // the shaft stops inside the same terminal segment, at the head cut (12 * scale), not around the bend
+    const shaft = pathPoints(renderArchimateShaftSvg({ occurrence: "occurrence:r.t", points: route, spec }));
+    const end = shaft[shaft.length - 1]!;
+    expect(end[0]).toBeCloseTo(100, 0);
+    expect(end[1]).toBeGreaterThanOrEqual(0);
+    expect(end[1]).toBeLessThanOrEqual(2);
+    expect(Math.abs(dist(end, [100, 2]) - 12 * (2 / 13))).toBeLessThan(0.15);
+  });
+
+  it("fits both heads of two-headed short connectors inside their terminal runs", () => {
+    const spec = archimateRelationOf(relation("assignment"))!; // source dot, target arrow
+    // short terminal runs (2) at both ends, long middle run: scale = min(2/9, 2/12, (104-6)/21) = 1/6
+    const svg = renderArchimateEdgeSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 100 }, { x: 4, y: 100 }], spec });
+    expect(heads(svg)).toEqual(["source:dot", "target:arrow"]);
+    const dot = /<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/.exec(svg)!;
+    expect(Number(dot[1]) - Number(dot[3])).toBeGreaterThanOrEqual(-1e-9);
+    expect(Number(dot[1]) + Number(dot[3])).toBeLessThanOrEqual(2 + 1e-9);
+    for (const point of polygonPoints(svg)) {
+      expect(point[0]).toBeGreaterThanOrEqual(2 - 1e-9);
+      expect(point[0]).toBeLessThanOrEqual(4 + 1e-9);
+    }
+    const shaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 100 }, { x: 4, y: 100 }], spec }));
+    expect(shaft[0]![1]).toBe(0);
+    expect(shaft[0]![0]).toBeGreaterThanOrEqual(0);
+    expect(shaft[0]![0]).toBeLessThanOrEqual(2);
+    expect(shaft[shaft.length - 1]![1]).toBe(100);
+    expect(shaft[shaft.length - 1]![0]).toBeGreaterThanOrEqual(2);
+    // short total route: both heads and a minimal shaft share the 10 units (scale = (10-6)/21)
+    const short = renderArchimateEdgeSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 10 }], spec });
+    for (const point of polygonPoints(short)) {
+      expect(point[1]).toBeGreaterThanOrEqual(-1e-9);
+      expect(point[1]).toBeLessThanOrEqual(10 + 1e-9);
+    }
+    const shortShaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 10 }], spec }));
+    expect(dist(shortShaft[0]!, shortShaft[shortShaft.length - 1]!)).toBeGreaterThanOrEqual(5.9);
+  });
+
+  it("trims every shared-fan member at the one canonical head geometry, whatever the order or carrier ids", () => {
+    const spec = archimateRelationOf(relation("specialization"))!;
+    // unequal members: route lengths 240 / 150 / 298, terminal runs 40 / 10 / 2 -> admissible scales 1, 10/13, 2/13
+    const routes = [
+      [{ x: 0, y: 100 }, { x: 0, y: 160 }, { x: 100, y: 160 }, { x: 100, y: 200 }],
+      [{ x: 100, y: 60 }, { x: 100, y: 190 }, { x: 100, y: 200 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 198 }, { x: 100, y: 198 }, { x: 100, y: 200 }],
+    ];
+    const canonical = 2 / 13, cut = 12 * canonical, tip: [number, number] = [100, 200];
+    const member = (id: string, points: (typeof routes)[number]) => ({ occurrence: id, spec, points });
+    const geometryOf = (members: ReturnType<typeof member>[]) => {
+      const shafts = renderArchimateShaftsByOccurrence(members);
+      const layer = renderArchimateHeadLayer(members);
+      const paths = members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)![1]}`).sort();
+      return { layer, paths: paths.join("\n"), shafts };
+    };
+    const base = [member("occurrence:r.a", routes[0]!), member("occurrence:r.b", routes[1]!), member("occurrence:r.c", routes[2]!)];
+    const first = geometryOf(base);
+    // one painted head, sized by the canonical scale: its base sits 2 units behind the tip
+    expect([...first.layer.matchAll(/data-archimate-head="/g)]).toHaveLength(1);
+    const triangle = polygonPoints(first.layer);
+    const baseCenter: [number, number] = [(triangle[1]![0] + triangle[2]![0]) / 2, (triangle[1]![1] + triangle[2]![1]) / 2];
+    expect(Math.abs(dist(tip, baseCenter) - 13 * canonical)).toBeLessThan(0.15);
+    // every shaft ends at the head base cut of that one geometry, on its terminal segment
+    for (const item of base) {
+      const pts = pathPoints(first.shafts.get(item.occurrence)!);
+      const end = pts[pts.length - 1]!;
+      expect(end[0]).toBeCloseTo(100, 0);
+      expect(end[1]).toBeGreaterThanOrEqual(198);
+      expect(end[1]).toBeLessThanOrEqual(200);
+      expect(Math.abs(dist(end, tip) - cut), item.occurrence).toBeLessThan(0.15);
+    }
+    // reversed / permuted ordering: identical head layer and identical shaft geometry
+    for (const order of [[2, 1, 0], [1, 2, 0], [2, 0, 1]]) {
+      const permuted = geometryOf(order.map((index) => base[index]!));
+      expect(permuted.layer).toBe(first.layer);
+      expect(permuted.paths).toBe(first.paths);
+    }
+    // swapped carrier ids (the tiny member no longer owns the lowest id, then owns it): identical output
+    const swapped = geometryOf([member("occurrence:r.c", routes[0]!), member("occurrence:r.a", routes[1]!), member("occurrence:r.b", routes[2]!)]);
+    expect(swapped.layer).toBe(first.layer);
+    expect(swapped.paths).toBe(first.paths);
+    expect(renderArchimateShaftLayer(base)).toContain(first.paths.split("\n")[0]!.split("=")[1]!);
+  });
+
+  it("applies the same canonical geometry to a source fan (composition diamonds)", () => {
+    const spec = archimateRelationOf(relation("composition"))!;
+    const routes = [
+      [{ x: 100, y: 0 }, { x: 100, y: 40 }, { x: 0, y: 40 }, { x: 0, y: 140 }],
+      [{ x: 100, y: 0 }, { x: 100, y: 2 }, { x: 0, y: 2 }, { x: 0, y: 198 }],
+    ];
+    const canonical = 2 / 18, cut = 17 * canonical, tip: [number, number] = [100, 0];
+    const member = (id: string, points: (typeof routes)[number]) => ({ occurrence: id, spec, points });
+    const members = [member("occurrence:r.z", routes[0]!), member("occurrence:r.a", routes[1]!)];
+    const layer = renderArchimateHeadLayer(members);
+    expect([...layer.matchAll(/data-archimate-head="/g)]).toHaveLength(1);
+    const farthest = Math.max(...polygonPoints(layer).map((point) => dist(point, tip)));
+    expect(Math.abs(farthest - 18 * canonical)).toBeLessThan(0.15);
+    const shafts = renderArchimateShaftsByOccurrence(members);
+    for (const item of members) {
+      const start = pathPoints(shafts.get(item.occurrence)!)[0]!;
+      expect(start[0]).toBeCloseTo(100, 0);
+      expect(Math.abs(dist(start, tip) - cut), item.occurrence).toBeLessThan(0.15);
+    }
+    const swapped = [member("occurrence:r.a", routes[0]!), member("occurrence:r.z", routes[1]!)];
+    expect(renderArchimateHeadLayer(swapped)).toBe(layer);
+    expect(renderArchimateHeadLayer([...members].reverse())).toBe(layer);
+  });
 });
 
 describe("archimate@2 text stays inside the fixed card", () => {
@@ -319,5 +449,84 @@ describe("archimate@2 text stays inside the fixed card", () => {
     for (const line of notes) expect(widthOf(line, 15, "body")).toBeLessThanOrEqual(260 - 24 + 0.5);
     expect(notes.at(-1)!.endsWith("…")).toBe(true);
     for (const m of folded.matchAll(/data-archimate-role="body"[^>]* y="([\d.]+)"/g)) expect(Number(m[1])).toBeLessThan(146.25);
+  });
+
+  it("paints nothing (not even an ellipsis) when one character plus the ellipsis does not fit the smallest width", () => {
+    const unbreakable = "ExtremelyLongUnbrokenIdentifierWithoutAnySeparatorAtAll";
+    const svg = card(actor, { text: { title: unbreakable, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height });
+    expect(svg).not.toContain("…");
+    for (const line of linesOf(svg, "title")) expect(widthOf(line, 20, "title", true)).toBeLessThanOrEqual(8 + 0.5);
+    const overflow = archimateTextOverflow({ document, entity: actor.id, text: { title: unbreakable, kicker: "Type" }, width: 28, height: ARCHIMATE_CARD.height, measure });
+    const title = overflow.find((item) => item.slot === "title")!;
+    expect(title).toBeDefined();
+    expect(title.hiddenLength).toBe(unbreakable.length);
+    expect(attr(svg, "data-archimate-truncated")).toContain("title");
+  });
+
+  it("allows zero title lines when the card height leaves no room for one line", () => {
+    const unbreakable = "ExtremelyLongUnbrokenIdentifierWithoutAnySeparatorAtAll";
+    const svg = card(actor, { text: { title: unbreakable, kicker: "Type", body: description }, width: 260, height: 36 });
+    expect(linesOf(svg, "title")).toEqual([]);
+    expect(linesOf(svg, "body")).toEqual([]);
+    for (const m of svg.matchAll(/<text [^>]*? y="([\d.]+)"[^>]*>([^<]*)</g)) {
+      if (m[2] !== "") expect(Number(m[1])).toBeLessThanOrEqual(36);
+    }
+    const overflow = archimateTextOverflow({ document, entity: actor.id, text: { title: unbreakable, kicker: "Type", body: description }, width: 260, height: 36, measure });
+    const title = overflow.find((item) => item.slot === "title")!;
+    expect(title).toBeDefined();
+    expect(title.allocatedPx).toBe(0);
+    expect(title.neededPx).toBeGreaterThan(0);
+    expect(title.hiddenLength).toBe(unbreakable.length);
+  });
+
+  it("measures the zone (and card) kicker with the painter's 0.5 letter-spacing per glyph", () => {
+    const grouping = { ...specimens[0]!, id: entityRef("grp2"), type: "grouping", attributes: { name: text("g") } } as Entity;
+    const doc = { ...document, entities: { ...document.entities, [grouping.id]: grouping } };
+    const longKicker = "VeryLongKickerLabelWithoutSpaces";
+    const spaced = (line: string, size: number) => widthOf(line, size, "kicker") + 0.5 * [...line].length;
+    const zone = renderArchimateSparxCard({
+      document: doc, entity: grouping.id, text: { title: "Domaine", kicker: longKicker }, width: 120, height: 200, zone: true, measure,
+    });
+    const [kickerLine] = linesOf(zone, "kicker");
+    expect(kickerLine!.endsWith("…")).toBe(true);
+    expect(spaced(kickerLine!, 12)).toBeLessThanOrEqual(120 - 26 + 0.5);
+    const tabWidth = Number(attr(zone, "data-archimate-tab")!.split("x")[0]);
+    expect(tabWidth).toBeLessThanOrEqual(120);
+    expect(spaced(kickerLine!, 12)).toBeLessThanOrEqual(tabWidth - 26 + 1);
+    const zoneOverflow = archimateTextOverflow({ document: doc, entity: grouping.id, text: { title: "Domaine", kicker: longKicker }, width: 120, height: 200, zone: true, measure });
+    const kickerReport = zoneOverflow.find((item) => item.slot === "kicker")!;
+    expect(kickerReport).toMatchObject({ code: "zone-overflow", text: longKicker.toUpperCase() });
+    expect(kickerReport.hiddenLength).toBe(longKicker.length - (kickerLine!.length - 1));
+    // the card painter carries the same letter-spacing on its kicker
+    const narrowCard = card(actor, { text: { title: "Client", kicker: longKicker }, width: 120, height: ARCHIMATE_CARD.height });
+    const [cardKicker] = linesOf(narrowCard, "kicker");
+    expect(spaced(cardKicker!, 12)).toBeLessThanOrEqual(120 - 20 - 24 - 10 + 0.5);
+  });
+
+  it("counts hidden characters as the original length minus the kept original prefix (spaces and literal ellipses included)", () => {
+    const literal = "Wait… Enregistrement des sinistres de la région nord pour l'ensemble des agences et des partenaires courtiers du réseau";
+    const svg = card(actor, { text: { title: literal, kicker: "Type" } });
+    const titles = linesOf(svg, "title");
+    expect(titles.at(-1)!.endsWith("…")).toBe(true);
+    const keptPrefix = titles.join(" ").slice(0, -1);
+    expect(literal.startsWith(keptPrefix)).toBe(true);
+    const overflow = archimateTextOverflow({ document, entity: actor.id, text: { title: literal, kicker: "Type" }, width: 260, height: 146.25, measure });
+    const title = overflow.find((item) => item.slot === "title")!;
+    expect(title.text).toBe(literal);
+    expect(title.hiddenLength).toBe(literal.length - keptPrefix.length);
+    expect(title.hiddenLength).toBeGreaterThan(0);
+  });
+
+  it("contains a long unbreakable label at the smallest zone geometry", () => {
+    const grouping = { ...specimens[0]!, id: entityRef("grp3"), type: "grouping", attributes: { name: text("g") } } as Entity;
+    const doc = { ...document, entities: { ...document.entities, [grouping.id]: grouping } };
+    const unbreakable = "ExtremelyLongUnbrokenIdentifierWithoutAnySeparatorAtAll";
+    const zone = renderArchimateSparxCard({
+      document: doc, entity: grouping.id, text: { title: unbreakable, kicker: "GroupingLabelWithoutSpacesAtAll" }, width: 60, height: 80, zone: true, measure,
+    });
+    for (const line of linesOf(zone, "title")) expect(widthOf(line, 21, "title", true)).toBeLessThanOrEqual(60 - 26 + 0.5);
+    for (const line of linesOf(zone, "kicker")) expect(widthOf(line, 12, "kicker") + 0.5 * [...line].length).toBeLessThanOrEqual(60 - 26 + 0.5);
+    expect(Number(attr(zone, "data-archimate-tab")!.split("x")[0])).toBeLessThanOrEqual(60);
+    expect(archimateTextOverflow({ document: doc, entity: grouping.id, text: { title: unbreakable, kicker: "GroupingLabelWithoutSpacesAtAll" }, width: 60, height: 80, zone: true, measure }).map((item) => item.slot).sort()).toEqual(["kicker", "title"]);
   });
 });
