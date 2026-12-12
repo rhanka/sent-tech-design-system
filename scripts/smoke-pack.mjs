@@ -113,6 +113,7 @@ function distFiles(pkgRelDir, ext) {
 const rootManifest = readJson("package.json");
 const richTextManifest = readJson("packages/rich-text/package.json");
 const reactManifest = readJson("packages/components-react/package.json");
+const preactManifest = readJson("packages/components-preact/package.json");
 const vueManifest = readJson("packages/components-vue/package.json");
 const angularManifest = readJson("packages/components-angular/package.json");
 const datavizSvelteManifest = readJson("packages/dataviz-svelte/package.json");
@@ -136,6 +137,7 @@ function distFilesLazy(pkgRelDir, ext) {
 }
 
 const reactComponentFiles = () => distFilesLazy("packages/components-react", "js");
+const preactComponentFiles = () => distFilesLazy("packages/components-preact", "js");
 const vueComponentFiles = () => distFilesLazy("packages/components-vue", "js");
 const angularComponentFiles = () => distFilesLazy("packages/components-angular", "js");
 const svelteComponentFiles = () => distFilesLazy("packages/components-svelte", "svelte");
@@ -289,6 +291,14 @@ const packages = [
   {
     name: "@sentropic/design-system-react",
     get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...reactComponentFiles()]; },
+  },
+  {
+    name: "@sentropic/design-system-preact",
+    // First public release (0.1.0). The package ships no stylesheet of its own
+    // (theme CSS comes from @sentropic/design-system-themes), so unlike the
+    // React entry there is no dist/styles.css to require.
+    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", ...preactComponentFiles()]; },
+    absentPatterns: ["\\.srchash$"],
   },
   {
     name: "@sentropic/design-system-skills",
@@ -484,6 +494,17 @@ const deepVerify = {
     peers: [
       ["react", reactManifest.devDependencies.react],
       ["react-dom", reactManifest.devDependencies["react-dom"]],
+    ],
+  },
+  "@sentropic/design-system-preact": {
+    // Same closure as React: the component source compiles against the themes
+    // package (and its tokens), and both are packed from the local workspace.
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    // The consumer app (cv) runs Preact + Signals, and both are declared as
+    // peerDependencies of the package.
+    peers: [
+      ["preact", preactManifest.devDependencies.preact],
+      ["@preact/signals", preactManifest.devDependencies["@preact/signals"]],
     ],
   },
   "@sentropic/design-system-vue": {

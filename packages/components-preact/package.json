@@ -1,10 +1,12 @@
 {
   "name": "@sentropic/design-system-preact",
-  "version": "0.0.0-p0.0",
-  "private": true,
+  "version": "0.1.0",
   "license": "MIT",
-  "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds (lot P0 scaffold; private until lot P8).",
+  "description": "Preact + Signals components for the Sentropic design system. JSX source of truth for the Preact and the emitted React builds.",
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/rhanka/sent-tech-design-system.git",
@@ -24,7 +26,9 @@
   },
   "files": [
     "dist",
-    "!dist/.srchash"
+    "!dist/.srchash",
+    "LICENSE",
+    "LICENSE.THIRD-PARTY.md"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.json && node scripts/emit-react.mjs && tsc -p .react-emit/tsconfig.json",
