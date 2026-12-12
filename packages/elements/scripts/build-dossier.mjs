@@ -177,7 +177,7 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1360 * 1024;
+const rawBudget = 1380 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -190,12 +190,26 @@ const rawBudget = 1360 * 1024;
 // 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
 // the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
 // reading (1,750 and 1,862 bytes spare).
-// PR #441 (phone DiagramSceneFigure, merged with main): raw 1,357 -> 1,360 KiB.
-// CI measured 1,390,679 raw / 365,550 gzip at 24e8f9933, 1,111 bytes over the
-// old raw budget; 1,359 KiB would have left only 937 bytes of raw headroom, so
-// 1,360 KiB is the smallest whole-KiB step that keeps at least 1 KiB spare
-// (1,961 raw, 1,042 gzip — the 358 KiB gzip budget already holds).
-const gzipBudget = 358 * 1024;
+// PR #443 (Focus interim readable diagrams) merged with PR #444: main's
+// 1,357/358 KiB is the base and this branch adds its own delta on top of it.
+// The two features share one renderer bundle, so the delta is read off the
+// merged build rather than added from the branch's pre-#444 steps: the merge
+// measures 1,407,834 raw / 370,584 gzip locally, and each cap takes the
+// smallest whole-KiB step that leaves at least 1 KiB of headroom, 1,376 KiB
+// raw (1,190 bytes spare) and 364 KiB gzip (2,152 bytes spare). Gzip takes one
+// extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
+// previous readings (364,730 against 363,643 for PR #444, 362,047 against
+// 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
+// PR #441 (phone DiagramSceneFigure) merged with #443: 1,376/364 KiB is the
+// base and the phone restack's own delta rides on the same renderer bundle, so
+// it is read off the merged build as well. That build measures 1,411,661 raw /
+// 371,724 gzip locally, +3,827 raw / +1,140 gzip over #443's reading, with the
+// review-core 0.2.1 that elements pins resolved from its nested install, as in
+// the lock. 1,380 KiB raw is the smallest whole-KiB step leaving at least 1 KiB
+// spare (1,459 bytes). Gzip takes 366 KiB rather than the 365 KiB its own 1 KiB
+// would allow (2,036 bytes spare), so that the documented CI zlib offset -
+// 1,907 bytes on the #441 reading - still leaves about 1 KiB spare.
+const gzipBudget = 366 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

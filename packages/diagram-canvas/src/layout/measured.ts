@@ -1389,7 +1389,10 @@ function layoutMeasuredPass(
   const headerWrapsToContent = sourceView === undefined;
   const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
     const outer = hasContent && headerWrapsToContent ? contentWidth : Math.max(floor, contentWidth);
-    return narrowRestackActive ? Math.min(outer, narrowZoneMax) : outer;
+    // A leaf card wider than the phone frame (460 px `v1`) cannot be painted
+    // narrower, so a frame never narrows below the cards it holds: the drawing
+    // scales to the column instead of leaving cards painted past their frame.
+    return narrowRestackActive ? Math.min(outer, Math.max(narrowZoneMax, hasContent && phoneLeafOverflows() ? contentWidth : 0)) : outer;
   };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
@@ -1513,6 +1516,12 @@ function layoutMeasuredPass(
     }
     return widest === 0 ? 0 : Math.ceil(widest + reserve + 1);
   }
+  /**
+   * True when some leaf card's anatomy is wider than the phone frame itself, so
+   * the restacked column may not narrow below the cards it holds.
+   */
+  const phoneLeafOverflows = (): boolean =>
+    narrowRestackActive && options.phoneKeepsWideCards === true && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2595,7 +2604,8 @@ function layoutMeasuredPass(
         const entry = presentation.entities[occurrence];
         const folded = kind !== "leaf";
         const anatomyWidth = cardWidthOf(occurrence);
-        const narrowCap = folded ? narrowZoneMax : narrowLeafMax;
+        // A leaf wider than the phone frame is never capped below its anatomy.
+        const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
         const cap = narrowRestackActive ? narrowCap : Infinity;
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
@@ -2671,10 +2681,15 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          const contentOuter = Math.min(outer, narrowZoneMax);
-          outer = narrowOuterOf(id, outer);
+          const incomingOuter = outer;
+          const contentOuter = Math.min(incomingOuter, narrowZoneMax);
+          outer = narrowOuterOf(id, incomingOuter);
           // A zone filling the column centres its content (seatBox offset).
           if (outer > contentOuter) naturalWidths.set(id, contentOuter);
+          // phoneKeepsWideCards: a leaf card wider than the phone frame cannot be
+          // painted narrower, so the restacked frame keeps the width the cards
+          // composed in this zone need.
+          if (phoneLeafOverflows()) outer = Math.max(outer, Math.min(incomingOuter, stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0)));
           narrowHeaderHeight = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2697,10 +2712,15 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          const contentOuter = Math.min(outer, narrowZoneMax);
-          outer = narrowOuterOf(id, outer);
+          const incomingOuterGrid = outer;
+          const contentOuterGrid = Math.min(incomingOuterGrid, narrowZoneMax);
+          outer = narrowOuterOf(id, incomingOuterGrid);
           // A zone filling the column centres its content (seatBox offset).
-          if (outer > contentOuter) naturalWidths.set(id, contentOuter);
+          if (outer > contentOuterGrid) naturalWidths.set(id, contentOuterGrid);
+          // phoneKeepsWideCards: a leaf card wider than the phone frame cannot be
+          // painted narrower, so the restacked frame keeps the width the cards
+          // composed in this zone need.
+          if (phoneLeafOverflows()) outer = Math.max(outer, Math.min(incomingOuterGrid, gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0)));
           narrowHeaderHeightGrid = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2754,10 +2774,15 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
       if (narrowRestackActive) {
-        const contentOuter = Math.min(outer, narrowZoneMax);
-        outer = narrowOuterOf(id, outer);
+        const incomingOuterLevel = outer;
+        const contentOuterLevel = Math.min(incomingOuterLevel, narrowZoneMax);
+        outer = narrowOuterOf(id, incomingOuterLevel);
         // A zone filling the column centres its content (seatBox offset).
-        if (outer > contentOuter) naturalWidths.set(id, contentOuter);
+        if (outer > contentOuterLevel) naturalWidths.set(id, contentOuterLevel);
+        // phoneKeepsWideCards: a leaf card wider than the phone frame cannot be
+        // painted narrower, so the restacked frame keeps the width the cards
+        // composed in this zone need.
+        if (phoneLeafOverflows()) outer = Math.max(outer, Math.min(incomingOuterLevel, level.width + (ordered.length > 0 ? 2 * contentInset : 0)));
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
       }
       outerWidths.set(id, outer);
