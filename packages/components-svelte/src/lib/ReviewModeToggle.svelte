@@ -47,7 +47,8 @@
   const copy = $derived(resolveReviewLabels(labelsProp));
 
   const ariaLabel = $derived.by(() => {
-    const parts = [label];
+    const parts: string[] = [];
+    if (label.trim().length > 0) parts.push(label);
     if (openCount > 0) parts.push(fillLabel(copy.reviewToggleOpenCount, { count: openCount }));
     if (unreadCount > 0)
       parts.push(fillLabel(copy.reviewToggleUnreadCount, { count: unreadCount }));
@@ -85,7 +86,7 @@
 >
   <MessageSquare size={15} strokeWidth={2} aria-hidden="true" />
   <span class="st-review-toggle__label">
-    {label}{#if openCount > 0}<span class="st-review-toggle__count"> · {openCount}</span>{/if}
+    {label}{#if openCount > 0}<span class="st-review-toggle__count">{#if label.trim().length > 0}{" · "}{/if}{openCount}</span>{/if}
   </span>
   {#if unreadCount > 0}
     <Badge
@@ -114,5 +115,6 @@
   .st-review-toggle__count {
     font-weight: 600;
     opacity: 0.9;
+    white-space: nowrap;
   }
 </style>
