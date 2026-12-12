@@ -15,6 +15,7 @@
     FrameSourceGeometry,
     FrameSourcePick,
   } from "./comment-frame-source.js";
+  import type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 
   export type ReviewMode = "view" | "review";
 
@@ -96,6 +97,10 @@
      * consumers keep picking).
      */
     canComment?: boolean;
+    /** Localized copy override for the layer and its panel/thread children, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
+    /** Optional override for every anchor description (quote excerpt by default). */
+    formatAnchorLabel?: ReviewAnchorLabelFormatter | null;
   };
 </script>
 
@@ -118,11 +123,13 @@
   import CommentPin from "./CommentPin.svelte";
   import ThreadPanel from "./ThreadPanel.svelte";
   import {
+    formatAnchorEncodeError,
     formatAnchorLabel,
     formatPinAriaLabel,
     getFocusableElements,
     handleFocusTrapKeydown,
   } from "./review-markdown.js";
+  import { anchorExcerpt, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   interface OverlayBox {
     top: number;
@@ -209,8 +216,13 @@
     anchorSource = null,
     frame,
     canComment = true,
+    labels: labelsProp,
+    formatAnchorLabel: formatAnchorLabelProp,
     ...rest
   }: CommentLayerProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
+  const anchorFormatter = $derived(formatAnchorLabelProp ?? null);
 
   const isFrameMode = $derived(anchorSource != null);
   // The shell frame renders as soon as the snippet is provided so the
@@ -463,15 +475,28 @@
       const allResolved = entries.every((e) => e.thread.state === "closed");
       const anyActive = entries.some((e) => e.thread.threadId === effectiveActiveThreadId);
       const isCluster = entries.length > 1;
-      const excerpt = formatAnchorLabel(first.thread.anchor, 60);
+      const excerpt = anchorFormatter
+        ? anchorFormatter(first.thread.anchor)
+        : anchorExcerpt(first.thread.anchor, copy);
+      const unreadDetails =
+        unreadCount > 0 ? `, ${fillLabel(copy.panelUnreadCount, { count: unreadCount })}` : "";
       const ariaLabel = isCluster
-        ? `${entries.length} threads clustered, ${totalComments} comments${unreadCount > 0 ? `, ${unreadCount} unread` : ""}, on '${excerpt}'`
+        ? fillLabel(copy.clusterAnnouncement, {
+            details: `${fillLabel(copy.clusterThreadsMany, {
+              count: entries.length,
+            })}, ${fillLabel(
+              totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
+              { count: totalComments },
+            )}${unreadDetails}`,
+            on: fillLabel(copy.pinOn, { excerpt }),
+          })
         : formatPinAriaLabel({
             index: first.index,
             count: totalComments,
             unreadCount,
             resolved: allResolved,
             excerpt,
+            labels: copy,
           });
 
       return {
@@ -521,40 +546,67 @@
     return map;
   });
 
-  const framePartition = $derived.by<{ attached: ReviewThread[]; orphaned: ReviewThread[] }>(
-    () => {
-      const attached: ReviewThread[] = [];
-      const orphaned: ReviewThread[] = [];
-      if (!isFrameMode) return { attached, orphaned };
-      const geometry = frameGeometryByHandle;
-      for (const thread of threads) {
-        if (
-          thread.anchor === null ||
-          thread.anchor.t !== "element" ||
-          thread.sectionKey === undefined
-        ) {
-          orphaned.push(thread);
-          continue;
-        }
-        const handle = frameHandles.get(thread.threadId);
-        if (handle === undefined || frameDroppedThreadIds.has(thread.threadId)) {
-          orphaned.push(thread);
-          continue;
-        }
-        const entry = geometry.get(handle);
-        if (entry === undefined) {
-          attached.push(thread);
-          continue;
-        }
-        if (entry.state === "missing") {
-          orphaned.push(thread);
-          continue;
-        }
-        attached.push(thread);
+  /**
+   * Three-way frame partition. The child frame agent only reports a geometry
+   * entry once it has resolved the watched section key against the current
+   * child edition, so `state: "missing"` is the authoritative post-resolution
+   * "unattached" signal and the thread is an ORPHAN. Until that entry arrives
+   * (no geometry yet) the thread is PENDING: neither pinned nor orphaned, so
+   * no orphan announcement fires before the agent has resolved.
+   */
+  const framePartition = $derived.by<{
+    attached: ReviewThread[];
+    pending: ReviewThread[];
+    orphaned: ReviewThread[];
+  }>(() => {
+    const attached: ReviewThread[] = [];
+    const pending: ReviewThread[] = [];
+    const orphaned: ReviewThread[] = [];
+    if (!isFrameMode) return { attached, pending, orphaned };
+    const geometry = frameGeometryByHandle;
+    for (const thread of threads) {
+      if (
+        thread.anchor === null ||
+        thread.anchor.t !== "element" ||
+        thread.sectionKey === undefined
+      ) {
+        orphaned.push(thread);
+        continue;
       }
-      return { attached, orphaned };
-    },
-  );
+      // Dropped by the admission guard (invalid/deferred/over-budget): the child
+      // never resolves it, so it can never hold a handle.
+      if (frameDroppedThreadIds.has(thread.threadId)) {
+        orphaned.push(thread);
+        continue;
+      }
+      const handle = frameHandles.get(thread.threadId);
+      if (handle === undefined) {
+        pending.push(thread);
+        continue;
+      }
+      const entry = geometry.get(handle);
+      if (entry === undefined) {
+        pending.push(thread);
+        continue;
+      }
+      if (entry.state === "missing") {
+        orphaned.push(thread);
+        continue;
+      }
+      attached.push(thread);
+    }
+    return { attached, pending, orphaned };
+  });
+
+  /** Attached + pending threads, in parent order: everything the panel should list. */
+  const framePanelThreads = $derived.by<ReviewThread[]>(() => {
+    const pendingIds = new Set(framePartition.pending.map((thread) => thread.threadId));
+    return threads.filter(
+      (thread) =>
+        pendingIds.has(thread.threadId) ||
+        framePartition.attached.some((attached) => attached.threadId === thread.threadId),
+    );
+  });
 
   const framePins = $derived.by<FramePinCluster[]>(() => {
     if (!isFrameMode) return [];
@@ -601,15 +653,28 @@
       const allResolved = items.every((item) => item.thread.state === "closed");
       const anyActive = items.some((item) => item.thread.threadId === effectiveActiveThreadId);
       const isCluster = items.length > 1;
-      const excerpt = formatAnchorLabel(first.thread.anchor, 60);
+      const excerpt = anchorFormatter
+        ? anchorFormatter(first.thread.anchor)
+        : anchorExcerpt(first.thread.anchor, copy);
+      const unreadDetails =
+        unreadCount > 0 ? `, ${fillLabel(copy.panelUnreadCount, { count: unreadCount })}` : "";
       const ariaLabel = isCluster
-        ? `${items.length} threads clustered, ${totalComments} comments${unreadCount > 0 ? `, ${unreadCount} unread` : ""}, on '${excerpt}'`
+        ? fillLabel(copy.clusterAnnouncement, {
+            details: `${fillLabel(copy.clusterThreadsMany, {
+              count: items.length,
+            })}, ${fillLabel(
+              totalComments === 1 ? copy.commentCountOne : copy.commentCountMany,
+              { count: totalComments },
+            )}${unreadDetails}`,
+            on: fillLabel(copy.pinOn, { excerpt }),
+          })
         : formatPinAriaLabel({
             index: first.order + 1,
             count: totalComments,
             unreadCount,
             resolved: allResolved,
             excerpt,
+            labels: copy,
           });
       return {
         id: items.map((item) => item.thread.threadId).join("+"),
@@ -632,7 +697,10 @@
     openClusterId ? (framePins.find((pin) => pin.id === openClusterId) ?? null) : null,
   );
 
-  // Notify host of orphan partition changes and politely announce newly orphaned threads.
+  // Notify host of orphan partition changes and politely announce newly orphaned
+  // threads. In frame mode `framePartition.orphaned` only receives a thread once
+  // the frame agent reported it missing (post-resolution), so the announcement
+  // cannot fire while a thread is merely pending.
   $effect(() => {
     const orphans = isFrameMode ? framePartition.orphaned : resolution.orphaned;
     onOrphansChange?.(orphans);
@@ -647,8 +715,8 @@
     if (newlyOrphaned > 0 && mode === "review") {
       liveAnnouncement =
         newlyOrphaned === 1
-          ? "1 comment thread is now unattached (orphan)."
-          : `${newlyOrphaned} comment threads are now unattached (orphans).`;
+          ? copy.orphanAnnouncementOne
+          : fillLabel(copy.orphanAnnouncementMany, { count: newlyOrphaned });
     }
     prevOrphanIds = nextIds;
   });
@@ -1331,7 +1399,7 @@
       : {
           anchor,
           sectionKey: null,
-          error: encoded.message,
+          error: formatAnchorEncodeError(encoded, copy),
           top,
           left,
           invoker,
@@ -1390,7 +1458,17 @@
   async function handleComposerSubmit(body: string) {
     const session = composerSession;
     if (!session || session.sectionKey === null) {
-      throw new Error(session?.error ?? "Unable to encode anchor for this selection.");
+      throw new Error(
+        session?.error ??
+          formatAnchorEncodeError(
+            {
+              code: "INVALID_ANCHOR",
+              message: "Unable to encode anchor for this selection.",
+              maxLength: 0,
+            },
+            copy,
+          ),
+      );
     }
     const createdSectionKey = session.sectionKey;
     const invoker = session.invoker;
@@ -1406,7 +1484,7 @@
     });
     composerSession = null;
     draftBody = "";
-    liveAnnouncement = "Comment thread created.";
+    liveAnnouncement = copy.threadCreated;
 
     // Preserve focus after submit: keep any host-assigned focus, otherwise move focus
     // to the integrated ThreadPanel heading (SPEC-r6 §3), then the created pin, invoker, or layer.
@@ -1532,7 +1610,11 @@
       <CommentComposer
         author={currentUser}
         initialBody={draftBody}
-        quotePreview={formatAnchorLabel(session.anchor, 140)}
+        quotePreview={formatAnchorLabel(session.anchor, {
+          labels: copy,
+          formatAnchorLabel: anchorFormatter,
+        })}
+        labels={copy}
         anchorError={session.error}
         autofocus={true}
         trapFocus={true}
@@ -1552,18 +1634,18 @@
         class="st-review-layer__confirm"
         role="alertdialog"
         aria-modal="true"
-        aria-label="Discard unsaved comment draft"
+        aria-label={copy.discardTitle}
         tabindex="-1"
       >
         <p class="st-review-layer__confirm-text">
-          You have an unsaved comment draft. Discard it and exit review mode?
+          {copy.discardMessage}
         </p>
         <div class="st-review-layer__confirm-actions">
           <Button type="button" variant="secondary" size="sm" onclick={handleKeepEditing}>
-            Keep editing
+            {copy.discardKeep}
           </Button>
           <Button type="button" variant="danger" size="sm" onclick={handleDiscardDraft}>
-            Discard draft
+            {copy.discardConfirm}
           </Button>
         </div>
       </div>
@@ -1591,7 +1673,7 @@
           width={frameSize.width}
           height={frameSize.height}
           role="group"
-          aria-label="Comment pins"
+          aria-label={copy.pinsLabel}
         >
           {#if flashBox}
             <rect
@@ -1633,10 +1715,10 @@
           {#if frameArmed}
             <div class="st-review-layer__capture" role="status">
               <span class="st-review-layer__capture-text">
-                Choose a block in the document, or press Escape to cancel.
+                {copy.capturePrompt}
               </span>
               <Button type="button" variant="secondary" size="sm" onclick={cancelFrameCapture}>
-                Cancel
+                {copy.captureCancel}
               </Button>
             </div>
           {:else if !composerSession}
@@ -1646,7 +1728,7 @@
               size="sm"
               onclick={(event) => startFrameCapture(event.currentTarget as HTMLElement | null)}
             >
-              Add comment
+              {copy.addComment}
             </Button>
           {/if}
         {/if}
@@ -1655,7 +1737,7 @@
             bind:this={clusterPopoverEl}
             class="st-review-layer__cluster-popover st-review-layer__cluster-popover--flow"
             role="dialog"
-            aria-label="Clustered comment threads"
+            aria-label={copy.clusterTitle}
             tabindex="-1"
           >
             <ul class="st-review-layer__cluster-list">
@@ -1679,14 +1761,14 @@
         {/if}
         {#if frameCaptureStale}
           <p class="st-review-layer__capture-error" role="status">
-            This pick could not be attached. Choose another block.
+            {copy.captureError}
           </p>
         {/if}
         {#if composerSession}
           <div
             class="st-review-layer__composer st-review-layer__composer--flow"
             role="dialog"
-            aria-label="Add comment"
+            aria-label={copy.composerTitle}
           >
             {@render composerBody(composerSession)}
           </div>
@@ -1727,7 +1809,7 @@
         ></div>
       {/if}
 
-      <div class="st-review-layer__pins" role="group" aria-label="Comment pins">
+      <div class="st-review-layer__pins" role="group" aria-label={copy.pinsLabel}>
         {#each clusters as cluster (cluster.id)}
           <div
             class="st-review-layer__pin-anchor"
@@ -1777,7 +1859,7 @@
           bind:this={clusterPopoverEl}
           class="st-review-layer__cluster-popover"
           role="dialog"
-          aria-label="Clustered comment threads"
+          aria-label={copy.clusterTitle}
           tabindex="-1"
           style:top={`${openCluster.box.top + 28}px`}
           style:left={`${Math.max(0, openCluster.box.left)}px`}
@@ -1818,7 +1900,7 @@
             onfocusout={handleSelectionTriggerFocusOut}
             onclick={handleSelectionTriggerClick}
           >
-            Add comment
+            {copy.addComment}
           </Button>
         </div>
       {/if}
@@ -1827,7 +1909,7 @@
         <div
           class="st-review-layer__composer"
           role="dialog"
-          aria-label="Add comment"
+          aria-label={copy.composerTitle}
           style:top={`${composerSession.top}px`}
           style:left={`${composerSession.left}px`}
         >
@@ -1843,7 +1925,7 @@
   {#if panelMounted}
     <div bind:this={panelHostEl} class="st-review-layer__panel">
       <ThreadPanel
-        threads={isFrameMode ? framePartition.attached : resolution.resolved.map((entry) => entry.thread)}
+        threads={isFrameMode ? framePanelThreads : resolution.resolved.map((entry) => entry.thread)}
         orphaned={isFrameMode ? framePartition.orphaned : resolution.orphaned}
         {currentUser}
         activeThreadId={effectiveActiveThreadId}
@@ -1852,6 +1934,8 @@
         {readState}
         {canModerate}
         compact={panelCompact}
+        labels={copy}
+        formatAnchorLabel={anchorFormatter}
         onSelect={handleSelectThread}
         onFilterChange={onPanelFilterChange}
         onClose={handlePanelClose}
