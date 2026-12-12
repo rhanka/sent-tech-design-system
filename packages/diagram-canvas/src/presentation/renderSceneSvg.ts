@@ -184,6 +184,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}</g>`;
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
+  const edgeByOccurrence=new Map(scene.edges.map(edge=>[String(edge.occurrence),edge]));
   const labels=scene.labels.map(label=>{
     const b=label.box;
     const labelLineHeight=Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
@@ -199,9 +200,20 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
       ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
-    const isPill = (isProcess || scene.r7Connectors) && !label.bundle && label.erd !== true;
+    const isPill = (isProcess || (scene.r7Connectors && scene.r7LabelContract)) && !label.bundle && label.erd !== true;
     const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
-    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${text}</g>`;
+    // Owner r4: a link label's pill border takes the stroke width and ink of
+    // its own link, in world units (no vector-effect), whatever the paint
+    // zoom or label treatment produced the box. Bundle and ERD role labels
+    // keep the neutral label border.
+    const linkedEdge = label.bundle === undefined && label.erd !== true ? edgeByOccurrence.get(String(label.occurrence)) : undefined;
+    const pillStroke = linkedEdge === undefined ? undefined : linkedEdge.r7
+      ? { color: linkedEdge.emphasis === "emphasis" ? LINK_EMPHASIS_STROKE : restingInk, width: connectorStrokeWidth(linkedEdge, processMetrics) }
+      : { color: "var(--st-component-diagramScene-edgeStroke, #64748b)", width: 1.5 };
+    const rectStroke = pillStroke === undefined
+      ? ` stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"`
+      : ` stroke="${pillStroke.color}" stroke-width="${pillStroke.width}"`;
+    return leader+`<g data-scene-label="${escape(label.occurrence)}" transform="translate(${b.x} ${b.y})" font-size="${edgeLabelSize}" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}"${pillRx} fill="var(--st-component-diagramScene-labelSurface, #ffffff)"${rectStroke}/>${text}</g>`;
   }).join('');
   const defaultMarker=scene.r7Connectors
     ?`<marker id="scene-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="10.5" markerHeight="10.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="${restingInk}"/></marker>`

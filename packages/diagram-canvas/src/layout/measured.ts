@@ -5,8 +5,9 @@ import { DEFAULT_FLOW_TOKENS, planFlows, placeFlowMarks } from "./flows.js";
 import { layoutErd } from "./erd.js";
 import { layoutSequence } from "./sequence.js";
 import { layoutProcess } from "./process.js";
+import { r7ArrivalRun, resolveConnectorHeadCssSpec } from "./connectorHead.js";
 import { layoutLifecycle } from "./lifecycle.js";
-import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, resolveMinReadableScale } from "../camera.js";
+import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_LINK_EMPHASIS_STROKE_WIDTH, FIT_PAINT_INSET, MIN_R7_EDGE_LABEL_CSS_PX, resolveMinReadableScale } from "../camera.js";
 import { diagramAnatomyOf, isR7ConnectorPresentation } from "../r7Mode.js";
 /**
  * Measured diagram layout (M3 §4.6–§4.8, layout half of §5.6; placement by
@@ -168,7 +169,7 @@ import {
   type CheckedRoute,
 } from "./routeSpacing.js";
 import { lintDiagramConventions, type ArrowDirectionEdgeInput, type ZoneTagLintEntry } from "./conventions.js";
-import { rectsIntersect } from "../geometry.js";
+import { distanceToPolyline, rectsIntersect } from "../geometry.js";
 import type { Rect, Vec2 } from "../transform.js";
 import { evaluateVisibility } from "../visibility.js";
 import {
@@ -179,6 +180,7 @@ import {
   refusedLayout,
   resolveRowPack,
   ROOT_LEVEL_KEY,
+  responsiveUnzoomAllowed,
   validateRowPack,
   type LayoutMetrics,
   type LayoutOptions,
@@ -502,9 +504,10 @@ const HEADER_ROUNDS = 6;
 const LANE_TOLERANCE = 0.5;
 /** Lanes offered to routes on each side outside the drawing, at most. */
 const OUTER_LANES = 6;
-/** MAJ-1: at most one widening round after pass 1 (BF-6); afterwards the set only shrinks. */
-const WIDEN_ROUNDS = 1;
-
+/** RD-26 O-2 §4: absolute cap of a gap widened for a straight label, world units. */
+const STRAIGHT_LABEL_ABSOLUTE_MAX_GAP = 240;
+/** RD-26 O-2 §7: gutter slack acceptance budget (A1), world units. */
+const GUTTER_SLACK_MAX = 30;
 export interface LayoutExecutionContext {
   readonly plan?: NominalCompositionPlan;
   readonly memo?: SubtreeMemo;
@@ -539,7 +542,7 @@ interface PlanExecutionShared {
 }
 
 interface PlanExecutionContext {
-  readonly mode: "nominal-plan" | "state";
+  readonly mode: "nominal-plan" | "state" | "phone-structural";
   readonly plan?: NominalCompositionPlan;
   readonly memo?: SubtreeMemo;
   readonly tauOverride?: number;
@@ -858,16 +861,47 @@ export function layoutMeasured(
     };
   }
   const first = layoutMeasuredPass(document, options, sourceView, new Set(), stateCtx);
-  if (first.status !== "laid-out" || first.flowTargets === undefined) return first;
-  const forced = new Set<string>();
-  const failed = new Set(first.warnings.filter((w) => w.code === "route-obstructed" || w.code === "badge-unplaced").flatMap((w) => w.refs));
-  const plan = planFlows(document, first.view, options.registry, options, new Set());
-  for (const [key, members] of plan.groups) {
-    if (members.length >= 2 && !first.flowBundles?.some((b) => b.id === key) && members.some((m) => failed.has(m.occurrence))) forced.add(key);
+  let result: LayoutResult = first;
+  if (first.status === "laid-out" && first.flowTargets !== undefined) {
+    const forced = new Set<string>();
+    const failed = new Set(first.warnings.filter((w) => w.code === "route-obstructed" || w.code === "badge-unplaced").flatMap((w) => w.refs));
+    const plan = planFlows(document, first.view, options.registry, options, new Set());
+    for (const [key, members] of plan.groups) {
+      if (members.length >= 2 && !first.flowBundles?.some((b) => b.id === key) && members.some((m) => failed.has(m.occurrence))) forced.add(key);
+    }
+    if (forced.size > 0) {
+      const repaired = layoutMeasuredPass(document, options, sourceView, forced, stateCtx);
+      result = repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
+    }
   }
-  if (forced.size === 0) return first;
-  const repaired = layoutMeasuredPass(document, options, sourceView, forced, stateCtx);
-  return repaired.status === "laid-out" ? { ...repaired, flowRepairPasses: 1 } : repaired;
+  // RD-26 O-2 §11.2: on phone widths (actual content width <= 600) a compact
+  // result with spacing conflicts, obstructions, unplaced labels or
+  // outstanding demands is inadmissible; retry once with the stacked-zones
+  // structural arrangement and adopt it only when it passes every audit.
+  const phoneFailureCodes = new Set(["route-spacing-conflict", "channel-capacity-exceeded", "route-obstructed", "label-unplaced", "channel-unresolved", "docking-overflow"]);
+  const phoneInadmissible = (candidate: LayoutResult): boolean =>
+    candidate.status === "laid-out" && candidate.warnings.some((warning) => phoneFailureCodes.has(warning.code));
+  if (options.targetWidth <= 600 && result.status === "laid-out" && result.flowRepairPasses === undefined && phoneInadmissible(result)) {
+    const structural = layoutMeasuredPass(document, options, sourceView, new Set(), {
+      mode: "phone-structural",
+      ...(stateCtx?.shared === undefined ? {} : { shared: stateCtx.shared }),
+    });
+    // RD-26 O-2 §10.2/§11.7: a structural candidate whose measured label
+    // centres already sit off their own routes cannot pass the paint audit
+    // (presentation drops unplaceable pills), so it is not adoptable.
+    const structuralLabelsOnRoutes = (candidate: LayoutResult): boolean => {
+      if (candidate.status !== "laid-out" || candidate.labelBoxes === undefined) return true;
+      for (const [id, box] of Object.entries(candidate.labelBoxes)) {
+        const points = candidate.view.relationOccurrences[id]?.waypoints;
+        if (points === undefined || points.length < 2) continue;
+        const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+        if (distanceToPolyline(centre, points) > 0.5) return false;
+      }
+      return true;
+    };
+    if (structural.status === "laid-out" && !phoneInadmissible(structural) && structuralLabelsOnRoutes(structural)) return structural;
+  }
+  return result;
 }
 
 function layoutMeasuredPass(
@@ -977,6 +1011,11 @@ function layoutMeasuredPass(
   };
   const hints: LayoutHints = options.hints ?? {};
   let composition = hints.composition;
+  // H-5: on the r7 class the head is world-unit geometry, so the straight run
+  // kept before the target border is a fixed world length. Flow documents keep
+  // the CSS-px head of their own path and are left untouched.
+  const flowProfile = document.profileRefs.length === 1 && (document.profileRefs[0] === "process@1" || document.profileRefs[0] === "dataflow@1" || document.profileRefs[0] === "state@1");
+  const worldHeads = r7Routing && routeSpacing > 0 && !flowProfile;
   const zoneRule = r7Routing || composition !== undefined;
   const gaps = resolveGaps(options.hints, metrics);
   const globalStretch = hints.stretch ?? false;
@@ -1400,6 +1439,24 @@ function layoutMeasuredPass(
   const levelKeyOf = (parent: EntityRef | undefined): string =>
     parent === undefined ? ROOT_LEVEL_KEY : representativeOf(parent);
 
+  // RD-26 O-2 §11.4 structural phone arrangement: zones stack vertically and
+  // leaf cards stack in one column inside their zone. Every composed grid is
+  // re-solved single-column (bands in visible order) and every stack becomes
+  // a column. Runs only in the phone-structural candidate pass; the compact
+  // pass keeps the authored composition untouched.
+  if (planCtx?.mode === "phone-structural" && composition !== undefined) {
+    const grids = { ...composition.grids } as Record<string, import("@sentropic/diagram-core").LayoutGrid>;
+    for (const [key, grid] of Object.entries(composition.grids)) {
+      if (grid === undefined || !Array.isArray(grid.stage_columns) || grid.stage_columns.length <= 1) continue;
+      const order = key === ROOT_LEVEL_KEY ? rootOrder : orderedChildrenOf(key as EntityRef);
+      grids[key] = narrowRestackGridForPhone(grid, order);
+    }
+    const stacks = Object.fromEntries(
+      Object.entries(composition.stacks).map(([key, stack]) => [key, { ...stack, axis: "column" as const }]),
+    );
+    composition = { ...composition, grids: grids as typeof composition.grids, stacks };
+  }
+
   // DC-2a placement (§3.3): one packing function for the root and every
   // expanded zone. A level is a `Run` of boxes in reading order; authored
   // groups partition it into sub-runs, each packed on its own in its authored
@@ -1730,6 +1787,8 @@ function layoutMeasuredPass(
     readonly widen: ReadonlyMap<string, number>;
     readonly external: ReadonlySet<string>;
     readonly southUExtra?: ReadonlyMap<EntityRef, number>;
+    /** RD-26 O-2 §7: trim snapshots evaluate the settled routing reservations; new straight demands are not raised inside a trim evaluation. */
+    readonly straightDemands?: boolean;
   }
   interface PassOutcome {
     readonly result: LayoutResult;
@@ -1801,10 +1860,24 @@ function layoutMeasuredPass(
    * and orientations chosen. With a plan, shelves and orientations are the
    * frozen ones of pass 1 and the listed gutters take their asked gap.
    */
+  // RD-26 O-2 §9: shared pass counter. Every runPass of the call increments
+  // it, including rejected trim/flip candidates; the outer controller stops
+  // at the whole-call budget instead of a pass-number guard (RD-26 O-2 §6.4).
+  let straightLabelPasses = 0;
+  const straightLabelFallbacksAll = new Map<string, StraightLabelFallbackAccum>();
+  interface StraightLabelFallbackAccum {
+    readonly edgeId: string;
+    readonly neededGap: number;
+    readonly currentGap: number;
+    readonly extraGap: number;
+    readonly maxExtraGap: number;
+    readonly reason: string;
+  }
   const runPass = (
     plan: PassPlan | undefined,
     orientationOverrides?: ReadonlyMap<string, LevelOrientation>,
   ): PassOutcome => {
+    straightLabelPasses += 1;
     const warnings: LayoutWarning[] = [];
     const overflows: MeasurementOverflow[] = [];
     const warnOverflow = (overflow: MeasurementOverflow, zone: boolean): void => {
@@ -2025,7 +2098,11 @@ function layoutMeasuredPass(
       let orientation: LevelOrientation;
       let shelves: readonly (readonly number[])[];
       const forcedOrientation = run.mode === "auto" ? orientationOverrides?.get(run.key) : undefined;
-      if (narrowCards && run.mode !== "columns") {
+      if (planCtx?.mode === "phone-structural" && run.mode === "auto") {
+        // RD-26 O-2 §11.4: one column — singleton shelves stacked vertically.
+        orientation = "rows";
+        shelves = boxes.map((_, index) => [index]);
+      } else if (narrowCards && run.mode !== "columns") {
         // P1d (TB with subgraphs, measured path): a flowchart declaring TB
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
@@ -2135,7 +2212,7 @@ function layoutMeasuredPass(
           if (zoneRule) {
             const leftZone = itemHasZone(run.items[leftSlot]!);
             const rightZone = itemHasZone(run.items[rightSlot]!);
-            if (leftZone && rightZone) return zoneGutter;
+            if (leftZone && rightZone) return Math.min(STRAIGHT_LABEL_ABSOLUTE_MAX_GAP, Math.max(zoneGutter, activeWiden?.get(`${run.key}|along|${String(slot)}`) ?? 0));
             return Math.max(
               gapAfterOf(leftSlot) ?? (leftZone || rightZone ? zoneAlongBase : cardAlongBase),
               activeWiden?.get(`${run.key}|along|${String(slot)}`) ?? 0,
@@ -2154,7 +2231,7 @@ function layoutMeasuredPass(
             const nextShelf = shelves[shelf + 1]!;
             const currentZone = shelfHasZone(run, shelves[shelf]!);
             const nextZone = shelfHasZone(run, nextShelf);
-            if (currentZone && nextZone) return zoneGutter;
+            if (currentZone && nextZone) return Math.min(STRAIGHT_LABEL_ABSOLUTE_MAX_GAP, Math.max(zoneGutter, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0));
             const base = currentZone || nextZone ? zoneAcrossBase : cardAcrossBase;
             return Math.max(gapAfterOf(last) ?? base, activeWiden?.get(`${run.key}|across|${String(shelf)}`) ?? 0);
           }
@@ -3052,11 +3129,109 @@ function layoutMeasuredPass(
     // edge keeps its bridge and its label is reported unplaced.
     const drawingTop = Math.min(0, ...[...rects.values()].map((rect) => rect.y));
     const drawingBottom = Math.max(0, ...[...rects.values()].map((rect) => rect.y + rect.height));
+    // H-5: world-unit straight run kept before the target border of one drawn
+    // link — three head lengths of its own head spec, the bend radius, and the
+    // unit that `straightRoom` removes. Zero for every link the router must not
+    // reserve for: no head, an ERD relation, a numbered flow step.
+    const arrivalRunOf = (edge: DrawnEdge): number => {
+      if (!worldHeads) return 0;
+      const occurrence = projected.relationOccurrences[edge.occurrence];
+      if (occurrence === undefined) return 0;
+      const semantic = document.relations[occurrence.relation];
+      if (semantic?.profile === "erd@1" || semantic?.type === "flow-step") return 0;
+      const relStyle = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
+      if ((resolveArrowhead(occurrence.arrowhead ?? relStyle?.arrowhead)?.canonicalKind ?? "arrow") === "none") return 0;
+      const emphasis = resolveLinkEmphasis(occurrence.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
+      return r7ArrivalRun(resolveConnectorHeadCssSpec({ emphasis }).lengthCss, metrics.edgeCornerRadius);
+    };
+    // H-5: the arrival run is reserved only where it has room. Its corridor —
+    // from the target border out to the run plus one border clearance, one
+    // border clearance wide on each side — must hold no shape of this edge and
+    // must end inside the content box the two ends share. Elsewhere the link
+    // keeps the route it had before the reservation (RD-26 amendment 1).
+    const arrivalStubOf = (edge: DrawnEdge, id: RelationRef, end: Vec2, endExit: Vec2, within: Rect | undefined): number => {
+      const run = arrivalRunOf(edge);
+      if (run <= 0) return 0;
+      const reach = run + borderClearance;
+      const far = { x: end.x + reach * endExit.x, y: end.y + reach * endExit.y };
+      if (within !== undefined && (far.x < within.x || far.y < within.y || far.x > within.x + within.width || far.y > within.y + within.height)) return 0;
+      const corridor: Rect = {
+        x: Math.min(end.x + endExit.x, far.x) - Math.abs(endExit.y) * borderClearance,
+        y: Math.min(end.y + endExit.y, far.y) - Math.abs(endExit.x) * borderClearance,
+        width: Math.abs(endExit.x) * (reach - 1) + 2 * Math.abs(endExit.y) * borderClearance,
+        height: Math.abs(endExit.y) * (reach - 1) + 2 * Math.abs(endExit.x) * borderClearance,
+      };
+      return shapesOf(id).some((shape) => rectsIntersect(shape, corridor)) ? 0 : run;
+    };
     const sideOverrides = new Map<RelationRef, { readonly source: PortSide; readonly target: PortSide; readonly turn: boolean }>();
     const labelledPairs = new Map<string, number>();
     const usedUTracks = new Map<string, number>();
     const southUDemand = new Map<EntityRef, number>();
     const potentialSouthUDemand = new Map<string, { readonly containerId: EntityRef; readonly needed: number }>();
+    // Owner r3, option D (light spacing): a labelled sibling link whose
+    // straight bridge is too short for its label asks its gap to widen by
+    // the missing amount — within the stated budget — instead of taking the
+    // U lane below. Accepted demands are mapped onto gutters after routing
+    // (like the unplaced-label probe) and drive one more pass; a demand the
+    // budget cannot pay falls back to the U lane and is reported.
+    interface StraightLabelDemand {
+      readonly edgeId: string;
+      readonly neededGap: number;
+      readonly band: Rect;
+      readonly level: string;
+      readonly horizontal: boolean;
+    }
+    interface StraightLabelFallback {
+      readonly edgeId: string;
+      readonly neededGap: number;
+      readonly currentGap: number;
+      readonly extraGap: number;
+      readonly maxExtraGap: number;
+      readonly reason: string;
+    }
+    const straightLabelDemands = new Map<string, StraightLabelDemand>();
+    const straightLabelFallbacks = new Map<string, StraightLabelFallback>();
+    const bundledEdgeIds = new Set(Object.values(edgeBundles).flatMap((bundle) => bundle.members.map(String)));
+    const straightBaseLabelSize = metrics.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+    const straightLabelPillPad = metrics.labelMargin / 2 * (straightBaseLabelSize / DEFAULT_EDGE_LABEL_SIZE);
+    const drawingWidthNow = Math.max(0, ...[...rects.values()].map((rect) => rect.x + rect.width)) - Math.min(0, ...[...rects.values()].map((rect) => rect.x));
+    const drawingHeightNow = Math.max(0, ...[...rects.values()].map((rect) => rect.y + rect.height)) - Math.min(0, ...[...rects.values()].map((rect) => rect.y));
+    let acceptedStraightExtra = 0;
+    const layoutZoomAtWidth = (width: number): number => width > 0
+      ? Math.min(1, Math.max(narrowCards ? narrowScale : MIN_ZOOM, (options.targetWidth - (narrowCards ? 2 * FIT_PAINT_INSET : 0)) / width))
+      : 1;
+    const overviewLabelSizeAt = (zoom: number): number => straightBaseLabelSize * zoom < MIN_R7_EDGE_LABEL_CSS_PX * 1.02
+      ? Math.ceil(MIN_R7_EDGE_LABEL_CSS_PX * 1.02 / zoom * 64) / 64
+      : straightBaseLabelSize;
+    const wrapStraightLabel = (text: string, measureWidth: (line: string) => number, maxWidth: number): string[] => {
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length < 2) return [text];
+      const greedy = (width: number): string[] => {
+        const lines: string[] = [];
+        let current = words[0]!;
+        for (const word of words.slice(1)) {
+          const candidate = `${current} ${word}`;
+          if (measureWidth(candidate) <= width) current = candidate;
+          else { lines.push(current); current = word; }
+        }
+        lines.push(current);
+        return lines;
+      };
+      const atMax = greedy(maxWidth);
+      if (atMax.length <= 3) return atMax;
+      let lo = Math.ceil(Math.max(...words.map((word) => measureWidth(word))));
+      let hi = Math.ceil(measureWidth(words.join(" ")));
+      while (lo < hi) {
+        const mid = Math.floor((lo + hi) / 2);
+        if (greedy(mid).length <= 3) hi = mid; else lo = mid + 1;
+      }
+      return greedy(lo);
+    };
+    const hasAuthoredGapHint = (horizontal: boolean): boolean => {
+      if ((horizontal ? hints.cardGapX : hints.cardGapY) !== undefined) return true;
+      const visit = (group: LayoutGroup): boolean => group.gapAfter !== undefined || group.items.some((item) => isLayoutGroup(item) && visit(item));
+      return (hints.grouping ?? []).some(visit);
+    };
     for (const edge of [...drawnEdges].sort((left, right) => byString(left.occurrence, right.occurrence))) {
       const id = edge.occurrence as unknown as RelationRef;
       const size = routeSizes.get(id);
@@ -3089,6 +3264,77 @@ function layoutMeasuredPass(
         };
         if (vBridge >= size.height + 2 * metrics.labelMargin && !shapesOf(id).some((shape) => rectsIntersect(shape, band))) continue;
       }
+      // Straight-label widening (RD-26 O-2 §4, owner ruling): widen this gap
+      // up to the label footprint, at most the absolute 240 cap, instead of
+      // detouring — at narrow widths subject to the responsive unzoom floor
+      // of 0.85x the fit with the wrapped label still fitting at its readable
+      // size. A demand past 240 keeps the U lane below and is reported after
+      // routing. Authored gaps stay fixed.
+      const straightEligible = worldHeads
+        && ((composition === undefined && nominalPlan === undefined) || planCtx?.mode === "phone-structural")
+        && plan?.straightDemands !== false
+        && placementParentOf(source) !== undefined && placementParentOf(source) === placementParentOf(target)
+        && (options.edgeLabelTreatment ?? "wrapped") === "wrapped"
+        && !bundledEdgeIds.has(String(edge.occurrence))
+        && kinds.get(source) !== "container-expanded" && kinds.get(target) !== "container-expanded"
+        && kinds.get(source) !== "legend-expanded" && kinds.get(target) !== "legend-expanded"
+        && !hasAuthoredGapHint(sideBySide);
+      if (straightEligible) {
+        const alongSize = sideBySide ? size.width : size.height;
+        const currentGap = sideBySide ? bridge : vBridge;
+        // Label plus its two margins, rounded up to the half unit: the
+        // channel audit expects exactly this gap for a placed label, and
+        // the half-unit cushion keeps the widened pass settled on it.
+        const neededGap = Math.ceil((alongSize + 2 * metrics.labelMargin) * 2) / 2;
+        const extraGap = neededGap - currentGap;
+        const gapBand: Rect = sideBySide
+          ? { x: Math.min(a.x + a.width, b.x + b.width), y: Math.max(a.y, b.y), width: bridge, height: Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) }
+          : { x: Math.max(a.x, b.x), y: Math.min(a.y + a.height, b.y + b.height), width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x), height: vBridge };
+        if (extraGap <= 0) continue;
+        if (!shapesOf(id).some((shape) => rectsIntersect(shape, gapBand))) {
+          const shared = sharedContainerOf(source, target);
+          const maxExtraGap = Math.max(0, STRAIGHT_LABEL_ABSOLUTE_MAX_GAP - currentGap);
+          let reason: string | undefined;
+          if (neededGap > STRAIGHT_LABEL_ABSOLUTE_MAX_GAP + 1e-9) reason = "axis-cap";
+          else if (narrowCards) {
+            const extentNow = sideBySide ? drawingWidthNow : drawingHeightNow;
+            const totalExtra = acceptedStraightExtra + extraGap;
+            if (!responsiveUnzoomAllowed(1 / Math.max(1, extentNow), 1 / Math.max(1, extentNow + totalExtra))) {
+              reason = "unzoom-floor";
+            } else if (sideBySide) {
+              const zoomWidened = layoutZoomAtWidth(drawingWidthNow + totalExtra);
+              const scale = overviewLabelSizeAt(zoomWidened) / straightBaseLabelSize;
+              const freeWidened = neededGap - 2 * metrics.labelMargin - 2 * straightLabelPillPad * scale;
+              const text = edgeLabelOf(document, edge.relation);
+              const measureWidth = (line: string): number => edgeLabelMeasure({
+                text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+              }).width * scale;
+              const wrapped = text === undefined ? [String(alongSize)] : wrapStraightLabel(text, measureWidth, freeWidened);
+              const wrappedWidth = text === undefined ? alongSize * scale : Math.max(...wrapped.map((line) => measureWidth(line)));
+              if (wrappedWidth > freeWidened + 1e-9) reason = "readability";
+            }
+          }
+          if (reason === undefined) {
+            acceptedStraightExtra += extraGap;
+            straightLabelDemands.set(String(edge.occurrence), {
+              edgeId: String(edge.occurrence),
+              neededGap,
+              band: gapBand,
+              level: shared === undefined ? ROOT_LEVEL_KEY : String(representativeOf(shared)),
+              horizontal: sideBySide,
+            });
+            continue;
+          }
+          straightLabelFallbacks.set(String(edge.occurrence), {
+            edgeId: String(edge.occurrence), neededGap, currentGap, extraGap, maxExtraGap, reason,
+          });
+          if (!straightLabelFallbacksAll.has(String(edge.occurrence))) {
+            straightLabelFallbacksAll.set(String(edge.occurrence), {
+              edgeId: String(edge.occurrence), neededGap, currentGap, extraGap, maxExtraGap, reason,
+            });
+          }
+        }
+      }
       const probe = metrics.labelMargin;
       const pairKey = [source, target].sort().join("|");
       const nth = labelledPairs.get(pairKey) ?? 0;
@@ -3104,10 +3350,13 @@ function layoutMeasuredPass(
       const depth = (sideBySide ? size.height : size.width) + 2 * probe;
       const pitch = Math.max(depth + 2 * metrics.labelMargin, routeSpacing > 0 ? routeSpacing : 0);
       const uEdgeClearance = routeSpacing > 0 ? borderClearance : 0;
+      // H-5: the lane run must sit far enough from the two card borders to keep
+      // the arrival run, so the lane starts half its depth past that run.
+      let uLaneOffset = Math.max(uEdgeClearance, arrivalRunOf(edge) - depth / 2);
       const laneFreeRow = (side: "south" | "north", attempt: number, ignoreWithinBottom = false): boolean => {
         const base = side === "south"
-          ? Math.max(a.y + a.height, b.y + b.height) + uEdgeClearance
-          : Math.min(a.y, b.y) - depth - uEdgeClearance;
+          ? Math.max(a.y + a.height, b.y + b.height) + uLaneOffset
+          : Math.min(a.y, b.y) - depth - uLaneOffset;
         const top = side === "south" ? base + attempt * pitch : base - attempt * pitch;
         const centres = [a.x + a.width / 2, b.x + b.width / 2];
         const lane: Rect = { x: Math.min(...centres), y: top, width: Math.abs(centres[0]! - centres[1]!), height: depth };
@@ -3132,8 +3381,8 @@ function layoutMeasuredPass(
       };
       const laneFreeCol = (side: "east" | "west", attempt: number): boolean => {
         const base = side === "east"
-          ? Math.max(a.x + a.width, b.x + b.width) + uEdgeClearance
-          : Math.min(a.x, b.x) - depth - uEdgeClearance;
+          ? Math.max(a.x + a.width, b.x + b.width) + uLaneOffset
+          : Math.min(a.x, b.x) - depth - uLaneOffset;
         const left = side === "east" ? base + attempt * pitch : base - attempt * pitch;
         const centres = [a.y + a.height / 2, b.y + b.height / 2];
         const lane: Rect = { x: left, y: Math.min(...centres), width: depth, height: Math.abs(centres[0]! - centres[1]!) };
@@ -3164,7 +3413,8 @@ function layoutMeasuredPass(
             : Math.max(a.y + a.height, b.y + b.height) >= drawingBottom
               ? "south"
               : undefined;
-      let placed = false;
+      let placed = false as boolean;
+      const placeU = (): void => {
       if (sideBySide) {
         const preference: readonly ("south" | "north")[] =
           outside === undefined
@@ -3196,7 +3446,7 @@ function layoutMeasuredPass(
         if (r7Routing && composition !== undefined && !placed && within !== undefined && containerKey !== "root") {
           for (let attempt = used; attempt < used + 3; attempt += 1) {
             if (laneFreeRow("south", attempt, true)) {
-              const southTop = Math.max(a.y + a.height, b.y + b.height) + uEdgeClearance + attempt * pitch;
+              const southTop = Math.max(a.y + a.height, b.y + b.height) + uLaneOffset + attempt * pitch;
               const overflow = Math.ceil(southTop + depth - (within.y + within.height));
               if (overflow > 0) {
                 const current = activeSouthUExtra?.get(containerKey as EntityRef) ?? 0;
@@ -3220,6 +3470,14 @@ function layoutMeasuredPass(
           }
           if (placed) break;
         }
+      }
+      };
+      placeU();
+      // H-5: a lane that has no room at the arrival offset falls back to the
+      // border clearance, so the label keeps its U channel (RD-26 amendment 1).
+      if (!placed && uLaneOffset > uEdgeClearance) {
+        uLaneOffset = uEdgeClearance;
+        placeU();
       }
     }
 
@@ -3599,6 +3857,7 @@ function layoutMeasuredPass(
           ...projectedAncestorsOf(targetRole.occurrence),
         ]);
         const within = withinOf.get(occurrenceId);
+        const arrivalStub = arrivalStubOf(edge, occurrenceId, pair.target.point, pair.target.exit, within);
         return {
           ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
           id: occurrenceId,
@@ -3607,6 +3866,10 @@ function layoutMeasuredPass(
           startExit: pair.source.exit,
           end: pair.target.point,
           endExit: pair.target.exit,
+          // H-5: the router keeps the straight arrival run of a headed r7 link,
+          // so the head is never clamped short of its world-unit length,
+          // where the corridor of that run is free.
+          ...(arrivalStub > 0 ? { endStubLength: arrivalStub } : {}),
           passable,
           // BF-3: an edge whose two ends share an expanded container stays in its content box.
           ...(within === undefined ? {} : { within }),
@@ -4045,7 +4308,9 @@ function layoutMeasuredPass(
           || (lastLeg.x - request.end.x) * request.endExit.x + (lastLeg.y - request.end.y) * request.endExit.y <= 0) return;
         const firstLen = Math.hypot(firstLeg.x - request.start.x, firstLeg.y - request.start.y);
         const lastLen = Math.hypot(lastLeg.x - request.end.x, lastLeg.y - request.end.y);
-        if (routeSpacing > 0 && (firstLen < borderClearance - 1e-4 || lastLen < borderClearance - 1e-4)) return;
+        // H-5: a lane that leaves less than the arrival run of a headed r7 link
+        // is refused, so the pair falls back to the retry below.
+        if (routeSpacing > 0 && (firstLen < borderClearance - 1e-4 || lastLen < Math.max(borderClearance, request.endStubLength ?? 0) - 1e-4)) return;
         const within = request.within;
         if (within !== undefined && points.some(point => point.x < within.x || point.y < within.y
           || point.x > within.x + within.width || point.y > within.y + within.height)) return;
@@ -4587,6 +4852,28 @@ function layoutMeasuredPass(
     for (const id of [...retryObstructed].sort(byString)) {
       warnings.push({ code: "route-obstructed", refs: [id], message: `no orthogonal route around the obstacles was found for ${id}; an elbow is drawn instead` });
     }
+    // Option D fallback diagnostics (owner r3): a labelled link the light
+    // spacing budget could not straighten keeps its detour, named once.
+    for (const fallback of [...straightLabelFallbacksAll.values()].sort((left, right) => byString(left.edgeId, right.edgeId))) {
+      const route = retryRoutes.get(fallback.edgeId as RelationRef);
+      if (route === undefined || route.length < 2) continue;
+      const straight = route.every((point) => point.y === route[0]!.y) || route.every((point) => point.x === route[0]!.x);
+      if (straight) continue;
+      warnings.push({
+        severity: "info",
+        code: "label-spacing-budget-exhausted",
+        refs: [fallback.edgeId],
+        message: `labelled link ${fallback.edgeId} keeps its detour: straightening needs a gap of ${clean(fallback.neededGap)} against ${clean(fallback.currentGap)} (extra ${clean(fallback.extraGap)} over a budget of ${clean(fallback.maxExtraGap)}; ${fallback.reason})`,
+        details: {
+          occurrence: fallback.edgeId,
+          reason: fallback.reason,
+          neededGap: clean(fallback.neededGap),
+          currentGap: clean(fallback.currentGap),
+          extraGap: clean(fallback.extraGap),
+          maxExtraGap: clean(fallback.maxExtraGap),
+        },
+      });
+    }
 
     // §3.5 edge-aware gaps (BF-6). Every gutter of every run, read back from
     // the seated boxes: an across gutter is the lane between two shelves, an
@@ -4702,6 +4989,27 @@ function layoutMeasuredPass(
         }
       }
     }
+    // Under a nominal composition plan (S-2 step 5), inner gutters (below "root") stay frozen to the plan.
+    // The H2.6 closing aspect reserve is a scene margin, not a channel: routing
+    // never widens it and never reports it as unresolved.
+    const isFrozenInnerGutter = (gutterId: string): boolean =>
+      (nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`)) ||
+      gutterId.endsWith("|along|__reserve__");
+    // RD-26 O-2 §4: straight-label demands mapped onto their gutters before the
+    // channel audit, so a zone gutter widened under the straight-label
+    // exception (240) carries its demand in `expected`. Authored and frozen
+    // gutters stay fixed; zone gutters are eligible only through this mapping.
+    const straightGutterDemand = new Map<string, number>();
+    for (const demand of [...straightLabelDemands.values()].sort((left, right) => byString(left.edgeId, right.edgeId))) {
+      const gutter = gutters
+        .filter((candidate) => candidate.id.startsWith(`${demand.level}|`)
+          && !isFrozenInnerGutter(candidate.id)
+          && !candidate.authoredBase
+          && candidate.strips.some((strip) => rectsIntersect(strip, demand.band)))
+        .sort((left, right) => byString(left.id, right.id))[0];
+      if (gutter === undefined) continue;
+      straightGutterDemand.set(gutter.id, Math.max(straightGutterDemand.get(gutter.id) ?? 0, demand.neededGap));
+    }
     // Count each routed occurrence once in the physical channel, including lifted bundle traffic.
     // REQ-R7-14 (DE-2 ask 3) + H2 §4.1: zone gutters stay fixed at `zoneGutter`
     // and never widen for traffic or labels under `zoneRule` (r7 or composition).
@@ -4733,10 +5041,13 @@ function layoutMeasuredPass(
           ? Math.min(gutter.max, DIAGRAM_SCENE_SPACING.gapBlockMaxR7)
           : gutter.max;
       const expected = zoneRule && gutter.zone
-        ? gutter.base
+        ? Math.max(gutter.base, Math.min(STRAIGHT_LABEL_ABSOLUTE_MAX_GAP, straightGutterDemand.get(gutter.id) ?? 0))
         : (() => {
-            const placedFloor = Math.max(0, ...intersecting.map(box => (gutter.horizontal ? box.height : box.width) + 2 * metrics.labelMargin).filter(needed => needed <= effectiveMax));
-            return Math.min(effectiveMax, Math.max(placedFloor, channelGap(n, labelled, { ...parameters, gapMax: effectiveMax, gapMin: gutter.authoredBase ? gutter.base : Math.max(parameters.gapMin, gutter.base) })));
+            // RD-26 O-2 §4.2: a placed label may justify widening past the
+            // normal axis cap (144 block under zoneRule) up to 240; traffic
+            // demand alone stays capped at the normal maximum.
+            const placedFloor = Math.max(0, ...intersecting.map(box => (gutter.horizontal ? box.height : box.width) + 2 * metrics.labelMargin).filter(needed => needed <= STRAIGHT_LABEL_ABSOLUTE_MAX_GAP));
+            return Math.min(labelled ? STRAIGHT_LABEL_ABSOLUTE_MAX_GAP : effectiveMax, Math.max(placedFloor, channelGap(n, labelled, { ...parameters, gapMax: effectiveMax, gapMin: gutter.authoredBase ? gutter.base : Math.max(parameters.gapMin, gutter.base) })));
           })();
       return {
         id: gutter.id,
@@ -4751,13 +5062,8 @@ function layoutMeasuredPass(
         ...(zoneRule ? { zone: gutter.zone } : {}),
       };
     });
-    // A widened leaf gutter that disappeared is dropped; zone gutters stay fixed under zoneRule (REQ-R7-14).
-    // Under a nominal composition plan (S-2 step 5), inner gutters (below "root") stay frozen to the plan.
-    // The H2.6 closing aspect reserve is a scene margin, not a channel: routing
-    // never widens it and never reports it as unresolved.
-    const isFrozenInnerGutter = (gutterId: string): boolean =>
-      (nominalPlan !== undefined && !gutterId.startsWith(`${ROOT_LEVEL_KEY}|`)) ||
-      gutterId.endsWith("|along|__reserve__");
+    // A widened leaf gutter that disappeared from this pass is reported unused;
+    // its effective width stays in the growth ratchet (RD-26 O-2 §5).
     const unused: string[] = [];
     const gutterIds = new Set(gutters.map((gutter) => gutter.id));
     for (const id of [...(plan?.widen.keys() ?? [])].sort(byString)) {
@@ -4804,13 +5110,28 @@ function layoutMeasuredPass(
       }
     }
 
+    // Straight-label demands onto their gutters (pre-mapped above): the
+    // gutter whose strip crosses the straight bridge band, in the shared
+    // level, never a frozen inner gutter or an authored gap. A zone gutter
+    // is reached only through this mapping (RD-26 O-2 §4.2 exception).
+    const guttersById = new Map(gutters.map((gutter) => [gutter.id, gutter] as const));
+    for (const [gutterId, neededGap] of [...straightGutterDemand].sort(([left], [right]) => byString(left, right))) {
+      const gutter = guttersById.get(gutterId)!;
+      if (neededGap > STRAIGHT_LABEL_ABSOLUTE_MAX_GAP || neededGap <= gutter.gap) continue;
+      requested.set(gutterId, Math.max(requested.get(gutterId) ?? 0, neededGap));
+    }
+
+    // RD-26 O-2 §6 growth-only ratchet: a demand is requested only when the
+    // effective expected width exceeds the actual gap. Shrinkage is never
+    // requested during growth; slack is handled by the bounded trim (§7).
+    // Zone gutters participate only through their straight-label expected.
     for (const channel of channels) {
-      if ((zoneRule && channel.zone) || isFrozenInnerGutter(channel.id)) {
+      if (isFrozenInnerGutter(channel.id)) {
         requested.delete(channel.id);
         continue;
       }
       const target = Math.max(requested.get(channel.id) ?? 0, channel.expected);
-      if (Math.abs(target - channel.gap) > 0.5) requested.set(channel.id, target);
+      if (target - channel.gap > 0.5) requested.set(channel.id, target);
       else requested.delete(channel.id);
     }
 
@@ -5141,10 +5462,16 @@ function layoutMeasuredPass(
   // South-U-only passes run so far (bounded by `continueGutterRounds`).
   let southUOnlyPasses = 0;
   const hasGutterWork = (outcomeToCheck: PassOutcome): boolean =>
-    outcomeToCheck.requested.size > 0 || outcomeToCheck.unused.length > 0;
-  const seen = new Map<string, PassOutcome>();
+    outcomeToCheck.requested.size > 0;
+  // RD-26 O-2 §9: one shared pass budget for the whole call. Every runPass
+  // (growth, trim, flip, south-U) consumes from it. Phone calls (content
+  // width <= 600) keep one pass in reserve for the structural fallback.
+  const phoneBudgetWidth = options.targetWidth <= 600;
+  const totalPassBudget = phoneBudgetWidth ? 5 : 9;
+  const compactPassBudget = phoneBudgetWidth ? 4 : totalPassBudget;
+  const MAX_GROWTH_UPDATES = 6;
+  let growthUpdates = 0;
   let outcome = first;
-  let previous: PassOutcome | undefined;
   for (
     let round = 0;
     continueGutterRounds({
@@ -5155,47 +5482,96 @@ function layoutMeasuredPass(
     });
     round += 1
   ) {
-    const signature = JSON.stringify(outcome.result.status === "laid-out" ? outcome.result.channels?.map(channel => [channel.id, channel.gap, channel.n, channel.labelled]) : []);
-    const repeated = seen.get(signature);
-    if (repeated !== undefined && outcome.result.status === "laid-out") {
-      // A label switching between two available U channels can otherwise
-      // oscillate with their demands. Give that root-level relation an
-      // exterior comb slot; cards and headers remain routing obstacles.
-      const current = outcome.result.channels ?? [];
-      for (const edge of drawnEdges) {
-        if (sharedContainerOf(edge.source.entity, edge.target.entity) !== undefined) continue;
-        const id = edge.occurrence;
-        if (!edgeLayouts.has(id as unknown as RelationRef)) continue;
-        const memberships = previous?.result.status === "laid-out"
-          ? (previous.result.channels ?? []).filter(channel => channel.edges.includes(id)).map(channel => channel.id) : [];
-        const now = current.filter(channel => channel.edges.includes(id)).map(channel => channel.id);
-        const oldBox = previous?.result.status === "laid-out" ? previous.result.labelBoxes?.[id] : undefined;
-        const newBox = outcome.result.labelBoxes?.[id];
-        const oldLabels = previous?.result.status === "laid-out" && oldBox !== undefined
-          ? (previous.result.channels ?? []).filter(channel => channel.strips.some(strip => rectsIntersect(strip, oldBox))).map(channel => channel.id) : [];
-        const newLabels = newBox === undefined ? []
-          : current.filter(channel => channel.strips.some(strip => rectsIntersect(strip, newBox))).map(channel => channel.id);
-        if (JSON.stringify(memberships) !== JSON.stringify(now) || JSON.stringify(oldLabels) !== JSON.stringify(newLabels)) external.add(id);
-      }
-      seen.clear();
-    }
-    seen.set(signature, outcome);
+    if (straightLabelPasses >= compactPassBudget) break;
     const hasGutterChanges = hasGutterWork(outcome);
+    if (hasGutterChanges && growthUpdates >= MAX_GROWTH_UPDATES) break;
     if (!hasGutterChanges) southUOnlyPasses += 1;
-    for (const id of outcome.unused) widen.delete(id);
-    for (const [id, gap] of outcome.requested) widen.set(id, gap);
+    else growthUpdates += 1;
+    // RD-26 O-2 §6.1: grow-only ratchet. Effective widths never decrease
+    // during growth; an unused gutter retains its effective width (§5).
+    for (const [id, gap] of outcome.requested) widen.set(id, Math.max(gap, widen.get(id) ?? 0));
     // Reserve south U-channel headroom only after gutter widening converges without placing inline.
     if (!hasGutterChanges) {
       for (const [cid, needed] of outcome.southUDemand) {
         if (needed > (southUExtra.get(cid) ?? 0)) southUExtra.set(cid, needed);
       }
     }
-    previous = outcome;
     outcome = runPass({ frozen, widen, external, ...(southUExtra.size > 0 ? { southUExtra } : {}) });
   }
+  // RD-26 O-2 §7/§8: settlement and A1 predicates shared by trim and flip.
+  const isSettled = (pass: PassOutcome): boolean =>
+    pass.result.status === "laid-out" && pass.requested.size === 0;
+  const satisfiesA1 = (pass: PassOutcome): boolean => {
+    const result = pass.result;
+    return result.status === "laid-out" &&
+      (result.channels ?? []).every((channel) => channel.gap - channel.expected <= GUTTER_SLACK_MAX + 0.5);
+  };
+  const qualityOf = (pass: PassOutcome): readonly [number, number, number, number] => {
+    const result = pass.result;
+    if (result.status !== "laid-out") return [Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY];
+    const count = (code: string): number => result.warnings.filter((w) => w.code === code).length;
+    return [count("route-obstructed"), count("route-spacing-conflict"), count("channel-capacity-exceeded"), pass.unplaced];
+  };
+  const capacityIdsOf = (pass: PassOutcome): ReadonlySet<string> => {
+    const ids = new Set<string>();
+    if (pass.result.status !== "laid-out") return ids;
+    for (const conflict of pass.result.routeSpacing?.conflicts ?? []) {
+      if (conflict.kind === "channel-capacity-exceeded") ids.add(conflict.channelId ?? conflict.routes.join(","));
+    }
+    return ids;
+  };
+  // RD-26 O-2 §7: bounded transactional trim. Trim 1 shrinks every slack
+  // gutter to its current expected width; if that re-creates demands, trim 2
+  // restores only the requesting gutters to their settled widths. A trim is
+  // adopted only component-wise non-regressive against the settled state S,
+  // with zero outstanding demands, no new capacity IDs, and A1 satisfied.
+  // Rejected trims leave S untouched. No third trim.
+  if (planCtx?.mode !== "nominal-plan" && isSettled(outcome) && outcome.result.status === "laid-out") {
+    const settledPass = outcome;
+    const settledWiden = new Map(widen);
+    const baseQuality = qualityOf(settledPass);
+    const baseCapacityIds = capacityIdsOf(settledPass);
+    const acceptTrim = (candidate: PassOutcome): boolean => {
+      if (!isSettled(candidate) || !satisfiesA1(candidate)) return false;
+      const quality = qualityOf(candidate);
+      if (!quality.every((value, index) => value <= baseQuality[index]!)) return false;
+      for (const id of capacityIdsOf(candidate)) if (!baseCapacityIds.has(id)) return false;
+      return true;
+    };
+    const settledResult = settledPass.result;
+    const slackChannels = (settledResult.status === "laid-out" ? settledResult.channels ?? [] : []).filter(
+      (channel) => widen.has(channel.id) && channel.gap - channel.expected > 0.5,
+    );
+    if (slackChannels.length > 0 && straightLabelPasses < compactPassBudget) {
+      const trimWiden = new Map(widen);
+      for (const channel of slackChannels) trimWiden.set(channel.id, channel.expected);
+      const trimmed = runPass({ frozen, widen: trimWiden, external, straightDemands: false, ...(southUExtra.size > 0 ? { southUExtra } : {}) });
+      if (acceptTrim(trimmed)) {
+        outcome = trimmed;
+        widen.clear();
+        for (const [id, gap] of trimWiden) widen.set(id, gap);
+      } else if (trimmed.requested.size > 0 && straightLabelPasses < compactPassBudget) {
+        const trim2Widen = new Map(trimWiden);
+        for (const [id, gap] of trimmed.requested) {
+          const restored = settledWiden.get(id);
+          if (restored === undefined) trim2Widen.delete(id);
+          else trim2Widen.set(id, Math.max(restored, gap));
+        }
+        const trimmed2 = runPass({ frozen, widen: trim2Widen, external, straightDemands: false, ...(southUExtra.size > 0 ? { southUExtra } : {}) });
+        if (acceptTrim(trimmed2)) {
+          outcome = trimmed2;
+          widen.clear();
+          for (const [id, gap] of trim2Widen) widen.set(id, gap);
+        }
+      }
+    }
+  }
   if (planCtx?.mode === "nominal-plan" && planCtx.capture !== undefined) {
+    const capturedIds = outcome.result.status === "laid-out"
+      ? new Set((outcome.result.channels ?? []).map((channel) => channel.id))
+      : undefined;
     for (const [id, gap] of [...widen].sort(([left], [right]) => byString(left, right))) {
-      if (!id.startsWith(`${ROOT_LEVEL_KEY}|`)) {
+      if (!id.startsWith(`${ROOT_LEVEL_KEY}|`) && (capturedIds === undefined || capturedIds.has(id))) {
         planCtx.capture.innerWiden[id] = gap;
       }
     }
@@ -5243,26 +5619,56 @@ function layoutMeasuredPass(
       return [obs, cc, pass.unplaced];
     };
 
+    // RD-26 O-2 §8: a flip candidate owns independent state and must settle
+    // completely (growth-only, at most 3 updates after its initial pass,
+    // inside the shared budget) before atomic adoption. Adoption additionally
+    // requires zero obstructions, zero spacing conflicts (capacity included),
+    // every label placed, and A1. Rejected candidates never mutate the primary.
+    // RD-26 O-2 §9: orientation repair reserves two remaining passes where
+    // available; the flip phase never exceeds that reserve plus the budget.
+    const flipPassBudget = Math.min(totalPassBudget, straightLabelPasses + 2);
+    const settleFlipCandidate = (initial: PassOutcome, overrides: ReadonlyMap<string, LevelOrientation>): PassOutcome => {
+      let candidate = initial;
+      const candidateWiden = new Map<string, number>();
+      for (let updates = 0; updates < 3; updates += 1) {
+        if (candidate.requested.size === 0) break;
+        if (straightLabelPasses >= flipPassBudget) break;
+        for (const [id, gap] of candidate.requested) candidateWiden.set(id, Math.max(gap, candidateWiden.get(id) ?? 0));
+        candidate = runPass({ frozen: candidate.chosen, widen: candidateWiden, external: new Set() }, overrides);
+      }
+      return candidate;
+    };
     let bestMetric = metricOf(outcome);
     const maxFlipCandidates = 2;
     for (const key of [...candidateKeys].sort(byString).slice(0, maxFlipCandidates)) {
       if (bestMetric[0] === 0 && bestMetric[1] === 0) break;
+      if (straightLabelPasses >= flipPassBudget) break;
       const currentOrient = outcome.result.status === "laid-out" ? outcome.result.orientations?.[key] : undefined;
       if (currentOrient === undefined) continue;
       const flipped: LevelOrientation = currentOrient === "rows" ? "columns" : "rows";
       const overrides = new Map<string, LevelOrientation>([[key, flipped]]);
-      const candidate = runPass(undefined, overrides);
+      const candidate = settleFlipCandidate(runPass(undefined, overrides), overrides);
       const candMetric = metricOf(candidate);
-      if (candMetric[0] === 0 && candMetric[1] === 0) {
+      if (isSettled(candidate) && satisfiesA1(candidate) && candMetric[0] === 0 && candMetric[1] === 0 && candidate.unplaced === 0) {
         outcome = candidate;
         bestMetric = candMetric;
       }
     }
   }
 
-  if (outcome.result.status === "laid-out" && outcome.requested.size > 0) return { ...outcome.result,
-    warnings: [...outcome.result.warnings, { code: "channel-unresolved", refs: [...outcome.requested.keys()],
-      message: "Channel demands did not settle within the bounded routing pass" }] };
+  if (outcome.result.status === "laid-out") {
+    const extraWarnings: LayoutWarning[] = [];
+    if (outcome.requested.size > 0) {
+      extraWarnings.push({ code: "channel-unresolved", refs: [...outcome.requested.keys()].sort(byString),
+        message: "Channel demands did not settle within the bounded routing pass" });
+    }
+    if (!satisfiesA1(outcome)) {
+      extraWarnings.push({ code: "gutter-slack-exceeded",
+        refs: (outcome.result.channels ?? []).filter((channel) => channel.gap - channel.expected > GUTTER_SLACK_MAX + 0.5).map((channel) => channel.id).sort(byString),
+        message: `Gutter slack exceeds the ${String(GUTTER_SLACK_MAX)} world-unit acceptance budget on every settled/trimmed candidate` });
+    }
+    if (extraWarnings.length > 0) return { ...outcome.result, warnings: [...outcome.result.warnings, ...extraWarnings] };
+  }
   return outcome.result;
 }
 

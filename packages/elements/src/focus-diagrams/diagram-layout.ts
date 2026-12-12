@@ -952,7 +952,14 @@ export function prepareDossierDiagram(
     ? { ...targetLayout, hints: narrowZoneStacks(scene, targetLayout, targetWidth) }
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
-  if (expanded.scene.r7Connectors) {
+  // The r7 text contract belongs to the scenes that asked for r7 — compact
+  // anatomy or an authored link style — as before lot R2. A full-card scene
+  // takes the r7 route by default (RD-26) and keeps its own card texts.
+  const r7TextContract = expanded.scene.r7Connectors && (
+    Object.values(layout.presentation.entities).some((entity) => entity.anatomy === "v2")
+    || Object.keys(layout.presentation.relations ?? {}).length > 0
+  );
+  if (r7TextContract) {
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
       const description = form === "container" ? "subtitle" : "body";

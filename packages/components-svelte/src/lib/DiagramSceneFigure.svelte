@@ -88,6 +88,7 @@
     type SceneModel,
     type SceneNodeModel,
     type SceneOccurrenceRef,
+    type SceneLabelModel,
     type SceneLayoutInput,
     type ScenePresentation,
     type SceneView,
@@ -1377,6 +1378,29 @@
     connectorPath(points, edgeCornerRadius, endTrim);
   const pointsOf = (points: readonly { readonly x: number; readonly y: number }[]): string =>
     points.map((point) => `${point.x},${point.y}`).join(" ");
+  // Owner r4: a link label's pill border takes the stroke width and ink of
+  // its own link (the same var chains as the .st-diagramSceneFigure-edge
+  // rules), in the scaled plane's world units. Bundle and ERD role labels
+  // keep the neutral label border from the CSS fallback.
+  const labelPillVars = (edgeLabel: SceneLabelModel): string => {
+    if (edgeLabel.bare === true) return ";--st-diagram-label-pill-width:0px";
+    if (edgeLabel.bundle !== undefined || edgeLabel.erd === true || scene === undefined) return "";
+    const edge = scene.edges.find((candidate) => candidate.occurrence === edgeLabel.occurrence);
+    if (edge === undefined) return "";
+    const linkColor = "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))";
+    const emphasisColor = "var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive))";
+    const edgeColor = "var(--st-component-diagramScene-edgeStroke, var(--st-semantic-border-strong))";
+    const paint = (width: string, color: string) => `;--st-diagram-label-pill-width:${width};--st-diagram-label-pill-color:${color}`;
+    if (scene.processConnectors === true) {
+      return paint("var(--st-component-diagramScene-processStrokeWidth, 2.5px)", edge.emphasis === "emphasis" ? emphasisColor : edgeColor);
+    }
+    if (edge.r7 === true) {
+      if (edge.emphasis === "emphasis") return paint("var(--st-diagram-link-emphasis-stroke-width, var(--st-component-diagramScene-linkEmphasisStrokeWidth, 5px))", emphasisColor);
+      if (edge.arrowhead === "none") return paint("var(--st-diagram-link-related-stroke-width, var(--st-component-diagramScene-linkRelatedStrokeWidth, 3.5px))", linkColor);
+      return paint("var(--st-diagram-link-stroke-width, var(--st-component-diagramScene-linkStrokeWidth, 3.5px))", linkColor);
+    }
+    return paint("var(--st-component-diagramZone-borderWidth, 1.5px)", edgeColor);
+  };
 
   const edgeLabelLineHeight = $derived(scaleEdgeLabelMeasurer(lineMeasurer, r7Mode ? effectiveMetrics.edgeLabelSize : undefined)({ text: "Mg", role: "edge-label", availableWidth: 400, allocatedLines: 1, folded: false }).height);
   const metricPaintVars = $derived(
@@ -1660,11 +1684,11 @@
                 class="st-diagramSceneFigure-edgeLabel"
                 data-scene-label={edgeLabel.occurrence}
                 data-on-route={edgeLabel.onRoute ? "" : undefined}
-                data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
+                data-connector-mode={scene.r7Connectors && scene.r7LabelContract && !edgeLabel.erd ? "r7" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
                 data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}
-                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${animating ? `;opacity:${eased}` : ""}`}
+                style={`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ";border-radius:999px" : ""}${labelPillVars(edgeLabel)}${animating ? `;opacity:${eased}` : ""}`}
               >
                 {#if edgeLabel.bundle !== undefined}
                   <strong class="st-diagramSceneFigure-bundleHeader">{edgeLabel.bundle.header}</strong>
@@ -1999,7 +2023,7 @@
   .st-diagramSceneFigure-edgeLabel {
     box-sizing: border-box;
     background: var(--st-component-diagramScene-labelSurface, var(--st-semantic-surface-raised));
-    box-shadow: inset 0 0 0 var(--st-component-diagramScene-labelBorderWidth, 1px) var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle));
+    box-shadow: inset 0 0 0 var(--st-diagram-label-pill-width, var(--st-component-diagramScene-labelBorderWidth, 1px)) var(--st-diagram-label-pill-color, var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)));
     align-items: center;
     color: var(--st-component-diagramScene-labelText, var(--st-semantic-text-primary));
     display: flex;

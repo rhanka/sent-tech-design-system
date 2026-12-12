@@ -635,8 +635,13 @@ export function toOfficeSvg(scene: SceneModel, options: ToOfficeSvgOptions = {})
   const labelInk = paint("var(--st-component-diagramScene-labelText, #172033)", tokens) ?? INK_FALLBACK;
   const labelSurface = paint("var(--st-component-diagramScene-labelSurface, #ffffff)", tokens) ?? "#ffffff";
   const labelBorder = paint("var(--st-component-diagramScene-labelBorder, #cbd5e1)", tokens) ?? "#cbd5e1";
+  const edgeByOccurrence = new Map(scene.edges.map((edge) => [edge.occurrence, edge]));
   for (const label of scene.labels) {
     const size = scene.overviewEdgeLabelSize ?? 18;
+    // Owner r4: a link label's pill border takes the stroke width and ink of
+    // its own link, as painted above. Bundle and ERD role labels keep the
+    // neutral label border.
+    const linkedEdge = label.bundle === undefined && label.erd !== true ? edgeByOccurrence.get(label.occurrence) : undefined;
     const body =
       `<rect${attrs({
         x: label.box.x,
@@ -645,7 +650,8 @@ export function toOfficeSvg(scene: SceneModel, options: ToOfficeSvgOptions = {})
         height: label.box.height,
         rx: scene.r7Connectors ? label.box.height / 2 : undefined,
         fill: labelSurface,
-        stroke: labelBorder,
+        stroke: linkedEdge === undefined ? labelBorder : edgeInk(linkedEdge, tokens),
+        ...(linkedEdge === undefined ? {} : { "stroke-width": edgeWidth(linkedEdge) }),
       })}/>` +
       label.lines
         .map(

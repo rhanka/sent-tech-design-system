@@ -10,9 +10,13 @@ import {
 import * as sceneModule from "../../src/scene.js";
 import * as labelsModule from "../../src/layout/labels.js";
 import {
-  DEFAULT_SCENE_LABELS, FIT_QUANTUM, layoutScene, resolveScene, resolveZoom, sceneContentSize, sceneFit, scenePlacement,
+  DEFAULT_SCENE_LABELS, FIT_QUANTUM, layoutScene, resolveScene, resolveSceneAtZoom, resolveZoom, sceneContentSize, sceneFit, scenePlacement,
+  type SceneEdgeModel,
   type SceneLayoutInput,
+  type SceneModel,
+  type SceneNodeModel,
 } from "../../src/presentation/diagramSceneModel.js";
+import { arrivalScene } from "../../test-support/arrivalScene.js";
 import type { DiagramSceneFigureLabels } from "../../src/presentation/diagramSceneTypes.js";
 import { pinnedMeasurer, sceneInput } from "../layout/dc2a/scenes.js";
 
@@ -396,5 +400,126 @@ describe("shared scene presentation (DC-2b)", () => {
     };
     expect(legacyLabels.viewAll).toBeUndefined();
     expect(legacyLabels.fullscreen).toBeUndefined();
+  });
+});
+
+/**
+ * The r7 head and label units of lot RD-26: a `generic@2` scene keeps a
+ * 14.8 x 12.4 x 13.5 head (17 x 14.3 x 15.5 emphasised) at every display
+ * scale, and its labels are 18 world units above an 8 px overview floor
+ * (owner ruling of 11/12, PR #440: the 7 px floor of r2 is removed).
+ */
+describe("r7 head and label units on an architecture scene (RD-26)", () => {
+  function resolvedAt(shape: "side-by-side" | "three-zones", paintZoom: number): SceneModel {
+    const { input } = arrivalScene(shape);
+    const result = layoutScene(input);
+    if (result.status !== "laid-out") throw new Error("scene refused: " + JSON.stringify(result.refusals));
+    return resolveSceneAtZoom(result, input, paintZoom);
+  }
+
+  const heads = (scene: SceneModel): readonly SceneEdgeModel[] => scene.edges.filter((edge) => edge.head !== undefined);
+
+  it("keeps the world-unit head of every link at paint zoom 0.30, 0.45 and 0.62 (R26-04)", () => {
+    // R26-04: the head no longer depends on the zoom — the values at 0.45 and
+    // 0.62 equal those at 0.30 on every link of both scenes.
+    // The remaining O-1 clamped link is recorded per zoom below, not
+    // compared across zooms. Owner r3 (09/12, option D) straightens the
+    // side-by-side link under the light-spacing budget, so it holds its
+    // full 14.8 head at every zoom and joins the equality comparison.
+    const clampedLinks = new Set(["three-zones|occurrence:r.lnk-02"]);
+    for (const shape of ["side-by-side", "three-zones"] as const) {
+      const base = new Map(heads(resolvedAt(shape, 0.3)).map((edge) => [edge.occurrence, edge.head!]));
+      for (const paintZoom of [0.45, 0.62]) {
+        for (const edge of heads(resolvedAt(shape, paintZoom))) {
+          if (clampedLinks.has(`${shape}|${String(edge.occurrence)}`)) continue;
+          const reference = base.get(edge.occurrence);
+          expect(reference, `${shape} ${edge.occurrence} at ${paintZoom}`).toBeDefined();
+          expect(edge.head!.lengthWorld, `${shape} ${edge.occurrence} lengthWorld at ${paintZoom}`).toBeCloseTo(reference!.lengthWorld, 3);
+          expect(edge.head!.widthWorld, `${shape} ${edge.occurrence} widthWorld at ${paintZoom}`).toBeCloseTo(reference!.widthWorld, 3);
+          expect(edge.head!.pullbackWorld, `${shape} ${edge.occurrence} pullbackWorld at ${paintZoom}`).toBeCloseTo(reference!.pullbackWorld, 3);
+        }
+      }
+    }
+    const headOf = (scene: SceneModel, occurrence: string): SceneEdgeModel["head"] => {
+      const edge = heads(scene).find((candidate) => candidate.occurrence === occurrence);
+      if (edge?.head === undefined) throw new Error(`no headed edge ${occurrence}`);
+      return edge.head;
+    };
+    for (const paintZoom of [0.3, 0.45, 0.62]) {
+      for (const occurrence of ["occurrence:r.lnk-01", "occurrence:r.lnk-03", "occurrence:r.lnk-04"]) {
+        const head = headOf(resolvedAt("three-zones", paintZoom), occurrence);
+        expect(head.lengthWorld, `${occurrence} lengthWorld at ${paintZoom}`).toBeCloseTo(14.8, 3);
+        expect(head.widthWorld, `${occurrence} widthWorld at ${paintZoom}`).toBeCloseTo(12.4, 3);
+        expect(head.pullbackWorld, `${occurrence} pullbackWorld at ${paintZoom}`).toBeCloseTo(13.5, 3);
+      }
+      // OPEN O-1 (RD-26-amend-1 §7): no arrival room, the head is clamped. Recorded, not a target.
+      expect(headOf(resolvedAt("three-zones", paintZoom), "occurrence:r.lnk-02")!.lengthWorld, `three-zones r.lnk-02 lengthWorld at ${paintZoom}`).toBeCloseTo(6.5, 1);
+      // Owner r3 (option D): the side-by-side link straightens within the
+      // light-spacing budget and holds its full head at every zoom.
+      expect(headOf(resolvedAt("side-by-side", paintZoom), "occurrence:r.lnk-01")!.lengthWorld, `side-by-side r.lnk-01 lengthWorld at ${paintZoom}`).toBeCloseTo(14.8, 3);
+    }
+  });
+
+  // The emphasised head (17 x 14.3, pullback 15.5) needs an emphasised link,
+  // which view validation only accepts under the @2 pin; its world-unit size is
+  // read from the head spec by T-01 (connectorHeadWorld.test.ts) instead of
+  // being re-derived from a scene whose presentation pin this helper fixes.
+  it("holds non-flow r7 labels at 18 world units above an 8 px floor and enlarges them below it (R26-05, owner ruling of 11/12)", () => {
+    // Owner ruling of 11/12 (PR #440): the floor is 8 px again (with the 2% slip,
+    // 8.16 px), so 0.62 stays at plain 18 units and 0.45 is enlarged just enough.
+    expect(resolvedAt("side-by-side", 0.45).overviewEdgeLabelSize).toBe(18.140625);
+    expect(resolvedAt("three-zones", 0.45).overviewEdgeLabelSize).toBe(18.140625);
+    for (const paintZoom of [0.62]) {
+      expect(resolvedAt("side-by-side", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
+      expect(resolvedAt("three-zones", paintZoom).overviewEdgeLabelSize, String(paintZoom)).toBeUndefined();
+    }
+    expect(resolvedAt("side-by-side", 0.3).overviewEdgeLabelSize).toBe(27.203125);
+    expect(resolvedAt("three-zones", 0.3).overviewEdgeLabelSize).toBe(27.203125);
+  });
+});
+
+/**
+ * N-2 at the scene-model level (RD-26 §6 item 8, before RD-01b gives the rule
+ * a harness function): every drawn relation yields exactly one scene edge,
+ * attached to both cards.
+ */
+describe("one edge per drawn relation, attached on both borders (T-09 / R26-07)", () => {
+  function attached(result: { view: { relationOccurrences: Record<string, unknown> } }, scene: SceneModel, input: SceneLayoutInput): void {
+    const rects = new Map<string, SceneNodeModel["rect"]>(
+      scene.nodes.filter((node) => node.kind !== "zone").map((node) => [node.occurrence as string, node.rect]),
+    );
+    const onBorder = (point: { x: number; y: number }, rect: { x: number; y: number; width: number; height: number }): boolean => {
+      const insideX = point.x >= rect.x - 1e-6 && point.x <= rect.x + rect.width + 1e-6;
+      const insideY = point.y >= rect.y - 1e-6 && point.y <= rect.y + rect.height + 1e-6;
+      const onVertical = Math.min(Math.abs(point.x - rect.x), Math.abs(point.x - (rect.x + rect.width))) <= 1e-6;
+      const onHorizontal = Math.min(Math.abs(point.y - rect.y), Math.abs(point.y - (rect.y + rect.height))) <= 1e-6;
+      return insideX && insideY && (onVertical || onHorizontal);
+    };
+    const relations = Object.keys(result.view.relationOccurrences).sort();
+    for (const id of relations) {
+      const drawn = scene.edges.filter((edge) => edge.occurrence === id);
+      expect(drawn, id).toHaveLength(1);
+      const edge = drawn[0]!;
+      const occurrence = result.view.relationOccurrences[id] as {
+        endpoints: readonly { role: string; occurrence: string }[];
+      };
+      const ends = new Map(occurrence.endpoints.map((endpoint) => [endpoint.role, endpoint.occurrence]));
+      const sourceRect = rects.get(`occurrence:${ends.get("source")!.replace(/^occurrence:/, "")}`);
+      const targetRect = rects.get(`occurrence:${ends.get("target")!.replace(/^occurrence:/, "")}`);
+      expect(sourceRect, id).toBeDefined();
+      expect(targetRect, id).toBeDefined();
+      expect(onBorder(edge.points[0]!, sourceRect!), `${id} leaves its source`).toBe(true);
+      if (edge.head !== undefined) expect(onBorder(edge.head.tip, targetRect!), `${id} arrives on its target`).toBe(true);
+      expect(input.document.relations).toBeDefined();
+    }
+  }
+
+  it("draws one edge per relation, from the source border to the target border (T-09)", () => {
+    for (const shape of ["side-by-side", "three-zones"] as const) {
+      const { input } = arrivalScene(shape);
+      const result = layoutScene(input);
+      if (result.status !== "laid-out") throw new Error("scene refused: " + JSON.stringify(result.refusals));
+      attached(result, resolveScene(result, input), input);
+    }
   });
 });

@@ -8,6 +8,8 @@ import {
 import { resolveConnectorHead, resolveConnectorHeadCssSpec } from "../../src/layout/connectorHead.js";
 import { cardLineMeasurer, defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 import { renderSceneSvg } from "../../src/presentation/renderSceneSvg.js";
+import { resolveSceneAtPaintZoom } from "../../src/presentation/diagramSceneModel.js";
+import { arrivalScene } from "../../test-support/arrivalScene.js";
 import { nestedZoneFixture } from "../../test-support/nestedZoneFixture.js";
 import { hCondInput } from "../layout/dc2a/h-cond.js";
 import type { Rect, Vec2 } from "../../src/transform.js";
@@ -185,5 +187,57 @@ describe("connectorPath — DE-2 rounded elbows", () => {
     expect(clampedShort.pullbackWorld).toBeLessThanOrEqual(40 - 16 - 1 + 1e-6);
     const shortPath = connectorPath(shortElbow, 16, clampedShort.pullbackWorld);
     expect(shortPath).toContain("Q100 0 100 16");
+  });
+});
+
+/**
+ * The r7 default of an architecture scene (RD-26, lot R2): a `generic@2` scene
+ * with full cards and no authored link style paints every link as a world-unit
+ * r7 path with one closed head and 18-unit labels — no polyline, no marker.
+ */
+describe("the r7 route of a full-card architecture scene (RD-26)", () => {
+  const shapes = ["side-by-side", "three-zones"] as const;
+
+  it("paints every link as an r7 path with one head and floor-sized labels (T-07)", () => {
+    for (const shape of shapes) {
+      for (const targetWidth of [1440, 428]) {
+        const { input } = arrivalScene(shape);
+        const rendered = renderSceneSvg({ ...input, targetWidth });
+        expect(rendered.scene.r7Connectors, `${shape}@${targetWidth}`).toBe(true);
+        expect(rendered.svg, `${shape}@${targetWidth}`).not.toContain("<polyline");
+        expect(rendered.svg, `${shape}@${targetWidth}`).not.toContain('marker-end="url(#scene-arrow)"');
+        const links = [...rendered.svg.matchAll(/<path [^>]*data-scene-edge="[^"]*"[^>]*>/g)].map((match) => match[0]);
+        expect(links.length, `${shape}@${targetWidth}`).toBeGreaterThan(0);
+        for (const link of links) {
+          expect(link, `${shape}@${targetWidth}`).toContain('data-connector-mode="r7"');
+          expect(link, `${shape}@${targetWidth}`).toContain('stroke-width="3.5"');
+        }
+        const heads = [...rendered.svg.matchAll(/data-head-for="([^"]+)"/g)].map((match) => match[1]!);
+        expect(heads.length, `${shape}@${targetWidth}`).toBe(links.length);
+        const labels = [...rendered.svg.matchAll(/<g [^>]*data-scene-label="[^"]*"[^>]*>/g)].map((match) => match[0]);
+        expect(labels.length, `${shape}@${targetWidth}`).toBeGreaterThan(0);
+        // 18 world units above the floor zoom; below it the 7 px overview
+        // floor (owner report of 09/12) enlarges the painted size.
+        const expectedSize = rendered.scene.overviewEdgeLabelSize ?? 18;
+        for (const label of labels) {
+          const size = Number(/font-size="([\d.]+)"/.exec(label)?.[1]);
+          expect(size, `${shape}@${targetWidth}`).toBeCloseTo(expectedSize, 3);
+        }
+      }
+    }
+  });
+
+  it("paints the same head path statically and at the live paint zoom (T-08)", () => {
+    for (const shape of shapes) {
+      const { input } = arrivalScene(shape);
+      const rendered = renderSceneSvg({ ...input, targetWidth: 1440 });
+      const painted = [...rendered.svg.matchAll(/<path data-connector-part="head"[^>]* d="([^"]+)"/g)].map((match) => match[1]!);
+      expect(painted.length, shape).toBeGreaterThan(0);
+      const live = resolveSceneAtPaintZoom(rendered.result, input, { viewWidth: 1440, windowHeight: 900 }, false);
+      for (const edge of live.edges) {
+        if (edge.head === undefined) continue;
+        expect(painted, `${shape} ${edge.occurrence} head path`).toContain(edge.head.path);
+      }
+    }
   });
 });

@@ -20,7 +20,8 @@ for(const host of hosts)describe(`${host.name} owner addendum`,()=>{
   const input=hCondInput(name,folded);const view=await host.mount({...input,measureLines:undefined});
   for(const node of view.element.querySelectorAll('[data-scene-kind="card"],[data-scene-kind="zone"]'))expect(node.querySelector('[data-diagram-icon]')).not.toBeNull();
   const marker=view.element.querySelector('marker')!;expect(marker).not.toBeNull();
-  for(const edge of view.element.querySelectorAll('[data-scene-edge]'))expect(edge.getAttribute('marker-end')).toBe('url(#'+marker.id+')');
+  // An r7 link draws its arrowhead as a separate head shape (lot R2); every other link keeps the marker.
+  for(const edge of view.element.querySelectorAll('[data-scene-edge]')){const headed=view.element.querySelector(`[data-head-for="${edge.getAttribute('data-scene-edge')}"]`)!==null;if(headed)expect(edge.getAttribute('marker-end')).toBeNull();else expect(edge.getAttribute('marker-end')).toBe('url(#'+marker.id+')');}
   for(const label of view.element.querySelectorAll('[data-scene-label]'))expect(label.textContent?.trim()).toBeTruthy();
   for(const group of view.element.querySelectorAll('[data-bundle-relation]'))expect(group.textContent?.replace('•','').trim()).toBeTruthy();
   if(folded&&name==='architecture')expect(view.element.querySelectorAll('[data-bundle-relation]').length).toBeGreaterThan(1);
