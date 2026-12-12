@@ -1,0 +1,571 @@
+{
+ "title": "Organisation",
+ "scene": {
+  "documentId": "document:archimate-sparx-organization",
+  "schemaVersion": {
+   "major": 1,
+   "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+   "archimate@2"
+  ],
+  "typeDefinitions": {},
+  "ports": {},
+  "resources": {},
+  "extensions": [
+   {
+    "namespace": "sentropic:diagram-presentation",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:966868d225037eac",
+    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:a\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A\",\"subtitle\":\"Rôles réunis\"}},\"entity:a1\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A.1\",\"subtitle\":\"Rôles réunis\"}},\"entity:a11\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.1\",\"body\":\"Couche métier\"}},\"entity:a12\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.2\",\"body\":\"Couche métier\"}},\"entity:a13\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.3\",\"body\":\"Couche métier\"}},\"entity:a14\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.4\",\"body\":\"Couche métier\"}},\"entity:a2\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A.2\",\"subtitle\":\"Rôles réunis\"}},\"entity:a21\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.1\",\"body\":\"Couche métier\"}},\"entity:a22\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.2\",\"body\":\"Couche métier\"}},\"entity:a23\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.3\",\"body\":\"Couche métier\"}},\"entity:a24\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.4\",\"body\":\"Couche métier\"}},\"entity:a3\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A.3\",\"subtitle\":\"Rôles réunis\"}},\"entity:a31\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.1\",\"body\":\"Couche métier\"}},\"entity:a32\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.2\",\"body\":\"Couche métier\"}},\"entity:a33\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.3\",\"body\":\"Couche métier\"}},\"entity:a34\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.4\",\"body\":\"Couche métier\"}}},\"legend\":\"none\"}"
+   },
+   {
+    "namespace": "sentropic:ds-layout-hints",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:90a9904aa1e5ca1c",
+    "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"c1\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:a\"]}],\"cells\":{\"entity:a\":{\"column\":\"c1\"}}},\"entity:a\":{\"stage_columns\":[\"c1\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:a1\"]},{\"id\":\"b2\",\"items\":[\"entity:a2\"]},{\"id\":\"b3\",\"items\":[\"entity:a3\"]}],\"cells\":{\"entity:a1\":{\"column\":\"c1\"},\"entity:a2\":{\"column\":\"c1\"},\"entity:a3\":{\"column\":\"c1\"}}},\"entity:a1\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\",\"c4\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:a11\",\"entity:a12\",\"entity:a13\",\"entity:a14\"]}],\"cells\":{\"entity:a11\":{\"column\":\"c1\"},\"entity:a12\":{\"column\":\"c2\"},\"entity:a13\":{\"column\":\"c3\"},\"entity:a14\":{\"column\":\"c4\"}}},\"entity:a2\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\",\"c4\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:a21\",\"entity:a22\",\"entity:a23\",\"entity:a24\"]}],\"cells\":{\"entity:a21\":{\"column\":\"c1\"},\"entity:a22\":{\"column\":\"c2\"},\"entity:a23\":{\"column\":\"c3\"},\"entity:a24\":{\"column\":\"c4\"}}},\"entity:a3\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\",\"c4\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:a31\",\"entity:a32\",\"entity:a33\",\"entity:a34\"]}],\"cells\":{\"entity:a31\":{\"column\":\"c1\"},\"entity:a32\":{\"column\":\"c2\"},\"entity:a33\":{\"column\":\"c3\"},\"entity:a34\":{\"column\":\"c4\"}}}},\"fanIn\":\"comb\",\"fanOut\":\"comb\",\"legend\":\"none\"}"
+   }
+  ],
+  "entities": {
+   "entity:a": {
+    "id": "entity:a",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   },
+   "entity:a1": {
+    "id": "entity:a1",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.1"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   },
+   "entity:a11": {
+    "id": "entity:a11",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.1.1"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a12": {
+    "id": "entity:a12",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.1.2"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a13": {
+    "id": "entity:a13",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.1.3"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a14": {
+    "id": "entity:a14",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.1.4"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a2": {
+    "id": "entity:a2",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.2"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   },
+   "entity:a21": {
+    "id": "entity:a21",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.2.1"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a22": {
+    "id": "entity:a22",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.2.2"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a23": {
+    "id": "entity:a23",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.2.3"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a24": {
+    "id": "entity:a24",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.2.4"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a3": {
+    "id": "entity:a3",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.3"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   },
+   "entity:a31": {
+    "id": "entity:a31",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.3.1"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a32": {
+    "id": "entity:a32",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.3.2"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a33": {
+    "id": "entity:a33",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.3.3"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:a34": {
+    "id": "entity:a34",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "A.3.4"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   }
+  },
+  "relations": {
+   "relation:in.a.a1": {
+    "id": "relation:in.a.a1",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a"
+     },
+     {
+      "role": "child",
+      "target": "entity:a1"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a1.a11": {
+    "id": "relation:in.a1.a11",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a1"
+     },
+     {
+      "role": "child",
+      "target": "entity:a11"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a1.a12": {
+    "id": "relation:in.a1.a12",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a1"
+     },
+     {
+      "role": "child",
+      "target": "entity:a12"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a1.a13": {
+    "id": "relation:in.a1.a13",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a1"
+     },
+     {
+      "role": "child",
+      "target": "entity:a13"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a1.a14": {
+    "id": "relation:in.a1.a14",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a1"
+     },
+     {
+      "role": "child",
+      "target": "entity:a14"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a.a2": {
+    "id": "relation:in.a.a2",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a"
+     },
+     {
+      "role": "child",
+      "target": "entity:a2"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a2.a21": {
+    "id": "relation:in.a2.a21",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a2"
+     },
+     {
+      "role": "child",
+      "target": "entity:a21"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a2.a22": {
+    "id": "relation:in.a2.a22",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a2"
+     },
+     {
+      "role": "child",
+      "target": "entity:a22"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a2.a23": {
+    "id": "relation:in.a2.a23",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a2"
+     },
+     {
+      "role": "child",
+      "target": "entity:a23"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a2.a24": {
+    "id": "relation:in.a2.a24",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a2"
+     },
+     {
+      "role": "child",
+      "target": "entity:a24"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a.a3": {
+    "id": "relation:in.a.a3",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a"
+     },
+     {
+      "role": "child",
+      "target": "entity:a3"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a3.a31": {
+    "id": "relation:in.a3.a31",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a3"
+     },
+     {
+      "role": "child",
+      "target": "entity:a31"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a3.a32": {
+    "id": "relation:in.a3.a32",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a3"
+     },
+     {
+      "role": "child",
+      "target": "entity:a32"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a3.a33": {
+    "id": "relation:in.a3.a33",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a3"
+     },
+     {
+      "role": "child",
+      "target": "entity:a33"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.a3.a34": {
+    "id": "relation:in.a3.a34",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:a3"
+     },
+     {
+      "role": "child",
+      "target": "entity:a34"
+     }
+    ],
+    "attributes": {}
+   }
+  }
+ }
+}

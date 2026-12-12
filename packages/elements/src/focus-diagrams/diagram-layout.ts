@@ -9,7 +9,7 @@ import {
   type SceneLayoutInput,
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
-import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { ARCHIMATE_SCENE_METRICS, archimateEntityOf, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import {
   DossierDiagramError,
   readEntityProposed,
@@ -443,6 +443,8 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     ...(presExt?.palette === undefined ? {} : { palette: presExt.palette }),
     ...(presExt?.depthParityStart === undefined ? {} : { depthParityStart: presExt.depthParityStart }),
     ...(processScene ? { targetWidth: FOCUS_PROCESS_TARGET_WIDTH } : {}),
+    // archimate@2: the live figure lays out from these props, so they carry the 72 grid and the 24/24/72/24 zone padding.
+    ...(isArchimateDocument(scene) ? { metrics: { ...ARCHIMATE_SCENE_METRICS } } : {}),
   };
 }
 
@@ -471,6 +473,8 @@ export function drawDossierDiagram(
     && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
+    // archimate@2 paints its own fixed 16:9 card and wraps every slot: no slot overflows.
+    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [];
     const options = { entityId: node.entity };
     const projected = node.kind === "zone"
       ? projectZoneProps(node.presentation, {
