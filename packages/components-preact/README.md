@@ -4,14 +4,33 @@ Preact + Signals components for the Sentropic design system, and the **JSX
 source of truth** for two builds: the Preact package and the React tree emitted
 from it by a build-time specifier rewrite.
 
-Status: **lot P0 scaffold** (built on spike S1). Eight modules are ported
-and the lot ports no more. The manifest stays `"private": true` until lot P8
-ships the release candidate: the package is not published and npm refuses to
-publish it; the licensing and notices gates of the repository, which follow
-publishable packages, skip it until then. `scripts/package-guard.mjs --check`
-pins this state (privacy, licence, single export, adapter side effects).
-Findings, measurements and the revised estimate are in
+Status: **0.1.0, first public release**. The port covers the full component
+set, the two screen templates included, and the manifest is publishable: not
+private, `publishConfig.access: public`, `LICENSE` and
+`LICENSE.THIRD-PARTY.md` in the tarball, `preact` and `@preact/signals` as the
+only peers. `scripts/package-guard.mjs --check` pins those invariants.
+Publication runs from `.github/workflows/preact-publish.yml` on a
+`preact-v<version>` tag, with the first-publish bootstrap documented in
+[`docs/release.md`](../../docs/release.md). Findings, measurements and the
+estimate behind the port are in
 [`docs/preact-s1-spike.md`](../../docs/preact-s1-spike.md).
+
+## Screens
+
+`ListReportPage` (app title, filter bar, search, row actions, paginated
+`DataTable`, side navigation) and `ObjectPage` (breadcrumb, entity header with
+status, KPI strip, field sections, related rows) follow
+`packages/components-svelte/src/lib/{ListReportPage,ObjectPage}.svelte`, the
+parity baseline of the programme: same props and sub-types
+(`ListReportPageProps`, `ObjectPageProps`, `ObjectPageBreadcrumbItem`,
+`ObjectPageKpi`, `ObjectPageField`, `ObjectPageColumn`, `ObjectPageRow`,
+`ObjectPageEntityStatus`), same DOM structure, class names and aria
+attributes. Two deliberate divergences: the class names are the Svelte ones
+(`st-lrp__appTitle`, `st-lrp__pageTitle`, `st-lrp__titleActions`, not the
+`app-title`/`title`/`actions` spelling of the Vue and React ports, which are
+simplified copies), and `ObjectPageKpi` carries `unit` rather than the React
+`delta`. `rowActions` is declared and inert in all four ports; it stays
+declared for API parity.
 
 ## Layout
 
