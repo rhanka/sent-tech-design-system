@@ -135,6 +135,8 @@ interface Committed {
   readonly obstacles: readonly Rect[];
   readonly pill: Rect | undefined;
   readonly markers: readonly Rect[];
+  /** Enclosing box of this route's segments and reservations: a stretch that misses it cannot meet the route. */
+  readonly bounds: readonly [number, number, number, number];
 }
 
 interface Candidate {
@@ -147,6 +149,34 @@ interface Candidate {
   readonly cost: number;
 }
 
+/**
+ * One obstacle of the §8.2 pill test, as the exact predicate of `pillOn` reads
+ * it: a rectangle (card, marker envelope, committed pill), a committed segment,
+ * or the end of a committed segment.
+ */
+type PillObstacle =
+  | { readonly kind: 'rect'; readonly rect: Rect }
+  | { readonly kind: 'segment'; readonly segment: Segment }
+  | { readonly kind: 'point'; readonly point: ErdPoint };
+
+/**
+ * Height of one y band of the pill-obstacle index. A pill is at most
+ * `pill.maxHeight` (56) tall, so its grown rectangle never spans more than
+ * `2 * clearance + 56 = 64` world units: it can only meet the obstacles of the
+ * bands it covers. The index is therefore a pure pre-filter — an obstacle whose
+ * y range misses the pill's cannot forbid it, whatever its test is — and the
+ * verdict stays byte-identical.
+ */
+const PILL_BAND = 64;
+const bandOf = (value: number, count: number): number => {
+  const band = Math.floor(value / PILL_BAND);
+  return band < 0 ? 0 : band > count - 1 ? count - 1 : band;
+};
+const bucket = (bands: PillObstacle[][], y0: number, y1: number, obstacle: PillObstacle): void => {
+  const count = bands.length;
+  for (let band = bandOf(y0, count), last = bandOf(y1, count); band <= last; band += 1) bands[band]!.push(obstacle);
+};
+
 interface Context {
   readonly problem: ErdRouteProblem;
   readonly cardList: readonly (readonly [string, Rect])[];
@@ -154,6 +184,8 @@ interface Context {
   readonly used: Map<string, Set<number>>;
   /** Stretch validations keyed by endpoints and committed count: committed only grows, so a verdict at one count is stale at the next. */
   readonly edgeCache: Map<string, number>;
+  /** §8.2 pill obstacles by y band; `commit` appends to it, so it always mirrors `committed` plus the cards. */
+  readonly pillBands: PillObstacle[][];
 }
 
 const slotKey = (entity: string, side: ErdSide): string => entity + '/' + side;
@@ -164,6 +196,20 @@ function reservedOf(route: ErdRoute): Rect[] {
   if (route.pill !== undefined) out.push(inflate(route.pill, ERD_ROUTE_GEOMETRY.pillClearance));
   for (const end of [route.from, route.to]) out.push(erdMarkerEnvelope(end.point, end.side));
   return out;
+}
+
+/** Enclosing `[x0, y0, x1, y1]` of a route's polyline and reservations. */
+function boundsOf(points: readonly ErdPoint[], obstacles: readonly Rect[]): readonly [number, number, number, number] {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const point of points) {
+    x0 = Math.min(x0, point.x); y0 = Math.min(y0, point.y);
+    x1 = Math.max(x1, point.x); y1 = Math.max(y1, point.y);
+  }
+  for (const rect of obstacles) {
+    x0 = Math.min(x0, rect.x); y0 = Math.min(y0, rect.y);
+    x1 = Math.max(x1, rect.x + rect.width); y1 = Math.max(y1, rect.y + rect.height);
+  }
+  return [x0, y0, x1, y1];
 }
 
 /**
@@ -186,14 +232,22 @@ function testStretch(context: Context, a: ErdPoint, b: ErdPoint, open: boolean):
     if (lo < to - EPS && hi > from + EPS) return undefined;
   }
   let crossings = 0;
+  // The stretch as a zero-thickness rectangle, and the same start-trimmed by
+  // EPS for the open case: built once per test, not once per obstacle.
+  const box: Rect = horizontal ? { x: lo, y: line, width: hi - lo, height: 0 } : { x: line, y: lo, width: 0, height: hi - lo };
+  const innerLo = lo + EPS, innerHi = hi - EPS;
+  const inner: Rect = horizontal ? { x: innerLo, y: line, width: innerHi - innerLo, height: 0 } : { x: line, y: innerLo, width: 0, height: innerHi - innerLo };
   for (const entry of context.committed) {
+    // One box test per committed route instead of one per obstacle: a route
+    // whose envelope misses the stretch cannot forbid it, whatever its parts do.
+    const [bx0, by0, bx1, by1] = entry.bounds;
+    if (horizontal) {
+      if (line < by0 - EPS || line > by1 + EPS || hi < bx0 - EPS || lo > bx1 + EPS) continue;
+    } else if (line < bx0 - EPS || line > bx1 + EPS || hi < by0 - EPS || lo > by1 + EPS) continue;
     for (const reserved of entry.obstacles) {
-      const box: Rect = horizontal ? { x: lo, y: line, width: hi - lo, height: 0 } : { x: line, y: lo, width: 0, height: hi - lo };
       if (open) {
         // The stretch may touch a reservation only at its own endpoints, never along it.
-        const innerLo = lo + EPS, innerHi = hi - EPS;
         if (innerHi <= innerLo) continue;
-        const inner: Rect = horizontal ? { x: innerLo, y: line, width: innerHi - innerLo, height: 0 } : { x: line, y: innerLo, width: 0, height: innerHi - innerLo };
         if (closedHit(inner, reserved)) return undefined;
       } else if (closedHit(box, reserved)) return undefined;
     }
@@ -306,8 +360,19 @@ const segmentThroughOpen = (segment: Segment, rect: Rect): boolean => {
   return segment.a.x > rect.x + EPS && segment.a.x < rect.x + rect.width - EPS && lo < rect.y + rect.height - EPS && hi > rect.y + EPS;
 };
 
-/** A pill centred on a horizontal stretch, stubs and 8-unit margins excluded; undefined when it cannot sit there. */
-function pillOn(context: Context, request: ErdRouteRequest, y: number, from: number, to: number, own: readonly Rect[]): Rect | undefined {
+const pointInsideOpen = (point: ErdPoint, rect: Rect): boolean =>
+  point.x > rect.x + EPS && point.x < rect.x + rect.width - EPS && point.y > rect.y + EPS && point.y < rect.y + rect.height - EPS;
+
+/**
+ * A pill centred on a horizontal stretch, stubs and 8-unit margins excluded;
+ * undefined when it cannot sit there. The obstacles are read from the y-band
+ * index instead of the committed list: a rectangle, a segment or a segment end
+ * that misses the pill's band cannot meet the grown pill either, so each test
+ * visits the few obstacles of two bands rather than every committed one. The
+ * predicates are unchanged, and only the visiting order differs.
+ */
+function pillOn(context: Context, request: ErdRouteRequest, y: number, from: number, to: number,
+  ownA: Rect | undefined, ownB: Rect | undefined): Rect | undefined {
   const pill = request.pill;
   if (pill === undefined) return undefined;
   const lo = Math.min(from, to), hi = Math.max(from, to);
@@ -315,18 +380,14 @@ function pillOn(context: Context, request: ErdRouteRequest, y: number, from: num
   const rect: Rect = { x: (lo + hi) / 2 - pill.width / 2, y: y - pill.height / 2, width: pill.width, height: pill.height };
   if (rect.x < 0 || rect.y < 0 || rect.x + rect.width > context.problem.world.width || rect.y + rect.height > context.problem.world.height) return undefined;
   const grown = inflate(rect, ERD_ROUTE_GEOMETRY.pillClearance);
-  for (const [, card] of context.cardList) if (overlapsOpen(grown, card)) return undefined;
-  for (const marker of own) if (overlapsOpen(grown, marker)) return undefined;
-  for (const entry of context.committed) {
-    for (const marker of entry.markers) if (overlapsOpen(grown, marker)) return undefined;
-    if (entry.pill !== undefined && overlapsOpen(grown, entry.pill)) return undefined;
-    for (const segment of entry.segments) if (segmentThroughOpen(segment, grown)) return undefined;
-    for (const segment of entry.segments) {
-      // A committed segment must also stay 4 units from the pill, never end inside the grown rectangle.
-      for (const end of [segment.a, segment.b])
-        if (end.x > grown.x + EPS && end.x < grown.x + grown.width - EPS && end.y > grown.y + EPS && end.y < grown.y + grown.height - EPS) return undefined;
-    }
-  }
+  const bands = context.pillBands, count = bands.length;
+  for (let band = bandOf(grown.y, count), last = bandOf(grown.y + grown.height, count); band <= last; band += 1)
+    for (const obstacle of bands[band]!)
+      if (obstacle.kind === 'rect' ? overlapsOpen(grown, obstacle.rect)
+        : obstacle.kind === 'segment' ? segmentThroughOpen(obstacle.segment, grown)
+          : pointInsideOpen(obstacle.point, grown)) return undefined;
+  if (ownA !== undefined && overlapsOpen(grown, ownA)) return undefined;
+  if (ownB !== undefined && overlapsOpen(grown, ownB)) return undefined;
   return rect;
 }
 
@@ -354,7 +415,20 @@ function commit(context: Context, request: ErdRouteRequest, from: Candidate, to:
     relation: request.relation, points, from: toEnd(from), to: toEnd(to),
     ...(pill === undefined ? {} : { pill }), bends, crossings, routeClass: classOf(bends)
   };
-  context.committed.push({ relation: request.relation, route, segments: toSegments(points), obstacles: reservedOf(route), pill: route.pill, markers: [route.from, route.to].map(end => erdMarkerEnvelope(end.point, end.side)) });
+  const segments = toSegments(points);
+  const obstacles = reservedOf(route);
+  const markers = [route.from, route.to].map(end => erdMarkerEnvelope(end.point, end.side));
+  const bounds = boundsOf(points, obstacles);
+  context.committed.push({ relation: request.relation, route, segments, obstacles, pill: route.pill, markers, bounds });
+  // Index the pill obstacles of this route once, so no later pill test has to walk it.
+  const bands = context.pillBands;
+  for (const marker of markers) bucket(bands, marker.y, marker.y + marker.height, { kind: 'rect', rect: marker });
+  if (route.pill !== undefined) bucket(bands, route.pill.y, route.pill.y + route.pill.height, { kind: 'rect', rect: route.pill });
+  for (const segment of segments) {
+    bucket(bands, Math.min(segment.a.y, segment.b.y), Math.max(segment.a.y, segment.b.y), { kind: 'segment', segment });
+    bucket(bands, segment.a.y, segment.a.y, { kind: 'point', point: segment.a });
+    bucket(bands, segment.b.y, segment.b.y, { kind: 'point', point: segment.b });
+  }
   for (const end of [from, to]) {
     const key = slotKey(end.entity, end.side);
     const set = context.used.get(key) ?? new Set<number>();
@@ -412,8 +486,8 @@ function tryStraight(context: Context, request: ErdRouteRequest): ErdRoute | und
       const to: Candidate = { entity: request.to.entity, side: sb, index: ib, coordinate: cb, point: pb, stubEnd: pb, cost: 0 };
       let pill: Rect | undefined;
       if (request.pill !== undefined) {
-        const own = [erdMarkerEnvelope(pa, sa), erdMarkerEnvelope(pb, sb)];
-        pill = pillOn(context, request, pa.y, pa.x + OUT[sa].x * ERD_ROUTE_GEOMETRY.stub, pb.x + OUT[sb].x * ERD_ROUTE_GEOMETRY.stub, own);
+        pill = pillOn(context, request, pa.y, pa.x + OUT[sa].x * ERD_ROUTE_GEOMETRY.stub, pb.x + OUT[sb].x * ERD_ROUTE_GEOMETRY.stub,
+          erdMarkerEnvelope(pa, sa), erdMarkerEnvelope(pb, sb));
         if (pill === undefined) continue;
       }
       const middle = (vertical ? (a.x + b.x) / 2 : (a.y + b.y) / 2);
@@ -430,38 +504,49 @@ function tryStraight(context: Context, request: ErdRouteRequest): ErdRoute | und
 
 // ---------------------------------------------------------------- lattice search
 
+/**
+ * Binary min-heap of the A* frontier. Keys and values live in two parallel
+ * arrays: the frontier grows to tens of thousands of entries per search, and a
+ * wrapper object per push is a large share of the garbage the solve produces.
+ */
 class Heap<T> {
-  private readonly items: { key: number; value: T }[] = [];
-  get size(): number { return this.items.length; }
+  private readonly keys: number[] = [];
+  private readonly values: (T | undefined)[] = [];
+  get size(): number { return this.keys.length; }
   push(key: number, value: T): void {
-    const items = this.items;
-    items.push({ key, value });
-    let i = items.length - 1;
+    const keys = this.keys, values = this.values;
+    keys.push(key);
+    values.push(value);
+    let i = keys.length - 1;
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (items[parent]!.key <= items[i]!.key) break;
-      [items[parent], items[i]] = [items[i]!, items[parent]!];
+      if (keys[parent]! <= keys[i]!) break;
+      const swapKey = keys[parent]!, swapValue = values[parent];
+      keys[parent] = keys[i]!; values[parent] = values[i];
+      keys[i] = swapKey; values[i] = swapValue;
       i = parent;
     }
   }
   pop(): { key: number; value: T } | undefined {
-    const items = this.items;
-    if (items.length === 0) return undefined;
-    const top = items[0]!, last = items.pop()!;
-    if (items.length > 0) {
-      items[0] = last;
+    const keys = this.keys, values = this.values;
+    if (keys.length === 0) return undefined;
+    const topKey = keys[0]!, topValue = values[0]!, lastKey = keys.pop()!, lastValue = values.pop();
+    if (keys.length > 0) {
+      keys[0] = lastKey; values[0] = lastValue;
       let i = 0;
       for (;;) {
         const l = 2 * i + 1, r = l + 1;
         let m = i;
-        if (l < items.length && items[l]!.key < items[m]!.key) m = l;
-        if (r < items.length && items[r]!.key < items[m]!.key) m = r;
+        if (l < keys.length && keys[l]! < keys[m]!) m = l;
+        if (r < keys.length && keys[r]! < keys[m]!) m = r;
         if (m === i) break;
-        [items[m], items[i]] = [items[i]!, items[m]!];
+        const swapKey = keys[m]!, swapValue = values[m];
+        keys[m] = keys[i]!; values[m] = values[i];
+        keys[i] = swapKey; values[i] = swapValue;
         i = m;
       }
     }
-    return top;
+    return { key: topKey, value: topValue as T };
   }
 }
 
@@ -482,6 +567,9 @@ interface SearchNode {
 }
 
 const DIRS: readonly ErdPoint[] = [{ x: 0, y: -1 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: -1, y: 0 }];
+/** The two directions a macro arriving north/south (resp. east/west) may turn into. */
+const TURNS_HORIZONTAL: readonly number[] = [1, 3];
+const TURNS_VERTICAL: readonly number[] = [0, 2];
 const dirOf = (side: ErdSide): number => SIDES.indexOf(side);
 
 function searchLattice(context: Context, request: ErdRouteRequest, maxBends: number, sources: readonly Candidate[], targets: readonly Candidate[]): ErdRoute | undefined {
@@ -557,22 +645,38 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     }
     return table[id]!;
   };
-  const targetByNode = new Map<number, Candidate[]>();
+  // Targets of each node, by node id: a plain array lookup in the walk, which
+  // runs millions of times, instead of a map probe per lattice step.
+  const targetsAt: (Candidate[] | undefined)[] = new Array(nx * ny);
   for (const target of targets) {
     const ix = xIndex.get(target.stubEnd.x)!, iy = yIndex.get(target.stubEnd.y)!;
-    const list = targetByNode.get(idOf(ix, iy)) ?? [];
+    const nodeId = ix * ny + iy;
+    const list = targetsAt[nodeId] ?? [];
     list.push(target);
-    targetByNode.set(idOf(ix, iy), list);
+    targetsAt[nodeId] = list;
   }
+  // The marker envelope of a target is fixed for the whole search: it is read once per arrival test.
+  const markers = new Map<Candidate, Rect>();
+  const markerOf = (candidate: Candidate): Rect => {
+    const known = markers.get(candidate);
+    if (known !== undefined) return known;
+    const marker = erdMarkerEnvelope(candidate.point, candidate.side);
+    markers.set(candidate, marker);
+    return marker;
+  };
   const heap = new Heap<SearchNode>();
   // A* lower bound: the Manhattan distance to the nearest target stub end.
-  const heuristic = (point: ErdPoint): number => {
+  const heuristic = (x: number, y: number): number => {
     let bound = Infinity;
-    for (const target of targets) bound = Math.min(bound, Math.abs(point.x - target.stubEnd.x) + Math.abs(point.y - target.stubEnd.y));
+    for (const target of targets) bound = Math.min(bound, Math.abs(x - target.stubEnd.x) + Math.abs(y - target.stubEnd.y));
     return bound;
   };
-  const best = new Map<string, number>();
-  const stateKey = (id: number, dir: number, pill: boolean, bends: number): string => id + ':' + dir + (pill ? 'p' : 'n') + (maxBends >= 99 ? 0 : bends);
+  // The best cost per search state, keyed numerically: the walk builds this key
+  // millions of times, and an integer key is a Smi probe, not a string.
+  const bendBuckets = maxBends >= 99 ? 1 : maxBends + 1;
+  const best = new Map<number, number>();
+  const stateKey = (id: number, dir: number, pill: boolean, bends: number): number =>
+    ((id * 4 + dir) * 2 + (pill ? 1 : 0)) * bendBuckets + (bendBuckets === 1 ? 0 : bends);
   const bendCost = maxBends >= 99 ? ERD_ROUTE_GEOMETRY.unlimitedBendCost : ERD_ROUTE_GEOMETRY.bendCost;
   const labelled = request.pill !== undefined;
   let found: { cost: number; node: SearchNode; target: Candidate; pill: Rect | undefined; crossings: number } | undefined;
@@ -582,22 +686,29 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
   const foundArrivals: { cost: number; node: SearchNode; target: Candidate; pill: Rect | undefined; crossings: number }[] = [];
 
   // A macro move from a node (or a source port) along `d`, ending at each legal lattice node.
-  const expand = (start: ErdPoint, startIx: number, startIy: number, d: number, from: SearchNode | undefined, source: Candidate, fromPort: boolean): void => {
-    const step = DIRS[d]!, horizontal = d === 1 || d === 3;
+  // Coordinates stay scalars until a branch actually needs a point, because this
+  // walk runs millions of times on a hub scene and one allocation per step is
+  // most of the garbage the solve produces.
+  const expand = (startX: number, startY: number, startIx: number, startIy: number, d: number, from: SearchNode | undefined, source: Candidate, fromPort: boolean): void => {
+    const step = DIRS[d]!, horizontal = d === 1 || d === 3, stepX = step.x, stepY = step.y;
     const sourceMarker = erdMarkerEnvelope(source.point, source.side);
-    let ix = startIx, iy = startIy, crossings = 0, length = 0;
-    // From a source port the first node is the first lattice node outward.
-    let previous = start;
+    const parentPill = from?.pill ?? false, parentPillRect = from?.pillRect, parentCost = from?.cost ?? source.cost;
+    const parentCrossings = from?.crossings ?? 0;
+    // The segment's own start: from a port, the stub counts; from a node, it does not.
+    const startsAtPort = fromPort || from === undefined;
+    const stubLead = startsAtPort ? ERD_ROUTE_GEOMETRY.stub : 0;
     const baseBends = from === undefined ? 0 : from.bends + 1;
-    if (baseBends > maxBends + (from === undefined ? 0 : 0)) return;
+    if (baseBends > maxBends) return;
+    let ix = startIx, iy = startIy, crossings = 0, length = 0;
+    let previousX = startX, previousY = startY;
     for (;;) {
-      const nextIx = ix + step.x, nextIy = iy + step.y;
+      const nextIx = ix + stepX, nextIy = iy + stepY;
       if (nextIx < 0 || nextIx >= nx || nextIy < 0 || nextIy >= ny) return;
-      const node = { x: xs[nextIx]!, y: ys[nextIy]! };
+      const nodeX = xs[nextIx]!, nodeY = ys[nextIy]!;
       if (problem.budget.remaining < 0) return;
       if (length === 0 && fromPort) {
         // Stub from the port to the first lattice node; it needs its own test.
-        const stubbed = testStretchCached(context, start, node, true);
+        const stubbed = testStretchCached(context, { x: startX, y: startY }, { x: nodeX, y: nodeY }, true);
         if (stubbed.computed) problem.budget.remaining -= 1;
         const stub = stubbed.value;
         if (stub === undefined) return;
@@ -607,42 +718,38 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
         if (edge < 0) return;
         crossings += edge;
       }
-      length += Math.abs(node.x - previous.x) + Math.abs(node.y - previous.y);
-      previous = node;
+      length += Math.abs(nodeX - previousX) + Math.abs(nodeY - previousY);
+      previousX = nodeX; previousY = nodeY;
       ix = nextIx; iy = nextIy;
-      const id = idOf(ix, iy), here = status[id]!;
-      const distance = Math.abs(node.x - start.x) + Math.abs(node.y - start.y);
-      // The segment's own start: from a port, the stub counts; from a node, it does not.
-      const startsAtPort = fromPort || from === undefined;
-      const stubLead = startsAtPort ? ERD_ROUTE_GEOMETRY.stub : 0;
+      const id = nextIx * ny + nextIy, here = status[id]!;
+      const distance = Math.abs(nodeX - startX) + Math.abs(nodeY - startY);
       // Finish at a target whose stub ends at this node, arriving inward.
-      const arrivals = targetByNode.get(id);
+      const arrivals = targetsAt[id];
       if (arrivals !== undefined && here === 0) {
         for (const target of arrivals) {
           if (dirOf(target.side) !== (d + 2) % 4) continue;
           if (target.entity === source.entity && target.side === source.side && target.index === source.index) continue;
           if (distance < stubLead) continue;
-          const closed = testStretchCached(context, node, target.point, true);
+          const closed = testStretchCached(context, { x: nodeX, y: nodeY }, target.point, true);
           if (closed.computed) problem.budget.remaining -= 1;
           const closing = closed.value;
           if (closing === undefined) continue;
-          let pillRect: Rect | undefined = from?.pillRect, hosted = from?.pill ?? false;
+          let pillRect: Rect | undefined = parentPillRect, hosted = parentPill;
           if (labelled && !hosted && horizontal) {
             // Only the chosen ports' own marker envelopes constrain this pill;
             // unchosen candidates reserve nothing.
-            const own = [erdMarkerEnvelope(source.point, source.side), erdMarkerEnvelope(target.point, target.side)];
-            const a = (startsAtPort ? start.x + step.x * ERD_ROUTE_GEOMETRY.stub : start.x), b = target.point.x - step.x * ERD_ROUTE_GEOMETRY.stub;
-            pillRect = pillOn(context, request, node.y, a, b, own);
+            const a = (startsAtPort ? startX + stepX * ERD_ROUTE_GEOMETRY.stub : startX), b = target.point.x - stepX * ERD_ROUTE_GEOMETRY.stub;
+            pillRect = pillOn(context, request, nodeY, a, b, sourceMarker, markerOf(target));
             hosted = pillRect !== undefined;
           }
           if (labelled && !hosted) continue;
           const bends = baseBends;
           if (bends > maxBends) continue;
-          const total = (from?.cost ?? source.cost) + length + (target.cost) + crossings * ERD_ROUTE_GEOMETRY.crossingCost + closing * ERD_ROUTE_GEOMETRY.crossingCost + (from === undefined ? 0 : bendCost)
+          const total = parentCost + length + (target.cost) + crossings * ERD_ROUTE_GEOMETRY.crossingCost + closing * ERD_ROUTE_GEOMETRY.crossingCost + (from === undefined ? 0 : bendCost)
             + Math.max(0, bends - 2) * 6000 + ERD_ROUTE_GEOMETRY.stub;
           {
             const terminal: SearchNode = {
-              id, ix, iy, dir: d, pill: hosted, bends, cost: total, parent: from, pillRect, crossings: (from?.crossings ?? 0) + crossings + closing, source
+              id, ix, iy, dir: d, pill: hosted, bends, cost: total, parent: from, pillRect, crossings: parentCrossings + crossings + closing, source
             };
             const arrival = { cost: total, node: terminal, target, pill: pillRect, crossings: terminal.crossings };
             foundArrivals.push(arrival);
@@ -653,21 +760,18 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
       // Pass through, or end the macro here and turn.
       const canEnd = here === 0 && length > 0 && (!startsAtPort || distance >= ERD_ROUTE_GEOMETRY.stub);
       if (canEnd) {
-        let pillRect = from?.pillRect, hosted = from?.pill ?? false;
-        let ok = true;
+        let pillRect = parentPillRect, hosted = parentPill;
         if (labelled && !hosted && horizontal) {
-          const a = (startsAtPort ? start.x + step.x * ERD_ROUTE_GEOMETRY.stub : start.x);
-          pillRect = pillOn(context, request, node.y, a, node.x, [sourceMarker]);
+          const a = (startsAtPort ? startX + stepX * ERD_ROUTE_GEOMETRY.stub : startX);
+          pillRect = pillOn(context, request, nodeY, a, nodeX, sourceMarker, undefined);
           hosted = pillRect !== undefined;
-          void ok;
         }
-        const cost = (from?.cost ?? source.cost) + length + crossings * ERD_ROUTE_GEOMETRY.crossingCost + (from === undefined ? 0 : bendCost) + Math.max(0, baseBends - 2) * 6000
-;
+        const cost = parentCost + length + crossings * ERD_ROUTE_GEOMETRY.crossingCost + (from === undefined ? 0 : bendCost) + Math.max(0, baseBends - 2) * 6000;
         const key = stateKey(id, d, hosted, Math.min(baseBends, maxBends));
         if (baseBends <= maxBends && (best.get(key) ?? Infinity) > cost + EPS) {
           best.set(key, cost);
-          heap.push(cost + heuristic(node), {
-            id, ix, iy, dir: d, pill: hosted, bends: baseBends, cost, parent: from, pillRect, crossings: (from?.crossings ?? 0) + crossings, source
+          heap.push(cost + heuristic(nodeX, nodeY), {
+            id, ix, iy, dir: d, pill: hosted, bends: baseBends, cost, parent: from, pillRect, crossings: parentCrossings + crossings, source
           });
         }
       }
@@ -682,7 +786,7 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     const d = dirOf(source.side);
     // First lattice node outward of the port, found by scanning the lattice line.
     const lineIx = xIndex.get(source.point.x)!, lineIy = yIndex.get(source.point.y)!;
-    expand(source.point, lineIx, lineIy, d, undefined, source, true);
+    expand(source.point.x, source.point.y, lineIx, lineIy, d, undefined, source, true);
     if (problem.budget.remaining < 0) return undefined;
   }
   const expansionCap = 25000;
@@ -698,9 +802,9 @@ function searchLattice(context: Context, request: ErdRouteRequest, maxBends: num
     // counted where they are first computed in edgeOf.
     problem.budget.remaining -= 1;
     if (expansions > expansionCap || problem.budget.remaining < 0) return undefined;
-    const turns = node.dir === 0 || node.dir === 2 ? [1, 3] : [0, 2];
-    const here = { x: xs[node.ix]!, y: ys[node.iy]! };
-    for (const d of turns) expand(here, node.ix, node.iy, d, node, node.source, false);
+    const turns = node.dir === 0 || node.dir === 2 ? TURNS_HORIZONTAL : TURNS_VERTICAL;
+    const hereX = xs[node.ix]!, hereY = ys[node.iy]!;
+    for (const d of turns) expand(hereX, hereY, node.ix, node.iy, d, node, node.source, false);
   }
   if (found === undefined) return undefined;
   // Rebuild node chains cheapest-first; a pill colliding with its own route's
@@ -747,9 +851,9 @@ function tryCorridor(context: Context, request: ErdRouteRequest): ErdRoute | und
     }
     let pill: Rect | undefined;
     if (labelled) {
-      const own = [erdMarkerEnvelope(fromC.point, fromC.side), erdMarkerEnvelope(toC.point, toC.side)];
+      const ownA = erdMarkerEnvelope(fromC.point, fromC.side), ownB = erdMarkerEnvelope(toC.point, toC.side);
       for (const portion of portions) {
-        pill = pillOn(context, request, portion.y, portion.a, portion.b, own);
+        pill = pillOn(context, request, portion.y, portion.a, portion.b, ownA, ownB);
         if (pill !== undefined) break;
       }
       if (pill === undefined || !pillClearsOwn(pill, points, fromC, toC)) return;
@@ -834,7 +938,11 @@ function tryLattice(context: Context, request: ErdRouteRequest, maxBends: number
 /** The three passes of §6.6: every straight route first, then minimal corridors, then structural routes. */
 export function routeErd(problem: ErdRouteProblem): ErdRouteSolution {
   const cardList = [...problem.cards.entries()].sort((p, q) => (p[0] < q[0] ? -1 : p[0] > q[0] ? 1 : 0));
-  const context: Context = { problem, cardList, committed: [], used: new Map(), edgeCache: new Map() };
+  // One band per 64 world units of height, so a pill only ever reads the few
+  // obstacles its own bands hold (see `PILL_BAND`).
+  const pillBands: PillObstacle[][] = Array.from({ length: Math.max(1, Math.ceil(problem.world.height / PILL_BAND) + 1) }, () => []);
+  for (const [, card] of cardList) bucket(pillBands, card.y, card.y + card.height, { kind: 'rect', rect: card });
+  const context: Context = { problem, cardList, committed: [], used: new Map(), edgeCache: new Map(), pillBands };
   const routes = new Map<string, ErdRoute>();
   let pending = [...problem.requests];
   for (const pass of [0, 1, 2] as const) {
