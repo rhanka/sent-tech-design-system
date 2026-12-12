@@ -142,7 +142,9 @@ export type DiagnosticCode =
   | "stretch-unstable"
   | "row-pack-invalid"
   /** A relation found no valid route (ports, obstacles or routing budget) and carries no waypoints. */
-  | "route-obstructed";
+  | "route-obstructed"
+  /** Label placement exhausted its bounded candidate/collision budget before a segment held the label; the label is drawn nowhere, never clipped beside its edge. Emitted as a layout warning (diagram-canvas `LayoutWarningCode`) and accepted here so downstream diagnostic consumers can carry it verbatim. */
+  | "label-budget-exhausted";
 
 export type DiagnosticSeverity = "error" | "warning";
 
