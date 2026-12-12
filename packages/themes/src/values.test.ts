@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { compileTheme, compileThemeStyleTag, compileThemeWithModes } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
-import { buildChevron, assertTenantThemeValues, validateTenantTheme } from "./values.js";
+import {
+  buildChevron,
+  assertTenantThemeValues,
+  normalizeTenantTheme,
+  validateTenantTheme
+} from "./values.js";
 
 function themeWith(value: unknown, key = "color") {
   const leaf = { [key]: value };
@@ -122,6 +127,43 @@ describe("per-kind numeric leaves", () => {
   });
 });
 
+describe("numeric leaves are fail-closed", () => {
+  it("rejects color: 123, selectChevron: 42 and fontFamily: 123", () => {
+    expect(firstError(themeAt("color", 123))).toMatch(/does not accept numbers/);
+    expect(firstError(themeAt("selectChevron", 42))).toMatch(/does not accept numbers/);
+    expect(firstError(themeAt("fontFamily", 123))).toMatch(/does not accept numbers/);
+    for (const value of [0, 1, -1, 0.5, 123]) {
+      expect(validateTenantTheme(themeAt("color", value)).ok, `color ${value}`).toBe(false);
+      expect(validateTenantTheme(themeAt("fontFamily", value)).ok, `fontFamily ${value}`).toBe(false);
+      expect(validateTenantTheme(themeAt("selectChevron", value)).ok, `selectChevron ${value}`).toBe(false);
+    }
+  });
+
+  it("rejects numbers on the general fallback and on enum kinds", () => {
+    expect(firstError(themeWith(50, "header"))).toMatch(/does not accept numbers/);
+    expect(firstError(themeWith(42, "style"))).toMatch(/does not accept numbers/);
+    expect(firstError(themeAt("borderStyle", 1))).toMatch(/does not accept numbers/);
+    expect(firstError(themeAt("duration", 150))).toMatch(/does not accept numbers/);
+  });
+
+  it("accepts a number only where the kind's CSS form is a bare number", () => {
+    expect(validateTenantTheme(themeAt("zIndex", 50)).ok).toBe(true);
+    expect(
+      validateTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens: { z: { header: 50 } } }).ok
+    ).toBe(true);
+    expect(validateTenantTheme(themeAt("opacity", 0.5)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("fontWeight", 650)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("lineHeight", 1.5)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("modalWidth", 24)).ok).toBe(true);
+  });
+
+  it("rejects a number whose serialised CSS form is outside the grammar", () => {
+    // `String(1e21)` is "1e+21" — a JS number, not a token this grammar emits.
+    expect(firstError(themeAt("modalWidth", 1e21))).toMatch(/serialises to/);
+    expect(firstError(themeAt("opacity", 1e-7))).toMatch(/serialises to/);
+  });
+});
+
 describe("explicit colour-token classification", () => {
   it("rejects a font stack on a colour token", () => {
     expect(firstError(themeAt("color", "Inter, serif"))).toMatch(/expected a colour/);
@@ -177,6 +219,70 @@ describe("bounded limits", () => {
       expect(result.errors[0].reason).toMatch(/Unknown theme property/);
     }
     expect(validateTenantTheme({ ...sentTechTheme, tokensDark: sentTechTheme.tokensDark }).ok).toBe(true);
+  });
+
+  it("shares one leaf budget across the light and dark trees", () => {
+    const tree = () => {
+      const tokens: Record<string, string> = {};
+      for (let index = 0; index < 3000; index += 1) tokens[`k${index}`] = "#000";
+      return tokens;
+    };
+    // 3,000 + 3,000 is under two budgets but over one theme's 4,096 leaves.
+    const result = validateTenantTheme({
+      id: "big",
+      label: "Big",
+      mode: "light",
+      tokens: tree(),
+      tokensDark: tree()
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].path).toMatch(/^tokensDark\.k/);
+      expect(result.errors[0].reason).toMatch(/more than 4096 token values/);
+    }
+  });
+
+  it("bounds the entries visited, so a tree of empty objects is rejected quickly", () => {
+    const tokens: Record<string, unknown> = {};
+    for (let index = 0; index < 10_000; index += 1) tokens[`k${index}`] = {};
+    const started = Date.now();
+    const result = validateTenantTheme({ id: "wide", label: "Wide", mode: "light", tokens });
+    const elapsed = Date.now() - started;
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].path).toMatch(/^tokens\.k/);
+      expect(result.errors[0].reason).toMatch(/more than 8192 entries/);
+    }
+    expect(elapsed).toBeLessThan(2000);
+  });
+
+  it("caps rejections at 50 and stops walking at the cap", () => {
+    const tokens: Record<string, string> = {};
+    for (let index = 0; index < 200; index += 1) tokens[`k${index}`] = "red;evil";
+    const result = validateTenantTheme({
+      id: "bad",
+      label: "Bad",
+      mode: "light",
+      tokens,
+      tokensDark: { ...tokens }
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.length).toBe(50);
+      expect(result.errors.every((error) => error.path.startsWith("tokens."))).toBe(true);
+    }
+  });
+
+  it("caps unknown-property diagnostics", () => {
+    const theme: Record<string, unknown> = { ...sentTechTheme };
+    for (let index = 0; index < 200; index += 1) theme[`extra${index}`] = true;
+    const result = validateTenantTheme(theme);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const unknown = result.errors.filter((error) => /Unknown theme propert/.test(error.reason));
+      expect(unknown.length).toBe(9); // 8 named properties + 1 summary
+      expect(unknown[8].reason).toMatch(/reporting the first 8 of 200/);
+    }
   });
 });
 
@@ -292,8 +398,10 @@ describe("validateTenantTheme legitimate values", () => {
     });
   }
 
-  it("accepts finite numbers (z-index leaves)", () => {
-    expect(validateTenantTheme(themeWith(50, "header")).ok).toBe(true);
+  it("accepts a finite number on a z-index leaf", () => {
+    expect(validateTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens: { z: { header: 50 } } }).ok).toBe(
+      true
+    );
   });
 });
 
@@ -377,6 +485,40 @@ describe("selectChevron: trusted templates only", () => {
     expect(() => buildChevron("red")).toThrow(/hex colour/);
     expect(() => buildChevron("#12")).toThrow(/hex colour/);
     expect(() => buildChevron("#123456", { template: "chevron-99" as never })).toThrow(/chevron template/);
+  });
+});
+
+describe("assertTenantThemeValues: canonical input only", () => {
+  it("accepts a theme that is already canonical", () => {
+    expect(() => assertTenantThemeValues(themeAt("selectChevron", CHEVRON))).not.toThrow();
+    expect(() => assertTenantThemeValues({ ...sentTechTheme })).not.toThrow();
+  });
+
+  it("rejects the legacy chevron spelling instead of repairing it behind the caller's back", () => {
+    const theme = themeAt("selectChevron", LEGACY_CHEVRON);
+    expect(() => assertTenantThemeValues(theme)).toThrow(/legacy chevron spelling is not canonical/);
+    expect(() => assertTenantThemeValues(theme)).toThrow(/normalizeTenantTheme/);
+    // The assertion narrows the caller's own object, so it must never accept a
+    // value that only validation's repair makes valid: the object still holds
+    // the malformed spelling after the throw.
+    expect((theme.tokens as { probe: { selectChevron: string } }).probe.selectChevron).toBe(LEGACY_CHEVRON);
+  });
+
+  it("keeps the legacy repair in the normalisation API", () => {
+    const theme = themeAt("selectChevron", LEGACY_CHEVRON);
+    const normalized = normalizeTenantTheme(theme);
+    expect(normalized.tokens).toEqual({ probe: { selectChevron: CHEVRON } });
+    const result = validateTenantTheme(theme);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.theme.tokens).toEqual({ probe: { selectChevron: CHEVRON } });
+    // Nothing repairs the caller's object in place.
+    expect((theme.tokens as { probe: { selectChevron: string } }).probe.selectChevron).toBe(LEGACY_CHEVRON);
+  });
+
+  it("still rejects a chevron that is not template-canonical in both paths", () => {
+    const arbitrary = 'url("data:image/svg+xml,%3Csvg%3E%3C/svg%3E") no-repeat right 0.75rem center';
+    expect(() => assertTenantThemeValues(themeAt("selectChevron", arbitrary))).toThrow(/trusted template/);
+    expect(() => normalizeTenantTheme(themeAt("selectChevron", arbitrary))).toThrow(/trusted template/);
   });
 });
 

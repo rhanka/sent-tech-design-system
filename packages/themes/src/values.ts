@@ -37,15 +37,36 @@
  * closing quote (`…%3E\")`), which makes the CSS string malformed and the data
  * URI unloadable. The grammar has no backslash escape and no exception for it:
  * `normalizeChevronValue` repairs that single occurrence once, and the
- * repaired value must still rebuild from a template. `validateTenantTheme`
- * returns the normalised theme, so compiled CSS is always well-formed.
+ * repaired value must still rebuild from a template. Only the NORMALISATION
+ * path repairs: `validateTenantTheme` and `normalizeTenantTheme` return the
+ * normalised theme, so compiled CSS is always well-formed.
+ *
+ * CANONICAL ASSERTION: `assertTenantThemeValues` is strict — it asserts that
+ * the input it narrows is ALREADY canonical, so a legacy malformed chevron is
+ * rejected there with a message naming the normalisation API. An `asserts`
+ * signature cannot hand a repaired copy back to the caller, so the assertion
+ * must not repair: a theme either is canonical or is rejected.
  *
  * Anything else — `}`, `;`, `<`, `>`, comments, newlines and every other
  * control character, backslashes, `url(`, `expression(`, `@import`/`@…`,
  * `!important`, `&`, `//`, `</style` — is rejected with the token path.
  *
- * BOUNDS: strings are capped at MAX_VALUE_LENGTH and a theme at
- * MAX_TOKEN_COUNT leaves, so validation cannot be made unbounded work.
+ * NUMBERS: numeric leaves are validated by an exhaustive per-kind table
+ * (`NUMERIC_KINDS`), so a kind must OPT IN to accept a number. The kinds that
+ * do are exactly the ones whose CSS form is a bare number (z-index, opacity,
+ * font weight, line height, lengths); every other kind — colours, font stacks,
+ * chevrons, durations, letter spacing, shadows, enums — rejects a number
+ * outright, and an accepted number must also serialise to a form its kind's
+ * grammar matches.
+ *
+ * BOUNDS: strings are capped at MAX_VALUE_LENGTH, and ONE traversal state —
+ * shared by the light and dark trees — bounds the whole theme at
+ * MAX_TOKEN_COUNT leaves and MAX_VISITED_ENTRIES visited entries (object
+ * nodes included). Traversal stops at once when either budget is exceeded, so
+ * neither a wide tree of empty objects nor a doubled pair of trees can turn
+ * validation into unbounded work. Diagnostics are capped too: MAX_ERRORS
+ * rejections, and MAX_UNKNOWN_PROPERTIES unknown top-level properties before
+ * the rest are summarised in a single error.
  *
  * Documented deviations found by running every packages/theme-* through the
  * validator (each is a legitimate existing value, not an attack):
@@ -87,8 +108,16 @@ const MAX_DEPTH = 10;
 const MAX_ERRORS = 50;
 /** Longest accepted token value. The longest shipped value (a chevron) is 317. */
 const MAX_VALUE_LENGTH = 512;
-/** Most token leaves one theme may carry. The largest shipped theme has 1041. */
+/** Most token leaves one theme may carry, light and dark trees together. */
 const MAX_TOKEN_COUNT = 4096;
+/**
+ * Most entries one theme may present, light and dark trees together, counting
+ * every object node as well as every leaf. A tree of empty objects carries no
+ * leaves at all, so the leaf budget alone cannot bound it.
+ */
+const MAX_VISITED_ENTRIES = MAX_TOKEN_COUNT * 2;
+/** Most unknown top-level properties reported before the rest are summarised. */
+const MAX_UNKNOWN_PROPERTIES = 8;
 
 /** Top-level Theme properties, matching the JSON Schema's additionalProperties: false. */
 const THEME_KEYS = new Set(["id", "label", "mode", "tokens", "tokensDark"]);
@@ -430,20 +459,49 @@ function kindForKey(segments: string[]): { kind: KindName; re: RegExp; label: st
 }
 
 /**
- * Validate one string leaf. Returns the value to store in the normalised theme
- * (identical to the input except for a legacy chevron), or null when rejected.
+ * Numeric admission per token kind. `null` rejects numbers outright; otherwise
+ * the check returns the reason a number is refused, or null when its bounds
+ * hold. Typing this as a `Record` over the kind union makes the switch
+ * exhaustive by construction: a new kind cannot be added without deciding its
+ * numeric policy, so no kind can silently inherit "accept any finite number".
  */
-function checkValue(
-  path: string,
-  value: string,
-  segments: string[],
-  errors: ThemeValueError[]
-): string | null {
+const NUMERIC_KINDS: Record<KindName, ((value: number) => string | null) | null> = {
+  // Kinds whose CSS form is a bare number.
+  zIndex: (value) => (Number.isInteger(value) ? null : "z-index must be an integer"),
+  opacity: (value) => (value >= 0 && value <= 1 ? null : "opacity must be within 0 and 1"),
+  // The CSS font-weight range: 1-1000 inclusive.
+  weight: (value) =>
+    Number.isInteger(value) && value >= 1 && value <= 1000
+      ? null
+      : "font weight must be an integer within 1 and 1000",
+  lineHeight: (value) => (value >= 0 ? null : "line heights must be non-negative"),
+  length: (value) => (value >= 0 ? null : "sizes must be non-negative"),
+  // Every other kind's CSS form starts with something a number cannot produce
+  // (a colour is `#` or a function, a font stack a family name, a duration a
+  // number plus a unit, a chevron `url("…`), so a number is rejected outright.
+  letterSpacing: null,
+  color: null,
+  family: null,
+  duration: null,
+  easing: null,
+  transform: null,
+  transition: null,
+  border: null,
+  shadow: null,
+  outline: null,
+  chevron: null,
+  enum: null,
+  general: null
+};
+
+/**
+ * Validate one string leaf. Returns the value to store in the normalised theme
+ * (identical to the input, except for a repaired legacy chevron and only when
+ * `state.repairLegacyChevron` is on), or null when rejected.
+ */
+function checkValue(path: string, value: string, segments: string[], state: WalkState): string | null {
   if (value.length > MAX_VALUE_LENGTH) {
-    errors.push({
-      path,
-      reason: `Rejected token value: longer than the ${MAX_VALUE_LENGTH}-character limit`
-    });
+    record(state, path, `Rejected token value: longer than the ${MAX_VALUE_LENGTH}-character limit`);
     return null;
   }
 
@@ -452,115 +510,178 @@ function checkValue(
   // wrapper and the `//` inside the xmlns would trip) are not what closes it.
   if (segments[segments.length - 1] === "selectChevron") {
     const normalized = normalizeChevronValue(value);
-    if (normalized !== null) return normalized;
-    errors.push({
-      path,
-      reason: `Rejected token value ${JSON.stringify(trunc(value))}: expected none or a chevron rebuilt from a trusted template (hex colour and a length position)`
-    });
-    return null;
+    if (normalized === null) {
+      record(
+        state,
+        path,
+        `Rejected token value ${JSON.stringify(trunc(value))}: expected none or a chevron rebuilt from a trusted template (hex colour and a length position)`
+      );
+      return null;
+    }
+    // The only way a trusted chevron normalises to a different string is the
+    // legacy stray backslash. Repair belongs to the normalisation API: an
+    // `asserts` signature cannot hand the repaired copy back, so a value that
+    // would change under validation fails closed instead.
+    if (normalized !== value && !state.repairLegacyChevron) {
+      record(
+        state,
+        path,
+        `Rejected token value ${JSON.stringify(trunc(value))}: the legacy chevron spelling is not canonical and would be repaired during validation — normalise the theme with normalizeTenantTheme (or author the value with buildChevron) before asserting it`
+      );
+      return null;
+    }
+    return normalized;
   }
 
   for (const guard of GUARDS) {
     if (guard.test.test(value)) {
-      errors.push({ path, reason: `Rejected token value ${JSON.stringify(trunc(value))}: ${guard.reason}` });
+      record(state, path, `Rejected token value ${JSON.stringify(trunc(value))}: ${guard.reason}`);
       return null;
     }
   }
 
   const { re, label } = kindForKey(segments);
   if (!re.test(value)) {
-    errors.push({ path, reason: `Rejected token value ${JSON.stringify(trunc(value))}: expected ${label}` });
+    record(state, path, `Rejected token value ${JSON.stringify(trunc(value))}: expected ${label}`);
     return null;
   }
   return value;
 }
 
-/** Validate one numeric leaf against its token kind. */
-function checkNumber(path: string, value: number, segments: string[], errors: ThemeValueError[]): void {
+/**
+ * Validate one numeric leaf against its token kind. Fail-closed: a number is
+ * rejected unless its kind opts in through `NUMERIC_KINDS`, and an accepted
+ * number must also serialise to a form its kind's grammar accepts, since
+ * `String(value)` is exactly what the flattener emits as CSS.
+ */
+function checkNumber(path: string, value: number, segments: string[], state: WalkState): void {
   if (!Number.isFinite(value)) {
-    errors.push({ path, reason: "Rejected token value: number must be finite" });
+    record(state, path, "Rejected token value: number must be finite");
     return;
   }
-  const { kind } = kindForKey(segments);
-  if (kind === "opacity") {
-    if (value < 0 || value > 1) {
-      errors.push({ path, reason: `Rejected token value ${value}: opacity must be within 0 and 1` });
-    }
+  const { kind, re, label } = kindForKey(segments);
+  const bounds = NUMERIC_KINDS[kind];
+  if (!bounds) {
+    record(
+      state,
+      path,
+      `Rejected token value ${value}: ${label} does not accept numbers, so its CSS form is not a bare number — supply a string`
+    );
     return;
   }
-  if (kind === "weight") {
-    // The CSS font-weight range: 1-1000 inclusive.
-    if (!Number.isInteger(value) || value < 1 || value > 1000) {
-      errors.push({ path, reason: `Rejected token value ${value}: font weight must be an integer within 1 and 1000` });
-    }
+  const violation = bounds(value);
+  if (violation !== null) {
+    record(state, path, `Rejected token value ${value}: ${violation}`);
     return;
   }
-  if (kind === "zIndex") {
-    if (!Number.isInteger(value)) {
-      errors.push({ path, reason: `Rejected token value ${value}: z-index must be an integer` });
-    }
+  const cssForm = String(value);
+  if (!re.test(cssForm)) {
+    record(
+      state,
+      path,
+      `Rejected token value ${value}: serialises to ${JSON.stringify(cssForm)}, which is not ${label}`
+    );
     return;
-  }
-  if (kind === "length" && value < 0) {
-    errors.push({ path, reason: `Rejected token value ${value}: sizes must be non-negative` });
   }
 }
 
+/**
+ * One traversal state, shared by the light tree and the dark tree: the leaf
+ * and entry budgets are per theme, not per tree. Either budget being exceeded
+ * stops the walk at once, so no further node is visited or copied.
+ */
 interface WalkState {
   errors: ThemeValueError[];
-  count: number;
+  /** Leaves seen so far, both trees together. */
+  leaves: number;
+  /** Entries visited so far, both trees together (object nodes and leaves). */
+  visited: number;
+  /** Set as soon as a budget is exceeded; every later step returns at once. */
+  stopped: boolean;
+  /** Repair the legacy chevron spelling (normalisation only, never the assertion). */
+  repairLegacyChevron: boolean;
+}
+
+/** Record one rejection, stopping the walk once the diagnostic budget is full. */
+function record(state: WalkState, path: string, reason: string): void {
+  state.errors.push({ path, reason });
+  if (state.errors.length >= MAX_ERRORS) state.stopped = true;
+}
+
+/** Record a resource-budget rejection and stop the walk immediately. */
+function stop(state: WalkState, path: string, reason: string): void {
+  record(state, path, reason);
+  state.stopped = true;
 }
 
 /**
  * Walk a token tree, validating every leaf and rebuilding a normalised copy
- * (the only difference is a repaired legacy chevron). Rejections are collected
- * with their token path; the copy is discarded when anything fails.
+ * (the only difference is a repaired legacy chevron, in normalisation mode
+ * only). Rejections are collected with their token path; the copy is discarded
+ * when anything fails. The state is shared across both trees, and the walk
+ * stops at once when any budget is exceeded.
  */
 function walkTree(node: unknown, segments: string[], base: string, state: WalkState): unknown {
-  if (state.errors.length >= MAX_ERRORS) return node;
+  if (state.stopped) return node;
   if (node === undefined) return undefined; // TokenTree permits undefined (skipped by the flattener)
-  if (typeof node === "number" || typeof node === "string") {
-    state.count += 1;
-    if (state.count > MAX_TOKEN_COUNT) {
-      if (state.count === MAX_TOKEN_COUNT + 1) {
-        state.errors.push({
-          path: base,
-          reason: `Unsupported token tree: more than ${MAX_TOKEN_COUNT} token values`
-        });
-      }
+  const isLeaf = typeof node === "number" || typeof node === "string";
+
+  // Bound the total work: every entry counts, object nodes as well as leaves,
+  // because a tree of empty objects carries no leaves at all.
+  state.visited += 1;
+  if (state.visited > MAX_VISITED_ENTRIES) {
+    stop(
+      state,
+      base,
+      `Unsupported token tree: more than ${MAX_VISITED_ENTRIES} entries (leaves and nested objects)`
+    );
+    return node;
+  }
+  if (isLeaf) {
+    state.leaves += 1;
+    if (state.leaves > MAX_TOKEN_COUNT) {
+      stop(state, base, `Unsupported token tree: more than ${MAX_TOKEN_COUNT} token values`);
       return node;
     }
   }
+
   if (typeof node === "number") {
-    checkNumber(base, node, segments, state.errors);
+    checkNumber(base, node, segments, state);
     return node;
   }
   if (typeof node === "string") {
-    const normalized = checkValue(base, node, segments, state.errors);
+    const normalized = checkValue(base, node, segments, state);
     return normalized === null ? node : normalized;
   }
   if (node === null || typeof node !== "object" || Array.isArray(node)) {
-    state.errors.push({ path: base, reason: "Unsupported token value: expected a string, a number or a token object" });
+    record(state, base, "Unsupported token value: expected a string, a number or a token object");
     return node;
   }
   if (segments.length >= MAX_DEPTH) {
-    state.errors.push({ path: base, reason: "Unsupported token tree: maximum nesting depth exceeded" });
+    record(state, base, "Unsupported token tree: maximum nesting depth exceeded");
     return node;
   }
   const copy: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
     if (!KEY_RE.test(key)) {
-      state.errors.push({
-        path: base,
-        reason: `Invalid token key ${JSON.stringify(trunc(key))}: must match /^[A-Za-z0-9_-]{1,64}$/`
-      });
+      record(
+        state,
+        base,
+        `Invalid token key ${JSON.stringify(trunc(key))}: must match /^[A-Za-z0-9_-]{1,64}$/`
+      );
+      if (state.stopped) return node;
       continue;
     }
     const childPath = base ? `${base}.${key}` : key;
     copy[key] = walkTree(child, [...segments, key], childPath, state);
-    if (state.errors.length >= MAX_ERRORS) return node;
+    if (state.stopped) return node;
   }
   return copy;
+}
+
+/** Whether validation may repair the legacy chevron spelling. */
+interface ValidationMode {
+  repairLegacyChevron: boolean;
 }
 
 /**
@@ -569,9 +690,10 @@ function walkTree(node: unknown, segments: string[], base: string, state: WalkSt
  * `{ ok: false, errors }` where each error carries the token path.
  *
  * Unknown top-level properties are rejected, matching the JSON Schema's
- * `additionalProperties: false`.
+ * `additionalProperties: false`, and only the first MAX_UNKNOWN_PROPERTIES are
+ * reported individually.
  */
-export function validateTenantTheme(input: unknown): ThemeValidation {
+function validateTheme(input: unknown, mode: ValidationMode): ThemeValidation {
   const errors: ThemeValueError[] = [];
 
   if (!input || typeof input !== "object" || Array.isArray(input)) {
@@ -579,13 +701,21 @@ export function validateTenantTheme(input: unknown): ThemeValidation {
   }
   const theme = input as Record<string, unknown>;
 
+  let unknownProperties = 0;
   for (const key of Object.keys(theme)) {
-    if (!THEME_KEYS.has(key)) {
-      errors.push({
-        path: key,
-        reason: `Unknown theme property ${JSON.stringify(trunc(key))}: additionalProperties is false`
-      });
-    }
+    if (THEME_KEYS.has(key)) continue;
+    unknownProperties += 1;
+    if (unknownProperties > MAX_UNKNOWN_PROPERTIES) continue;
+    errors.push({
+      path: key,
+      reason: `Unknown theme property ${JSON.stringify(trunc(key))}: additionalProperties is false`
+    });
+  }
+  if (unknownProperties > MAX_UNKNOWN_PROPERTIES) {
+    errors.push({
+      path: "",
+      reason: `Unknown theme properties: reporting the first ${MAX_UNKNOWN_PROPERTIES} of ${unknownProperties}`
+    });
   }
 
   if (typeof theme.id !== "string" || theme.id.trim().length === 0) {
@@ -610,17 +740,29 @@ export function validateTenantTheme(input: unknown): ThemeValidation {
   let tokens: unknown = theme.tokens;
   let tokensDark: unknown = theme.tokensDark;
 
+  // One state for both trees: the budgets are per theme, and a walk that has
+  // already stopped is not restarted on the dark tree.
+  const state: WalkState = {
+    errors,
+    leaves: 0,
+    visited: 0,
+    stopped: false,
+    repairLegacyChevron: mode.repairLegacyChevron
+  };
+
   if (!theme.tokens || typeof theme.tokens !== "object" || Array.isArray(theme.tokens)) {
     errors.push({ path: "tokens", reason: "Theme tokens are required" });
   } else {
-    tokens = walkTree(theme.tokens, [], "tokens", { errors, count: 0 });
+    tokens = walkTree(theme.tokens, [], "tokens", state);
   }
 
   if (theme.tokensDark !== undefined) {
-    if (!theme.tokensDark || typeof theme.tokensDark !== "object" || Array.isArray(theme.tokensDark)) {
-      errors.push({ path: "tokensDark", reason: "Theme tokensDark must be an object when present" });
-    } else {
-      tokensDark = walkTree(theme.tokensDark, [], "tokensDark", { errors, count: 0 });
+    if (!state.stopped) {
+      if (!theme.tokensDark || typeof theme.tokensDark !== "object" || Array.isArray(theme.tokensDark)) {
+        errors.push({ path: "tokensDark", reason: "Theme tokensDark must be an object when present" });
+      } else {
+        tokensDark = walkTree(theme.tokensDark, [], "tokensDark", state);
+      }
     }
   }
 
@@ -631,23 +773,43 @@ export function validateTenantTheme(input: unknown): ThemeValidation {
   return { ok: true, theme: normalized as unknown as TenantTheme };
 }
 
+function describeErrors(errors: ThemeValueError[]): string {
+  return errors.map((e) => `${e.path || "(theme)"}: ${e.reason}`).join("; ");
+}
+
+/**
+ * Validate a tenant theme value and return its normalised form. This is the
+ * normalisation entry point: the only repair it applies is the legacy chevron
+ * spelling, and the normalised copy is returned to the caller.
+ */
+export function validateTenantTheme(input: unknown): ThemeValidation {
+  return validateTheme(input, { repairLegacyChevron: true });
+}
+
 /**
  * Return the normalised tenant theme, or throw on the first batch of errors
- * (up to 50), naming each token path.
+ * (up to 50), naming each token path. Repairs the legacy chevron spelling.
  */
 export function normalizeTenantTheme(input: unknown): TenantTheme {
   const result = validateTenantTheme(input);
   if (!result.ok) {
-    const detail = result.errors.map((e) => `${e.path || "(theme)"}: ${e.reason}`).join("; ");
-    throw new Error(`Invalid tenant theme values: ${detail}`);
+    throw new Error(`Invalid tenant theme values: ${describeErrors(result.errors)}`);
   }
   return result.theme;
 }
 
 /**
- * Assert a tenant theme value against the closed grammar. Throws on the
- * first batch of errors (up to 50), naming each token path.
+ * Assert that a tenant theme value is already canonical. Throws on the first
+ * batch of errors (up to 50), naming each token path.
+ *
+ * STRICT: unlike `normalizeTenantTheme`, this assertion never repairs — an
+ * `asserts` signature narrows the caller's own object, so accepting a value
+ * that validation had to rewrite would leave that object non-canonical while
+ * claiming it valid. Normalise first, then assert.
  */
 export function assertTenantThemeValues(input: unknown): asserts input is TenantTheme {
-  normalizeTenantTheme(input);
+  const result = validateTheme(input, { repairLegacyChevron: false });
+  if (!result.ok) {
+    throw new Error(`Invalid tenant theme values: ${describeErrors(result.errors)}`);
+  }
 }
