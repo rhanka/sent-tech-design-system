@@ -9,7 +9,7 @@ import {
   type SceneLayoutInput,
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
-import { cardLineMeasurer, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { ARCHIMATE_SCENE_METRICS, archimateEntityOf, archimateNodeOverflow, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import {
   DossierDiagramError,
   readEntityProposed,
@@ -364,13 +364,21 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
   const defaultAnatomy = useV2Presentation ? (presExt.anatomy ?? "v2") : undefined;
   const defaultAlign = useV2Presentation ? presExt.align : undefined;
 
+  // archimate@2: any element that is the `parent` of a groupingContainment relation
+  // nests its parts and is drawn as their frame (the organization around its actors).
+  const nestingParents = new Set<string>();
+  for (const relation of Object.values(scene.relations)) {
+    if (relation.profile !== "archimate@2" || relation.type !== "groupingContainment") continue;
+    const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target;
+    if (parent !== undefined) nestingParents.add(parent);
+  }
   const entities: SceneLayoutInput["presentation"]["entities"] = processScene
     ? {}
     : Object.fromEntries(
         Object.values(scene.entities).map((entity) => {
           const occ = occurrenceRef(`e.${localIdOf(entity.id)}`);
           const override = presExt?.entities?.[occ] ?? presExt?.entities?.[entity.id];
-          const form = override?.form ?? defaultFormForEntity(entity.type);
+          const form = override?.form ?? (nestingParents.has(entity.id) ? "container" : defaultFormForEntity(entity.type));
           const anatomy = override?.anatomy ?? defaultAnatomy;
           const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
           // A lowered Mermaid workflow (flowchart marker) states only node
@@ -386,7 +394,11 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
             ? { kicker: "ZONE", subtitle: title }
             : form === "card" ? { kicker: "ÉTAPE", body: title } : undefined;
           const text_ = override?.text ?? defaultText;
-          const text = text_ === undefined ? { title } : { title, ...text_ };
+          // archimate@2: the type label is the kicker and the name is the title;
+          // an unauthored kicker falls back to the type label (no filler body).
+          const archimateKicker = entity.profile === "archimate@2" && text_?.kicker === undefined
+            ? { kicker: entity.type.replace(/-/g, " ") } : {};
+          const text = text_ === undefined ? { title, ...archimateKicker } : { title, ...archimateKicker, ...text_ };
           return [
             occ,
             {
@@ -460,6 +472,8 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     ...(processScene
       ? { targetWidth: isProcessScene(scene) ? FOCUS_PROCESS_WIDE_TARGET_WIDTH : FOCUS_PROCESS_TARGET_WIDTH }
       : {}),
+    // archimate@2: the live figure lays out from these props, so they carry the 72 grid and the 24/24/72/24 zone padding.
+    ...(isArchimateDocument(scene) ? { metrics: { ...ARCHIMATE_SCENE_METRICS } } : {}),
   };
 }
 
@@ -488,6 +502,8 @@ export function drawDossierDiagram(
     && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
+    // archimate@2 paints its own fixed 16:9 card, wraps each slot inside it and ends a slot that does not fit with an ellipsis: report what it cuts.
+    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [...archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
     const options = { entityId: node.entity };
     const projected = node.kind === "zone"
       ? projectZoneProps(node.presentation, {
@@ -977,10 +993,15 @@ export function prepareDossierDiagram(
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
+    const archimateOccurrences = new Set(Object.values(layout.document.entities)
+      .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
+      // archimate@2 has no description slot (per element, so a mixed-profile document keeps its other slots): the type label (kicker) and the
+      // name (title) are the whole text of a card or a zone.
       const description = form === "container" ? "subtitle" : "body";
-      const missing = (["kicker", "title", description] as const).filter((field) => !text[field]?.trim());
+      const required = archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
+      const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
         throw new DossierDiagramError(sectionId, "diagram-layout-refused",
           `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);
@@ -1029,7 +1050,11 @@ export function prepareDossierDiagram(
     // The drawing as displayed (viewBox scaled by the SVG width attribute) must
     // fit the phone column: a card frame that grows past it is clipped by the page.
     // Flows and sequences size themselves (their own zoom and pan contract).
-    const wide = isFlowScene(scene) || isSequenceScene(scene) ? [] : [expanded, ...(folded === expanded ? [] : [folded])].flatMap((drawing) => {
+    // archimate@2 does too: it keeps the 260 x 146.25 Sparx card and the 72 grid
+    // at a scale bounded by ARCHIMATE_MIN_READABLE_SCALE/ARCHIMATE_MAX_DISPLAY_SCALE,
+    // so the phone column pans it instead of shrinking the labels below 8 CSS px.
+    const selfSizing = isFlowScene(scene) || isSequenceScene(scene) || isArchimateDocument(scene);
+    const wide = selfSizing ? [] : [expanded, ...(folded === expanded ? [] : [folded])].flatMap((drawing) => {
       const shown = Number(drawing.svg.match(/<svg[^>]* width="([\d.]+)"/)?.[1] ?? Number.NaN);
       return Number.isFinite(shown) && shown > targetWidth + NARROW_DISPLAY_SLACK ? [shown] : [];
     });

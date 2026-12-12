@@ -177,16 +177,30 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-// PR #443 raises both caps to 1,349 KiB raw / 355 KiB gzip: its Focus interim
-// diagrams measured 1,379,824 raw / 362,047 gzip in CI and 1,380,056 raw /
-// 360,866 gzip locally, so each cap moved up the smallest whole-KiB steps that
-// keep at least 1 KiB of headroom over the higher of the two measurements.
-const rawBudget = 1349 * 1024;
-// Earlier, 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
+// 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
 // ~7 KiB gzip, measured 1,336,105 raw and 347,032 gzip).
-const gzipBudget = 355 * 1024;
+// ArchiMate 3.2 notation painter (PR #444): gzip budget 352 -> 353 KiB (measured 360,977 gzip, raw 1,375,325 unchanged under budget).
+// PR #444 r5: budgets 1,344/353 -> 1,346/354 KiB after trimming the painter first
+// (shared measurer/reporter helpers; measured 1,378,096 -> 1,377,734 raw locally).
+// CI at 2957fb40d measured 1,376,743 raw / 361,516 gzip before the r5 head/text fixes.
+// PR #444 after merging main: budgets 1,346/354 -> 1,357/358 KiB. CI measured
+// 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
+// the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
+// reading (1,750 and 1,862 bytes spare).
+// PR #443 (Focus interim readable diagrams) merged with PR #444: main's
+// 1,357/358 KiB is the base and this branch adds its own delta on top of it.
+// The two features share one renderer bundle, so the delta is read off the
+// merged build rather than added from the branch's pre-#444 steps: the merge
+// measures 1,407,834 raw / 370,584 gzip locally, and each cap takes the
+// smallest whole-KiB step that leaves at least 1 KiB of headroom, 1,376 KiB
+// raw (1,190 bytes spare) and 364 KiB gzip (2,152 bytes spare). Gzip takes one
+// extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
+// previous readings (364,730 against 363,643 for PR #444, 362,047 against
+// 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
+const rawBudget = 1376 * 1024;
+const gzipBudget = 364 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
