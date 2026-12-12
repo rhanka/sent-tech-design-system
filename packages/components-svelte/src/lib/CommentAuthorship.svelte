@@ -2,6 +2,7 @@
   import type { HTMLAttributes } from "svelte/elements";
   import type { CollaborationActor } from "@sentropic/design-system-review-core";
   import type { AvatarSize } from "./Avatar.svelte";
+  import type { ReviewLabels } from "./review-labels.js";
 
   export type CommentAuthorshipProps = Omit<HTMLAttributes<HTMLDivElement>, "class"> & {
     /** True author (human, agent, or NHI). */
@@ -12,6 +13,8 @@
     size?: AvatarSize;
     /** Whether to render the textual attribution line beside the icon stack. */
     showLabel?: boolean;
+    /** Localized copy override, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
     class?: string;
   };
 </script>
@@ -22,15 +25,19 @@
   import Badge from "./Badge.svelte";
   import { deriveInitials } from "./Header.svelte";
   import { actorColorTone } from "./review-markdown.js";
+  import { elideDeBeforePlaceholder, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   let {
     author,
     sponsor,
     size = "sm",
     showLabel = true,
+    labels: labelsProp,
     class: className,
     ...rest
   }: CommentAuthorshipProps = $props();
+
+  const copy = $derived(resolveReviewLabels(labelsProp));
 
   const isNonHuman = $derived(author.kind !== "human");
   const authorTone = $derived(actorColorTone(author.color));
@@ -40,16 +47,101 @@
   const iconSize = $derived(
     size === "sm" ? 13 : size === "md" ? 16 : size === "lg" ? 18 : 22,
   );
-  const kindBadgeLabel = $derived(author.kind === "nhi" ? "NHI" : "Agent");
+  const kindBadgeLabel = $derived(author.kind === "nhi" ? copy.badgeNhi : copy.badgeAgent);
+  const kindLabel = $derived(
+    author.kind === "nhi" ? copy.kindNhi : author.kind === "agent" ? copy.kindAgent : copy.kindHuman,
+  );
+
+  const sponsorText = $derived(
+    sponsor
+      ? fillLabel(
+          elideDeBeforePlaceholder(copy.onBehalfOf, "name", sponsor.displayLabel),
+          { name: sponsor.displayLabel },
+        )
+      : "",
+  );
+  // Split the sponsor line so only the template lead (« au nom d' » / « on
+  // behalf of ») plus the FIRST word of the sponsor name stay unbreakable;
+  // the rest of the name wraps freely inside its own span. Concatenating
+  // lead + rest reproduces sponsorText byte-for-byte.
+  const sponsorLead = $derived.by(() => {
+    if (!sponsor) return sponsorText;
+    const nameIndex = sponsorText.indexOf(sponsor.displayLabel);
+    if (nameIndex < 0) return sponsorText;
+    const name = sponsor.displayLabel;
+    const firstSpace = name.indexOf(" ");
+    const firstWord = firstSpace < 0 ? name : name.slice(0, firstSpace);
+    return sponsorText.slice(0, nameIndex) + firstWord;
+  });
+  const sponsorRest = $derived.by(() => {
+    if (!sponsor) return "";
+    const nameIndex = sponsorText.indexOf(sponsor.displayLabel);
+    if (nameIndex < 0) return "";
+    const name = sponsor.displayLabel;
+    const firstSpace = name.indexOf(" ");
+    if (firstSpace < 0) return sponsorText.slice(nameIndex + name.length);
+    return name.slice(firstSpace) + sponsorText.slice(nameIndex + name.length);
+  });
+  const showSponsor = $derived(
+    sponsor !== undefined &&
+      sponsor.displayLabel.trim().length > 0 &&
+      sponsorText.trim().length > 0,
+  );
+  const hasBeforeSponsor = $derived(
+    author.displayLabel.trim().length > 0 ||
+      (isNonHuman && kindBadgeLabel.trim().length > 0),
+  );
+
+  // Separator visibility: CSS alone cannot detect that this flex item landed
+  // at the start of a wrapped line, so measure it deterministically. The
+  // sponsor item is the first item on its flex line exactly when its left
+  // edge aligns with the label's left edge. Client-only (ResizeObserver is
+  // undefined during SSR / in jsdom, where the separator simply stays
+  // visible); observing the label and sponsor boxes re-measures on every
+  // resize or content change that can move the sponsor item.
+  let labelEl = $state<HTMLSpanElement | null>(null);
+  let sponsorEl = $state<HTMLSpanElement | null>(null);
+  let sponsorAtLineStart = $state(false);
+
+  $effect(() => {
+    const label = labelEl;
+    const sponsorItem = sponsorEl;
+    if (!label || !sponsorItem) {
+      sponsorAtLineStart = false;
+      return;
+    }
+    const measure = () => {
+      const labelRect = label.getBoundingClientRect();
+      const sponsorRect = sponsorItem.getBoundingClientRect();
+      sponsorAtLineStart = sponsorRect.left <= labelRect.left + 1;
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(label);
+    observer.observe(sponsorItem);
+    return () => observer.disconnect();
+  });
 
   const accessibleName = $derived.by(() => {
-    if (sponsor) {
-      return `Comment by ${author.displayLabel}, ${author.kind}, on behalf of ${sponsor.displayLabel}`;
+    if (sponsor && sponsor.displayLabel.trim().length > 0) {
+      return fillLabel(
+        elideDeBeforePlaceholder(
+          copy.commentByKindSponsor,
+          "sponsor",
+          sponsor.displayLabel,
+        ),
+        {
+          name: author.displayLabel,
+          kind: kindLabel,
+          sponsor: sponsor.displayLabel,
+        },
+      );
     }
     if (isNonHuman) {
-      return `Comment by ${author.displayLabel}, ${author.kind}`;
+      return fillLabel(copy.commentByKind, { name: author.displayLabel, kind: kindLabel });
     }
-    return `Comment by ${author.displayLabel}`;
+    return fillLabel(copy.commentBy, { name: author.displayLabel });
   });
 
   const classes = $derived(
@@ -95,13 +187,23 @@
   </AvatarGroup>
 
   {#if showLabel}
-    <span class="st-review-authorship__label">
+    <span class="st-review-authorship__label" bind:this={labelEl}>
       <span class="st-review-authorship__name">{author.displayLabel}</span>
       {#if isNonHuman}
         <Badge size="sm" tone="info" class="st-review-authorship__kind">{kindBadgeLabel}</Badge>
       {/if}
-      {#if sponsor}
-        <span class="st-review-authorship__sponsor"> · on behalf of {sponsor.displayLabel}</span>
+      {#if showSponsor}
+        <span
+          class="st-review-authorship__sponsor"
+          class:st-review-authorship__sponsor--at-line-start={hasBeforeSponsor &&
+            sponsorAtLineStart}
+          bind:this={sponsorEl}
+        ><span class="st-review-authorship__sponsor-lead">{#if hasBeforeSponsor}<span
+              class="st-review-authorship__separator"
+              aria-hidden="true">·</span
+            >{" "}{/if}{sponsorLead}</span>{#if sponsorRest}<span
+            class="st-review-authorship__sponsor-rest">{sponsorRest}</span
+          >{/if}</span>
       {/if}
     </span>
   {/if}
@@ -206,15 +308,37 @@
     font-size: 0.8125rem;
     gap: var(--st-spacing-1, 0.25rem);
     line-height: 1.3;
+    max-width: 100%;
     min-width: 0;
   }
 
   .st-review-authorship__name {
     font-weight: 600;
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .st-review-authorship__sponsor {
     color: var(--st-component-review-mutedText, var(--st-semantic-text-secondary));
     font-weight: 400;
+    /* Shrinkable flex item: the sponsor text wraps INSIDE the name (see the
+       rest span) instead of overflowing the available width. Only the lead
+       (template + first word) is unbreakable. */
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Only « au nom d' » / « au nom de » plus the first word of the sponsor
+     name stay on one piece, so the lead never splits after « de ». */
+  .st-review-authorship__sponsor-lead {
+    white-space: nowrap;
+  }
+
+  /* When the sponsor item wraps onto its own flex line, the separator would
+     open that line; the measured --at-line-start class hides it instead.
+     The separator is dropped, never left trailing the previous line either,
+     because it lives inside the sponsor item. */
+  .st-review-authorship__sponsor--at-line-start .st-review-authorship__separator {
+    display: none;
   }
 </style>
