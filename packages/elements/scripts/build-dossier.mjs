@@ -177,7 +177,6 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1393 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -190,15 +189,28 @@ const rawBudget = 1393 * 1024;
 // 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
 // the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
 // reading (1,750 and 1,862 bytes spare).
+// PR #443 (Focus interim readable diagrams) merged with PR #444: main's
+// 1,357/358 KiB is the base and this branch adds its own delta on top of it.
+// The two features share one renderer bundle, so the delta is read off the
+// merged build rather than added from the branch's pre-#444 steps: the merge
+// measures 1,407,834 raw / 370,584 gzip locally, and each cap takes the
+// smallest whole-KiB step that leaves at least 1 KiB of headroom, 1,376 KiB
+// raw (1,190 bytes spare) and 364 KiB gzip (2,152 bytes spare). Gzip takes one
+// extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
+// previous readings (364,730 against 363,643 for PR #444, 362,047 against
+// 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
 // ERD L4/L5 deterministic routing (PR #445) brings its own painter into the
 // kit (erdPlan/erdRoute in diagram-canvas, pulled in through DiagramSceneFigure):
-// +36,878 raw / +12,374 gzip bytes over main's own 1,387,890 raw / 363,646 gzip
-// reading on this workstation. Merge of PR #444 and PR #445 therefore sits at
-// 1,424,768 raw / 376,020 gzip, so budgets move to 1,393/370 KiB: the smallest
-// whole-KiB steps leaving at least 1 KiB of headroom on the larger reading
-// (1,699 raw and 1,773 gzip bytes spare once CI's reading is accounted for —
-// CI reads raw 35 bytes lighter and gzip 1,087 bytes heavier than here).
-const gzipBudget = 370 * 1024;
+// +36,878 raw / +12,374 gzip over the #444 base, i.e. main's 1,376/364 KiB
+// plus the ERD delta. The merged build (#443 + #444 + #445) measures
+// 1,445,785 raw / 383,399 gzip locally, and each cap takes the smallest
+// whole-KiB step that leaves at least 1 KiB of headroom: 1,413 KiB raw
+// (1,127 bytes spare) and 377 KiB gzip. Gzip keeps one KiB above its local
+// step (376 KiB, 1,625 bytes spare) because CI's zlib has measured 1,087 bytes
+// above local on the same build, and 376 KiB would leave only 538 bytes spare
+// there; 377 KiB leaves 1,562 on that CI reading.
+const rawBudget = 1413 * 1024;
+const gzipBudget = 377 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

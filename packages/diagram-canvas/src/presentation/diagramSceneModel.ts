@@ -450,6 +450,9 @@ export interface SceneLayoutInput {
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
   readonly minReadableScale?: number;
+  readonly phoneKeepsWideCards?: boolean;
+  /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
+  readonly processRowWrap?: boolean;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -491,6 +494,8 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
+    ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
+    ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -1355,9 +1360,15 @@ export function resolveSceneAtZoom(
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
     : 0;
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
-  // A planned ERD pill is final geometry (§6.1): the presentation layer must
-  // not reposition it, so the generic label clearance pass skips it entirely.
-  const clearedLabels = erd && result.erdLabels !== undefined ? labels : linkLabels?.labels ?? (result.fit.narrowCards
+  // A planned pill is final geometry: an ERD pill (DESIGN-r2 §6.1), and a flow
+  // whose layout anchored its own pills on their edge (wrapped process), both
+  // keep the layout's boxes, since the paint-time clearing would push them
+  // aside. The ERD plan wins over link placement; a process doc places none.
+  const keepsPlannedPills = erd && result.erdLabels !== undefined;
+  const keepsAnchoredPills = isProcessDoc && result.labelBoxes !== undefined;
+  const clearedLabels = keepsPlannedPills
+    ? labels
+    : linkLabels?.labels ?? (keepsAnchoredPills ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
       points: edge.points,
