@@ -9,6 +9,8 @@
     renderProcessBoxSvg, renderProcessTable,
     renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
     renderStateBoxSvg, renderStateTable,
+    archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeTab, isArchimateNode,
+    ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument,
     clampZoom,
     createLayoutCache,
     DEFAULT_MAX_DISPLAY_SCALE,
@@ -335,11 +337,14 @@
   // the camera never enlarges them, and the frame takes the drawing's height
   // instead of the fixed card-scene aspect ratio.
   const ownsFrameHeight = $derived(isFlowScene || isSequence);
-  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : maxDisplayScale);
+  // archimate@2 paints the Sparx notation at the static path's scale bounds.
+  const archimateScene = $derived(isArchimateDocument(semanticDocument));
+  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
+  const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
 
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
   const portraitScale = $derived(narrow && forwardsNarrowLayoutWidth(hints)
-    ? resolveMinReadableScale(minReadableScale, effectiveMaxDisplayScale)
+    ? resolveMinReadableScale(effectiveMinReadableScale, effectiveMaxDisplayScale)
     : undefined);
   // hf-narrow Fix-3 (P1-A): the narrow restack lays its phone column out in
   // world px at the scale this camera paints a fitting drawing at.
@@ -460,7 +465,7 @@
     ...(fullscreenViewHeight === undefined ? {} : { viewHeight: fullscreenViewHeight }),
     ...(viewAll ? { unconstrained: true } : {}),
     ...(effectiveMaxDisplayScale === undefined ? {} : { maxDisplayScale: effectiveMaxDisplayScale }),
-    ...(minReadableScale === undefined ? {} : { minReadableScale }),
+    ...(effectiveMinReadableScale === undefined ? {} : { minReadableScale: effectiveMinReadableScale }),
     ...(fitToWindow ? { fitToWindow: true } : {}),
   });
 
@@ -1537,6 +1542,15 @@
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
                 {:else if node.kind === "state" && node.stateBox}
                   <div class="st-diagramState-svg">{@html stateBoxCardSvg(node.stateBox)}</div>
+                {:else if isArchimateNode(semanticDocument, node)}
+                  <!-- archimate@2: the same fragment builder as renderSceneSvg (one painter). -->
+                  <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" onclick={() => selectNode(node, { entityId: node.entity })}>
+                    <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
+                  </div>
+                  {#if node.kind === "zone"}
+                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
+                    <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
+                  {/if}
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
                   {#if cardProps !== undefined}
@@ -1613,6 +1627,7 @@
                 {/if}
               </div>
             {/snippet}
+            {@const archimateShafts = archimateEdgeFragments(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}
             {@const connectorMask = sceneConnectorMask(scene)}
             {@const extraMarkers = extraConnectorMarkers(scene.edges, markerIds)}
             <!-- Paint order (diagram-canvas `scenePaintPlane`): expanded zone
@@ -1632,7 +1647,9 @@
               <defs><marker id={arrowId} viewBox="0 0 10 10" refX="9" refY="5" markerUnits={scene.r7Connectors ? "userSpaceOnUse" : undefined} markerWidth={scene.r7Connectors ? "10.5" : "7"} markerHeight={scene.r7Connectors ? "10.5" : "7"} orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill={scene.r7Connectors && !scene.processConnectors ? "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" : "var(--st-component-diagramScene-edgeStroke, #64748b)"} /></marker>{#each extraMarkers as marker (marker.id)}<marker id={marker.id} data-arrowhead-kind={marker.kind} data-arrowhead-emphasis={marker.emphasis} viewBox={marker.viewBox} refX={marker.refX} refY={marker.refY} markerUnits={marker.markerUnits} markerWidth={marker.markerWidth} markerHeight={marker.markerHeight} orient={marker.orient}><path d={marker.path} fill={marker.fill} stroke={marker.stroke} stroke-width={marker.strokeWidth} /></marker>{/each}{#if connectorMask !== undefined}<mask id={maskId} maskUnits="userSpaceOnUse" x={connectorMask.region.x} y={connectorMask.region.y} width={connectorMask.region.width} height={connectorMask.region.height}><rect x={connectorMask.region.x} y={connectorMask.region.y} width={connectorMask.region.width} height={connectorMask.region.height} fill="#fff" />{#each connectorMask.cutouts as cutout, index (index)}<rect data-scene-cutout={index} x={cutout.x} y={cutout.y} width={cutout.width} height={cutout.height} fill="#000" />{/each}</mask>{/if}</defs>
               <g data-scene-connectors="" mask={connectorMask === undefined ? undefined : `url(#${maskId})`}>
               {#each scene.edges as edge (edge.occurrence)}
-                {#if edge.r7}
+                {#if edge.archimate !== undefined}
+                  <g data-archimate-live-edge={edge.occurrence}>{@html archimateShafts.get(edge.occurrence) ?? ""}</g>
+                {:else if edge.r7}
                   <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-comb-carrier={edge.combCarrier} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
                   {#if edge.head !== undefined}
                     <path class="st-diagramSceneFigure-edgeHead" data-connector-part="head" data-head-for={edge.occurrence} data-edge-emphasis={edge.emphasis} d={edge.head.path} fill={edge.emphasis === "emphasis" ? "var(--st-component-diagramScene-linkEmphasisStroke, var(--st-semantic-border-interactive, #001f33))" : scene.processConnectors ? "var(--st-component-diagramScene-edgeStroke, #64748b)" : "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))"} />
@@ -1647,6 +1664,10 @@
                   {/each}
                 {/if}
               {/each}
+              <!-- archimate@2 heads: one layer above every shaft, a shared fan's head painted once. -->
+              {#if scene.edges.some((edge) => edge.archimate !== undefined)}
+                <g data-archimate-live-heads="">{@html archimateHeadLayer(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}</g>
+              {/if}
               {#each scene.edges as edge (edge.occurrence)}
                 {#if edge.markers}<g>{@html edge.markers}</g>{/if}
               {/each}
@@ -1790,6 +1811,11 @@
 <style>
   .st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+  /* archimate@2 nodes (live reader); the toggle takes the size of the painted tab inline. */
+  .st-diagramArchimate-svg { height: 100%; width: 100%; }
+  .st-diagramArchimate-svg svg { display: block; overflow: visible; }
+  .st-diagramArchimate-toggle { position: absolute; left: 0; top: 0; padding: 0; background: transparent; border: 0; cursor: pointer; }
+  .st-diagramArchimate-toggle:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
   .st-diagramSceneFigure-flowHit { fill: none; stroke: var(--st-component-diagramScene-flowHitStroke); stroke-width: var(--st-component-diagramScene-flowHitWidth); pointer-events: stroke; cursor: pointer; }
   .st-diagramSceneFigure-edge[data-flow-step] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowStrokeWidth); }

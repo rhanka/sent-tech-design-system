@@ -6,17 +6,17 @@
     "version": 2
   },
   "files": {
-    "valid.json": "588f8845bb474e7e242cdcede8e914ee483c46084cbc600e445adb3d572e68a7",
-    "refused.json": "b3010bcf642305d14f3bdd48fc2e7a763e97e30b1724143b45306141207b0b07"
+    "valid.json": "6f4ea2f0139be6e06b53029bbeeceba3bc0e88bea18d5fc4cfbceb9d84ccf085",
+    "refused.json": "3bcdc3bb63c7d7920a005fd740c6ed4b0eed2ff3bdb1bfe375afd53e17b2d3b0"
   },
   "fixtures": [
     {
       "path": "valid.json",
-      "sha256": "588f8845bb474e7e242cdcede8e914ee483c46084cbc600e445adb3d572e68a7"
+      "sha256": "6f4ea2f0139be6e06b53029bbeeceba3bc0e88bea18d5fc4cfbceb9d84ccf085"
     },
     {
       "path": "refused.json",
-      "sha256": "b3010bcf642305d14f3bdd48fc2e7a763e97e30b1724143b45306141207b0b07"
+      "sha256": "3bcdc3bb63c7d7920a005fd740c6ed4b0eed2ff3bdb1bfe375afd53e17b2d3b0"
     }
   ]
 }

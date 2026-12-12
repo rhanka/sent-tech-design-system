@@ -1381,6 +1381,91 @@ describe("Menu cascade — review fixes (B2, M1–M6)", () => {
     trigger.remove();
   });
 
+  it("H05d: header Escape returns focus to the trigger", async () => {
+    render(OverflowMenu, {
+      props: {
+        presentation: "header",
+        triggerLabel: "Row actions",
+        items: [{ label: "Edit", value: "edit" }]
+      }
+    });
+    const trigger = screen.getByRole("button", { name: "Row actions" });
+    await fireEvent.click(trigger);
+    await tick();
+    const item = screen.getByRole("menuitem", { name: "Edit" });
+    expect(document.activeElement).toBe(item);
+    await fireEvent.keyDown(item, { key: "Escape" });
+    await tick();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
+  it("H05d: header Enter focuses the trigger before the item callback runs", async () => {
+    let activeWhenClicked: Element | null = null;
+    render(OverflowMenu, {
+      props: {
+        presentation: "header",
+        triggerLabel: "Row actions",
+        items: [
+          {
+            label: "Edit",
+            value: "edit",
+            onclick: () => {
+              activeWhenClicked = document.activeElement;
+            }
+          }
+        ]
+      }
+    });
+    const trigger = screen.getByRole("button", { name: "Row actions" });
+    await fireEvent.click(trigger);
+    await tick();
+    const item = screen.getByRole("menuitem", { name: "Edit" });
+    item.focus();
+    await fireEvent.keyDown(item, { key: "Enter" });
+    await tick();
+    expect(activeWhenClicked).toBe(trigger);
+    expect(document.activeElement).toBe(trigger);
+    expect(screen.queryByRole("menu")).toBeNull();
+  });
+
+  it("H05d: header Tab closes the menu and lets focus move on", async () => {
+    render(OverflowMenu, {
+      props: {
+        presentation: "header",
+        triggerLabel: "Row actions",
+        items: [{ label: "Edit", value: "edit" }]
+      }
+    });
+    const trigger = screen.getByRole("button", { name: "Row actions" });
+    await fireEvent.click(trigger);
+    await tick();
+    const item = screen.getByRole("menuitem", { name: "Edit" });
+    await fireEvent.keyDown(item, { key: "Tab" });
+    await tick();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).not.toBe(trigger);
+  });
+
+  it("H05d: header with every item disabled focuses the menu element", async () => {
+    render(OverflowMenu, {
+      props: {
+        presentation: "header",
+        triggerLabel: "Row actions",
+        items: [{ label: "Edit", value: "edit", disabled: true }]
+      }
+    });
+    const trigger = screen.getByRole("button", { name: "Row actions" });
+    await fireEvent.click(trigger);
+    await tick();
+    const menu = screen.getByRole("menu");
+    expect(document.activeElement).toBe(menu);
+    await fireEvent.keyDown(menu, { key: "Escape" });
+    await tick();
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(trigger);
+  });
+
   it("M5: MenuPopover forgets cascade once items lose their children", async () => {
     const trigger = document.createElement("button");
     trigger.textContent = "Open";

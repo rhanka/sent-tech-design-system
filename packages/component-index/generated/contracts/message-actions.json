@@ -1,7 +1,7 @@
 {
   "componentId": "message-actions",
   "contractSource": "derived",
-  "digest": "sha256:2650955baf359096a08263af8f29011f9483999149191f8d9e267da005421563",
+  "digest": "sha256:336239d998b12c65619db2a4aa7258cf7f268d4b2ec91d815cb24fd29646a390",
   "entryDigest": "sha256:73bce85679f04d95ba22a3cc399c78f53fd99d9c20381c739d01a98c8c99fc42",
   "format": "component-contract/v1",
   "frameworks": {
@@ -218,8 +218,8 @@
               },
               "variant": {
                 "enum": [
-                  "danger",
-                  "default"
+                  "default",
+                  "danger"
                 ]
               }
             },
