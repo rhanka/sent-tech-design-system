@@ -377,7 +377,7 @@ export function resolveRowGaps(
   // cannot shrink or split it. On v1 (`useZoneGutter === false`), hints keep
   // exact main behaviour.
   const zoneGutter = useZoneGutter
-    ? Math.max(spacing.zoneGutter, metrics.zoneGutter ?? spacing.zoneGutter)
+    ? Math.max(metrics.zoneGutterMin ?? spacing.zoneGutter, metrics.zoneGutter ?? spacing.zoneGutter)
     : undefined;
   return {
     cardX: hints?.cardGapX ?? metrics.rowGapInline ?? metrics.gapMin ?? DEFAULT_ROW_GAP,

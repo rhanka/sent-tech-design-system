@@ -13,14 +13,15 @@ import {
 } from "../src/index.js";
 
 describe("archimate@2 declaration", () => {
-  it("reproduces content 1ffa38c1 and artifact b7dd36d5", () => {
+  // owner 11/12: archimate@2 widened to nestable parents, additive
+  it("reproduces content 3374ebc0 and artifact 297da15e", () => {
     expect(contentDiagramDigest(archimate2Profile)).toBe(
-      "1ffa38c1169b43d932b7c6d69cea24b52dd753f0f4e14eb43f6e83746cce1189",
+      "3374ebc0ef98a412e5d09d7494a86512ec6e58b8aedb67834cc852b6f7e98c43",
     );
     expect(sha256Hex(canonicalBytes(archimate2Profile))).toBe(
-      "b7dd36d534e1aceb42d2aff433a1988f462a9eeaefe58bc541a3d6936a95b267",
+      "297da15ed25d6705521c1090600bbb425d9f76501016ff3fa17e2bd39853d0eb",
     );
-    expect(canonicalBytes(contentDiagramPreimage(archimate2Profile)).length).toBe(1047531);
+    expect(canonicalBytes(contentDiagramPreimage(archimate2Profile)).length).toBe(1048011);
   });
 
   it("declares 62 entity types and 12 relation types with the matrix", () => {
