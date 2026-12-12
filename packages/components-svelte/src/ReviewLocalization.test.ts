@@ -668,13 +668,13 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     );
     expect(authorshipNames).toContain("Commentaire de Alice Martin");
     expect(authorshipNames).toContain(
-      "Commentaire de Claude Reviewer, agent, au nom de Alice Martin",
+      "Commentaire de Claude Reviewer, agent, au nom d'Alice Martin",
     );
     expect(threadEl.querySelector(".st-review-authorship__kind")?.textContent?.trim()).toBe(
       FR_LABELS.badgeAgent,
     );
     expect(threadEl.querySelector(".st-review-authorship__sponsor")?.textContent).toContain(
-      "au nom de Alice Martin",
+      "au nom d'Alice Martin",
     );
     expectNoEnglishDefaults(threadEl, "thread reply mode");
 
@@ -758,7 +758,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     // Sponsored NHI authorship in the orphan list (P1-4).
     expect(
       orphanEl.querySelector('[aria-label^="Commentaire de"]')?.getAttribute("aria-label"),
-    ).toBe("Commentaire de Policy Bot, nhi, au nom de Alice Martin");
+    ).toBe("Commentaire de Policy Bot, nhi, au nom d'Alice Martin");
     expectNoEnglishDefaults(orphanEl, "orphan list");
 
     const orphanEmptyEl = track(
@@ -806,7 +806,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     // Sponsored-agent authorship on the panel card (P1-4).
     expect(
       panelEl.querySelector('[aria-label^="Commentaire de"]')?.getAttribute("aria-label"),
-    ).toBe("Commentaire de Claude Reviewer, agent, au nom de Alice Martin");
+    ).toBe("Commentaire de Claude Reviewer, agent, au nom d'Alice Martin");
     expectNoEnglishDefaults(panelEl, "panel list");
 
     // Detail view (host-controlled activeThreadId): back link, live
@@ -1075,6 +1075,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       sponsor?: CollaborationActor;
       expectedName: string;
       expectedBadge?: string;
+      expectedSponsorLine?: string;
     }> = [
       { author: ALICE, expectedName: "Commentaire de Alice Martin" },
       {
@@ -1085,14 +1086,16 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       {
         author: AGENT,
         sponsor: ALICE,
-        expectedName: "Commentaire de Claude Reviewer, agent, au nom de Alice Martin",
+        expectedName: "Commentaire de Claude Reviewer, agent, au nom d'Alice Martin",
         expectedBadge: FR_LABELS.badgeAgent,
+        expectedSponsorLine: "au nom d'Alice Martin",
       },
       {
         author: NHI,
         sponsor: BOB,
         expectedName: "Commentaire de Policy Bot, nhi, au nom de Bob Tremblay",
         expectedBadge: FR_LABELS.badgeNhi,
+        expectedSponsorLine: "au nom de Bob Tremblay",
       },
     ];
     for (const testCase of cases) {
@@ -1112,9 +1115,9 @@ describe("DS-3: full non-English label pack across the review kit", () => {
           testCase.expectedBadge,
         );
       }
-      if (testCase.sponsor !== undefined) {
+      if (testCase.expectedSponsorLine !== undefined) {
         expect(container.querySelector(".st-review-authorship__sponsor")?.textContent).toContain(
-          `au nom de ${testCase.sponsor.displayLabel}`,
+          testCase.expectedSponsorLine,
         );
       }
       expect(container.textContent).not.toContain("Comment by");
@@ -1128,6 +1131,88 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       "Comment by Claude Reviewer, agent, on behalf of Alice Martin",
     );
     expect(bare.container.textContent).toContain("on behalf of Alice Martin");
+  });
+
+  it("elides « de » before vowel- and H-initial sponsors, never before consonants, and never leaves an orphan « · »", () => {
+    const elise: CollaborationActor = {
+      actorId: "user-elise",
+      kind: "human",
+      displayLabel: "Élise Lambert",
+      color: "#2563eb",
+    };
+    const hugo: CollaborationActor = {
+      actorId: "user-hugo",
+      kind: "human",
+      displayLabel: "Hugo Lambert",
+      color: "#2563eb",
+    };
+    const sponsorCases: Array<{
+      sponsor: CollaborationActor;
+      expectedLine: string;
+      expectedName: string;
+    }> = [
+      {
+        sponsor: ALICE,
+        expectedLine: "au nom d'Alice Martin",
+        expectedName: "Commentaire de Claude Reviewer, agent, au nom d'Alice Martin",
+      },
+      {
+        sponsor: BOB,
+        expectedLine: "au nom de Bob Tremblay",
+        expectedName: "Commentaire de Claude Reviewer, agent, au nom de Bob Tremblay",
+      },
+      {
+        sponsor: elise,
+        expectedLine: "au nom d'Élise Lambert",
+        expectedName: "Commentaire de Claude Reviewer, agent, au nom d'Élise Lambert",
+      },
+      {
+        sponsor: hugo,
+        expectedLine: "au nom d'Hugo Lambert",
+        expectedName: "Commentaire de Claude Reviewer, agent, au nom d'Hugo Lambert",
+      },
+    ];
+    for (const sponsorCase of sponsorCases) {
+      const { container } = render(CommentAuthorship, {
+        props: { author: AGENT, sponsor: sponsorCase.sponsor, labels: FR_LABELS },
+      });
+      expect(
+        container.querySelector(".st-review-authorship__sponsor")?.textContent,
+        sponsorCase.expectedLine,
+      ).toBe(` · ${sponsorCase.expectedLine}`);
+      expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+        sponsorCase.expectedName,
+      );
+      container.remove();
+    }
+
+    // No visible content before the sponsor line: the separator is dropped
+    // instead of rendering as an orphan dot.
+    const noAuthor: CollaborationActor = {
+      actorId: "user-empty",
+      kind: "human",
+      displayLabel: "",
+      color: "#2563eb",
+    };
+    const orphanFree = render(CommentAuthorship, {
+      props: { author: noAuthor, sponsor: ALICE, labels: FR_LABELS },
+    });
+    expect(orphanFree.container.querySelector(".st-review-authorship__sponsor")?.textContent).toBe(
+      "au nom d'Alice Martin",
+    );
+    orphanFree.container.remove();
+
+    // A blank sponsor renders no sponsor line at all (no dangling separator
+    // or trailing « de » in either the visible line or the accessible name).
+    const blankSponsor: CollaborationActor = { ...ALICE, displayLabel: "  " };
+    const blank = render(CommentAuthorship, {
+      props: { author: AGENT, sponsor: blankSponsor, labels: FR_LABELS },
+    });
+    expect(blank.container.querySelector(".st-review-authorship__sponsor")).toBeNull();
+    expect(blank.container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
+      "Commentaire de Claude Reviewer, agent",
+    );
+    blank.container.remove();
   });
 
   it("consumes a distinctive synthetic pack where French equals English (P1-3)", () => {
@@ -1248,6 +1333,17 @@ describe("DS-3: full non-English label pack across the review kit", () => {
     expect(within(bare.container).getByRole("button").getAttribute("aria-label")).toBe(
       "Review, 3 open, 2 unread",
     );
+    expect(within(bare.container).getByRole("button").textContent).toContain("Review · 3");
+
+    // Empty visible label: no orphan « · » before the count, and no leading
+    // separator in the accessible name either.
+    const unlabelled = render(ReviewModeToggle, {
+      props: { mode: "view", openCount: 2, label: "" },
+    });
+    const unlabelledButton = within(unlabelled.container).getByRole("button");
+    expect(unlabelledButton.textContent).not.toContain("·");
+    expect(unlabelledButton.textContent).toContain("2");
+    expect(unlabelledButton.getAttribute("aria-label")).toBe("2 open");
   });
 
   it("maps anchor encode failures onto the pack (P2-4)", async () => {

@@ -25,7 +25,7 @@
   import Badge from "./Badge.svelte";
   import { deriveInitials } from "./Header.svelte";
   import { actorColorTone } from "./review-markdown.js";
-  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
+  import { elideDeBeforePlaceholder, fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   let {
     author,
@@ -52,13 +52,38 @@
     author.kind === "nhi" ? copy.kindNhi : author.kind === "agent" ? copy.kindAgent : copy.kindHuman,
   );
 
+  const sponsorText = $derived(
+    sponsor
+      ? fillLabel(
+          elideDeBeforePlaceholder(copy.onBehalfOf, "name", sponsor.displayLabel),
+          { name: sponsor.displayLabel },
+        )
+      : "",
+  );
+  const showSponsor = $derived(
+    sponsor !== undefined &&
+      sponsor.displayLabel.trim().length > 0 &&
+      sponsorText.trim().length > 0,
+  );
+  const hasBeforeSponsor = $derived(
+    author.displayLabel.trim().length > 0 ||
+      (isNonHuman && kindBadgeLabel.trim().length > 0),
+  );
+
   const accessibleName = $derived.by(() => {
-    if (sponsor) {
-      return fillLabel(copy.commentByKindSponsor, {
-        name: author.displayLabel,
-        kind: kindLabel,
-        sponsor: sponsor.displayLabel,
-      });
+    if (sponsor && sponsor.displayLabel.trim().length > 0) {
+      return fillLabel(
+        elideDeBeforePlaceholder(
+          copy.commentByKindSponsor,
+          "sponsor",
+          sponsor.displayLabel,
+        ),
+        {
+          name: author.displayLabel,
+          kind: kindLabel,
+          sponsor: sponsor.displayLabel,
+        },
+      );
     }
     if (isNonHuman) {
       return fillLabel(copy.commentByKind, { name: author.displayLabel, kind: kindLabel });
@@ -114,8 +139,8 @@
       {#if isNonHuman}
         <Badge size="sm" tone="info" class="st-review-authorship__kind">{kindBadgeLabel}</Badge>
       {/if}
-      {#if sponsor}
-        <span class="st-review-authorship__sponsor"> · {fillLabel(copy.onBehalfOf, { name: sponsor.displayLabel })}</span>
+      {#if showSponsor}
+        <span class="st-review-authorship__sponsor">{#if hasBeforeSponsor}{" · "}{/if}{sponsorText}</span>
       {/if}
     </span>
   {/if}
@@ -230,5 +255,8 @@
   .st-review-authorship__sponsor {
     color: var(--st-component-review-mutedText, var(--st-semantic-text-secondary));
     font-weight: 400;
+    /* The separator and the « au nom de … » segment never split across lines,
+       so « · » can never end up alone at a line start or end. */
+    white-space: nowrap;
   }
 </style>

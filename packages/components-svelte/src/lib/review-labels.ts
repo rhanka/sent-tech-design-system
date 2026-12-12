@@ -298,6 +298,24 @@ export function fillLabel(
   );
 }
 
+const ELISION_INITIAL = /^[AÀÂÄÆEÉÈÊËIÎÏŒOÔÖUÙÛÜYÝŸH]/i;
+
+/**
+ * French elision of « de » before a placeholder value: when the value starts
+ * with a vowel (accents included) or H, « de {placeholder} » becomes
+ * « d'{placeholder} » before filling ("au nom d'Alice"). Templates with no
+ * « de » before the placeholder (the English defaults) are returned unchanged.
+ */
+export function elideDeBeforePlaceholder(
+  template: string,
+  placeholder: string,
+  value: string,
+): string {
+  if (!ELISION_INITIAL.test(value.trim())) return template;
+  const pattern = new RegExp(`\\b(De|de)\\s+(?=\\{${placeholder}\\})`, "g");
+  return template.replace(pattern, (_match, de: string) => `${de[0]}'`);
+}
+
 /** Higher-ranked label wins; falsy candidates fall through to the next one. */
 export function pickLabel(...candidates: Array<string | null | undefined>): string {
   for (const candidate of candidates) {
