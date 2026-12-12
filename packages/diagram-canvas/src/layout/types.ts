@@ -400,6 +400,8 @@ export type LayoutResult =
       /** Built-in geometric route-spacing audit report (DE-2 ask 2). */
       readonly routeSpacing?: import("./routeSpacing.js").RouteSpacingReport;
       readonly labelBoxes?: Readonly<Record<string, { readonly x: number; readonly y: number; readonly width: number; readonly height: number }>>;
+      /** ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1). */
+      readonly erdLabels?: Readonly<Record<string, readonly string[]>>;
       /** Lifted parallel relations share a route; semantic occurrences remain intact. */
       readonly edgeBundles?: Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[]; chip?: ReturnType<typeof import("./bundleLabel.js").measureBundleLabel> }>>;
       /** Link-style legend measured in layout for composed scenes (H2.2/H2.8). */

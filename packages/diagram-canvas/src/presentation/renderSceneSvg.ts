@@ -193,6 +193,12 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
   const labels=scene.labels.map(label=>{
     const b=label.box;
+    // DESIGN-r2 §8.1: an ERD pill is planned, not measured here: 12-unit text on a 16-unit
+    // line, 4-unit vertical padding, corner radius half the height, no leader.
+    if(label.erdPill===true){
+      const lines=label.lines.map((line,i)=>`<text x="${b.width/2}" y="${4+16*i+11.5}" text-anchor="middle">${escape(line)}</text>`).join('');
+      return `<g data-scene-label="${escape(label.occurrence)}" data-erd-pill="" transform="translate(${b.x} ${b.y})" font-size="12" fill="var(--st-component-diagramScene-labelText, #172033)"><rect width="${b.width}" height="${b.height}" rx="${b.height/2}" fill="var(--st-component-diagramScene-labelSurface, #ffffff)" stroke="var(--st-component-diagramScene-labelBorder, #cbd5e1)"/>${lines}</g>`;
+    }
     const labelLineHeight=Math.round(22*(edgeLabelSize/DEFAULT_EDGE_LABEL_SIZE));
     const firstBaseline=Math.round(edgeLabelSize);
     let text='';
