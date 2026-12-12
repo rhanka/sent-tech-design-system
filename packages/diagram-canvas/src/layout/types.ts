@@ -314,6 +314,7 @@ export type LayoutWarningCode =
   | "label-unplaced"
   | "label-budget-exhausted"
   | "route-obstructed"
+  | "route-corridor-escape"
   | "route-spacing-conflict"
   | "channel-capacity-exceeded"
   | "row-fill-partial"

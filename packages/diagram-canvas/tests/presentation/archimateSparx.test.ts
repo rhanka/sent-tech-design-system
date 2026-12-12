@@ -24,6 +24,7 @@ import {
   renderArchimateShaftSvg,
   renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
+  type ArchimateRelationSpec,
 } from "../../src/presentation/archimate-sparx.js";
 import { defaultCardMeasure, sceneCardMeasure } from "../../src/presentation/diagramCardModel.js";
 
@@ -119,7 +120,9 @@ describe("archimate@2 relations", () => {
   const points = [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 200, y: 100 }];
   const heads = (svg: string) => [...svg.matchAll(/data-archimate-head="([^"]+)" data-archimate-head-end="([^"]+)"/g)].map((m) => `${m[2]}:${m[1]}`);
   const pathPoints = (svg: string): [number, number][] => {
-    const nums = [.../ d="([^"]+)"/.exec(svg)![1]!.matchAll(/-?\d+(?:\.\d+)?/g)].map((n) => Number(n[0]));
+    const d = / d="([^"]+)"/.exec(svg);
+    if (d === null) return []; // no shaft painted at all
+    const nums = [...d[1]!.matchAll(/-?\d+(?:\.\d+)?/g)].map((n) => Number(n[0]));
     const pts: [number, number][] = [];
     for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i]!, nums[i + 1]!]);
     return pts;
@@ -127,6 +130,73 @@ describe("archimate@2 relations", () => {
   const polygonPoints = (svg: string): [number, number][] =>
     [...svg.matchAll(/<polygon points="([^"]+)"/g)].flatMap((m) => m[1]!.split(" ").map((point) => point.split(",").map(Number) as [number, number]));
   const dist = (a: readonly [number, number], b: readonly [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  // ---- painted head silhouettes ----------------------------------------------------------
+  // Read back from the SVG the painter emitted, never from the painter's own geometry helpers: a
+  // convex polygon (arrow, triangle, diamond) or the dot's disc. `depthIn` is how deep a point lies
+  // inside a silhouette (0 on or outside its outline), and `penetration` the deepest point of a
+  // shaft polyline: 0 means no shaft segment enters a head, which is the property under test.
+  type Shape =
+    | { readonly kind: "poly"; readonly points: readonly (readonly [number, number])[] }
+    | { readonly kind: "disc"; readonly centre: readonly [number, number]; readonly radius: number };
+  const headShapes = (svg: string): Shape[] => [
+    ...[...svg.matchAll(/<polygon points="([^"]+)"/g)].map((m): Shape => ({
+      kind: "poly",
+      points: m[1]!.trim().split(" ").map((point) => point.split(",").map(Number) as [number, number]),
+    })),
+    ...[...svg.matchAll(/<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/g)].map((m): Shape => ({
+      kind: "disc", centre: [Number(m[1]), Number(m[2])], radius: Number(m[3]),
+    })),
+  ];
+  const depthIn = (shape: Shape, p: readonly [number, number]): number => {
+    if (shape.kind === "disc") return shape.radius - Math.hypot(p[0] - shape.centre[0], p[1] - shape.centre[1]);
+    let side = 0;
+    let depth = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < shape.points.length; index += 1) {
+      const a = shape.points[index]!, b = shape.points[(index + 1) % shape.points.length]!;
+      const ex = b[0] - a[0], ey = b[1] - a[1];
+      const cross = (ex * (p[1] - a[1]) - ey * (p[0] - a[0])) / (Math.hypot(ex, ey) || 1);
+      if (Math.abs(cross) <= 1e-9) return 0; // on the outline
+      const sign = cross > 0 ? 1 : -1;
+      if (side === 0) side = sign;
+      else if (sign !== side) return 0; // outside
+      depth = Math.min(depth, Math.abs(cross));
+    }
+    return depth === Number.POSITIVE_INFINITY ? 0 : depth;
+  };
+  const penetration = (shaft: readonly (readonly [number, number])[], shapes: readonly Shape[], steps = 240): number => {
+    let worst = 0;
+    for (let index = 0; index + 1 < shaft.length; index += 1) {
+      const a = shaft[index]!, b = shaft[index + 1]!;
+      for (let step = 0; step <= steps; step += 1) {
+        const t = step / steps;
+        const point: [number, number] = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+        for (const shape of shapes) worst = Math.max(worst, depthIn(shape, point));
+      }
+    }
+    return worst;
+  };
+  /** Distance from `p` to the outline of a silhouette: 0 means the point sits on the head's edge. */
+  const outlineDistance = (shape: Shape, p: readonly [number, number]): number => {
+    if (shape.kind === "disc") return Math.abs(Math.hypot(p[0] - shape.centre[0], p[1] - shape.centre[1]) - shape.radius);
+    let best = Number.POSITIVE_INFINITY;
+    for (let index = 0; index < shape.points.length; index += 1) {
+      const a = shape.points[index]!, b = shape.points[(index + 1) % shape.points.length]!;
+      const dx = b[0] - a[0], dy = b[1] - a[1];
+      const length = dx * dx + dy * dy;
+      const t = length <= 1e-12 ? 0 : Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / length));
+      best = Math.min(best, Math.hypot(p[0] - (a[0] + dx * t), p[1] - (a[1] + dy * t)));
+    }
+    return best;
+  };
+  /** Distance from `p` to the nearest painted head outline (0: attached to a head). */
+  const headDistance = (shapes: readonly Shape[], p: readonly [number, number]) => Math.min(...shapes.map((shape) => outlineDistance(shape, p)));
+  /** Deepest overlap of every shaft of `members` with every head the fan paints: 0 is clean. */
+  const fanPenetration = (members: readonly { occurrence: string; spec: ArchimateRelationSpec; points: readonly { x: number; y: number }[] }[]): number => {
+    const shafts = renderArchimateShaftsByOccurrence(members.map((member) => ({ ...member, radius: 0 })));
+    const shapes = headShapes(renderArchimateHeadLayer(members));
+    return Math.max(0, ...[...shafts.entries()].map(([, svg]) => (svg === "" ? 0 : penetration(pathPoints(svg), shapes))));
+  };
 
   it.each([
     ["composition", {}, ["source:diamond-filled"], undefined],
@@ -253,13 +323,16 @@ describe("archimate@2 relations", () => {
     const baseCenter: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
     expect(baseCenter[1]).toBeCloseTo(0, 1);
     expect(dist([100, 2], baseCenter)).toBeCloseTo(2, 1); // head length = terminal run, scale = 2/13
-    // the shaft stops inside the same terminal segment, at the head cut (12 * scale), not around the bend
-    const shaft = pathPoints(renderArchimateShaftSvg({ occurrence: "occurrence:r.t", points: route, spec }));
+    // the shaft stops inside the same terminal segment, on the triangle's own outline (the 13 * scale
+    // base edge at the bend), not around the bend and never inside the head
+    const shaftSvg = renderArchimateShaftSvg({ occurrence: "occurrence:r.t", points: route, spec, radius: 0 });
+    const shaft = pathPoints(shaftSvg);
     const end = shaft[shaft.length - 1]!;
     expect(end[0]).toBeCloseTo(100, 0);
     expect(end[1]).toBeGreaterThanOrEqual(0);
     expect(end[1]).toBeLessThanOrEqual(2);
-    expect(Math.abs(dist(end, [100, 2]) - 12 * (2 / 13))).toBeLessThan(0.15);
+    expect(Math.abs(dist(end, [100, 2]) - 13 * (2 / 13))).toBeLessThan(0.15);
+    expect(penetration(shaft, headShapes(svg))).toBeLessThan(0.15);
   });
 
   it("fits both heads of two-headed short connectors inside their terminal runs", () => {
@@ -274,17 +347,20 @@ describe("archimate@2 relations", () => {
       expect(point[0]).toBeGreaterThanOrEqual(2 - 1e-9);
       expect(point[0]).toBeLessThanOrEqual(4 + 1e-9);
     }
-    const shaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 100 }, { x: 4, y: 100 }], spec }));
+    const shaftSvg = renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 100 }, { x: 4, y: 100 }], spec, radius: 0 });
+    const shaft = pathPoints(shaftSvg);
     expect(shaft[0]![1]).toBe(0);
     expect(shaft[0]![0]).toBeGreaterThanOrEqual(0);
     expect(shaft[0]![0]).toBeLessThanOrEqual(2);
     expect(shaft[shaft.length - 1]![1]).toBe(100);
     expect(shaft[shaft.length - 1]![0]).toBeGreaterThanOrEqual(2);
+    expect(penetration(shaft, headShapes(svg))).toBeLessThan(0.15);
     // short total route (10 < the 10.5 the two minimum heads need together): the shaft
     // reservation shrinks to nothing first, then both heads shrink equally to 10/21 so their
-    // combined length is the route itself — they meet, never overlap — and the shaft between
-    // their cuts (dot cut + arrow cut at that scale) stays positive
-    const short = renderArchimateEdgeSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 10 }], spec });
+    // combined length is the route itself — their outlines meet on it, never overlap — and no
+    // shaft is left between them (a shaft cut at both outlines would be a single point)
+    const shortRoute = [{ x: 0, y: 0 }, { x: 0, y: 10 }];
+    const short = renderArchimateEdgeSvg({ occurrence: "x", points: shortRoute, spec });
     for (const point of polygonPoints(short)) {
       expect(point[1]).toBeGreaterThanOrEqual(-1e-9);
       expect(point[1]).toBeLessThanOrEqual(10 + 1e-9);
@@ -292,8 +368,7 @@ describe("archimate@2 relations", () => {
     const shortDot = /<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/.exec(short)!;
     expect(Number(shortDot[3])).toBeCloseTo(4.5 * (10 / 21), 1);
     expect(Number(shortDot[2]) + Number(shortDot[3])).toBeLessThanOrEqual(Math.min(...polygonPoints(short).map((point) => point[1])) + 0.15);
-    const shortShaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 10 }], spec }));
-    expect(dist(shortShaft[0]!, shortShaft[shortShaft.length - 1]!)).toBeCloseTo(10 - 18 * (10 / 21), 0);
+    expect(renderArchimateShaftSvg({ occurrence: "x", points: shortRoute, spec })).toBe("");
   });
 
   it("trims every shared-fan member at the one canonical head geometry, whatever the order or carrier ids", () => {
@@ -304,12 +379,12 @@ describe("archimate@2 relations", () => {
       [{ x: 100, y: 60 }, { x: 100, y: 190 }, { x: 100, y: 200 }],
       [{ x: 0, y: 0 }, { x: 0, y: 198 }, { x: 100, y: 198 }, { x: 100, y: 200 }],
     ];
-    const canonical = 2 / 13, cut = 12 * canonical, tip: [number, number] = [100, 200];
+    const canonical = 2 / 13, cut = 13 * canonical, tip: [number, number] = [100, 200];
     const member = (id: string, points: (typeof routes)[number]) => ({ occurrence: id, spec, points });
     const geometryOf = (members: ReturnType<typeof member>[]) => {
       const shafts = renderArchimateShaftsByOccurrence(members);
       const layer = renderArchimateHeadLayer(members);
-      const paths = members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)![1]}`).sort();
+      const paths = members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)?.[1] ?? "(no shaft)"}`).sort();
       return { layer, paths: paths.join("\n"), shafts };
     };
     const base = [member("occurrence:r.a", routes[0]!), member("occurrence:r.b", routes[1]!), member("occurrence:r.c", routes[2]!)];
@@ -366,7 +441,7 @@ describe("archimate@2 relations", () => {
   });
 
   it("never lets a head scale reach zero on routes below, at and just above SHAFT_MIN", () => {
-    const spec = archimateRelationOf(relation("triggering"))!; // arrow: length 12, cut 10
+    const spec = archimateRelationOf(relation("triggering"))!; // arrow: length 12, cut 12 (its whole base)
     const headLength = (length: number): number => {
       const svg = renderArchimateEdgeSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: length }], spec });
       expect(svg).not.toMatch(/NaN|Infinity/);
@@ -389,19 +464,19 @@ describe("archimate@2 relations", () => {
     expect(headLength(12)).toBeCloseTo(6, 0);
     // and reaches full size once the route carries it with the full reservation
     expect(headLength(18)).toBeCloseTo(12, 0);
-    // the shaft at the minimum: cut 10 * 0.5 = 5 of the 6 units, 1 unit remains inside the route
-    const shaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 6 }], spec }));
-    expect(dist(shaft[0]!, shaft[shaft.length - 1]!)).toBeCloseTo(1, 0);
+    // the shaft at the minimum: the arrow's base (12 * 0.5 = 6) is the route's own start, so no
+    // shaft is painted between them — the head alone fills the route
+    expect(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 6 }], spec })).toBe("");
   });
 
   it("does not let a short fan member shrink the shared head its long members can carry", () => {
-    const spec = archimateRelationOf(relation("specialization"))!; // triangle: length 13, cut 12
+    const spec = archimateRelationOf(relation("specialization"))!; // triangle: length 13, cut 13 (its whole base)
     const tip: [number, number] = [100, 200];
     const longRoute = [{ x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 200 }];
     const member = (id: string, points: readonly { x: number; y: number }[]) => ({ occurrence: id, spec, points });
     const byRoute = (members: ReturnType<typeof member>[]): string => {
       const shafts = renderArchimateShaftsByOccurrence(members);
-      return members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)![1]}`).sort().join("\n");
+      return members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)?.[1] ?? "(no shaft)"}`).sort().join("\n");
     };
     for (const shortLength of [5, 6, 7]) {
       // below, at and just above SHAFT_MIN: under the old rule this member sized the fan at
@@ -416,13 +491,12 @@ describe("archimate@2 relations", () => {
       // the shared head takes the long member's scale (1): base 13 behind the tip, not the short member's
       expect(Math.abs(dist(tip, baseCenter) - 13), `short ${shortLength}`).toBeLessThan(0.15);
       const shafts = renderArchimateShaftsByOccurrence(members);
-      // the long member trims to that head's base (cut 12)
+      // the long member trims to that head's base (cut 13)
       const longEnd = pathPoints(shafts.get("occurrence:r.z")!);
-      expect(Math.abs(dist(longEnd[longEnd.length - 1]!, tip) - 12), `short ${shortLength}`).toBeLessThan(0.15);
-      // the short member's route is shorter than the cut: its shaft is extended back along its
-      // own line to the one canonical base point (cut 12 at scale 1), exactly like the long member's
-      const shortShaft = pathPoints(shafts.get("occurrence:r.a")!);
-      expect(shortShaft[shortShaft.length - 1]).toEqual([100, 188]);
+      expect(Math.abs(dist(longEnd[longEnd.length - 1]!, tip) - 13), `short ${shortLength}`).toBeLessThan(0.15);
+      // the short member's whole route lies inside that head: none of its shaft would stay outside
+      // the silhouette, so the head alone is painted and nothing of the shaft enters it
+      expect(shafts.get("occurrence:r.a"), `short ${shortLength}`).toBe("");
       // swapped carrier ids (the short member no longer owns the lowest id): identical output
       const swapped = [member("occurrence:r.z", shortRoute), member("occurrence:r.a", longRoute)];
       expect(renderArchimateHeadLayer(swapped)).toBe(layer);
@@ -439,7 +513,7 @@ describe("archimate@2 relations", () => {
     const member = (id: string, points: readonly { x: number; y: number }[]) => ({ occurrence: id, spec, points });
     const byRoute = (members: ReturnType<typeof member>[]): string => {
       const shafts = renderArchimateShaftsByOccurrence(members);
-      return members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)![1]}`).sort().join("\n");
+      return members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)?.[1] ?? "(no shaft)"}`).sort().join("\n");
     };
     const members = [member("occurrence:r.a", routeA), member("occurrence:r.b", routeB)];
     const layer = renderArchimateHeadLayer(members);
@@ -450,11 +524,11 @@ describe("archimate@2 relations", () => {
     const base = triangle.filter((point) => point[0] !== canonicalTip[0] || point[1] !== canonicalTip[1]);
     const baseCenter: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
     expect(Math.abs(dist(canonicalTip, baseCenter) - 13)).toBeLessThan(0.15);
-    // every member's shaft stops at the canonical base: cut 12 measured back from the canonical tip
+    // every member's shaft stops at the canonical base: cut 13 measured back from the canonical tip
     const shafts = renderArchimateShaftsByOccurrence(members);
     const ends = members.map((item) => pathPoints(shafts.get(item.occurrence)!).at(-1)!);
     for (const [index, end] of ends.entries()) {
-      expect(Math.abs(dist(end, canonicalTip) - 12), members[index]!.occurrence).toBeLessThan(0.15);
+      expect(Math.abs(dist(end, canonicalTip) - 13), members[index]!.occurrence).toBeLessThan(0.15);
       // identical coordinates, not merely the same distance: one canonical base point for the fan
       expect(end, members[index]!.occurrence).toEqual(ends[0]);
     }
@@ -465,13 +539,13 @@ describe("archimate@2 relations", () => {
     expect(byRoute(swapped)).toBe(byRoute(members));
   });
 
-  it("ends short bent fan members at the shared head base instead of disconnecting them (L and Z shapes)", () => {
-    const spec = archimateRelationOf(relation("specialization"))!; // triangle: length 13, cut 12
+  it("keeps every short bent fan member attached to the shared head, without drawing through it (L and Z shapes)", () => {
+    const spec = archimateRelationOf(relation("specialization"))!; // triangle: length 13, cut 13 (its whole base)
     const tip: [number, number] = [100, 200];
-    const base: [number, number] = [100, 188]; // canonical base at the long member's scale 1
+    const base: [number, number] = [100, 187]; // canonical base at the long member's scale 1
     const longRoute = [{ x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 200 }];
-    // L-shaped short member: total 12.25, terminal run 1 — the canonical cut (12) cannot be
-    // walked back inside the terminal segment without leaving the shaft disconnected at the bend
+    // L-shaped short member: total 12.25, terminal run 1 — the canonical cut (13) cannot be walked
+    // back inside the terminal segment, so its own bend already sits inside the shared head
     const lRoute = [{ x: 88.75, y: 199 }, { x: 100, y: 199 }, { x: 100, y: 200 }];
     // Z-shaped short member: total 10, terminal run 1, two bends before the shared tip
     const zRoute = [{ x: 94, y: 196 }, { x: 97, y: 196 }, { x: 97, y: 199 }, { x: 100, y: 199 }, { x: 100, y: 200 }];
@@ -483,28 +557,42 @@ describe("archimate@2 relations", () => {
     const basePoints = triangle.filter((point) => point[1] !== tip[1]);
     const baseCenter: [number, number] = [(basePoints[0]![0] + basePoints[1]![0]) / 2, (basePoints[0]![1] + basePoints[1]![1]) / 2];
     expect(Math.abs(dist(tip, baseCenter) - 13)).toBeLessThan(0.15); // the long member's full scale
-    const shafts = renderArchimateShaftsByOccurrence(members);
-    // every shaft — long, L-shaped and Z-shaped — ends at the exact same canonical base point
+    const shafts = renderArchimateShaftsByOccurrence(members.map((item) => ({ ...item, radius: 0 })));
+    const shapes = headShapes(layer);
+    // the long member reaches the canonical base centre: its own route stays outside the head
+    expect(pathPoints(shafts.get("occurrence:r.long")!).at(-1)).toEqual(base);
+    // no shaft — long, L-shaped or Z-shaped — draws through the shared silhouette
     for (const item of members) {
       const pts = pathPoints(shafts.get(item.occurrence)!);
-      expect(pts.at(-1), item.occurrence).toEqual(base);
-      expect(dist(pts.at(-1)!, tip)).toBeCloseTo(12, 1); // stopped at the base, never crossing into the head
+      expect(penetration(pts, shapes), item.occurrence).toBeLessThan(0.15);
       expect(pts).not.toContainEqual(tip);
     }
-    // the L member follows its route to the bend, then its last segment extends along its own
-    // line past the bend into the base (the old trim walked back along the horizontal segment
-    // and left the shaft ending near (89, 199), disconnected from the triangle)
+    // the L member keeps its horizontal run and its bend, then stops on the head's left flank
+    // instead of walking back to (89, 199) — disconnected — or straight through the triangle
     const lPts = pathPoints(shafts.get("occurrence:r.l")!);
-    expect(lPts).toContainEqual([100, 199]);
+    expect(lPts).toContainEqual([88.8, 199]);
     expect(lPts).not.toContainEqual([89, 199]);
-    // the Z member keeps both bends, then redirects its last segment into the same base
+    expect(lPts.at(-1)![1]).toBeCloseTo(199, 0);
+    expect(lPts.at(-1)![0]).toBeGreaterThan(99);
+    expect(lPts.at(-1)![0]).toBeLessThan(100);
+    // the Z member keeps both of its bends, then stops on the same flank
     const zPts = pathPoints(shafts.get("occurrence:r.z")!);
+    expect(zPts).toContainEqual([94, 196]);
+    expect(zPts).toContainEqual([97, 196]);
     expect(zPts).toContainEqual([97, 199]);
-    expect(zPts).toContainEqual([100, 199]);
+    expect(zPts.at(-1)![1]).toBeCloseTo(199, 0);
+    // both short members stay attached: their shaft ends ON the head's outline, never short of it
+    // and never past its tip
+    for (const id of ["occurrence:r.l", "occurrence:r.z"]) {
+      const end = pathPoints(shafts.get(id)!).at(-1)!;
+      expect(headDistance(shapes, end), id).toBeLessThan(0.2);
+      expect(dist(end, tip), id).toBeLessThan(13);
+      expect(dist(end, tip), id).toBeGreaterThan(0);
+    }
     // reversed order: the same one head and the same exact endpoints
-    const reversed = renderArchimateShaftsByOccurrence([...members].reverse());
+    const reversed = renderArchimateShaftsByOccurrence([...members].reverse().map((item) => ({ ...item, radius: 0 })));
     expect(renderArchimateHeadLayer([...members].reverse())).toBe(layer);
-    for (const item of members) expect(pathPoints(reversed.get(item.occurrence)!).at(-1)).toEqual(base);
+    for (const item of members) expect(pathPoints(reversed.get(item.occurrence)!).at(-1), item.occurrence).toEqual(pathPoints(shafts.get(item.occurrence)!).at(-1));
   });
 
   it("scales both heads of a short two-headed connector down equally so they never overlap, and reports routes below the minimum heads", () => {
@@ -526,8 +614,9 @@ describe("archimate@2 relations", () => {
     expect(six.cy - six.r).toBeGreaterThanOrEqual(-0.15);
     expect((6 - six.arrowBaseY) / 12).toBeCloseTo(six.scale, 1); // both heads at one equal scale
     expect(six.scale).toBeLessThan(0.5);
-    const sixShaft = pathPoints(renderArchimateShaftSvg(six.edge));
-    expect(dist(sixShaft[0]!, sixShaft.at(-1)!)).toBeGreaterThan(0.5); // a shaft still runs between the cuts
+    // the two heads share their cut point, so no shaft is painted between them: the heads meet
+    // instead of one drawing into the other
+    expect(renderArchimateShaftSvg(six.edge)).toBe("");
     expect(archimateEdgeDiagnostics([six.edge])).toMatchObject([{ code: "edge-heads-too-short", occurrence: "occurrence:r.two", relationType: "assignment", severity: "info", reason: "below-minimum-head-scale", allocatedPx: 6, neededPx: 10.5 }]);
     expect(archimateEdgeDiagnostics([six.edge])[0]!.scale).toBeCloseTo(6 / 21, 2);
     // at the two minimum heads together (10.5): minimum scale exactly, no reservation, no report
@@ -535,10 +624,12 @@ describe("archimate@2 relations", () => {
     expect(atMinimum.scale).toBeCloseTo(0.5, 1);
     expect(atMinimum.cy + atMinimum.r).toBeLessThanOrEqual(atMinimum.arrowBaseY + 0.15);
     expect(archimateEdgeDiagnostics([atMinimum.edge])).toEqual([]);
-    // just above: minimum scale with part of the reservation (16.5 = 10.5 + SHAFT_MIN exactly)
+    // just above: minimum scale with the whole reservation right at the start (16.5 = 10.5 + SHAFT_MIN)
     const reserved = probe(16.5);
     expect(reserved.scale).toBeCloseTo(0.5, 1);
-    expect(reserved.arrowBaseY - (reserved.cy + reserved.r)).toBeCloseTo(6, 0);
+    const reservedShaft = pathPoints(renderArchimateShaftSvg(reserved.edge));
+    expect(reservedShaft).toHaveLength(2);
+    expect(dist(reservedShaft[0]!, reservedShaft[1]!)).toBeCloseTo(6, 0);
     expect(archimateEdgeDiagnostics([reserved.edge])).toEqual([]);
     // full size once the route carries both heads with the full reservation (21 + 6)
     const full = probe(27);
@@ -565,9 +656,10 @@ describe("archimate@2 relations", () => {
       expect(point[1]).toBeGreaterThanOrEqual(-1e-9); // arrow base on the bend (y = 0), never above it
       expect(point[0]).toBeGreaterThanOrEqual(5 - 6 / 3 - 0.15);
     }
-    const shaft = pathPoints(renderArchimateShaftSvg(bentEdge));
-    expect(shaft[0]).toEqual([2.7, 0]); // dot cut 8/3 along the first run
-    expect(shaft.at(-1)).toEqual([5, 0.7]); // arrow cut 10/3 along the terminal run
+    const shaft = pathPoints(renderArchimateShaftSvg({ ...bentEdge, radius: 0 }));
+    expect(shaft[0]).toEqual([3, 0]); // dot cut 9/3 along the first run
+    expect(shaft.at(-1)).toEqual([5, 0]); // arrow cut 12/3 along the terminal run, on the bend
+    expect(penetration(shaft, headShapes(svg))).toBeLessThan(0.15);
     expect(archimateEdgeDiagnostics([bentEdge])).toMatchObject([{ code: "edge-heads-too-short", occurrence: "occurrence:r.bent", allocatedPx: 9 }]);
     // above the minimum heads together: total 14, runs 8 and 6 — minimum scale 0.5, arrow base
     // exactly on the bend, no overlap along the route and nothing to report
@@ -578,6 +670,95 @@ describe("archimate@2 relations", () => {
     expect(Number(longDot[1]) + Number(longDot[3])).toBeLessThan(8); // dot ends before the bend at path distance 8
     for (const point of polygonPoints(bentLong)) expect(point[1]).toBeGreaterThanOrEqual(-1e-9);
     expect(archimateEdgeDiagnostics([bentLongEdge])).toEqual([]);
+  });
+
+  it("constrains both heads of a bent two-headed route by their real 2D silhouettes, not only by their lengths", () => {
+    const spec = archimateRelationOf(relation("assignment"))!; // source dot, target arrow
+    // The counterexample: total 8.4 and terminal runs 3.6 and 4.8. Along the route each head fits
+    // (dot cut 3.6 = the bend, arrow cut 4.8 = the bend), so a one-dimensional check is happy while
+    // the DOT's disc and the ARROW's triangle overlap in the corner: they are only apart once both
+    // are shrunk below the minimum recognisable scale, which the diagnostic must report.
+    const corner = { occurrence: "occurrence:r.corner", points: [{ x: 0, y: 0 }, { x: 3.6, y: 0 }, { x: 3.6, y: 4.8 }], spec };
+    const svg = renderArchimateEdgeSvg(corner);
+    const shapes = headShapes(svg);
+    expect(shapes).toHaveLength(2);
+    const disc = shapes.find((shape) => shape.kind === "disc");
+    const wedge = shapes.find((shape): shape is { readonly kind: "poly"; readonly points: readonly (readonly [number, number])[] } => shape.kind === "poly");
+    expect(disc?.kind).toBe("disc");
+    expect(wedge?.kind).toBe("poly");
+    // the two silhouettes are disjoint (touching is allowed, sharing an area is not): sample the
+    // triangle's inside and check none of it lies in the disc
+    const [a, b, c] = wedge!.points as readonly [readonly [number, number], readonly [number, number], readonly [number, number]];
+    let shared = 0;
+    for (let i = 0; i <= 48; i += 1) {
+      for (let j = 0; i + j <= 48; j += 1) {
+        const u = i / 48, v = j / 48;
+        const inside: [number, number] = [a[0] + (b[0] - a[0]) * u + (c[0] - a[0]) * v, a[1] + (b[1] - a[1]) * u + (c[1] - a[1]) * v];
+        if (depthIn(disc!, inside) > 1e-6) shared += 1;
+      }
+    }
+    expect(shared).toBe(0);
+    // both heads pay for it together, below the recognisable minimum, and the report says so
+    const dot = /<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/.exec(svg)!;
+    const painted = Number(dot[3]) / 4.5;
+    expect(painted).toBeLessThan(0.5);
+    expect(painted).toBeGreaterThan(0.2);
+    const [diagnostic] = archimateEdgeDiagnostics([corner]);
+    expect(diagnostic).toMatchObject({ code: "edge-heads-too-short", occurrence: "occurrence:r.corner", allocatedPx: 8.4 });
+    // reported at the scale actually painted (the SVG rounds to 0.1, hence the loose precision)
+    expect(diagnostic!.scale).toBeCloseTo(painted, 1);
+    // no shaft enters either silhouette, and the two heads stay at one equal scale
+    const shaft = pathPoints(renderArchimateShaftSvg({ ...corner, radius: 0 }));
+    expect(penetration(shaft, shapes)).toBeLessThan(0.15);
+    // the arrow head is that same shrunk scale: 12 * painted from its own tip to its base centre
+    const corners = polygonPoints(svg);
+    const arrowTip = corners[0]!;
+    const arrowBase = corners.filter((point) => point[0] !== arrowTip[0] || point[1] !== arrowTip[1]);
+    const arrowBaseCentre: [number, number] = [(arrowBase[0]![0] + arrowBase[1]![0]) / 2, (arrowBase[0]![1] + arrowBase[1]![1]) / 2];
+    expect(dist(arrowTip, arrowBaseCentre) / 12).toBeCloseTo(painted, 1);
+    // the same geometry, whatever the order of the relation list
+    expect(renderArchimateEdgeSvg({ ...corner })).toBe(svg);
+  });
+
+  it("never lets a shaft enter a head it plugs into, across every head kind and every short route shape", () => {
+    const routes: readonly { readonly x: number; readonly y: number }[][] = [
+      [{ x: 0, y: 0 }, { x: 0, y: 100 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 10 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 6 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 3 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 100 }, { x: 200, y: 100 }],
+      [{ x: 0, y: 0 }, { x: 5, y: 0 }, { x: 5, y: 4 }],
+      [{ x: 0, y: 0 }, { x: 3.6, y: 0 }, { x: 3.6, y: 4.8 }],
+      [{ x: 0, y: 0 }, { x: 2, y: 0 }, { x: 2, y: 100 }, { x: 4, y: 100 }],
+      [{ x: 100, y: 0 }, { x: 100, y: 40 }, { x: 0, y: 40 }, { x: 0, y: 140 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 198 }, { x: 100, y: 198 }, { x: 100, y: 200 }],
+      [{ x: 0, y: 0 }, { x: 0, y: 1 }, { x: 40, y: 1 }, { x: 40, y: 2 }, { x: 200, y: 2 }],
+    ];
+    const cases: readonly (readonly [string, Relation["attributes"]])[] = [
+      ...Object.keys(ARCHIMATE_RELATION_STYLES).map((type) => [type, {}] as const),
+      ["association", { directed: { kind: "boolean", value: true } } as Relation["attributes"]],
+      ["access", { accessMode: { kind: "enum", value: "read-write" } } as Relation["attributes"]],
+    ];
+    for (const [type, attributes] of cases) {
+      const spec = archimateRelationOf(relation(type, attributes))!;
+      for (const points of routes) {
+        const edge = { occurrence: `occurrence:r.${type}`, points, spec, radius: 0 };
+        const svg = renderArchimateEdgeSvg(edge);
+        expect(svg, `${type} ${JSON.stringify(points)}`).not.toMatch(/NaN|Infinity/);
+        const shapes = headShapes(svg);
+        if (shapes.length === 0) continue;
+        const shaft = pathPoints(renderArchimateShaftSvg(edge));
+        expect(penetration(shaft, shapes), `${type} ${JSON.stringify(points)}`).toBeLessThan(0.15);
+        // every painted head still belongs to one of the route's ends: its tip for a polygon, its
+        // disc for the dot, which touches the end at one radius
+        for (const shape of shapes) {
+          const gap = shape.kind === "poly"
+            ? Math.min(...points.map((q) => dist([q.x, q.y], shape.points[0]!)))
+            : Math.min(...points.map((q) => Math.abs(dist([q.x, q.y], shape.centre) - shape.radius)));
+          expect(gap, `${type} ${JSON.stringify(points)}`).toBeLessThan(1);
+        }
+      }
+    }
   });
 });
 

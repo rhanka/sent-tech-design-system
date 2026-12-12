@@ -73,6 +73,12 @@ export interface CheckedRoute {
   readonly combGroupId?: string;
   /** Shared archimate fan id: the members paint ONE head, so their shared dock point and trunk are exempt among themselves. */
   readonly fanGroupId?: string;
+  /**
+   * The end of the route that carries the shared fan head. Only the trunk that
+   * leaves that head (its first segment and elbow) is exempt among the members;
+   * everywhere else they are ordinary routes and owe each other `routeSpacing`.
+   */
+  readonly fanHubEnd?: "source" | "target";
 }
 
 export interface SpacingBarrier {
@@ -225,6 +231,24 @@ function sharedPortStub(
   return false;
 }
 
+/** True for the one segment a fan member draws out of the shared head it belongs to. */
+function isFanTrunkSegment(route: CheckedRoute, segIndex: number): boolean {
+  if (route.fanHubEnd === undefined) return false;
+  return route.fanHubEnd === "source" ? segIndex === 0 : segIndex === Math.max(0, route.points.length - 2);
+}
+
+/** True for the one elbow a fan member turns at on its way out of the shared head. */
+function isFanTrunkElbow(route: CheckedRoute, elbowIndex: number): boolean {
+  if (route.fanHubEnd === undefined) return false;
+  return route.fanHubEnd === "source" ? elbowIndex === 0 : elbowIndex === Math.max(0, route.points.length - 3);
+}
+
+/** The shared trunk out of one head: the only thing two members of a fan may coincide on. */
+function sharesFanTrunk(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
+  if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
+  return isFanTrunkSegment(left, leftIndex) && isFanTrunkSegment(right, rightIndex);
+}
+
 /**
  * Audit every route against the minimum route spacing and link-to-border
  * tokens, plus longitudinal channel capacity. Returns every conflict and the
@@ -278,7 +302,8 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       const right = parsed[j]!;
       const sameComb =
         left.route.combGroupId !== undefined && left.route.combGroupId === right.route.combGroupId;
-      // Fan members share the trunk out of their one head, like comb members.
+      // Fan members share the trunk out of their one head, like comb members —
+      // and nothing else: past that trunk they owe each other the full spacing.
       const sameFan =
         left.route.fanGroupId !== undefined && left.route.fanGroupId === right.route.fanGroupId;
       const rightLast = Math.max(0, right.route.points.length - 2);
@@ -291,7 +316,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
           if (overlap <= EPS) continue;
           const sep = Math.abs(segA.coord - segB.coord);
           // Segments shared by members of the same comb (trunk / hub segment) are exempt among themselves (§4.6 step 7).
-          if ((sameComb || sameFan) && sep <= EPS) continue;
+          if ((sameComb || sharesFanTrunk(left.route, segA.index, right.route, segB.index)) && sep <= EPS) continue;
           // A shared port can have a short escape stub. Long overlaps and
           // coincident straight routes remain conflicts.
           if (
@@ -326,12 +351,16 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
 
       // 3. Neighbouring elbows between distinct routes.
       let minElbowDist = Number.POSITIVE_INFINITY;
-      for (const e1 of left.elbows) {
-        for (const e2 of right.elbows) {
+      for (let e1i = 0; e1i < left.elbows.length; e1i += 1) {
+        const e1 = left.elbows[e1i]!;
+        for (let e2i = 0; e2i < right.elbows.length; e2i += 1) {
+          const e2 = right.elbows[e2i]!;
           const dist = Math.hypot(e1.x - e2.x, e1.y - e2.y);
-          // Shared trunk/hub join elbows of the same comb, or the shared head join of one archimate fan,
-          // are exempt among themselves (§4.6 step 7).
-          if ((sameComb || sameFan) && dist <= EPS) continue;
+          // Shared trunk/hub join elbows of the same comb, or the one join where
+          // two members of an archimate fan leave their shared head, are exempt
+          // among themselves (§4.6 step 7).
+          const fanTrunkJoin = sameFan && isFanTrunkElbow(left.route, e1i) && isFanTrunkElbow(right.route, e2i);
+          if ((sameComb || fanTrunkJoin) && dist <= EPS) continue;
           if (dist < minElbowDist) minElbowDist = dist;
         }
       }

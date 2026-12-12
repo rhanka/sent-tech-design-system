@@ -165,17 +165,90 @@ describe("archimate@2 layer bands route in the corridors between the frames", ()
     expect(offenders).toEqual([]);
   });
 
-  it("keeps every route inside the union of the frames", () => {
+  it("keeps every route inside the frames of its stack, or the corridor between two of them", () => {
     const { svg } = wide();
     const zones = zonesOf(svg);
-    const left = Math.min(...zones.map((z) => z.x)), right = Math.max(...zones.map((z) => z.x + z.width));
-    const top = Math.min(...zones.map((z) => z.y)), bottom = Math.max(...zones.map((z) => z.y + z.height));
+    // The gaps the sibling stack offers: between two frames with no third frame lying between
+    // them, bounded by the overlap of the two. NOT the bounding box of the drawing — the notch
+    // beside a narrower frame is not a corridor, and a route has no business in it.
+    const corridors = zones.flatMap((one, index) => zones.slice(index + 1).flatMap((other) => {
+      const [upper, lower] = one.y <= other.y ? [one, other] : [other, one];
+      if (lower.y < upper.y + upper.height - 1e-6) return [];
+      const between = zones.some((frame) => frame !== one && frame !== other
+        && frame.y >= upper.y + upper.height - 1e-6 && frame.y + frame.height <= lower.y + 1e-6);
+      if (between) return [];
+      const x0 = Math.max(upper.x, lower.x), x1 = Math.min(upper.x + upper.width, lower.x + lower.width);
+      if (x1 <= x0) return [];
+      return [{ x: x0, y: upper.y + upper.height, width: x1 - x0, height: lower.y - (upper.y + upper.height) }];
+    }));
+    expect(zones).toHaveLength(3);
+    expect(corridors).toHaveLength(2);
+    const holds = (x: number, y: number) => zones.some((z) => x >= z.x - 1e-6 && x <= z.x + z.width + 1e-6 && y >= z.y - 1e-6 && y <= z.y + z.height + 1e-6)
+      || corridors.some((c) => x >= c.x - 1e-6 && x <= c.x + c.width + 1e-6 && y >= c.y - 1e-6 && y <= c.y + c.height + 1e-6);
     const escapes = segmentsOf(svg).flatMap(({ route, a, b }) => {
-      const inside = Math.min(a[0], b[0]) >= left - 1e-6 && Math.max(a[0], b[0]) <= right + 1e-6
-        && Math.min(a[1], b[1]) >= top - 1e-6 && Math.max(a[1], b[1]) <= bottom + 1e-6;
-      return inside ? [] : [`${route} leaves the frame union`];
+      // Every vertex, and the midpoint of every segment: an axis-aligned run between two
+      // admissible points can only leave through a frame edge or a corridor wall.
+      const mid: readonly [number, number] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      return [a, b, mid].every((point) => holds(point[0], point[1])) ? [] : [`${route} leaves the frames and their corridors`];
     });
     expect(escapes).toEqual([]);
+    // Not vacuous: the inter-layer links do travel in the two corridors.
+    const inCorridor = segmentsOf(svg).filter(({ a, b }) => corridors.some((c) =>
+      Math.min(a[0], b[0]) <= c.x + c.width + 1e-6 && Math.max(a[0], b[0]) >= c.x - 1e-6
+      && Math.min(a[1], b[1]) <= c.y + c.height + 1e-6 && Math.max(a[1], b[1]) >= c.y - 1e-6));
+    expect(new Set(inCorridor.map(({ route }) => route)).size).toBeGreaterThan(3);
+  });
+
+  it("paints one shared head dock per fan, the repair stages included", () => {
+    const { scene } = load("cross-layer-relationships");
+    const hubOf = (type: string) => (type === "specialization" ? "target" : "source");
+    const fans = new Map<string, { readonly end: "source" | "target"; readonly members: string[] }>();
+    for (const [key, rel] of Object.entries(scene.relations)) {
+      if (rel.type !== "composition" && rel.type !== "aggregation" && rel.type !== "specialization") continue;
+      const end = hubOf(rel.type) as "source" | "target";
+      const hub = rel.endpoints.find((point) => point.role === end)!.target;
+      const fanKey = `${rel.type}|${hub}`;
+      const fan = fans.get(fanKey) ?? { end, members: [] };
+      fan.members.push(key.replace(/^relation:/, ""));
+      fans.set(fanKey, fan);
+    }
+    // Every member of a fan meets its hub at the exact same point, whatever the dock and
+    // route repairs did to its own far end: one head is one dock (P1-4). Archimate relations
+    // declare no `label` attribute, so the label-repair path cannot run on this profile — the
+    // fan guard there is defensive, and this invariant is what it must never break.
+    for (const width of [1440, 1200, 992, 380]) {
+      const { svg } = draw("cross-layer-relationships", width);
+      const paths = [...svg.matchAll(/<path data-scene-edge="occurrence:([^"]+)"[^>]*? d="([^"]+)"/g)].map((m) => ({
+        key: m[1]!.replace(/^r\./, ""),
+        points: [...m[2]!.matchAll(/(-?[\d.]+(?:\.\d+)?) (-?[\d.]+(?:\.\d+)?)/g)].map((p) => [Number(p[1]), Number(p[2])] as const),
+      }));
+      const at = new Map(paths.map((path) => [path.key, path.points]));
+      for (const [fanKey, fan] of fans) {
+        if (fan.members.length < 2) continue;
+        const docks = fan.members.map((member) => {
+          const points = at.get(member);
+          expect(points, `${fanKey}: ${member} is not painted at ${width}`).toBeDefined();
+          return fan.end === "source" ? points![0]! : points!.at(-1)!;
+        });
+        for (const dock of docks) expect(dock, `${fanKey} at ${width}`).toEqual(docks[0]);
+      }
+    }
+  });
+
+  it("lay out byte-identically when the scene is reordered and when it is drawn twice", () => {
+    const { title, scene } = load("cross-layer-relationships");
+    const render = (source: Fixture["scene"]) => drawDossierDiagram(
+      "cross-layer-relationships", title,
+      { ...dossierDiagramLayout(readDossierScene("cross-layer-relationships", source)), targetWidth: 1440 },
+      [],
+    ).svg;
+    const reference = render(scene);
+    expect(render(scene)).toBe(reference);
+    const reversed = <T,>(record: Record<string, T>): Record<string, T> =>
+      Object.fromEntries(Object.entries(record).reverse());
+    const shuffledScene = { ...scene, entities: reversed(scene.entities), relations: reversed(scene.relations) } as Fixture["scene"];
+    expect(Object.keys(shuffledScene.relations)).not.toEqual(Object.keys(scene.relations));
+    expect(render(shuffledScene)).toBe(reference);
   });
 
   it("never crosses a painted zone label such as « Application »", () => {

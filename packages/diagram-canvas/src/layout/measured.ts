@@ -163,7 +163,7 @@ import {
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
 import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
-import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks, type LayerCorridor, type LayerStack } from "./route.js";
+import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks, type LayerCorridor, type LayerStack, type LayerStackGroup } from "./route.js";
 import {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -3653,6 +3653,8 @@ function layoutMeasuredPass(
         });
       }
     }
+    // The stack envelope each relation is held in, read back for the corridor-escape diagnostic.
+    const stackEnvelopeOf = new Map<RelationRef, Rect>();
     const buildRequests = (docksMap: ReadonlyMap<RelationRef, EdgeDocks>) =>
       plainEdges.map((edge) => {
         const occurrence = projected.relationOccurrences[edge.occurrence]!;
@@ -3665,6 +3667,13 @@ function layoutMeasuredPass(
           ...projectedAncestorsOf(targetRole.occurrence),
         ]);
         const within = withinOf.get(occurrenceId);
+        // P1-3: the corridor constraint is scoped to THIS relation — the smallest sibling stack
+        // whose envelope holds both of its ends. A relation whose ends are not both inside a stack
+        // gets none and routes normally; the layout relaxes it further rather than draw an elbow
+        // (see the `route-corridor-escape` diagnostic).
+        const envelope = envelopeOf(pair.source.point, pair.target.point);
+        if (envelope !== undefined) stackEnvelopeOf.set(occurrenceId, envelope);
+        else stackEnvelopeOf.delete(occurrenceId);
         return {
           ...(flowRunRanks.has(edge.occurrence) ? { flowRank: flowRunRanks.get(edge.occurrence)!, flowRun: [edge.source.entity, edge.target.entity].sort().join("|") + "|" + String(sideOverrides.get(occurrenceId)?.turn === true) } : {}),
           id: occurrenceId,
@@ -3676,6 +3685,7 @@ function layoutMeasuredPass(
           passable,
           // BF-3: an edge whose two ends share an expanded container stays in its content box.
           ...(within === undefined ? {} : { within }),
+          ...(envelope === undefined ? {} : { envelope }),
         };
       });
     // archimate@2: a fan of one relation type around one hub draws ONE head.
@@ -3688,9 +3698,14 @@ function layoutMeasuredPass(
     // Every relation of a shared archimate fan: the members paint ONE head, so
     // their shared dock point and shared trunk are exempt from the spacing audit
     // among themselves, exactly like the members of one comb (§4.6 step 7).
+    // `fanGroupOf` names the fan, `fanHubEndOfRelation` the end that carries the
+    // head — the audit exempts that trunk and nothing else (P2-2).
     const fanGroupOf = new Map<string, string>();
+    const fanHubEndOfRelation = new Map<string, "source" | "target">();
     const withFanHubDocks = (source: ReadonlyMap<RelationRef, EdgeDocks>): Map<RelationRef, EdgeDocks> => {
       const docksOf = new Map<RelationRef, EdgeDocks>(source);
+      fanGroupOf.clear();
+      fanHubEndOfRelation.clear();
       if (!isArchimateDocument(document)) return docksOf;
       const fans = new Map<string, { readonly end: "source" | "target"; readonly members: { readonly id: RelationRef; readonly docks: EdgeDocks }[] }>();
       for (const edge of drawnEdges) {
@@ -3722,6 +3737,7 @@ function layoutMeasuredPass(
           .sort((left, right) => byString(left.id, right.id))
           .find((member) => member.docks[fan.end].side === side)!.docks[fan.end];
         for (const member of fan.members) fanGroupOf.set(String(member.id), String(fan.members[0]!.id));
+        for (const member of fan.members) fanHubEndOfRelation.set(String(member.id), fan.end);
         for (const member of fan.members) {
           if (member.docks[fan.end] === canonical) continue;
           docksOf.set(member.id, fan.end === "source"
@@ -3731,12 +3747,11 @@ function layoutMeasuredPass(
       }
       return docksOf;
     };
-    let requests = buildRequests(withFanHubDocks(finalDocks));
     // archimate@2 layer bands: an inter-layer link belongs in the corridor
     // BETWEEN two sibling frames — never along or outside a frame edge, and
     // never through a frame's label tab (« Application »). The stack carries
-    // the frame envelope, the label boxes (exact, never inflated) and the
-    // tracks the gaps between the frames offer.
+    // one envelope and one corridor set per sibling group, the label boxes
+    // (exact, never inflated) and the tracks the gaps between the frames offer.
     const labelBoxOf = (id: EntityRef, rect: Rect): Rect => {
       const header = headers.get(id);
       const title = header === undefined ? 0 : header.title.width;
@@ -3786,44 +3801,76 @@ function layoutMeasuredPass(
         if (group === undefined) siblings.set(parent, [{ id, rect: rects.get(id)! }]);
         else group.push({ id, rect: rects.get(id)! });
       }
-      const frames: { readonly id: EntityRef; readonly rect: Rect }[] = [];
-      const pairs: { readonly a: Rect; readonly b: Rect; readonly aId: EntityRef; readonly bId: EntityRef }[] = [];
-      for (const [, group] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
-        if (group.length < 2) continue;
-        group.sort((left, right) => byString(left.id, right.id));
-        frames.push(...group);
-        for (let first = 0; first < group.length; first += 1) {
-          for (let second = first + 1; second < group.length; second += 1) {
-            const a = group[first]!, b = group[second]!;
-            pairs.push({ a: a.rect, b: b.rect, aId: a.id, bId: b.id });
+      // ONE group per set of sibling frames, and its corridors detected inside that group only: an
+      // ancestor frame (or a frame of an unrelated stack) can never invalidate the corridor a
+      // nested sibling group legitimately offers. Within a group, two frames share a corridor only
+      // when no third frame of the SAME group sits between them — the gap across a whole band is
+      // not a corridor, it is that band.
+      const groups: LayerStackGroup[] = [];
+      for (const [, members] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
+        if (members.length < 2) continue;
+        members.sort((left, right) => byString(left.id, right.id));
+        const corridors: LayerCorridor[] = [];
+        for (let first = 0; first < members.length; first += 1) {
+          for (let second = first + 1; second < members.length; second += 1) {
+            const a = members[first]!, b = members[second]!;
+            const corridor = corridorBetween(a.rect, b.rect);
+            if (corridor === undefined || corridor.tracks.length === 0) continue;
+            if (members.some((frame) => frame.id !== a.id && frame.id !== b.id && rectsIntersect(frame.rect, corridor.rect))) continue;
+            corridors.push(corridor);
           }
         }
+        if (corridors.length === 0) continue;
+        const minX = Math.min(...members.map((frame) => frame.rect.x));
+        const minY = Math.min(...members.map((frame) => frame.rect.y));
+        groups.push({
+          frames: members.map((frame) => frame.id),
+          envelope: {
+            x: minX,
+            y: minY,
+            width: Math.max(...members.map((frame) => frame.rect.x + frame.rect.width)) - minX,
+            height: Math.max(...members.map((frame) => frame.rect.y + frame.rect.height)) - minY,
+          },
+          corridors,
+        });
       }
-      // Two frames share a corridor only when no third frame sits between them:
-      // the gap across a whole band is not a corridor, it is that band.
-      const corridors: LayerCorridor[] = [];
-      for (const pair of pairs) {
-        const corridor = corridorBetween(pair.a, pair.b);
-        if (corridor === undefined || corridor.tracks.length === 0) continue;
-        if (frames.some((frame) => frame.id !== pair.aId && frame.id !== pair.bId
-          && rectsIntersect(frame.rect, corridor.rect))) continue;
-        corridors.push(corridor);
-      }
-      if (frames.length < 2 || corridors.length === 0) return undefined;
-      const minX = Math.min(...frames.map((frame) => frame.rect.x));
-      const minY = Math.min(...frames.map((frame) => frame.rect.y));
+      if (groups.length === 0) return undefined;
+      const frames = groups.flatMap((group) => group.frames);
+      const minX = Math.min(...groups.map((group) => group.envelope.x));
+      const minY = Math.min(...groups.map((group) => group.envelope.y));
       return {
-        frames: frames.map((frame) => frame.id),
+        frames,
+        groups,
+        labels: frames.map((id) => labelBoxOf(id, rects.get(id)!)),
         envelope: {
           x: minX,
           y: minY,
-          width: Math.max(...frames.map((frame) => frame.rect.x + frame.rect.width)) - minX,
-          height: Math.max(...frames.map((frame) => frame.rect.y + frame.rect.height)) - minY,
+          width: Math.max(...groups.map((group) => group.envelope.x + group.envelope.width)) - minX,
+          height: Math.max(...groups.map((group) => group.envelope.y + group.envelope.height)) - minY,
         },
-        labels: frames.map((frame) => labelBoxOf(frame.id, frame.rect)),
-        corridors,
       };
     })();
+    /** The smallest stack envelope holding both ends of a relation: its corridor constraint. */
+    const inStack = (point: Vec2, box: Rect): boolean =>
+      point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6
+      && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
+    const envelopeOf = (start: Vec2, end: Vec2): Rect | undefined => {
+      if (layerStack === undefined) return undefined;
+      const holding = layerStack.groups
+        .map((group) => group.envelope)
+        .filter((box) => inStack(start, box) && inStack(end, box))
+        .sort((left, right) => left.width * left.height - right.width * right.height);
+      return holding[0];
+    };
+    // P1-4: ONE authoritative dock map. The fan hub docks are written back into `finalDocks`, so
+    // every later phase — routing, the repair stages, the label detours, the audit — sees the
+    // shared head's dock, and none of them can route against a copy that disagrees.
+    const adoptDocks = (next: ReadonlyMap<RelationRef, EdgeDocks>): void => {
+      finalDocks.clear();
+      for (const [id, docks] of next) finalDocks.set(id, docks);
+    };
+    adoptDocks(withFanHubDocks(finalDocks));
+    let requests = buildRequests(finalDocks);
 
     // Lanes outside the drawing, over and under it, one label pitch apart:
     // labelled routes going round the drawing spread over them instead of
@@ -3921,6 +3968,29 @@ function layoutMeasuredPass(
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
       });
     let routed = runRouter(requests);
+    // P1-3: the corridor a stack offers its inter-layer links is a preference,
+    // never a licence to draw through the frames. A relation held in an envelope
+    // that found no admissible route inside it is retried as an ordinary
+    // obstacle-aware route BEFORE the obstructed elbow is accepted; the elbow is
+    // the last resort it has always been, not the price of the corridor.
+    const corridorEscapes = new Set<RelationRef>();
+    if (stackEnvelopeOf.size > 0) {
+      const held = [...stackEnvelopeOf.keys()].filter((id) => routed.obstructed.includes(id));
+      if (held.length > 0) {
+        const relaxed = new Set(held);
+        const unheld = requests.map((request) => {
+          if (!relaxed.has(request.id)) return request;
+          const { envelope: _envelope, ...rest } = request;
+          return rest;
+        });
+        const candidate = runRouter(unheld);
+        if (candidate.obstructed.length < routed.obstructed.length) {
+          for (const id of relaxed) if (!candidate.obstructed.includes(id)) corridorEscapes.add(id);
+          requests = unheld;
+          routed = candidate;
+        }
+      }
+    }
 
     // Deterministic conflict repair (DE-2 ask 2): when strict route spacing has
     // conflicts (e.g. a fixed 96 px gutter saturated on one face or an earlier
@@ -3957,6 +4027,7 @@ function layoutMeasuredPass(
             passable,
             ...(combGroupId === undefined ? {} : { combGroupId }),
             ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
+            ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
           });
         }
         return checkRouteSpacing({
@@ -4087,14 +4158,18 @@ function layoutMeasuredPass(
                 ...(combPlan !== undefined && combPlan.reservedSlots.size > 0 ? { reservedSlots: combPlan.reservedSlots } : {}),
               });
               if (candDocked.fixedOverflows.length > docked.fixedOverflows.length) continue;
-              const candRequests = buildRequests(withFanHubDocks(candDocked.docks));
+              // P1-4: the docks stored for the candidate are the FANNED ones — the
+              // same map `buildRequests` reads and the painter docks against — so a
+              // kept candidate can never route against a copy that disagrees.
+              const candDocks = withFanHubDocks(candDocked.docks);
+              const candRequests = buildRequests(candDocks);
               const candOutcome = runRouter(candRequests, bestPriority);
               const candReport = quickAudit(candOutcome);
               const candScore = scoreOf(candOutcome, candReport);
               if (candScore < bestCandScore) {
                 bestCandScore = candScore;
                 bestCandOverrides = candOverrides;
-                bestCandDocks = candDocked.docks;
+                bestCandDocks = candDocks;
                 bestCandRequests = candRequests;
                 bestCandOutcome = candOutcome;
                 bestCandReport = candReport;
@@ -4611,9 +4686,13 @@ function layoutMeasuredPass(
         // A saturated dock exit cannot be repaired by moving the remote
         // segment. Try an ordinary pair's other faces, keeping every other
         // edge's docks and route fixed. The full-route checks still bind.
+        // P1-4: never for a member of a shared archimate fan — its hub dock is
+        // the head every member draws against, and moving it here would leave
+        // `finalDocks` holding two different docks for one shared head.
         const sharesPort = drawnEdges.some((other) => other !== edge && [other.source.port, other.target.port]
           .some((port) => port !== undefined && (port === edge.source.port || port === edge.target.port)));
         if (choice === undefined && edge.source.entity !== edge.target.entity && !sharesPort
+          && !fanGroupOf.has(String(edge.occurrence))
           && !isAncestor(filteredGraph, edge.source.entity, edge.target.entity)
           && !isAncestor(filteredGraph, edge.target.entity, edge.source.entity)) {
           const sides = ["north", "south", "east", "west"] as const;
@@ -4806,6 +4885,12 @@ function layoutMeasuredPass(
     }
     for (const id of [...retryObstructed].sort(byString)) {
       warnings.push({ code: "route-obstructed", refs: [id], message: `no orthogonal route around the obstacles was found for ${id}; an elbow is drawn instead` });
+    }
+    // P1-3: the relations that only route outside the corridor their own sibling
+    // stack offers. Reported, never silent: the corridor is a preference, so the
+    // route stands, but the diagram no longer hides the compromise.
+    for (const id of [...corridorEscapes].sort(byString)) {
+      warnings.push({ code: "route-corridor-escape", refs: [id], message: `${id} leaves the corridor of its layer stack: no route between the frames of its own stack was admissible` });
     }
 
     // §3.5 edge-aware gaps (BF-6). Every gutter of every run, read back from
@@ -5070,6 +5155,7 @@ function layoutMeasuredPass(
         passable,
         ...(combGroupId === undefined ? {} : { combGroupId }),
         ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
+        ...(fanHubEndOfRelation.has(String(edge.occurrence)) ? { fanHubEnd: fanHubEndOfRelation.get(String(edge.occurrence))! } : {}),
       });
       if (options.conventions?.arrowDirection === true) {
         const semanticRelation = document.relations[occurrence.relation];
