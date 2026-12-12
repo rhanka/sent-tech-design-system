@@ -177,7 +177,7 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1357 * 1024;
+const rawBudget = 1360 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -190,6 +190,11 @@ const rawBudget = 1357 * 1024;
 // 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
 // the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
 // reading (1,750 and 1,862 bytes spare).
+// PR #441 (phone DiagramSceneFigure, merged with main): raw 1,357 -> 1,360 KiB.
+// CI measured 1,390,679 raw / 365,550 gzip at 24e8f9933, 1,111 bytes over the
+// old raw budget; 1,359 KiB would have left only 937 bytes of raw headroom, so
+// 1,360 KiB is the smallest whole-KiB step that keeps at least 1 KiB spare
+// (1,961 raw, 1,042 gzip — the 358 KiB gzip budget already holds).
 const gzipBudget = 358 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);

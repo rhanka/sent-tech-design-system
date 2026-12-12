@@ -15,9 +15,13 @@
  * - 900 px: no `data-header`, title and controls share the first row.
  * - at every width: every PAINTED card box lies inside the painted box of
  *   its enclosing expanded zone (Fix-3 P1-A: the narrow column is sized for
- *   the display scale, cards are painted at their anatomy width), every
- *   zone title is broken at word boundaries only (or ellipsized as a last
- *   resort), and no edge label covers a zone title.
+ *   the display scale, cards are painted at their anatomy width), resolved
+ *   from the semantic parent ids in `window.narrowHeader.parents` rather than
+ *   from a geometric guess, so a card escaped from its zone is reported and
+ *   never skipped (r3 P2-1); every expanded zone paints its expected title
+ *   lines; and a title is either the original text word for word or, when
+ *   ellipsized as a last resort, the head of that original word sequence. No
+ *   edge label covers a zone title.
  *
  * Run after building diagram-canvas and the themes package:
  *   CHROME_BIN=/path/to/chromium node packages/diagram-canvas/tests/browser/narrow-header.browser.test.mjs
@@ -53,46 +57,70 @@ function readGeometry() {
     const r = el.getBoundingClientRect();
     return { top: r.top, bottom: r.bottom, left: r.left, right: r.right, width: r.width, height: r.height };
   };
-  const occOf = (el) => el.closest("[data-scene-occurrence]")?.getAttribute("data-scene-occurrence") ?? null;
-  const zones = [...figure.querySelectorAll(".st-diagramZone--expanded")].map((el) => ({ el, occ: occOf(el), box: box(el) }));
-  // Cards painted inside a zone node (a zone header reuses the card title class, not the card root).
-  const cards = [...figure.querySelectorAll(".st-diagramCard")]
-    .map((el) => ({ el, occ: occOf(el), box: box(el) }))
-    .filter((card) => !zones.some((zone) => zone.occ === card.occ));
+  // Every painted node carries `data-scene-kind`; the frame is the painted box
+  // of a zone, the card element the painted box of a card.
+  const nodes = [...figure.querySelectorAll(".st-diagramSceneFigure-node")].map((el) => ({
+    el,
+    occ: el.getAttribute("data-scene-occurrence"),
+    kind: el.getAttribute("data-scene-kind"),
+  }));
+  const zones = nodes
+    .filter((node) => node.kind === "zone")
+    .map((node) => ({ el: node.el, occ: node.occ, box: box(node.el.querySelector(".st-diagramZone--expanded")) }))
+    .filter((zone) => zone.box !== null);
+  const cards = nodes
+    .filter((node) => node.kind === "card")
+    .map((node) => ({ occ: node.occ, box: box(node.el.querySelector(".st-diagramCard")) }))
+    .filter((card) => card.box !== null);
+  // Containment is resolved from the semantic parent (the document's `contains`
+  // relations), never from a geometric guess: a card whose semantic parent is
+  // not a painted expanded zone is reported, never skipped.
+  const parents = window.narrowHeader.parents;
+  const zoneBox = new Map(zones.map((zone) => [zone.occ, zone.box]));
   const cardOverflow = [];
+  const unassigned = [];
   let contained = 0;
   for (const card of cards) {
-    const anchorX = card.box.left + Math.min(card.box.width, 40) / 2;
-    const anchorY = card.box.top + card.box.height / 2;
-    // The enclosing zone: the smallest zone node holding the card's left anchor.
-    const holder = zones
-      .filter((zone) => {
-        const node = zone.el.closest("[data-scene-occurrence]").getBoundingClientRect();
-        return anchorX >= node.left && anchorX <= node.right && anchorY >= node.top && anchorY <= node.bottom;
-      })
-      .sort((a, b) => a.box.width * a.box.height - b.box.width * b.box.height)[0];
-    if (holder === undefined) continue;
+    const parent = parents[card.occ];
+    const holder = parent === undefined ? undefined : zoneBox.get(parent);
+    if (holder === undefined || card.box === null) {
+      unassigned.push(`${card.occ} -> ${parent ?? "no semantic parent"}`);
+      continue;
+    }
     contained += 1;
     const over = Math.max(
-      holder.box.left - card.box.left,
-      card.box.right - holder.box.right,
-      holder.box.top - card.box.top,
-      card.box.bottom - holder.box.bottom,
+      holder.left - card.box.left,
+      card.box.right - holder.right,
+      holder.top - card.box.top,
+      card.box.bottom - holder.bottom,
     );
-    if (over > 0.5) cardOverflow.push(`${card.occ} over ${holder.occ} by ${over.toFixed(1)} px`);
+    if (over > 0.5) cardOverflow.push(`${card.occ} over ${parent} by ${over.toFixed(1)} px`);
   }
+  // Zone title lines, joined the way the header paints them. An ellipsized
+  // last line is a last resort, but the text it shows must still be the head
+  // of the original title, word for word, in order.
   const titles = window.narrowHeader.titles;
-  const brokenTitles = [];
-  for (const zone of zones) {
-    const lines = [...zone.el.querySelectorAll(".st-diagramZone-header .st-diagramCard-title")].map((line) => line.textContent ?? "");
-    const full = (titles[zone.occ] ?? "").replace(/\s+/g, " ").trim();
-    if (full === "" || lines.length === 0) continue;
-    if (lines.at(-1).endsWith("…")) continue; // last-resort ellipsis, still a word-boundary break before it
+  const joinLines = (lines) => {
     let joined = "";
     lines.forEach((line, index) => {
       joined += (index === 0 || /[·/_.-]$/.test(lines[index - 1]) ? "" : " ") + line.trim();
     });
-    if (joined !== full) brokenTitles.push(`${zone.occ}: ${JSON.stringify(lines)} vs ${JSON.stringify(full)}`);
+    return joined;
+  };
+  const brokenTitles = [];
+  const missingTitles = [];
+  for (const zone of zones) {
+    const lines = [...zone.el.querySelectorAll(".st-diagramZone-header .st-diagramCard-title")].map((line) => line.textContent ?? "");
+    const full = (titles[zone.occ] ?? "").replace(/\s+/g, " ").trim();
+    if (full === "" || lines.length === 0) {
+      missingTitles.push(`${zone.occ}: ${JSON.stringify(lines)} for ${JSON.stringify(full)}`);
+      continue;
+    }
+    const ellipsized = lines.at(-1).endsWith("…");
+    const shown = ellipsized ? [...lines.slice(0, -1), lines.at(-1).slice(0, -1)] : lines;
+    const joined = joinLines(shown);
+    const matches = ellipsized ? full.startsWith(joined) : joined === full;
+    if (!matches) brokenTitles.push(`${zone.occ}: ${JSON.stringify(lines)} vs ${JSON.stringify(full)}`);
   }
   const headerTexts = zones.map((zone) => ({
     occ: zone.occ,
@@ -120,7 +148,9 @@ function readGeometry() {
     cards: cards.length,
     contained,
     cardOverflow,
+    unassigned,
     brokenTitles,
+    missingTitles,
     labelsOverTitles,
   };
 }
@@ -179,7 +209,10 @@ try {
           );
         }
         assert.ok(geometry.zones > 0 && geometry.contained > 0, `${label}: no card found inside a zone (${geometry.zones} zones, ${geometry.cards} cards)`);
+        assert.deepEqual(geometry.unassigned, [], `${label}: painted cards without a painted enclosing zone`);
+        assert.equal(geometry.contained, geometry.cards, `${label}: every painted card is checked against its zone`);
         assert.deepEqual(geometry.cardOverflow, [], `${label}: painted cards outside their painted zone`);
+        assert.deepEqual(geometry.missingTitles, [], `${label}: zones without their title lines`);
         assert.deepEqual(geometry.brokenTitles, [], `${label}: zone titles broken inside a word`);
         assert.deepEqual(geometry.labelsOverTitles, [], `${label}: edge labels over zone titles`);
         assert.deepEqual(errors, [], `${host} ${width}: browser errors`);

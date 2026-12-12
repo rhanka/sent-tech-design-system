@@ -19,6 +19,7 @@ import {
 import { describe, expect, it } from "vitest";
 import { FIT_PAINT_INSET } from "../../src/camera.js";
 import { createLayoutCache, DEFAULT_ROUTE_BORDER_CLEARANCE, forwardsNarrowLayoutWidth, isNarrowHeaderWidth, NARROW_HEADER_MAX_WIDTH, type LayoutHints } from "../../src/layout/index.js";
+import { layoutMeasured, supportsNarrowRestack } from "../../src/index.js";
 import {
   anatomyCardGeometry,
   cardLineMeasurer,
@@ -31,6 +32,7 @@ import {
 } from "../../src/presentation/diagramCardModel.js";
 import { layoutScene, resolveSceneAtZoom, type SceneLayoutInput } from "../../src/presentation/diagramSceneModel.js";
 import { r7CategoryToneFixture } from "../../test-support/r7CategoryToneFixture.js";
+import { buildGenericScene } from "./h2/fixtures/referenceSet.js";
 
 const measure = sceneCardMeasure(defaultCardMeasure);
 const raw = JSON.parse(readFileSync(fileURLToPath(new URL("./fixtures/hf-narrow-sentropic-tools.json", import.meta.url)), "utf8")) as {
@@ -257,7 +259,102 @@ describe("hf-narrow Fix-3: narrow forwarding gate (P1-B)", () => {
   });
 });
 
+describe("hf-narrow r3: explicit narrow widths obey the composition gate (P1-3)", () => {
+  // Three zones side by side in one band, optionally with a peripheral
+  // column: the single-column restack cannot fold the periphery, so neither a
+  // forwarded frame width nor an explicit `targetWidth` may narrow it. Before
+  // r3 the gate lived only in the hosts (`forwardsNarrowLayoutWidth`), and a
+  // consumer passing `targetWidth = 414` restacked the peripheral layout
+  // anyway.
+  const root = (peripheral: boolean) => ({
+    stage_columns: ["s1", "s2", "s3"],
+    transverse_bands: [{ id: "b1", items: [entityRef("zone-a"), entityRef("zone-b"), entityRef("zone-c")] }],
+    ...(peripheral
+      ? { peripheral_columns: [{ id: "side", side: "end", items: [entityRef("panel")] }] }
+      : {}),
+    cells: {
+      [entityRef("zone-a")]: { column: "s1" },
+      [entityRef("zone-b")]: { column: "s2" },
+      [entityRef("zone-c")]: { column: "s3" },
+    },
+  });
+  function fixture(peripheral: boolean) {
+    return buildGenericScene({
+      id: peripheral ? "narrow-gate-peripheral" : "narrow-gate-stage",
+      carries: ["hf-narrow-r3"],
+      entities: [
+        { id: "zone-a", container: true, title: "Zone A" },
+        { id: "a-1", parent: "zone-a", title: "Card A1" },
+        { id: "zone-b", container: true, title: "Zone B" },
+        { id: "b-1", parent: "zone-b", title: "Card B1" },
+        { id: "zone-c", container: true, title: "Zone C" },
+        { id: "c-1", parent: "zone-c", title: "Card C1" },
+        ...(peripheral
+          ? [{ id: "panel", container: true, title: "Panel" }, { id: "p-1", parent: "panel", title: "Panel item" }]
+          : []),
+      ],
+      relations: [],
+      hintsV2: {
+        vocabulary: "ds-layout-hints@2",
+        mode: "stage-columns",
+        grids: { root: root(peripheral) },
+      } as DsLayoutHintsV2,
+    });
+  }
+  function laidOut(peripheral: boolean, targetWidth: number) {
+    const scene = fixture(peripheral);
+    const result = layoutMeasured(scene.document, {
+      registry: scene.registry,
+      bindings: scene.bindings,
+      presentation: scene.presentation,
+      measureLines: scene.measureLines,
+      measureText: () => ({ width: 80, height: 20 }),
+      targetWidth,
+      hints: scene.hints,
+    });
+    if (result.status !== "laid-out") throw new Error(JSON.stringify(result.refusals));
+    const rectOf = (id: string) => result.view.entityOccurrences[occurrenceRef(`e.${id}`)]!.geometry;
+    return { scene, rectOf };
+  }
+
+  it("reads the same eligibility in the hosts' gate and in the engine", () => {
+    const peripheral = fixture(true);
+    expect(forwardsNarrowLayoutWidth(peripheral.hints as LayoutHints)).toBe(false);
+    expect(supportsNarrowRestack((peripheral.hints as LayoutHints).composition!)).toBe(false);
+    const stageOnly = fixture(false);
+    expect(forwardsNarrowLayoutWidth(stageOnly.hints as LayoutHints)).toBe(true);
+    expect(supportsNarrowRestack((stageOnly.hints as LayoutHints).composition!)).toBe(true);
+  });
+
+  it("keeps a peripheral composition on its nominal layout at an explicit 414 px", () => {
+    const { rectOf } = laidOut(true, 414);
+    const nominal = laidOut(true, 1440);
+    for (const id of ["zone-a", "zone-b", "zone-c", "panel", "a-1", "b-1", "c-1", "p-1"]) {
+      expect(rectOf(id), id).toEqual(nominal.rectOf(id));
+    }
+    // One band: the three zones stay on one row at three x positions. The
+    // phone column would put them at one x, one below the other.
+    const [a, b, c] = ["zone-a", "zone-b", "zone-c"].map(rectOf);
+    expect(Math.abs(a!.y - b!.y)).toBeLessThan(1);
+    expect(Math.abs(b!.y - c!.y)).toBeLessThan(1);
+    expect(new Set([a!.x, b!.x, c!.x]).size).toBe(3);
+  });
+
+  it("still restacks the same composition once the peripheral column is gone", () => {
+    const { rectOf } = laidOut(false, 414);
+    const nominal = laidOut(false, 1440);
+    const [a, b, c] = ["zone-a", "zone-b", "zone-c"].map(rectOf);
+    expect(a!.x).toBe(b!.x);
+    expect(b!.x).toBe(c!.x);
+    expect(b!.y).toBeGreaterThan(a!.y + a!.height);
+    expect(c!.y).toBeGreaterThan(b!.y + b!.height);
+    // The restack is a real change of layout, so the assertions above are not vacuous.
+    expect(b!.x).not.toBe(nominal.rectOf("zone-b").x);
+  });
+});
+
 describe("hf-narrow Fix-3: stacked header width (P1-C)", () => {
+
   it("stacks the header below a 600 px figure", () => {
     expect(NARROW_HEADER_MAX_WIDTH).toBe(599);
     expect(isNarrowHeaderWidth(599)).toBe(true);
