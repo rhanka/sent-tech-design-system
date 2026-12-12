@@ -354,13 +354,23 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
   const defaultAnatomy = useV2Presentation ? (presExt.anatomy ?? "v2") : undefined;
   const defaultAlign = useV2Presentation ? presExt.align : undefined;
 
+  // archimate@2: any element that is the `parent` of a groupingContainment relation
+  // nests its parts and is drawn as their frame (the organization around its actors).
+  const nestingParents = new Set<string>();
+  if (isArchimateDocument(scene)) {
+    for (const relation of Object.values(scene.relations)) {
+      if (relation.profile !== "archimate@2" || relation.type !== "groupingContainment") continue;
+      const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target;
+      if (parent !== undefined) nestingParents.add(parent);
+    }
+  }
   const entities: SceneLayoutInput["presentation"]["entities"] = processScene
     ? {}
     : Object.fromEntries(
         Object.values(scene.entities).map((entity) => {
           const occ = occurrenceRef(`e.${localIdOf(entity.id)}`);
           const override = presExt?.entities?.[occ] ?? presExt?.entities?.[entity.id];
-          const form = override?.form ?? defaultFormForEntity(entity.type);
+          const form = override?.form ?? (nestingParents.has(entity.id) ? "container" : defaultFormForEntity(entity.type));
           const anatomy = override?.anatomy ?? defaultAnatomy;
           const align = anatomy === "v2" ? (override?.align ?? defaultAlign) : undefined;
           // A lowered Mermaid workflow (flowchart marker) states only node
@@ -376,7 +386,11 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
             ? { kicker: "ZONE", subtitle: title }
             : form === "card" ? { kicker: "ÉTAPE", body: title } : undefined;
           const text_ = override?.text ?? defaultText;
-          const text = text_ === undefined ? { title } : { title, ...text_ };
+          // archimate@2: the type label is the kicker and the name is the title;
+          // an unauthored kicker falls back to the type label (no filler body).
+          const archimateKicker = isArchimateDocument(scene) && text_?.kicker === undefined
+            ? { kicker: entity.type.replace(/-/g, " ") } : {};
+          const text = text_ === undefined ? { title, ...archimateKicker } : { title, ...archimateKicker, ...text_ };
           return [
             occ,
             {
@@ -959,8 +973,11 @@ export function prepareDossierDiagram(
   if (expanded.scene.r7Connectors) {
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
+      // archimate@2 has no description slot: the type label (kicker) and the
+      // name (title) are the whole text of a card or a zone.
       const description = form === "container" ? "subtitle" : "body";
-      const missing = (["kicker", "title", description] as const).filter((field) => !text[field]?.trim());
+      const required = isArchimateDocument(layout.document) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
+      const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
         throw new DossierDiagramError(sectionId, "diagram-layout-refused",
           `R7 ${form} ${occurrence} requires non-empty ${missing.join(" and ")} text`);

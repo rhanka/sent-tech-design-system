@@ -34,7 +34,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
-import { archimateEntityOf, renderArchimateEdgeSvg, renderArchimateSparxCard } from './archimate-sparx.js';
+import { archimateEdgeFragment, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
 import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -92,11 +92,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     return `<marker id="${escape(marker.id)}" data-arrowhead-kind="${escape(marker.kind)}" data-arrowhead-emphasis="${escape(marker.emphasis)}" viewBox="${marker.viewBox}" refX="${marker.refX}" refY="${marker.refY}" markerUnits="${marker.markerUnits}" markerWidth="${marker.markerWidth}" markerHeight="${marker.markerHeight}" orient="${marker.orient}"><path d="${marker.path}" fill="${escape(marker.fill)}"${strokeAttrs}/></marker>`;
   }).join('');
   const edges=scene.edges.map(edge=>{
-    if(edge.archimate!==undefined){
-      // A shared fan paints its head once: the carrier draws it, the other members do not.
-      const shared=edge.combCarrier===undefined||edge.combCarrier===edge.occurrence;
-      return renderArchimateEdgeSvg({occurrence:edge.occurrence,points:edge.points,spec:edge.archimate,drawSourceHead:shared,drawTargetHead:shared,radius:cornerRadius,ink:restingInk});
-    }
+    const archimateEdge=archimateEdgeFragment(edge,{radius:cornerRadius,ink:restingInk});
+    if(archimateEdge!==undefined)return archimateEdge;
     if(!edge.r7){
       const markerAttr=edge.markers===undefined?' marker-end="url(#scene-arrow)"':'';
       return `<polyline data-scene-edge="${escape(edge.occurrence)}" points="${edge.points.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)" stroke-width="1.5" stroke-linejoin="round"${markerAttr}/>${edge.markers??''}`;
@@ -165,10 +162,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     if(node.kind==='erd'&&node.erd!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderErdCardSvg(node.erd)}</g>`;
     if(node.kind==='process'&&node.processBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderProcessBoxSvg(node.processBox)}</g>`;
     if(node.kind==='state'&&node.stateBox!==undefined)return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${renderStateBoxSvg(node.stateBox)}</g>`;
-    if((node.kind==='card'||node.kind==='zone')&&archimateEntityOf(input.document,node.entity)!==undefined){
-      const text=node.presentation?.text;
-      const archimateSvg=renderArchimateSparxCard({document:input.document,entity:node.entity,text:{title:text?.title??node.text,...(text?.kicker===undefined?{}:{kicker:text.kicker}),...(text?.body===undefined?{}:{body:text.body}),...(text?.subtitle===undefined?{}:{subtitle:text.subtitle})},width:node.rect.width,height:node.rect.height,zone:node.kind==='zone',collapsed:node.collapsed,measure});
-      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${archimateSvg}</g>`;
+    if(isArchimateNode(input.document,node)){
+      return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${archimateNodeFragment(input.document,node,measure)}</g>`;
     }
     const props={entityId:node.entity,resolveGlyph:input.resolveGlyph??getDiagramGlyph};
     const hideLegendToggle=scene.r7Connectors&&node.presentation?.form==='legend';
