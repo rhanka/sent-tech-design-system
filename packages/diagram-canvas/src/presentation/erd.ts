@@ -6,9 +6,9 @@ import type { LineMeasurer } from '../layout/measure.js';
 import type { Vec2 } from '../transform.js';
 /** Numeric mirrors of component.diagramErd; verified against the token source. */
 export const ERD_GEOMETRY = {
-  "width": 460,
-  "headerHeight": 64,
-  "rowHeight": 32,
+  "width": 448,
+  "headerHeight": 36,
+  "rowHeight": 24,
   "lineHeight": 24,
   "padding": 12,
   "keyWidth": 56,
@@ -26,8 +26,8 @@ export const ERD_GEOMETRY = {
   "markerClearance": 12,
   "accentWidth": 8,
   "radius": 0,
-  "gapInline": 160,
-  "gapBlock": 120,
+  "gapInline": 64,
+  "gapBlock": 64,
   "labelWidth": 240
 } as const;
 export const escapeErdXml = (value: string): string => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
@@ -39,23 +39,80 @@ export const erdFlag = (p: SemanticPort, key: string): boolean => p.attributes[k
 export function erdFields(document: SemanticDocument, entity: string): SemanticPort[] {
   return Object.values(document.ports).filter(p => p.owner === entity).sort((a, b) => Number(erdText(a.attributes, 'ordinal')) - Number(erdText(b.attributes, 'ordinal')) || (a.id < b.id ? -1 : 1));
 }
+/**
+ * DESIGN-r2 §4.1: the frame of an entity card. Every occurrence is a 16:9
+ * rectangle at every detail level, so a reduced card is a smaller table, never
+ * a differently proportioned chip. Widths are multiples of 16, which makes
+ * `width × 9/16` an exact integer for every candidate.
+ *
+ * These numbers are the render contract, not host paint: a host may restyle
+ * colours and type through `component.diagramErd`, but the frame ratio, the row
+ * lattice and the detail-level capacities belong to the plan.
+ */
+export const ERD_CARD_GEOMETRY = {
+  /** Grid card widths (§4.1). */
+  widths: [256, 320, 384, 448, 512, 640, 832],
+  /** Phone card widths of the same 16:9 family (§4.1). */
+  phoneWidths: [128, 144, 160, 192, 224, 256],
+  /** Header band height, from the card token (§4.1). */
+  headerHeight: ERD_GEOMETRY.headerHeight,
+  /** Field row height, from the card token (§4.1). */
+  rowHeight: ERD_GEOMETRY.rowHeight,
+  /** Rows stop this far above the bottom border (§4.1). */
+  bottomInset: 4,
+  /** A full-detail card never shows more than 17 rows (§4.2). */
+  fullRows: 17
+} as const;
+export type ErdDetailLevel = 'full' | 'keys' | 'header';
+/** Exact 16:9 frame height of a card width. */
+export const erdCardHeight = (width: number): number => (width * 9) / 16;
+/** Rows a frame of this width can hold: `floor((height − 36 − 4) / 24)` (§4.2). */
+export function erdRowCapacity(width: number): number {
+  return Math.max(0, Math.floor((erdCardHeight(width) - ERD_CARD_GEOMETRY.headerHeight - ERD_CARD_GEOMETRY.bottomInset) / ERD_CARD_GEOMETRY.rowHeight));
+}
+/**
+ * Highest detail level the frame holds (§4.2). A keyless entity never opens an
+ * empty key block, so it stays at full or drops to header.
+ */
+export function erdCardDetailLevel(fieldCount: number, keyCount: number, capacity: number, collapsed: boolean): ErdDetailLevel {
+  if (collapsed) return 'header';
+  if (fieldCount <= ERD_CARD_GEOMETRY.fullRows && fieldCount <= capacity) return 'full';
+  // Keys level: every PK/FK/UK row plus one overflow row when fields stay hidden.
+  if (keyCount > 0 && keyCount + (keyCount < fieldCount ? 1 : 0) <= capacity) return 'keys';
+  return 'header';
+}
 export interface ErdRow {
   readonly field: SemanticPort;
   readonly y: number;
   readonly height: number;
   readonly name: readonly string[];
   readonly type: readonly string[];
-  readonly fk: readonly string[];
   /** Key badges this row carries (`PK`, `FK`, `UK`); empty on an ordinary field. */
   readonly keys: readonly ("PK" | "FK" | "UK")[];
+  /** Deterministic display identifier of the field (`F1`…), never ellipsized (§4.3). */
+  readonly identifier: string;
+  /** Left edge of the deterministic display identifier. */
+  readonly identifierX: number;
   /** Left edge of the field name at this row: no gutter when the row has no key. */
   readonly nameX: number;
   /** Right edge the field type is right-aligned to, flush with the nullable chip. */
   readonly typeX: number;
+  /** True when the row renders the `+N fields` overflow of the keys level (§4.2). */
+  readonly overflow: boolean;
+  /** Visible text that measured ellipsis shortened; the full text stays in `title`. */
+  readonly truncated: readonly ("name" | "type")[];
 }
 export interface ErdCard {
+  /** Profile entity the card presents. */
+  readonly entity: string;
+  /** Entity display identifier (`E1`…), always visible in the header (§4.3). */
+  readonly identifier: string;
+  /** Detail level painted inside the 16:9 frame (§4.2). */
+  readonly detail: ErdDetailLevel;
   readonly title: string;
+  /** One line: a card title is ellipsized, never wrapped (§4.3). */
   readonly titleLines: readonly string[];
+  readonly titleTruncated: boolean;
   readonly width: number;
   readonly height: number;
   readonly headerHeight: number;
@@ -69,6 +126,14 @@ export interface ErdCard {
    */
   readonly keyWidth: number;
   readonly radius: number;
+  /** Total fields of the entity, painted in the header level (§4.2). */
+  readonly fieldCount: number;
+  /** Right edge (text-anchor end) of the entity identifier in the header band. */
+  readonly headerIdentifierX: number;
+  /** Fields the current detail level does not show. */
+  readonly hiddenFields: number;
+  /** True when the frame owns a type column (§4.3 collapses it, never hides it silently). */
+  readonly typeColumn: boolean;
 }
 /** Key badges of one field, in the order the notation reads them. */
 export function erdKeyBadges(field: SemanticPort): ("PK" | "FK" | "UK")[] {
@@ -92,93 +157,257 @@ export function wrapErdText(text: string, width: number, measure?: LineMeasurer,
     measure ? measure({ text: value, role: 'edge-label', availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false }).width * fontSize / ERD_GEOMETRY.fontSize : 0);
   const lines: string[] = [];
   let line = '';
-  for (const word of text.replace(/([a-z0-9])([A-Z])/g, '$1​$2').split(/(?<=[_|(),.s​])/u)) {
-    const clean = word.replaceAll('​', '');
-    if (line && size(line + clean) > width) {
+  // RC3: the break class carried a literal `s` where it meant `\s`, so every
+  // word offered a break after an `s`, and the per-character fallback then cut
+  // a word that did not fit its column. Break opportunities are now whitespace,
+  // identifier punctuation and the lower-to-upper camel boundary only, and a
+  // word is never split: it opens a new line when it does not fit the current
+  // one, and keeps its own line when it is wider than the column so the full
+  // text survives the wrap (measured ellipsis is a later lot).
+  const words = text.replace(/([a-z0-9])([A-Z])/g, '$1\u200b$2').split(/(?<=[\s_|(),.;:\u200b])/u);
+  for (const word of words) {
+    const clean = word.replaceAll('\u200b', '');
+    if (line !== '' && size((line + clean).trimEnd()) > width) {
       lines.push(line);
       line = '';
     }
-    for (const ch of clean) {
-      if (line && size(line + ch) > width) {
-        lines.push(line);
-        line = '';
-      }
-      line += ch;
-    }
+    line += clean;
   }
-  if (line || !lines.length)
+  if (line !== '' || lines.length === 0)
     lines.push(line);
   return lines;
 }
-export function measureErdCard(document: SemanticDocument, entity: EntityRef, collapsed = false, measure?: LineMeasurer): ErdCard {
-  const t = ERD_GEOMETRY, title = erdText(document.entities[entity]!.attributes, 'name');
-  const titleLines = wrapErdText(title, t.width - 2 * t.padding - t.titleFontSize, measure, t.titleFontSize);
-  const headerHeight = Math.max(t.headerHeight, titleLines.length * t.lineHeight + 2 * t.padding);
-  let y = headerHeight;
-  const fields = collapsed ? [] : erdFields(document, entity);
-  const badges = fields.map(field => erdKeyBadges(field));
-  // The gutter exists for the badges the table actually shows: the widest
-  // combined badge plus one badge gap, capped by the token, and nothing at all
-  // on a table whose every row is an ordinary field.
-  const widest = badges.map(keys => keys.join('/')).reduce((a, b) => (b.length > a.length ? b : a), '');
-  const keyWidth = widest === '' ? 0 : Math.min(t.keyWidth, badgeWidth(widest, measure) + t.badgeGap);
-  const nameWidth = t.nameWidth, typeWidth = t.typeWidth;
+/** Width a string occupies at `fontSize` world units, from the injected measurer. */
+export function erdTextWidth(text: string, measure?: LineMeasurer, fontSize: number = ERD_GEOMETRY.fontSize): number {
+  // The injected measurer reports the edge-label role at the token body size and
+  // may use a proportional font; the card asks for other sizes on the same grid.
+  const measured = measure
+    ? measure({ text, role: 'edge-label', availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false }).width * fontSize / ERD_GEOMETRY.fontSize
+    : 0;
+  return Math.max(Array.from(text).length * fontSize * 0.6, measured);
+}
+export interface ErdEllipsis {
+  readonly line: string;
+  readonly truncated: boolean;
+}
+/**
+ * Measured single-line ellipsis (DESIGN-r2 §4.3): one line per row, the type
+ * column ellipsized before the name, and never a word cut in half. The cut is
+ * taken at a code-point boundary (the truncation unit the engine already uses,
+ * so a surrogate pair is never split) and then backed up to the end of the last
+ * complete word whenever the text has a word boundary to back up to; a single
+ * over-long identifier is cut with the ellipsis that marks it as cut, and its
+ * whole text stays in the card's `<title>`.
+ */
+export function ellipsizeErdText(text: string, width: number, measure?: LineMeasurer, fontSize: number = ERD_GEOMETRY.fontSize): ErdEllipsis {
+  if (text === '' || erdTextWidth(text, measure, fontSize) <= width) return { line: text, truncated: false };
+  const kept = Array.from(text);
+  while (kept.length > 1 && erdTextWidth(kept.join('').trimEnd() + '…', measure, fontSize) > width) kept.pop();
+  const prefix = kept.join('').trimEnd();
+  // Never end on a partial word: drop the trailing fragment when a boundary exists.
+  const whole = /[\s_|(),.;:]/u.test(prefix) ? prefix.replace(/[\s_|(),.;:]+[^\s_|(),.;:]*$/u, '').trimEnd() : '';
+  // A first word wider than the budget is never cut in half: the row keeps the
+  // bare ellipsis, and the whole value travels in the card title and the annex.
+  const cutOnBoundary = prefix === text || /^[\s_|(),.;:]/u.test(text.slice(prefix.length));
+  return { line: (whole !== "" ? whole : cutOnBoundary ? prefix : "") + "…", truncated: true };
+}
+/** Deterministic entity display identifiers `E1…En`, from the canonical ID order (§4.3). */
+export function erdEntityCodes(document: SemanticDocument): Map<EntityRef, string> {
+  const codes = new Map<EntityRef, string>();
+  Object.keys(document.entities).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)).forEach((id, index) => codes.set(id as EntityRef, 'E' + (index + 1)));
+  return codes;
+}
+/** Deterministic field display identifiers `F1…Fm` per entity, from the canonical ID order (§4.3). */
+export function erdFieldCodes(document: SemanticDocument, entity: string): Map<string, string> {
+  const codes = new Map<string, string>();
+  Object.values(document.ports).filter(p => p.owner === entity).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+    .forEach((field, index) => codes.set(field.id, 'F' + (index + 1)));
+  return codes;
+}
+/** Row order of the full level: PK rows first, then other keys, then plain fields (§4.3). */
+function erdRowOrder(fields: readonly SemanticPort[]): SemanticPort[] {
+  const rank = (field: SemanticPort): number => (erdFlag(field, 'pk') ? 0 : erdKeyBadges(field).length > 0 ? 1 : 2);
+  return [...fields].sort((a, b) => rank(a) - rank(b));
+}
+export function measureErdCard(document: SemanticDocument, entity: EntityRef, collapsed = false, measure?: LineMeasurer, width: number = ERD_GEOMETRY.width): ErdCard {
+  const t = ERD_GEOMETRY, frame = ERD_CARD_GEOMETRY;
+  const height = erdCardHeight(width), headerHeight = Math.min(frame.headerHeight, height);
+  const title = erdText(document.entities[entity]!.attributes, 'name');
+  const identifier = erdEntityCodes(document).get(entity) ?? 'E1';
+  const fields = erdFields(document, entity);
+  const keyed = fields.filter(field => erdKeyBadges(field).length > 0);
+  const detail = erdCardDetailLevel(fields.length, keyed.length, erdRowCapacity(width), collapsed);
+  const ordered = detail === 'full' ? erdRowOrder(fields) : detail === 'keys' ? erdRowOrder(keyed) : [];
+  const codes = erdFieldCodes(document, entity);
+  const inner = width - 2 * t.padding;
+  const badgeWidths = ordered.map(field => erdKeyBadges(field).join('/'));
+  const widestBadge = badgeWidths.reduce((a, b) => (b.length > a.length ? b : a), '');
+  const keyWidth = widestBadge === '' ? 0 : Math.min(t.keyWidth, badgeWidth(widestBadge, measure) + t.badgeGap);
+  const identifierWidth = ordered.length === 0 ? 0 : Math.max(...ordered.map(field => erdTextWidth(codes.get(field.id) ?? '', measure))) + t.badgeGap;
   // The nullable chip (`NN`/`?`) hugs the right edge; the type is flush against it.
-  const typeX = t.width - strokeInset - t.padding - badgeWidth('NN', measure) - t.badgeGap;
-  const rows = fields.map((field, index) => {
-    const keys = badges[index]!;
-    const name = wrapErdText(field.name, nameWidth, measure), type = wrapErdText(erdText(field.attributes, 'dataType'), typeWidth, measure);
-    const target = document.ports[erdText(field.attributes, 'fk')];
-    const fk = target ? wrapErdText('→ ' + erdText(document.entities[target.owner]!.attributes, 'name') + '.' + target.name, t.width - 2 * t.padding, measure) : [];
-    const height = Math.max(t.rowHeight, (Math.max(name.length, type.length) + fk.length) * t.lineHeight + t.padding);
-    const row = { field, y, height, name, type, fk, keys, typeX, nameX: keys.length === 0 ? t.padding : t.padding + keyWidth };
-    y += height;
+  const chipWidth = erdTextWidth('NN', measure);
+  const types = ordered.map(field => erdText(field.attributes, 'dataType'));
+  // §4.3: the type column collapses when every type is empty or the supported
+  // unknown value, instead of painting a column of placeholders.
+  const typeColumn = types.some(type => type !== '' && type.toLowerCase() !== 'unknown');
+  const widestType = types.reduce((a, b) => (erdTextWidth(b, measure) > erdTextWidth(a, measure) ? b : a), '');
+  let typeWidth = typeColumn ? Math.min(t.typeWidth, erdTextWidth(widestType, measure), Math.round(inner * 0.38)) : 0;
+  const nameColumn = (): number => inner - keyWidth - identifierWidth - (typeColumn ? typeWidth + t.badgeGap : 0) - chipWidth - t.badgeGap;
+  if (nameColumn() < 48) typeWidth = Math.max(0, typeWidth - (48 - nameColumn()));
+  const nameWidth = Math.max(16, nameColumn());
+  const foldWidth = erdTextWidth(collapsed ? '+' : '−', measure, t.titleFontSize);
+  const headerIdentifierWidth = erdTextWidth(identifier, measure);
+  // The header keeps the fold glyph and the entity identifier clear of the title.
+  const headerRight = foldWidth + t.badgeGap + headerIdentifierWidth + t.badgeGap;
+  const titleBudget = Math.max(16, width - 2 * t.padding - headerRight);
+  const headerIdentifierX = width - strokeInset - t.padding - foldWidth - t.badgeGap;
+  const titleText = ellipsizeErdText(title, titleBudget, measure, t.titleFontSize);
+  let y = headerHeight;
+  const rows: ErdRow[] = ordered.map(field => {
+    const keys = erdKeyBadges(field);
+    const name = ellipsizeErdText(field.name, nameWidth, measure);
+    const type = ellipsizeErdText(typeColumn ? erdText(field.attributes, 'dataType') : '', typeWidth, measure);
+    const truncated: ("name" | "type")[] = [];
+    if (name.truncated) truncated.push('name');
+    if (type.truncated) truncated.push('type');
+    const row: ErdRow = {
+      field, y, height: frame.rowHeight, name: [name.line], type: typeColumn ? [type.line] : [],
+      keys, identifier: codes.get(field.id) ?? '', identifierX: t.padding + keyWidth,
+      nameX: t.padding + keyWidth + identifierWidth,
+      typeX: width - t.padding - chipWidth - t.badgeGap,
+      overflow: false, truncated
+    };
+    y += frame.rowHeight;
     return row;
   });
-  return { title, titleLines, width: t.width, height: y, headerHeight, rows, collapsed, keyWidth, radius: t.radius };
+  // One overflow row of the keys level, never a misleading partial composite key.
+  const hiddenFields = fields.length - rows.length;
+  if (detail === 'keys' && hiddenFields > 0 && rows.length < erdRowCapacity(width)) {
+    const overflow: ErdRow = {
+      field: rows.at(-1)!.field, y, height: frame.rowHeight,
+      name: ['+' + hiddenFields + (hiddenFields === 1 ? ' field' : ' fields')], type: [],
+      keys: [], identifier: '', identifierX: t.padding + keyWidth, nameX: t.padding + keyWidth,
+      typeX: width - t.padding - chipWidth - t.badgeGap, overflow: true, truncated: []
+    };
+    rows.push(overflow);
+    y += frame.rowHeight;
+  }
+  return {
+    entity, identifier, detail, title, titleLines: [titleText.line], titleTruncated: titleText.truncated,
+    width, height, headerHeight, rows, collapsed, keyWidth, radius: t.radius,
+    fieldCount: fields.length, headerIdentifierX, hiddenFields, typeColumn
+  };
 }
-const ink = 'var(--st-semantic-text-primary)';
-const paper = 'var(--st-semantic-surface-default)';
-const subtle = 'var(--st-semantic-surface-subtle)';
-const border = 'var(--st-semantic-border-strong)';
-const strokeWidth = 'var(--st-component-diagramErd-strokeWidth)';
+const ink = 'var(--st-semantic-text-primary, #172033)';
+const paper = 'var(--st-semantic-surface-default, #ffffff)';
+const subtle = 'var(--st-semantic-surface-subtle, #f8fafc)';
+const border = 'var(--st-semantic-border-strong, #64748b)';
+const strokeWidth = 'var(--st-component-diagramErd-strokeWidth, 1.5)';
+/**
+ * RC8: every token-dependent paint carries its own fallback, because a card
+ * also paints outside a host stylesheet (isolated file, `img`, print). The
+ * fallback is the token value, so a themed host paints exactly what a
+ * stylesheet-less surface paints.
+ */
+const SIZE_FALLBACK: Readonly<Record<string, number>> = { fontSize: ERD_GEOMETRY.fontSize, titleFontSize: ERD_GEOMETRY.titleFontSize, lineHeight: ERD_GEOMETRY.lineHeight };
+/**
+ * RC8b: the fallback carries its unit. These sizes are presentation attributes,
+ * and a bare `18` is not a valid `<length>`, so an inline host — where the
+ * document's `svg:root` token block does not match, unlike a standalone file —
+ * dropped the declaration and painted 16 px body text while every attribute
+ * assertion still read 18.
+ */
+const tokenSize = (size: string): string => 'var(--st-component-diagramErd-' + size + ', ' + (SIZE_FALLBACK[size] ?? ERD_GEOMETRY.fontSize) + 'px)';
+const fontFamily = 'var(--st-component-diagramErd-fontFamily, var(--st-font-sans, Inter, system-ui, sans-serif))';
 /** Half of the card stroke in world units: the body sits inside the border, never on it. */
 const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
 /**
- * Entity card, owner style rule of 04/12: a SQUARE table (radius 0) whose only
- * heavy edge is the thick accent on the LEFT — never a rounded box, never a
- * bar on top — so the tables read as siblings of the r7 diagram cards. The
- * header band carries the title over a subtle band, key badges sit only on
- * the rows that carry a key, odd rows are zebra-striped and the field type is
- * right-aligned flush with the nullable chip.
+ * Entity card of DESIGN-r2 §4: a plain group whose frame is the exact 16:9
+ * rectangle the plan computed. Owner style rule of 04/12 still holds — a SQUARE
+ * table (radius 0) whose only heavy edge is the accent on the LEFT, header band
+ * over a subtle fill, zebra rows, key badges only on keyed rows.
+ *
+ * The anatomy adds the key/name/type columns of §4.3 with the deterministic
+ * field identifier in its own column, an explicit PK block closed by a rule,
+ * one line per row and the detail level the frame can hold: full, keys with its
+ * overflow row, or header with the entity name, identifier and field count.
+ * Truncated text is marked (`data-erd-truncated`) and its whole value travels in
+ * the card's `<title>`, so nothing is silently lost.
  */
 export function renderErdCardSvg(card: ErdCard): string {
-  const t = ERD_GEOMETRY;
-  const text = (lines: readonly string[], x: number, y: number, size = 'fontSize', attributes = '') => lines.map((line, i) => '<text x="' + x + '" y="' + (y + i * t.lineHeight) + '" font-size="var(--st-component-diagramErd-' + size + ')"' + attributes + '>' + escapeErdXml(line) + '</text>').join('');
+  const t = ERD_GEOMETRY, frame = ERD_CARD_GEOMETRY;
+  const width = card.width - strokeInset;
+  const text = (value: string, x: number, y: number, size = 'fontSize', attributes = '') =>
+    '<text x="' + x + '" y="' + y + '" font-size="' + tokenSize(size) + '"' + attributes + '>' + escapeErdXml(value) + '</text>';
   const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
-  const body = '<g data-erd-card-body="" transform="translate(' + strokeInset + ' ' + strokeInset + ')">';
-  const band = '<rect data-erd-header-band="" width="' + (card.width - strokeInset) + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
-  const header = '<path data-erd-header-rule="" d="M0 ' + card.headerHeight + 'H' + (card.width - strokeInset) + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>' + text(card.titleLines, t.padding, t.padding + t.lineHeight, 'titleFontSize');
-  const fold = text([card.collapsed ? '+' : '−'], card.width - strokeInset - t.padding, t.padding + t.lineHeight, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
+  const band = '<rect data-erd-header-band="" width="' + width + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
+  const headerRule = '<path data-erd-header-rule="" d="M0 ' + card.headerHeight + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+  const titleBaseline = Math.round(card.headerHeight / 2 + ERD_GEOMETRY.titleFontSize * 0.4);
+  const head = headerRule
+    + text(card.titleLines[0] ?? '', t.padding, titleBaseline, 'titleFontSize', ' data-erd-title=""' + (card.titleTruncated ? ' data-erd-truncated="title"' : ''))
+    + text(card.identifier, card.headerIdentifierX, titleBaseline, 'fontSize', ' data-erd-identifier="" text-anchor="end"')
+    + text(card.collapsed ? '+' : '−', card.width - strokeInset - t.padding, titleBaseline, 'titleFontSize', ' data-erd-fold-indicator="" text-anchor="end"');
+  // Row lattice: one line per row, the baseline 17 units into the 24-unit row.
+  const rowBaseline = (row: ErdRow): number => row.y + Math.round(frame.rowHeight * 0.7);
+  const pkRows = card.rows.filter(row => row.keys.includes('PK')).length;
   let rows = '';
   card.rows.forEach((row, index) => {
-    rows += '<g data-erd-field="' + escapeErdXml(row.field.id) + '">';
+    const truncated = row.truncated.length === 0 ? '' : ' data-erd-truncated="' + row.truncated.join(',') + '"';
+    // The overflow row is a count, not a field: it carries no field identity, so
+    // `data-erd-field` stays one-to-one with the rows a detail level shows.
+    rows += row.overflow
+      ? '<g data-erd-overflow="' + card.hiddenFields + '">'
+      : '<g data-erd-field="' + escapeErdXml(row.field.id) + '"' + (row.identifier === '' ? '' : ' data-erd-identifier="' + row.identifier + '"') + truncated + '>';
     // Zebra stripes on odd rows; the header rule already separates row zero.
     if (index % 2 === 1)
-      rows += '<rect data-erd-zebra="" y="' + row.y + '" width="' + (card.width - strokeInset) + '" height="' + row.height + '" fill="' + subtle + '"/>';
+      rows += '<rect data-erd-zebra="" y="' + row.y + '" width="' + width + '" height="' + row.height + '" fill="' + subtle + '"/>';
     if (index > 0)
-      rows += '<path d="M0 ' + row.y + 'H' + (card.width - strokeInset) + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
-    // Badges only where the row carries a key: an ordinary field starts at the
-    // card padding, exactly like an unkeyed table.
-    if (row.keys.length > 0) rows += text([row.keys.join('/')], t.padding, row.y + t.lineHeight, 'fontSize', ' data-erd-key="' + row.keys.join('/') + '"');
-    rows += text(row.name, row.nameX, row.y + t.lineHeight) + text(row.type, row.typeX, row.y + t.lineHeight, 'fontSize', ' text-anchor="end"');
-    rows += text([erdFlag(row.field, 'nullable') ? '?' : 'NN'], card.width - strokeInset - t.padding, row.y + t.lineHeight, 'fontSize', ' text-anchor="end"');
-    rows += text(row.fk, t.padding, row.y + (Math.max(row.name.length, row.type.length) + 1) * t.lineHeight) + '</g>';
+      rows += '<path d="M0 ' + row.y + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
+    // Badges only where the row carries a key: an ordinary field keeps its column.
+    if (row.keys.length > 0)
+      rows += text(row.keys.join('/'), t.padding, rowBaseline(row), 'fontSize', ' data-erd-key="' + row.keys.join('/') + '"');
+    if (row.identifier !== '')
+      rows += text(row.identifier, row.identifierX, rowBaseline(row), 'fontSize', ' data-erd-field-identifier=""');
+    rows += text(row.name[0] ?? '', row.nameX, rowBaseline(row), 'fontSize', ' data-erd-name=""');
+    if (row.type.length > 0)
+      rows += text(row.type[0] ?? '', row.typeX, rowBaseline(row), 'fontSize', ' data-erd-type="" text-anchor="end"');
+    if (!row.overflow)
+      rows += text(erdFlag(row.field, 'nullable') ? '?' : 'NN', width - t.padding, rowBaseline(row), 'fontSize', ' data-erd-nullable="" text-anchor="end"');
+    rows += '</g>';
   });
+  // The PK block closes with its own rule, so the primary key reads as a block
+  // instead of an accident of row order (§4.2/§4.3).
+  const pkRule = card.detail === 'full' && pkRows > 0 && pkRows < card.rows.length
+    ? '<path data-erd-pk-rule="" d="M0 ' + (card.headerHeight + pkRows * frame.rowHeight) + 'H' + width + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>'
+    : '';
+  // Header level: the frame keeps the entity name, its identifier and the field
+  // count, and paints no row at all (§4.2).
+  const count = card.detail === 'header'
+    ? text(card.fieldCount + (card.fieldCount === 1 ? ' field' : ' fields'), t.padding, card.headerHeight + Math.round(frame.rowHeight * 0.9), 'fontSize', ' data-erd-field-count=""')
+    : '';
+  const body = '<g data-erd-card-body="" transform="translate(' + strokeInset + ' ' + strokeInset + ')">' + band + head + rows + pkRule + count + '</g>';
   // The left accent closes the card: painted over the body so the stripes and
   // rules never interrupt it, exactly like the r7 card's `border-left`.
   const accent = '<rect data-erd-card-accent="" width="' + t.accentWidth + '" height="' + card.height + '" fill="' + border + '"/>';
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramErdCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ' + card.width + ' ' + card.height + '" style="color:' + ink + ';font-family:var(--st-component-diagramErd-fontFamily);fill:currentColor">' + surface + body + band + header + fold + rows + '</g>' + accent + '</svg>';
+  // Every visible line of the card, so a host without the SVG can still read it.
+  // The title carries the WHOLE name and type, which is what makes a measured
+  // ellipsis safe: the row shows a marked prefix, the text keeps everything.
+  const fullText = [card.title + ' (' + card.identifier + ')', ...card.rows.filter(row => !row.overflow).map(row => row.identifier + ' ' + row.field.name + (row.type.length > 0 ? ' ' + erdText(row.field.attributes, 'dataType') : ''))]
+    .join(' · ');
+  // RC1: a card is a plain group with explicit geometry, never a nested
+  // percentage-sized SVG. `width="100%"` resolved against the host viewport
+  // instead of the card frame, so every card painted at a size the layout
+  // never computed and then covered the connectors and markers around it. The
+  // frame travels on data attributes, so a serialized SVG stays readable
+  // without a DOM.
+  // CSP: the card carries no inline `style` attribute. A strict host
+  // (`style-src-attr 'unsafe-hashes' <hash>`) hashes every style attribute it
+  // allows, so a fallback-carrying style string would be blocked and the card
+  // would paint with the document defaults. Presentation attributes resolve the
+  // same tokens and fallbacks, inherit into the card text and stay outside
+  // `style-src-attr`.
+  return '<g data-erd-card="" class="st-diagramErdCard" data-erd-card-width="' + card.width + '" data-erd-card-height="' + card.height + '" data-erd-detail="' + card.detail + '" font-family="' + fontFamily + '" fill="' + ink + '">'
+    + '<title>' + escapeErdXml(fullText) + '</title>' + surface + body + accent + '</g>';
 }
 export interface ErdMarker {
   readonly lines: readonly (readonly [
@@ -190,21 +419,27 @@ export interface ErdMarker {
     readonly radius: number;
   };
 }
-/** The outward direction follows the edge away from the card; geometry is token driven. */
-export function erdMarkerGeometry(cardinality: ErdCardinality, anchor: Vec2, direction: Vec2, tokens: {
-  readonly [K in keyof typeof ERD_GEOMETRY]: number;
-} = ERD_GEOMETRY): ErdMarker {
+/**
+ * IE cardinality marker geometry of DESIGN-r2 §7, in local coordinates: `t` is the
+ * distance outward from the card and `v` the perpendicular displacement. Bars span
+ * v = -7..7 at t = 6 (maximum marker) and t = 16 (minimum marker); the crow's foot
+ * joins (11, 0) to (2, -7), (2, 0) and (2, 7); the optional circle has radius 3.5
+ * at t = 16. The envelope is 22 x 16 and the endpoint stub 24.
+ */
+export const ERD_MARKER_GEOMETRY = { near: 6, far: 16, apex: 11, toe: 2, half: 7, radius: 3.5 } as const;
+/** The outward direction follows the edge away from the card. */
+export function erdMarkerGeometry(cardinality: ErdCardinality, anchor: Vec2, direction: Vec2): ErdMarker {
   const n = Math.hypot(direction.x, direction.y) || 1, dx = direction.x / n, dy = direction.y / n;
   const p = (along: number, across: number): Vec2 => ({ x: anchor.x + dx * along - dy * across, y: anchor.y + dy * along + dx * across });
-  const l = tokens.markerLength, h = tokens.markerHalfWidth, g = tokens.markerGap;
+  const g = ERD_MARKER_GEOMETRY;
   const many = cardinality.endsWith('n'), optional = cardinality.startsWith('0');
   const lines: [
     Vec2,
     Vec2
-  ][] = many ? [[p(l / 2, 0), p(g, -h)], [p(l / 2, 0), p(g, 0)], [p(l / 2, 0), p(g, h)]] : [[p(g, -h), p(g, h)]];
+  ][] = many ? [[p(g.apex, 0), p(g.toe, -g.half)], [p(g.apex, 0), p(g.toe, 0)], [p(g.apex, 0), p(g.toe, g.half)]] : [[p(g.near, -g.half), p(g.near, g.half)]];
   if (!optional)
-    lines.push([p(l - g, -h), p(l - g, h)]);
-  return { lines, ...(optional ? { circle: { center: p(l - tokens.markerRadius, 0), radius: tokens.markerRadius } } : {}) };
+    lines.push([p(g.far, -g.half), p(g.far, g.half)]);
+  return { lines, ...(optional ? { circle: { center: p(g.far, 0), radius: g.radius } } : {}) };
 }
 export function renderErdMarkerSvg(cardinality: ErdCardinality, anchor: Vec2, direction: Vec2): string {
   const marker = erdMarkerGeometry(cardinality, anchor, direction);

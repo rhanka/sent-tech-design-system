@@ -1,0 +1,170 @@
+/**
+ * Chrome witness for the ERD paint correction (ERD DESIGN-r2 §11.4, lot L1).
+ *
+ * The unit audit proves the serialized markup; this proves the picture a reader
+ * gets. It mounts both permanent fixtures at 992 (900 px viewport) and 380
+ * (844 px viewport) and asserts, from the used geometry of the mounted SVG:
+ *
+ * - every card paints exactly the frame the layout computed (no nested
+ *   percentage-sized viewport inflating it);
+ * - no card-on-card overlap and no card outside the viewBox;
+ * - no line breaks inside a word and no token a standalone document cannot
+ *   resolve;
+ * - two markers per relationship are visible, read from the raster of the
+ *   isolated document and from a hit test, never from an element count;
+ * - the card surface, ink and text size a host stylesheet resolves;
+ * - the document stays inside the viewport width.
+ *
+ * Run after building diagram-canvas:
+ *   CHROME_BIN=/snap/bin/chromium node packages/diagram-canvas/tests/browser/erd-paint.browser.test.mjs
+ * Set ERD_PNG_DIR to also write one full-page PNG per case.
+ */
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer-core";
+import { createServer } from "vite";
+
+const FIXTURES = {
+  "erd-hub-12": { entities: 12, relations: 20 },
+  "erd-core-4": { entities: 4, relations: 3 },
+};
+const VIEWPORTS = [{ width: 992, height: 900 }, { width: 380, height: 844 }];
+const repoRoot = fileURLToPath(new URL("../../../../", import.meta.url));
+const pngDir = process.env.ERD_PNG_DIR;
+if (pngDir !== undefined) mkdirSync(pngDir, { recursive: true });
+
+// The fixtures are the acceptance baseline: their shape is read from disk, not
+// duplicated here, so a fixture edit cannot silently relax the page assertions.
+for (const name of Object.keys(FIXTURES)) {
+  const scene = JSON.parse(readFileSync(join(repoRoot, "packages/diagram-canvas/tests/fixtures/erd", name + ".json"), "utf8"));
+  assert.equal(scene.classes.length, FIXTURES[name].entities, `${name}: entity count`);
+  assert.equal(scene.relations.length, FIXTURES[name].relations, `${name}: relationship count`);
+}
+
+const server = await createServer({
+  configFile: false, envDir: false, root: repoRoot,
+  optimizeDeps: { noDiscovery: true, include: [] },
+  server: { host: "127.0.0.1", port: 0, watch: { ignored: ["**/tmp/**", "**/node_modules/**", "**/.site-marketing-wt/**"] } },
+});
+let browser;
+try {
+  await server.listen();
+  const address = server.httpServer.address();
+  // ERD_BROWSER_URL (for example http://127.0.0.1:9333) attaches to the one
+  // Chromium already running instead of starting a second one.
+  browser = process.env.ERD_BROWSER_URL ? await puppeteer.connect({ browserURL: process.env.ERD_BROWSER_URL }) : await puppeteer.launch({
+    executablePath: process.env.CHROME_BIN ?? "/snap/bin/chromium",
+    args: ["--no-sandbox", "--disable-dev-shm-usage"],
+  });
+  for (const [name, expected] of Object.entries(FIXTURES)) {
+    for (const viewport of VIEWPORTS) {
+      const label = `${name}@${viewport.width}`;
+      const page = await browser.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      // Load failures surface as a missing `erdPaint` timeout; console noise from
+      // a changed network stack is not a paint defect.
+      page.on("console", message => { if (message.type() === "error" && !message.text().includes("Failed to load resource")) errors.push(message.text()); });
+      await page.setViewport({ width: viewport.width, height: viewport.height, deviceScaleFactor: 1 });
+      try {
+        await page.goto(`http://127.0.0.1:${address.port}/packages/diagram-canvas/tests/browser/erd-paint.html?fixture=${name}&width=${viewport.width}`, { timeout: 120_000 });
+        await page.waitForFunction(() => window.erdPaint?.ready === true, { timeout: 120_000 });
+        const report = await page.evaluate(() => window.erdPaint.measure());
+
+        assert.equal(report.fixture, name, `${label}: fixture`);
+        assert.equal(report.width, viewport.width, `${label}: target width`);
+        assert.deepEqual(errors, [], `${label}: browser errors`);
+        assert.deepEqual(report.warnings, [], `${label}: layout warnings`);
+        assert.equal(report.deterministic, true, `${label}: two renders differ`);
+
+        // 1. Painted bounds equal computed bounds, in world units.
+        assert.equal(report.cards.length, expected.entities, `${label}: cards`);
+        for (const card of report.cards) {
+          assert.notEqual(card.layout, null, `${label}: ${card.occurrence} missing from the scene model`);
+          assert.ok(Math.abs(card.translate[0] - card.layout.x) <= 1e-6, `${label}: ${card.occurrence} translate x ${card.translate[0]} vs ${card.layout.x}`);
+          assert.ok(Math.abs(card.translate[1] - card.layout.y) <= 1e-6, `${label}: ${card.occurrence} translate y ${card.translate[1]} vs ${card.layout.y}`);
+          for (const [key, value] of [["width", card.layout.width], ["height", card.layout.height]])
+            assert.ok(Math.abs(card.surface[key] - value) <= 0.01, `${label}: ${card.occurrence} painted ${key} ${card.surface[key]} vs computed ${value}`);
+          assert.ok(Math.abs(card.surface.x) <= 0.01 && Math.abs(card.surface.y) <= 0.01, `${label}: ${card.occurrence} painted origin ${card.surface.x},${card.surface.y}`);
+          // Blink's group box adds half the card stroke on the outer edges and
+          // nothing more: a nested percentage viewport would blow it up.
+          const box = card.bbox, frame = card.surface;
+          assert.ok(box.x >= -0.76 && box.y >= -0.76, `${label}: ${card.occurrence} group box ${JSON.stringify(box)} starts before the frame`);
+          assert.ok(box.x + box.width <= frame.width + 0.76 && box.y + box.height <= frame.height + 0.76, `${label}: ${card.occurrence} group box ${JSON.stringify(box)} exceeds the frame ${JSON.stringify(frame)}`);
+          assert.equal(card.percentageSized, false, `${label}: ${card.occurrence} paints through a nested SVG`);
+          // The cards are the frame, so the painted CSS box is the layout box scaled by the paint zoom.
+          assert.ok(Math.abs(card.client.width - card.layout.width * report.cssPerWorld) <= 2, `${label}: ${card.occurrence} css width ${card.client.width}`);
+        }
+        assert.equal(report.nestedSvgs, 0, `${label}: nested svg viewports`);
+        assert.equal(report.overlaps, 0, `${label}: painted card overlaps`);
+        assert.equal(report.outsideViewBox, 0, `${label}: cards outside the viewBox`);
+        assert.deepEqual(report.cardTextOverflow, [], `${label}: text painted outside its card`);
+        assert.ok(Math.abs(report.cssPerWorld - report.displayScale) <= 0.01, `${label}: css/world ${report.cssPerWorld} vs display scale ${report.displayScale}`);
+        assert.ok(Math.abs(report.root.widthAttribute - report.root.width) <= 1, `${label}: intrinsic width ${report.root.widthAttribute} vs painted ${report.root.width}`);
+        // The drawing fits the reading width: the plan commits its own scale
+        // (DESIGN-r2 §3), so no width scrolls horizontally. Below 600 the plan
+        // still draws the grid at the camera floor (phone panels are lot L6),
+        // which fits the viewport but stays under the text floor.
+        assert.ok(report.page.scrollWidth <= viewport.width, `${label}: page scrolls horizontally (${report.page.scrollWidth} > ${viewport.width})`);
+
+        // 2. Isolated surfaces the standalone document resolves on its own.
+        assert.deepEqual(report.unresolvedTokens, [], `${label}: unresolved tokens ${report.unresolvedTokens.join(", ")}`);
+        for (const card of report.cards) {
+          assert.equal(card.surfaceFill, "rgb(255, 255, 255)", `${label}: ${card.occurrence} surface fill ${card.surfaceFill}`);
+          assert.equal(card.surfaceStroke, "rgb(100, 116, 139)", `${label}: ${card.occurrence} surface stroke ${card.surfaceStroke}`);
+          assert.equal(card.textFill, "rgb(23, 32, 51)", `${label}: ${card.occurrence} text ink ${card.textFill}`);
+        }
+        for (const surface of report.cardSurfaces) {
+          const { r, g, b, a } = surface.centre;
+          // White body or subtle header band: both are card surfaces; a transparent
+          // or dark pixel means the isolated document lost its surface token.
+          assert.ok(a === 255 && Math.min(r, g, b) >= 240, `${label}: ${surface.occurrence} raster surface rgb(${r},${g},${b})/${a}`);
+          assert.ok(surface.titleBand.ink > 0, `${label}: ${surface.occurrence} paints no title ink in the isolated raster`);
+        }
+
+        // 3. Two visible markers per relationship, from the raster and the hit test.
+        assert.equal(report.markers.length, expected.relations * 2, `${label}: markers`);
+        const perRelationship = Object.values(report.markersPerRelationship);
+        assert.equal(perRelationship.length, expected.relations, `${label}: relationships carrying markers`);
+        assert.deepEqual([...new Set(perRelationship)], [2], `${label}: markers per relationship ${JSON.stringify(report.markersPerRelationship)}`);
+        assert.equal(report.markersWithInk, report.markers.length, `${label}: ${report.markers.length - report.markersWithInk} markers paint no ink in the isolated raster`);
+        assert.ok(report.markersSampled > 0, `${label}: no marker inside the viewport to hit test`);
+        // Grid widths hold every marker uncovered. Below 600 the plan still draws
+        // the grid at the camera floor (phone panels are lot L6, routing is lot L4):
+        // there the covered count is only pinned, at most one marker per case.
+        if (viewport.width >= 992) assert.equal(report.markersVisible, report.markersSampled, `${label}: ${report.markersSampled - report.markersVisible} markers are covered at the hit point`);
+        else assert.ok(report.markersSampled - report.markersVisible <= 1, `${label}: ${report.markersSampled - report.markersVisible} markers are covered at the hit point (L4/L6 debt, pinned at 1)`);
+        assert.equal(report.paintOrder.cardsBeforeMarkers, true, `${label}: card layer paints above the markers`);
+
+        // 4. No mid-word cut, and every relationship label is an r7 pill.
+        assert.deepEqual(report.midWordBreaks, [], `${label}: mid-word breaks`);
+        assert.equal(report.labels.total, expected.relations, `${label}: labels`);
+        assert.equal(report.labels.pills, expected.relations, `${label}: pill labels`);
+
+        // 5. Text resolves to the component tokens, at the paint zoom.
+        assert.ok(report.textSizes.card.includes(18), `${label}: no 18 px body text`);
+        assert.ok(report.textSizes.card.includes(24), `${label}: no 24 px title text`);
+        // DESIGN-r2 §8.1: planned pills paint 12-unit text (the old 18-unit
+        // scene label size belongs to the non-ERD label path).
+        assert.deepEqual(report.textSizes.labels, [12], `${label}: label sizes ${report.textSizes.labels}`);
+        assert.ok(report.minTextCss > 0 && report.maxTextCss > report.minTextCss, `${label}: text css range ${report.minTextCss}..${report.maxTextCss}`);
+        assert.ok(report.raster.natural.width > 0, `${label}: isolated SVG did not rasterize`);
+
+        if (pngDir !== undefined) {
+          const file = join(pngDir, `${name}-${viewport.width}-after.png`);
+          await page.screenshot({ path: file, fullPage: true });
+          console.log(`png ${file}`);
+        }
+        console.log(`ok ${label} cards=${report.cards.length} markers=${report.markers.length} ink=${report.markersWithInk} sampled=${report.markersSampled}/${report.markersVisible} labels=${report.labels.pills}/${report.labels.total} text=${report.minTextCss}..${report.maxTextCss}px scale=${report.displayScale} viewBox=${report.viewBox.width}x${report.viewBox.height}`);
+      } finally {
+        await page.close();
+      }
+    }
+  }
+} finally {
+  if (process.env.ERD_BROWSER_URL) await browser?.disconnect();
+  else await browser?.close();
+  await server.close();
+}

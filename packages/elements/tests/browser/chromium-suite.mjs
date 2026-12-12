@@ -111,7 +111,7 @@ const PILOT_CSP = [
 const STRICT_CSP = "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'";
 const FOCUS_STRICT_CSP = [
   "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; worker-src 'none'",
-  "style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI=' 'sha256-b2eSLyLLcgD3hb+HwDPNeExGP0XZcgdOx3WcGPy2jas='",
+  "style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI='",
 ].join("; ");
 // Effective headers from sentropic 13490b16b: content/headers.ts plus the
 // safe-mode worker-src appended in apps/artifact-content/src/host.ts.

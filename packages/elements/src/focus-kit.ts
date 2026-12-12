@@ -47,9 +47,10 @@ export function assembleStandaloneDossier(input: StandaloneDossier): string {
     "default-src 'none'",
     `script-src ${cspHash(module)}`,
     `style-src ${cspHash(css)}`,
-    // The published figure embeds two constant style attributes in process
-    // and ERD card SVGs. Keep those two values compatible with strict CSP.
-    `style-src-attr 'unsafe-hashes' ${cspHash("font-family:var(--st-font-sans, Inter, system-ui, sans-serif)")} ${cspHash("color:var(--st-semantic-text-primary);font-family:var(--st-component-diagramErd-fontFamily);fill:currentColor")}`,
+    // The published figure embeds one constant style attribute, on the process
+    // card SVG. Keep that value compatible with strict CSP: ERD entity cards
+    // carry their tokens as presentation attributes, never as a style.
+    `style-src-attr 'unsafe-hashes' ${cspHash("font-family:var(--st-font-sans, Inter, system-ui, sans-serif)")}`,
     "img-src data:",
     "worker-src 'none'",
     "base-uri 'none'",

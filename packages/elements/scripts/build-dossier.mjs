@@ -177,7 +177,7 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1357 * 1024;
+const rawBudget = 1393 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -190,7 +190,15 @@ const rawBudget = 1357 * 1024;
 // 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
 // the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
 // reading (1,750 and 1,862 bytes spare).
-const gzipBudget = 358 * 1024;
+// ERD L4/L5 deterministic routing (PR #445) brings its own painter into the
+// kit (erdPlan/erdRoute in diagram-canvas, pulled in through DiagramSceneFigure):
+// +36,878 raw / +12,374 gzip bytes over main's own 1,387,890 raw / 363,646 gzip
+// reading on this workstation. Merge of PR #444 and PR #445 therefore sits at
+// 1,424,768 raw / 376,020 gzip, so budgets move to 1,393/370 KiB: the smallest
+// whole-KiB steps leaving at least 1 KiB of headroom on the larger reading
+// (1,699 raw and 1,773 gzip bytes spare once CI's reading is accounted for —
+// CI reads raw 35 bytes lighter and gzip 1,087 bytes heavier than here).
+const gzipBudget = 370 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

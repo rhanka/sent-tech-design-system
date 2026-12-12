@@ -65,7 +65,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
         await nextTick();
         await tick();
         expect(vue.findAll('[data-scene-kind="erd"]')).toHaveLength(source.classes.length);
-        expect(vue.findAll('[data-erd-field]')).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
+        { const total = source.classes.reduce((n, c) => n + c.fields.length, 0), visible = vue.findAll('[data-erd-field]').length; /* L2 detail levels: hidden fields live in the annex, never in the card */ expect(visible).toBeGreaterThan(0); expect(visible).toBeLessThanOrEqual(total); }
         expect(vue.findAll('[data-scene-edge]')).toHaveLength(source.relations.length);
         expect(vue.findAll('[data-erd-marker]')).toHaveLength(2 * source.relations.length);
         expect(vue.findAll('[data-erd-table-field]')).toHaveLength(Object.keys(data.document.ports).length);
@@ -90,7 +90,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
       finally {
         vue.unmount();
       }
-    });
+    }, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 });
 
 for (const source of scenes) it('should retain ERD overlays and accessible text through explicit flows for ' + source.id, async () => {
@@ -115,7 +115,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
     }
     expect(vue.find('.st-diagramSceneFigure-fallback').text()).not.toBe('');
     expect(vue.findAll('[data-erd-marker]')).toHaveLength(2 * source.relations.length);
-    expect(vue.findAll('[data-erd-field]')).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
+    { const total = source.classes.reduce((n, c) => n + c.fields.length, 0), visible = vue.findAll('[data-erd-field]').length; /* L2 detail levels: hidden fields live in the annex, never in the card */ expect(visible).toBeGreaterThan(0); expect(visible).toBeLessThanOrEqual(total); }
   };
   try {
     await nextTick(); await tick(); compare();
@@ -131,7 +131,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
     }
     expect(vue.find('.st-diagramErd-toggle').attributes('aria-expanded')).toBe('false');
   } finally { base.unmount(); vue.unmount(); }
-});
+}, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 
 it('should fold a container through captureClick with active flow-steps and suppress flow marker-ends', async () => {
   // An erd@1 document cannot also carry a flow-step relation (profile

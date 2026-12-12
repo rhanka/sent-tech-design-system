@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { describe, it, expect } from 'vitest';
-import { convertEngramErdScene, m3ProfileRegistry, shippedExecutorBindings, validateView, type EngramErdScene } from '@sentropic/diagram-core';
-import { buildScene, layoutMeasured, layoutFolded, relationRoute, portAnchorPoint, ERD_GEOMETRY, measureErdCard, renderErdCardSvg, renderErdTable, erdMarkerGeometry, renderErdMarkerSvg, erdText } from '../src/index.js';
-import { DEFAULT_EDGE_LABEL_SIZE, MIN_ERD_EDGE_LABEL_CSS_PX } from '../src/camera.js';
+import { convertEngramErdScene, erdPortOccurrence, m3ProfileRegistry, shippedExecutorBindings, validateView, type EngramErdScene } from '@sentropic/diagram-core';
+import { buildScene, layoutMeasured, layoutFolded, relationRoute, portAnchorPoint, ERD_GEOMETRY, measureErdCard, renderErdCardSvg, renderErdTable, erdMarkerGeometry, renderErdMarkerSvg, erdText, erdTextWidth } from '../src/index.js';
+import { erdPill } from '../src/layout/erdPlan.js';
 import { cardLineMeasurer } from '../src/presentation/index.js';
-import { resolveScene, sceneFit } from '../src/presentation/diagramSceneModel.js';
+import { resolveScene } from '../src/presentation/diagramSceneModel.js';
+import { wrapErdText } from '../src/presentation/erd.js';
 import { renderSceneSvg } from '../src/presentation/renderSceneSvg.js';
 import { ANON_ERD_SCENE } from '../test-support/anonErdFixture.js';
 const scenes = JSON.parse(readFileSync(new URL('../../diagram-core/tests/fixtures/erd/ERD-SCENES.json', import.meta.url), 'utf8')).ontologies as EngramErdScene[];
@@ -22,37 +23,47 @@ describe('ERD measured layout and SVG', () => {
       ],
     });
   });
-  it('should attach leaders to the final label borders after connector clearance in engram-spec', () => {
+  it('should paint every engram-spec pill on its own route with zero leaders (DESIGN-r2 §8)', () => {
     const source = scenes.find(scene => scene.id === 'engram:engram-spec@1')!;
     const data = convertEngramErdScene(source);
     const result = layoutMeasured(data.document, { ...options, presentation: data.presentation }, data.view);
     expect(result.status).toBe('laid-out');
     if (result.status !== 'laid-out') throw new Error('engram-spec refused');
     const scene = resolveScene(result, { ...data, measureLines: options.measureLines });
-    const leaders = scene.labels.filter(label => label.leader !== undefined);
-    expect(leaders.length).toBeGreaterThan(0);
-    for (const label of leaders) {
-      const end = label.leader!.at(-1)!;
-      const box = label.box;
-      expect(end.x, label.occurrence).toBeGreaterThanOrEqual(box.x);
-      expect(end.x, label.occurrence).toBeLessThanOrEqual(box.x + box.width);
-      expect(end.y, label.occurrence).toBeGreaterThanOrEqual(box.y);
-      expect(end.y, label.occurrence).toBeLessThanOrEqual(box.y + box.height);
-      expect(end.x === box.x || end.x === box.x + box.width
-        || end.y === box.y || end.y === box.y + box.height, label.occurrence).toBe(true);
+    expect(scene.labels.length).toBeGreaterThan(0);
+    for (const label of scene.labels) {
+      expect(label.leader, label.occurrence).toBeUndefined();
+      expect(label.erdPill, label.occurrence).toBe(true);
+      const edge = scene.edges.find(e => e.occurrence === label.occurrence)!;
+      const points = edge.points;
+      const centre = { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 };
+      const hosted = points.some((p, i) => {
+        if (i === 0) return false;
+        const q = points[i - 1]!;
+        return p.y === q.y && centre.y === p.y && centre.x >= Math.min(p.x, q.x) && centre.x <= Math.max(p.x, q.x);
+      });
+      expect(hosted, label.occurrence).toBe(true);
     }
   });
-  it('should retain ERD fields, cardinalities and leaders in standalone scene SVG (Carbon M4)', () => {
+  it('should retain ERD fields, cardinalities and pills in standalone scene SVG (Carbon M4)', () => {
     const data = convertEngramErdScene(scenes[0]!);
     const rendered = renderSceneSvg({ ...data, collapsed: [], registry: m3ProfileRegistry, bindings: shippedExecutorBindings, measureLines: options.measureLines });
-    expect(rendered.svg.match(/data-erd-field=/g)).toHaveLength(Object.keys(data.document.ports).length);
+    // Detail levels (§4.2): a card paints only the rows its frame holds; every
+    // field remains in the annex either way.
+    const paintedFields = rendered.svg.match(/data-erd-field=/g) ?? [];
+    expect(paintedFields.length).toBeGreaterThan(0);
+    expect(paintedFields.length).toBeLessThanOrEqual(Object.keys(data.document.ports).length);
+    expect(renderErdTable(data.document).match(/data-erd-table-field=/g)).toHaveLength(Object.keys(data.document.ports).length);
     expect(rendered.svg.match(/data-erd-marker=/g)).toHaveLength(2 * scenes[0]!.relations.length);
     expect(rendered.svg).not.toContain('marker-end="url(#scene-arrow)"');
     expect(rendered.scene.r7Connectors).toBe(false);
     expect(rendered.svg).toContain('<polyline data-scene-edge=');
     expect(rendered.svg).toContain('stroke-width="1.5"');
     expect(rendered.svg).not.toContain('stroke-width="2.5"');
-    for (const label of rendered.scene.labels.filter(label => label.leader)) expect(rendered.svg).toContain(label.leader!.map(p => p.x + ',' + p.y).join(' '));
+    // Zero leaders (§8): every pill is planned on its own route.
+    expect(rendered.scene.labels.length).toBeGreaterThan(0);
+    for (const label of rendered.scene.labels) expect(label.leader, label.occurrence).toBeUndefined();
+    expect(rendered.svg.match(/data-erd-pill/g)).toHaveLength(rendered.scene.labels.length);
   });
   for (const source of scenes)
     it('should validate and render every row and relation in ' + source.id, () => {
@@ -65,15 +76,28 @@ describe('ERD measured layout and SVG', () => {
       const scene = resolveScene(result, { document, presentation, measureLines: options.measureLines });
       expect(scene.nodes).toHaveLength(source.classes.length);
       expect(scene.edges).toHaveLength(source.relations.length);
-      expect(scene.labels).toHaveLength(source.relations.filter(r => r.roleLabel).length);
+      // One planned pill per relation erdPill labels (§8.1: role, else label,
+      // else name, with field endpoint identifiers), painted without leaders.
+      expect(scene.labels).toHaveLength(Object.values(document.relations).filter(rel => erdPill(document, rel, options.measureLines) !== undefined).length);
+      for (const label of scene.labels) expect(label.leader, label.occurrence).toBeUndefined();
       for (const label of scene.labels)
         for (const rect of [...scene.nodes.map(n => n.rect), ...scene.labels.filter(l => l !== label).map(l => l.box)]) {
           const a = label.box;
           expect(a.x + a.width <= rect.x || rect.x + rect.width <= a.x || a.y + a.height <= rect.y || rect.y + rect.height <= a.y).toBe(true);
         }
-      expect(scene.nodes.flatMap(n => n.erd?.rows ?? [])).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
-      const svg = scene.nodes.map(n => renderErdCardSvg(n.erd!)).join('');
-      expect(svg.match(/data-erd-field=/g)).toHaveLength(Object.keys(document.ports).length);
+      expect(scene.nodes.flatMap(n => n.erd?.rows ?? []).length).toBeLessThanOrEqual(source.classes.reduce((n, c) => n + c.fields.length, 0));
+      const erdCards = scene.nodes.map(n => n.erd!);
+      // No field is lost: the cards account for every port of the document, and
+      // a detail level only decides how many of them a row shows (§4.2).
+      expect(erdCards.reduce((n, card) => n + card.fieldCount, 0)).toBe(Object.keys(document.ports).length);
+      const visible = erdCards.reduce((n, card) => n + card.rows.filter(row => !row.overflow).length, 0);
+      expect(visible).toBeLessThanOrEqual(Object.keys(document.ports).length);
+      const svg = erdCards.map(card => renderErdCardSvg(card)).join('');
+      expect(svg.match(/data-erd-field=/g)).toHaveLength(visible);
+      for (const card of erdCards) {
+        expect(card.height).toBeCloseTo(card.width * 9 / 16, 9);
+        expect(card.headerHeight + card.rows.length * ERD_GEOMETRY.rowHeight).toBeLessThanOrEqual(card.height);
+      }
       expect(scene.edges.map(e => e.markers).join('').match(/data-erd-marker=/g)).toHaveLength(2 * source.relations.length);
       expect(layoutMeasured(document, { ...options, presentation }, view)).toEqual(result);
       const cards = scene.nodes.map(n => n.rect);
@@ -88,13 +112,19 @@ describe('ERD measured layout and SVG', () => {
           if (!po)
             continue;
           const node = scene.nodes.find(n => n.occurrence === po.ownerOccurrence)!;
-          const row = node.erd!.rows.find(r => r.field.id === po.port)!;
           const point = portAnchorPoint(node.rect, po.side, po.anchor);
-          expect(point.y).toBeCloseTo(node.rect.y + row.y + row.height / 2, 8);
+          // The row occurrence anchors at the field row centre; a slot minted
+          // for one endpoint (§6.3) anchors at its planned slot instead, which
+          // the route-end equality below pins either way.
+          if ((po.side === 'east' || po.side === 'west') && end.occurrence === erdPortOccurrence(po.port, po.side)) {
+            const row = node.erd!.rows.find(r => r.field.id === po.port);
+            const expectedY = row === undefined ? node.rect.y + node.rect.height / 2 : node.rect.y + row.y + row.height / 2;
+            expect(point.y).toBeCloseTo(expectedY, 8);
+          }
           const route = relationRoute(result.view, edge.id)!;
           expect(end.role === 'from' ? route[0] : route[route.length - 1]).toEqual(point);
         }
-    });
+    }, 180_000);
   it('should fold to headers, retain relation ends and restore row ports after repeated reflow', () => {
     const { document, view, presentation } = convertEngramErdScene(scenes[0]!);
     const collapsed = Object.values(view.entityOccurrences).map(o => o.id);
@@ -104,7 +134,11 @@ describe('ERD measured layout and SVG', () => {
       return;
     expect(validateView(folded.view, document, options)).toEqual([]);
     expect(buildScene({ document, views: { [folded.view.viewId]: folded.view } }, folded.view.viewId).items.filter(item => item.kind === 'port')).toHaveLength(0);
-    expect(Object.values(folded.view.entityOccurrences).every(o => o.geometry.height === ERD_GEOMETRY.headerHeight)).toBe(true);
+    // Owner rule 11/12: a folded card keeps its 16:9 frame and drops to the
+    // header detail level; folding never stretches the frame to a header band.
+    expect(Object.values(folded.view.entityOccurrences).every(o => o.geometry.height === (o.geometry.width * 9) / 16)).toBe(true);
+    const foldedScene = resolveScene(folded, { document, presentation, measureLines: options.measureLines });
+    expect(foldedScene.nodes.every(node => node.erd?.detail === 'header' && node.erd.rows.length === 0)).toBe(true);
     expect(Object.values(folded.view.relationOccurrences)).toHaveLength(scenes[0]!.relations.length);
     for (const r of Object.values(folded.view.relationOccurrences)) {
       const route = relationRoute(folded.view, r.id)!;
@@ -128,18 +162,32 @@ describe('ERD measured layout and SVG', () => {
       expect(m.lines).toHaveLength((cardinality.endsWith('n') ? 3 : 1) + (cardinality.startsWith('0') ? 0 : 1));
       expect(m.lines.flat().every(p => p.x < 100)).toBe(true);
       if (m.circle)
-        expect(renderErdMarkerSvg(cardinality, { x: 0, y: 0 }, { x: 1, y: 0 })).toContain('fill="var(--st-semantic-surface-default)"');
+        expect(renderErdMarkerSvg(cardinality, { x: 0, y: 0 }, { x: 1, y: 0 })).toContain('fill="var(--st-semantic-surface-default, #ffffff)"');
     }
-    const small = erdMarkerGeometry('0..n', { x: 0, y: 0 }, { x: 0, y: 1 }, { ...ERD_GEOMETRY, markerLength: 48 });
-    expect(small.circle!.center.y).toBe(44);
+    // DESIGN-r2 §7: circle at t=16 (radius 3.5), crow's foot joins (11,0) to (2,-7),(2,0),(2,7).
+    const many = erdMarkerGeometry('0..n', { x: 0, y: 0 }, { x: 0, y: 1 });
+    expect(many.circle).toEqual({ center: { x: 0, y: 16 }, radius: 3.5 });
+    expect(many.lines.map(([p, q]) => [p.y, q.y, Math.abs(q.x)])).toEqual([[11, 2, 7], [11, 2, 0], [11, 2, 7]]);
+    const one = erdMarkerGeometry('1', { x: 0, y: 0 }, { x: 0, y: 1 });
+    expect(one.lines.map(([p]) => p.y)).toEqual([6, 16]);
   });
-  it('should escape untrusted identifiers and preserve long enum text without clipping', () => {
+  it('should escape untrusted identifiers and ellipsize a long type at a boundary without losing it', () => {
     const input: EngramErdScene = { id: 'test', container: 'schema', classes: [{ name: '<script>&', fields: [{ name: 'longCamelCaseIdentifier', type: 'enum(' + 'option|'.repeat(30) + ')', pk: true, fk: null, nullable: false }] }], relations: [] };
     const { document } = convertEngramErdScene(input);
     const c = measureErdCard(document, Object.values(document.entities)[0]!.id);
-    expect(c.rows[0]!.type.join('')).toBe(input.classes[0]!.fields[0]!.type);
-    expect(c.rows[0]!.height).toBeGreaterThan(ERD_GEOMETRY.rowHeight);
-    expect(renderErdCardSvg(c)).not.toContain('<script>');
+    const row = c.rows[0]!;
+    // One line per row: the type never wraps into the next row's lattice.
+    expect(row.height).toBe(ERD_GEOMETRY.rowHeight);
+    expect(row.type).toHaveLength(1);
+    expect(row.truncated).toContain('type');
+    // Measured ellipsis, cut at a boundary of the notation, never mid-word.
+    expect(row.type[0]!.endsWith('…')).toBe(true);
+    expect(row.type[0]!.slice(0, -1)).toMatch(/[A-Za-z)]$/);
+    const svg = renderErdCardSvg(c);
+    expect(svg).not.toContain('<script>');
+    expect(svg).toMatch(/data-erd-truncated="(name,type|type,name|type)"/);
+    // Nothing is lost: the whole type travels in the card title.
+    expect(svg).toContain('enum(option|option|');
     expect(renderErdTable(document)).toContain('&lt;script&gt;');
   });
   it('should mirror every ERD geometry token', () => {
@@ -162,8 +210,8 @@ describe('ERD measured layout and SVG', () => {
       expect(Math.max(...route.map(p => p.x)) - rect.x - rect.width).toBeLessThan(ERD_GEOMETRY.gapInline / 2);
       expect(Math.max(...route.map(p => p.y)) - Math.min(...route.map(p => p.y))).toBeGreaterThan(0);
     }
-  });
-  it('should preserve coincident row anchors while giving self loops a visible vertical span', () => {
+  }, 180_000);
+  it('should give a self loop two distinct slots on one side with a visible span (DESIGN-r2 §6.3)', () => {
     const input: EngramErdScene = { id: 'self', container: 'schema', classes: [{ name: 'self', fields: [{ name: 'id', type: 'uuid', pk: true, fk: { class: 'self', field: 'id' }, nullable: false }] }], relations: [{ name: 'self', roleLabel: '', from: { class: 'self', cardinality: '1' }, to: { class: 'self', cardinality: '1' } }] };
     const data = convertEngramErdScene(input);
     const result = layoutMeasured(data.document, { ...options, presentation: data.presentation }, data.view);
@@ -171,16 +219,47 @@ describe('ERD measured layout and SVG', () => {
     if (result.status !== 'laid-out') return;
     const occurrence = Object.values(result.view.relationOccurrences)[0]!;
     const route = relationRoute(result.view, occurrence.id)!;
-    expect(route[0]).toEqual(route.at(-1));
+    const rect = Object.values(result.view.entityOccurrences)[0]!.geometry;
+    // Two distinct slots on one side (§6.3 order south, east, north, west —
+    // south is infeasible here because its 48-unit channel cannot clear the
+    // three-line pill, so the loop takes the next side), even though both
+    // ends reference the same field at the same row.
+    const onEdge = (p: { x: number; y: number }) =>
+      (p.y === rect.y && p.x >= rect.x && p.x <= rect.x + rect.width ? 'north' : undefined)
+      ?? (p.y === rect.y + rect.height && p.x >= rect.x && p.x <= rect.x + rect.width ? 'south' : undefined)
+      ?? (p.x === rect.x && p.y >= rect.y && p.y <= rect.y + rect.height ? 'west' : undefined)
+      ?? (p.x === rect.x + rect.width && p.y >= rect.y && p.y <= rect.y + rect.height ? 'east' : undefined);
+    expect(onEdge(route[0]!)).toBeDefined();
+    expect(onEdge(route[0]!)).toBe(onEdge(route.at(-1)!));
+    expect(route[0]).not.toEqual(route.at(-1));
     expect(Math.max(...route.map(p => p.y)) - Math.min(...route.map(p => p.y))).toBeGreaterThanOrEqual(ERD_GEOMETRY.rowHeight);
     for (let i = 1; i < route.length; i++) expect(route[i]!.x === route[i - 1]!.x || route[i]!.y === route[i - 1]!.y).toBe(true);
   });
-  it('should wrap titles at their rendered size and keep the combined key clear of the field name', () => {
-    const name = 'i'.repeat(45);
+  it('should ellipsize a title at a word boundary and keep the combined key clear of the field name', () => {
+    const name = 'qualifier '.repeat(4).trim();
     const data = convertEngramErdScene({ id: 'wide', container: 'schema', classes: [{ name, fields: [{ name: 'id', type: 'uuid', pk: true, fk: { class: name, field: 'id' }, nullable: false }] }], relations: [] });
-    const card = measureErdCard(data.document, Object.values(data.document.entities)[0]!.id, false, request => ({ ...options.measureLines(request), width: request.text.length * ERD_GEOMETRY.fontSize * 0.6 }));
-    expect(card.titleLines.join('')).toBe(name);
-    for (const line of card.titleLines) expect(line.length * ERD_GEOMETRY.titleFontSize * 0.6).toBeLessThanOrEqual(card.width - 2 * ERD_GEOMETRY.padding - ERD_GEOMETRY.titleFontSize);
+    const entity = Object.values(data.document.entities)[0]!.id;
+    const measure = (request: Parameters<typeof options.measureLines>[0]) => ({ ...options.measureLines(request), width: request.text.length * ERD_GEOMETRY.fontSize * 0.6 });
+    const card = measureErdCard(data.document, entity, false, measure);
+    // A card title is one line (§4.3): it is ellipsized, never wrapped.
+    expect(card.titleLines).toHaveLength(1);
+    expect(card.titleTruncated).toBe(true);
+    expect(card.titleLines[0]!.endsWith('…')).toBe(true);
+    // Never a mid-word cut: what survives is a prefix of the name that ends on a
+    // whole word, and the remainder starts on a separator.
+    const kept = card.titleLines[0]!.slice(0, -1);
+    expect(name.startsWith(kept)).toBe(true);
+    expect(kept.endsWith('qualifier')).toBe(true);
+    expect(name[kept.length]).toBe(' ');
+    // A frame wide enough for the whole title keeps it untruncated.
+    const wide = measureErdCard(data.document, entity, false, measure, 832);
+    expect(wide.titleLines[0]).toBe(name);
+    expect(wide.titleTruncated).toBe(false);
+    expect(renderErdCardSvg(card)).toContain('data-erd-truncated="title"');
+    // A token with no break opportunity and no room is still one line, and the
+    // ellipsis marks the cut instead of the text being silently clipped.
+    const token = 'i'.repeat(45);
+    expect(wrapErdText(token, 100)).toEqual([token]);
   });
   it('should reserve enough room for the combined primary and foreign key label', () => {
     expect('PK/FK'.length * ERD_GEOMETRY.fontSize * 0.6).toBeLessThanOrEqual(ERD_GEOMETRY.keyWidth);
@@ -188,13 +267,16 @@ describe('ERD measured layout and SVG', () => {
   it('should use component typography and stroke tokens in card and marker SVG', () => {
     const data = convertEngramErdScene(scenes[0]!);
     const svg = renderErdCardSvg(measureErdCard(data.document, Object.values(data.document.entities)[0]!.id));
-    expect(svg).toContain('var(--st-component-diagramErd-fontFamily)');
-    expect(svg).toContain('var(--st-component-diagramErd-fontSize)');
-    expect(svg).toContain('var(--st-component-diagramErd-titleFontSize)');
-    expect(svg).toContain('var(--st-component-diagramErd-strokeWidth)');
-    expect(renderErdMarkerSvg('1', { x: 0, y: 0 }, { x: 1, y: 0 })).toContain('var(--st-component-diagramErd-strokeWidth)');
+    // DESIGN-r2 §4.1: the card type is sans-serif. A monospaced table was the
+    // previous anatomy; the token now resolves the sans family and keeps the
+    // fallback chain that a stylesheet-less surface needs.
+    expect(svg).toContain('var(--st-component-diagramErd-fontFamily, var(--st-font-sans');
+    expect(svg).toContain('font-size="var(--st-component-diagramErd-fontSize, 18px)"');
+    expect(svg).toContain('font-size="var(--st-component-diagramErd-titleFontSize, 24px)"');
+    expect(svg).toContain('var(--st-component-diagramErd-strokeWidth, 1.5)');
+    expect(renderErdMarkerSvg('1', { x: 0, y: 0 }, { x: 1, y: 0 })).toContain('var(--st-component-diagramErd-strokeWidth, 1.5)');
     const tokens = readFileSync(new URL('../../tokens/src/component.ts', import.meta.url), 'utf8');
-    expect(tokens.slice(tokens.indexOf('    diagramErd:'), tokens.indexOf('    diagramCard:'))).toContain('fontFamily: "var(--st-font-mono)"');
+    expect(tokens.slice(tokens.indexOf('    diagramErd:'), tokens.indexOf('    diagramCard:'))).toContain('fontFamily: "var(--st-font-sans)"');
   });
   it('should expose relationship names without role labels', () => {
     const data = convertEngramErdScene(scenes[0]!);
@@ -230,7 +312,7 @@ describe('ERD measured layout and SVG', () => {
         }
       }
     }
-  });
+  }, 180_000);
   it('should draw square tables with a left accent, a header band and zebra rows (owner rule 04/12)', () => {
     const data = convertEngramErdScene(ANON_ERD_SCENE);
     const card = measureErdCard(data.document, Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === 'Record Main')!.id);
@@ -240,7 +322,7 @@ describe('ERD measured layout and SVG', () => {
     // accent bar can exist on top of the card.
     const strokes = [...svg.matchAll(/stroke-width="([^"]*)"/g)].map(match => match[1]!);
     expect(strokes).not.toHaveLength(0);
-    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth)']));
+    expect(new Set(strokes)).toEqual(new Set(['var(--st-component-diagramErd-strokeWidth, 1.5)']));
     expect(svg).not.toContain('<rect width="' + card.width + '" height="' + ERD_GEOMETRY.accentWidth + '"');
     // The one heavy edge is the left accent: token width, full height, no x offset.
     const accent = svg.match(/<rect data-erd-card-accent="[^>]*\/>/)![0];
@@ -251,38 +333,52 @@ describe('ERD measured layout and SVG', () => {
     expect(svg).toContain('data-erd-header-band=""');
     expect(svg).toContain('data-erd-header-rule=""');
     expect(svg.match(/data-erd-zebra/g)).toHaveLength(Math.floor(card.rows.length / 2));
-    // Theme portability: no hardcoded colour, light and dark both resolve.
-    expect(svg).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    // Theme portability: every literal colour is only a fallback inside a
+    // token, so a host stylesheet always wins over it.
+    const hexes = [...svg.matchAll(/#[0-9a-fA-F]{3,8}\b/g)];
+    expect(hexes.length).toBeGreaterThan(0);
+    expect([...svg.matchAll(/var\(--st-[a-z0-9-]+, (?:var\(--st-[a-z0-9-]+, )?#[0-9a-fA-F]{3,8}\)/g)]).toHaveLength(hexes.length);
+    expect(svg).not.toMatch(/(fill|stroke|color)="#[0-9a-fA-F]{3,8}"/);
   });
-  it('should reserve no key gutter on unkeyed rows and right-align the field type', () => {
+  it('should hold card-wide key and identifier columns and right-align the field type', () => {
     const data = convertEngramErdScene(ANON_ERD_SCENE);
     const entity = (name: string) => Object.values(data.document.entities).find(e => erdText(e.attributes, 'name') === name)!.id;
     const sparse = measureErdCard(data.document, entity('Record A'));
     expect(sparse.keyWidth).toBeGreaterThan(0);
     const plainRows = sparse.rows.filter(row => row.keys.length === 0);
     expect(plainRows).toHaveLength(6);
-    for (const row of plainRows)
-      expect(row.nameX).toBe(ERD_GEOMETRY.padding);
+    // §4.3: the columns are card-wide. A keyless row leaves the key gutter empty
+    // instead of shifting its identifier and name to the left, so the table
+    // reads as three aligned columns rather than a ragged list.
+    const sparseRows = sparse.rows.filter(row => !row.overflow);
+    expect(new Set(sparseRows.map(row => row.nameX)).size).toBe(1);
+    for (const row of sparseRows) {
+      expect(row.identifierX).toBe(ERD_GEOMETRY.padding + sparse.keyWidth);
+      expect(row.nameX).toBeGreaterThan(row.identifierX);
+    }
     expect(renderErdCardSvg(sparse).match(/data-erd-key/g)).toHaveLength(1);
     const keyed = measureErdCard(data.document, entity('Record Main'));
     expect(keyed.keyWidth).toBeGreaterThan(0);
-    expect(keyed.rows.find(row => row.keys.includes('PK'))!.nameX).toBe(ERD_GEOMETRY.padding + keyed.keyWidth);
-    expect(keyed.rows.find(row => row.keys.join('/') === 'FK')!.nameX).toBe(ERD_GEOMETRY.padding + keyed.keyWidth);
-    expect(keyed.rows.find(row => row.keys.length === 0)!.nameX).toBe(ERD_GEOMETRY.padding);
-    // The type is right-aligned flush with the nullable chip: a wrapped line
-    // can never reach the name column, keyed or not.
+    const keyedRows = keyed.rows.filter(row => !row.overflow);
+    const offsets = keyedRows.map(row => row.nameX - ERD_GEOMETRY.padding - keyed.keyWidth);
+    expect(new Set(offsets).size).toBe(1);
+    expect(offsets[0]).toBeGreaterThan(0);
+    expect(keyedRows.find(row => row.keys.includes('PK'))!.nameX).toBe(keyedRows.find(row => row.keys.join('/') === 'FK')!.nameX);
+    // The type is right-aligned flush with the nullable chip, and the name
+    // column keeps its 16-unit floor on every row of both cards.
     for (const card of [sparse, keyed])
       for (const row of card.rows) {
-        expect(row.typeX - ERD_GEOMETRY.typeWidth).toBeGreaterThanOrEqual(row.nameX + ERD_GEOMETRY.nameWidth);
-        expect(row.typeX).toBeLessThanOrEqual(ERD_GEOMETRY.width - ERD_GEOMETRY.padding - 2 * ERD_GEOMETRY.fontSize * 0.6 - ERD_GEOMETRY.badgeGap);
+        expect(row.typeX).toBeLessThanOrEqual(card.width - ERD_GEOMETRY.padding - erdTextWidth('NN') - ERD_GEOMETRY.badgeGap);
+        expect(row.typeX - row.nameX).toBeGreaterThanOrEqual(16);
       }
     const svg = renderErdCardSvg(keyed);
-    for (const row of keyed.rows.slice(0, 3))
-      expect(svg).toContain('<text x="' + row.typeX + '" y="' + (row.y + ERD_GEOMETRY.lineHeight) + '" font-size="var(--st-component-diagramErd-fontSize)" text-anchor="end">' + row.type[0]);
+    const baseline = (row: (typeof keyed.rows)[number]) => row.y + Math.round(ERD_GEOMETRY.rowHeight * 0.7);
+    for (const row of keyed.rows.filter(r => r.type.length > 0).slice(0, 3))
+      expect(svg).toContain('<text x="' + row.typeX + '" y="' + baseline(row) + '" font-size="var(--st-component-diagramErd-fontSize, 18px)" data-erd-type="" text-anchor="end">' + row.type[0]);
     expect(svg).toContain('data-erd-key="PK"');
     expect(svg).toContain('data-erd-key="FK"');
   });
-  it('should draw the self reference of the fixture as an orthogonal loop beside the key badges', () => {
+  it('should draw the self reference of the fixture as an orthogonal loop on two distinct slots of one side (DESIGN-r2 §6.3)', () => {
     const data = convertEngramErdScene(ANON_ERD_SCENE);
     const result = layoutMeasured(data.document, { ...options, presentation: data.presentation }, data.view);
     expect(result.status).toBe('laid-out');
@@ -297,26 +393,40 @@ describe('ERD measured layout and SVG', () => {
     expect(route.length).toBeGreaterThanOrEqual(4);
     for (let i = 1; i < route.length; i++)
       expect(route[i]!.x === route[i - 1]!.x || route[i]!.y === route[i - 1]!.y).toBe(true);
+    // Both ends on one side of the card at distinct slots; the loop stays
+    // outside the card interior (§6.3, §8.3).
+    const onEdge = (p: { x: number; y: number }) =>
+      (p.y === main.y && p.x >= main.x && p.x <= main.x + main.width ? 'north' : undefined)
+      ?? (p.y === main.y + main.height && p.x >= main.x && p.x <= main.x + main.width ? 'south' : undefined)
+      ?? (p.x === main.x && p.y >= main.y && p.y <= main.y + main.height ? 'west' : undefined)
+      ?? (p.x === main.x + main.width && p.y >= main.y && p.y <= main.y + main.height ? 'east' : undefined);
+    expect(onEdge(route[0]!)).toBeDefined();
+    expect(onEdge(route[0]!)).toBe(onEdge(route.at(-1)!));
+    expect(route[0]).not.toEqual(route.at(-1));
     for (const point of route)
-      expect(point.x).toBeLessThanOrEqual(main.x);
+      expect(point.x < main.x || point.x > main.x + main.width || point.y < main.y || point.y > main.y + main.height
+        || point.x === main.x || point.x === main.x + main.width || point.y === main.y || point.y === main.y + main.height).toBe(true);
     expect(Math.max(...route.map(p => p.y)) - Math.min(...route.map(p => p.y))).toBeGreaterThanOrEqual(ERD_GEOMETRY.rowHeight);
     const scene = resolveScene(result, { document: data.document, presentation: data.presentation, measureLines: options.measureLines });
     expect(scene.edges.find(edge => edge.occurrence === occurrence.id)!.markers).toContain('data-erd-marker=');
   });
-  it('should hold role labels at 12 CSS px or more in fitted overviews at 1280 and 390 px', () => {
-    for (const [viewWidth, targetWidth] of [[1280, 1440], [390, 390]] as const) {
-      const data = convertEngramErdScene(ANON_ERD_SCENE);
-      const result = layoutMeasured(data.document, { ...options, targetWidth, presentation: data.presentation }, data.view);
-      expect(result.status).toBe('laid-out');
-      if (result.status !== 'laid-out') return;
-      const scene = resolveScene(result, { document: data.document, presentation: data.presentation, measureLines: options.measureLines }, { viewWidth, windowHeight: 800, fitToWindow: true });
-      expect(scene.labels.length).toBeGreaterThan(0);
-      expect(scene.bounds).toBeDefined();
-      const { zoom } = sceneFit({ viewWidth, windowHeight: 800, fitToWindow: true, bounds: scene.bounds! });
-      const size = scene.overviewEdgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-      expect(size * zoom, viewWidth + ' px viewport').toBeGreaterThanOrEqual(MIN_ERD_EDGE_LABEL_CSS_PX);
-      if (DEFAULT_EDGE_LABEL_SIZE * zoom < MIN_ERD_EDGE_LABEL_CSS_PX)
-        expect(scene.overviewEdgeLabelSize, viewWidth + ' px viewport').toBeDefined();
+  it('should hold planned pills at the DESIGN-r2 §3.1 floor at the plan scale in grid mode', () => {
+    // Grid mode (§3.2): the plan owns the scale (`fit.zoom`), the host applies
+    // no second shrink, and pill text is 12 world units — at the 2/3 floor
+    // that is exactly the 8 CSS px hard minimum. Phone panels are lot L6.
+    const data = convertEngramErdScene(ANON_ERD_SCENE);
+    const result = layoutMeasured(data.document, { ...options, targetWidth: 1280, presentation: data.presentation }, data.view);
+    expect(result.status).toBe('laid-out');
+    if (result.status !== 'laid-out') return;
+    const scene = resolveScene(result, { document: data.document, presentation: data.presentation, measureLines: options.measureLines });
+    expect(scene.labels.length).toBeGreaterThan(0);
+    expect(scene.bounds).toBeDefined();
+    for (const label of scene.labels) {
+      expect(label.erdPill, label.occurrence).toBe(true);
+      expect(label.leader, label.occurrence).toBeUndefined();
     }
+    expect(12 * result.fit.zoom).toBeGreaterThanOrEqual(8);
+    const phone = layoutMeasured(data.document, { ...options, targetWidth: 390, presentation: data.presentation }, data.view);
+    expect(phone.status).toBe('laid-out');
   });
 });

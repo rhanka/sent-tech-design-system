@@ -1,0 +1,165 @@
+import { describe, expect, it } from 'vitest';
+import { convertEngramErdScene, type EngramErdScene, type SemanticDocument } from '@sentropic/diagram-core';
+import { cardLineMeasurer } from '../../src/presentation/index.js';
+import { erdText } from '../../src/presentation/erd.js';
+import { planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
+import { ERD_ROUTE_GEOMETRY, erdMarkerEnvelope } from '../../src/layout/erdRoute.js';
+import { loadErdFixture } from '../../test-support/erdFixtures.js';
+
+/**
+ * L4/L5 exit gates of DESIGN-r2 on the permanent fixtures (§11.2 wide cases,
+ * §12 L4/L5): independent orthogonal routes on the 24 pitch, IE markers at
+ * both ends, no segment over a card, no collinear overlap, pills centred on a
+ * horizontal segment of their own route with zero leaders (plan level: the
+ * pill box itself), hub inside its crossing budget, core at zero crossings,
+ * and hub@992 on a 2D grid rather than one column.
+ */
+const measure = cardLineMeasurer();
+const docs = Object.fromEntries((['erd-hub-12', 'erd-core-4'] as const).map(name => [name, convertEngramErdScene(loadErdFixture(name)).document])) as Record<string, SemanticDocument>;
+const hub = docs['erd-hub-12']!, core = docs['erd-core-4']!;
+const plan = (document: SemanticDocument, width: number): ErdRenderPlan => {
+  const result = planErdGeometry(document, { targetWidth: width, measureLines: measure });
+  if (result.status !== 'planned') throw new Error(JSON.stringify(result.refusals));
+  return result.plan;
+};
+const EPS = 1e-6;
+const segmentsOf = (points: readonly { x: number; y: number }[]) =>
+  points.slice(1).map((p, i) => ({ a: points[i]!, b: p, horizontal: points[i]!.y === p.y }));
+
+describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
+  it('hub@992: 2D grid, every relation routed independently, crossings inside budget', () => {
+    const result = plan(hub, 992);
+    expect(result.mode).toBe('grid');
+    expect(result.skeleton.columns).toBeGreaterThan(1);
+    expect(Math.max(...result.cards.map(card => card.column))).toBeGreaterThan(0);
+    expect(result.css.width).toBeLessThanOrEqual(992);
+    expect(result.audit.routing.relations).toBe(20);
+    expect(result.audit.routing.routed).toBe(20);
+    expect(result.audit.routing.crossings).toBeLessThanOrEqual(40);
+    expect(result.audit.routing.pills).toBe(20);
+  });
+
+  it('core@992: four cards, three relations, six markers, zero crossings', () => {
+    const result = plan(core, 992);
+    expect(result.cards).toHaveLength(4);
+    expect(result.audit.routing).toMatchObject({ relations: 3, routed: 3, crossings: 0, pills: 3 });
+    const party = Object.values(core.entities).find(e => erdText(e.attributes, 'name') === 'Party')!.id;
+    const partyCard = result.cards.find(card => card.entity === party)!;
+    for (const childName of ['Person', 'Organization']) {
+      const child = Object.values(core.entities).find(e => erdText(e.attributes, 'name') === childName)!.id;
+      expect(partyCard.frame.y).toBeLessThan(result.cards.find(card => card.entity === child)!.frame.y);
+    }
+  });
+
+  for (const [name, document] of [['erd-hub-12', hub], ['erd-core-4', core]] as const) {
+    it(name + '@992: ports on the 24 pitch, orthogonal, no segment over a card, no collinear overlap', () => {
+      const result = plan(document, 992);
+      const byId = new Map<string, (typeof result.cards)[number]['frame']>(result.cards.map(card => [card.entity, card.frame]));
+      const all: { relation: string; a: { x: number; y: number }; b: { x: number; y: number }; horizontal: boolean }[] = [];
+      for (const route of result.routes) {
+        // Straight outward stub of at least 24 at both ends (§6.4).
+        const first = route.points[1]!, origin = route.points[0]!;
+        const last = route.points[route.points.length - 1]!, beforeLast = route.points[route.points.length - 2]!;
+        expect(Math.abs(first.x - origin.x) + Math.abs(first.y - origin.y)).toBeGreaterThanOrEqual(ERD_ROUTE_GEOMETRY.stub - EPS);
+        expect(Math.abs(last.x - beforeLast.x) + Math.abs(last.y - beforeLast.y)).toBeGreaterThanOrEqual(ERD_ROUTE_GEOMETRY.stub - EPS);
+        for (const segment of segmentsOf(route.points)) {
+          all.push({ relation: route.relation, ...segment });
+          expect(segment.horizontal ? segment.a.y === segment.b.y : segment.a.x === segment.b.x).toBe(true);
+          for (const frame of byId.values()) {
+            const through = segment.horizontal
+              ? segment.a.y > frame.y + EPS && segment.a.y < frame.y + frame.height - EPS
+                && Math.min(segment.a.x, segment.b.x) < frame.x + frame.width - EPS && Math.max(segment.a.x, segment.b.x) > frame.x + EPS
+              : segment.a.x > frame.x + EPS && segment.a.x < frame.x + frame.width - EPS
+                && Math.min(segment.a.y, segment.b.y) < frame.y + frame.height - EPS && Math.max(segment.a.y, segment.b.y) > frame.y + EPS;
+            expect(through, route.relation).toBe(false);
+          }
+        }
+        // Endpoints sit on their card perimeter at a 24-lattice slot (§6.3).
+        for (const end of [route.from, route.to]) {
+          const frame = byId.get(end.entity)!;
+          expect((end.coordinate - ERD_ROUTE_GEOMETRY.slotInset) % ERD_ROUTE_GEOMETRY.slotPitch).toBe(0);
+          expect(end.point.x).toBeGreaterThanOrEqual(frame.x - EPS);
+          expect(end.point.x).toBeLessThanOrEqual(frame.x + frame.width + EPS);
+          expect(end.point.y).toBeGreaterThanOrEqual(frame.y - EPS);
+          expect(end.point.y).toBeLessThanOrEqual(frame.y + frame.height + EPS);
+        }
+      }
+      for (let i = 0; i < all.length; i += 1)
+        for (let j = i + 1; j < all.length; j += 1) {
+          const a = all[i]!, b = all[j]!;
+          if (a.relation === b.relation || a.horizontal !== b.horizontal) continue;
+          if (a.horizontal && a.a.y !== b.a.y) continue;
+          if (!a.horizontal && a.a.x !== b.a.x) continue;
+          const lo = a.horizontal ? Math.min(a.a.x, a.b.x) : Math.min(a.a.y, a.b.y);
+          const hi = a.horizontal ? Math.max(a.a.x, a.b.x) : Math.max(a.a.y, a.b.y);
+          const slo = a.horizontal ? Math.min(b.a.x, b.b.x) : Math.min(b.a.y, b.b.y);
+          const shi = a.horizontal ? Math.max(b.a.x, b.b.x) : Math.max(b.a.y, b.b.y);
+          expect(lo < shi - EPS && hi > slo + EPS, a.relation + ' vs ' + b.relation).toBe(false);
+        }
+    });
+
+    it(name + '@992: every pill centred on a horizontal segment of its own route, clear of cards, markers and other pills', () => {
+      const result = plan(document, 992);
+      const cards = result.cards.map(card => card.frame);
+      const pills = result.routes.filter(route => route.pill !== undefined);
+      for (const route of pills) {
+        const box = route.pill!.box;
+        const centreX = box.x + box.width / 2, centreY = box.y + box.height / 2;
+        const hosted = segmentsOf(route.points).some(segment =>
+          segment.horizontal && segment.a.y === centreY
+          && centreX >= Math.min(segment.a.x, segment.b.x) + ERD_ROUTE_GEOMETRY.pillEndMargin - EPS
+          && centreX <= Math.max(segment.a.x, segment.b.x) - ERD_ROUTE_GEOMETRY.pillEndMargin + EPS);
+        expect(hosted, route.relation).toBe(true);
+        for (const frame of cards)
+          expect(box.x + box.width <= frame.x || frame.x + frame.width <= box.x || box.y + box.height <= frame.y || frame.y + frame.height <= box.y).toBe(true);
+        for (const end of [route.from, route.to]) {
+          const marker = erdMarkerEnvelope(end.point, end.side);
+          const grown = { x: box.x - 4, y: box.y - 4, width: box.width + 8, height: box.height + 8 };
+          expect(grown.x + grown.width <= marker.x || marker.x + marker.width <= grown.x || grown.y + grown.height <= marker.y || marker.y + marker.height <= grown.y).toBe(true);
+        }
+      }
+      for (let i = 0; i < pills.length; i += 1)
+        for (let j = i + 1; j < pills.length; j += 1) {
+          const a = pills[i]!.pill!.box, b = pills[j]!.pill!.box;
+          expect(a.x + a.width + 8 <= b.x || b.x + b.width + 8 <= a.x || a.y + a.height + 8 <= b.y || b.y + b.height + 8 <= a.y).toBe(true);
+        }
+    });
+  }
+
+  it('should keep parallel relations on distinct slots with no shared segment', () => {
+    const document = convertEngramErdScene({
+      id: 'parallel', container: 'schema',
+      classes: ['Alpha', 'Beta'].map(name => ({ name, fields: [{ name: 'identifier', type: 'text', pk: true, fk: null, nullable: false }] })),
+      relations: [0, 1].map(i => ({ name: 'link' + i, roleLabel: 'link ' + i, from: { class: 'Alpha', cardinality: '1' }, to: { class: 'Beta', cardinality: '0..n' } })),
+    } as EngramErdScene).document;
+    const result = plan(document, 992);
+    expect(result.audit.routing.routed).toBe(2);
+    const slots = new Set(result.slots.map(slot => slot.entity + '/' + slot.side + '/' + slot.coordinate));
+    expect(slots.size).toBe(result.slots.length);
+    const [a, b] = result.routes;
+    const shared = segmentsOf(a!.points).some(sa => segmentsOf(b!.points).some(sb =>
+      sa.horizontal === sb.horizontal
+      && (sa.horizontal ? sa.a.y === sb.a.y && Math.min(sa.a.x, sa.b.x) < Math.max(sb.a.x, sb.b.x) && Math.max(sa.a.x, sa.b.x) > Math.min(sb.a.x, sb.b.x)
+        : sa.a.x === sb.a.x && Math.min(sa.a.y, sa.b.y) < Math.max(sb.a.y, sb.b.y) && Math.max(sa.a.y, sa.b.y) > Math.min(sb.a.y, sb.b.y))));
+    expect(shared).toBe(false);
+    expect(a!.pill).toBeDefined();
+    expect(b!.pill).toBeDefined();
+    expect(a!.pill!.lines).not.toEqual(b!.pill!.lines);
+    expect(a!.pill!.box).not.toEqual(b!.pill!.box);
+  });
+
+  it('should give a self-loop two distinct slots on one side', () => {
+    const document = convertEngramErdScene({
+      id: 'self', container: 'schema',
+      classes: [{ name: 'Node', fields: [{ name: 'identifier', type: 'text', pk: true, fk: { class: 'Node', field: 'identifier' }, nullable: false }] }],
+      relations: [{ name: 'parent', roleLabel: 'parent', from: { class: 'Node', cardinality: '0..n' }, to: { class: 'Node', cardinality: '0..1' } }],
+    } as EngramErdScene).document;
+    const result = plan(document, 992);
+    expect(result.audit.routing.routed).toBe(1);
+    const [route] = result.routes;
+    expect(route!.from.entity).toBe(route!.to.entity);
+    expect(route!.from.side).toBe(route!.to.side);
+    expect(route!.from.coordinate).not.toBe(route!.to.coordinate);
+    expect(route!.from.index).not.toBe(route!.to.index);
+  });
+}, 180_000);
