@@ -220,20 +220,41 @@ describe("React design system catalogue", () => {
     expect(style?.textContent).toContain("--st-semantic-text-primary");
   });
 
-  it("renders ThemeProvider children without a style element for an invalid tenant theme", () => {
+  it("rejects invalid tenant themes without throwing", () => {
     const invalidTheme = {
       id: "probe",
       label: "Probe",
       mode: "light",
       tokens: { probe: { color: "red;}body{color:red" } },
     } as unknown as typeof sentTechTheme;
-    render(
-      <ThemeProvider theme={invalidTheme}>
-        <Button>Still here</Button>
-      </ThemeProvider>,
-    );
+    expect(() =>
+      render(
+        <ThemeProvider theme={invalidTheme}>
+          <Button>Still here</Button>
+        </ThemeProvider>,
+      ),
+    ).not.toThrow();
     expect(screen.getByRole("button", { name: "Still here" })).toBeTruthy();
     expect(document.head.querySelector("style[data-st-theme-provider='probe']")).toBeNull();
+  });
+
+  it("rejects an unsafe namespace before rendering and removes the style it installed", () => {
+    const { rerender } = render(
+      <ThemeProvider theme={sentTechTheme}>
+        <Button>Inside</Button>
+      </ThemeProvider>,
+    );
+    const styleSelector = "style[data-st-theme-provider='sent-tech']";
+    expect(document.head.querySelector(styleSelector)).not.toBeNull();
+    expect(() =>
+      rerender(
+        <ThemeProvider theme={sentTechTheme} namespace="bad namespace">
+          <Button>Inside</Button>
+        </ThemeProvider>,
+      ),
+    ).not.toThrow();
+    expect(document.head.querySelector(styleSelector)).toBeNull();
+    expect(screen.getByRole("button", { name: "Inside" })).toBeTruthy();
   });
 
   it("keeps lightweight interactions wired", () => {

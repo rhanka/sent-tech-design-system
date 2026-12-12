@@ -28,7 +28,8 @@
   "$defs": {
     "tokenValue": {
       "type": ["string", "number"],
-      "description": "A single token leaf. Strings must match the closed value grammar (see values.ts); numbers must be finite."
+      "maxLength": 512,
+      "description": "A single token leaf. Strings must match the closed value grammar (see values.ts) and are capped at 512 characters; every control character is rejected. Numbers must be finite and match their kind: opacity 0..1, font weight an integer in 1..1000, sizes non-negative, z-index an integer. A selectChevron leaf must be `none` or a chevron rebuilt from a trusted template (buildChevron); arbitrary SVG data URIs are rejected. A theme carries at most 4096 token values."
     },
     "tokenTree": {
       "type": "object",

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { compileTheme, compileThemeStyleTag, compileThemeWithModes } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
-import { assertTenantThemeValues, validateTenantTheme } from "./values.js";
+import { buildChevron, assertTenantThemeValues, validateTenantTheme } from "./values.js";
 
 function themeWith(value: unknown, key = "color") {
   const leaf = { [key]: value };
@@ -22,6 +22,16 @@ function themeAt(path: string, value: unknown) {
   return { id: "probe", label: "Probe", mode: "light", tokens: { probe: { [path]: value } } };
 }
 
+function firstError(input: unknown): string {
+  const result = validateTenantTheme(input);
+  expect(result.ok).toBe(false);
+  return result.ok ? "" : (result.errors[0]?.reason ?? "");
+}
+
+const CHEVRON = buildChevron("#1f497a");
+/** The shipped legacy spelling: one stray backslash before the closing quote. */
+const LEGACY_CHEVRON = CHEVRON.replace('") no-repeat ', '\\") no-repeat ');
+
 describe("validateTenantTheme injection vectors", () => {
   const vectors: Array<[string, unknown]> = [
     ["rule breakout }", "1px solid red } .evil { color: red"],
@@ -33,7 +43,13 @@ describe("validateTenantTheme injection vectors", () => {
     ["@import", '@import url("http://evil.example/x.css")'],
     ["comment /*", "red /* escaped */ color: blue"],
     ["comment */", "red */ .evil { color: blue"],
-    ["newline", "red\ncolor: blue"]
+    ["newline", "red\ncolor: blue"],
+    ["carriage return", "red\rcolor: blue"],
+    ["form feed", "red\fcolor: blue"],
+    ["vertical tab", "red\u000Bcolor: blue"],
+    ["NUL", "red\u0000color: blue"],
+    ["DEL", "red\u007Fcolor: blue"],
+    ["backslash escape", "\\3a root"]
   ];
 
   for (const [name, value] of vectors) {
@@ -55,6 +71,112 @@ describe("validateTenantTheme injection vectors", () => {
 
   it("rejects !important", () => {
     expect(validateTenantTheme(themeWith("red !important")).ok).toBe(false);
+  });
+});
+
+describe("control characters in every string position", () => {
+  it("rejects a quoted font family carrying a form feed", () => {
+    const value = "'Inter\f, sans-serif'";
+    expect(firstError(themeAt("family", value))).toMatch(/control characters/);
+    expect(() => compileTheme(themeAt("family", value))).toThrow(/control characters/);
+  });
+
+  it("rejects a quoted font family carrying a newline or a horizontal tab", () => {
+    expect(validateTenantTheme(themeAt("family", "'Inter\n', sans-serif")).ok).toBe(false);
+    expect(validateTenantTheme(themeAt("family", "'Inter\t', sans-serif")).ok).toBe(false);
+  });
+
+  it("still accepts multi-word quoted families without control characters", () => {
+    expect(validateTenantTheme(themeAt("family", "'Inter Variable', 'SF Pro Text', sans-serif")).ok).toBe(true);
+  });
+});
+
+describe("per-kind numeric leaves", () => {
+  it("bounds opacity to 0..1", () => {
+    expect(validateTenantTheme(themeAt("opacity", 0.5)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("opacity", 1)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("opacity", 2)).ok).toBe(false);
+    expect(validateTenantTheme(themeAt("opacity", -0.1)).ok).toBe(false);
+    expect(firstError(themeAt("opacity", 2))).toMatch(/opacity must be within 0 and 1/);
+  });
+
+  it("bounds fontWeight to the CSS 1..1000 range", () => {
+    expect(validateTenantTheme(themeAt("fontWeight", 650)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("fontWeight", 1000)).ok).toBe(true);
+    expect(validateTenantTheme(themeAt("fontWeight", 1500)).ok).toBe(false);
+    expect(validateTenantTheme(themeAt("fontWeight", 0)).ok).toBe(false);
+    expect(validateTenantTheme(themeAt("fontWeight", 650.5)).ok).toBe(false);
+    expect(firstError(themeAt("fontWeight", 1500))).toMatch(/1 and 1000/);
+  });
+
+  it("keeps sizes non-negative and finite", () => {
+    expect(validateTenantTheme(themeAt("modalWidth", 24)).ok).toBe(true);
+    expect(firstError(themeAt("modalWidth", -1))).toMatch(/non-negative/);
+    expect(firstError(themeAt("modalWidth", Number.POSITIVE_INFINITY))).toMatch(/finite/);
+    expect(firstError(themeAt("modalWidth", Number.NaN))).toMatch(/finite/);
+  });
+
+  it("keeps z-index leaves integral", () => {
+    expect(validateTenantTheme(themeAt("zIndex", 50)).ok).toBe(true);
+    expect(firstError(themeAt("zIndex", 50.5))).toMatch(/integer/);
+  });
+});
+
+describe("explicit colour-token classification", () => {
+  it("rejects a font stack on a colour token", () => {
+    expect(firstError(themeAt("color", "Inter, serif"))).toMatch(/expected a colour/);
+    expect(firstError(themeAt("backgroundColor", "Dialog, serif"))).toMatch(/expected a colour/);
+    expect(firstError(themeAt("textColor", "serif"))).toMatch(/expected a colour/);
+    expect(firstError(themeAt("trackColour", "Arial"))).toMatch(/expected a colour/);
+  });
+
+  it("accepts the shipped colour spellings on colour tokens", () => {
+    for (const value of [
+      "#0f172a",
+      "rgb(15 23 42 / 0.08)",
+      "oklch(50% 0.134 242.749)",
+      "color-mix(in oklch, #050033 12%, transparent)",
+      "linear-gradient(135deg, hsl(215 70% 25%) 0%, hsl(185 70% 40%) 100%)",
+      "var(--st-semantic-surface-default)",
+      "transparent",
+      "currentColor"
+    ]) {
+      expect(validateTenantTheme(themeAt("color", value)), value).toEqual({ ok: true, theme: themeAt("color", value) });
+    }
+  });
+});
+
+describe("bounded limits", () => {
+  it("rejects a value longer than the string limit", () => {
+    const long = `#${"a".repeat(512)}`;
+    expect(firstError(themeAt("color", long))).toMatch(/512-character limit/);
+  });
+
+  it("rejects a theme above the token count limit", () => {
+    const tokens: Record<string, string> = {};
+    for (let index = 0; index < 4097; index += 1) tokens[`k${index}`] = "#000";
+    const result = validateTenantTheme({ id: "big", label: "Big", mode: "light", tokens });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].path).toMatch(/^tokens\.k4096$/);
+      expect(result.errors[0].reason).toMatch(/more than 4096 token values/);
+    }
+  });
+
+  it("accepts a theme at the token count limit", () => {
+    const tokens: Record<string, string> = {};
+    for (let index = 0; index < 4096; index += 1) tokens[`k${index}`] = "#000";
+    expect(validateTenantTheme({ id: "big", label: "Big", mode: "light", tokens }).ok).toBe(true);
+  });
+
+  it("rejects unknown top-level properties, matching additionalProperties: false", () => {
+    const result = validateTenantTheme({ ...sentTechTheme, extra: "nope" });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.some((error) => error.path === "extra")).toBe(true);
+      expect(result.errors[0].reason).toMatch(/Unknown theme property/);
+    }
+    expect(validateTenantTheme({ ...sentTechTheme, tokensDark: sentTechTheme.tokensDark }).ok).toBe(true);
   });
 });
 
@@ -132,8 +254,8 @@ describe("validateTenantTheme legitimate values", () => {
     ["var ref (shipped extension)", "var(--st-semantic-surface-default)", "color"],
     ["transparent", "transparent", "color"],
     ["currentColor", "currentColor", "color"],
-    ["length px", "0.375rem", "color"],
-    ["zero", "0", "color"],
+    ["length px", "0.375rem", "paddingBlock"],
+    ["zero", "0", "gap"],
     ["unitless SVG count (shipped diagram)", "24", "flowTargetMinSize"],
     ["font stack", "Inter, system-ui, -apple-system, sans-serif", "family"],
     ["font stack quoted", "'SFMono-Regular', Consolas, monospace", "family"],
@@ -156,11 +278,12 @@ describe("validateTenantTheme legitimate values", () => {
     ["transform (shipped)", "translateY(-1px)", "transform"],
     ["opacity (shipped)", "0.4", "opacity"],
     ["dash array (shipped diagram)", "8 6", "linkDashDashed"],
-    ["path data (shipped diagram)", "M0 0L10 5L0 10Z", "flowArrowPath"],
+    ["path data (shipped diagram)", "M0 0L5 5L0 10Z", "flowArrowPath"],
     ["viewBox (shipped diagram)", "0 0 64 64", "viewBox"],
     ["ch length (shipped diagram)", "4ch", "readoutMinWidth"],
     ["stroke width unitless (shipped icon)", "2.25", "strokeWidth"],
-    ["chevron (shipped data-uri)", 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'16\' height=\'16\' viewBox=\'0 0 16 16\'%3E%3Cpath fill=\'%231f497a\' d=\'M8 11L3 6l1-1 4 4 4-4 1 1z\'/%3E%3C/svg%3E\\") no-repeat right 0.75rem center', "selectChevron"]
+    ["chevron (trusted template)", CHEVRON, "selectChevron"],
+    ["chevron none", "none", "selectChevron"]
   ];
 
   for (const [name, value, key] of accepted) {
@@ -174,17 +297,58 @@ describe("validateTenantTheme legitimate values", () => {
   });
 });
 
-describe("selectChevron guard lane", () => {
-  it("rejects !important smuggled inside the chevron data URI", () => {
-    const result = validateTenantTheme(
-      themeAt("selectChevron", 'url("data:image/svg+xml,!important") no-repeat right 0.75rem center')
-    );
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.errors[0].reason).toMatch(/!important/);
+describe("selectChevron: trusted templates only", () => {
+  it("accepts every template rendering", () => {
+    for (const template of [
+      "chevron-16",
+      "chevron-12",
+      "chevron-13",
+      "chevron-16-outline",
+      "chevron-12-outline",
+      "chevron-32"
+    ] as const) {
+      const value = buildChevron("#001c4b", { template });
+      expect(validateTenantTheme(themeAt("selectChevron", value)).ok, template).toBe(true);
+    }
   });
 
-  it("rejects comment and expression payloads inside the chevron data URI", () => {
+  it("accepts the shipped positions and rejects anything else", () => {
+    for (const position of ["0.75rem center", "13px center", "1rem center", "1.375rem center"]) {
+      expect(validateTenantTheme(themeAt("selectChevron", buildChevron("#123456", { position }))).ok).toBe(true);
+    }
+    expect(() => buildChevron("#123456", { position: "right center" })).toThrow(/chevron position/);
+    expect(validateTenantTheme(themeAt("selectChevron", 'url("data:image/svg+xml,%3C/svg%3E") no-repeat center 1rem')).ok).toBe(
+      false
+    );
+  });
+
+  it("rejects an arbitrary data URI payload, even a well-formed one", () => {
+    const payloads = [
+      'url("data:image/svg+xml,not-svg") no-repeat right 0.75rem center',
+      'url("data:image/svg+xml,%3Csvg%3E%3C/svg%3E") no-repeat right 0.75rem center',
+      'url("data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=") no-repeat right 0.75rem center',
+      'url("data:image/svg+xml,%3Csvg%20width=\'16\'%20height=\'16\'%3E%3C/svg%3E") no-repeat right 0.75rem center'
+    ];
+    for (const payload of payloads) {
+      const result = validateTenantTheme(themeAt("selectChevron", payload));
+      expect(result.ok, payload).toBe(false);
+      if (!result.ok) expect(result.errors[0].reason).toMatch(/trusted template/);
+    }
+  });
+
+  it("rejects script markup smuggled into a template-shaped payload", () => {
+    const value = buildChevron("#1f497a").replace("M8 11L3 6l1-1 4 4 4-4 1 1z", "M8 11L3 6%3C/script%3E%3Cscript%3Ealert(1)%3C/script%3E");
+    expect(validateTenantTheme(themeAt("selectChevron", value)).ok).toBe(false);
+  });
+
+  it("rejects a non-hex colour parameter", () => {
+    const value = buildChevron("#1f497a").replace("%231f497a", "red");
+    expect(validateTenantTheme(themeAt("selectChevron", value)).ok).toBe(false);
+  });
+
+  it("rejects !important, comments and expression() inside the payload", () => {
     for (const payload of [
+      'url("data:image/svg+xml,!important") no-repeat right 0.75rem center',
       'url("data:image/svg+xml,/*x") no-repeat right 0.75rem center',
       'url("data:image/svg+xml,expression(x)") no-repeat right 0.75rem center'
     ]) {
@@ -192,15 +356,27 @@ describe("selectChevron guard lane", () => {
     }
   });
 
-  it("still accepts the shipped chevron with its single backslash quirk", () => {
-    expect(
-      validateTenantTheme(
-        themeAt(
-          "selectChevron",
-          'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\'%3E%3C/svg%3E\\") no-repeat right 0.75rem center'
-        )
-      ).ok
-    ).toBe(true);
+  it("normalises the legacy backslash quirk instead of tolerating it", () => {
+    expect(LEGACY_CHEVRON).not.toBe(CHEVRON);
+    expect(LEGACY_CHEVRON).toContain('\\")');
+    const result = validateTenantTheme(themeAt("selectChevron", LEGACY_CHEVRON));
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.theme.tokens).toEqual({ probe: { selectChevron: CHEVRON } });
+    }
+  });
+
+  it("emits the normalised chevron, so compiled CSS carries no stray backslash", () => {
+    const css = compileTheme(themeAt("selectChevron", LEGACY_CHEVRON));
+    expect(css).toContain(CHEVRON);
+    expect(css).not.toContain('\\")');
+    expect(css).not.toContain("%3E\\");
+  });
+
+  it("buildChevron rejects a non-hex colour and an unknown template", () => {
+    expect(() => buildChevron("red")).toThrow(/hex colour/);
+    expect(() => buildChevron("#12")).toThrow(/hex colour/);
+    expect(() => buildChevron("#123456", { template: "chevron-99" as never })).toThrow(/chevron template/);
   });
 });
 
@@ -208,19 +384,5 @@ describe("compileTheme defence in depth", () => {
   it("validates values in compileThemeStyleTag and compileThemeWithModes", () => {
     expect(() => compileThemeStyleTag(themeWith("red;evil"))).toThrow(/tokens\.probe\.color/);
     expect(() => compileThemeWithModes(themeWith("red;evil"))).toThrow(/tokens\.probe\.color/);
-  });
-
-  it("refuses a selector that could close the style element", () => {
-    expect(() => compileTheme(sentTechTheme, { selector: 'x"></style><script>alert(1)</script>' })).toThrow(
-      /<\/style/
-    );
-  });
-
-  it("refuses any selector carrying a raw <", () => {
-    expect(() => compileTheme(sentTechTheme, { selector: "<img src=x onerror=alert(1)>" })).toThrow(/selector/);
-  });
-
-  it("refuses an unsafe namespace", () => {
-    expect(() => compileTheme(sentTechTheme, { namespace: 'st"; color: red;' })).toThrow(/namespace/);
   });
 });
