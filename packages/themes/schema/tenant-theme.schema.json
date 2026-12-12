@@ -29,7 +29,7 @@
     "tokenValue": {
       "type": ["string", "number"],
       "maxLength": 512,
-      "description": "A single token leaf. Strings must match the closed value grammar (see values.ts) and are capped at 512 characters; every control character is rejected. Numbers must be finite and match their kind: opacity 0..1, font weight an integer in 1..1000, sizes non-negative, z-index an integer. A selectChevron leaf must be `none` or a chevron rebuilt from a trusted template (buildChevron); arbitrary SVG data URIs are rejected. A theme carries at most 4096 token values."
+      "description": "A single token leaf. Strings must match the closed value grammar (see values.ts) and are capped at 512 characters; every control character is rejected. Numbers are fail-closed per kind: only z-index, opacity (0..1), font weight (an integer in 1..1000), line height and length leaves accept a number, it must serialise to a form that kind's CSS grammar accepts, and every other kind rejects numbers outright (supply a string). A selectChevron leaf must be `none` or a chevron rebuilt from a trusted template (buildChevron); arbitrary SVG data URIs are rejected, and the legacy stray-backslash spelling is repaired only by normalizeTenantTheme, never by assertTenantThemeValues. One traversal state bounds the whole theme, light and dark trees together, at 4096 token values and 8192 visited entries (object nodes included)."
     },
     "tokenTree": {
       "type": "object",
