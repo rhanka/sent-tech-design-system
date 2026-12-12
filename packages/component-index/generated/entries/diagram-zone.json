@@ -1,7 +1,7 @@
 {
   "anatomy": {
     "contractId": "diagram-anatomy/v1",
-    "digest": "sha256:0e5a2e781d0ae76ac768dbf49a2d136553a92d19b7213aa0e58b74d1efb44543",
+    "digest": "sha256:a61dcff65de4c9fe3d862a594df146892296eab7518e18232195c5902c3378df",
     "path": "packages/diagram-canvas/contracts/diagram-anatomy.v1.json"
   },
   "category": "layout",
@@ -29,7 +29,7 @@
     "en": "Foldable diagram wrapper card: collapsed, the 460×200 atomic card with a “+” button; expanded, frame with header, rule and child cards.",
     "fr": "Carte enveloppante pliable de diagramme : repliée, la carte atomique 460×200 avec bouton « + » ; dépliée, cadre avec en-tête, filet et cartes enfants."
   },
-  "digest": "sha256:fc1501663cfc8cd80cf5156122f83baf144eb1caab942bc99012153859621d55",
+  "digest": "sha256:c3b460f555478944a10d79f3a8fc19412d87f5ce9962eae9c4be3134fca8953f",
   "displayName": "DiagramZone",
   "format": "component-entry/v1",
   "frameworks": [
