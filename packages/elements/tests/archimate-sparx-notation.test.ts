@@ -217,25 +217,9 @@ describe("archimate@2 long text through the Focus path", () => {
     return { ...scene, extensions } as typeof scene;
   };
 
-  it("keeps the card text inside the card and reports the cut as an overflow diagnostic", () => {
-    const layout = { ...dossierDiagramLayout(readDossierScene("long", withLongTitle())), targetWidth: 992 };
-    const drawing = drawDossierDiagram("long", "long", layout, []);
-    const overflow = drawing.diagnostics.filter((d) => (d as { code?: string }).code === "card-overflow") as { slot: string; text: string; hiddenLength: number }[];
-    expect(overflow.map((d) => d.slot)).toEqual(["title"]);
-    expect(overflow[0]!.text).toBe(long);
-    expect(overflow[0]!.hiddenLength).toBeGreaterThan(0);
-    // the diagnostic reaches the draw result and counts exactly the characters after the kept prefix painted in the SVG
-    const cardAt = drawing.svg.indexOf('data-archimate-truncated="title"');
-    expect(cardAt).toBeGreaterThanOrEqual(0);
-    const cardSvg = drawing.svg.slice(cardAt, drawing.svg.indexOf("data-scene-occurrence", cardAt));
-    const titles = [...cardSvg.matchAll(/data-archimate-role="title"[^>]*>([^<]*)</g)].map((m) => m[1]!.replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
-    const paintedKept = titles.join(" ").replace(/…$/, "");
-    expect(titles.length).toBeGreaterThan(0);
-    expect(long.startsWith(paintedKept)).toBe(true);
-    expect(overflow[0]!.hiddenLength).toBe(long.length - paintedKept.length);
-    expect(drawing.svg).toContain('data-archimate-truncated="title"');
-    expect(drawing.svg).toContain("…");
-  });
+  // The primary card-overflow witness (diagnostic in the Focus result, exact hidden count
+  // against the painted SVG, wide-gate refusal) lives standalone in
+  // `archimate-card-overflow-focus.test.ts` so it can be read in full.
 
   it("propagates card-overflow with a whitespace-normalised hidden count through drawDossierDiagram diagnostics", () => {
     const separators = ["    ", "\t", "\n", "  \t  ", " "];
@@ -284,7 +268,4 @@ describe("archimate@2 long text through the Focus path", () => {
     expect(drawing.svg).toContain('data-archimate-truncated="title"');
   });
 
-  it("refuses a wide drawing whose card text is cut, like any other card overflow", () => {
-    expect(() => prepareDossierDiagram("long", "long", readDossierScene("long", withLongTitle()), { targetWidth: 992 })).toThrow(/card-overflow/);
-  });
 });

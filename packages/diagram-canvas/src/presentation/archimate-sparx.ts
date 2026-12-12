@@ -227,36 +227,54 @@ function fitText(widthOf: (text: string) => number, text: string, maxWidth: numb
   if (cap === 0) return { lines: [], wanted: all.length, truncated: true, hiddenLength: text.length };
   const shownCount = Math.min(cap, all.length);
   let truncated = false;
-  let intermediateHidden = 0;
-  let lastShownEnd = 0;
+  // `frontier` is the source index up to which every character is already classified (shown or
+  // counted hidden). A line painted empty shows nothing at all — not even the whitespace run
+  // before its first token — so from the frontier to that line's end is entirely hidden, and the
+  // frontier then settles at the line's end: no character is counted twice or left as shown.
+  let hiddenLength = 0;
+  let frontier = 0;
   const kept = all.slice(0, cap).map((entry, index) => {
     const last = index === cap - 1 && all.length > cap;
     const isLastShown = index === shownCount - 1;
     let shown: string;
     let shownEnd: number;
+    let spanEnd: number;
     if (last) {
       const entries = all.slice(index);
       const joined = entries.flatMap((item, itemIndex) => item.tokens.map((token, tokenIndex) => (itemIndex > 0 && tokenIndex === 0 ? { ...token, space: true } : token)));
       const clipped = clip(entries.map((item) => item.text).join(" "));
       shown = clipped.shown;
       truncated = true;
-      shownEnd = mappedEnd(joined, clipped.prefix, entries[0]!.start);
+      shownEnd = clipped.prefix > 0 ? mappedEnd(joined, clipped.prefix, entries[0]!.start) : frontier;
+      spanEnd = entries.at(-1)!.end;
     } else if (widthOf(entry.text) <= maxWidth) {
       shown = entry.text;
       shownEnd = entry.end;
+      spanEnd = entry.end;
     } else {
       const clipped = clip(entry.text);
       shown = clipped.shown;
       truncated = true;
-      shownEnd = mappedEnd(entry.tokens, clipped.prefix, entry.start);
+      shownEnd = clipped.prefix > 0 ? mappedEnd(entry.tokens, clipped.prefix, entry.start) : frontier;
+      spanEnd = entry.end;
       // A clipped line a later shown line follows hides its own remainder too: account for every
-      // clipped line, not only the first. The last shown line's remainder is in the tail below.
-      if (!isLastShown) intermediateHidden += Math.max(0, entry.end - shownEnd);
+      // clipped line, not only the first. A line shown non-empty advances the frontier past its
+      // remainder below; an empty one is settled at its end (whitespace before it included).
     }
-    if (isLastShown) lastShownEnd = shownEnd;
+    if (shown === "") {
+      hiddenLength += Math.max(0, spanEnd - frontier);
+      frontier = spanEnd;
+      if (isLastShown) hiddenLength += Math.max(0, text.length - frontier);
+    } else if (isLastShown) {
+      hiddenLength += Math.max(0, text.length - shownEnd);
+      frontier = shownEnd;
+    } else {
+      hiddenLength += Math.max(0, spanEnd - shownEnd);
+      frontier = spanEnd;
+    }
     return shown;
   });
-  return { lines: kept, wanted: all.length, truncated, hiddenLength: Math.max(0, text.length - lastShownEnd) + intermediateHidden };
+  return { lines: kept, wanted: all.length, truncated, hiddenLength };
 }
 
 /** Width measurer including the painter's per-glyph letter-spacing, as painted. */
@@ -564,44 +582,45 @@ const unit = (a: Pt, b: Pt): Pt => {
   return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 };
 
+/** Append `point` unless it duplicates the current shaft end (elbow on the anchor, cut at the bend). */
+function pushPt(path: Pt[], point: Pt): void {
+  const last = path[path.length - 1];
+  if (last === undefined || Math.hypot(point[0] - last[0], point[1] - last[1]) > 1e-9) path.push(point);
+}
+
 /**
- * Drop `length` of the path from its end (walking back over short segments), keeping two points.
- * A route shorter than the cut keeps its full path: the shaft ends at the tip instead of
- * collapsing onto the far end.
+ * The elbow that redirects a route into a canonical base point `base` along the head direction
+ * `dir`: from the anchor (the bend at the start of the terminal segment) one segment runs
+ * perpendicular to `dir` to the elbow, then the last segment runs parallel to `dir` into the
+ * base. When the base lies on the terminal segment's own line — the usual case, and the short
+ * bent case where the base lies on that line extended past the bend — the elbow is the anchor
+ * itself and the last segment simply extends or trims along that line to the base.
  */
-function trimEnd(points: readonly Pt[], length: number): Pt[] {
-  const out = points.map((q) => q);
-  if (length <= 0) return out;
-  let totalLen = 0;
-  for (let i = 1; i < out.length; i += 1) totalLen += Math.hypot(out[i]![0] - out[i - 1]![0], out[i]![1] - out[i - 1]![1]);
-  if (length >= totalLen) return out;
-  let rest = length;
-  while (out.length > 2) {
-    const last = out[out.length - 1]!, before = out[out.length - 2]!;
-    const segment = Math.hypot(last[0] - before[0], last[1] - before[1]);
-    if (segment > rest) break;
-    rest -= segment;
-    out.pop();
-  }
-  const last = out[out.length - 1]!, before = out[out.length - 2]!;
-  const segment = Math.hypot(last[0] - before[0], last[1] - before[1]);
-  const d = segment === 0 ? [0, 0] as const : unit(before, last);
-  const cut = Math.min(rest, segment);
-  out[out.length - 1] = [last[0] - d[0] * cut, last[1] - d[1] * cut];
-  return out;
+function baseElbow(anchor: Pt, base: Pt, dir: Pt): Pt {
+  const along = (base[0] - anchor[0]) * dir[0] + (base[1] - anchor[1]) * dir[1];
+  return [base[0] - dir[0] * along, base[1] - dir[1] * along];
 }
 
 interface ParsedEdge {
   readonly raw: readonly Pt[];
   readonly d0: Pt;
   readonly d1: Pt;
+  readonly total: number;
+  /** Sum of the head lengths at scale 1 (both ends), the combined length the route must hold. */
+  readonly need: number;
   /**
    * True when the total-length constraint alone would push the scale below `HEAD_MIN_SCALE`
    * (a short route, at or around `SHAFT_MIN`): the reservation shrank, not a head the route
    * geometrically admits. Such a member must not size a shared fan for its long members.
    */
   readonly shortRoute: boolean;
-  /** Largest head scale this route admits, never 0 on a positive-length route: the head fits its terminal straight run and, subject to that, keeps at least `HEAD_MIN_SCALE` by shrinking the shaft reservation on short routes. */
+  /**
+   * True when even at `HEAD_MIN_SCALE` with no shaft reservation the heads together are longer
+   * than the route (`total < HEAD_MIN_SCALE * need`): both heads had to shrink equally below
+   * the recognisable minimum to fit at all, which `archimateEdgeDiagnostics` reports.
+   */
+  readonly headsBelowMinimum: boolean;
+  /** Largest equal head scale this route admits, never 0 on a positive-length route: both heads together fit the total length (with `SHAFT_MIN` of shaft when the route can hold it, else the recognisable minimum, else the largest scale that fits with no reservation), and each head fits its terminal straight run. */
   readonly scale: number;
 }
 
@@ -620,19 +639,24 @@ function parseEdge(edge: ArchimateEdgePaint): ParsedEdge | undefined {
   const need = (style.source === undefined ? 0 : HEAD_LENGTH[style.source]) + (style.target === undefined ? 0 : HEAD_LENGTH[style.target]);
   let scale = 1;
   let shortRoute = false;
+  let headsBelowMinimum = false;
   if (need > 0) {
-    // The shaft reservation (`SHAFT_MIN` of total length) shrinks on a short route before the
-    // head scale drops below the recognisable minimum: at `total` units the reservation is
-    // `total - HEAD_MIN_SCALE * need`, clamped to `[0, SHAFT_MIN]`. The terminal runs still
-    // cap the scale (a head never walks back around its bend), so a route shorter than the
-    // minimum head keeps the largest head its terminal run admits — positive, never zero.
+    // Both heads share one scale, so their combined length is `scale * need`: it is the
+    // combined length, never each head alone, that must fit the route. The shaft reservation
+    // (`SHAFT_MIN` between the head bases) shrinks on a short route before the scale drops
+    // below the recognisable minimum; when even the minimum heads with no reservation are
+    // longer than the route, the scale is `total / need` — both heads shrink equally, they
+    // meet but never overlap, and the edge is reported (`headsBelowMinimum`). The terminal
+    // runs still cap the scale (a head never walks back around its bend), so a route shorter
+    // than the minimum head keeps the largest head its terminal run admits — positive, never zero.
     const totalScale = (total - SHAFT_MIN) / need;
     shortRoute = totalScale < HEAD_MIN_SCALE;
-    scale = Math.min(1, Math.max(HEAD_MIN_SCALE, totalScale));
+    headsBelowMinimum = total < HEAD_MIN_SCALE * need;
+    scale = totalScale >= HEAD_MIN_SCALE ? Math.min(1, totalScale) : Math.min(HEAD_MIN_SCALE, total / need);
     if (style.source !== undefined) scale = Math.min(scale, runStart / HEAD_LENGTH[style.source]);
     if (style.target !== undefined) scale = Math.min(scale, runEnd / HEAD_LENGTH[style.target]);
   }
-  return { raw, shortRoute, d0: unit(raw[0]!, raw[1]!), d1: unit(raw[n - 2]!, raw[n - 1]!), scale };
+  return { raw, shortRoute, headsBelowMinimum, total, need, d0: unit(raw[0]!, raw[1]!), d1: unit(raw[n - 2]!, raw[n - 1]!), scale };
 }
 
 /** The canonical tip of a shared fan: rounded to the unit, so near-identical tips (0.3 apart) are one tip. */
@@ -656,8 +680,8 @@ interface CanonicalHead { readonly scale: number; readonly tip: Pt; readonly dir
  * trimmed: the canonical tip and direction (see above) and the smallest scale the fan's
  * ordinary members admit (see `parseEdge`). A short member (`shortRoute`: its total length
  * alone forced the reservation down) never sizes the shared head for its long members — the
- * head takes the scale the long members can carry, and the short member's shaft trims to that
- * head's base, or ends at the tip when its route is shorter than the cut. When every member
+ * head takes the scale the long members can carry, and the short member's shaft is extended
+ * or redirected into that head's canonical base point (see `planEdge`). When every member
  * is short, the smallest scale among them (already subject to each terminal run) is used.
  * Every member then paints and trims against the same exact tip, direction and cut, whatever
  * the order of `edges` and whatever their occurrence ids are.
@@ -687,13 +711,17 @@ function canonicalHeadGeometry(edges: readonly ArchimateEdgePaint[]): ReadonlyMa
 
 /**
  * The geometry of one relation, from its route alone: duplicate consecutive points are merged (no
- * zero direction vector), each head is sized by its terminal straight run (never by the total
- * length alone, so trimming never walks back around a bend past the head), and the shaft stops
- * where each head begins. When `canonical` is supplied, a shared head uses the fan's canonical
- * geometry — scale, tip and direction — for both its painted form and this shaft's cut (the cut
- * measured back from the canonical tip, so every member stops at the same base); the other end
- * keeps this edge's own scale. A route shorter than its cut is left whole: its shaft ends at
- * the tip, under the shared head.
+ * zero direction vector), each head is sized by its terminal straight run and by the combined
+ * head length against the total route (see `parseEdge`, so the two heads of a two-headed
+ * relation never overlap), and the shaft stops where each head begins. When `canonical` is
+ * supplied, a shared head uses the fan's canonical geometry — scale, tip and direction — for
+ * both its painted form and this shaft's end: every member shaft ends at the one canonical
+ * base point (`tip - dir * cut`, identical coordinates for every member), never short of it
+ * and never past it into the head. A member whose terminal run cannot reach that base — a
+ * short bent member whose canonical cut is longer than its last straight run — has its last
+ * segment extended or redirected orthogonally at its bend into the base (see `baseElbow`), so
+ * it is never disconnected. The other end keeps this edge's own scale, shrunk when the
+ * canonical head at the shared end would otherwise leave it overlapping that head.
  */
 function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, CanonicalHead>): EdgePlan | undefined {
   const parsed = parseEdge(edge);
@@ -706,25 +734,103 @@ function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, Cano
   const canonOf = (item: HeadPlan | undefined): CanonicalHead | undefined =>
     item === undefined ? undefined : canonical?.get(fanKey(edge.spec.type, item));
   const sourceCanon = canonOf(sourceItem), targetCanon = canonOf(targetItem);
-  const sourceScale = sourceCanon?.scale ?? sourceItem?.scale ?? parsed.scale;
-  const targetScale = targetCanon?.scale ?? targetItem?.scale ?? parsed.scale;
-  const cutOf = (item: HeadPlan | undefined, canon: CanonicalHead | undefined, scale: number): number => {
-    if (item === undefined) return 0;
-    const cut = HEAD_CUT[item.kind] * scale;
-    if (canon === undefined) return cut;
-    // Back from the canonical tip, not this member's own tip: the member whose tip sits past
-    // the canonical one along the head direction trims that much further, and conversely.
-    const along = (canon.tip[0] - item.tip[0]) * item.dir[0] + (canon.tip[1] - item.tip[1]) * item.dir[1];
-    return Math.max(0, cut - along);
-  };
-  let path = trimEnd(raw, cutOf(targetItem, targetCanon, targetScale));
-  path = trimEnd([...path].reverse(), cutOf(sourceItem, sourceCanon, sourceScale)).reverse();
+  let sourceScale = sourceCanon?.scale ?? sourceItem?.scale ?? parsed.scale;
+  let targetScale = targetCanon?.scale ?? targetItem?.scale ?? parsed.scale;
+  // One canonical head (sized by the fan's ordinary members) plus this edge's own head at the
+  // far end must still fit the route together: shrink only the own head — with `SHAFT_MIN`
+  // between the bases when it fits, else with no reservation, never below zero — so the two
+  // painted heads never overlap. Both ends canonical keep the fan geometry untouched (the
+  // combined excess is reported by `archimateEdgeDiagnostics`).
+  if (sourceItem !== undefined && targetItem !== undefined && (sourceCanon === undefined) !== (targetCanon === undefined)) {
+    const fitOther = (canonLength: number, otherLength: number, otherScale: number): number => {
+      const withShaft = (parsed.total - canonLength - SHAFT_MIN) / otherLength;
+      const fitted = withShaft >= HEAD_MIN_SCALE ? withShaft : (parsed.total - canonLength) / otherLength;
+      return Math.max(0, Math.min(otherScale, fitted));
+    };
+    if (sourceCanon !== undefined) targetScale = fitOther(HEAD_LENGTH[sourceItem.kind] * sourceScale, HEAD_LENGTH[targetItem.kind], targetScale);
+    else sourceScale = fitOther(HEAD_LENGTH[targetItem.kind] * targetScale, HEAD_LENGTH[sourceItem.kind], sourceScale);
+  }
+  // Shaft end at each side: the canonical base point for a shared fan (the same exact
+  // coordinates for every member), else the point where this edge's own head begins, cut
+  // along the terminal segment (`parseEdge` sized the head inside that segment).
+  const sourceBase: Pt = sourceItem === undefined ? raw[0]!
+    : sourceCanon !== undefined
+      ? [sourceCanon.tip[0] - sourceCanon.dir[0] * HEAD_CUT[sourceItem.kind] * sourceCanon.scale, sourceCanon.tip[1] - sourceCanon.dir[1] * HEAD_CUT[sourceItem.kind] * sourceCanon.scale]
+      : [raw[0]![0] + parsed.d0[0] * HEAD_CUT[sourceItem.kind] * sourceScale, raw[0]![1] + parsed.d0[1] * HEAD_CUT[sourceItem.kind] * sourceScale];
+  const targetBase: Pt = targetItem === undefined ? raw[n - 1]!
+    : targetCanon !== undefined
+      ? [targetCanon.tip[0] - targetCanon.dir[0] * HEAD_CUT[targetItem.kind] * targetCanon.scale, targetCanon.tip[1] - targetCanon.dir[1] * HEAD_CUT[targetItem.kind] * targetCanon.scale]
+      : [raw[n - 1]![0] - parsed.d1[0] * HEAD_CUT[targetItem.kind] * targetScale, raw[n - 1]![1] - parsed.d1[1] * HEAD_CUT[targetItem.kind] * targetScale];
+  const path: Pt[] = [];
+  if (n === 2) {
+    // One straight route: the shaft is the segment between the two end points above.
+    pushPt(path, sourceBase);
+    pushPt(path, targetBase);
+    if (path.length === 1) path.push(targetBase);
+  } else {
+    pushPt(path, sourceBase);
+    if (sourceCanon !== undefined) pushPt(path, baseElbow(raw[1]!, sourceBase, sourceCanon.dir));
+    for (let i = 1; i < n - 1; i += 1) pushPt(path, raw[i]!);
+    if (targetCanon !== undefined) pushPt(path, baseElbow(raw[n - 2]!, targetBase, targetCanon.dir));
+    pushPt(path, targetBase);
+  }
   const headPlan = (item: HeadPlan, canon: CanonicalHead | undefined, scale: number): HeadPlan =>
     canon === undefined ? { ...item, scale } : { ...item, tip: canon.tip, dir: canon.dir, scale };
   const heads: HeadPlan[] = [];
   if (sourceItem !== undefined) heads.push(headPlan(sourceItem, sourceCanon, sourceScale));
   if (targetItem !== undefined) heads.push(headPlan(targetItem, targetCanon, targetScale));
   return { path, heads };
+}
+
+/**
+ * A relation whose two heads had to shrink below the recognisable minimum scale to fit their
+ * route at all: the route is shorter than both minimum heads together, so no shaft reservation
+ * remains. The heads are painted at the largest equal scale that fits (they meet, never
+ * overlap); this diagnostic reports the loss instead of hiding it.
+ */
+export interface ArchimateEdgeDiagnostic {
+  readonly code: "edge-heads-too-short";
+  readonly occurrence: string;
+  readonly relationType: string;
+  readonly severity: "info";
+  readonly reason: "below-minimum-head-scale";
+  /** Length the two heads together need at the minimum recognisable scale. */
+  readonly neededPx: number;
+  /** Length of the route the heads had to fit. */
+  readonly allocatedPx: number;
+  /** The equal head scale actually painted (below `HEAD_MIN_SCALE`). */
+  readonly scale: number;
+}
+
+/**
+ * The two-headed relations of `edges` whose heads could not both be painted at the recognisable
+ * minimum scale inside their route (see `ArchimateEdgeDiagnostic`), planned with each shared
+ * fan's canonical geometry. A single-headed relation never reports here: its head already fits
+ * its terminal run at whatever positive scale the run admits.
+ */
+export function archimateEdgeDiagnostics(edges: readonly ArchimateEdgePaint[]): readonly ArchimateEdgeDiagnostic[] {
+  const canonical = canonicalHeadGeometry(edges);
+  const diagnostics: ArchimateEdgeDiagnostic[] = [];
+  for (const edge of edges) {
+    const parsed = parseEdge(edge);
+    const plan = planEdge(edge, canonical);
+    if (parsed === undefined || plan === undefined || plan.heads.length < 2) continue;
+    const combined = plan.heads.reduce((sum, item) => sum + HEAD_LENGTH[item.kind] * item.scale, 0);
+    const smallest = Math.min(...plan.heads.map((item) => item.scale));
+    if (combined > parsed.total + 1e-9 || (parsed.headsBelowMinimum && smallest < HEAD_MIN_SCALE - 1e-9)) {
+      diagnostics.push({
+        code: "edge-heads-too-short",
+        occurrence: edge.occurrence,
+        relationType: edge.spec.type,
+        severity: "info",
+        reason: "below-minimum-head-scale",
+        neededPx: HEAD_MIN_SCALE * parsed.need,
+        allocatedPx: parsed.total,
+        scale: smallest,
+      });
+    }
+  }
+  return diagnostics;
 }
 
 const DOTTED = new Set(["access", "realization"]);
