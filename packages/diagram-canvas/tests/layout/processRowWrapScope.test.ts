@@ -33,7 +33,9 @@ describe("processRowWrap is opt-in: non-Focus process geometry is unchanged", ()
     for (const width of [390, 1280]) {
       const off = layoutProcess(branchingProcessDoc(), options(width));
       expect((off as { labelBoxes?: unknown }).labelBoxes).toBeUndefined();
-      expect((off.warnings ?? []).map((w) => w.code)).not.toContain("route-obstructed");
+      expect(off.status).toBe("laid-out");
+      const warnings = off.status === "laid-out" ? off.warnings : [];
+      expect(warnings.map((w) => w.code)).not.toContain("route-obstructed");
     }
   });
 

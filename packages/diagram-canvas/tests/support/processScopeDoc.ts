@@ -68,7 +68,7 @@ export function layoutSignature(result: {
   readonly status: string;
   readonly view?: {
     readonly entityOccurrences: Readonly<Record<string, { readonly geometry: { x: number; y: number; width: number; height: number } }>>;
-    readonly relationOccurrences: Readonly<Record<string, { readonly waypoints: readonly { x: number; y: number }[] }>>;
+    readonly relationOccurrences: Readonly<Record<string, { readonly waypoints?: readonly { x: number; y: number }[] }>>;
   };
   readonly fit?: { readonly width: number; readonly height: number; readonly zoom: number; readonly direction: string };
   readonly labelBoxes?: unknown;
@@ -85,6 +85,6 @@ export function layoutSignature(result: {
       const g = view.entityOccurrences[id]!.geometry;
       return [id, r(g.x), r(g.y), r(g.width), r(g.height)];
     }),
-    relations: Object.keys(view.relationOccurrences).sort().map((id) => [id, view.relationOccurrences[id]!.waypoints.map((p) => [r(p.x), r(p.y)])]),
+    relations: Object.keys(view.relationOccurrences).sort().map((id) => [id, (view.relationOccurrences[id]!.waypoints ?? []).map((p) => [r(p.x), r(p.y)])]),
   };
 }
