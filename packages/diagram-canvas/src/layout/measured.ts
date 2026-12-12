@@ -118,6 +118,10 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
+import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING } from "./archimateGeometry.js";
+
+/** Relation types of archimate@2 that share one head through a fan. */
+const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
 import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
 import {
@@ -930,6 +934,17 @@ function layoutMeasuredPass(
       const expanded = kind === "container-expanded" || kind === "legend-expanded";
       box = measureSceneBox(expanded && entry?.form === "card" ? { ...entry, form: "container" } : entry,
         id, width, collapsed, measure, metrics.containerPadding, narrowCards);
+      // archimate@2: every card is one 16:9 box and every expanded zone keeps exactly 72 above its first row (its tab is 54).
+      const archimateEntity = document.entities[projected.entityOccurrences[id]?.entity!];
+      if (archimateEntity?.profile === ARCHIMATE2_PROFILE_ID) {
+        if (kind === "leaf" || collapsed) {
+          const side = archimateEntity.type === "junction" ? ARCHIMATE_JUNCTION_SIZE : undefined;
+          box = { ...box, width: side ?? ARCHIMATE_CARD.width, height: side ?? ARCHIMATE_CARD.height, diagnostics: [] };
+        } else if (expanded) {
+          const floor = ARCHIMATE_ZONE_PADDING.top - anatomyZoneGeometry(occurrenceAnatomy(id)).headerInset - metrics.containerPadding;
+          box = { ...box, header: { ...box.header, height: floor }, diagnostics: [] };
+        }
+      }
       sceneBoxCache.set(key, box);
       if (width === undefined && collapsed) {
         // Placement can reuse the measurement at the width chosen by the card.
@@ -3478,11 +3493,14 @@ function layoutMeasuredPass(
         if (occurrence === undefined) continue;
         const semantic = document.relations[occurrence.relation];
         if (semantic?.profile === "erd@1" || semantic?.type === "flow-step") continue;
+        // archimate@2: only composition, aggregation and specialization share a fan, each with its own kind.
+        const archimateType = semantic?.profile === ARCHIMATE2_PROFILE_ID ? semantic.type : undefined;
+        if (archimateType !== undefined && !ARCHIMATE_FAN_TYPES.has(archimateType)) continue;
         const relStyle = relationPresentationFor(presentation.relations, occurrence.id, occurrence.relation);
         const resolvedStroke = resolveDashPattern(occurrence.strokeStyle ?? relStyle?.strokeStyle)?.style ?? "solid";
         const resolvedArrow = resolveArrowhead(occurrence.arrowhead ?? relStyle?.arrowhead)?.canonicalKind ?? "arrow";
         const resolvedEmphasis = resolveLinkEmphasis(occurrence.emphasis ?? relStyle?.emphasis)?.emphasis ?? "default";
-        const styleKey = linkStyleKey({ strokeStyle: resolvedStroke, arrowhead: resolvedArrow, emphasis: resolvedEmphasis });
+        const styleKey = archimateType === undefined ? linkStyleKey({ strokeStyle: resolvedStroke, arrowhead: resolvedArrow, emphasis: resolvedEmphasis }) : `archimate:${archimateType}`;
         const sourceRole = occurrence.endpoints.find((ep) => ep.role === "source");
         const targetRole = occurrence.endpoints.find((ep) => ep.role === "target");
         const passable = new Set<EntityRef>([
@@ -5566,7 +5584,12 @@ function readMeasuredGraph(
     if (isContainment) {
       const parent = role("parent") as EntityRef | undefined;
       const child = role("child") as EntityRef | undefined;
-      if (parent !== undefined && child !== undefined) parentOf.set(child, parent);
+      if (parent !== undefined && child !== undefined) {
+        parentOf.set(child, parent);
+        // archimate@2: an element that nests others by containment (an actor around
+        // its actors, an organization...) is the frame of its parts, whatever its type.
+        if (relation.profile === ARCHIMATE2_PROFILE_ID && kinds.get(parent) === "node") kinds.set(parent, "container");
+      }
       continue;
     }
     const end = (name: string): { entity: EntityRef; port?: import("@sentropic/diagram-core").PortRef } | undefined => {

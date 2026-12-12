@@ -151,3 +151,24 @@ export const ARCHIMATE_M1_SPECIMEN = {
   groupingShape: "grouping-frame",
   associationShape: "connector",
 } as const;
+
+/**
+ * ArchiMate 3.2 corner glyphs of the Sparx-faithful notation. They replace the
+ * legacy marks of the same name for the scene painter only; every other icon
+ * keeps the shared path.
+ */
+const ARCHIMATE_SPARX_ICON_OVERRIDES: Readonly<Record<string, string>> = {
+  requirement: "M5 4h10l-4 8H1Z",
+  constraint: "M5 4h2l-4 8H1Zm4 0h6l-4 8H5Z",
+  principle: "M4 1.5h8q1 0 1 1v11q0 1-1 1H4q-1 0-1-1v-11q0-1 1-1ZM8 4.5V9m0 2.5h.1",
+  resource: "M1.5 4h12v8h-12Zm12 2.5h1.5v3h-1.5M4.5 6v4m3-4v4m3-4v4",
+  "course-of-action": "M9 5a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0Zm2.5 0a1 1 0 1 0 2 0a1 1 0 1 0-2 0ZM2 13c3 4 8 0 9-5m-4 2 4-2 1 4",
+  plateau: "M8 3.5h6M5 8h6m-9 4.5h6",
+  gap: "M13 8a5 5 0 1 0-10 0a5 5 0 1 0 10 0ZM1 6h14M1 10h14",
+  "system-software": "M12 9a5 5 0 1 0-10 0a5 5 0 1 0 10 0ZM6 3.8a5 5 0 0 1 7.4 6.5",
+};
+
+/** Corner glyph path of the Sparx-faithful notation, in the 16 unit icon box. */
+export function archimateSparxIconPath(icon: string): string | undefined {
+  return Object.hasOwn(ARCHIMATE_SPARX_ICON_OVERRIDES, icon) ? ARCHIMATE_SPARX_ICON_OVERRIDES[icon] : archimateTypeIconPath(icon);
+}
