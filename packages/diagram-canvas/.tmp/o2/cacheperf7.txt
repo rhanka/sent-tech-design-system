@@ -1,0 +1,50 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/diagram-canvas[39m
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts[2m > [22m[2mDC-2b measured performance[2m > [22m[2mshould revisit the first fixed-point fold states within 5 ms p95
+[22m[39mDC-2b AC-P3 vue-globale/after: 240 hits, p95 0.183 ms <= 5 ms; cold folded 508.496 ms; 2 entries / 103248 bytes retained
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts[2m > [22m[2mDC-2b measured performance[2m > [22m[2mshould preserve fresh result bytes and bound cold interactions on both reference scenes
+[22m[39mDC-2b cold vue-globale/after: median 459.222 ms, worst 572.435 ms < 1800 ms; worker trigger 900 ms
+DC-2b cold largeDocumentSpec: median 72.839 ms, worst 76.924 ms < 1800 ms; worker trigger 900 ms
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts[2m > [22m[2mDC-2b measured performance[2m > [22m[2mshould release the cache across ten create/fold/dispose cycles within 2 MiB (sample 2)
+[22m[39mDC-2b AC-P1 V8 median-of-3: 240 fold/unfold cycles -0.021 MiB <= 5 MiB; 60 s virtual + 500 ms real idle 0.336 MiB <= 1 MiB; samples -0.024, -0.021, 0.566 / 0.249, 0.336, 0.378
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts
+[22m[39mDC-2b AC-P5 engine disposal V8 median-of-3: 0.157 MiB <= 2 MiB
+
+ [31m❯[39m [30m[45m cache-performance [49m[39m tests/layout/cache-performance.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 37807[2mms[22m[39m
+     [33m[2m✓[22m[39m should revisit the first fixed-point fold states within 5 ms p95 [33m 2566[2mms[22m[39m
+     [33m[2m✓[22m[39m should preserve fresh result bytes and bound cold interactions on both reference scenes [33m 2259[2mms[22m[39m
+[31m     [31m×[31m should retain <= 5 MiB after 240 fold/unfold cycles and <= 1 MiB over 60 s idle (median of 3)[39m[33m 10005[2mms[22m[39m
+     [33m[2m✓[22m[39m should release the cache across ten create/fold/dispose cycles within 2 MiB (sample 1) [33m 7490[2mms[22m[39m
+     [33m[2m✓[22m[39m should release the cache across ten create/fold/dispose cycles within 2 MiB (sample 2) [33m 7431[2mms[22m[39m
+     [33m[2m✓[22m[39m should release the cache across ten create/fold/dispose cycles within 2 MiB (sample 3) [33m 8051[2mms[22m[39m
+ [32m✓[39m [30m[42m unit [49m[39m tests/presentation/firstPaintRegressions.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 5525[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps r7-connectors clear at 24px label size and on 390x844 phone [33m 380[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps narrow-card r7 scenes visible and clear on 390x844 [33m 1583[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps h2-aspect-16-9 clear at 1440x900 [33m 1145[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps h2-aspect-16-9 clear at 390x844 [33m 2414[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[45m cache-performance [49m[39m tests/layout/cache-performance.test.ts[2m > [22mDC-2b measured performance[2m > [22mshould retain <= 5 MiB after 240 fold/unfold cycles and <= 1 MiB over 60 s idle (median of 3)
+[31m[1mError[22m: Test timed out in 10000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".[39m
+[36m [2m❯[22m tests/layout/cache-performance.test.ts:[2m92:3[22m[39m
+    [90m 90|[39m   })[33m;[39m
+    [90m 91|[39m
+    [90m 92|[39m   it("should retain <= 5 MiB after 240 fold/unfold cycles and <= 1 MiB…
+    [90m   |[39m   [31m^[39m
+    [90m 93|[39m     [35mconst[39m projection [33m=[39m vi[33m.[39m[34mspyOn[39m(presentation[33m,[39m [32m"resolveScene"[39m)[33m;[39m
+    [90m 94|[39m     [35mlet[39m projections [33m=[39m [34m0[39m[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m9 passed[39m[22m[90m (10)[39m
+[2m   Start at [22m 21:58:09
+[2m   Duration [22m 47.10s[2m (transform 2.84s, setup 0ms, import 3.39s, tests 43.33s, environment 0ms)[22m
+

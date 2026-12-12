@@ -1,0 +1,331 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/diagram-canvas[39m
+
+[90mstdout[2m | tests/layout/fold-click-perf.test.ts[2m > [22m[2mfold-click performance (governance scene)[2m > [22m[2mkeeps every cold fold click of the governance scene inside the owner ceiling
+[22m[39mfold-click, readme-overview (11 containers, 11 single-open states, 4 measured rounds + 1 warm-up, cold cache per click): median 103 ms, p95 766 ms, max 805 ms, fastest 86 ms (ceiling 1000 ms, median target 100 ms, enforced at 257 ms = 3x the fastest); presets all-folded 89/all-open 861/all-folded 127/all-open 1043/all-folded 98/all-open 891/all-folded 119/all-open 1067 ms; warm-up round single max 1614 ms, presets all-folded 202/all-open 1375 ms (reported only)
+
+[90mstdout[2m | tests/layout/fold-click-perf.test.ts[2m > [22m[2mfold-click performance (governance scene)[2m > [22m[2mserves the fold states the host prewarmed from its cache instead of relaying out
+[22m[39mfold-click, readme-overview, prewarmed session: median 0 ms, max 1 ms
+
+ [31m❯[39m [30m[45m cache-performance [49m[39m tests/layout/fold-click-perf.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[90m2 todo[39m[2m)[22m[33m 23307[2mms[22m[39m
+[31m     [31m×[31m keeps every cold fold click of the governance scene inside the owner ceiling[39m[33m 17036[2mms[22m[39m
+     [33m[2m✓[22m[39m serves the fold states the host prewarmed from its cache instead of relaying out [33m 1687[2mms[22m[39m
+     [33m[2m✓[22m[39m lays a fold state out twice identically, which is what lets the host reuse it [33m 4582[2mms[22m[39m
+   [2m[90m□[39m[22m should render the governance scene for the first time in under 1000 ms (measured 1489 ms in Chromium: cold first open, before any click budget applies)
+   [2m[90m□[39m[22m should open all 11 containers of the governance scene inside the 100 ms median target (measured 700 ms of engine work, and 1088 ms on the first run of a fresh process against the 1000 ms ceiling)
+[90mstdout[2m | tests/layout/cache-performance.test.ts[2m > [22m[2mDC-2b measured performance[2m > [22m[2mshould revisit the first fixed-point fold states within 5 ms p95
+[22m[39mDC-2b AC-P3 vue-globale/after: 240 hits, p95 0.178 ms <= 5 ms; cold folded 1076.202 ms; 2 entries / 103248 bytes retained
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts[2m > [22m[2mDC-2b measured performance[2m > [22m[2mshould preserve fresh result bytes and bound cold interactions on both reference scenes
+[22m[39mDC-2b cold vue-globale/after: median 300.917 ms, worst 331.078 ms < 1800 ms; worker trigger 900 ms
+DC-2b cold largeDocumentSpec: median 93.192 ms, worst 132.970 ms < 1800 ms; worker trigger 900 ms
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts[2m > [22m[2mDC-2b measured performance[2m > [22m[2mshould retain <= 5 MiB after 240 fold/unfold cycles and <= 1 MiB over 60 s idle (median of 3)
+[22m[39mDC-2b AC-P1 V8 median-of-3: 240 fold/unfold cycles 0.074 MiB <= 5 MiB; 60 s virtual + 500 ms real idle 0.337 MiB <= 1 MiB; samples -0.012, 0.074, 0.284 / 0.333, 0.337, 0.375
+
+[90mstdout[2m | tests/layout/cache-performance.test.ts
+[22m[39mDC-2b AC-P5 engine disposal V8 median-of-3: 0.197 MiB <= 2 MiB
+
+ [32m✓[39m [30m[45m cache-performance [49m[39m tests/layout/cache-performance.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 39838[2mms[22m[39m
+     [33m[2m✓[22m[39m should revisit the first fixed-point fold states within 5 ms p95 [33m 3214[2mms[22m[39m
+     [33m[2m✓[22m[39m should preserve fresh result bytes and bound cold interactions on both reference scenes [33m 2000[2mms[22m[39m
+     [33m[2m✓[22m[39m should retain <= 5 MiB after 240 fold/unfold cycles and <= 1 MiB over 60 s idle (median of 3) [33m 9808[2mms[22m[39m
+     [33m[2m✓[22m[39m should release the cache across ten create/fold/dispose cycles within 2 MiB (sample 1) [33m 8479[2mms[22m[39m
+     [33m[2m✓[22m[39m should release the cache across ten create/fold/dispose cycles within 2 MiB (sample 2) [33m 8235[2mms[22m[39m
+     [33m[2m✓[22m[39m should release the cache across ten create/fold/dispose cycles within 2 MiB (sample 3) [33m 8098[2mms[22m[39m
+[90mstdout[2m | tests/layout/label-detour-equivalence.test.ts[2m > [22m[2mlabelDetour F1 pruning — equivalence with the pre-F1 enumeration
+[22m[39mlabelDetour equivalence: Verify sample, 162 compared calls (1 with allowLoop), 83 deferred calls, worst state 4040 ms, median 2879 ms
+
+ [32m✓[39m [30m[46m label-detour-equality [49m[39m tests/layout/label-detour-equivalence.test.ts [2m([22m[2m6 tests[22m[2m)[22m[33m 16287[2mms[22m[39m
+     [33m[2m✓[22m[39m returns the reference routes in 'folded' [33m 2985[2mms[22m[39m
+     [33m[2m✓[22m[39m returns the reference routes in 'components' [33m 4041[2mms[22m[39m
+     [33m[2m✓[22m[39m returns the reference routes in 'unfolded' [33m 2880[2mms[22m[39m
+     [33m[2m✓[22m[39m returns the reference routes in 'click occurrence:e.n063' [33m 2361[2mms[22m[39m
+     [33m[2m✓[22m[39m returns the reference routes in 'click occurrence:e.n055' [33m 1612[2mms[22m[39m
+     [33m[2m✓[22m[39m returns the reference routes in 'click occurrence:e.n063+occurrence:e.…' [33m 2402[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/rowpack.test.ts [2m([22m[2m32 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 30286[2mms[22m[39m
+[31m     [31m×[31m matches the pinned after numbers[39m[32m 53[2mms[22m[39m
+[31m     [31m×[31m Appendix E: the pinned per-scene bounds reproduce independently and match the frozen base-gap shelves[39m[33m 879[2mms[22m[39m
+     [32m✓[39m Appendix E: capped scenes are centred at exactly MAX_DISPLAY_SCALE with letterboxing[32m 4[2mms[22m[39m
+     [32m✓[39m Appendix E: cap scope includes route/label extents and uses the unrounded fit before the readability floor[32m 1[2mms[22m[39m
+     [33m[2m✓[22m[39m AC-1: no rowPack option packs every level toward 16:9; the option only tunes the objective [33m 9968[2mms[22m[39m
+     [32m✓[39m AC-26/BF-3: no route and no label of an edge leaves the content box of the container its two ends share[32m 7[2mms[22m[39m
+[31m     [31m×[31m BF-6: widening a gutter never re-wraps a shelf — shelf membership is the one packed at the base gaps[39m[33m 609[2mms[22m[39m
+     [32m✓[39m AC-19/AC-3: every sibling gap, root included, is within [base, cap] on both axes[32m 2[2mms[22m[39m
+[31m     [31m×[31m AC-24: no empty lane — a gutter wider than the base gap is crossed by a routed edge or a label[39m[32m 1[2mms[22m[39m
+     [32m✓[39m A1: each shared lane follows its routed traffic, including lanes without labels[32m 2[2mms[22m[39m
+     [32m✓[39m §3.5/P-7: a widened gutter never shifts one shelf against the others — columns stay aligned[32m 3[2mms[22m[39m
+     [32m✓[39m AC-25: case-skills-r9 unfolded gutters are 24 px without a label and at most 32 px with one[32m 1[2mms[22m[39m
+     [32m✓[39m no route runs through the title band of an expanded zone[32m 0[2mms[22m[39m
+     [32m✓[39m case-trackfocus-r9 unfolded: no route runs through a title band or through a card[32m 0[2mms[22m[39m
+     [32m✓[39m AC-25: zero routes through cards and zero route-obstructed on every view[32m 0[2mms[22m[39m
+     [32m✓[39m L-R9: full routes of one unordered pair never share a segment or cross, including repaired dock joins[32m 1[2mms[22m[39m
+     [32m✓[39m AC-2/BF-1: no level of two siblings or more is stacked in one single vertical column[32m 1[2mms[22m[39m
+     [32m✓[39m §7.3 small views: two cards alone draw the admissible optimum, one row of two[32m 0[2mms[22m[39m
+     [32m✓[39m AC-20/Appendix E: every view moves toward 16:9; frame-limited views beat the baseline frame fill[32m 1[2mms[22m[39m
+     [32m✓[39m §7.3 scene band: strictly smaller than the baseline on Y; within the gap cap on X[32m 0[2mms[22m[39m
+     [32m✓[39m AC-4: siblings keep the cards[] reading order at the root and in every zone[32m 0[2mms[22m[39m
+     [32m✓[39m AC-10: cards and collapsed zones keep 460 px width and grow for content; no visible leaf overlaps another[32m 13[2mms[22m[39m
+     [33m[2m✓[22m[39m AC-9/W-6: every view, folded ones included, passes validateView with zero diagnostics [33m 2309[2mms[22m[39m
+     [33m[2m✓[22m[39m AC-7/AC-17: identical inputs give identical bytes and the emitted orientation map is a fixed point [33m 9137[2mms[22m[39m
+     [32m✓[39m AC-16: the orientation of a level follows the fold state through a real toggle (case-trackfocus-r9)[32m 297[2mms[22m[39m
+     [33m[2m✓[22m[39m AC-8/AC-17/O-5: every fold toggle A → B → A → B repeats byte for byte, the orientation map fed forward [33m 3264[2mms[22m[39m
+     [33m[2m✓[22m[39m AC-8/S-1: a fold toggle moves no sibling inside a level it leaves unchanged [33m 3719[2mms[22m[39m
+     [32m✓[39m §5.1/§5.3: the display scale comes from cameraFit, holds the readability floor, and scales edge labels with the drawing[32m 4[2mms[22m[39m
+     [32m✓[39m AC-21 report: zero unplaced and zero overlaps on every view (live)[32m 1[2mms[22m[39m
+     [32m✓[39m a folded view places no fewer labels than the column baseline[32m 0[2mms[22m[39m
+     [32m✓[39m §7.3 root aspect: views with nine visible leaves or more land within 0.35 of the 16:9 log aspect[32m 0[2mms[22m[39m
+     [32m✓[39m §7.3/Appendix E fill: frame-limited cluster views reach the spec threshold or the proven bound minus 0.02[32m 0[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dense-labels.test.ts [2m([22m[2m56 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 31074[2mms[22m[39m
+   [33m[2m✓[22m[39m should comb a saturated labelled channel without losing labels or covering cards (v1) [33m 535[2mms[22m[39m
+   [32m✓[39m should comb a saturated labelled channel without losing labels or covering cards (v2)[32m 164[2mms[22m[39m
+   [32m✓[39m should lay out all fourteen labels in a saturated v2 channel[32m 288[2mms[22m[39m
+   [33m[2m✓[22m[39m should centre the SVG pills on the painted paths of their own links [33m 354[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all fourteen label identifiers in the shared scene and SVG at 390 px [33m 640[2mms[22m[39m
+   [32m✓[39m should keep all 8 link labels centred on their own paths at 390 px[32m 141[2mms[22m[39m
+   [32m✓[39m should keep all 8 link labels centred on their own paths at 414 px[32m 152[2mms[22m[39m
+   [32m✓[39m should keep all 8 link labels centred on their own paths at 1280 px[32m 177[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 10 link labels centred on their own paths at 390 px [33m 441[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 10 link labels centred on their own paths at 414 px [33m 337[2mms[22m[39m
+   [32m✓[39m should keep all 10 link labels centred on their own paths at 1280 px[32m 286[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 14 link labels centred on their own paths at 390 px [33m 539[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 14 link labels centred on their own paths at 414 px [33m 389[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 14 link labels centred on their own paths at 1280 px [33m 462[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 15 link labels centred on their own paths at 390 px [33m 1362[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 15 link labels centred on their own paths at 414 px [33m 1964[2mms[22m[39m
+[31m   [31m×[31m should keep all 15 link labels centred on their own paths at 1280 px[39m[33m 922[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 18 link labels centred on their own paths at 390 px [33m 2336[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 18 link labels centred on their own paths at 414 px [33m 2004[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all 18 link labels centred on their own paths at 1280 px [33m 1123[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten governance labels centred on their own path (folded false, 390 px) [33m 640[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten governance labels centred on their own path (folded false, 414 px) [33m 376[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten governance labels centred on their own path (folded false, 1280 px) [33m 601[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 380 px [33m 525[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 382 px [33m 448[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 384 px [33m 412[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 386 px [33m 388[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 388 px [33m 372[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 390 px [33m 430[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 392 px [33m 612[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 394 px [33m 468[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 396 px [33m 507[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 398 px [33m 500[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 400 px [33m 538[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 402 px [33m 447[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 404 px [33m 488[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 406 px [33m 511[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 408 px [33m 517[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 410 px [33m 501[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 412 px [33m 493[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 414 px [33m 513[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 416 px [33m 444[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 418 px [33m 449[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 420 px [33m 500[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 422 px [33m 451[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 424 px [33m 465[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 426 px [33m 498[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 428 px [33m 481[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 430 px [33m 450[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 432 px [33m 439[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 434 px [33m 408[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 436 px [33m 429[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 438 px [33m 446[2mms[22m[39m
+   [33m[2m✓[22m[39m should keep all ten folded governance labels centred on their own path at 440 px [33m 404[2mms[22m[39m
+   [32m✓[39m should keep all ten folded governance labels centred on their own path at 1280 px[32m 226[2mms[22m[39m
+   [32m✓[39m should resize pills when a cached layout is painted at a different zoom[32m 65[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/h2/reference-gates.test.ts [2m([22m[2m9 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 30351[2mms[22m[39m
+     [32m✓[39m catalogues all 14 H2 reference scenes with valid T-rows and NE-1..NE-9 residual tags and zero client content[32m 54[2mms[22m[39m
+     [33m[2m✓[22m[39m BLOCKING H2.9 GATE: conflicts === 0, label-unplaced === 0, and route-obstructed === 0 across ALL 14 reference scenes and ALL 108 visible fold states on the @2 + r7 path [33m 12097[2mms[22m[39m
+[31m     [31m×[31m proves non-vacuity of the zero-conflict gate (fails on deliberate @2 conflict, unaudited v1 path, and non-composed @1/auto-pack)[39m[33m 1087[2mms[22m[39m
+     [32m✓[39m re-runs the H2.6 16:9 ratio gate on the final 16:9 reference scene (appctx-architecture, R-7) on the @2 + r7 path[32m 211[2mms[22m[39m
+     [33m[2m✓[22m[39m measures T-09 (schema-3), T-49/T-50 (ref-3), T-37 (ref-1), and T-45 (ref-2) residuals quantitatively [33m 465[2mms[22m[39m
+     [33m[2m✓[22m[39m verifies all browser first-paint geometry invariants on Examples A, B, and 16:9 (connectors, rounded elbows, widths, legend, label clearance) [33m 614[2mms[22m[39m
+     [32m✓[39m keeps @1 schema and anatomy contracts untouched (REQ-R7-28)[32m 2[2mms[22m[39m
+     [33m[2m✓[22m[39m BLOCKING DE3-L6c VERTICAL ECONOMY GATE: zero sigmaBands, zero I-13 spanner overlap, all vertical gutters <= 144, and zero empty vertical bands > 144 across ALL 14 H2 reference scenes and ALL 108 fold states [33m 15817[2mms[22m[39m
+     [32m✓[39m proves verticalEconomyFindings detects > 144 px adjacent-column voids even when a spanning container encloses children[32m 2[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/h2/twin.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 17438[2mms[22m[39m
+     [33m[2m✓[22m[39m renders byte-identical view and shares exact cache key for 'bare auto-pack' [33m 355[2mms[22m[39m
+     [32m✓[39m renders byte-identical view and shares exact cache key for 'rootOrder + ordering'[32m 247[2mms[22m[39m
+     [32m✓[39m renders byte-identical view and shares exact cache key for 'grouping_axis rows'[32m 220[2mms[22m[39m
+     [32m✓[39m renders byte-identical view and shares exact cache key for 'grouping_axis columns'[32m 227[2mms[22m[39m
+     [32m✓[39m renders byte-identical view and shares exact cache key for 'recursive grouping + stretch'[32m 229[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps h-cond architecture/unfolded byte-identical under @2 auto-pack [33m 843[2mms[22m[39m
+     [32m✓[39m keeps h-cond architecture/folded byte-identical under @2 auto-pack[32m 139[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps h-cond ontology/unfolded byte-identical under @2 auto-pack [33m 2952[2mms[22m[39m
+     [32m✓[39m keeps h-cond ontology/folded byte-identical under @2 auto-pack[32m 158[2mms[22m[39m
+[31m     [31m×[31m preserves DE-2 byte-identity on all 52 hints-free and @1/@2 auto-pack r7 fold states of appctx-architecture (REQ-R7-28)[39m[33m 11923[2mms[22m[39m
+     [32m✓[39m PR #327 P2 #6: preserves @1/@2 auto-pack twin parity on grouped containers (dc2a/grouping & m1d-hints shape)[32m 142[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/l3.test.ts [2m([22m[2m14 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 136469[2mms[22m[39m
+     [33m[2m✓[22m[39m wide target widths change only the camera, preserving rectangles, routes, labels and orientations [33m 10731[2mms[22m[39m
+     [32m✓[39m S-2: a fold toggle moves exactly the pinned occurrences[32m 8[2mms[22m[39m
+     [32m✓[39m S-1: an occurrence outside the toggled zone, its descendants and its ancestors' levels stays put[32m 2[2mms[22m[39m
+     [32m✓[39m AC-20: transition scenes are four separate layout calls, each gated on its own[32m 7[2mms[22m[39m
+     [32m✓[39m no label box covers a card, a collapsed box, a title band or another label, on any of the 31 views[32m 19[2mms[22m[39m
+     [32m✓[39m every placed label sits on its own route[32m 4[2mms[22m[39m
+     [32m✓[39m AC-21: zero label-unplaced on every acceptance view (DEC-3, §7.3, §10 L3)[32m 4[2mms[22m[39m
+     [33m[2m✓[22m[39m W-6: every view passes validateView with zero diagnostics [33m 2670[2mms[22m[39m
+     [33m[2m✓[22m[39m W-1/W-2/W-3: only visible occurrences take geometry; a relation hidden under a fold draws nothing; a projected one docks on the collapsed box [33m 3103[2mms[22m[39m
+     [33m[2m✓[22m[39m W-5: unfolding recomputes from the retained source — a state reached through a fold is the state laid out directly [33m 1112[2mms[22m[39m
+     [32m✓[39m AC-10: cards and collapsed zones keep their width and content height in every fold state[32m 4[2mms[22m[39m
+     [33m[2m✓[22m[39m D-2: the order of the document records changes nothing [33m 5130[2mms[22m[39m
+     [33m[2m✓[22m[39m AC-7: ten fresh Node processes give the bytes of this one, on every view [33m 108793[2mms[22m[39m
+[31m     [31m×[31m G-V1 #4: all 31 dc2a v1 views remain byte-identical to recorded origin/main digests[39m[33m 4877[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/owner-addendum.test.ts [2m([22m[2m25 tests[22m[2m | [22m[31m15 failed[39m[2m)[22m[33m 14442[2mms[22m[39m
+[31m     [31m×[31m should size every architecture/false channel from routed traffic (A1)[39m[33m 1410[2mms[22m[39m
+[31m     [31m×[31m should size every architecture/true channel from routed traffic (A1)[39m[32m 148[2mms[22m[39m
+[31m     [31m×[31m should size every ontology/false channel from routed traffic (A1)[39m[33m 2893[2mms[22m[39m
+[31m     [31m×[31m should size every ontology/true channel from routed traffic (A1)[39m[32m 103[2mms[22m[39m
+[31m     [31m×[31m should retain all memory cards, icons and complete text (A2/A5/A11)[39m[33m 328[2mms[22m[39m
+     [32m✓[39m should retain all readme-frame-cat-mcp cards, icons and complete text (A2/A5/A11)[32m 118[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-central cards, icons and complete text (A2/A5/A11)[39m[33m 1383[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-cluster-mesh cards, icons and complete text (A2/A5/A11)[39m[33m 3973[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-cm-catalog cards, icons and complete text (A2/A5/A11)[39m[32m 86[2mms[22m[39m
+     [32m✓[39m should retain all readme-frame-cm-cluster cards, icons and complete text (A2/A5/A11)[32m 75[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-cm-security cards, icons and complete text (A2/A5/A11)[39m[32m 126[2mms[22m[39m
+     [32m✓[39m should retain all readme-frame-cm-storage cards, icons and complete text (A2/A5/A11)[32m 71[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-design-system cards, icons and complete text (A2/A5/A11)[39m[32m 118[2mms[22m[39m
+     [32m✓[39m should retain all readme-frame-engram cards, icons and complete text (A2/A5/A11)[32m 85[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-h2a cards, icons and complete text (A2/A5/A11)[39m[32m 106[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-frame-surfaces cards, icons and complete text (A2/A5/A11)[39m[32m 90[2mms[22m[39m
+[31m     [31m×[31m should retain all readme-overview cards, icons and complete text (A2/A5/A11)[39m[32m 219[2mms[22m[39m
+[31m     [31m×[31m should retain all vue-globale cards, icons and complete text (A2/A5/A11)[39m[33m 467[2mms[22m[39m
+     [33m[2m✓[22m[39m should retain vue-globale content when restacking from 1440 to 390 px [33m 928[2mms[22m[39m
+     [33m[2m✓[22m[39m should retain memory content when restacking from 1440 to 390 px [33m 351[2mms[22m[39m
+     [33m[2m✓[22m[39m should preserve explicit→binding→role order and diagnose unresolved icons (A2) [33m 467[2mms[22m[39m
+     [32m✓[39m should measure a header and one distinct group per bundled relation (A12)[32m 2[2mms[22m[39m
+     [33m[2m✓[22m[39m should pin owner-approved A9 V1 spacing at 72 vertical / 96 horizontal [33m 809[2mms[22m[39m
+[31m   [31m×[31m should comb three parallel routes at the channel pitch and centre them (A1)[39m[32m 82[2mms[22m[39m
+   [32m✓[39m should preserve identifier punctuation when it fits on a line (A5/A11)[32m 1[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/h2/comb.test.ts [2m([22m[2m9 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 12444[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces the label rule (§4.6 step 1): A/B/empty falls back with reason 'labels'; A/A/empty forms one comb labelled A [33m 309[2mms[22m[39m
+     [32m✓[39m applies fan-in precedence over fan-out (§4.6 step 2) and keeps unformed fan-in members as fan-out candidates[32m 191[2mms[22m[39m
+     [32m✓[39m Review P2 #4: preserves arrowhead: 'none' on rendered fan-in AND fan-out combs (shared trunk retained, 0 arrowheads drawn)[32m 152[2mms[22m[39m
+     [33m[2m✓[22m[39m places Example B fan-in trunk in b1|b2 (T-13) and Example A fan-out trunk in tools|s1 extending past last band (T-33) [33m 470[2mms[22m[39m
+     [32m✓[39m dissolves with comb-fallback (reason: 'gutter-full') when a spanning cell crosses the trunk boundary or gutter has no free track, without widening zone gutters[32m 94[2mms[22m[39m
+[31m     [31m×[31m falls back with reason 'v1-path' on the v1 routing path while keeping zone gutters at token (§4.6 step 9)[39m[33m 668[2mms[22m[39m
+     [32m✓[39m exempts shared comb segments among same-comb members only in routeSpacing and counts shared trunk as 1 track (§4.6 step 7)[32m 1[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps fanIn: 'separate' & fanOut: 'separate' byte-identical to DE-2 output while comb mode changes view bytes [33m 587[2mms[22m[39m
+     [33m[2m✓[22m[39m BLOCKING GATE (with Review P2 #5): conflicts === 0, label-unplaced === 0, and route-obstructed === 0 across EVERY visible fold state of the H2.2 reference set (96 states on @2 + r7) and fails on a conflicting fixture [33m 9968[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/owner-renders.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m4 failed[39m[2m)[22m[33m 12009[2mms[22m[39m
+[31m   [31m×[31m should render appctx-architecture-unfolded as a complete standalone DS SVG without a browser[39m[33m 5398[2mms[22m[39m
+[31m   [31m×[31m should render vue-globale-compact as a complete standalone DS SVG without a browser[39m[33m 1178[2mms[22m[39m
+[31m   [31m×[31m should render vue-globale-folded-390 as a complete standalone DS SVG without a browser[39m[33m 1069[2mms[22m[39m
+[31m   [31m×[31m should render readme-frame-cluster-mesh as a complete standalone DS SVG without a browser[39m[33m 4266[2mms[22m[39m
+   [32m✓[39m should render readme-frame-cat-mcp as a complete standalone DS SVG without a browser[32m 97[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/h-cond.test.ts [2m([22m[2m11 tests[22m[2m | [22m[31m10 failed[39m[2m)[22m[33m 10317[2mms[22m[39m
+[31m     [31m×[31m should clear the painted connectors at the 0.30 floor in architecture[39m[33m 1612[2mms[22m[39m
+[31m     [31m×[31m should clear the painted connectors at the 0.30 floor in ontology[39m[33m 2793[2mms[22m[39m
+     [32m✓[39m should replace authored parallel routes with one visible bundle and a fresh bbox[32m 118[2mms[22m[39m
+[31m     [31m×[31m should keep architecture/unfolded/1440 complete and separated[39m[33m 754[2mms[22m[39m
+[31m     [31m×[31m should keep architecture/unfolded/390 complete and separated[39m[33m 1772[2mms[22m[39m
+[31m     [31m×[31m should keep architecture/folded/1440 complete and separated[39m[32m 137[2mms[22m[39m
+[31m     [31m×[31m should keep architecture/folded/390 complete and separated[39m[32m 126[2mms[22m[39m
+[31m     [31m×[31m should keep ontology/unfolded/1440 complete and separated[39m[33m 1857[2mms[22m[39m
+[31m     [31m×[31m should keep ontology/unfolded/390 complete and separated[39m[33m 597[2mms[22m[39m
+[31m     [31m×[31m should keep ontology/folded/1440 complete and separated[39m[32m 148[2mms[22m[39m
+[31m     [31m×[31m should keep ontology/folded/390 complete and separated[39m[33m 399[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/owner-order.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 5352[2mms[22m[39m
+   [32m✓[39m should consume the approved R14 root and child order rather than card storage order (A6)[32m 4[2mms[22m[39m
+[31m   [31m×[31m should compare memory/false grouping, reading order and channel geometry against R14 (A6)[39m[33m 4070[2mms[22m[39m
+[31m   [31m×[31m should compare memory/true grouping, reading order and channel geometry against R14 (A6)[39m[32m 264[2mms[22m[39m
+[31m   [31m×[31m should compare vue-globale/false grouping, reading order and channel geometry against R14 (A6)[39m[33m 543[2mms[22m[39m
+   [33m[2m✓[22m[39m should compare vue-globale/true grouping, reading order and channel geometry against R14 (A6) [33m 469[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/routeSpacing.test.ts [2m([22m[2m19 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[33m 4276[2mms[22m[39m
+   [32m✓[39m counts coincident straight routes even when both endpoints share ports (REQ-R7-13)[32m 2[2mms[22m[39m
+   [32m✓[39m reports 12-unit approaches and arrow tips entering the same named port (REQ-R7-13)[32m 1[2mms[22m[39m
+     [32m✓[39m computes finite channel capacity from gap, routeSpacing and borderClearance[32m 0[2mms[22m[39m
+     [32m✓[39m subdivides corridors symmetrically at routeSpacing pitch without halving even-track gutters[32m 1[2mms[22m[39m
+     [32m✓[39m returns 0 conflicts for well-spaced orthogonal routes[32m 1[2mms[22m[39m
+     [32m✓[39m detects overlapping segments between distinct routes[32m 0[2mms[22m[39m
+     [32m✓[39m detects parallel segments closer than routeSpacing[32m 0[2mms[22m[39m
+     [32m✓[39m detects neighbouring elbows closer than routeSpacing[32m 0[2mms[22m[39m
+     [32m✓[39m detects ports and arrowheads closer than routeSpacing without double-counting same-entity arrowheads[32m 1[2mms[22m[39m
+     [32m✓[39m checks startArrowhead tips on backward flow edges[32m 0[2mms[22m[39m
+     [32m✓[39m audits passable expanded ancestor zone walls for 15 px link-to-border clearance[32m 0[2mms[22m[39m
+     [32m✓[39m detects link-to-border clearance violations against non-endpoint boxes[32m 0[2mms[22m[39m
+     [32m✓[39m detects longitudinal channel capacity exceeded[32m 0[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces zero route-spacing conflicts across unfolded and folded states [33m 461[2mms[22m[39m
+     [32m✓[39m reports non-blocking diagnostics when route spacing is impossible under tight custom metrics[32m 80[2mms[22m[39m
+[31m     [31m×[31m enforces zero route-spacing conflicts on ALL 84 visible fold states of the compact h-cond reference scenes under @1 (unfolded included, REQ-R7-13)[39m[33m 3143[2mms[22m[39m
+     [32m✓[39m uses one fixed zoneGutter token (>= 96) between sibling zones on both axes and never widens it under traffic or fold while preserving dynamic leaf-card channels (REQ-R7-14 / REQ-R7-28)[32m 296[2mms[22m[39m
+[31m     [31m×[31m keeps existing v1 scenes on main routing/port/gutter behaviour without r7 routeSpacing or corner-inset capacity loss (REQ-R7-28)[39m[32m 113[2mms[22m[39m
+     [32m✓[39m keeps leaf-to-leaf and zone-to-card gaps dynamic in mixed runs (REQ-R7-14 / REQ-R7-28)[32m 172[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/tokens.test.ts [2m([22m[2m6 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 725[2mms[22m[39m
+     [32m✓[39m engine defaults equal the token values[32m 154[2mms[22m[39m
+     [32m✓[39m the edge-label line box is one number in the token, the shipped measurer and the test measurer[32m 1[2mms[22m[39m
+[31m     [31m×[31m a gap token value passed as a metric changes the geometry in the same call[39m[33m 314[2mms[22m[39m
+     [32m✓[39m a sibling-gap override above the axis cap refuses; an invalid objective refuses[32m 253[2mms[22m[39m
+     [32m✓[39m 100 %: the smallest scale of [0.50, 0.75] holding an 18 px title and a 13 px body is 0.5625; 0.62 satisfies it and is kept[32m 1[2mms[22m[39m
+     [32m✓[39m fit: the R7 floor is 0.30[32m 0[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/h2/gutters.test.ts [2m([22m[2m5 tests[22m[2m | [22m[31m3 failed[39m[2m)[22m[33m 477[2mms[22m[39m
+     [32m✓[39m emits usable strips interrupted by spanning cells and clipped strictly to the gutter next to holes[32m 170[2mms[22m[39m
+[31m     [31m×[31m Review P2: tests sibling-zone, mixed zone/leaf, and leaf/leaf grid boundaries on BOTH r7 and v1 routing paths[39m[32m 6[2mms[22m[39m
+[31m     [31m×[31m keeps zone gutters fixed on a v1-path twin of Example A, changes cache key on zoneGutter metric, and keeps auto-pack @1 untouched[39m[32m 2[2mms[22m[39m
+[31m     [31m×[31m V-S8 (REQ-R7-34 / DE3-L6a1): caps pass-2 vertical non-zone widening at 144 under zoneRule while keeping gapMinBlock = 72 and v1 (!zoneRule) at 240[39m[32m 167[2mms[22m[39m
+     [32m✓[39m PR #327 P2 #6: honours explicit @1 authored gap below axis baseGap (authoredBase) vs default min gap[32m 130[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/h2/u-extra.test.ts [2m([22m[2m7 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 2727[2mms[22m[39m
+     [32m✓[39m drops phantom bottom uExtra inside r7 auto-packed container when top-shelf U-channel already fits above lower shelf[32m 290[2mms[22m[39m
+     [32m✓[39m still reserves bounded south U-channel headroom on r7 when fixed zoneRule gutters prevent inline label placement[32m 230[2mms[22m[39m
+     [33m[2m✓[22m[39m preserves southUExtra, label placement, and F-4 cache parity through createLayoutCache() with subtreeMemo enabled [33m 511[2mms[22m[39m
+[31m     [31m×[31m preserves v1 (!r7) conditional uExtra headroom verbatim (REQ-R7-28)[39m[32m 8[2mms[22m[39m
+     [33m[2m✓[22m[39m applies bounded southUExtra (no 24-round divergence or label-unplaced) on 'composedStack' [33m 584[2mms[22m[39m
+     [33m[2m✓[22m[39m applies bounded southUExtra (no 24-round divergence or label-unplaced) on 'composedGrid' [33m 558[2mms[22m[39m
+     [33m[2m✓[22m[39m applies bounded southUExtra (no 24-round divergence or label-unplaced) on 'inheritedGrid' [33m 543[2mms[22m[39m
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/m1d-hints.test.ts [2m([22m[2m12 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 407[2mms[22m[39m
+     [32m✓[39m places siblings in the authored order[32m 43[2mms[22m[39m
+     [32m✓[39m feeds the A2 RUNZ ordering as input data with UTF-16 fallback[32m 9[2mms[22m[39m
+     [32m✓[39m feeds A2 orderings over two zones as input data[32m 7[2mms[22m[39m
+     [32m✓[39m feeds the HRPN kit grouping with interleaving and local stretch as input data[32m 264[2mms[22m[39m
+     [32m✓[39m refuses duplicate leaf membership in one context[32m 3[2mms[22m[39m
+     [32m✓[39m refuses a reference outside its sibling context[32m 2[2mms[22m[39m
+     [32m✓[39m keeps fixed cards while widening expanded boxes only[32m 8[2mms[22m[39m
+     [32m✓[39m lets local stretch override a false global stretch[32m 7[2mms[22m[39m
+     [32m✓[39m separates x effects from y effects[32m 12[2mms[22m[39m
+     [32m✓[39m refuses a sibling gap above the axis cap instead of capping it (AC-3)[32m 2[2mms[22m[39m
+[31m     [31m×[31m ignores rankGap on the measured path: roots take the token gaps[39m[32m 29[2mms[22m[39m
+     [32m✓[39m places the same ordered tree identically under reordered records[32m 18[2mms[22m[39m
+ [32m✓[39m [30m[42m unit [49m[39m tests/layout/h2/fold-plan.test.ts [2m([22m[2m7 tests[22m[2m)[22m[33m 45634[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces F-1, F-2, F-3, F-4, F-6 and memo on/off identity over Examples A & B and the 6 figkit twins (44 visible states) [33m 24484[2mms[22m[39m
+     [33m[2m✓[22m[39m enforces F-1, F-2, F-3, F-4, F-6 and memo on/off identity over all visible fold states of composed appctx-architecture (52 states) [33m 18137[2mms[22m[39m
+     [33m[2m✓[22m[39m keeps zone gutters at token across every fold state of a v1-path twin of Example A (F-6) [33m 345[2mms[22m[39m
+     [33m[2m✓[22m[39m skips DE-2 post-pass orientation retry on planned auto-packed levels even with channel-capacity-exceeded (F-2 / R-9) [33m 532[2mms[22m[39m
+     [33m[2m✓[22m[39m re-seats inheriting siblings and preserves non-inheriting stretched container internals across fold/unfold/refold with memo on & off (F-3, D-6) [33m 741[2mms[22m[39m
+     [33m[2m✓[22m[39m derives the nominal plan key per S-1 (invariant across fold states & targetWidth, sensitive to all placement & legend inputs) [33m 919[2mms[22m[39m
+     [33m[2m✓[22m[39m Review P2 #3 & R1-1 (F-3 legend): hiding second style removes free-cell legend in s2, narrows s2 on the same call, and re-seats inheriting sibling with memo on & off [33m 472[2mms[22m[39m
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance[2m > [22m[2mlays it out within 1000 ms (target 8000 px)
+[22m[39mlayout of 40 nodes / 3 levels at 8000 px: median 67.3 ms, max 82.7 ms
+
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance[2m > [22m[2mlays it out within 1000 ms (target 1200 px)
+[22m[39mlayout of 40 nodes / 3 levels at 1200 px: median 55.0 ms, max 103.3 ms
+
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance[2m > [22m[2mlays it out within 1000 ms (target 360 px)
+[22m[39mlayout of 40 nodes / 3 levels at 360 px: median 53.7 ms, max 57.0 ms
+
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance — measured path (DC-2a AC-11)[2m > [22m[2mlayoutMeasured lays vue-globale/after out within 1000 ms
+[22m[39mmeasured layout of vue-globale/after (32 boxes, 23 links): median 280.7 ms, max 579.8 ms
+
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dc2a/tuning.test.ts [2m([22m[2m4 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[32m 12[2mms[22m[39m
+[31m     [31m×[31m the pinned grid is the one the engine computes[39m[32m 9[2mms[22m[39m
+     [32m✓[39m no pair of the grid breaks a hard constraint[32m 1[2mms[22m[39m
+     [32m✓[39m records the content-height calibration without retuning shipped defaults in a patch[32m 0[2mms[22m[39m
+     [32m✓[39m hysteresis: every band of the grid gives the same toggles on the scenes; the default band is retained[32m 1[2mms[22m[39m
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance — measured path (DC-2a AC-11)[2m > [22m[2mlayoutMeasured lays ajout-preprod/after out within 1000 ms
+[22m[39mmeasured layout of ajout-preprod/after (25 boxes, 20 links): median 842.5 ms, max 943.5 ms
+
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance — measured path (DC-2a AC-11)[2m > [22m[2mlayoutMeasured lays migration-cluster-mesh/after out within 1000 ms
+[22m[39mmeasured layout of migration-cluster-mesh/after (26 boxes, 20 links): median 590.7 ms, max 604.2 ms
+
+[90mstdout[2m | tests/layout/performance.test.ts[2m > [22m[2mperformance — measured path (DC-2a AC-11)[2m > [22m[2mlayoutFolded re-lays the largest scene from its source view within 1000 ms
+[22m[39mfolded layout of vue-globale/after: median 247.4 ms, max 257.2 ms
+
+ [32m✓[39m [30m[42m unit [49m[39m tests/layout/performance.test.ts [2m([22m[2m9 tests[22m[2m | [22m[33m1 skipped[39m[2m)[22m[33m 17151[2mms[22m[39m
+     [33m[2m✓[22m[39m lays it out within 1000 ms (target 8000 px) [33m 673[2mms[22m[39m
+     [33m[2m✓[22m[39m lays it out within 1000 ms (target 1200 px) [33m 491[2mms[22m[39m
+     [33m[2m✓[22m[39m lays it out within 1000 ms (target 360 px) [33m 421[2mms[22m[39m
+     [33m[2m✓[22m[39m layoutMeasured lays vue-globale/after out within 1000 ms [33m 3139[2mms[22m[39m
+     [33m[2m✓[22m[39m layoutMeasured lays ajout-preprod/after out within 1000 ms [33m 6151[2mms[22m[39m
+     [33m[2m✓[22m[39m layoutMeasured lays migration-cluster-mesh/after out within 1000 ms [33m 4039[2mms[22m[39m
+     [33m[2m✓[22m[39m layoutFolded re-lays the largest scene from its source view within 1000 ms [33m 2234[2mms[22m[39m
+ [32m✓[39m [30m[42m unit [49m[39m tests/layout/lifecycleRouting.test.ts [2m([22m[2m25 tests[22m[2m)[22m[33m 11597[2mms[22m[39m
+     [33m[2m✓[22m[39m holds on 60 seeded machines mixing forks, skips, retries and self-transitions, in both directions [33m 9304[2mms[22m[39m
+     [33m[2m✓[22m[39m orders nested composites outer-before-inner on the frame plane inside their parent [33m 309[2mms[22m[39m

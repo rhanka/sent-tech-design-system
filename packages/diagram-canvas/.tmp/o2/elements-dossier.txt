@@ -1,0 +1,77 @@
+20:36:53 [vite-plugin-svelte] no Svelte config found at /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/elements - using default configuration.
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/elements[39m
+
+20:37:23 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/CandlestickChart.svelte:417:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:23 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/CandlestickChart.svelte:417:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:24 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/OHLCChart.svelte:432:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:24 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/OHLCChart.svelte:432:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:24 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AreaChart.svelte:553:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:24 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AreaChart.svelte:553:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:25 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/BarChart.svelte:1227:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:25 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/BarChart.svelte:1227:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:25 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/ComboChart.svelte:700:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:25 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/ComboChart.svelte:700:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:28 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/LineChart.svelte:968:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:28 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/LineChart.svelte:968:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:29 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/Popover.svelte:35:0 `<span>` with a mouseenter or mouseleave handler must have an ARIA role
+https://svelte.dev/e/a11y_no_static_element_interactions
+20:37:29 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/Popper.svelte:407:2 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:29 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/ScatterPlot.svelte:430:10 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:29 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/ScatterPlot.svelte:430:10 Non-interactive element `<rect>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:30 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AppShell.svelte:507:12 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:30 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AppShell.svelte:507:12 Non-interactive element `<div>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:30 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AppShell.svelte:561:12 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:30 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AppShell.svelte:561:12 Non-interactive element `<div>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:30 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AppShell.svelte:608:12 noninteractive element cannot have nonnegative tabIndex value
+https://svelte.dev/e/a11y_no_noninteractive_tabindex
+20:37:30 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/AppShell.svelte:608:12 Non-interactive element `<div>` should not be assigned mouse or keyboard event listeners
+https://svelte.dev/e/a11y_no_noninteractive_element_interactions
+20:37:31 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/SurveyForm.svelte:1468:8 The attribute 'aria-invalid' is not supported by the role 'group'. This role is implicit on the element `<fieldset>`
+https://svelte.dev/e/a11y_role_supports_aria_props_implicit
+20:37:31 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/SurveyForm.svelte:1518:22 The attribute 'aria-invalid' is not supported by the role 'radio'. This role is implicit on the element `<input>`
+https://svelte.dev/e/a11y_role_supports_aria_props_implicit
+20:37:31 [vite-plugin-svelte] /home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/components-svelte/dist/SurveyForm.svelte:1553:22 The attribute 'aria-invalid' is not supported by the role 'radio'. This role is implicit on the element `<input>`
+https://svelte.dev/e/a11y_role_supports_aria_props_implicit
+ [32m✓[39m tests/dossier-diagrams.test.ts [2m([22m[2m18 tests[22m[2m)[22m[33m 14252[2mms[22m[39m
+   [33m[2m✓[22m[39m renders the authoritative scene and replots it when a container folds or expands [33m 639[2mms[22m[39m
+   [33m[2m✓[22m[39m builds the same companion bytes and renders a source-only diagram ecosystem:overview [33m 3600[2mms[22m[39m
+   [33m[2m✓[22m[39m builds the same companion bytes and renders a source-only diagram flowchart LR
+reader["Reader"]
+kit["Kit"]
+reader -->|opens| kit [33m 516[2mms[22m[39m
+   [33m[2m✓[22m[39m reports all text overflow diagnostics before returning a companion or mounting [33m 397[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps the full container title and still reports a long child title [33m 695[2mms[22m[39m
+   [33m[2m✓[22m[39m resolves every pinned ecosystem scene ecosystem:overview deterministically without mutating the source [33m 2472[2mms[22m[39m
+   [33m[2m✓[22m[39m resolves every pinned ecosystem scene ecosystem:models deterministically without mutating the source [33m 477[2mms[22m[39m
+   [33m[2m✓[22m[39m resolves every pinned ecosystem scene ecosystem:knowledge deterministically without mutating the source [33m 472[2mms[22m[39m
+   [33m[2m✓[22m[39m resolves every pinned ecosystem scene ecosystem:interfaces deterministically without mutating the source [33m 828[2mms[22m[39m
+   [33m[2m✓[22m[39m refuses stale view geometry and missing diagram entries without replacing the live root [33m 1112[2mms[22m[39m
+   [33m[2m✓[22m[39m opens comments from the drawing and keeps its controls interactive in review mode [33m 416[2mms[22m[39m
+   [33m[2m✓[22m[39m renders 5-step Mermaid and inline process@1 flows as simple boxes with <=3 LR else TB, straight visible links, no icon, no + button, and a step table [33m 1228[2mms[22m[39m
+   [33m[2m✓[22m[39m keeps an independent expanded SVG for printing after the live figure folds [33m 1115[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[32m18 passed[39m[22m[90m (18)[39m
+[2m   Start at [22m 20:36:53
+[2m   Duration [22m 52.88s[2m (transform 33.21s, setup 0ms, import 37.34s, tests 14.25s, environment 308ms)[22m
+

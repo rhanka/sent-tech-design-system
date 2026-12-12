@@ -1,0 +1,151 @@
+ok bundle exists: dist/browser/elements.js
+measured Focus kit K: 1370366 bytes across 3 files
+ok reference harness built
+ok pilot: st-bar-chart renders through the property channel
+ok pilot: st-bar-chart renders through the data-island channel
+ok pilot: st-decision-dossier renders the document
+ok pilot: st-bpmn-canvas renders the F1 document
+ok pilot: the invalid envelope shows the diagnostics in the error panel (never blank)
+ok pilot: st-intent select fires on click and on keyboard activation
+ok pilot: st-intent choose-option fires on option click
+ok pilot: P-DATA — same SVG as the Svelte component on all five fixtures
+ok pilot: computed styles of the element equal the Svelte component's (checked properties)
+ok pilot: the theme applies inside the dossier and bpmn shadow roots
+measured pilot CSP violations: 0
+measured pilot offline asset degradation (jsDelivr, U-12): 8 failed asset request(s)
+ok pilot: zero console errors, zero CSP violations (offline asset rule recorded)
+ok no-bpmn: no bpmn-canvas and no focus chunk requested when no such element is on the page
+ok time-series: duplicate labels distinguish headings and SVG names
+ok BarChart shell, bar-chart-pdata-1.json
+ok DecisionDossier shell, decision-dossier.json
+ok TimeSeriesChart shell, time-series-single.json
+ok TimeSeriesChart shell, time-series-multi.json
+ok TimeSeriesChart shell, time-series-thresholds.json
+ok invalid-engines: both invalid envelopes and the mismatched envelope show the error panel (never blank)
+ok invalid-engines: the diagnostics name their code and pointer
+ok invalid-engines: invalid envelopes on both lazy elements request no engine chunk
+ok theme: theme forge via hostConfig island — scoped sheet applies inside the shadow root
+measured strict CSP: style-src violations on the injected <style>: 4
+measured strict CSP: script-src violations: 0
+measured strict CSP: shadow root adopted stylesheets: 4
+measured strict CSP: shadow root <style> elements left: 0
+measured strict row measured: injected <style> refused (4 violation(s)); wrapper re-applies component + theme styles through constructable stylesheets (4 adopted sheet(s)); rendered output styled
+ok strict: strict-CSP row measured (constructable-stylesheet fallback asserted)
+ok strict: dossier strict row — constructable dossier sheet, no <style>, 1 px outline
+ok dossier-l6: all six L6 fixtures plus near-fold and disabled islands render offline from the local bundle
+ok dossier-l6: F-R1 whole card clickable — card vs select within 1 px on every short card, padding click emits
+measured dossier-l6 computed border scan: no border-width above 1 px over six dossier mounts
+ok dossier-l6: F-R2 1 px strokes — computed scan clean over six mounts
+measured dossier-l6 computed colour scan: 14 token value(s) resolved, 0 unresolved
+ok dossier-l6: criterion 3 computed colours — card, badge, fold and selection resolve via --st-* tokens
+ok dossier-l6: F-R3/F-R7 light selection, no shift, keyboard selects then clears for isolation
+ok dossier-l6: F-R4 long arguments folded, expand reveals with no intent, near-fold renders fully
+ok dossier-l6: F-R5 renderer-chosen layout — list/grid table holds with computed columns
+ok dossier-l6: F-R6/F-R7 single annotation, discreet badge, disabled card inert
+measured dossier-l6 intent detail: {"event":"intent","name":"choose-option","target":"opt-a","context":{}}
+ok dossier-l6: criterion 4 element half — exact §4.6 choose-option detail at the boundary
+measured dossier-l6 track fixture: renders offline: title + 73 option(s), one choose-option click observed
+ok dossier-l6: criterion 1 standalone third — track fixture renders offline with one click observed
+ok dossier-l6: zero console errors, zero CSP violations on the dossier page
+measured artifact CSP (offline simulation): script-src violations: 1
+measured artifact row measured: not measurable offline: the artifact CSP permits only jsDelivr /npm/ scripts, and the published package does not exist yet (L7a); under the simulation the local bundle is refused by script-src, as the row expects for any non-published source
+ok artifact: artifact row recorded as not-measurable-offline (local bundle refused by the jsDelivr-only allowlist)
+ok Public Focus mount leaves bootstrap to the host
+ok Packaged Focus mount content matches Focus 0.6 for b5.json
+ok Packaged Focus mount content matches Focus 0.6 for decision-v1.json
+ok Packaged Focus mount content matches Focus 0.6 for decision-v2.json
+ok Packaged Focus mount content matches Focus 0.6 for disabled-action.json
+ok Packaged Focus mount content matches Focus 0.6 for evidence-summary.json
+ok Packaged Focus mount content matches Focus 0.6 for report.json
+ok Packaged Focus mount content matches Focus 0.6 for dossier-annotated.json
+ok Packaged Focus mount content matches Focus 0.6 for report with an unanchored backRef
+ok Packaged Focus mount content matches Focus 0.6 for decision-v2 with glossary and amendments
+ok Focus strict: collapsed annex exposes its level-two heading
+ok Focus strict: annex reference preserves its label and citation link
+ok Focus strict: citation opens and focuses its embedded source
+measured Focus strict: 0 external requests, 0 CSP violations
+ok Focus standalone: collapsed annex exposes its level-two heading
+ok Focus standalone: annex reference preserves its label and citation link
+ok Focus standalone: citation opens and focuses its embedded source
+measured Focus standalone: 0 external requests, 0 CSP violations
+measured Focus safe B5: 0 external requests, 0 CSP violations, 0 workers
+measured Focus application B5: 0 external requests, 0 CSP violations, 0 workers
+measured /focus-kit/diagram-safe/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-application/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-strict/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-sizing/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-sizing-small/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-sizing-large/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-process/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-process-3/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-erd/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-arch/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-generic2/: 0 external requests, 0 workers, 0 CSP violations
+measured /focus-kit/diagram-refusal/: 0 external requests, 0 workers, 0 CSP violations
+measured Focus diagram standalone: 0 external requests, 0 workers, 0 CSP violations
+measured Focus diagram standalone: 0 external requests, 0 workers, 0 CSP violations
+ok Focus kit ships CommentLayer with explicit-aid anchors
+ok Focus review kit K matches all emitted kit files
+measured Focus review kit graph: CommentLayer closure present, unrelated barrel components absent; K=1370366 bytes (index.html: 416, renderer/dossier.css: 273527, renderer/dossier.js: 1096423)
+measured Focus review hover qualification: svelte 0.73.0 with review-core 0.2.1
+ok Focus review hover h1 frames the anchored block container
+measured Focus review hover h1: {"top":0,"left":0,"width":736,"height":72}
+ok Focus review hover p frames the anchored block container
+measured Focus review hover p: {"top":367.625,"left":0,"width":736,"height":147}
+ok Focus review hover li frames the anchored block container
+measured Focus review hover li: {"top":367.625,"left":0,"width":736,"height":147}
+ok Focus review hover table frames the anchored block container
+measured Focus review hover table: {"top":367.625,"left":0,"width":736,"height":147}
+ok Focus review B5-1 capture in compiled kit
+ok Focus review B5-1 capture in compiled kit version
+ok Focus review B5-2 orphan without fallback onto C
+ok Focus review B5-2 reply from OrphanList
+ok Focus review B5-2 close from OrphanList
+ok Focus review B5-3 move resolves by aid without rewriting sectionKey
+ok Focus review step 5 reopen in compiled kit
+ok Focus review B5-6 text anchor within 2048
+ok Focus review without adapter mounts no layer
+ok Focus review B5-4 full root replacement (title/revision/order) never orphans
+ok Focus review passthrough: [n] pastilles, collapsed annex fragment and summary in review mode
+
+MEASUREMENTS
+  Focus kit K: 1370366 bytes across 3 files
+  pilot CSP violations: 0
+  pilot offline asset degradation (jsDelivr, U-12): 8 failed asset request(s)
+  strict CSP: style-src violations on the injected <style>: 4
+  strict CSP: script-src violations: 0
+  strict CSP: shadow root adopted stylesheets: 4
+  strict CSP: shadow root <style> elements left: 0
+  strict row measured: injected <style> refused (4 violation(s)); wrapper re-applies component + theme styles through constructable stylesheets (4 adopted sheet(s)); rendered output styled
+  dossier-l6 computed border scan: no border-width above 1 px over six dossier mounts
+  dossier-l6 computed colour scan: 14 token value(s) resolved, 0 unresolved
+  dossier-l6 intent detail: {"event":"intent","name":"choose-option","target":"opt-a","context":{}}
+  dossier-l6 track fixture: renders offline: title + 73 option(s), one choose-option click observed
+  artifact CSP (offline simulation): script-src violations: 1
+  artifact row measured: not measurable offline: the artifact CSP permits only jsDelivr /npm/ scripts, and the published package does not exist yet (L7a); under the simulation the local bundle is refused by script-src, as the row expects for any non-published source
+  Focus strict: 0 external requests, 0 CSP violations
+  Focus standalone: 0 external requests, 0 CSP violations
+  Focus safe B5: 0 external requests, 0 CSP violations, 0 workers
+  Focus application B5: 0 external requests, 0 CSP violations, 0 workers
+  /focus-kit/diagram-safe/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-application/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-strict/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-sizing/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-sizing-small/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-sizing-large/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-process/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-process-3/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-erd/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-arch/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-generic2/: 0 external requests, 0 workers, 0 CSP violations
+  /focus-kit/diagram-refusal/: 0 external requests, 0 workers, 0 CSP violations
+  Focus diagram standalone: 0 external requests, 0 workers, 0 CSP violations
+  Focus diagram standalone: 0 external requests, 0 workers, 0 CSP violations
+  Focus review kit graph: CommentLayer closure present, unrelated barrel components absent; K=1370366 bytes (index.html: 416, renderer/dossier.css: 273527, renderer/dossier.js: 1096423)
+  Focus review hover qualification: svelte 0.73.0 with review-core 0.2.1
+  Focus review hover h1: {"top":0,"left":0,"width":736,"height":72}
+  Focus review hover p: {"top":367.625,"left":0,"width":736,"height":147}
+  Focus review hover li: {"top":367.625,"left":0,"width":736,"height":147}
+  Focus review hover table: {"top":367.625,"left":0,"width":736,"height":147}
+
+AC-L2 Chromium suite: all assertions green.

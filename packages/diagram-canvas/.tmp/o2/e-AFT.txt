@@ -1,0 +1,12 @@
+eco:overview@undefined                   ms= 1340 rounds=3 passes=7 fit=1791x1077 conf=0 cap=0 unres=0 trim-accepted slack=[] :: ok
+eco:overview@390                         ms=  503 rounds=1 passes=3 fit=1296x1568 conf=1 cap=0 unres=0 trim-accepted slack=[] :: DossierDiagramError: Diagram "diagram-1": The DS engine reported route-spacing-conflict
+eco:overview@1440                        ms=  697 rounds=3 passes=7 fit=1791x1077 conf=0 cap=0 unres=0 trim-accepted slack=[] :: ok
+eco:models@undefined                     ms=   78 rounds=0 passes=1 fit=1211x805 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:models@390                           ms=  127 rounds=0 passes=1 fit=1211x805 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:models@1440                          ms=   72 rounds=0 passes=1 fit=1211x805 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:knowledge@undefined                  ms=   67 rounds=0 passes=1 fit=1016x544 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:knowledge@390                        ms=   71 rounds=0 passes=1 fit=1016x544 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:knowledge@1440                       ms=   81 rounds=0 passes=1 fit=1016x544 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:interfaces@undefined                 ms=  119 rounds=0 passes=1 fit=1016x744 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:interfaces@390                       ms=  265 rounds=0 passes=1 fit=1016x744 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:interfaces@1440                      ms=  117 rounds=0 passes=1 fit=1016x744 conf=0 cap=0 unres=0  slack=[] :: ok

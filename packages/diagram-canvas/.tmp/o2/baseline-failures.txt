@@ -1,0 +1,108 @@
+     × keeps every cold fold click of the governance scene inside the owner ceiling 26214ms
+     × matches the pinned after numbers 41ms
+     × Appendix E: the pinned per-scene bounds reproduce independently and match the frozen base-gap shelves 579ms
+     × BF-6: widening a gutter never re-wraps a shelf — shelf membership is the one packed at the base gaps 193ms
+     × AC-24: no empty lane — a gutter wider than the base gap is crossed by a routed edge or a label 1ms
+     × A1: each shared lane follows its routed traffic, including lanes without labels 1ms
+     × proves non-vacuity of the zero-conflict gate (fails on deliberate @2 conflict, unaudited v1 path, and non-composed @1/auto-pack) 1122ms
+     × should size every architecture/false channel from routed traffic (A1) 1678ms
+     × should size every architecture/true channel from routed traffic (A1) 129ms
+     × should size every ontology/false channel from routed traffic (A1) 2836ms
+     × should size every ontology/true channel from routed traffic (A1) 92ms
+     × should retain all memory cards, icons and complete text (A2/A5/A11) 229ms
+     × should retain all readme-frame-central cards, icons and complete text (A2/A5/A11) 4413ms
+     × should retain all readme-frame-cluster-mesh cards, icons and complete text (A2/A5/A11) 9226ms
+     × should retain all readme-frame-cm-catalog cards, icons and complete text (A2/A5/A11) 69ms
+     × should retain all readme-frame-cm-security cards, icons and complete text (A2/A5/A11) 76ms
+     × should retain all readme-frame-design-system cards, icons and complete text (A2/A5/A11) 122ms
+     × should retain all readme-frame-h2a cards, icons and complete text (A2/A5/A11) 87ms
+     × should retain all readme-frame-surfaces cards, icons and complete text (A2/A5/A11) 96ms
+     × should retain all readme-overview cards, icons and complete text (A2/A5/A11) 208ms
+     × should retain all vue-globale cards, icons and complete text (A2/A5/A11) 326ms
+   × should comb three parallel routes at the channel pitch and centre them (A1) 75ms
+   × should keep all 15 link labels centred on their own paths at 1280 px 530ms
+     × layoutMeasured lays migration-cluster-mesh/after out within 1000 ms 11424ms
+     × G-V1 #4: all 31 dc2a v1 views remain byte-identical to recorded origin/main digests 6303ms
+     × preserves DE-2 byte-identity on all 52 hints-free and @1/@2 auto-pack r7 fold states of appctx-architecture (REQ-R7-28) 13003ms
+     × falls back with reason 'v1-path' on the v1 routing path while keeping zone gutters at token (§4.6 step 9) 670ms
+   × should render appctx-architecture-unfolded as a complete standalone DS SVG without a browser 5665ms
+   × should render vue-globale-compact as a complete standalone DS SVG without a browser 959ms
+   × should render vue-globale-folded-390 as a complete standalone DS SVG without a browser 995ms
+   × should render readme-frame-cluster-mesh as a complete standalone DS SVG without a browser 10082ms
+   × should compare memory/false grouping, reading order and channel geometry against R14 (A6) 3745ms
+   × should compare memory/true grouping, reading order and channel geometry against R14 (A6) 346ms
+   × should compare vue-globale/false grouping, reading order and channel geometry against R14 (A6) 514ms
+     × should clear the painted connectors at the 0.30 floor in architecture 1565ms
+     × should clear the painted connectors at the 0.30 floor in ontology 2653ms
+     × should keep architecture/unfolded/1440 complete and separated 669ms
+     × should keep architecture/unfolded/390 complete and separated 1066ms
+     × should keep architecture/folded/1440 complete and separated 117ms
+     × should keep architecture/folded/390 complete and separated 69ms
+     × should keep ontology/unfolded/1440 complete and separated 2035ms
+     × should keep ontology/unfolded/390 complete and separated 850ms
+     × should keep ontology/folded/1440 complete and separated 157ms
+     × should keep ontology/folded/390 complete and separated 367ms
+     × preserves v1 (!r7) conditional uExtra headroom verbatim (REQ-R7-28) 6ms
+     × enforces zero route-spacing conflicts on ALL 84 visible fold states of the compact h-cond reference scenes under @1 (unfolded included, REQ-R7-13) 3211ms
+     × keeps existing v1 scenes on main routing/port/gutter behaviour without r7 routeSpacing or corner-inset capacity loss (REQ-R7-28) 83ms
+     × a gap token value passed as a metric changes the geometry in the same call 236ms
+     × Review P2: tests sibling-zone, mixed zone/leaf, and leaf/leaf grid boundaries on BOTH r7 and v1 routing paths 8ms
+     × keeps zone gutters fixed on a v1-path twin of Example A, changes cache key on zoneGutter metric, and keeps auto-pack @1 untouched 2ms
+     × V-S8 (REQ-R7-34 / DE3-L6a1): caps pass-2 vertical non-zone widening at 144 under zoneRule while keeping gapMinBlock = 72 and v1 (!zoneRule) at 240 167ms
+     × ignores rankGap on the measured path: roots take the token gaps 18ms
+     × the pinned grid is the one the engine computes 10ms
+   × should reserve the thickness of placed chips and converge without shrinking their channels (Carbon B1) 837ms
+ FAIL   cache-performance  tests/layout/fold-click-perf.test.ts > fold-click performance (governance scene) > keeps every cold fold click of the governance scene inside the owner ceiling
+ FAIL   unit  tests/layout/dense-labels.test.ts > should keep all 15 link labels centred on their own paths at 1280 px
+ FAIL   unit  tests/layout/m1d-hints.test.ts > independent axis gaps > ignores rankGap on the measured path: roots take the token gaps
+ FAIL   unit  tests/layout/performance.test.ts > performance — measured path (DC-2a AC-11) > layoutMeasured lays migration-cluster-mesh/after out within 1000 ms
+ FAIL   unit  tests/layout/routeSpacing.test.ts > measured layout route spacing enforcement and diagnostics > enforces zero route-spacing conflicts on ALL 84 visible fold states of the compact h-cond reference scenes under @1 (unfolded included, REQ-R7-13)
+ FAIL   unit  tests/layout/routeSpacing.test.ts > measured layout route spacing enforcement and diagnostics > keeps existing v1 scenes on main routing/port/gutter behaviour without r7 routeSpacing or corner-inset capacity loss (REQ-R7-28)
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should clear the painted connectors at the 0.30 floor in architecture
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should clear the painted connectors at the 0.30 floor in ontology
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep architecture/unfolded/1440 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep architecture/unfolded/390 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep architecture/folded/1440 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep architecture/folded/390 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep ontology/unfolded/1440 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep ontology/unfolded/390 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep ontology/folded/1440 complete and separated
+ FAIL   unit  tests/layout/dc2a/h-cond.test.ts > h-cond golden scenes > should keep ontology/folded/390 complete and separated
+ FAIL   unit  tests/layout/dc2a/l3.test.ts > DC-2a L3 determinism (AC-7, D-2, S-3) > G-V1 #4: all 31 dc2a v1 views remain byte-identical to recorded origin/main digests
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should size every architecture/false channel from routed traffic (A1)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should size every architecture/true channel from routed traffic (A1)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should size every ontology/false channel from routed traffic (A1)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should size every ontology/true channel from routed traffic (A1)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all memory cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-central cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-cluster-mesh cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-cm-catalog cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-cm-security cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-design-system cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-h2a cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-frame-surfaces cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all readme-overview cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > Owner addendum A1–A13 > should retain all vue-globale cards, icons and complete text (A2/A5/A11)
+ FAIL   unit  tests/layout/dc2a/owner-addendum.test.ts > should comb three parallel routes at the channel pitch and centre them (A1)
+ FAIL   unit  tests/layout/dc2a/owner-order.test.ts > should compare memory/false grouping, reading order and channel geometry against R14 (A6)
+ FAIL   unit  tests/layout/dc2a/owner-order.test.ts > should compare memory/true grouping, reading order and channel geometry against R14 (A6)
+ FAIL   unit  tests/layout/dc2a/owner-order.test.ts > should compare vue-globale/false grouping, reading order and channel geometry against R14 (A6)
+ FAIL   unit  tests/layout/dc2a/owner-renders.test.ts > should render appctx-architecture-unfolded as a complete standalone DS SVG without a browser
+ FAIL   unit  tests/layout/dc2a/owner-renders.test.ts > should render vue-globale-compact as a complete standalone DS SVG without a browser
+ FAIL   unit  tests/layout/dc2a/owner-renders.test.ts > should render vue-globale-folded-390 as a complete standalone DS SVG without a browser
+ FAIL   unit  tests/layout/dc2a/owner-renders.test.ts > should render readme-frame-cluster-mesh as a complete standalone DS SVG without a browser
+ FAIL   unit  tests/layout/dc2a/review-regressions.test.ts > should reserve the thickness of placed chips and converge without shrinking their channels (Carbon B1)
+ FAIL   unit  tests/layout/dc2a/rowpack.test.ts > DC-2a L2 row-pack gates > matches the pinned after numbers
+ FAIL   unit  tests/layout/dc2a/rowpack.test.ts > DC-2a L2 row-pack gates > Appendix E: the pinned per-scene bounds reproduce independently and match the frozen base-gap shelves
+ FAIL   unit  tests/layout/dc2a/rowpack.test.ts > DC-2a L2 row-pack gates > BF-6: widening a gutter never re-wraps a shelf — shelf membership is the one packed at the base gaps
+ FAIL   unit  tests/layout/dc2a/rowpack.test.ts > DC-2a L2 row-pack gates > AC-24: no empty lane — a gutter wider than the base gap is crossed by a routed edge or a label
+ FAIL   unit  tests/layout/dc2a/rowpack.test.ts > DC-2a L2 row-pack gates > A1: each shared lane follows its routed traffic, including lanes without labels
+ FAIL   unit  tests/layout/dc2a/tokens.test.ts > DC-2a tokens (AC-6) > a gap token value passed as a metric changes the geometry in the same call
+ FAIL   unit  tests/layout/dc2a/tuning.test.ts > DC-2a §7.5 tuning grid on the 31 views > the pinned grid is the one the engine computes
+ FAIL   unit  tests/layout/h2/comb.test.ts > H2.7 fanIn / fanOut combs (§4.6 + Review P2 #4 & #5) > falls back with reason 'v1-path' on the v1 routing path while keeping zone gutters at token (§4.6 step 9)
+ FAIL   unit  tests/layout/h2/gutters.test.ts > H2.3 emitted gutters, strips and zoneRule on both routing paths > Review P2: tests sibling-zone, mixed zone/leaf, and leaf/leaf grid boundaries on BOTH r7 and v1 routing paths
+ FAIL   unit  tests/layout/h2/gutters.test.ts > H2.3 emitted gutters, strips and zoneRule on both routing paths > keeps zone gutters fixed on a v1-path twin of Example A, changes cache key on zoneGutter metric, and keeps auto-pack @1 untouched
+ FAIL   unit  tests/layout/h2/gutters.test.ts > H2.3 emitted gutters, strips and zoneRule on both routing paths > V-S8 (REQ-R7-34 / DE3-L6a1): caps pass-2 vertical non-zone widening at 144 under zoneRule while keeping gapMinBlock = 72 and v1 (!zoneRule) at 240
+ FAIL   unit  tests/layout/h2/reference-gates.test.ts > H2.9 final reference scenes, residual measurements (T-09, T-49/T-50, T-37, T-45), and full-corpus gates > proves non-vacuity of the zero-conflict gate (fails on deliberate @2 conflict, unaudited v1 path, and non-composed @1/auto-pack)
+ FAIL   unit  tests/layout/h2/twin.test.ts > H2.2 @2 auto-pack twin byte-identity (REQ-R7-28) > preserves DE-2 byte-identity on all 52 hints-free and @1/@2 auto-pack r7 fold states of appctx-architecture (REQ-R7-28)
+ FAIL   unit  tests/layout/h2/u-extra.test.ts > V-S4 (REQ-R7-34 / DE3-L6a2): conditional south uExtra on r7 only when a south U-channel actually runs > preserves v1 (!r7) conditional uExtra headroom verbatim (REQ-R7-28)

@@ -1,0 +1,95 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.11 [39m[90m/home/antoinefa/src/sent-tech-design-system/tmp/wt-rd-26/packages/diagram-canvas[39m
+
+ [31m❯[39m [30m[42m unit [49m[39m tests/layout/dense-labels.test.ts [2m([22m[2m56 tests[22m[2m | [22m[31m1 failed[39m[2m | [22m[33m55 skipped[39m[2m)[22m[33m 891[2mms[22m[39m
+   [2m[90m↓[39m[22m should comb a saturated labelled channel without losing labels or covering cards (v1)
+   [2m[90m↓[39m[22m should comb a saturated labelled channel without losing labels or covering cards (v2)
+   [2m[90m↓[39m[22m should lay out all fourteen labels in a saturated v2 channel
+   [2m[90m↓[39m[22m should centre the SVG pills on the painted paths of their own links
+   [2m[90m↓[39m[22m should keep all fourteen label identifiers in the shared scene and SVG at 390 px
+   [2m[90m↓[39m[22m should keep all 8 link labels centred on their own paths at 390 px
+   [2m[90m↓[39m[22m should keep all 8 link labels centred on their own paths at 414 px
+   [2m[90m↓[39m[22m should keep all 8 link labels centred on their own paths at 1280 px
+   [2m[90m↓[39m[22m should keep all 10 link labels centred on their own paths at 390 px
+   [2m[90m↓[39m[22m should keep all 10 link labels centred on their own paths at 414 px
+   [2m[90m↓[39m[22m should keep all 10 link labels centred on their own paths at 1280 px
+   [2m[90m↓[39m[22m should keep all 14 link labels centred on their own paths at 390 px
+   [2m[90m↓[39m[22m should keep all 14 link labels centred on their own paths at 414 px
+   [2m[90m↓[39m[22m should keep all 14 link labels centred on their own paths at 1280 px
+   [2m[90m↓[39m[22m should keep all 15 link labels centred on their own paths at 390 px
+   [2m[90m↓[39m[22m should keep all 15 link labels centred on their own paths at 414 px
+   [2m[90m↓[39m[22m should keep all 15 link labels centred on their own paths at 1280 px
+   [2m[90m↓[39m[22m should keep all 18 link labels centred on their own paths at 390 px
+   [2m[90m↓[39m[22m should keep all 18 link labels centred on their own paths at 414 px
+   [2m[90m↓[39m[22m should keep all 18 link labels centred on their own paths at 1280 px
+   [2m[90m↓[39m[22m should keep all ten governance labels centred on their own path (folded false, 390 px)
+   [2m[90m↓[39m[22m should keep all ten governance labels centred on their own path (folded false, 414 px)
+   [2m[90m↓[39m[22m should keep all ten governance labels centred on their own path (folded false, 1280 px)
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 380 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 382 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 384 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 386 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 388 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 390 px
+[31m   [31m×[31m should keep all ten folded governance labels centred on their own path at 392 px[39m[33m 890[2mms[22m[39m
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 394 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 396 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 398 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 400 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 402 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 404 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 406 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 408 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 410 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 412 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 414 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 416 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 418 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 420 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 422 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 424 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 426 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 428 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 430 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 432 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 434 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 436 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 438 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 440 px
+   [2m[90m↓[39m[22m should keep all ten folded governance labels centred on their own path at 1280 px
+   [2m[90m↓[39m[22m should resize pills when a cached layout is painted at a different zoom
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[42m unit [49m[39m tests/layout/dense-labels.test.ts[2m > [22mshould keep all ten folded governance labels centred on their own path at 392 px
+[31m[1mAssertionError[22m: expected [ …(9) ] to deeply equal [ …(10) ][39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[33m@@ -1,7 +1,6 @@[39m
+[2m  [[22m
+[32m-   "occurrence:r.summary-cluster-mesh-engram",[39m
+[2m    "occurrence:r.summary-cluster-mesh-h2a",[22m
+[2m    "occurrence:r.summary-cluster-mesh-surfaces",[22m
+[2m    "occurrence:r.summary-design-system-cluster-mesh",[22m
+[2m    "occurrence:r.summary-engram-cluster-mesh",[22m
+[2m    "occurrence:r.summary-engram-design-system",[22m
+
+[36m [2m❯[22m expectGovernanceLabelsOnPath tests/layout/dense-labels.test.ts:[2m266:62[22m[39m
+    [90m264|[39m   [35mconst[39m { scene[33m,[39m svg } [33m=[39m [34mrenderSceneSvg[39m(input)[33m;[39m
+    [90m265|[39m   [34mexpect[39m(scene[33m.[39mr7Connectors)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m266|[39m   expect(scene.labels.map(label => label.occurrence).sort()).toEqual(g…
+    [90m   |[39m                                                              [31m^[39m
+    [90m267|[39m   const pills = [...svg.matchAll(/<g data-scene-label="([^\"]+)" trans…
+    [90m268|[39m   expect(pills.map(match => match[1]).sort()).toEqual(governanceOccurr…
+[90m [2m❯[22m tests/layout/dense-labels.test.ts:[2m292:3[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[33m55 skipped[39m[90m (56)[39m
+[2m   Start at [22m 19:39:39
+[2m   Duration [22m 2.78s[2m (transform 1.48s, setup 0ms, import 1.71s, tests 891ms, environment 0ms)[22m
+
