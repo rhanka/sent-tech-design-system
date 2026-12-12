@@ -67,6 +67,8 @@ export type TextMeasurer = ((text: string, role: TextRole | LegacyTextRole) => T
 export interface LayoutMetrics {
   /** Single fixed gutter token between sibling zones on both axes (DE-2 ask 3, default 96). */
   readonly zoneGutter?: number;
+  /** Floor of `zoneGutter` (default 96). The archimate@2 notation lowers it to its 72 grid gap. */
+  readonly zoneGutterMin?: number;
   readonly gapMin?: number;
   readonly gapMinBlock?: number;
   readonly gapBase?: number;
