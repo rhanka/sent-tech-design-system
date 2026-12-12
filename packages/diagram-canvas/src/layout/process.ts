@@ -401,6 +401,10 @@ interface PlacedGeometry {
   readonly unplacedLabels?: readonly string[];
   /** Relation ids that found no valid route (wrapped layout only); they carry no waypoints. */
   readonly unroutedEdges?: readonly string[];
+  /** Relation ids whose label stayed unplaced because the label budget ran out (wrapped layout only). */
+  readonly labelBudgetExceededLabels?: readonly string[];
+  /** True when the mandatory routing grid alone exceeded the hard node cap (wrapped layout only). */
+  readonly gridBudgetExceeded?: boolean;
 }
 
 /**
@@ -1711,6 +1715,8 @@ function wrapProcessGeometry(
     labelBoxesByRelation: out.labels,
     unplacedLabels: out.unplacedLabels,
     unroutedEdges: out.unroutedEdges,
+    labelBudgetExceededLabels: out.labelBudgetExceededLabels,
+    gridBudgetExceeded: out.gridBudgetExceeded,
   };
 }
 
@@ -1748,6 +1754,7 @@ function finishProcessLayout(
   const labelBoxes: Record<string, Rect> = {};
   const unplacedOccurrences: string[] = [];
   const unroutedOccurrences: string[] = [];
+  const labelBudgetOccurrences: string[] = [];
   for (const edge of edges) {
     const occId =
       Object.values(source?.relationOccurrences ?? {}).find((o) => o.relation === edge.id)?.id ??
@@ -1756,6 +1763,7 @@ function finishProcessLayout(
     if (ownBox !== undefined) labelBoxes[occId] = ownBox;
     if (placed.unplacedLabels?.includes(edge.id) === true) unplacedOccurrences.push(occId);
     if (placed.unroutedEdges?.includes(edge.id) === true) unroutedOccurrences.push(occId);
+    if (placed.labelBudgetExceededLabels?.includes(edge.id) === true) labelBudgetOccurrences.push(occId);
     const fromOcc = stepOccIdByEntity.get(edge.from)!;
     const toOcc = stepOccIdByEntity.get(edge.to)!;
     const resolvedRel = resolvedNotation.relations[edge.id];
@@ -1774,6 +1782,23 @@ function finishProcessLayout(
     };
   }
 
+  // An unrouted relation is never reported as laid out: the result is
+  // refused, one explicit refusal per unrouted relation, so no renderer can
+  // reconstruct a missing route (empty waypoints would draw endpoint-to-
+  // endpoint). Wrapped-layout path only: legacy geometries never set
+  // `unroutedEdges`. The Focus path already refuses on this diagnostic.
+  if (unroutedOccurrences.length > 0) {
+    const gridNote = placed.gridBudgetExceeded === true ? " (mandatory routing grid exceeds the hard node cap)" : "";
+    return refusedLayout(
+      unroutedOccurrences.map((occId) => ({
+        code: "route-obstructed" as const,
+        path: `relationOccurrences.${occId}`,
+        refs: [occId],
+        message: `no valid route (ports, obstacles or routing budget) for ${occId}${gridNote}`,
+      })),
+    );
+  }
+
   const view = {
     ...createView({
       viewId: options.viewId ?? source?.viewId ?? viewRef(isDataflow ? "dataflow" : "process"),
@@ -1787,16 +1812,19 @@ function finishProcessLayout(
   const width = Math.max(1, placed.width);
   const height = Math.max(1, placed.height);
   const zoom = Math.min(1, options.targetWidth / width);
+  const budgetSet = new Set(labelBudgetOccurrences);
   const warnings: LayoutWarning[] = [
-    ...unplacedOccurrences.map((occId) => ({
-      code: "label-unplaced" as const,
+    ...unplacedOccurrences
+      .filter((occId) => !budgetSet.has(occId))
+      .map((occId) => ({
+        code: "label-unplaced" as const,
+        refs: [occId],
+        message: `no segment holds the label of ${occId}`,
+      })),
+    ...labelBudgetOccurrences.map((occId) => ({
+      code: "label-budget-exhausted" as const,
       refs: [occId],
-      message: `no segment holds the label of ${occId}`,
-    })),
-    ...unroutedOccurrences.map((occId) => ({
-      code: "route-obstructed" as const,
-      refs: [occId],
-      message: `no valid route (ports, obstacles or routing budget) for ${occId}`,
+      message: `label placement budget exhausted before a segment held the label of ${occId}`,
     })),
   ];
 

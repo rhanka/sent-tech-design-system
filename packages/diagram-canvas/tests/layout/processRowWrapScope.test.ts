@@ -3,7 +3,7 @@ import { m3ProfileRegistry, shippedExecutorBindings } from "@sentropic/diagram-c
 import { layoutProcess } from "../../src/layout/process.js";
 import { cardLineMeasurer } from "../../src/presentation/diagramCardModel.js";
 import type { LayoutOptions } from "../../src/layout/types.js";
-import { branchingProcessDoc, layoutSignature } from "../support/processScopeDoc.js";
+import { branchingProcessDoc, hubProcessDoc, layoutSignature } from "../support/processScopeDoc.js";
 import pinned from "../support/processScopePins.json" with { type: "json" };
 
 const options = (targetWidth: number, extra: Partial<LayoutOptions> = {}): LayoutOptions => ({
@@ -36,6 +36,34 @@ describe("processRowWrap is opt-in: non-Focus process geometry is unchanged", ()
       expect(off.status).toBe("laid-out");
       const warnings = off.status === "laid-out" ? off.warnings : [];
       expect(warnings.map((w) => w.code)).not.toContain("route-obstructed");
+    }
+  });
+
+  it("P1-2: with the Focus option, an unrouted relation refuses instead of reporting laid-out", () => {
+    // Phone width: the LR geometry is wider than 390, so the wrapped path engages.
+    const on = layoutProcess(hubProcessDoc(), options(390, { processRowWrap: true }));
+    expect(on.status).toBe("refused");
+    if (on.status !== "refused") return;
+    expect(on.refusals.length).toBeGreaterThan(0);
+    for (const refusal of on.refusals) {
+      expect(refusal.code).toBe("route-obstructed");
+      expect(refusal.refs?.length).toBe(1);
+    }
+    expect(on.diagnostics.length).toBeGreaterThanOrEqual(on.refusals.length);
+    expect(on.diagnostics.every((d) => d.code === "route-obstructed")).toBe(true);
+    // Without the option the historical path is untouched (still laid out).
+    const off = layoutProcess(hubProcessDoc(), options(390));
+    expect(off.status).toBe("laid-out");
+  });
+
+  it("P1-1: the Focus option lays out a fully routed flow as laid-out with label boxes", () => {
+    for (const width of [390, 1280]) {
+      const on = layoutProcess(branchingProcessDoc(), options(width, { processRowWrap: true }));
+      expect(on.status).toBe("laid-out");
+      if (on.status !== "laid-out") return;
+      expect(on.labelBoxes).toBeDefined();
+      expect(Object.keys(on.labelBoxes ?? {}).length).toBeGreaterThan(0);
+      expect(on.warnings.map((w) => w.code)).not.toContain("route-obstructed");
     }
   });
 
