@@ -1,0 +1,308 @@
+{
+ "title": "Principes",
+ "scene": {
+  "documentId": "document:archimate-sparx-principles",
+  "schemaVersion": {
+   "major": 1,
+   "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+   "archimate@2"
+  ],
+  "typeDefinitions": {},
+  "ports": {},
+  "resources": {},
+  "extensions": [
+   {
+    "namespace": "sentropic:diagram-presentation",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:cb84c22ccac41d65",
+    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:ga\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A\",\"body\":\"Couche motivation\"}},\"entity:g1\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.1\",\"body\":\"Couche motivation\"}},\"entity:g2\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.2\",\"body\":\"Couche motivation\"}},\"entity:g3\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.3\",\"body\":\"Couche motivation\"}},\"entity:pa\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe A\",\"body\":\"Couche motivation\"}},\"entity:pb\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe B\",\"body\":\"Couche motivation\"}},\"entity:pc\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe C\",\"body\":\"Couche motivation\"}}},\"legend\":\"none\"}"
+   },
+   {
+    "namespace": "sentropic:ds-layout-hints",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:2c08a0615ddfcec8",
+    "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:ga\"]},{\"id\":\"b2\",\"items\":[\"entity:g1\",\"entity:g2\",\"entity:g3\"]},{\"id\":\"b3\",\"items\":[\"entity:pa\",\"entity:pb\",\"entity:pc\"]}],\"cells\":{\"entity:ga\":{\"column\":\"c2\"},\"entity:g1\":{\"column\":\"c1\"},\"entity:g2\":{\"column\":\"c2\"},\"entity:g3\":{\"column\":\"c3\"},\"entity:pa\":{\"column\":\"c1\"},\"entity:pb\":{\"column\":\"c2\"},\"entity:pc\":{\"column\":\"c3\"}}}},\"fanIn\":\"comb\",\"fanOut\":\"comb\",\"legend\":\"none\"}"
+   }
+  ],
+  "entities": {
+   "entity:ga": {
+    "id": "entity:ga",
+    "profile": "archimate@2",
+    "type": "goal",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Objectif A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:g1": {
+    "id": "entity:g1",
+    "profile": "archimate@2",
+    "type": "goal",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Objectif A.1"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:g2": {
+    "id": "entity:g2",
+    "profile": "archimate@2",
+    "type": "goal",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Objectif A.2"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:g3": {
+    "id": "entity:g3",
+    "profile": "archimate@2",
+    "type": "goal",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Objectif A.3"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:pa": {
+    "id": "entity:pa",
+    "profile": "archimate@2",
+    "type": "principle",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Principe A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:pb": {
+    "id": "entity:pb",
+    "profile": "archimate@2",
+    "type": "principle",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Principe B"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:pc": {
+    "id": "entity:pc",
+    "profile": "archimate@2",
+    "type": "principle",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Principe C"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   }
+  },
+  "relations": {
+   "relation:aggregation.ga.g1": {
+    "id": "relation:aggregation.ga.g1",
+    "profile": "archimate@2",
+    "type": "aggregation",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:ga"
+     },
+     {
+      "role": "target",
+      "target": "entity:g1"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:aggregation.ga.g2": {
+    "id": "relation:aggregation.ga.g2",
+    "profile": "archimate@2",
+    "type": "aggregation",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:ga"
+     },
+     {
+      "role": "target",
+      "target": "entity:g2"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:aggregation.ga.g3": {
+    "id": "relation:aggregation.ga.g3",
+    "profile": "archimate@2",
+    "type": "aggregation",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:ga"
+     },
+     {
+      "role": "target",
+      "target": "entity:g3"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:influence.pa.g1": {
+    "id": "relation:influence.pa.g1",
+    "profile": "archimate@2",
+    "type": "influence",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pa"
+     },
+     {
+      "role": "target",
+      "target": "entity:g1"
+     }
+    ],
+    "attributes": {
+     "strength": {
+      "kind": "text",
+      "value": "++"
+     }
+    }
+   },
+   "relation:influence.pb.g2": {
+    "id": "relation:influence.pb.g2",
+    "profile": "archimate@2",
+    "type": "influence",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pb"
+     },
+     {
+      "role": "target",
+      "target": "entity:g2"
+     }
+    ],
+    "attributes": {
+     "strength": {
+      "kind": "text",
+      "value": "−"
+     }
+    }
+   },
+   "relation:influence.pc.g2": {
+    "id": "relation:influence.pc.g2",
+    "profile": "archimate@2",
+    "type": "influence",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pc"
+     },
+     {
+      "role": "target",
+      "target": "entity:g2"
+     }
+    ],
+    "attributes": {
+     "strength": {
+      "kind": "text",
+      "value": "+"
+     }
+    }
+   },
+   "relation:influence.pc.g3": {
+    "id": "relation:influence.pc.g3",
+    "profile": "archimate@2",
+    "type": "influence",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pc"
+     },
+     {
+      "role": "target",
+      "target": "entity:g3"
+     }
+    ],
+    "attributes": {
+     "strength": {
+      "kind": "text",
+      "value": "−"
+     }
+    }
+   }
+  }
+ }
+}

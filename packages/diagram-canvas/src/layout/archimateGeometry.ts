@@ -1,0 +1,52 @@
+/**
+ * Sizing and spacing constants of the archimate@2 notation (owner-validated
+ * Sparx-faithful version r2.1, 11/12). Dependency-free so that the layout
+ * engine and the SVG painter read the same numbers.
+ *
+ * - one 16:9 card of 260 x 146.25 for every element type;
+ * - a 44 header row (type label centred, icon at the right);
+ * - one grid gap of 72 between neighbouring cards and zones;
+ * - one zone padding: 24 at the sides and at the bottom, 72 above the first row.
+ */
+import type { LayoutMetrics } from "./types.js";
+
+export const ARCHIMATE_CARD = Object.freeze({ width: 260, height: 146.25 });
+/** A junction is a 20 unit dot, not a card. */
+export const ARCHIMATE_JUNCTION_SIZE = 20;
+export const ARCHIMATE_GAP = 72;
+export const ARCHIMATE_ZONE_PADDING = Object.freeze({ top: 72, right: 24, bottom: 24, left: 24 });
+export const ARCHIMATE_HEADER_ROW = 44;
+/** Painted scale cap: the 0.8 px per world unit of the validated reference renders. */
+export const ARCHIMATE_MAX_DISPLAY_SCALE = 0.8;
+/** Readability floor: the 12 unit type label stays at 8 CSS px or more (12 x 2/3). */
+export const ARCHIMATE_MIN_READABLE_SCALE = 2 / 3;
+
+/** Layout metrics applied to archimate@2 scenes; an explicit host metric still wins. */
+export const ARCHIMATE_SCENE_METRICS = Object.freeze({
+  containerPadding: ARCHIMATE_ZONE_PADDING.left,
+  rowGapInline: ARCHIMATE_GAP,
+  rowGapBlock: ARCHIMATE_GAP,
+  gapMin: ARCHIMATE_GAP,
+  gapMinBlock: ARCHIMATE_GAP,
+  zoneGutter: ARCHIMATE_GAP,
+  zoneGutterMin: ARCHIMATE_GAP,
+  linkStrokeWidth: 2,
+  linkRelatedStrokeWidth: 2,
+  linkEmphasisStrokeWidth: 2,
+  edgeCornerRadius: 9,
+});
+
+export const ARCHIMATE2_PROFILE_REF = "archimate@2" as const;
+
+/** True when the document draws archimate@2 elements. */
+export function isArchimateDocument(document: { readonly profileRefs: readonly string[] }): boolean {
+  return document.profileRefs.includes(ARCHIMATE2_PROFILE_REF);
+}
+
+/** The metrics of a document: archimate@2 defaults under any host override. */
+export function withArchimateMetrics(
+  document: { readonly profileRefs: readonly string[] },
+  metrics: Partial<LayoutMetrics> | undefined,
+): Partial<LayoutMetrics> | undefined {
+  return isArchimateDocument(document) ? { ...ARCHIMATE_SCENE_METRICS, ...metrics } : metrics;
+}

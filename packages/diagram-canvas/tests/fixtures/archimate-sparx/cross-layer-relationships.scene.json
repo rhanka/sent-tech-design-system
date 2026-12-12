@@ -1,0 +1,1557 @@
+{
+ "title": "Relations entre couches",
+ "scene": {
+  "documentId": "document:archimate-sparx-cross-layer-relationships",
+  "schemaVersion": {
+   "major": 1,
+   "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+   "archimate@2"
+  ],
+  "typeDefinitions": {},
+  "ports": {},
+  "resources": {},
+  "extensions": [
+   {
+    "namespace": "sentropic:diagram-presentation",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:e732e6f21667190f",
+    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:ins\":{\"text\":{\"kicker\":\"Rôle métier\",\"title\":\"Assuré\",\"body\":\"Couche métier\"}},\"entity:cus\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"Client\",\"body\":\"Couche métier\"}},\"entity:arc\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"Assureur maison\",\"body\":\"Couche métier\"}},\"entity:sreg\":{\"text\":{\"kicker\":\"Service métier\",\"title\":\"Enregistrement des sinistres\",\"body\":\"Couche métier\"}},\"entity:sacc\":{\"text\":{\"kicker\":\"Service métier\",\"title\":\"Acceptation des sinistres\",\"body\":\"Couche métier\"}},\"entity:spay\":{\"text\":{\"kicker\":\"Service métier\",\"title\":\"Paiement des sinistres\",\"body\":\"Couche métier\"}},\"entity:insr\":{\"text\":{\"kicker\":\"Rôle métier\",\"title\":\"Assureur\",\"body\":\"Couche métier\"}},\"entity:cinfo\":{\"text\":{\"kicker\":\"Objet métier\",\"title\":\"Informations du client\",\"body\":\"Couche métier\"}},\"entity:pc\":{\"text\":{\"kicker\":\"Processus métier\",\"title\":\"Traiter un sinistre\",\"body\":\"Couche métier\"}},\"entity:pr1\":{\"text\":{\"kicker\":\"Processus métier\",\"title\":\"Enregistrer\",\"body\":\"Couche métier\"}},\"entity:pr2\":{\"text\":{\"kicker\":\"Processus métier\",\"title\":\"Accepter\",\"body\":\"Couche métier\"}},\"entity:pr3\":{\"text\":{\"kicker\":\"Processus métier\",\"title\":\"Évaluer\",\"body\":\"Couche métier\"}},\"entity:pr4\":{\"text\":{\"kicker\":\"Processus métier\",\"title\":\"Payer\",\"body\":\"Couche métier\"}},\"entity:cdm\":{\"text\":{\"kicker\":\"Service applicatif\",\"title\":\"Gestion des données client\",\"body\":\"Couche application\"}},\"entity:ppm\":{\"text\":{\"kicker\":\"Service applicatif\",\"title\":\"Traitement des paiements\",\"body\":\"Couche application\"}},\"entity:cdata\":{\"text\":{\"kicker\":\"Objet de données\",\"title\":\"Données client\",\"body\":\"Couche application\"}},\"entity:crm\":{\"text\":{\"kicker\":\"Composant applicatif\",\"title\":\"Système CRM\",\"body\":\"Couche application\"}},\"entity:fin\":{\"text\":{\"kicker\":\"Composant applicatif\",\"title\":\"Application financière\",\"body\":\"Couche application\"}},\"entity:ctab\":{\"text\":{\"kicker\":\"Artéfact\",\"title\":\"Tables de la base client\",\"body\":\"Couche technologie\"}},\"entity:djar\":{\"text\":{\"kicker\":\"Artéfact\",\"title\":\"Archive d’accès aux données\",\"body\":\"Couche technologie\"}},\"entity:hos\":{\"text\":{\"kicker\":\"Service technologique\",\"title\":\"Hébergement applicatif\",\"body\":\"Couche technologie\"}},\"entity:fweb\":{\"text\":{\"kicker\":\"Artéfact\",\"title\":\"Archive web financière\",\"body\":\"Couche technologie\"}},\"entity:dbm\":{\"text\":{\"kicker\":\"Service technologique\",\"title\":\"Gestion de base de données\",\"body\":\"Couche technologie\"}},\"entity:dbms\":{\"text\":{\"kicker\":\"Logiciel système\",\"title\":\"Système de gestion de base\",\"body\":\"Couche technologie\"}},\"entity:blade\":{\"text\":{\"kicker\":\"Appareil\",\"title\":\"Système lame\",\"body\":\"Couche technologie\"}},\"entity:apps\":{\"text\":{\"kicker\":\"Logiciel système\",\"title\":\"Serveur applicatif\",\"body\":\"Couche technologie\"}},\"entity:band-metier\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"Métier\",\"subtitle\":\"Couche métier\"}},\"entity:band-application\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"Application\",\"subtitle\":\"Couche application\"}},\"entity:band-technologie\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"Technologie\",\"subtitle\":\"Couche technologie\"}}},\"legend\":\"none\"}"
+   },
+   {
+    "namespace": "sentropic:ds-layout-hints",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:20a08525aa76a2d2",
+    "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"c1\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:band-metier\"]},{\"id\":\"b2\",\"items\":[\"entity:band-application\"]},{\"id\":\"b3\",\"items\":[\"entity:band-technologie\"]}],\"cells\":{\"entity:band-metier\":{\"column\":\"c1\"},\"entity:band-application\":{\"column\":\"c1\"},\"entity:band-technologie\":{\"column\":\"c1\"}}},\"entity:band-metier\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\",\"c4\",\"c5\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:ins\",\"entity:cus\",\"entity:arc\"]},{\"id\":\"b2\",\"items\":[\"entity:sreg\",\"entity:sacc\",\"entity:spay\",\"entity:insr\"]},{\"id\":\"b3\",\"items\":[\"entity:pc\"]},{\"id\":\"b4\",\"items\":[\"entity:cinfo\",\"entity:pr1\",\"entity:pr2\",\"entity:pr3\",\"entity:pr4\"]}],\"cells\":{\"entity:ins\":{\"column\":\"c3\"},\"entity:cus\":{\"column\":\"c4\"},\"entity:arc\":{\"column\":\"c5\"},\"entity:sreg\":{\"column\":\"c2\"},\"entity:sacc\":{\"column\":\"c3\"},\"entity:spay\":{\"column\":\"c4\"},\"entity:insr\":{\"column\":\"c5\"},\"entity:cinfo\":{\"column\":\"c1\"},\"entity:pc\":{\"column\":\"c2\"},\"entity:pr1\":{\"column\":\"c2\"},\"entity:pr2\":{\"column\":\"c3\"},\"entity:pr3\":{\"column\":\"c4\"},\"entity:pr4\":{\"column\":\"c5\"}}},\"entity:band-application\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:cdm\",\"entity:ppm\"]},{\"id\":\"b2\",\"items\":[\"entity:cdata\",\"entity:crm\",\"entity:fin\"]}],\"cells\":{\"entity:cdm\":{\"column\":\"c2\"},\"entity:ppm\":{\"column\":\"c3\"},\"entity:cdata\":{\"column\":\"c1\"},\"entity:crm\":{\"column\":\"c2\"},\"entity:fin\":{\"column\":\"c3\"}}},\"entity:band-technologie\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\",\"c4\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:ctab\",\"entity:djar\",\"entity:hos\",\"entity:fweb\"]},{\"id\":\"b2\",\"items\":[\"entity:dbm\",\"entity:dbms\",\"entity:blade\",\"entity:apps\"]}],\"cells\":{\"entity:ctab\":{\"column\":\"c1\"},\"entity:djar\":{\"column\":\"c2\"},\"entity:hos\":{\"column\":\"c3\"},\"entity:fweb\":{\"column\":\"c4\"},\"entity:dbm\":{\"column\":\"c1\"},\"entity:dbms\":{\"column\":\"c2\"},\"entity:blade\":{\"column\":\"c3\"},\"entity:apps\":{\"column\":\"c4\"}}}},\"fanIn\":\"comb\",\"fanOut\":\"comb\",\"legend\":\"none\"}"
+   }
+  ],
+  "entities": {
+   "entity:ins": {
+    "id": "entity:ins",
+    "profile": "archimate@2",
+    "type": "business-role",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Assuré"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:cus": {
+    "id": "entity:cus",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Client"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:arc": {
+    "id": "entity:arc",
+    "profile": "archimate@2",
+    "type": "business-actor",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Assureur maison"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:sreg": {
+    "id": "entity:sreg",
+    "profile": "archimate@2",
+    "type": "business-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Enregistrement des sinistres"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:sacc": {
+    "id": "entity:sacc",
+    "profile": "archimate@2",
+    "type": "business-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Acceptation des sinistres"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:spay": {
+    "id": "entity:spay",
+    "profile": "archimate@2",
+    "type": "business-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Paiement des sinistres"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:insr": {
+    "id": "entity:insr",
+    "profile": "archimate@2",
+    "type": "business-role",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Assureur"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:cinfo": {
+    "id": "entity:cinfo",
+    "profile": "archimate@2",
+    "type": "business-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Informations du client"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:pc": {
+    "id": "entity:pc",
+    "profile": "archimate@2",
+    "type": "business-process",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Traiter un sinistre"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:pr1": {
+    "id": "entity:pr1",
+    "profile": "archimate@2",
+    "type": "business-process",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Enregistrer"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:pr2": {
+    "id": "entity:pr2",
+    "profile": "archimate@2",
+    "type": "business-process",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Accepter"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:pr3": {
+    "id": "entity:pr3",
+    "profile": "archimate@2",
+    "type": "business-process",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Évaluer"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:pr4": {
+    "id": "entity:pr4",
+    "profile": "archimate@2",
+    "type": "business-process",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Payer"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:cdm": {
+    "id": "entity:cdm",
+    "profile": "archimate@2",
+    "type": "application-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Gestion des données client"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:ppm": {
+    "id": "entity:ppm",
+    "profile": "archimate@2",
+    "type": "application-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Traitement des paiements"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:cdata": {
+    "id": "entity:cdata",
+    "profile": "archimate@2",
+    "type": "data-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Données client"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:crm": {
+    "id": "entity:crm",
+    "profile": "archimate@2",
+    "type": "application-component",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Système CRM"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:fin": {
+    "id": "entity:fin",
+    "profile": "archimate@2",
+    "type": "application-component",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Application financière"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:ctab": {
+    "id": "entity:ctab",
+    "profile": "archimate@2",
+    "type": "artifact",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Tables de la base client"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:djar": {
+    "id": "entity:djar",
+    "profile": "archimate@2",
+    "type": "artifact",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Archive d’accès aux données"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:hos": {
+    "id": "entity:hos",
+    "profile": "archimate@2",
+    "type": "technology-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Hébergement applicatif"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:fweb": {
+    "id": "entity:fweb",
+    "profile": "archimate@2",
+    "type": "artifact",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Archive web financière"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:dbm": {
+    "id": "entity:dbm",
+    "profile": "archimate@2",
+    "type": "technology-service",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Gestion de base de données"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "behaviour"
+     }
+    }
+   },
+   "entity:dbms": {
+    "id": "entity:dbms",
+    "profile": "archimate@2",
+    "type": "system-software",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Système de gestion de base"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:blade": {
+    "id": "entity:blade",
+    "profile": "archimate@2",
+    "type": "device",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Système lame"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:apps": {
+    "id": "entity:apps",
+    "profile": "archimate@2",
+    "type": "system-software",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Serveur applicatif"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "active"
+     }
+    }
+   },
+   "entity:band-metier": {
+    "id": "entity:band-metier",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Métier"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   },
+   "entity:band-application": {
+    "id": "entity:band-application",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   },
+   "entity:band-technologie": {
+    "id": "entity:band-technologie",
+    "profile": "archimate@2",
+    "type": "grouping",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Technologie"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "composite"
+     }
+    }
+   }
+  },
+  "relations": {
+   "relation:in.band-metier.ins": {
+    "id": "relation:in.band-metier.ins",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:ins"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.cus": {
+    "id": "relation:in.band-metier.cus",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:cus"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.arc": {
+    "id": "relation:in.band-metier.arc",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:arc"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.sreg": {
+    "id": "relation:in.band-metier.sreg",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:sreg"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.sacc": {
+    "id": "relation:in.band-metier.sacc",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:sacc"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.spay": {
+    "id": "relation:in.band-metier.spay",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:spay"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.insr": {
+    "id": "relation:in.band-metier.insr",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:insr"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.cinfo": {
+    "id": "relation:in.band-metier.cinfo",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:cinfo"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.pc": {
+    "id": "relation:in.band-metier.pc",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:pc"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.pr1": {
+    "id": "relation:in.band-metier.pr1",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:pr1"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.pr2": {
+    "id": "relation:in.band-metier.pr2",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:pr2"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.pr3": {
+    "id": "relation:in.band-metier.pr3",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:pr3"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-metier.pr4": {
+    "id": "relation:in.band-metier.pr4",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-metier"
+     },
+     {
+      "role": "child",
+      "target": "entity:pr4"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-application.cdm": {
+    "id": "relation:in.band-application.cdm",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-application"
+     },
+     {
+      "role": "child",
+      "target": "entity:cdm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-application.ppm": {
+    "id": "relation:in.band-application.ppm",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-application"
+     },
+     {
+      "role": "child",
+      "target": "entity:ppm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-application.cdata": {
+    "id": "relation:in.band-application.cdata",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-application"
+     },
+     {
+      "role": "child",
+      "target": "entity:cdata"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-application.crm": {
+    "id": "relation:in.band-application.crm",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-application"
+     },
+     {
+      "role": "child",
+      "target": "entity:crm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-application.fin": {
+    "id": "relation:in.band-application.fin",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-application"
+     },
+     {
+      "role": "child",
+      "target": "entity:fin"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.ctab": {
+    "id": "relation:in.band-technologie.ctab",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:ctab"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.djar": {
+    "id": "relation:in.band-technologie.djar",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:djar"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.hos": {
+    "id": "relation:in.band-technologie.hos",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:hos"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.fweb": {
+    "id": "relation:in.band-technologie.fweb",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:fweb"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.dbm": {
+    "id": "relation:in.band-technologie.dbm",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:dbm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.dbms": {
+    "id": "relation:in.band-technologie.dbms",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:dbms"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.blade": {
+    "id": "relation:in.band-technologie.blade",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:blade"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:in.band-technologie.apps": {
+    "id": "relation:in.band-technologie.apps",
+    "profile": "archimate@2",
+    "type": "groupingContainment",
+    "endpoints": [
+     {
+      "role": "parent",
+      "target": "entity:band-technologie"
+     },
+     {
+      "role": "child",
+      "target": "entity:apps"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.cus.ins": {
+    "id": "relation:assignment.cus.ins",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:cus"
+     },
+     {
+      "role": "target",
+      "target": "entity:ins"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.sreg.ins": {
+    "id": "relation:serving.sreg.ins",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:sreg"
+     },
+     {
+      "role": "target",
+      "target": "entity:ins"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.sacc.ins": {
+    "id": "relation:serving.sacc.ins",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:sacc"
+     },
+     {
+      "role": "target",
+      "target": "entity:ins"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.spay.ins": {
+    "id": "relation:serving.spay.ins",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:spay"
+     },
+     {
+      "role": "target",
+      "target": "entity:ins"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.arc.insr": {
+    "id": "relation:assignment.arc.insr",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:arc"
+     },
+     {
+      "role": "target",
+      "target": "entity:insr"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.insr.pc": {
+    "id": "relation:assignment.insr.pc",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:insr"
+     },
+     {
+      "role": "target",
+      "target": "entity:pc"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:triggering.pr1.pr2": {
+    "id": "relation:triggering.pr1.pr2",
+    "profile": "archimate@2",
+    "type": "triggering",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr1"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr2"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:triggering.pr2.pr3": {
+    "id": "relation:triggering.pr2.pr3",
+    "profile": "archimate@2",
+    "type": "triggering",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr2"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr3"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:triggering.pr3.pr4": {
+    "id": "relation:triggering.pr3.pr4",
+    "profile": "archimate@2",
+    "type": "triggering",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr3"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr4"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:access.pr1.cinfo": {
+    "id": "relation:access.pr1.cinfo",
+    "profile": "archimate@2",
+    "type": "access",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr1"
+     },
+     {
+      "role": "target",
+      "target": "entity:cinfo"
+     }
+    ],
+    "attributes": {
+     "accessMode": {
+      "kind": "enum",
+      "value": "write"
+     }
+    }
+   },
+   "relation:realization.pr1.sreg": {
+    "id": "relation:realization.pr1.sreg",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr1"
+     },
+     {
+      "role": "target",
+      "target": "entity:sreg"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.pr2.sacc": {
+    "id": "relation:realization.pr2.sacc",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr2"
+     },
+     {
+      "role": "target",
+      "target": "entity:sacc"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.pr4.spay": {
+    "id": "relation:realization.pr4.spay",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pr4"
+     },
+     {
+      "role": "target",
+      "target": "entity:spay"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.cdm.pr1": {
+    "id": "relation:serving.cdm.pr1",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:cdm"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr1"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.crm.cdm": {
+    "id": "relation:realization.crm.cdm",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:crm"
+     },
+     {
+      "role": "target",
+      "target": "entity:cdm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.ppm.pr4": {
+    "id": "relation:serving.ppm.pr4",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:ppm"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr4"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.fin.ppm": {
+    "id": "relation:realization.fin.ppm",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:fin"
+     },
+     {
+      "role": "target",
+      "target": "entity:ppm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:access.crm.cdata": {
+    "id": "relation:access.crm.cdata",
+    "profile": "archimate@2",
+    "type": "access",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:crm"
+     },
+     {
+      "role": "target",
+      "target": "entity:cdata"
+     }
+    ],
+    "attributes": {
+     "accessMode": {
+      "kind": "enum",
+      "value": "write"
+     }
+    }
+   },
+   "relation:realization.cdata.cinfo": {
+    "id": "relation:realization.cdata.cinfo",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:cdata"
+     },
+     {
+      "role": "target",
+      "target": "entity:cinfo"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.ctab.cdata": {
+    "id": "relation:realization.ctab.cdata",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:ctab"
+     },
+     {
+      "role": "target",
+      "target": "entity:cdata"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:access.dbm.ctab": {
+    "id": "relation:access.dbm.ctab",
+    "profile": "archimate@2",
+    "type": "access",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dbm"
+     },
+     {
+      "role": "target",
+      "target": "entity:ctab"
+     }
+    ],
+    "attributes": {
+     "accessMode": {
+      "kind": "enum",
+      "value": "write"
+     }
+    }
+   },
+   "relation:realization.dbms.dbm": {
+    "id": "relation:realization.dbms.dbm",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dbms"
+     },
+     {
+      "role": "target",
+      "target": "entity:dbm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.dbms.djar": {
+    "id": "relation:assignment.dbms.djar",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dbms"
+     },
+     {
+      "role": "target",
+      "target": "entity:djar"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.djar.crm": {
+    "id": "relation:realization.djar.crm",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:djar"
+     },
+     {
+      "role": "target",
+      "target": "entity:crm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.hos.fin": {
+    "id": "relation:serving.hos.fin",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:hos"
+     },
+     {
+      "role": "target",
+      "target": "entity:fin"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:serving.hos.crm": {
+    "id": "relation:serving.hos.crm",
+    "profile": "archimate@2",
+    "type": "serving",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:hos"
+     },
+     {
+      "role": "target",
+      "target": "entity:crm"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.fweb.fin": {
+    "id": "relation:realization.fweb.fin",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:fweb"
+     },
+     {
+      "role": "target",
+      "target": "entity:fin"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.apps.fweb": {
+    "id": "relation:assignment.apps.fweb",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:apps"
+     },
+     {
+      "role": "target",
+      "target": "entity:fweb"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.blade.dbms": {
+    "id": "relation:assignment.blade.dbms",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:blade"
+     },
+     {
+      "role": "target",
+      "target": "entity:dbms"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:assignment.blade.apps": {
+    "id": "relation:assignment.blade.apps",
+    "profile": "archimate@2",
+    "type": "assignment",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:blade"
+     },
+     {
+      "role": "target",
+      "target": "entity:apps"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.pc.pr1": {
+    "id": "relation:composition.pc.pr1",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pc"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr1"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.pc.pr2": {
+    "id": "relation:composition.pc.pr2",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pc"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr2"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.pc.pr3": {
+    "id": "relation:composition.pc.pr3",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pc"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr3"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.pc.pr4": {
+    "id": "relation:composition.pc.pr4",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:pc"
+     },
+     {
+      "role": "target",
+      "target": "entity:pr4"
+     }
+    ],
+    "attributes": {}
+   }
+  }
+ }
+}

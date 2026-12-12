@@ -1,0 +1,444 @@
+{
+ "title": "Structure de l’information",
+ "scene": {
+  "documentId": "document:archimate-sparx-information-structure",
+  "schemaVersion": {
+   "major": 1,
+   "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+   "archimate@2"
+  ],
+  "typeDefinitions": {},
+  "ports": {},
+  "resources": {},
+  "extensions": [
+   {
+    "namespace": "sentropic:diagram-presentation",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:aa51e53d920ebff7",
+    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:mea\":{\"text\":{\"kicker\":\"Signification\",\"title\":\"Signification A\",\"body\":\"Couche motivation\"}},\"entity:bob\":{\"text\":{\"kicker\":\"Objet métier\",\"title\":\"Objet métier B\",\"body\":\"Couche métier\"}},\"entity:boa\":{\"text\":{\"kicker\":\"Objet métier\",\"title\":\"Objet métier A\",\"body\":\"Couche métier\"}},\"entity:rep\":{\"text\":{\"kicker\":\"Représentation\",\"title\":\"Représentation A\",\"body\":\"Couche métier\"}},\"entity:doa\":{\"text\":{\"kicker\":\"Objet de données\",\"title\":\"Données A\",\"body\":\"Couche application\"}},\"entity:dob\":{\"text\":{\"kicker\":\"Objet de données\",\"title\":\"Données B\",\"body\":\"Couche application\"}},\"entity:doc\":{\"text\":{\"kicker\":\"Objet de données\",\"title\":\"Données C\",\"body\":\"Couche application\"}},\"entity:dod\":{\"text\":{\"kicker\":\"Objet de données\",\"title\":\"Données D\",\"body\":\"Couche application\"}},\"entity:doe\":{\"text\":{\"kicker\":\"Objet de données\",\"title\":\"Données E\",\"body\":\"Couche application\"}},\"entity:ara\":{\"text\":{\"kicker\":\"Artéfact\",\"title\":\"Artéfact A\",\"body\":\"Couche technologie\"}},\"entity:arb\":{\"text\":{\"kicker\":\"Artéfact\",\"title\":\"Artéfact B\",\"body\":\"Couche technologie\"}}},\"legend\":\"none\"}"
+   },
+   {
+    "namespace": "sentropic:ds-layout-hints",
+    "schemaVersion": "2",
+    "scope": {
+     "kind": "document"
+    },
+    "validation": "validated",
+    "contentHash": "fnv1a64:dd5a2cfe6a1db6b3",
+    "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"c1\",\"c2\",\"c3\"],\"transverse_bands\":[{\"id\":\"b1\",\"items\":[\"entity:mea\"]},{\"id\":\"b2\",\"items\":[\"entity:bob\",\"entity:boa\",\"entity:rep\"]},{\"id\":\"b3\",\"items\":[\"entity:doa\",\"entity:dob\"]},{\"id\":\"b4\",\"items\":[\"entity:doc\",\"entity:dod\",\"entity:doe\"]},{\"id\":\"b5\",\"items\":[\"entity:ara\",\"entity:arb\"]}],\"cells\":{\"entity:mea\":{\"column\":\"c2\"},\"entity:bob\":{\"column\":\"c1\"},\"entity:boa\":{\"column\":\"c2\"},\"entity:rep\":{\"column\":\"c3\"},\"entity:doa\":{\"column\":\"c1\"},\"entity:dob\":{\"column\":\"c2\"},\"entity:doc\":{\"column\":\"c1\"},\"entity:dod\":{\"column\":\"c2\"},\"entity:doe\":{\"column\":\"c3\"},\"entity:ara\":{\"column\":\"c2\"},\"entity:arb\":{\"column\":\"c3\"}}}},\"fanIn\":\"comb\",\"fanOut\":\"comb\",\"legend\":\"none\"}"
+   }
+  ],
+  "entities": {
+   "entity:mea": {
+    "id": "entity:mea",
+    "profile": "archimate@2",
+    "type": "meaning",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Signification A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "motivation"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "motivation"
+     }
+    }
+   },
+   "entity:bob": {
+    "id": "entity:bob",
+    "profile": "archimate@2",
+    "type": "business-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Objet métier B"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:boa": {
+    "id": "entity:boa",
+    "profile": "archimate@2",
+    "type": "business-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Objet métier A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:rep": {
+    "id": "entity:rep",
+    "profile": "archimate@2",
+    "type": "representation",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Représentation A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:doa": {
+    "id": "entity:doa",
+    "profile": "archimate@2",
+    "type": "data-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Données A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:dob": {
+    "id": "entity:dob",
+    "profile": "archimate@2",
+    "type": "data-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Données B"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:doc": {
+    "id": "entity:doc",
+    "profile": "archimate@2",
+    "type": "data-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Données C"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:dod": {
+    "id": "entity:dod",
+    "profile": "archimate@2",
+    "type": "data-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Données D"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:doe": {
+    "id": "entity:doe",
+    "profile": "archimate@2",
+    "type": "data-object",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Données E"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "application"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:ara": {
+    "id": "entity:ara",
+    "profile": "archimate@2",
+    "type": "artifact",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Artéfact A"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   },
+   "entity:arb": {
+    "id": "entity:arb",
+    "profile": "archimate@2",
+    "type": "artifact",
+    "attributes": {
+     "name": {
+      "kind": "text",
+      "value": "Artéfact B"
+     },
+     "layer": {
+      "kind": "enum",
+      "value": "technology"
+     },
+     "aspect": {
+      "kind": "enum",
+      "value": "passive"
+     }
+    }
+   }
+  },
+  "relations": {
+   "relation:association.mea.boa": {
+    "id": "relation:association.mea.boa",
+    "profile": "archimate@2",
+    "type": "association",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:mea"
+     },
+     {
+      "role": "target",
+      "target": "entity:boa"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:association.bob.boa": {
+    "id": "relation:association.bob.boa",
+    "profile": "archimate@2",
+    "type": "association",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:bob"
+     },
+     {
+      "role": "target",
+      "target": "entity:boa"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.rep.boa": {
+    "id": "relation:realization.rep.boa",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:rep"
+     },
+     {
+      "role": "target",
+      "target": "entity:boa"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.doa.bob": {
+    "id": "relation:realization.doa.bob",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:doa"
+     },
+     {
+      "role": "target",
+      "target": "entity:bob"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:realization.dob.boa": {
+    "id": "relation:realization.dob.boa",
+    "profile": "archimate@2",
+    "type": "realization",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dob"
+     },
+     {
+      "role": "target",
+      "target": "entity:boa"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:association.doa.dob": {
+    "id": "relation:association.doa.dob",
+    "profile": "archimate@2",
+    "type": "association",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:doa"
+     },
+     {
+      "role": "target",
+      "target": "entity:dob"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.dob.doc": {
+    "id": "relation:composition.dob.doc",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dob"
+     },
+     {
+      "role": "target",
+      "target": "entity:doc"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.dob.dod": {
+    "id": "relation:composition.dob.dod",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dob"
+     },
+     {
+      "role": "target",
+      "target": "entity:dod"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:composition.dob.doe": {
+    "id": "relation:composition.dob.doe",
+    "profile": "archimate@2",
+    "type": "composition",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dob"
+     },
+     {
+      "role": "target",
+      "target": "entity:doe"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:association.doc.ara": {
+    "id": "relation:association.doc.ara",
+    "profile": "archimate@2",
+    "type": "association",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:doc"
+     },
+     {
+      "role": "target",
+      "target": "entity:ara"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:association.dod.ara": {
+    "id": "relation:association.dod.ara",
+    "profile": "archimate@2",
+    "type": "association",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:dod"
+     },
+     {
+      "role": "target",
+      "target": "entity:ara"
+     }
+    ],
+    "attributes": {}
+   },
+   "relation:association.doe.arb": {
+    "id": "relation:association.doe.arb",
+    "profile": "archimate@2",
+    "type": "association",
+    "endpoints": [
+     {
+      "role": "source",
+      "target": "entity:doe"
+     },
+     {
+      "role": "target",
+      "target": "entity:arb"
+     }
+    ],
+    "attributes": {}
+   }
+  }
+ }
+}

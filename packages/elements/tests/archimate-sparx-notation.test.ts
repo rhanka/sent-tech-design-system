@@ -1,0 +1,163 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { dossierDiagramLayout, drawDossierDiagram, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
+import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
+
+// Golden archimate@2 scenes ported from the owner-validated Sparx-faithful views (r2.1, 11/12).
+const fixtureDir = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "diagram-canvas", "tests", "fixtures", "archimate-sparx");
+const IDS = ["information-structure", "cross-layer-relationships", "organization", "principles"] as const;
+const FOCUS_GATE = ["information-structure", "organization", "principles"] as const; // the engine reports no route conflict
+interface Fixture { readonly title: string; readonly scene: Record<string, unknown> & { entities: Record<string, { type: string }>; relations: Record<string, Rel> } }
+interface Rel { readonly type: string; readonly endpoints: readonly { role: string; target: string }[]; readonly attributes: Record<string, { value: unknown }> }
+const load = (id: string): Fixture => JSON.parse(readFileSync(join(fixtureDir, `${id}.scene.json`), "utf8")) as Fixture;
+
+const draw = (id: string, width: number) => {
+  const { title, scene } = load(id);
+  const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: width };
+  return drawDossierDiagram(id, title, layout, []);
+};
+
+const cardsOf = (svg: string) => [...svg.matchAll(/<g data-scene-occurrence="(occurrence:e\.[^"]+)"[^>]*transform="translate\(([-\d.]+) ([-\d.]+)\)"><g class="st-diagramArchimateCard([^"]*)"([^>]*)>/g)]
+  .map((m) => ({ occurrence: m[1]!, x: Number(m[2]), y: Number(m[3]), zone: m[4]!.includes("Zone"), attrs: m[5]! }));
+const attrOf = (attrs: string, name: string) => new RegExp(`${name}="([^"]*)"`).exec(attrs)?.[1];
+const headsOf = (svg: string) => [...svg.matchAll(/data-archimate-head="([^"]+)" data-archimate-head-end="([^"]+)" data-archimate-head-relation="([^"]+)"/g)]
+  .map((m) => ({ kind: m[1]!, end: m[2]!, relation: m[3]! }));
+
+/** Heads a relation draws when it does not share a fan. */
+const HEADS: Readonly<Record<string, readonly string[]>> = {
+  composition: ["source:diamond-filled"], aggregation: ["source:diamond-hollow"], assignment: ["source:dot", "target:arrow"],
+  realization: ["target:triangle"], serving: ["target:open"], influence: ["target:open"], triggering: ["target:arrow"], flow: ["target:arrow"],
+  association: [], specialization: ["target:triangle"],
+};
+const ACCESS: Readonly<Record<string, readonly string[]>> = { write: ["target:open-sm"], read: ["source:open-sm"], "read-write": ["source:open-sm", "target:open-sm"], unspecified: [] };
+const FAN = new Set(["composition", "aggregation", "specialization"]);
+
+/** Expected head multiset of a scene: one per fan, otherwise the type's own heads. */
+function expectedHeads(scene: Fixture["scene"]): string[] {
+  const out: string[] = [];
+  const fans = new Set<string>();
+  for (const rel of Object.values(scene.relations)) {
+    if (rel.type === "groupingContainment") continue;
+    const source = rel.endpoints.find((e) => e.role === "source")!.target, target = rel.endpoints.find((e) => e.role === "target")!.target;
+    if (FAN.has(rel.type)) {
+      const hub = rel.type === "specialization" ? target : source;
+      const key = `${rel.type}|${hub}`;
+      if (fans.has(key)) continue;
+      fans.add(key);
+    }
+    const list = rel.type === "access" ? ACCESS[String(rel.attributes["accessMode"]?.value)]! : HEADS[rel.type]!;
+    for (const head of list) out.push(`${rel.type}:${head}`);
+  }
+  return out.sort();
+}
+
+/** Strict interior crossings between polylines of different relations (shared trunks and touching ends are not crossings). */
+function crossings(svg: string): number {
+  const paths = [...svg.matchAll(/<path data-scene-edge="([^"]+)"[^>]* d="([^"]+)"/g)].map((m) => ({
+    id: m[1]!, pts: [...m[2]!.matchAll(/(-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)/g)].map((p) => [Number(p[1]), Number(p[2])] as const),
+  }));
+  const segs = paths.map((p) => ({ id: p.id, list: p.pts.slice(1).map((q, i) => [p.pts[i]!, q] as const) }));
+  const cross = (a: readonly [readonly [number, number], readonly [number, number]], b: typeof a) => {
+    const [[ax, ay], [bx, by]] = a, [[cx, cy], [dx, dy]] = b;
+    const d1 = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax), d2 = (bx - ax) * (dy - ay) - (by - ay) * (dx - ax);
+    const d3 = (dx - cx) * (ay - cy) - (dy - cy) * (ax - cx), d4 = (dx - cx) * (by - cy) - (dy - cy) * (bx - cx);
+    return d1 * d2 < -1e-6 && d3 * d4 < -1e-6;
+  };
+  let count = 0;
+  for (let i = 0; i < segs.length; i += 1) for (let j = i + 1; j < segs.length; j += 1)
+    for (const s of segs[i]!.list) for (const t of segs[j]!.list) if (cross(s, t)) count += 1;
+  return count;
+}
+
+describe.each(IDS)("archimate@2 golden scene %s", (id) => {
+  const { scene } = load(id);
+  const leaves = Object.entries(scene.entities).filter(([, e]) => e.type !== "grouping").map(([k]) => k);
+
+  it.each([992, 380])("draws every element on the 260 x 146.25 card at %i", (width) => {
+    const { svg } = draw(id, width);
+    const cards = cardsOf(svg).filter((c) => !c.zone);
+    expect(cards.map((c) => c.occurrence.replace("occurrence:e.", "entity:")).sort()).toEqual([...leaves].sort());
+    for (const c of cards) {
+      expect(attrOf(c.attrs, "data-archimate-card")).toBe("260x146.25");
+      expect(attrOf(c.attrs, "data-archimate-header")).toBe("44");
+    }
+    const kinds = cardsOf(svg).filter((c) => c.zone);
+    for (const z of kinds) expect(attrOf(z.attrs, "data-archimate-zone-padding")).toBe("72 24 24 24");
+  });
+
+  it("puts the type label and the corner icon in the 44 header row of every card", () => {
+    const { svg } = draw(id, 992);
+    const icons = [...svg.matchAll(/data-archimate-icon="([^"]+)" data-archimate-icon-x="([\d.]+)" data-archimate-icon-y="([\d.]+)"/g)];
+    expect(icons).toHaveLength(leaves.length);
+    for (const [, , x, y] of icons) {
+      expect(Number(y)).toBeGreaterThanOrEqual(10);
+      expect(Number(y) + 24).toBeLessThanOrEqual(44 + 16);
+      expect(Number(x) + 24 + 10).toBeLessThanOrEqual(260);
+      expect(Number(x)).toBeGreaterThan(130);
+    }
+    const kickers = [...svg.matchAll(/data-archimate-role="kicker"/g)];
+    expect(kickers).toHaveLength(leaves.length + Object.keys(scene.entities).length - leaves.length);
+  });
+
+  it("draws one head per fan and the head type of each relation", () => {
+    const { svg } = draw(id, 992);
+    const drawn = headsOf(svg).map((h) => `${h.relation}:${h.end}:${h.kind}`).sort();
+    expect(drawn).toEqual(expectedHeads(scene));
+  });
+
+  it("gives each relation type its own dash", () => {
+    const { svg } = draw(id, 992);
+    const dashOf: Record<string, string | undefined> = { realization: "7 5", flow: "7 5", influence: "7 5", access: "2 4" };
+    for (const m of svg.matchAll(/data-archimate-relation="([^"]+)"[^>]*? d="[^"]*" fill="none" stroke="[^"]*" stroke-width="2"( stroke-linejoin="round")?( stroke-dasharray="([^"]+)")?/g)) {
+      expect(m[4]).toBe(dashOf[m[1]!]);
+    }
+  });
+});
+
+describe("archimate@2 grid", () => {
+  it("keeps a 72 gap between neighbouring cards and a 24/72 padding in nested zones (organization)", () => {
+    const { svg } = draw("organization", 992);
+    const at = Object.fromEntries(cardsOf(svg).map((c) => [c.occurrence.replace("occurrence:e.", ""), c]));
+    expect(at["a12"]!.x - at["a11"]!.x).toBe(260 + 72);
+    // zone A.2 starts one zone height plus the 72 gap under A.1 (a zone is 72 + 146.25 + 24 high)
+    expect(at["a2"]!.y - at["a1"]!.y).toBe(72 + 146.25 + 24 + 72);
+    // the first row of a zone starts 72 under its top, the first column 24 from its left
+    const a1 = at["a1"]!, first = at["a11"]!;
+    expect(first.y - a1.y).toBe(72);
+    expect(first.x - a1.x).toBe(24);
+  });
+
+  it("nests the zones: each A.i zone sits 24 from the left and 72 under the top of A", () => {
+    const { svg } = draw("organization", 992);
+    const at = Object.fromEntries(cardsOf(svg).map((c) => [c.occurrence.replace("occurrence:e.", ""), c]));
+    expect(at["a1"]!.x - at["a"]!.x).toBe(24);
+    expect(at["a1"]!.y - at["a"]!.y).toBe(72);
+  });
+});
+
+describe("Focus path: archimate@2 dossier diagram at 992 and 380", () => {
+  it.each(FOCUS_GATE.flatMap((id) => [[id, 992], [id, 380]] as const))("%s at %i renders the new notation through the Focus gate with labels of 8 CSS px or more", (id, width) => {
+    const { title, scene } = load(id);
+    const { expanded } = prepareDossierDiagram(id, title, readDossierScene(id, scene), { targetWidth: width });
+    const svg = expanded.svg;
+    expect(svg).toContain('class="st-diagramArchimateCard"');
+    expect(svg).toContain('data-archimate-card="260x146.25"');
+    expect(svg).not.toContain("data-diagram-icon");
+    const scale = Number(/data-display-scale="([\d.]+)"/.exec(svg)![1]);
+    const sizes = [...svg.matchAll(/<text [^>]*font-size="([\d.]+)"/g)].map((m) => Number(m[1]));
+    expect(sizes.length).toBeGreaterThan(0);
+    for (const size of sizes) expect(size * scale).toBeGreaterThanOrEqual(8 - 1e-9);
+  });
+
+  it("reports no crossing between the relations of the three gated scenes", () => {
+    for (const id of FOCUS_GATE) expect(crossings(draw(id, 992).svg), id).toBe(0);
+  });
+
+  it("draws the cross-layer scene (dense: the engine reports route spacing, nothing is refused)", () => {
+    const wide = draw("cross-layer-relationships", 992);
+    expect(wide.svg).toContain("data-archimate-card");
+    expect(new Set(wide.diagnostics.map((d) => (d as { code: string }).code))).toEqual(new Set(["route-spacing-conflict", "channel-capacity-exceeded"]));
+  });
+});
