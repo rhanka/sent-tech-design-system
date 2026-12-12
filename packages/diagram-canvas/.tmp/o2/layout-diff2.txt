@@ -1,0 +1,6 @@
+ADDED (1):
+FAIL   cache-performance  tests/layout/cache-performance.test.ts > DC-2b measured performance > should retain <= 5 MiB after 240 fold/unfold cycles and <= 1 MiB over 60 s idle (median of 3)
+
+FIXED (2):
+FAIL   unit  tests/layout/dc2a/rowpack.test.ts > DC-2a L2 row-pack gates > A1: each shared lane follows its routed traffic, including lanes without labels
+FAIL   unit  tests/layout/performance.test.ts > performance — measured path (DC-2a AC-11) > layoutMeasured lays migration-cluster-mesh/after out within 1000 ms

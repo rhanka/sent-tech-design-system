@@ -1,0 +1,21 @@
+w=0 passes=undefined fit= conf=0 cap=0 unresReq=undefined slackEx=0 :: DossierDiagramError: Diagram "diagram-1": The DS engine refused the scene
+w=20 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=40 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=60 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=80 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=100 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=120 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=140 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=160 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=180 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=200 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=220 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=240 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=260 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=280 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=300 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=320 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=340 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=360 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=380 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok
+w=400 passes=1 fit=1330x3192 conf=0 cap=0 unresReq=0 slackEx=0 :: ok

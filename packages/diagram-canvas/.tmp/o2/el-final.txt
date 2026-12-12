@@ -1,0 +1,12 @@
+eco:overview@undefined                   ms= 1520 rounds=3 passes=7 fit=1791x1077 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:overview@390                         ms=  679 rounds=1 passes=1 fit=1330x3192 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:overview@1440                        ms=  509 rounds=3 passes=7 fit=1791x1077 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:models@undefined                     ms=   59 rounds=0 passes=1 fit=1211x805 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:models@390                           ms=  164 rounds=0 passes=1 fit=1211x805 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:models@1440                          ms=   77 rounds=0 passes=1 fit=1211x805 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:knowledge@undefined                  ms=   73 rounds=0 passes=1 fit=1016x544 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:knowledge@390                        ms=   66 rounds=0 passes=1 fit=1016x544 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:knowledge@1440                       ms=   70 rounds=0 passes=1 fit=1016x544 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:interfaces@undefined                 ms=  135 rounds=0 passes=1 fit=1016x744 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:interfaces@390                       ms=  122 rounds=0 passes=1 fit=1016x744 conf=0 cap=0 unres=0  slack=[] :: ok
+eco:interfaces@1440                      ms=  125 rounds=0 passes=1 fit=1016x744 conf=0 cap=0 unres=0  slack=[] :: ok

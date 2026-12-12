@@ -1,0 +1,14 @@
+final box={"x":300.89886485694444,"y":581.3723958333333,"width":445.2643770833333,"height":78.58680555555557} lines=["lu via CLI · track query & decision","ls"]
+orig: cardGap=-15.6 routeHits=occurrence:rel-arch-03@0.0<6.75
+vert-hi 228,1047 w445: cardGap=157.4 routeHits=occurrence:rel-arch-04@0.0<6.75
+vert-mid 228,841 w445: cardGap=157.4 routeHits=occurrence:rel-arch-01@0.0<6.75 occurrence:rel-arch-03@0.0<6.75 occurrence:rel-arch-04@0.0<6.75
+y595 c333 w445: cardGap=52.4 routeHits=occurrence:rel-arch-01@0.0<6.75 occurrence:rel-arch-03@0.0<6.75 occurrence:rel-arch-04@0.0<6.75
+y620 c333 w300 h78: cardGap=125.0 routeHits=occurrence:rel-arch-01@0.0<6.75 occurrence:rel-arch-03@0.0<6.75 occurrence:rel-arch-04@0.0<6.75
+y620 c450 w300: cardGap=8.0 routeHits=occurrence:rel-arch-03@0.0<6.75
+vert-hi w300: cardGap=230.0 routeHits=occurrence:rel-arch-04@0.0<6.75
+orig-1line w470 h39: cardGap=3.9 routeHits=
+y620 c371 w170 h118: cardGap=152.0 routeHits=
+y620 c450 w170 h118: cardGap=73.0 routeHits=
+y620 c371 w230 h78: cardGap=122.0 routeHits=occurrence:rel-arch-04@0.0<6.75
+y595 c371 w170 h118: cardGap=152.0 routeHits=
+y620 c450 w230 h39 1line: cardGap=3.9 routeHits=occurrence:rel-arch-03@0.0<6.75 occurrence:rel-arch-04@0.0<6.75
