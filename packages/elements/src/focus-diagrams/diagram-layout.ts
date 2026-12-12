@@ -9,7 +9,7 @@ import {
   type SceneLayoutInput,
   type SceneOccurrenceRef,
 } from "@sentropic/diagram-canvas/focus-bridge";
-import { ARCHIMATE_SCENE_METRICS, archimateEntityOf, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
+import { ARCHIMATE_SCENE_METRICS, archimateEntityOf, archimateNodeOverflow, cardLineMeasurer, isArchimateDocument, projectCardProps, projectZoneProps, renderSceneSvg } from "@sentropic/diagram-canvas/diagram-render";
 import {
   DossierDiagramError,
   readEntityProposed,
@@ -357,12 +357,10 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
   // archimate@2: any element that is the `parent` of a groupingContainment relation
   // nests its parts and is drawn as their frame (the organization around its actors).
   const nestingParents = new Set<string>();
-  if (isArchimateDocument(scene)) {
-    for (const relation of Object.values(scene.relations)) {
-      if (relation.profile !== "archimate@2" || relation.type !== "groupingContainment") continue;
-      const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target;
-      if (parent !== undefined) nestingParents.add(parent);
-    }
+  for (const relation of Object.values(scene.relations)) {
+    if (relation.profile !== "archimate@2" || relation.type !== "groupingContainment") continue;
+    const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")?.target;
+    if (parent !== undefined) nestingParents.add(parent);
   }
   const entities: SceneLayoutInput["presentation"]["entities"] = processScene
     ? {}
@@ -388,7 +386,7 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
           const text_ = override?.text ?? defaultText;
           // archimate@2: the type label is the kicker and the name is the title;
           // an unauthored kicker falls back to the type label (no filler body).
-          const archimateKicker = isArchimateDocument(scene) && text_?.kicker === undefined
+          const archimateKicker = entity.profile === "archimate@2" && text_?.kicker === undefined
             ? { kicker: entity.type.replace(/-/g, " ") } : {};
           const text = text_ === undefined ? { title, ...archimateKicker } : { title, ...archimateKicker, ...text_ };
           return [
@@ -487,8 +485,8 @@ export function drawDossierDiagram(
     && (drawing.result.fit.narrowCards === true || narrowVariant);
   const diagnostics = drawing.scene.nodes.flatMap((node) => {
     if (node.kind === "process" || node.kind === "erd") return [];
-    // archimate@2 paints its own fixed 16:9 card and wraps every slot: no slot overflows.
-    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [];
+    // archimate@2 paints its own fixed 16:9 card, wraps each slot inside it and ends a slot that does not fit with an ellipsis: report what it cuts.
+    if (archimateEntityOf(layout.document, node.entity) !== undefined) return [...archimateNodeOverflow(layout.document, node, measure)] as unknown as (CardDiagnostic | ZoneDiagnostic)[];
     const options = { entityId: node.entity };
     const projected = node.kind === "zone"
       ? projectZoneProps(node.presentation, {
@@ -971,12 +969,14 @@ export function prepareDossierDiagram(
     : targetLayout;
   const expanded = drawDossierDiagram(sectionId, title, layout, []);
   if (expanded.scene.r7Connectors) {
+    const archimateOccurrences = new Set(Object.values(layout.document.entities)
+      .filter((entity) => entity.profile === "archimate@2").map((entity) => occurrenceRef(`e.${localIdOf(entity.id)}`)));
     for (const [occurrence, { form, text }] of Object.entries(layout.presentation.entities)) {
       if (form !== "card" && form !== "container") continue;
-      // archimate@2 has no description slot: the type label (kicker) and the
+      // archimate@2 has no description slot (per element, so a mixed-profile document keeps its other slots): the type label (kicker) and the
       // name (title) are the whole text of a card or a zone.
       const description = form === "container" ? "subtitle" : "body";
-      const required = isArchimateDocument(layout.document) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
+      const required = archimateOccurrences.has(occurrence as SceneOccurrenceRef) ? (["kicker", "title"] as const) : (["kicker", "title", description] as const);
       const missing = required.filter((field) => !text[field]?.trim());
       if (missing.length > 0) {
         throw new DossierDiagramError(sectionId, "diagram-layout-refused",

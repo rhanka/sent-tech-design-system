@@ -21,9 +21,9 @@ import { escapeErdXml as esc } from "./erd.js";
 /** World-unit anatomy of one card. */
 export const ARCHIMATE_SPARX_GEOMETRY = Object.freeze({
   inset: 10, icon: 24, stroke: 2, round: 20, pill: 32, chamfer: 16, band: ARCHIMATE_HEADER_ROW, dogear: 22, bevel: 16,
-  wave: 12, waveK: 34, tab: 54,
+  wave: 12, waveK: 34, tab: 54, tabTwoLines: 66,
   kicker: { size: 12, lineHeight: 15 }, title: { size: 20, lineHeight: 25 }, desc: { size: 15, lineHeight: 19 },
-  tabKicker: 12, tabTitle: 21,
+  tabKicker: 12, tabTitle: 21, tabTitleLineHeight: 19, tabPadding: 26, tabMaxTitleLines: 2, noteLineHeight: 19,
 });
 const g = ARCHIMATE_SPARX_GEOMETRY;
 const BASE_SIZE = { kicker: 22, title: 32, body: 24 } as const; // units of the shared line measurer
@@ -108,9 +108,136 @@ const hasHeaderBand = (visual: ArchimateVisual, type: string) =>
 
 const kickerOf = (entity: Entity, text: ArchimateSparxText) => text.kicker ?? entity.type.replace(/-/g, " ");
 
-function wrapped(measure: CardLineMeasure, text: string, role: "kicker" | "title" | "body", size: number, width: number): string[] {
-  const lines = measure(text, role, (width * BASE_SIZE[role]) / size, WHOLE).lines;
-  return lines.length === 0 ? [text] : [...lines];
+/** The slot a text-fit diagnostic names. */
+export type ArchimateTextSlot = "kicker" | "title" | "body";
+
+/** One slot whose text does not fit its box: the painter shows an ellipsis, this reports what was cut. */
+export interface ArchimateTextOverflow {
+  readonly code: "card-overflow" | "zone-overflow";
+  readonly slot: ArchimateTextSlot;
+  readonly entityId: string;
+  /** Height the whole text needs, in world units. */
+  readonly neededPx: number;
+  /** Height the box allocates to the slot, in world units. */
+  readonly allocatedPx: number;
+  /** The unabridged slot text. */
+  readonly text: string;
+  readonly severity: "info";
+  readonly reason: "truncated";
+  /** Number of characters of `text` that the painted lines do not show. */
+  readonly hiddenLength: number;
+}
+
+interface FitResult { readonly lines: readonly string[]; readonly wanted: number; readonly truncated: boolean }
+
+const TOKENS = /\s+|[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu;
+const ELLIPSIS = "…";
+
+/** Width in world units of one unwrapped string at the painted size. */
+function pixelWidth(measure: CardLineMeasure, text: string, role: "kicker" | "title" | "body", size: number, bold: boolean): number {
+  if (text === "") return 0;
+  const measured = measure(text, role, WHOLE, WHOLE);
+  const units = Math.max(0, ...(measured.lineWidths ?? [text.length * BASE_SIZE[role] * 0.55]));
+  return (units * size / BASE_SIZE[role]) * (bold ? 1.07 : 1);
+}
+
+/**
+ * Wrap `text` inside `maxWidth` and `maxLines`, deterministically. Lines break at spaces and at the
+ * separators of an identifier. When the text needs more lines than allowed, the last allowed line
+ * keeps whole words and ends with an ellipsis; only a single unbreakable token wider than the
+ * line is itself shortened (with an ellipsis), since it has no word boundary to cut at.
+ */
+function fitText(widthOf: (text: string) => number, text: string, maxWidth: number, maxLines: number): FitResult {
+  const tokens = text.replace(/\s*\n\s*/g, " ").match(TOKENS) ?? [];
+  const all: string[] = [];
+  let line = "";
+  let spaced = false;
+  for (const token of tokens) {
+    if (/^\s+$/.test(token)) { spaced = true; continue; }
+    const candidate = line + (spaced && line !== "" ? " " : "") + token;
+    spaced = false;
+    if (line !== "" && widthOf(candidate) > maxWidth) { all.push(line); line = token; } else line = candidate;
+  }
+  if (line !== "") all.push(line);
+  if (all.length === 0) return { lines: [], wanted: 0, truncated: false };
+  const clip = (value: string): string => {
+    if (widthOf(value) <= maxWidth) return value;
+    const words = value.split(" ");
+    while (words.length > 1) {
+      words.pop();
+      const head = words.join(" ") + ELLIPSIS;
+      if (widthOf(head) <= maxWidth) return head;
+    }
+    let chars = [...words[0]!];
+    while (chars.length > 1 && widthOf(chars.join("") + ELLIPSIS) > maxWidth) chars = chars.slice(0, -1);
+    return chars.join("") + ELLIPSIS;
+  };
+  const cap = Math.max(0, Math.floor(maxLines));
+  if (cap === 0) return { lines: [], wanted: all.length, truncated: true };
+  let truncated = false;
+  const kept = all.slice(0, cap).map((value, index) => {
+    const last = index === cap - 1 && all.length > cap;
+    const source = last ? all.slice(index).join(" ") : value;
+    const shown = last ? clip(source.endsWith(ELLIPSIS) ? source : source + ELLIPSIS) : widthOf(value) <= maxWidth ? value : clip(value);
+    if (last || shown !== value) truncated = true;
+    return shown;
+  });
+  return { lines: kept, wanted: all.length, truncated };
+}
+
+const hidden = (full: string, lines: readonly string[]) =>
+  Math.max(0, full.replace(/\s+/g, "").length - lines.join("").replace(new RegExp(ELLIPSIS, "g"), "").replace(/\s+/g, "").length);
+
+interface CardTextLayout {
+  readonly kicker: string;
+  readonly title: readonly string[];
+  readonly desc: readonly string[];
+  readonly top: number;
+  readonly overflow: readonly ArchimateTextOverflow[];
+}
+
+interface CardBox { readonly sil: Silhouette; readonly hdr: boolean; readonly kickBottom: number; readonly iy: number }
+
+function cardBox(visual: ArchimateVisual, type: string, w: number, h: number): CardBox {
+  const sil = silhouette(visual, type, w, h, "", "");
+  const hdr = hasHeaderBand(visual, type);
+  const iy = hdr ? g.inset : sil.face[1] + g.inset;
+  const kickY = iy + (g.icon - g.kicker.lineHeight) / 2;
+  return { sil, hdr, kickBottom: kickY + g.kicker.lineHeight + 3, iy };
+}
+
+/** Lay out the text of a card inside its face: width and height are both bounds, never an estimate. */
+function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): CardTextLayout {
+  const { width: w, height: h, text, measure } = input;
+  const { sil, hdr, kickBottom } = cardBox(visual, entity.type, w, h);
+  const [x0, y0, x1, y1] = sil.face;
+  const width = x1 - x0 - 2 * g.inset;
+  const kicker = kickerOf(entity, text).toUpperCase();
+  const px = (role: "kicker" | "title" | "body", size: number, bold: boolean) => (value: string) => pixelWidth(measure, value, role, size, bold);
+  const kickerFit = fitText(px("kicker", g.kicker.size, false), kicker, width - g.icon - g.inset, 1);
+  const hasBody = text.body !== undefined && text.body.trim() !== "";
+  const heightOf = hdr ? y1 - y0 - 8 : y1 - 4 - kickBottom;
+  const reserve = hasBody ? 4 + g.desc.lineHeight : 0;
+  const titleCap = Math.max(1, Math.floor((heightOf - reserve) / g.title.lineHeight));
+  const titleFit = fitText(px("title", g.title.size, true), text.title, width, titleCap);
+  const bodyCap = hasBody ? Math.max(0, Math.floor((heightOf - titleFit.lines.length * g.title.lineHeight - 4) / g.desc.lineHeight)) : 0;
+  const bodyFit = hasBody ? fitText(px("body", g.desc.size, false), text.body!, width, bodyCap) : { lines: [], wanted: 0, truncated: false };
+  const total = titleFit.lines.length * g.title.lineHeight + (bodyFit.lines.length > 0 ? 4 + bodyFit.lines.length * g.desc.lineHeight : 0);
+  const availB = y1 - 4;
+  const below = (kickBottom + availB) / 2 - total / 2;
+  const top = hdr ? (y0 + y1) / 2 - total / 2 : below >= kickBottom ? below : availB - total;
+  const overflow: ArchimateTextOverflow[] = [];
+  const report = (slot: ArchimateTextSlot, full: string, fit: FitResult, lineHeight: number, allocated: number) => {
+    if (!fit.truncated) return;
+    overflow.push({
+      code: "card-overflow", slot, entityId: input.entity, neededPx: Math.ceil(fit.wanted * lineHeight), allocatedPx: Math.floor(allocated),
+      text: full, severity: "info", reason: "truncated", hiddenLength: hidden(full, fit.lines),
+    });
+  };
+  report("kicker", kicker, kickerFit, g.kicker.lineHeight, g.kicker.lineHeight);
+  report("title", text.title, titleFit, g.title.lineHeight, titleFit.lines.length * g.title.lineHeight);
+  if (hasBody) report("body", text.body!, bodyFit, g.desc.lineHeight, bodyFit.lines.length * g.desc.lineHeight);
+  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
 }
 
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
@@ -126,23 +253,17 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
       : `<circle cx="10" cy="10" r="10" fill="${ink}"/>`;
     return `<g class="st-diagramArchimateCard" data-archimate-type="junction" data-archimate-shape="circle-junction" data-archimate-operator="${visual.operator}">${circle}</g>`;
   }
-  const { width: w, height: h, text, measure } = input;
+  const { width: w, height: h } = input;
   const paint = archimateLayerPaint(visual.layer);
   const sil = silhouette(visual, entity.type, w, h, paint.fill, paint.border);
-  const [x0, y0, x1, y1] = sil.face;
-  const hdr = hasHeaderBand(visual, entity.type);
-  const iy = hdr ? g.inset : y0 + g.inset;
+  const [x0, , x1] = sil.face;
+  const { iy } = cardBox(visual, entity.type, w, h);
   const ix = x1 - g.inset - g.icon - sil.ir;
   const cx = (x0 + x1) / 2;
-  const kicker = kickerOf(entity, text).toUpperCase();
-  const title = wrapped(measure, text.title, "title", g.title.size, x1 - x0 - 2 * g.inset);
-  const desc = text.body === undefined || text.body.trim() === "" ? [] : wrapped(measure, text.body, "body", g.desc.size, x1 - x0 - 2 * g.inset);
+  const laid = layoutCardText(input, entity, visual);
+  const { kicker, title, desc } = laid;
   const kickY = iy + (g.icon - g.kicker.lineHeight) / 2;
-  const restTotal = title.length * g.title.lineHeight + (desc.length > 0 ? 4 + desc.length * g.desc.lineHeight : 0);
-  const kickBottom = kickY + g.kicker.lineHeight + 3;
-  const availB = y1 - 4;
-  const below = (kickBottom + availB) / 2 - restTotal / 2;
-  let y = hdr ? (y0 + y1) / 2 - restTotal / 2 : below >= kickBottom ? below : availB - restTotal;
+  let y = laid.top;
   const base = (top: number, lh: number, size: number) => r1(top + lh / 2 + size * 0.35);
   let svg = sil.d;
   const glyph = archimateSparxIconPath(visual.icon ?? "");
@@ -160,7 +281,50 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
     body += `<text data-archimate-role="body" x="${r1(cx)}" y="${base(y, g.desc.lineHeight, g.desc.size)}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`;
     y += g.desc.lineHeight;
   }
-  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${g.band}">${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
+  return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${g.band}"${truncationAttr(laid.overflow)}>${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
+}
+
+const truncationAttr = (overflow: readonly ArchimateTextOverflow[]) =>
+  overflow.length === 0 ? "" : ` data-archimate-truncated="${[...new Set(overflow.map((item) => item.slot))].join(" ")}"`;
+
+interface ZoneTextLayout {
+  readonly kicker: string;
+  readonly title: readonly string[];
+  readonly note: readonly string[];
+  readonly tabWidth: number;
+  readonly tabHeight: number;
+  readonly overflow: readonly ArchimateTextOverflow[];
+}
+
+/** The tab of a frame and the note of a folded one, both bounded by the frame's own width and height. */
+function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTextLayout {
+  const { width: w, height: h, text, measure } = input;
+  const px = (role: "kicker" | "title" | "body", size: number, bold: boolean) => (value: string) => pixelWidth(measure, value, role, size, bold);
+  const inner = Math.max(0, w - g.tabPadding);
+  const kicker = kickerOf(entity, text).toUpperCase();
+  const kickerFit = fitText(px("kicker", g.tabKicker, false), kicker, inner, 1);
+  const titleFit = fitText(px("title", g.tabTitle, true), text.title, inner, g.tabMaxTitleLines);
+  const titleWidth = Math.max(0, ...titleFit.lines.map(px("title", g.tabTitle, true)));
+  const kickerWidth = Math.max(0, ...kickerFit.lines.map(px("kicker", g.tabKicker, false)));
+  const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + g.tabPadding);
+  const tabHeight = titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
+  const sub = text.subtitle ?? text.body;
+  const noteTop = tabHeight + 13;
+  const noteCap = Math.max(0, Math.floor((h - 6 - noteTop) / g.noteLineHeight));
+  const showNote = input.collapsed === true && sub !== undefined && sub.trim() !== "";
+  const noteFit = showNote ? fitText(px("body", g.desc.size, false), sub, Math.max(0, w - 24), noteCap) : { lines: [], wanted: 0, truncated: false };
+  const overflow: ArchimateTextOverflow[] = [];
+  const report = (slot: ArchimateTextSlot, full: string, fit: FitResult, lineHeight: number, allocated: number) => {
+    if (!fit.truncated) return;
+    overflow.push({
+      code: "zone-overflow", slot, entityId: input.entity, neededPx: Math.ceil(fit.wanted * lineHeight), allocatedPx: Math.floor(allocated),
+      text: full, severity: "info", reason: "truncated", hiddenLength: hidden(full, fit.lines),
+    });
+  };
+  report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
+  report("title", text.title, titleFit, g.tabTitleLineHeight, g.tabMaxTitleLines * g.tabTitleLineHeight);
+  if (showNote) report("body", sub, noteFit, g.noteLineHeight, noteCap * g.noteLineHeight);
+  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 ? [""] : titleFit.lines, note: noteFit.lines, tabWidth, tabHeight, overflow };
 }
 
 /**
@@ -168,50 +332,71 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
  * any other element that nests its parts (an actor around actors) keeps a solid frame in its layer colours.
  */
 function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): string {
-  const { width: w, height: h, text, measure } = input;
+  const { width: w, height: h } = input;
   const paint = archimateLayerPaint(visual.layer);
   const nested = !visual.grouping;
   const tabFill = nested ? paint.fill : archimateToken("groupingTabFill", "#e2e8f0");
-  const widthOf = (value: string, role: "kicker" | "title", size: number, weight: number) => {
-    const m = measure(value, role, WHOLE, 1);
-    const units = Math.max(0, ...(m.lineWidths ?? []));
-    return Math.ceil(((units * size) / BASE_SIZE[role]) * (weight > 500 ? 1.07 : 1));
-  };
-  const kicker = kickerOf(entity, text).toUpperCase();
-  const tabWidth = Math.min(w, Math.max(widthOf(kicker, "kicker", g.tabKicker, 400), widthOf(text.title, "title", g.tabTitle, 700)) + 26);
-  const sub = text.subtitle ?? text.body;
+  const laid = layoutZoneText(input, entity);
+  const two = laid.title.length > 1;
   const frame = `<rect width="${w}" height="${h}" fill="${archimateToken("groupingFill", "#f8fafc")}" stroke="${paint.border}" stroke-width="1.5"${nested ? "" : ' stroke-dasharray="7 5"'}/>` +
-    `<rect width="${tabWidth}" height="${g.tab}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
-  const label = `<text data-archimate-role="kicker" x="12" y="20" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(kicker)}</text>` +
-    `<text data-archimate-role="title" x="12" y="43" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(text.title)}</text>`;
-  const note = input.collapsed === true && sub !== undefined && sub.trim() !== ""
-    ? `<text data-archimate-role="body" x="12" y="${g.tab + 28}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(sub)}</text>` : "";
-  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="${input.collapsed === true ? "collapsed" : "expanded"}" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}">${frame}<g font-family="${FONT}">${label}${note}</g></g>`;
+    `<rect width="${laid.tabWidth}" height="${laid.tabHeight}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
+  const kickerY = two ? 17 : 20;
+  const titleY = (index: number) => (two ? 38 : 43) + index * g.tabTitleLineHeight;
+  const label = `<text data-archimate-role="kicker" x="12" y="${kickerY}" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(laid.kicker)}</text>` +
+    laid.title.map((line, index) => `<text data-archimate-role="title" x="12" y="${titleY(index)}" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(line)}</text>`).join("");
+  const note = laid.note.map((line, index) =>
+    `<text data-archimate-role="body" x="12" y="${laid.tabHeight + 28 + index * g.noteLineHeight}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(line)}</text>`).join("");
+  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="${input.collapsed === true ? "collapsed" : "expanded"}" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}" data-archimate-tab="${laid.tabWidth}x${laid.tabHeight}"${truncationAttr(laid.overflow)}>${frame}<g font-family="${FONT}">${label}${note}</g></g>`;
+}
+
+/** The painted tab of a frame (zone) in its own box coordinates: the area that folds it. */
+export function archimateZoneTab(input: ArchimateSparxNodeInput): { readonly width: number; readonly height: number } | undefined {
+  const entity = archimateEntityOf(input.document, input.entity);
+  const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
+  if (entity === undefined || visual === undefined || visual.operator !== undefined || !(visual.grouping || input.zone === true)) return undefined;
+  const { tabWidth, tabHeight } = layoutZoneText(input, entity);
+  return { width: tabWidth, height: tabHeight };
+}
+
+/**
+ * Every slot of an archimate@2 node whose text does not fit its box (the painter ends it with an
+ * ellipsis). An empty list means nothing was cut. Same arithmetic as the painter, so the report
+ * names exactly what the drawing hides.
+ */
+export function archimateTextOverflow(input: ArchimateSparxNodeInput): readonly ArchimateTextOverflow[] {
+  const entity = archimateEntityOf(input.document, input.entity);
+  const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
+  if (entity === undefined || visual === undefined || visual.operator !== undefined) return [];
+  return visual.grouping || input.zone === true ? layoutZoneText(input, entity).overflow : layoutCardText(input, entity, visual).overflow;
 }
 
 export { ARCHIMATE_CARD, ARCHIMATE_MARK_VIEWBOX };
 
 // ---- relations -------------------------------------------------------------------------
 
-export type ArchimateHeadKind = "arrow" | "triangle" | "open" | "open-sm" | "dot" | "diamond-filled" | "diamond-hollow";
+export type ArchimateHeadKind = "arrow" | "triangle" | "open" | "open-sm" | "half" | "dot" | "diamond-filled" | "diamond-hollow";
 
-/** What one relation type draws: dash, source head, target head. */
+/** What one relation type draws: line pattern, source head, target head (ArchiMate 3.2 notation). */
 export interface ArchimateRelationStyle {
-  readonly dash?: string;
+  /** `dashed` (influence, flow), `dotted` (realization, access) or a solid line. */
+  readonly line?: "dashed" | "dotted";
   readonly source?: ArchimateHeadKind;
   readonly target?: ArchimateHeadKind;
 }
+
+/** The stroke-dasharray of each line pattern: a dash is long, a dot is a round point. */
+export const ARCHIMATE_LINE_PATTERNS: Readonly<Record<"dashed" | "dotted", string>> = Object.freeze({ dashed: "7 5", dotted: "0.1 5" });
 
 export const ARCHIMATE_RELATION_STYLES: Readonly<Record<string, ArchimateRelationStyle>> = Object.freeze({
   composition: { source: "diamond-filled" },
   aggregation: { source: "diamond-hollow" },
   assignment: { source: "dot", target: "arrow" },
-  realization: { dash: "7 5", target: "triangle" },
+  realization: { line: "dotted", target: "triangle" },
   serving: { target: "open" },
-  access: { dash: "2 4" },
-  influence: { dash: "7 5", target: "open" },
+  access: { line: "dotted" },
+  influence: { line: "dashed", target: "open" },
   triggering: { target: "arrow" },
-  flow: { dash: "7 5", target: "arrow" },
+  flow: { line: "dashed", target: "arrow" },
   association: {},
   specialization: { target: "triangle" },
 });
@@ -235,25 +420,37 @@ export function archimateRelationOf(relation: Relation | undefined): ArchimateRe
     const mode = textOf(relation, "accessMode");
     return { type: relation.type, style: { ...base, ...(mode === "read" || mode === "read-write" ? { source: "open-sm" as const } : {}), ...(mode === "write" || mode === "read-write" ? { target: "open-sm" as const } : {}) } };
   }
-  if (relation.type === "association" && textOf(relation, "directed") === "true") return { type: relation.type, style: { target: "open" } };
+  // A directed association ends in a half arrowhead (ArchiMate 3.2), not the open arrowhead of serving.
+  if (relation.type === "association" && textOf(relation, "directed") === "true") return { type: relation.type, style: { target: "half" } };
   return { type: relation.type, style: base };
 }
 
 type Pt = readonly [number, number];
-const HEAD_CUT: Readonly<Record<string, number>> = { arrow: 10, triangle: 12, dot: 8, "diamond-filled": 17, "diamond-hollow": 17 };
+/** Length of each head along the line and the part of it that the shaft stops short of. */
+const HEAD_LENGTH: Readonly<Record<ArchimateHeadKind, number>> = {
+  arrow: 12, triangle: 13, open: 11, "open-sm": 8, half: 11, dot: 9, "diamond-filled": 18, "diamond-hollow": 18,
+};
+const HEAD_CUT: Readonly<Record<ArchimateHeadKind, number>> = {
+  arrow: 10, triangle: 12, open: 0, "open-sm": 0, half: 0, dot: 8, "diamond-filled": 17, "diamond-hollow": 17,
+};
+/** A shaft keeps at least this length between two heads; a head never shrinks below MIN_HEAD_SCALE. */
+const SHAFT_MIN = 6;
+const MIN_HEAD_SCALE = 0.4;
 const INK_FALLBACK = "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))";
 const SURFACE = "var(--st-component-diagramScene-labelSurface, #ffffff)";
 
-function head(kind: ArchimateHeadKind, tip: Pt, d: Pt, ink: string): string {
+function head(kind: ArchimateHeadKind, tip: Pt, d: Pt, ink: string, k = 1): string {
   const nx = -d[1], ny = d[0];
-  const pt = (l: number, s: number) => `${r1(tip[0] - d[0] * l + nx * s)},${r1(tip[1] - d[1] * l + ny * s)}`;
-  const open = (l: number, s: number) => `<polyline points="${pt(l, s)} ${pt(0, 0)} ${pt(l, -s)}" fill="none" stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const pt = (l: number, w: number) => `${r1(tip[0] - d[0] * l * k + nx * w * k)},${r1(tip[1] - d[1] * l * k + ny * w * k)}`;
+  const stroke = `stroke="${ink}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"`;
   switch (kind) {
     case "arrow": return `<polygon points="${pt(0, 0)} ${pt(12, 5.5)} ${pt(12, -5.5)}" fill="${ink}"/>`;
     case "triangle": return `<polygon points="${pt(0, 0)} ${pt(13, 7)} ${pt(13, -7)}" fill="${SURFACE}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
-    case "open": return open(11, 6);
-    case "open-sm": return open(8, 4.5);
-    case "dot": return `<circle cx="${r1(tip[0] - d[0] * 4.5)}" cy="${r1(tip[1] - d[1] * 4.5)}" r="4.5" fill="${ink}"/>`;
+    case "open": return `<polyline points="${pt(11, 6)} ${pt(0, 0)} ${pt(11, -6)}" fill="none" ${stroke}/>`;
+    case "open-sm": return `<polyline points="${pt(8, 4.5)} ${pt(0, 0)} ${pt(8, -4.5)}" fill="none" ${stroke}/>`;
+    // ArchiMate 3.2 directed association: one barb of the open arrowhead, always on the left of the direction of travel.
+    case "half": return `<polyline points="${pt(11, 6)} ${pt(0, 0)}" fill="none" ${stroke}/>`;
+    case "dot": return `<circle cx="${r1(tip[0] - d[0] * 4.5 * k)}" cy="${r1(tip[1] - d[1] * 4.5 * k)}" r="${r1(4.5 * k)}" fill="${ink}"/>`;
     default: return `<polygon points="${pt(0, 0)} ${pt(9, 5.5)} ${pt(18, 0)} ${pt(9, -5.5)}" fill="${kind === "diamond-filled" ? ink : SURFACE}" stroke="${ink}" stroke-width="2" stroke-linejoin="round"/>`;
   }
 }
@@ -277,44 +474,103 @@ export interface ArchimateEdgePaint {
   readonly occurrence: string;
   readonly points: readonly { readonly x: number; readonly y: number }[];
   readonly spec: ArchimateRelationSpec;
-  /** Fan members paint their shared head once: the carrier draws it, the others do not. */
-  readonly drawSourceHead?: boolean;
-  readonly drawTargetHead?: boolean;
   readonly radius?: number;
   readonly ink?: string;
   readonly worldStroke?: boolean;
 }
+
+/** One end of a relation: the head it draws, where, which way and how large. */
+interface HeadPlan { readonly kind: ArchimateHeadKind; readonly end: "source" | "target"; readonly tip: Pt; readonly dir: Pt; readonly scale: number }
+interface EdgePlan { readonly path: readonly Pt[]; readonly heads: readonly HeadPlan[] }
 
 const unit = (a: Pt, b: Pt): Pt => {
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
   return [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
 };
 
-/** One relation: shaft with its dash, then its source and target heads at the route ends. */
-export function renderArchimateEdgeSvg(edge: ArchimateEdgePaint): string {
-  const ink = edge.ink ?? INK_FALLBACK;
-  const { style } = edge.spec;
-  const p: Pt[] = edge.points.map((q) => [q.x, q.y] as const);
-  if (p.length < 2) return "";
-  const n = p.length;
-  const d0 = unit(p[0]!, p[1]!), d1 = unit(p[n - 2]!, p[n - 1]!);
-  const sourceKind = edge.drawSourceHead === false ? undefined : style.source;
-  const targetKind = edge.drawTargetHead === false ? undefined : style.target;
-  const A = p[0]!, Z = p[n - 1]!;
-  const cut = (kind: ArchimateHeadKind | undefined, segment: number) => Math.min(kind === undefined ? 0 : HEAD_CUT[kind] ?? 0, segment / 2);
-  const segStart = Math.hypot(p[1]![0] - A[0], p[1]![1] - A[1]);
-  const segEnd = Math.hypot(Z[0] - p[n - 2]![0], Z[1] - p[n - 2]![1]);
-  const cs = cut(style.source !== undefined && edge.drawSourceHead !== false ? style.source : undefined, segStart);
-  const ct = cut(style.target !== undefined && edge.drawTargetHead !== false ? style.target : undefined, segEnd);
-  const path: Pt[] = p.map((q) => [q[0], q[1]] as const);
-  path[0] = [A[0] + d0[0] * cs, A[1] + d0[1] * cs];
-  path[n - 1] = [Z[0] - d1[0] * ct, Z[1] - d1[1] * ct];
-  const dash = style.dash === undefined ? "" : ` stroke-dasharray="${style.dash}"${edge.spec.type === "access" ? ' stroke-linecap="round"' : ""}`;
-  const shaft = `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${archimatePolyPath(path, edge.radius ?? 9)}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
-  const heads = (sourceKind === undefined ? "" : wrapHead(sourceKind, "source", edge.spec.type, head(sourceKind, A, [-d0[0], -d0[1]], ink))) +
-    (targetKind === undefined ? "" : wrapHead(targetKind, "target", edge.spec.type, head(targetKind, Z, d1, ink)));
-  return shaft + heads;
+/** Drop `length` of the path from its end (walking back over short segments), keeping two points. */
+function trimEnd(points: readonly Pt[], length: number): Pt[] {
+  const out = points.map((q) => q);
+  let rest = length;
+  while (out.length > 2) {
+    const last = out[out.length - 1]!, before = out[out.length - 2]!;
+    const segment = Math.hypot(last[0] - before[0], last[1] - before[1]);
+    if (segment > rest) break;
+    rest -= segment;
+    out.pop();
+  }
+  const last = out[out.length - 1]!, before = out[out.length - 2]!;
+  const segment = Math.hypot(last[0] - before[0], last[1] - before[1]);
+  const d = segment === 0 ? [0, 0] as const : unit(before, last);
+  const cut = Math.min(rest, segment);
+  out[out.length - 1] = [last[0] - d[0] * cut, last[1] - d[1] * cut];
+  return out;
 }
 
-const wrapHead = (kind: ArchimateHeadKind, end: "source" | "target", type: string, svg: string) =>
-  `<g data-archimate-head="${kind}" data-archimate-head-end="${end}" data-archimate-head-relation="${esc(type)}">${svg}</g>`;
+/**
+ * The geometry of one relation, from its route alone: duplicate consecutive points are merged (no
+ * zero direction vector), both ends keep the head's clearance (a head shrinks, never below 40 %,
+ * when the route is shorter than the heads and a minimal shaft), and the shaft stops where each head
+ * begins. The shaft is trimmed at every head the relation draws, whoever paints that head.
+ */
+function planEdge(edge: ArchimateEdgePaint): EdgePlan | undefined {
+  const raw: Pt[] = [];
+  for (const q of edge.points) {
+    const last = raw[raw.length - 1];
+    if (last === undefined || Math.hypot(q.x - last[0], q.y - last[1]) > 1e-6) raw.push([q.x, q.y]);
+  }
+  if (raw.length < 2) return undefined;
+  const n = raw.length;
+  const { style } = edge.spec;
+  const total = raw.slice(1).reduce((sum, q, index) => sum + Math.hypot(q[0] - raw[index]![0], q[1] - raw[index]![1]), 0);
+  const need = (style.source === undefined ? 0 : HEAD_LENGTH[style.source]) + (style.target === undefined ? 0 : HEAD_LENGTH[style.target]);
+  const scale = need === 0 ? 1 : Math.max(MIN_HEAD_SCALE, Math.min(1, (total - SHAFT_MIN) / need));
+  const cutOf = (kind: ArchimateHeadKind | undefined) => kind === undefined ? 0 : Math.min(HEAD_CUT[kind] * scale, total / 2);
+  const d0 = unit(raw[0]!, raw[1]!), d1 = unit(raw[n - 2]!, raw[n - 1]!);
+  let path = trimEnd(raw, cutOf(style.target));
+  path = trimEnd([...path].reverse(), cutOf(style.source)).reverse();
+  const heads: HeadPlan[] = [];
+  if (style.source !== undefined) heads.push({ kind: style.source, end: "source", tip: raw[0]!, dir: [-d0[0], -d0[1]], scale });
+  if (style.target !== undefined) heads.push({ kind: style.target, end: "target", tip: raw[n - 1]!, dir: d1, scale });
+  return { path, heads };
+}
+
+const DOTTED = new Set(["access", "realization"]);
+
+/** The shaft of one relation, trimmed at its heads, with its line pattern. */
+export function renderArchimateShaftSvg(edge: ArchimateEdgePaint): string {
+  const plan = planEdge(edge);
+  if (plan === undefined) return "";
+  const ink = edge.ink ?? INK_FALLBACK;
+  const { line } = edge.spec.style;
+  const dash = line === undefined ? "" : ` stroke-dasharray="${ARCHIMATE_LINE_PATTERNS[line]}"${DOTTED.has(edge.spec.type) || line === "dotted" ? ' stroke-linecap="round"' : ""}`;
+  return `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${archimatePolyPath(plan.path, edge.radius ?? 9)}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
+}
+
+const wrapHead = (plan: HeadPlan, type: string, ink: string) =>
+  `<g data-archimate-head="${plan.kind}" data-archimate-head-end="${plan.end}" data-archimate-head-relation="${esc(type)}">${head(plan.kind, plan.tip, plan.dir, ink, plan.scale)}</g>`;
+
+/**
+ * The heads of a set of relations, painted ONCE each and meant to sit above every shaft. Two relations
+ * of the same type whose head has the same tip and direction (the members of a shared fan) own one
+ * head; the owner is the member with the lowest occurrence id, whatever the order of `edges`.
+ */
+export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): string {
+  const owned = new Map<string, { readonly occurrence: string; readonly svg: string }>();
+  for (const edge of edges) {
+    const plan = planEdge(edge);
+    if (plan === undefined) continue;
+    const ink = edge.ink ?? INK_FALLBACK;
+    for (const item of plan.heads) {
+      const key = [edge.spec.type, item.end, item.kind, r1(item.tip[0]), r1(item.tip[1]), r1(item.dir[0] * 100), r1(item.dir[1] * 100)].join("|");
+      const current = owned.get(key);
+      if (current === undefined || edge.occurrence < current.occurrence) owned.set(key, { occurrence: edge.occurrence, svg: wrapHead(item, edge.spec.type, ink) });
+    }
+  }
+  return [...owned.entries()].sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0)).map(([, value]) => value.svg).join("");
+}
+
+/** One relation alone: shaft then its heads (for a relation that shares nothing). */
+export function renderArchimateEdgeSvg(edge: ArchimateEdgePaint): string {
+  return renderArchimateShaftSvg(edge) + renderArchimateHeadLayer([edge]);
+}

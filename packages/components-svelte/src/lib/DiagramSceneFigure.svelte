@@ -9,7 +9,7 @@
     renderProcessBoxSvg, renderProcessTable,
     renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
     renderStateBoxSvg, renderStateTable,
-    archimateEdgeFragment, archimateNodeFragment, isArchimateNode,
+    archimateEdgeFragment, archimateHeadLayer, archimateNodeFragment, archimateNodeTab, isArchimateNode,
     ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument,
     clampZoom,
     createLayoutCache,
@@ -1533,7 +1533,8 @@
                     <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" viewBox={`0 0 ${rect.width} ${rect.height}`}>{@html archimateNodeFragment(semanticDocument, node, measureForCard(node.collapsed))}</svg>
                   </div>
                   {#if node.kind === "zone"}
-                    <button class="st-diagramArchimate-toggle" type="button" aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
+                    {@const tab = archimateNodeTab(semanticDocument, node, measureForCard(node.collapsed))}
+                    <button class="st-diagramArchimate-toggle" type="button" style={tab === undefined ? undefined : `width:${tab.width}px;height:${tab.height}px`} aria-label={node.collapsed ? strings.expand(node.text) : strings.collapse(node.text)} aria-expanded={!node.collapsed} onclick={() => toggleFold(node)}></button>
                   {/if}
                 {:else if node.kind === "card"}
                   {@const cardProps = cardPropsOf(node)}
@@ -1647,6 +1648,10 @@
                   {/each}
                 {/if}
               {/each}
+              <!-- archimate@2 heads: one layer above every shaft, a shared fan's head painted once. -->
+              {#if scene.edges.some((edge) => edge.archimate !== undefined)}
+                <g data-archimate-live-heads="">{@html archimateHeadLayer(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}</g>
+              {/if}
               {#each scene.edges as edge (edge.occurrence)}
                 {#if edge.markers}<g>{@html edge.markers}</g>{/if}
               {/each}
@@ -1790,6 +1795,11 @@
 <style>
   .st-diagramSceneFigure-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+  /* archimate@2 nodes (live reader); the toggle takes the size of the painted tab inline. */
+  .st-diagramArchimate-svg { height: 100%; width: 100%; }
+  .st-diagramArchimate-svg svg { display: block; overflow: visible; }
+  .st-diagramArchimate-toggle { position: absolute; left: 0; top: 0; padding: 0; background: transparent; border: 0; cursor: pointer; }
+  .st-diagramArchimate-toggle:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
   .st-diagramSceneFigure-flowNavigator { display: flex; align-items: center; gap: var(--st-spacing-2); grid-column: 1 / -1; }
   .st-diagramSceneFigure-flowHit { fill: none; stroke: var(--st-component-diagramScene-flowHitStroke); stroke-width: var(--st-component-diagramScene-flowHitWidth); pointer-events: stroke; cursor: pointer; }
   .st-diagramSceneFigure-edge[data-flow-step] { stroke: var(--st-component-diagramScene-flowStroke); stroke-width: var(--st-component-diagramScene-flowStrokeWidth); }
@@ -1809,10 +1819,6 @@
   .st-diagramSceneFigure-flowBadge:focus-visible, .st-diagramSceneFigure-flowNode:focus-visible { opacity: var(--st-component-diagramScene-flowFullOpacity); outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowFocusOutline); }
   .st-diagramErd-toggle { position: absolute; inset: 0 0 auto; height: var(--st-erd-header-height); width: 100%; background: transparent; border: 0; color: transparent; cursor: pointer; }
   .st-diagramErd-svg { height: 100%; width: 100%; }
-  .st-diagramArchimate-svg { height: 100%; width: 100%; }
-  .st-diagramArchimate-svg svg { display: block; overflow: visible; }
-  .st-diagramArchimate-toggle { position: absolute; left: 0; top: 0; width: 54px; height: 54px; padding: 0; background: transparent; border: 0; cursor: pointer; }
-  .st-diagramArchimate-toggle:focus-visible { outline: 2px solid var(--st-semantic-border-interactive); outline-offset: -2px; }
 
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
   .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }

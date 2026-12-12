@@ -34,7 +34,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
-import { archimateEdgeFragment, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
+import { archimateEdgeFragment, archimateHeadLayer, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
 import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -183,6 +183,8 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     return `<g data-scene-occurrence="${escape(node.occurrence)}"${authoredLegendAttr} transform="translate(${node.rect.x} ${node.rect.y})">${rendered.svg}${combinedSvg}</g>`;
   };
   // Expanded zone surfaces are opaque: they paint under the connectors, the boxes above them.
+  // archimate@2 heads are one layer above every shaft: a shared fan paints its head once, over all its members.
+  const archimateHeads=archimateHeadLayer(scene.edges,{radius:cornerRadius,ink:restingInk});
   // The connector layer is masked over the footer text the frames paint themselves.
   // The F3 west shift moves the mask with the paint (userSpaceOnUse follows
   // the translated group below).
@@ -190,7 +192,7 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
   const shiftedMask=mask===undefined||westShift===0?mask:{region:{...mask.region,x:mask.region.x+westShift},cutouts:mask.cutouts.map(cutout=>({...cutout,x:cutout.x+westShift}))};
   const box4=(r:{x:number;y:number;width:number;height:number})=>`x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}"`;
   const maskDef=shiftedMask===undefined?'':`<mask id="scene-connector-mask" maskUnits="userSpaceOnUse" ${box4(shiftedMask.region)}><rect ${box4(shiftedMask.region)} fill="#fff"/>${shiftedMask.cutouts.map(cutout=>`<rect data-scene-cutout="" ${box4(cutout)} fill="#000"/>`).join('')}</mask>`;
-  const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}</g>`;
+  const connectors=`<g data-scene-connectors=""${mask===undefined?'':' mask="url(#scene-connector-mask)"'}>${edges}${archimateHeads}</g>`;
   const frames=sceneNodesOnPlane(scene.nodes,'frame').map(drawNode).join('');
   const boxes=sceneNodesOnPlane(scene.nodes,'box').map(drawNode).join('');
   const labels=scene.labels.map(label=>{
