@@ -284,6 +284,32 @@ describe("Vue behavioral parity — primitives", () => {
       expect(document.head.querySelector('style[data-st-theme-provider="probe"]')).toBeNull();
       wrapper.unmount();
     });
+
+    it("rejects an unsafe namespace before rendering, without throwing", () => {
+      expect(() =>
+        mount(ThemeProvider, {
+          props: { namespace: "bad namespace" },
+          slots: { default: "child" },
+          attachTo: document.body,
+        }),
+      ).not.toThrow();
+      expect(document.head.querySelector('style[data-st-theme-provider="sent-tech"]')).toBeNull();
+    });
+
+    it("removes the style it installed when the namespace becomes invalid", async () => {
+      const wrapper = mount(ThemeProvider, {
+        props: { namespace: "st" },
+        slots: { default: "child" },
+        attachTo: document.body,
+      });
+      const selector = 'style[data-st-theme-provider="sent-tech"]';
+      expect(document.head.querySelector(selector)).not.toBeNull();
+      await wrapper.setProps({ namespace: "bad namespace" });
+      await wrapper.vm.$nextTick();
+      expect(document.head.querySelector(selector)).toBeNull();
+      expect(wrapper.find("div[data-st-theme]").exists()).toBe(true);
+      wrapper.unmount();
+    });
   });
 
   // --- Export surface (batch 1) ---

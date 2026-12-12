@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createComponent, foundation, semantic } from "@sentropic/design-system-tokens";
-import { compileTheme, compileThemeStyleTag, compileThemeWithModes } from "./compile.js";
+import { compileTheme, compileThemeStyleTag, compileThemeWithModes, validateCompileOptions } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
 
 describe("compileTheme", () => {
@@ -140,5 +140,82 @@ describe("compileThemeWithModes", () => {
     expect(css).toContain("--st-component-diagramScene-controlIconSize: var(--st-component-button-anatomy-density-sm-fontSize);");
     expect(css).toContain("--st-component-diagramScene-controlGap: var(--st-spacing-1);");
     expect(css).toContain("--st-component-diagramScene-fullscreenPadding: var(--st-spacing-4);");
+  });
+});
+
+describe("compile options: fail-closed selector grammar", () => {
+  const rejected = [
+    [":root;", "declaration delimiter"],
+    ["@media screen", "at-rule"],
+    ["/*x*/", "comment"],
+    ["\\3a root", "backslash escape"],
+    ["a{}", "rule braces"],
+    [":root {}", "rule braces after :root"],
+    [':root[x=1]', "unquoted attribute"],
+    [":root:hover", "unsupported pseudo-class"],
+    ["div", "type selector"],
+    ["*", "universal selector"],
+    [":root .child", "descendant combinator"],
+    [":root,", "trailing comma"],
+    ['[data-x="a" b]', "unexpected token in attribute"],
+    ['[data-x=""] ;', "trailing delimiter"],
+    ['[data-x="sa\\fe"]', "escape inside attribute value"],
+    [':root\n.rule', "newline"],
+    [':root\u0000', "NUL"],
+    ["!important", "priority"],
+    ["x".repeat(257), "over-long selector"]
+  ] as const;
+
+  for (const [selector, name] of rejected) {
+    it(`rejects the ${name} ${JSON.stringify(selector)}`, () => {
+      const validation = validateCompileOptions({ selector });
+      expect(validation.ok, selector).toBe(false);
+      if (!validation.ok) expect(validation.errors.join("; ")).toMatch(/selector/);
+      expect(() => compileTheme(sentTechTheme, { selector })).toThrow(/selector/);
+      expect(() => compileThemeStyleTag(sentTechTheme, { selector })).toThrow(/selector/);
+      expect(() => compileThemeWithModes(sentTechTheme, { selector })).toThrow(/selector/);
+    });
+  }
+
+  const accepted = [
+    ":root",
+    ".st-scope",
+    '[data-st-theme="sent-tech"]',
+    ':root[data-st-theme="sent-tech"]',
+    ':root.st-scope',
+    '.st-scope[data-st-theme="sent-tech"]',
+    '[data-theme="devmtl"].st-scope',
+    ':root, [data-theme="devmtl"], [data-st-theme="devmtl"]'
+  ];
+
+  for (const selector of accepted) {
+    it(`accepts the allowlisted selector ${JSON.stringify(selector)}`, () => {
+      expect(validateCompileOptions({ selector }).ok).toBe(true);
+      expect(compileTheme(sentTechTheme, { selector })).toContain(`${selector} {`);
+    });
+  }
+
+  it("accepts and rejects namespaces before compiling", () => {
+    for (const namespace of ["st", "brand", "st-2", "A_b"]) {
+      expect(validateCompileOptions({ namespace }).ok).toBe(true);
+      expect(compileTheme(sentTechTheme, { namespace })).toContain(`--${namespace}-semantic-text-primary`);
+    }
+    for (const namespace of ["1st", "bad namespace", 'st"; color: red;', "-st", "", "a".repeat(33)]) {
+      expect(validateCompileOptions({ namespace }).ok, namespace).toBe(false);
+      expect(() => compileTheme(sentTechTheme, { namespace })).toThrow(/namespace/);
+    }
+  });
+
+  it("never throws from validateCompileOptions, whatever it is handed", () => {
+    for (const input of [null, 42, "selector", [], { selector: 42 }, { namespace: [] }]) {
+      const validation = validateCompileOptions(input as never);
+      expect(validation.ok).toBe(false);
+      if (!validation.ok) expect(validation.errors.length).toBeGreaterThan(0);
+    }
+    expect(validateCompileOptions().ok).toBe(true);
+  });
+
+  it("defaults the selector from the validated theme id", () => {
+    expect(compileTheme(sentTechTheme)).toContain('[data-st-theme="sent-tech"] {');
   });
 });

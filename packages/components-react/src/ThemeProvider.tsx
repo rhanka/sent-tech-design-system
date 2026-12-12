@@ -2,6 +2,7 @@ import React from "react";
 import {
   compileTheme,
   sentTechTheme,
+  validateCompileOptions,
   validateTenantTheme,
   type TenantTheme,
 } from "@sentropic/design-system-themes";
@@ -12,41 +13,62 @@ export type ThemeProviderProps = {
   children?: React.ReactNode;
 };
 
+/** The accepted render: the validated theme id and its compiled CSS. */
+type CompiledTheme = { id: string; css: string };
+
 export function ThemeProvider({ theme = sentTechTheme, namespace = "st", children }: ThemeProviderProps) {
-  // Themes arrive as JSON from apps, so values are untrusted: validate
-  // before compiling. An invalid theme renders without a style element
-  // instead of throwing during render, matching the Svelte provider.
-  const validation = React.useMemo(() => validateTenantTheme(theme), [theme]);
-  const validId = validation.ok ? validation.theme.id : null;
-  const css = React.useMemo(
-    () =>
-      validation.ok
-        ? compileTheme(validation.theme, {
-            selector: `[data-st-theme="${validation.theme.id}"]`,
-            namespace,
-          })
-        : "",
-    [namespace, validation],
-  );
+  // Themes arrive as JSON from apps, so values are untrusted: validate the
+  // theme AND the compile options (namespace, selector) before compiling.
+  // Rejection is graceful and documented: the provider injects no style and
+  // throws nothing, rather than crashing the render on a compiler error.
+  const compiled = React.useMemo<CompiledTheme | null>(() => {
+    const validation = validateTenantTheme(theme);
+    if (!validation.ok) return null;
+    const options = validateCompileOptions({
+      selector: `[data-st-theme="${validation.theme.id}"]`,
+      namespace,
+    });
+    if (!options.ok) return null;
+    return { id: validation.theme.id, css: compileTheme(validation.theme, options.options) };
+  }, [namespace, theme]);
+
+  // The style element this provider created, so a rejection can remove the
+  // CSS it installed earlier instead of leaving a stale, unvalidated sheet.
+  const installedRef = React.useRef<HTMLStyleElement | null>(null);
 
   React.useInsertionEffect(() => {
-    if (!validId) return;
-    const selector = `style[data-st-theme-provider="${validId}"]`;
+    if (!compiled) {
+      const installed = installedRef.current;
+      if (installed?.parentNode) {
+        installed.parentNode.removeChild(installed);
+      }
+      installedRef.current = null;
+      return;
+    }
+    const selector = `style[data-st-theme-provider="${compiled.id}"]`;
     const existing = document.head.querySelector<HTMLStyleElement>(selector);
     const style = existing ?? document.createElement("style");
-    style.dataset.stThemeProvider = validId;
-    style.textContent = css;
+    style.dataset.stThemeProvider = compiled.id;
+    style.textContent = compiled.css;
 
-    if (!existing) {
-      document.head.appendChild(style);
+    if (existing) {
+      // Someone else owns this sheet: reuse it in place and leave it alone.
+      installedRef.current = null;
+      return;
     }
 
+    document.head.appendChild(style);
+    installedRef.current = style;
+
     return () => {
-      if (!existing && style.parentNode) {
+      if (style.parentNode) {
         style.parentNode.removeChild(style);
       }
+      if (installedRef.current === style) {
+        installedRef.current = null;
+      }
     };
-  }, [css, validId]);
+  }, [compiled]);
 
   return <div data-st-theme={theme.id}>{children}</div>;
 }

@@ -4,7 +4,9 @@ import { computed, onBeforeUnmount, watchEffect } from 'vue';
 import {
   compileTheme,
   sentTechTheme,
+  validateCompileOptions,
   validateTenantTheme,
+  type CompileOptionsValidation,
   type TenantTheme,
 } from '@sentropic/design-system-themes';
 export type ThemeProviderProps = {
@@ -17,21 +19,29 @@ const props = withDefaults(defineProps<ThemeProviderProps>(), {
   namespace: 'st',
 });
 defineSlots<{ default?: () => unknown }>();
-// Themes arrive as JSON from apps, so values are untrusted: validate before
-// compiling. An invalid theme renders without a style element instead of
-// throwing during render, matching the Svelte provider.
+// Themes arrive as JSON from apps, so values are untrusted: validate the theme
+// AND the compile options (namespace, selector) before compiling. Rejection is
+// graceful and documented: no style element is injected, any previously
+// installed one is removed, and nothing throws.
 const validation = computed(() => validateTenantTheme(props.theme));
-const css = computed(() =>
-  validation.value.ok
-    ? compileTheme(validation.value.theme, {
-        selector: `[data-st-theme="${validation.value.theme.id}"]`,
-        namespace: props.namespace,
-      })
-    : '',
-);
+const options = computed<CompileOptionsValidation | null>(() => {
+  const theme = validation.value;
+  if (!theme.ok) return null;
+  return validateCompileOptions({
+    selector: `[data-st-theme="${theme.theme.id}"]`,
+    namespace: props.namespace,
+  });
+});
+const accepted = computed(() => validation.value.ok && options.value?.ok === true);
+const css = computed(() => {
+  const theme = validation.value;
+  const checked = options.value;
+  if (!theme.ok || !checked || !checked.ok) return '';
+  return compileTheme(theme.theme, checked.options);
+});
 let styleEl: HTMLStyleElement | null = null;
 watchEffect(() => {
-  if (!validation.value.ok) {
+  if (!accepted.value) {
     if (styleEl && styleEl.parentNode) {
       styleEl.parentNode.removeChild(styleEl);
     }

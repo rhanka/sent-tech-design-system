@@ -116,22 +116,22 @@
         "lot": "P4c",
         "reactSource": "ThemeProvider.tsx",
         "reactLines": 35,
-        "preactLines": 58,
+        "preactLines": 80,
         "total": 229,
-        "touched": 24,
+        "touched": 32,
         "emissionRewrites": 1,
-        "tests": 7,
-        "testLines": 120
+        "tests": 9,
+        "testLines": 146
       }
     ],
     "totals": {
       "reactLines": 631,
-      "preactLines": 763,
+      "preactLines": 785,
       "total": 3521,
-      "touched": 191,
+      "touched": 199,
       "emissionRewrites": 16,
-      "tests": 57,
-      "testLines": 1192
+      "tests": 59,
+      "testLines": 1218
     },
     "shared": {
       "src/internal.ts": 171,

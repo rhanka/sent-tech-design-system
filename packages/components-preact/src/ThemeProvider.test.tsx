@@ -40,6 +40,32 @@ describe("ThemeProvider (Preact)", () => {
     expect(document.head.querySelector('style[data-st-theme-provider="probe"]')).toBeNull();
   });
 
+  it("rejects an unsafe namespace before rendering, without throwing", () => {
+    expect(() =>
+      render(
+        <ThemeProvider theme={sentTechTheme} namespace="bad namespace">
+          <Button>Barely here</Button>
+        </ThemeProvider>,
+      ),
+    ).not.toThrow();
+    expect(screen.getByRole("button", { name: "Barely here" })).toBeTruthy();
+    expect(document.head.querySelector(styleSelector)).toBeNull();
+  });
+
+  it("removes the style it installed when the namespace becomes invalid", async () => {
+    const namespace = signal("st");
+    const { unmount } = render(
+      <ThemeProvider theme={sentTechTheme} namespace={namespace}>
+        <Button>Inside</Button>
+      </ThemeProvider>,
+    );
+    expect(document.head.querySelector(styleSelector)).not.toBeNull();
+    namespace.value = "bad namespace";
+    await waitFor(() => expect(document.head.querySelector(styleSelector)).toBeNull());
+    unmount();
+    expect(document.head.querySelector(styleSelector)).toBeNull();
+  });
+
   it("runs in the layout phase: a child layout effect does not see the stylesheet yet", () => {
     let seenByLayoutEffect: boolean | undefined;
     function Probe() {

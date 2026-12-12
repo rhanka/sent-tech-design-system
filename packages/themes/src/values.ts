@@ -12,8 +12,12 @@
  *  - colours: hex, rgb()/rgba(), hsl()/hsla(), or transparent / currentColor.
  *    LEGITIMATE EXTENSIONS (all observed in shipped themes, covered by tests):
  *    oklch(), color-mix(), linear-gradient() and var(--st-*) references.
- *  - lengths: px, rem, em, % or 0 (sign allowed where CSS allows it).
+ *    COLOUR TOKENS ARE CLASSIFIED EXPLICITLY: a key ending in `color`,
+ *    `colour` or `background` is a colour, always, and never reaches the
+ *    general fallback (which also carries the font-stack grammar).
+ *  - lengths: px, rem, em, %, ch or 0 (sign allowed where CSS allows it).
  *  - font stacks: quoted or bare family names, commas and generic families.
+ *    Quoted families exclude control characters and backslashes outright.
  *  - weights (incl. variable 650 observed in shipped themes), line heights,
  *    letter spacing (incl. negative and px values observed in shipped themes).
  *  - shadows: 2-4 lengths plus an optional colour, optional leading inset.
@@ -22,17 +26,26 @@
  *    focus.strategy, underlineMode, selectAppearance, indicatorSide/Mode,
  *    textTransform/textDecoration, borderStyle, cursor, transition-property,
  *    transform).
- *  - selectChevron data-URI chevrons: every shipped filled-underline theme
- *    carries `url("data:image/svg+xml,...") no-repeat right <len> center`.
- *    Only that exact shape is accepted (percent-encoded svg+xml, no base64);
- *    any other url( is rejected. NOTE: shipped values contain a stray
- *    backslash before the closing quote (`...%3E\")`), an authoring quirk
- *    reproduced in every theme package; the grammar tolerates exactly that
- *    (optional single backslash), never a general backslash escape.
+ *  - selectChevron: `none`, or a chevron REBUILT from a trusted template.
+ *    The SVG payload is never caller-controlled: six templates cover every
+ *    shipped shape and only the percent-encoded hex colour and the position
+ *    (a length, then `center`) vary. A value is accepted only when it equals
+ *    the template rendering byte for byte, so an arbitrary data URI — even a
+ *    well-formed one carrying a foreign payload — is rejected.
  *
- * Anything else — `}`, `;`, `<`, `>`, comments, newlines, backslashes,
- * `url(`, `expression(`, `@import`/`@…`, `!important`, `&`, `//`, `</style` —
- * is rejected with the token path.
+ * LEGACY NORMALISATION: shipped chevrons carry one stray backslash before the
+ * closing quote (`…%3E\")`), which makes the CSS string malformed and the data
+ * URI unloadable. The grammar has no backslash escape and no exception for it:
+ * `normalizeChevronValue` repairs that single occurrence once, and the
+ * repaired value must still rebuild from a template. `validateTenantTheme`
+ * returns the normalised theme, so compiled CSS is always well-formed.
+ *
+ * Anything else — `}`, `;`, `<`, `>`, comments, newlines and every other
+ * control character, backslashes, `url(`, `expression(`, `@import`/`@…`,
+ * `!important`, `&`, `//`, `</style` — is rejected with the token path.
+ *
+ * BOUNDS: strings are capped at MAX_VALUE_LENGTH and a theme at
+ * MAX_TOKEN_COUNT leaves, so validation cannot be made unbounded work.
  *
  * Documented deviations found by running every packages/theme-* through the
  * validator (each is a legitimate existing value, not an attack):
@@ -72,6 +85,13 @@ const ID_RE = /^[a-z0-9-]{1,64}$/;
 const KEY_RE = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_DEPTH = 10;
 const MAX_ERRORS = 50;
+/** Longest accepted token value. The longest shipped value (a chevron) is 317. */
+const MAX_VALUE_LENGTH = 512;
+/** Most token leaves one theme may carry. The largest shipped theme has 1041. */
+const MAX_TOKEN_COUNT = 4096;
+
+/** Top-level Theme properties, matching the JSON Schema's additionalProperties: false. */
+const THEME_KEYS = new Set(["id", "label", "mode", "tokens", "tokensDark"]);
 
 // Printable label: 1-120 chars, no control characters and no angle brackets
 // (the label may be rendered into HTML by consumers).
@@ -91,7 +111,7 @@ const COMP = String.raw`(?:${N}%?)`;
 const RGB = String.raw`rgba?\(\s*${COMP}(?:\s+${COMP}\s+${COMP}|\s*,\s*${COMP}\s*,\s*${COMP})(?:\s*[,/]\s*${COMP})?\s*\)`;
 const HSL =
   String.raw`hsla?\(\s*${N}(?:\s+${PCT}\s+${PCT}|\s*,\s*${PCT}\s*,\s*${PCT})(?:\s*[,/]\s*${COMP})?\s*\)`;
-const OKLCH = String.raw`oklch\(\s*${PCT}\s+${N}\s+${N}(?:\s*/\s*${COMP})?\s*\)`;
+const OKLCH = String.raw`oklch\(\s*${PCT}\s+${N}\s+${N}(?:\s*\/\s*${COMP})?\s*\)`;
 const COLOR_ATOM = `(?:${HEX}|${RGB}|${HSL}|${OKLCH}|${VAR}|white|black|transparent|currentColor|inherit)`;
 const COLOR_MIX = String.raw`color-mix\(\s*in\s+(?:oklch|srgb)\s*,\s*${COLOR_ATOM}\s+${N}%\s*,\s*${COLOR_ATOM}\s*\)`;
 const GRAD_DIR = String.raw`(?:to(?:\s+(?:top|bottom|left|right)){1,2}|-?${N}deg)`;
@@ -104,7 +124,10 @@ const EASING = String.raw`(?:linear|ease|ease-in|ease-out|ease-in-out|step-start
 const WEIGHT = String.raw`(?:normal|bold|bolder|lighter|inherit|[1-9]\d{0,2}|1000|${VAR})`;
 const LINE_HEIGHT = String.raw`(?:normal|inherit|${N}%?|${N}(?:px|rem|em)|${VAR})`;
 const LETTER_SPACING = String.raw`(?:normal|inherit|0|${SNUM}(?:px|rem|em|%)|${VAR})`;
-const FONT_ITEM = String.raw`(?:'[^'\n\r]*'|"[^"\n\r]*"|[A-Za-z-][A-Za-z0-9-]*(?:\s+[A-Za-z-][A-Za-z0-9-]*)*)`;
+// Quoted or bare family names. Control characters and backslashes are excluded
+// here as well as by GUARDS, so a quoted family can never carry a CSS newline
+// (\n, \r, \f or the rest of C0) nor an escape sequence.
+const FONT_ITEM = String.raw`(?:'[^'\u0000-\u001F\u007F\\]*'|"[^"\u0000-\u001F\u007F\\]*"|[A-Za-z-][A-Za-z0-9-]*(?:\s+[A-Za-z-][A-Za-z0-9-]*)*)`;
 const FONT_STACK = `(?:inherit|${VAR}|${FONT_ITEM}(?:\\s*,\\s*${FONT_ITEM})*)`;
 const OPACITY = String.raw`(?:0(?:\.\d+)?|1(?:\.0+)?|\.\d+|${VAR})`;
 const ZINDEX = String.raw`(?:-?\d+)`;
@@ -128,12 +151,103 @@ const OUTLINE = `(?:none|${COLOR_ATOM}|${BORDER})`;
 // SVG path data (shipped `flowArrowPath: "M0 0L10 5L0 10Z"`): path commands,
 // digits and separators only — never `;{}<>&` or quotes.
 const PATH_DATA = String.raw`(?:[MmLlHhVvCcSsQqTtAaZz0-9eE\s.,+-]+)`;
-// Percent-encoded svg+xml payload: letters, digits and the safe data-URI
-// punctuation only. No raw `"`, `\` (handled separately), `<`, `>`, `&`,
-// `;`, `{`, `}` or whitespace beyond plain spaces inside path data.
-const SVG_DATA = String.raw`(?:[A-Za-z0-9%_.~*'()=+/, :?!-]*?)`;
-const CHEVRON =
-  `url\\("data:image/svg\\+xml(?:;charset=utf-8)?,${SVG_DATA}(?:\\\\)?"\\)\\s+no-repeat\\s+right\\s+(?:${LEN}\\s+center|0/${N}px\\s+auto)`;
+
+// --- Trusted chevron templates ---------------------------------------------
+
+/** Placeholder replaced by the percent-encoded hex colour in every template. */
+const COLOUR_SLOT = "{{colour}}";
+
+/**
+ * The six chevron shapes shipped by the brand themes, byte for byte. Only the
+ * colour placeholder is substituted; everything else is constant, so no
+ * caller-controlled byte can reach the SVG payload.
+ */
+const CHEVRON_TEMPLATES = {
+  "chevron-16":
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath fill='{{colour}}' d='M8 11L3 6l1-1 4 4 4-4 1 1z'/%3E%3C/svg%3E",
+  "chevron-12":
+    "data:image/svg+xml,%3csvg%20width='12'%20height='10'%20viewBox='0%200%2012%2010'%20fill='none'%20xmlns='http://www.w3.org/2000/svg'%3e%3cpath%20d='M1.5%203L6%207L10.5%203'%20stroke='{{colour}}'%20stroke-width='1.5'%20stroke-linecap='round'/%3e%3c/svg%3e",
+  "chevron-13":
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='13' height='8' viewBox='0 0 13 8'%3E%3Cpath fill='{{colour}}' d='M13.1.5c-.4-.4-1.1-.4-1.5 0L6.9 5.2 2.1.5C1.7.1 1 .1.7.5.3.9.3 1.6.7 2l5.5 5.5c.2.2.5.3.7.3.3 0 .5-.1.7-.3L13.1 2c.4-.5.4-1.1 0-1.5z'/%3E%3C/svg%3E",
+  "chevron-16-outline":
+    "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none'%3E%3Cpath stroke='{{colour}}' stroke-width='2' d='M15 1 8 8 1 1'/%3E%3C/svg%3E",
+  "chevron-12-outline":
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='10' viewBox='0 0 12 10'%3E%3Cpath d='M11 2.5L6 7.5L1 2.5' fill='none' stroke='{{colour}}'/%3E%3C/svg%3E",
+  "chevron-32":
+    "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='{{colour}}' d='M10 12h13l-6.5 7z'/%3E%3C/svg%3E"
+} as const;
+
+export type ChevronTemplateId = keyof typeof CHEVRON_TEMPLATES;
+
+/** A CSS hex colour: the only colour a chevron template accepts. */
+const CHEVRON_COLOUR_RE = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+/** Percent-encoded hex colour as it appears inside the data URI. */
+const CHEVRON_PAYLOAD_COLOUR_RE = /^%23(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+/** `background-position` tail of the shorthand: a length then `center`. */
+const CHEVRON_POSITION_RE = new RegExp(`^(?:${LEN} center|0/${N}px auto)$`);
+const CHEVRON_OPEN = 'url("';
+const CHEVRON_CLOSE = '") no-repeat ';
+/** One stray backslash directly before the closing quote (legacy quirk). */
+const CHEVRON_LEGACY_ESCAPE = /\\(?="\) no-repeat )/;
+
+/**
+ * Build a select-chevron value from a trusted template.
+ *
+ * This is the only supported way to author a `selectChevron` data URI: the SVG
+ * is a constant, and the caller supplies a colour (hex, validated) and,
+ * optionally, a position (a length then `center`, validated). Throws on
+ * anything else — there is no arbitrary-payload entry point.
+ */
+export function buildChevron(
+  colour: string,
+  options: { template?: ChevronTemplateId; position?: string } = {}
+): string {
+  if (typeof colour !== "string" || !CHEVRON_COLOUR_RE.test(colour)) {
+    throw new Error(
+      "Invalid chevron colour: expected a hex colour (#rgb, #rgba, #rrggbb or #rrggbbaa)"
+    );
+  }
+  const template: string | undefined = CHEVRON_TEMPLATES[options.template ?? "chevron-16"];
+  if (!template) {
+    throw new Error(
+      `Invalid chevron template: expected one of ${Object.keys(CHEVRON_TEMPLATES).join(", ")}`
+    );
+  }
+  const position = options.position ?? "0.75rem center";
+  if (!CHEVRON_POSITION_RE.test(position)) {
+    throw new Error("Invalid chevron position: expected '<length> center' or '0/<n>px auto'");
+  }
+  return `${CHEVRON_OPEN}${template.replace(COLOUR_SLOT, colour.replace("#", "%23"))}${CHEVRON_CLOSE}right ${position}`;
+}
+
+/**
+ * Normalise a select-chevron value: repair the legacy stray backslash once,
+ * then require the value to rebuild from a trusted template byte for byte.
+ * Returns the canonical value, or null when the value is not a trusted chevron
+ * (and is not `none`).
+ */
+function normalizeChevronValue(value: string): string | null {
+  if (value === "none") return value;
+  const repaired = value.replace(CHEVRON_LEGACY_ESCAPE, "");
+  if (!repaired.startsWith(CHEVRON_OPEN)) return null;
+  const closeAt = repaired.indexOf(CHEVRON_CLOSE, CHEVRON_OPEN.length);
+  if (closeAt < 0) return null;
+  const body = repaired.slice(CHEVRON_OPEN.length, closeAt);
+  const tailValue = repaired.slice(closeAt + CHEVRON_CLOSE.length);
+  if (!tailValue.startsWith("right ")) return null;
+  const position = tailValue.slice("right ".length);
+  if (!CHEVRON_POSITION_RE.test(position)) return null;
+  for (const template of Object.values(CHEVRON_TEMPLATES)) {
+    const [head, tail] = template.split(COLOUR_SLOT) as [string, string];
+    if (body.length <= head.length + tail.length) continue;
+    if (!body.startsWith(head) || !body.endsWith(tail)) continue;
+    const colour = body.slice(head.length, body.length - tail.length);
+    if (!CHEVRON_PAYLOAD_COLOUR_RE.test(colour)) continue;
+    const canonical = `${CHEVRON_OPEN}${head}${colour}${tail}${CHEVRON_CLOSE}right ${position}`;
+    return canonical === repaired ? canonical : null;
+  }
+  return null;
+}
 
 const KEYWORDS = String.raw`(?:none|inherit|transparent|currentColor|auto|normal|solid)`;
 
@@ -166,14 +280,15 @@ const RE = {
   border: FULL(`(?:none|${COLOR_ATOM}|${BORDER})`),
   shadow: FULL(`(?:none|${SHADOW})`),
   outline: FULL(OUTLINE),
-  chevron: FULL(`(?:none|${CHEVRON})`),
   keyword: FULL(KEYWORDS)
 };
 
 // Fallback for token keys with no specific kind: the union of every closed
 // piece above. Still closed — anything outside these shapes is rejected.
+// The chevron lane is deliberately absent: a data-URI chevron is only valid on
+// `selectChevron`, where it must rebuild from a trusted template.
 const GENERAL = FULL(
-  `${COLOR}|${VAR}|${LEN}|${DURATION}|${EASING}|${WEIGHT}|${LINE_HEIGHT}|${LETTER_SPACING}|${FONT_STACK}|${OPACITY}|${ZINDEX}|${TRANSITION_LIST}|${TRANSFORM}|${BORDER}|${SHADOW}|${OUTLINE}|${CHEVRON}|${KEYWORDS}`
+  `${COLOR}|${VAR}|${LEN}|${DURATION}|${EASING}|${WEIGHT}|${LINE_HEIGHT}|${LETTER_SPACING}|${FONT_STACK}|${OPACITY}|${ZINDEX}|${TRANSITION_LIST}|${TRANSFORM}|${BORDER}|${SHADOW}|${OUTLINE}|${KEYWORDS}`
 );
 
 const FOCUS_STRATEGY = FULL(String.raw`(?:outline|ring|inset|double)`);
@@ -189,18 +304,20 @@ const TEXT_DECORATION = FULL(`(?:none|underline|line-through|overline|inherit|${
 const BORDER_STYLE_RE = FULL(String.raw`(?:none|solid|dashed|dotted|double|groove|ridge|inset|outset|inherit)`);
 const CURSOR = FULL(String.raw`(?:auto|default|pointer|text|not-allowed|inherit)`);
 
-// Substrings that are never legitimate in a token value. The chevron lane
-// runs CHEVRON_GUARDS instead: the same vectors, minus the narrow pieces
-// its closed shape needs (`url("…")`, the `;charset=utf-8` segment, and the
-// single shipped `\"` quirk before the closing quote). Each guard maps to
-// one injection vector from the security brief.
+// Substrings that are never legitimate in a token value. Each guard maps to
+// one injection vector from the security brief. Control characters are
+// rejected wholesale: CSS preprocessing turns form-feed into a newline, so a
+// "\f" inside a quoted font family is a declaration breakout, not data.
 const GUARDS: Array<{ test: RegExp; reason: string }> = [
   { test: /</, reason: "must not contain < (vector: < / </style)" },
   { test: />/, reason: "must not contain > (vector: < / </style)" },
   { test: /<\/style/i, reason: "must not contain </style" },
   { test: /;/, reason: "must not contain ; (vector: declaration breakout)" },
   { test: /[{}]/, reason: "must not contain { or } (vector: rule breakout)" },
-  { test: /[\n\r\0]/, reason: "must not contain newlines (vector: newline)" },
+  {
+    test: /[\u0000-\u001F\u007F]/,
+    reason: "must not contain newlines or other control characters (vector: newline)"
+  },
   { test: /\/\*/, reason: "must not contain comments (vector: /* */)" },
   { test: /\*\//, reason: "must not contain comments (vector: /* */)" },
   { test: /\\/, reason: "must not contain backslashes" },
@@ -212,28 +329,6 @@ const GUARDS: Array<{ test: RegExp; reason: string }> = [
   { test: /javascript:/i, reason: "must not contain javascript: URLs" },
   { test: /&/, reason: "must not contain & (entity smuggling)" },
   { test: /\/\//, reason: "must not contain // (comment smuggling)" }
-];
-
-// Guards that hold on the chevron lane too. The chevron shape is closed, so
-// these can only fire on payload content inside the data URI (for example
-// `!important`), never on a shipped chevron. Exempted by construction, and
-// pinned by RE.chevron instead: the single `url("…")` wrapper, the optional
-// `;charset=utf-8` segment, the `//` inside an `http://` xmlns, and one
-// backslash directly before the closing quote (checked in checkValue).
-const CHEVRON_GUARDS: Array<{ test: RegExp; reason: string }> = [
-  { test: /</, reason: "must not contain < (vector: < / </style)" },
-  { test: />/, reason: "must not contain > (vector: < / </style)" },
-  { test: /<\/style/i, reason: "must not contain </style" },
-  { test: /[{}]/, reason: "must not contain { or } (vector: rule breakout)" },
-  { test: /[\n\r\0]/, reason: "must not contain newlines (vector: newline)" },
-  { test: /\/\*/, reason: "must not contain comments (vector: /* */)" },
-  { test: /\*\//, reason: "must not contain comments (vector: /* */)" },
-  { test: /expression\(/i, reason: "must not contain expression( (vector: expression()" },
-  { test: /@import/i, reason: "must not contain @import (vector: @import)" },
-  { test: /@/, reason: "must not contain @ rules" },
-  { test: /!important/i, reason: "must not contain !important" },
-  { test: /javascript:/i, reason: "must not contain javascript: URLs" },
-  { test: /&/, reason: "must not contain & (entity smuggling)" }
 ];
 
 function trunc(value: string): string {
@@ -265,7 +360,7 @@ function kindForKey(segments: string[]): { kind: KindName; re: RegExp; label: st
   const parent = segments[segments.length - 2] ?? "";
   const low = last.toLowerCase();
 
-  if (last === "selectChevron") return { kind: "chevron", re: RE.chevron, label: "none or a data:image/svg+xml chevron" };
+  if (last === "selectChevron") return { kind: "chevron", re: /^none$/, label: "none or a trusted-template chevron" };
   if (last === "strategy") return { kind: "enum", re: FOCUS_STRATEGY, label: "outline | ring | inset | double" };
   if (last === "style" && parent === "field") return { kind: "enum", re: FIELD_STYLE, label: "outline | filled-underline" };
   if (last === "underlineMode") return { kind: "enum", re: UNDERLINE_MODE, label: "shadow | border" };
@@ -295,6 +390,12 @@ function kindForKey(segments: string[]): { kind: KindName; re: RegExp; label: st
   if (low.endsWith("outline")) return { kind: "outline", re: RE.outline, label: "none or a 2px-solid-style outline" };
   if (/border(top|right|bottom|left)?$/i.test(last)) return { kind: "border", re: RE.border, label: "none, a colour or a border shorthand" };
   if (parent === "z" || /zindex$/i.test(last)) return { kind: "zIndex", re: RE.zIndex, label: "a z-index integer" };
+  // Colour tokens are classified explicitly, before the general fallback:
+  // `color`, `*Color`, `*Colour` and `*Background` are colours, so they can
+  // never reach the font-stack grammar that GENERAL also carries.
+  if (low === "color" || low === "colour" || low.endsWith("color") || low.endsWith("colour"))
+    return { kind: "color", re: RE.color, label: "a colour" };
+  if (low === "background" || low.endsWith("background")) return { kind: "color", re: RE.color, label: "a colour" };
   if (
     /(size|minsize|maxsize|controlheight|thumbsize|fontsize|iconsize|labelsize|nodewidth)$/.test(low)
   )
@@ -328,94 +429,147 @@ function kindForKey(segments: string[]): { kind: KindName; re: RegExp; label: st
   return { kind: "general", re: GENERAL, label: "a closed token value" };
 }
 
-function checkValue(path: string, value: string, segments: string[], errors: ThemeValueError[]): void {
-  // The chevron shape carries url("/quotes by design, so it cannot run the
-  // generic guards verbatim. It still runs CHEVRON_GUARDS plus the two
-  // position-pinned checks below, so no guard vector is skipped silently.
-  if (segments[segments.length - 1] === "selectChevron" && RE.chevron.test(value)) {
-    for (const guard of CHEVRON_GUARDS) {
-      if (guard.test.test(value)) {
-        errors.push({ path, reason: `Rejected token value ${JSON.stringify(trunc(value))}: ${guard.reason}` });
-        return;
-      }
-    }
-    // One backslash is tolerated, only directly before the closing quote
-    // (the shipped `\"` quirk). Any other backslash is rejected.
-    if (value.replace('\\")', '")').includes("\\")) {
-      errors.push({
-        path,
-        reason: `Rejected token value ${JSON.stringify(trunc(value))}: must not contain backslashes`
-      });
-      return;
-    }
-    // The only tolerated semicolon is the `;charset=utf-8` segment.
-    if (value.replace(";charset=utf-8", "").includes(";")) {
-      errors.push({
-        path,
-        reason: `Rejected token value ${JSON.stringify(trunc(value))}: must not contain ; (vector: declaration breakout)`
-      });
-      return;
-    }
-    return;
+/**
+ * Validate one string leaf. Returns the value to store in the normalised theme
+ * (identical to the input except for a legacy chevron), or null when rejected.
+ */
+function checkValue(
+  path: string,
+  value: string,
+  segments: string[],
+  errors: ThemeValueError[]
+): string | null {
+  if (value.length > MAX_VALUE_LENGTH) {
+    errors.push({
+      path,
+      reason: `Rejected token value: longer than the ${MAX_VALUE_LENGTH}-character limit`
+    });
+    return null;
+  }
+
+  // The chevron lane has no free-form payload at all: the value must rebuild
+  // from a trusted template, so the substring guards below (which the `url("…")`
+  // wrapper and the `//` inside the xmlns would trip) are not what closes it.
+  if (segments[segments.length - 1] === "selectChevron") {
+    const normalized = normalizeChevronValue(value);
+    if (normalized !== null) return normalized;
+    errors.push({
+      path,
+      reason: `Rejected token value ${JSON.stringify(trunc(value))}: expected none or a chevron rebuilt from a trusted template (hex colour and a length position)`
+    });
+    return null;
   }
 
   for (const guard of GUARDS) {
     if (guard.test.test(value)) {
       errors.push({ path, reason: `Rejected token value ${JSON.stringify(trunc(value))}: ${guard.reason}` });
-      return;
+      return null;
     }
   }
 
   const { re, label } = kindForKey(segments);
   if (!re.test(value)) {
     errors.push({ path, reason: `Rejected token value ${JSON.stringify(trunc(value))}: expected ${label}` });
+    return null;
+  }
+  return value;
+}
+
+/** Validate one numeric leaf against its token kind. */
+function checkNumber(path: string, value: number, segments: string[], errors: ThemeValueError[]): void {
+  if (!Number.isFinite(value)) {
+    errors.push({ path, reason: "Rejected token value: number must be finite" });
+    return;
+  }
+  const { kind } = kindForKey(segments);
+  if (kind === "opacity") {
+    if (value < 0 || value > 1) {
+      errors.push({ path, reason: `Rejected token value ${value}: opacity must be within 0 and 1` });
+    }
+    return;
+  }
+  if (kind === "weight") {
+    // The CSS font-weight range: 1-1000 inclusive.
+    if (!Number.isInteger(value) || value < 1 || value > 1000) {
+      errors.push({ path, reason: `Rejected token value ${value}: font weight must be an integer within 1 and 1000` });
+    }
+    return;
+  }
+  if (kind === "zIndex") {
+    if (!Number.isInteger(value)) {
+      errors.push({ path, reason: `Rejected token value ${value}: z-index must be an integer` });
+    }
+    return;
+  }
+  if (kind === "length" && value < 0) {
+    errors.push({ path, reason: `Rejected token value ${value}: sizes must be non-negative` });
   }
 }
 
-function walkTree(
-  node: unknown,
-  segments: string[],
-  base: string,
-  errors: ThemeValueError[]
-): void {
-  if (errors.length >= MAX_ERRORS) return;
-  if (node === undefined) return; // TokenTree permits undefined (skipped by the flattener)
-  if (typeof node === "number") {
-    if (!Number.isFinite(node)) {
-      errors.push({ path: base, reason: "Rejected token value: number must be finite" });
+interface WalkState {
+  errors: ThemeValueError[];
+  count: number;
+}
+
+/**
+ * Walk a token tree, validating every leaf and rebuilding a normalised copy
+ * (the only difference is a repaired legacy chevron). Rejections are collected
+ * with their token path; the copy is discarded when anything fails.
+ */
+function walkTree(node: unknown, segments: string[], base: string, state: WalkState): unknown {
+  if (state.errors.length >= MAX_ERRORS) return node;
+  if (node === undefined) return undefined; // TokenTree permits undefined (skipped by the flattener)
+  if (typeof node === "number" || typeof node === "string") {
+    state.count += 1;
+    if (state.count > MAX_TOKEN_COUNT) {
+      if (state.count === MAX_TOKEN_COUNT + 1) {
+        state.errors.push({
+          path: base,
+          reason: `Unsupported token tree: more than ${MAX_TOKEN_COUNT} token values`
+        });
+      }
+      return node;
     }
-    return; // JSON numbers cannot inject; z-index is the legitimate user.
+  }
+  if (typeof node === "number") {
+    checkNumber(base, node, segments, state.errors);
+    return node;
   }
   if (typeof node === "string") {
-    checkValue(base, node, segments, errors);
-    return;
+    const normalized = checkValue(base, node, segments, state.errors);
+    return normalized === null ? node : normalized;
   }
   if (node === null || typeof node !== "object" || Array.isArray(node)) {
-    errors.push({ path: base, reason: "Unsupported token value: expected a string, a number or a token object" });
-    return;
+    state.errors.push({ path: base, reason: "Unsupported token value: expected a string, a number or a token object" });
+    return node;
   }
   if (segments.length >= MAX_DEPTH) {
-    errors.push({ path: base, reason: "Unsupported token tree: maximum nesting depth exceeded" });
-    return;
+    state.errors.push({ path: base, reason: "Unsupported token tree: maximum nesting depth exceeded" });
+    return node;
   }
+  const copy: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
     if (!KEY_RE.test(key)) {
-      errors.push({
+      state.errors.push({
         path: base,
         reason: `Invalid token key ${JSON.stringify(trunc(key))}: must match /^[A-Za-z0-9_-]{1,64}$/`
       });
       continue;
     }
     const childPath = base ? `${base}.${key}` : key;
-    walkTree(child, [...segments, key], childPath, errors);
-    if (errors.length >= MAX_ERRORS) return;
+    copy[key] = walkTree(child, [...segments, key], childPath, state);
+    if (state.errors.length >= MAX_ERRORS) return node;
   }
+  return copy;
 }
 
 /**
- * Validate a tenant theme value (structure + closed value grammar).
- * Never throws; returns `{ ok: true, theme }` or `{ ok: false, errors }`
- * where each error carries the token path.
+ * Validate a tenant theme value (structure + closed value grammar) and return
+ * its normalised form. Never throws; returns `{ ok: true, theme }` or
+ * `{ ok: false, errors }` where each error carries the token path.
+ *
+ * Unknown top-level properties are rejected, matching the JSON Schema's
+ * `additionalProperties: false`.
  */
 export function validateTenantTheme(input: unknown): ThemeValidation {
   const errors: ThemeValueError[] = [];
@@ -424,6 +578,15 @@ export function validateTenantTheme(input: unknown): ThemeValidation {
     return { ok: false, errors: [{ path: "", reason: "Theme must be an object" }] };
   }
   const theme = input as Record<string, unknown>;
+
+  for (const key of Object.keys(theme)) {
+    if (!THEME_KEYS.has(key)) {
+      errors.push({
+        path: key,
+        reason: `Unknown theme property ${JSON.stringify(trunc(key))}: additionalProperties is false`
+      });
+    }
+  }
 
   if (typeof theme.id !== "string" || theme.id.trim().length === 0) {
     errors.push({ path: "id", reason: "Theme id is required" });
@@ -444,22 +607,41 @@ export function validateTenantTheme(input: unknown): ThemeValidation {
     errors.push({ path: "mode", reason: "Theme mode must be light or dark" });
   }
 
+  let tokens: unknown = theme.tokens;
+  let tokensDark: unknown = theme.tokensDark;
+
   if (!theme.tokens || typeof theme.tokens !== "object" || Array.isArray(theme.tokens)) {
     errors.push({ path: "tokens", reason: "Theme tokens are required" });
   } else {
-    walkTree(theme.tokens, [], "tokens", errors);
+    tokens = walkTree(theme.tokens, [], "tokens", { errors, count: 0 });
   }
 
   if (theme.tokensDark !== undefined) {
     if (!theme.tokensDark || typeof theme.tokensDark !== "object" || Array.isArray(theme.tokensDark)) {
       errors.push({ path: "tokensDark", reason: "Theme tokensDark must be an object when present" });
     } else {
-      walkTree(theme.tokensDark, [], "tokensDark", errors);
+      tokensDark = walkTree(theme.tokensDark, [], "tokensDark", { errors, count: 0 });
     }
   }
 
   if (errors.length > 0) return { ok: false, errors };
-  return { ok: true, theme: theme as unknown as TenantTheme };
+
+  const normalized: Record<string, unknown> = { ...theme, tokens };
+  if (tokensDark !== undefined) normalized.tokensDark = tokensDark;
+  return { ok: true, theme: normalized as unknown as TenantTheme };
+}
+
+/**
+ * Return the normalised tenant theme, or throw on the first batch of errors
+ * (up to 50), naming each token path.
+ */
+export function normalizeTenantTheme(input: unknown): TenantTheme {
+  const result = validateTenantTheme(input);
+  if (!result.ok) {
+    const detail = result.errors.map((e) => `${e.path || "(theme)"}: ${e.reason}`).join("; ");
+    throw new Error(`Invalid tenant theme values: ${detail}`);
+  }
+  return result.theme;
 }
 
 /**
@@ -467,9 +649,5 @@ export function validateTenantTheme(input: unknown): ThemeValidation {
  * first batch of errors (up to 50), naming each token path.
  */
 export function assertTenantThemeValues(input: unknown): asserts input is TenantTheme {
-  const result = validateTenantTheme(input);
-  if (!result.ok) {
-    const detail = result.errors.map((e) => `${e.path || "(theme)"}: ${e.reason}`).join("; ");
-    throw new Error(`Invalid tenant theme values: ${detail}`);
-  }
+  normalizeTenantTheme(input);
 }
