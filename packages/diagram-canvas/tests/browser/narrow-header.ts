@@ -89,4 +89,19 @@ const parents = Object.fromEntries(
       return [occ(child.target), occ(parent.target)];
     }),
 );
-Object.assign(window, { narrowHeader: { host, titles, parents } });
+
+// The fixture's own inventory (hf-narrow r4, P2-3): the witness compares the
+// occurrences it can see with these ids BEFORE any geometry check, so a card
+// or a zone the figure never painted fails the run instead of vanishing from
+// the geometric assertions.
+const expected = {
+  zones: (Object.values(raw.entities) as unknown as { id: string; type: string }[])
+    .filter((entity) => entity.type === "container")
+    .map((entity) => occurrenceRef(`e.${entity.id.replace(/^entity:/, "")}` as never))
+    .sort(),
+  cards: (Object.values(raw.entities) as unknown as { id: string; type: string }[])
+    .filter((entity) => entity.type !== "container")
+    .map((entity) => occurrenceRef(`e.${entity.id.replace(/^entity:/, "")}` as never))
+    .sort(),
+};
+Object.assign(window, { narrowHeader: { host, titles, parents, expected } });

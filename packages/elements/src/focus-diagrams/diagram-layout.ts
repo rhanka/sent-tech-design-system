@@ -5,6 +5,7 @@ import {
   lowerLayoutHintsV2,
   shippedSceneBindings,
   shippedSceneRegistry,
+  supportsNarrowRestack,
   type SceneDocument,
   type SceneLayoutInput,
   type SceneOccurrenceRef,
@@ -769,12 +770,18 @@ function narrowZoneStacks(
   // more than two roots, the engine restacks it with its phone frame (every
   // zone clamped to `targetWidth - 10`, leaves to the narrow leaf max).
   // Zones stacked by the engine keep that legacy cap.
+  // PR #441 r4 (P1): "the engine restacks it" is `supportsNarrowRestack`, the
+  // single predicate the engine gates its own restack on (hf-narrow r3). Read
+  // here too: on a composition the engine keeps nominal (a peripheral column,
+  // an unfoldable child grid, a row stack) the size hints below must not
+  // pre-shrink zones for a column that never materialises.
   const activeRoot = nextGrids["root"];
   const engineRestackActive =
     activeRoot !== undefined &&
     Array.isArray(activeRoot.stage_columns) &&
     activeRoot.stage_columns.length > 1 &&
-    rootEntities.length > 2;
+    rootEntities.length > 2 &&
+    supportsNarrowRestack({ ...composition, grids: nextGrids as Composition["grids"] });
 
   // P1c: the engine restacks a multi-column root with more than two roots
   // when we did not collapse it. An `inherit` child grid would then resolve

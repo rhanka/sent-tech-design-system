@@ -80,6 +80,7 @@ import {
   layoutInheritedGridScope,
   layoutStackScope,
   narrowRestackGridForPhone,
+  sortNarrowStackByAdjacency,
   type ComposedGridReport,
   type ComposedGutter,
   type FreeCellItemSpec,
@@ -1535,7 +1536,30 @@ function layoutMeasuredPass(
       }
     }
     for (const id of rootOrder) if (!authoredStackOrder.includes(id)) authoredStackOrder.push(id);
-    const stackedOrder = authoredStackOrder;
+    /** {@link sortNarrowStackByAdjacency} over the cross-root link weights of the visible graph. */
+    const adjacencyStackOrder = (): EntityRef[] => {
+      const pairWeight = new Map<string, number>();
+      const pairKey = (left: EntityRef, right: EntityRef): string =>
+        left < right ? `${left}|${right}` : `${right}|${left}`;
+      for (const edge of graph.edges) {
+        const left = topRootOf(edge.source.entity);
+        const right = topRootOf(edge.target.entity);
+        if (left === right) continue;
+        const key = pairKey(left, right);
+        pairWeight.set(key, (pairWeight.get(key) ?? 0) + 1);
+      }
+      return sortNarrowStackByAdjacency(authoredStackOrder, (left, right) => pairWeight.get(pairKey(left, right)) ?? 0);
+    };
+    // PR #441 r4 (P1): the authored order governs a column of zones only. A
+    // flat column of cards folds nothing, and there its links are the
+    // subject: with the authored order a fan-out hub and a fan-in hub can
+    // reach the one corridor between two cards, and both route their elbow to
+    // the same point — the archimate@2 `principles` grid at 380 reported
+    // route-spacing-conflict (0 px apart, 24 required) and was refused. Such
+    // a column keeps the adjacency order: linked cards adjacent, every route
+    // a short gutter hop.
+    const flatStack = rootOrder.every((id) => kinds.get(id) === "leaf");
+    const stackedOrder = flatStack ? adjacencyStackOrder() : authoredStackOrder;
     // Zone interiors (hf-narrow): the restacked root clamps every zone frame
     // to the phone column, but an unhinted zone would still pack its cards
     // in rows at the readable budget, leaving the second card past the
