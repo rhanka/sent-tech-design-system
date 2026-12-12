@@ -177,12 +177,16 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1344 * 1024;
-// 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
-// 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
-// prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
-// ~7 KiB gzip, measured 1,336,105 raw and 347,032 gzip).
-const gzipBudget = 352 * 1024;
+const rawBudget = 1355 * 1024;
+// 1,355 KiB raw / 357 KiB gzip: the 1,344/352 budgets held until the ERD
+// L4/L5 deterministic routing landed (erdPlan/erdRoute in diagram-canvas,
+// pulled into the kit through DiagramSceneFigure). CI measured 1,386,903
+// raw / 364,758 gzip; trimming the dead `erdSlots` allocator first did
+// not move the bundle (already tree-shaken). These are the smallest KiB
+// multiples above the CI measurement. Earlier step: Button's
+// leading `icon` prop had pulled Icon.svelte + icons.ts into the review
+// closure (measured 1,336,105 raw / 347,032 gzip under the 1,344/352 caps).
+const gzipBudget = 357 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
