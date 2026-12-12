@@ -1684,7 +1684,7 @@
                 class="st-diagramSceneFigure-edgeLabel"
                 data-scene-label={edgeLabel.occurrence}
                 data-on-route={edgeLabel.onRoute ? "" : undefined}
-                data-connector-mode={scene.r7Connectors && !edgeLabel.erd ? "r7" : undefined}
+                data-connector-mode={scene.r7Connectors && scene.r7LabelContract && !edgeLabel.erd ? "r7" : undefined}
                 title={edgeLabel.title}
                 data-erd-label={edgeLabel.erd || undefined}
                 data-process-pill={scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? "" : undefined}

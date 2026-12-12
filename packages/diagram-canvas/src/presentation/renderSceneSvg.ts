@@ -200,7 +200,7 @@ export function renderSceneSvg(input: SceneLayoutInput, options: { measure?: Car
     const leader=label.leader===undefined?'':(scene.r7Connectors&&!label.erd
       ?`<path data-scene-leader="${escape(label.occurrence)}" data-connector-mode="r7" d="${connectorPath(label.leader,cornerRadius)}" fill="none" stroke="${restingInk}" stroke-width="${linkStrokeWidth}"${worldStrokes?'':' vector-effect="non-scaling-stroke"'} stroke-linejoin="round"/>`
       :`<polyline points="${label.leader.map(p=>p.x+','+p.y).join(' ')}" fill="none" stroke="var(--st-component-diagramScene-edgeStroke, #64748b)"/>`);
-    const isPill = (isProcess || scene.r7Connectors) && !label.bundle && label.erd !== true;
+    const isPill = (isProcess || (scene.r7Connectors && scene.r7LabelContract)) && !label.bundle && label.erd !== true;
     const pillRx = isPill ? ` rx="${b.height / 2}"` : "";
     // Owner r4: a link label's pill border takes the stroke width and ink of
     // its own link, in world units (no vector-effect), whatever the paint

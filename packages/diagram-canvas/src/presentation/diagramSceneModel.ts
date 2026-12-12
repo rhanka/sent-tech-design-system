@@ -64,7 +64,7 @@ import {
   MIN_EDGE_LABEL_CSS_PX,
   MIN_ERD_EDGE_LABEL_CSS_PX,
   MIN_R7_EDGE_LABEL_CSS_PX,
-  diagramAnatomyOf, isR7ConnectorPresentation,
+  diagramAnatomyOf, isR7ConnectorPresentation, isR7LabelContract,
   layoutFolded,
   layoutMeasured,
   placeEdgeLabels,
@@ -677,6 +677,10 @@ export interface SceneModel {
   readonly labels: readonly SceneLabelModel[];
   /** True when the scene uses the r7 connector path (`REQ-R7-11..17`); false for existing v1, ERD, and flow scenes (`REQ-R7-28`). */
   readonly r7Connectors: boolean;
+  /** True when the scene asked for the r7 label box contract (pill + floor);
+   * a scene that only takes the blanket architecture route keeps plain labels
+   * (see `isR7LabelContract`). */
+  readonly r7LabelContract: boolean;
   /** True for `process@1` scenes that keep rounded `r7` routing at `2.5px` `edgeStroke` (`REQ-R7-28`). */
   readonly processConnectors?: true;
   /**
@@ -821,6 +825,44 @@ export function resolveScene(
   return scene;
 }
 
+/** Option-B seat of a constrained multi-word label (owner report of 09/12):
+ * the pill beside a straight run of its own route, behind a short leader, on
+ * the first side whose box clears every shape by its own margin and every other
+ * pill. Runs are tried longest first — a U leg between two cards leaves no
+ * room beside it, but the space past its bottom run seats the pill. */
+function leaderLabelSeat(
+  box: Rect, points: readonly Vec2[], shapes: readonly Rect[], others: readonly Rect[], margin: number,
+): { readonly box: Rect; readonly leader: readonly Vec2[] } | undefined {
+  const runs = points.slice(1).map((point, runIndex) => {
+    const from = points[runIndex]!;
+    return {
+      from, to: point,
+      length: Math.abs(point.x - from.x) + Math.abs(point.y - from.y),
+      mid: { x: (from.x + point.x) / 2, y: (from.y + point.y) / 2 },
+    };
+  }).sort((left, right) => right.length - left.length);
+  for (const run of runs) {
+    const horizontal = run.from.y === run.to.y;
+    const offset = (horizontal ? box.height : box.width) / 2 + margin + 12;
+    for (const side of [1, -1]) {
+      const centre = horizontal ? { x: run.mid.x, y: run.mid.y + side * offset } : { x: run.mid.x + side * offset, y: run.mid.y };
+      const seat = { x: centre.x - box.width / 2, y: centre.y - box.height / 2, width: box.width, height: box.height };
+      const padded = { x: seat.x - margin, y: seat.y - margin, width: seat.width + 2 * margin, height: seat.height + 2 * margin };
+      // A blocker holding the route point itself (an expanded zone’s
+      // interior) cannot veto a seat beside its own route; cards and title
+      // bands, which the route only docks on, still can.
+      const blocked = shapes.some((shape) => rectsIntersect(shape, padded)
+        && !(shape.x <= run.mid.x && run.mid.x <= shape.x + shape.width && shape.y <= run.mid.y && run.mid.y <= shape.y + shape.height));
+      if (blocked || others.some((other) => rectsIntersect(other, seat))) continue;
+      const edgePoint = horizontal
+        ? { x: centre.x, y: centre.y - side * (box.height / 2) }
+        : { x: centre.x - side * (box.width / 2), y: centre.y };
+      return { box: seat, leader: [run.mid, edgePoint] };
+    }
+  }
+  return undefined;
+}
+
 /**
  * Re-resolve one laid-out result at an explicit paint zoom so r7 arrowheads,
  * label clearances and cutouts are world-sized for the zoom they are painted
@@ -842,6 +884,9 @@ export function resolveSceneAtZoom(
   const rawNodes = sceneNodes(frame);
   const erdDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "erd@1";
   const r7Connectors = !erdDoc && (result.routeSpacing !== undefined || isR7ConnectorPresentation(input.presentation, input.view ?? view, input.document));
+  // The label box contract follows the scenes that asked for r7, not the blanket
+  // architecture route: a full-card scene keeps its measured label boxes.
+  const r7LabelContract = r7Connectors && isR7LabelContract(input.presentation, input.view ?? view, input.document);
   const isProcessDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "process@1";
   const isDataflowDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "dataflow@1";
   const isStateDoc = input.document.profileRefs.length === 1 && input.document.profileRefs[0] === "state@1";
@@ -1046,7 +1091,7 @@ export function resolveSceneAtZoom(
   // (owner report of 02/12).
   /** Minimum CSS px between a link pill outer edge and a card (PR #440 r5). */
   const PILL_CARD_CLEARANCE_CSS_PX = 6;
-  const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : MIN_R7_EDGE_LABEL_CSS_PX) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  const labelFloor = r7Connectors ? (isFlowDoc ? MIN_EDGE_LABEL_CSS_PX : r7LabelContract ? MIN_R7_EDGE_LABEL_CSS_PX : undefined) : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
   const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
@@ -1057,12 +1102,18 @@ export function resolveSceneAtZoom(
   // paint zoom grows. Without an explicit paint zoom, keep the 0.45
   // reference the v1 and flow paths were validated against (REQ-R7-28).
   const clearanceZoom = paintZoom ?? LABEL_CLEARANCE_REFERENCE_SCALE;
+  // A seat is a layout decision, so it must not move with the paint zoom: a
+  // scene that only takes the blanket architecture route keeps the placement
+  // clearances it had before lot R2 (the reference scale, i.e. no re-resolve),
+  // while its heads and cutouts still paint at the world spec of the zoom.
+  const placementZoom = r7LabelContract ? clearanceZoom : LABEL_CLEARANCE_REFERENCE_SCALE;
   // World-unit connector paint occupies more world units at a smaller zoom.
   const relationPresentation = input.presentation.relations;
   const baseLinkStrokeWidth = r7Connectors
     ? (input.metrics?.linkStrokeWidth ?? (isFlowDoc ? 2.5 : DEFAULT_LINK_STROKE_WIDTH))
     : 1.5;
   const paintClearance = margin + baseLinkStrokeWidth / (2 * clearanceZoom);
+  const placementClearance = margin + baseLinkStrokeWidth / (2 * placementZoom);
   const zoneInset = input.metrics?.containerPadding ?? ZONE_GEOMETRY.contentInsetInline;
   const pendingCutouts: { readonly node: SceneNodeModel; readonly inner: number; readonly lineHeight: number; readonly bottom: number }[] = [];
   for (const node of nodes) {
@@ -1082,7 +1133,7 @@ export function resolveSceneAtZoom(
     const height = headerHeights.get(node.occurrence);
     if (height === undefined) continue;
     const zoneGeo = anatomyZoneGeometry(node.presentation?.anatomy);
-    const ruleClearance = (zoneGeo.ruleHeight / 2 + 1) / clearanceZoom;
+    const ruleClearance = (zoneGeo.ruleHeight / 2 + 1) / placementZoom;
     blockers.push({
       x: node.rect.x,
       y: node.rect.y,
@@ -1142,7 +1193,7 @@ export function resolveSceneAtZoom(
       }
     }
   }
-  const placeLinkLabels = r7Connectors && !isFlowDoc;
+  const placeLinkLabels = r7LabelContract && !isFlowDoc;
   const edgeLabelTreatment = input.edgeLabelTreatment ?? DEFAULT_EDGE_LABEL_TREATMENT;
   const wrappedLabelSizes = new Map<string, { readonly width: number; readonly height: number }>();
   const constrainedLabelIds = new Set<string>();
@@ -1403,7 +1454,10 @@ export function resolveSceneAtZoom(
   ];
   // Prefer on-route positions inside the stacked phone column.
   const clearLimit = result.fit.phone ? bounds : undefined;
-  const pillPadding = margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE;
+  // A pill of a scene that only takes the blanket architecture route keeps the
+  // measured label box: no floor rescale, no padding (the box the DC-2a probe
+  // records). A scene that asked for r7 pays both.
+  const pillPadding = r7LabelContract ? margin / 2 * (overviewEdgeLabelSize ?? baseLabelSize) / DEFAULT_EDGE_LABEL_SIZE : 0;
   let linkLabels: SceneLabelPlacement | undefined;
   if (placeLinkLabels && labels.length > 0) {
     const connectors = edges.map(edge => {
@@ -1465,7 +1519,7 @@ export function resolveSceneAtZoom(
     if (head !== undefined) bounds = bounds === undefined ? head.box : rectUnion(bounds, head.box);
   }
   const routeExtraMargin = (edge: SceneEdgeModel) => edge.r7
-    ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
+    ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * placementZoom)
     : 0;
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
   let clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
@@ -1476,16 +1530,16 @@ export function resolveSceneAtZoom(
         ? parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld))
         : edge.points,
       extraMargin: routeExtraMargin(edge),
-    })), allBlockers, paintClearance, cornerRadius, bounds)
+    })), allBlockers, placementClearance, cornerRadius, bounds)
     : r7Connectors
     ? clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
-      paintClearance, cornerRadius,
+      placementClearance, cornerRadius,
       edges.map(routeExtraMargin),
       clearLimit)
     : clearSceneLabels(labels, edges.map(edge => edge.points),
       allBlockers,
-      paintClearance,
+      placementClearance,
       0,
       undefined,
       clearLimit));
@@ -1507,39 +1561,11 @@ export function resolveSceneAtZoom(
       if (edgeLabelTreatment === "longer-segment") {
         return { ...label, box: { x: mid.x - label.box.width / 2, y: mid.y - label.box.height / 2, width: label.box.width, height: label.box.height } };
       }
-      // Beside the longest segment first, then beside the route's other
-      // segments: a U leg between two cards leaves no room beside it, but
-      // the space past its bottom run seats the pill.
       const others = clearedLabels.filter((_, otherIndex) => otherIndex !== index).map((other) => other.box);
-      const runs = points.slice(1).map((point, runIndex) => {
-        const from = points[runIndex]!;
-        return {
-          from, to: point,
-          length: Math.abs(point.x - from.x) + Math.abs(point.y - from.y),
-          mid: { x: (from.x + point.x) / 2, y: (from.y + point.y) / 2 },
-        };
-      }).sort((left, right) => right.length - left.length);
-      for (const run of runs) {
-        const horizontal = run.from.y === run.to.y;
-        const offset = (horizontal ? label.box.height : label.box.width) / 2 + margin + 12;
-        for (const side of [1, -1]) {
-          const centre = horizontal ? { x: run.mid.x, y: run.mid.y + side * offset } : { x: run.mid.x + side * offset, y: run.mid.y };
-          const box = { x: centre.x - label.box.width / 2, y: centre.y - label.box.height / 2, width: label.box.width, height: label.box.height };
-          const padded = { x: box.x - margin, y: box.y - margin, width: box.width + 2 * margin, height: box.height + 2 * margin };
-          // A blocker holding the route point itself (an expanded zone's
-          // interior) cannot veto a seat beside its own route; cards and
-          // title bands, which the route only docks on, still can.
-          const blocked = labelBlockers.some((blocker) => rectsIntersect(blocker, padded)
-            && !(blocker.x <= run.mid.x && run.mid.x <= blocker.x + blocker.width && blocker.y <= run.mid.y && run.mid.y <= blocker.y + blocker.height));
-          if (blocked || others.some((other) => rectsIntersect(other, box))) continue;
-          const edgePoint = horizontal
-            ? { x: centre.x, y: centre.y - side * (label.box.height / 2) }
-            : { x: centre.x - side * (label.box.width / 2), y: centre.y };
-          const { onRoute: _onRoute, ...rest } = label;
-          return { ...rest, box, leader: [run.mid, edgePoint] };
-        }
-      }
-      return label;
+      const seat = leaderLabelSeat(label.box, points, labelBlockers, others, margin);
+      if (seat === undefined) return label;
+      const { onRoute: _onRoute, ...rest } = label;
+      return { ...rest, box: seat.box, leader: seat.leader };
     });
   }
   // Option A guard (owner r3): a wrapped on-route pill never crosses its
@@ -2138,6 +2164,7 @@ export function resolveSceneAtZoom(
     contentSize: sceneContentSize(result),
     nodes: finalNodes,
     edges,
+    r7LabelContract,
     labels: clearedLabels,
     ...(overviewEdgeLabelSize === undefined ? {} : { overviewEdgeLabelSize }),
     r7Connectors,
