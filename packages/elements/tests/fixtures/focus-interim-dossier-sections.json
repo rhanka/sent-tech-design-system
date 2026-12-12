@@ -1,0 +1,2325 @@
+{
+ "provenance": "Diagram sections of the official h2a Focus build defects (codesign-annotation/dossier-r2/dossier-official.json) and of bpmn-plan/focus/dossier.json; scenes copied verbatim.",
+ "sections": [
+  {
+   "id": "parcours-remise",
+   "source": "codesign-annotation",
+   "alt": "Le retour est enregistré, remis à la session ou au titulaire du rôle, sinon conservé et réessayé pendant 24 h, puis signalé après 30 jours.",
+   "scene": {
+    "documentId": "document:parcours-remise",
+    "schemaVersion": {
+     "major": 1,
+     "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+     "process@1"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+     "entity:depot": {
+      "id": "entity:depot",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Soumettre ou annoter"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       }
+      }
+     },
+     "entity:enregistrer": {
+      "id": "entity:enregistrer",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Enregistrer le retour"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       }
+      }
+     },
+     "entity:session": {
+      "id": "entity:session",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session émettrice active ?"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "decision"
+       }
+      }
+     },
+     "entity:titulaire": {
+      "id": "entity:titulaire",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Titulaire du rôle disponible ?"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "decision"
+       }
+      }
+     },
+     "entity:remise": {
+      "id": "entity:remise",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Remettre le retour"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       }
+      }
+     },
+     "entity:attente": {
+      "id": "entity:attente",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Conserver et patienter"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       }
+      }
+     },
+     "entity:delai": {
+      "id": "entity:delai",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Moins de 24 h écoulées ?"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "decision"
+       }
+      }
+     },
+     "entity:arret": {
+      "id": "entity:arret",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Arrêter les reprises"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       }
+      }
+     },
+     "entity:alerte": {
+      "id": "entity:alerte",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Alerter après 30 jours"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       }
+      }
+     }
+    },
+    "relations": {
+     "relation:depot-enregistrer": {
+      "id": "relation:depot-enregistrer",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:depot"
+       },
+       {
+        "role": "target",
+        "target": "entity:enregistrer"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Envoi"
+       }
+      }
+     },
+     "relation:enregistrer-session": {
+      "id": "relation:enregistrer-session",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:enregistrer"
+       },
+       {
+        "role": "target",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Début des 24 h"
+       }
+      }
+     },
+     "relation:session-remise": {
+      "id": "relation:session-remise",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:session"
+       },
+       {
+        "role": "target",
+        "target": "entity:remise"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Active et autorisée"
+       }
+      }
+     },
+     "relation:session-titulaire": {
+      "id": "relation:session-titulaire",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:session"
+       },
+       {
+        "role": "target",
+        "target": "entity:titulaire"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Fin confirmée"
+       }
+      }
+     },
+     "relation:session-attente": {
+      "id": "relation:session-attente",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:session"
+       },
+       {
+        "role": "target",
+        "target": "entity:attente"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Doute ou coupure"
+       }
+      }
+     },
+     "relation:titulaire-remise": {
+      "id": "relation:titulaire-remise",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:titulaire"
+       },
+       {
+        "role": "target",
+        "target": "entity:remise"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Disponible"
+       }
+      }
+     },
+     "relation:titulaire-attente": {
+      "id": "relation:titulaire-attente",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:titulaire"
+       },
+       {
+        "role": "target",
+        "target": "entity:attente"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Absent ou rôle vacant"
+       }
+      }
+     },
+     "relation:attente-delai": {
+      "id": "relation:attente-delai",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:attente"
+       },
+       {
+        "role": "target",
+        "target": "entity:delai"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "À chaque reprise"
+       }
+      }
+     },
+     "relation:delai-session": {
+      "id": "relation:delai-session",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:delai"
+       },
+       {
+        "role": "target",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Oui, nouvel essai"
+       }
+      }
+     },
+     "relation:delai-arret": {
+      "id": "relation:delai-arret",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:delai"
+       },
+       {
+        "role": "target",
+        "target": "entity:arret"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Non, délai dépassé"
+       }
+      }
+     },
+     "relation:arret-alerte": {
+      "id": "relation:arret-alerte",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:arret"
+       },
+       {
+        "role": "target",
+        "target": "entity:alerte"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "Retour toujours conservé"
+       }
+      }
+     }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": []
+   }
+  },
+  {
+   "id": "config-centrale",
+   "source": "codesign-annotation",
+   "alt": "Une seule instance centrale porte le registre des rôles, cluster-mesh et tous les espaces de travail du domaine.",
+   "scene": {
+    "documentId": "document:config-centrale",
+    "schemaVersion": {
+     "major": 1,
+     "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+     "generic@2"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+     "entity:centrale": {
+      "id": "entity:centrale",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Instance centrale · domaine unique"
+       }
+      }
+     },
+     "entity:espace": {
+      "id": "entity:espace",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Espace de travail"
+       }
+      }
+     },
+     "entity:registre": {
+      "id": "entity:registre",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Registre des rôles"
+       }
+      }
+     },
+     "entity:mesh": {
+      "id": "entity:mesh",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "cluster-mesh"
+       }
+      }
+     },
+     "entity:session": {
+      "id": "entity:session",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session émettrice"
+       }
+      }
+     },
+     "entity:focus": {
+      "id": "entity:focus",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Focus"
+       }
+      }
+     },
+     "entity:pages": {
+      "id": "entity:pages",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Pages"
+       }
+      }
+     }
+    },
+    "relations": {
+     "relation:centrale-contient-registre": {
+      "id": "relation:centrale-contient-registre",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:centrale"
+       },
+       {
+        "role": "child",
+        "target": "entity:registre"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:centrale-contient-mesh": {
+      "id": "relation:centrale-contient-mesh",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:centrale"
+       },
+       {
+        "role": "child",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:espace-contient-session": {
+      "id": "relation:espace-contient-session",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:espace"
+       },
+       {
+        "role": "child",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:espace-contient-focus": {
+      "id": "relation:espace-contient-focus",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:espace"
+       },
+       {
+        "role": "child",
+        "target": "entity:focus"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:session-vers-focus": {
+      "id": "relation:session-vers-focus",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:session"
+       },
+       {
+        "role": "target",
+        "target": "entity:focus"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "dossier"
+       }
+      }
+     },
+     "relation:focus-vers-pages": {
+      "id": "relation:focus-vers-pages",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:focus"
+       },
+       {
+        "role": "target",
+        "target": "entity:pages"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "page publiée"
+       }
+      }
+     },
+     "relation:pages-vers-mesh": {
+      "id": "relation:pages-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:pages"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "annotations et soumissions"
+       }
+      }
+     },
+     "relation:registre-vers-mesh": {
+      "id": "relation:registre-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:registre"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "titulaire du rôle"
+       }
+      }
+     },
+     "relation:mesh-vers-session": {
+      "id": "relation:mesh-vers-session",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:mesh"
+       },
+       {
+        "role": "target",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "retours"
+       }
+      }
+     }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": [
+     {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:8589f17cf2bd555e",
+      "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:centrale\":{\"text\":{\"kicker\":\"Instance\",\"title\":\"Instance centrale · domaine unique\",\"subtitle\":\"Héberge le registre des rôles\"}},\"entity:espace\":{\"text\":{\"kicker\":\"Périmètre\",\"title\":\"Espace de travail\",\"subtitle\":\"Hébergé par l’instance\"}},\"entity:registre\":{\"anatomy\":\"v1\",\"icon\":\"db\",\"text\":{\"kicker\":\"h2a · À livrer\",\"body\":\"Dit qui tient chaque rôle\",\"footer\":\"Géré par h2a\"}},\"entity:mesh\":{\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"cluster-mesh · Existe\",\"body\":\"Conserve et remet les retours\",\"footer\":\"Géré par sentropic\"}},\"entity:session\":{\"anatomy\":\"v1\",\"icon\":\"people\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Publie et reçoit les retours\",\"footer\":\"Gérée par h2a\"}},\"entity:focus\":{\"anatomy\":\"v1\",\"icon\":\"check\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Valide les réponses\",\"footer\":\"Géré par h2a\"}},\"entity:pages\":{\"anatomy\":\"v1\",\"icon\":\"workstation\",\"text\":{\"kicker\":\"sentropic · Existe\",\"body\":\"Affiche et fait annoter\",\"footer\":\"Servi par l’instance\"}}},\"relations\":{\"relation:session-vers-focus\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:focus-vers-pages\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:pages-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:registre-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:mesh-vers-session\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"}}}"
+     },
+     {
+      "namespace": "sentropic:ds-layout-hints",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:51546a25bd8c09c3",
+      "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"col1\",\"col2\"],\"transverse_bands\":[{\"id\":\"rangee1\",\"items\":[\"entity:centrale\",\"entity:pages\"]},{\"id\":\"rangee2\",\"items\":[\"entity:espace\"]}],\"cells\":{\"entity:centrale\":{\"column\":\"col1\"},\"entity:pages\":{\"column\":\"col2\"},\"entity:espace\":{\"column\":\"col1\"}}}}}"
+     }
+    ]
+   }
+  },
+  {
+   "id": "config-appariee",
+   "source": "codesign-annotation",
+   "alt": "Deux instances appariées partagent un domaine : le registre vit sur l’instance centrale et l’instance appariée vérifie ses réponses.",
+   "scene": {
+    "documentId": "document:config-appariee",
+    "schemaVersion": {
+     "major": 1,
+     "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+     "generic@2"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+     "entity:centrale": {
+      "id": "entity:centrale",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Instance centrale · domaine partagé"
+       }
+      }
+     },
+     "entity:appariee": {
+      "id": "entity:appariee",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Instance appariée · même domaine"
+       }
+      }
+     },
+     "entity:espace": {
+      "id": "entity:espace",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Espace de travail"
+       }
+      }
+     },
+     "entity:registre": {
+      "id": "entity:registre",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Registre des rôles"
+       }
+      }
+     },
+     "entity:mesh-central": {
+      "id": "entity:mesh-central",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Mesh central"
+       }
+      }
+     },
+     "entity:verificateur": {
+      "id": "entity:verificateur",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Vérificateur h2a"
+       }
+      }
+     },
+     "entity:mesh": {
+      "id": "entity:mesh",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Mesh apparié"
+       }
+      }
+     },
+     "entity:session": {
+      "id": "entity:session",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session émettrice"
+       }
+      }
+     },
+     "entity:focus": {
+      "id": "entity:focus",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Focus"
+       }
+      }
+     },
+     "entity:pages": {
+      "id": "entity:pages",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Pages"
+       }
+      }
+     }
+    },
+    "relations": {
+     "relation:centrale-contient-registre": {
+      "id": "relation:centrale-contient-registre",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:centrale"
+       },
+       {
+        "role": "child",
+        "target": "entity:registre"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:centrale-contient-mesh-central": {
+      "id": "relation:centrale-contient-mesh-central",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:centrale"
+       },
+       {
+        "role": "child",
+        "target": "entity:mesh-central"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:appariee-contient-verificateur": {
+      "id": "relation:appariee-contient-verificateur",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:appariee"
+       },
+       {
+        "role": "child",
+        "target": "entity:verificateur"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:appariee-contient-mesh": {
+      "id": "relation:appariee-contient-mesh",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:appariee"
+       },
+       {
+        "role": "child",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:espace-contient-session": {
+      "id": "relation:espace-contient-session",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:espace"
+       },
+       {
+        "role": "child",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:espace-contient-focus": {
+      "id": "relation:espace-contient-focus",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:espace"
+       },
+       {
+        "role": "child",
+        "target": "entity:focus"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:session-vers-focus": {
+      "id": "relation:session-vers-focus",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:session"
+       },
+       {
+        "role": "target",
+        "target": "entity:focus"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "dossier"
+       }
+      }
+     },
+     "relation:focus-vers-pages": {
+      "id": "relation:focus-vers-pages",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:focus"
+       },
+       {
+        "role": "target",
+        "target": "entity:pages"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "page publiée"
+       }
+      }
+     },
+     "relation:pages-vers-mesh": {
+      "id": "relation:pages-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:pages"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "annotations et soumissions"
+       }
+      }
+     },
+     "relation:registre-vers-mesh-central": {
+      "id": "relation:registre-vers-mesh-central",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:registre"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh-central"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "titulaire du rôle"
+       }
+      }
+     },
+     "relation:mesh-central-vers-mesh": {
+      "id": "relation:mesh-central-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:mesh-central"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "réponses signées"
+       }
+      }
+     },
+     "relation:verificateur-vers-mesh": {
+      "id": "relation:verificateur-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:verificateur"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "signature vérifiée"
+       }
+      }
+     },
+     "relation:mesh-vers-session": {
+      "id": "relation:mesh-vers-session",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:mesh"
+       },
+       {
+        "role": "target",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "retours"
+       }
+      }
+     }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": [
+     {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:ee1f1fa72dc25707",
+      "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:centrale\":{\"text\":{\"kicker\":\"Instance\",\"title\":\"Instance centrale · domaine partagé\",\"subtitle\":\"Héberge le registre des rôles\"}},\"entity:appariee\":{\"text\":{\"kicker\":\"Instance\",\"title\":\"Instance appariée · même domaine\",\"subtitle\":\"Vérifie les réponses du registre\"}},\"entity:espace\":{\"text\":{\"kicker\":\"Périmètre\",\"title\":\"Espace de travail\",\"subtitle\":\"Hébergé par l’instance\"}},\"entity:registre\":{\"anatomy\":\"v1\",\"icon\":\"db\",\"text\":{\"kicker\":\"h2a · À livrer\",\"body\":\"Dit qui tient chaque rôle\",\"footer\":\"Géré par h2a\"}},\"entity:mesh-central\":{\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"cluster-mesh · Existe\",\"body\":\"Relaie les réponses du registre\",\"footer\":\"Géré par sentropic\"}},\"entity:verificateur\":{\"anatomy\":\"v1\",\"icon\":\"shield\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Contrôle chaque signature\",\"footer\":\"Module géré par h2a\"}},\"entity:mesh\":{\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"cluster-mesh · Existe\",\"body\":\"Conserve et remet les retours\",\"footer\":\"Géré par sentropic\"}},\"entity:session\":{\"anatomy\":\"v1\",\"icon\":\"people\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Publie et reçoit les retours\",\"footer\":\"Gérée par h2a\"}},\"entity:focus\":{\"anatomy\":\"v1\",\"icon\":\"check\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Valide les réponses\",\"footer\":\"Géré par h2a\"}},\"entity:pages\":{\"anatomy\":\"v1\",\"icon\":\"workstation\",\"text\":{\"kicker\":\"sentropic · Existe\",\"body\":\"Affiche et fait annoter\",\"footer\":\"Servi par l’instance\"}}},\"relations\":{\"relation:session-vers-focus\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:focus-vers-pages\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:pages-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:registre-vers-mesh-central\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:mesh-central-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:verificateur-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:mesh-vers-session\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"}}}"
+     },
+     {
+      "namespace": "sentropic:ds-layout-hints",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:7a923c1c25835961",
+      "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"col1\",\"col2\"],\"transverse_bands\":[{\"id\":\"rangee1\",\"items\":[\"entity:centrale\",\"entity:appariee\"]},{\"id\":\"rangee2\",\"items\":[\"entity:espace\",\"entity:pages\"]}],\"cells\":{\"entity:centrale\":{\"column\":\"col1\"},\"entity:appariee\":{\"column\":\"col2\"},\"entity:espace\":{\"column\":\"col1\"},\"entity:pages\":{\"column\":\"col2\"}}}}}"
+     }
+    ]
+   }
+  },
+  {
+   "id": "config-locale",
+   "source": "codesign-annotation",
+   "alt": "Une instance locale isolée porte son propre domaine : registre, cluster-mesh et espace de travail restent sur place.",
+   "scene": {
+    "documentId": "document:config-locale",
+    "schemaVersion": {
+     "major": 1,
+     "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+     "generic@2"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+     "entity:locale": {
+      "id": "entity:locale",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Instance locale · domaine propre"
+       }
+      }
+     },
+     "entity:espace": {
+      "id": "entity:espace",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Espace de travail"
+       }
+      }
+     },
+     "entity:registre": {
+      "id": "entity:registre",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Registre des rôles"
+       }
+      }
+     },
+     "entity:mesh": {
+      "id": "entity:mesh",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Mesh local"
+       }
+      }
+     },
+     "entity:session": {
+      "id": "entity:session",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session émettrice"
+       }
+      }
+     },
+     "entity:focus": {
+      "id": "entity:focus",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Focus"
+       }
+      }
+     },
+     "entity:pages": {
+      "id": "entity:pages",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Pages"
+       }
+      }
+     }
+    },
+    "relations": {
+     "relation:locale-contient-registre": {
+      "id": "relation:locale-contient-registre",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:locale"
+       },
+       {
+        "role": "child",
+        "target": "entity:registre"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:locale-contient-mesh": {
+      "id": "relation:locale-contient-mesh",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:locale"
+       },
+       {
+        "role": "child",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:espace-contient-session": {
+      "id": "relation:espace-contient-session",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:espace"
+       },
+       {
+        "role": "child",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:espace-contient-focus": {
+      "id": "relation:espace-contient-focus",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:espace"
+       },
+       {
+        "role": "child",
+        "target": "entity:focus"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:session-vers-focus": {
+      "id": "relation:session-vers-focus",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:session"
+       },
+       {
+        "role": "target",
+        "target": "entity:focus"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "dossier"
+       }
+      }
+     },
+     "relation:focus-vers-pages": {
+      "id": "relation:focus-vers-pages",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:focus"
+       },
+       {
+        "role": "target",
+        "target": "entity:pages"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "page publiée"
+       }
+      }
+     },
+     "relation:pages-vers-mesh": {
+      "id": "relation:pages-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:pages"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "annotations et soumissions"
+       }
+      }
+     },
+     "relation:registre-vers-mesh": {
+      "id": "relation:registre-vers-mesh",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:registre"
+       },
+       {
+        "role": "target",
+        "target": "entity:mesh"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "titulaire du rôle"
+       }
+      }
+     },
+     "relation:mesh-vers-session": {
+      "id": "relation:mesh-vers-session",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:mesh"
+       },
+       {
+        "role": "target",
+        "target": "entity:session"
+       }
+      ],
+      "attributes": {
+       "label": {
+        "kind": "text",
+        "value": "retours"
+       }
+      }
+     }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": [
+     {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:cf3c98e7cb4eda3b",
+      "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:locale\":{\"text\":{\"kicker\":\"Instance\",\"title\":\"Instance locale · domaine propre\",\"subtitle\":\"Garde tout sur place\"}},\"entity:espace\":{\"text\":{\"kicker\":\"Périmètre\",\"title\":\"Espace de travail\",\"subtitle\":\"Hébergé par l’instance\"}},\"entity:registre\":{\"anatomy\":\"v1\",\"icon\":\"db\",\"text\":{\"kicker\":\"h2a · À livrer\",\"body\":\"Dit qui tient chaque rôle\",\"footer\":\"Géré par h2a\"}},\"entity:mesh\":{\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"cluster-mesh · Existe\",\"body\":\"Conserve et remet les retours\",\"footer\":\"Géré par sentropic\"}},\"entity:session\":{\"anatomy\":\"v1\",\"icon\":\"people\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Publie et reçoit les retours\",\"footer\":\"Gérée par h2a\"}},\"entity:focus\":{\"anatomy\":\"v1\",\"icon\":\"check\",\"text\":{\"kicker\":\"h2a · Existe\",\"body\":\"Valide les réponses\",\"footer\":\"Géré par h2a\"}},\"entity:pages\":{\"anatomy\":\"v1\",\"icon\":\"workstation\",\"text\":{\"kicker\":\"sentropic · Existe\",\"body\":\"Affiche et fait annoter\",\"footer\":\"Servi par l’instance\"}}},\"relations\":{\"relation:session-vers-focus\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:focus-vers-pages\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:pages-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:registre-vers-mesh\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"},\"relation:mesh-vers-session\":{\"arrowhead\":\"arrow\",\"strokeStyle\":\"solid\"}}}"
+     },
+     {
+      "namespace": "sentropic:ds-layout-hints",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:f251fc093af8221f",
+      "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"col1\",\"col2\"],\"transverse_bands\":[{\"id\":\"rangee1\",\"items\":[\"entity:locale\",\"entity:pages\"]},{\"id\":\"rangee2\",\"items\":[\"entity:espace\"]}],\"cells\":{\"entity:locale\":{\"column\":\"col1\"},\"entity:pages\":{\"column\":\"col2\"},\"entity:espace\":{\"column\":\"col1\"}}}}}"
+     }
+    ]
+   }
+  },
+  {
+   "id": "qui-possede-quoi",
+   "source": "bpmn-plan",
+   "alt": "Quatre responsables : la session cliente décrit Kalisto, engram fournit l'ontologie, bpmn-canvas tient le cœur et le design system intègre et rend.",
+   "scene": {
+    "documentId": "document:qui-possede-quoi",
+    "schemaVersion": {
+     "major": 1,
+     "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+     "generic@2"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+     "entity:d2d": {
+      "id": "entity:d2d",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session cliente d2d-cond"
+       }
+      }
+     },
+     "entity:spec": {
+      "id": "entity:spec",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Description de Kalisto"
+       }
+      }
+     },
+     "entity:attest": {
+      "id": "entity:attest",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Attestation de compatibilité"
+       }
+      }
+     },
+     "entity:engram": {
+      "id": "entity:engram",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session engram"
+       }
+      }
+     },
+     "entity:onto": {
+      "id": "entity:onto",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Ontologie de la notation"
+       }
+      }
+     },
+     "entity:xml": {
+      "id": "entity:xml",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Export sans géométrie"
+       }
+      }
+     },
+     "entity:canvas": {
+      "id": "entity:canvas",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Session bpmn-canvas"
+       }
+      }
+     },
+     "entity:coeur": {
+      "id": "entity:coeur",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Rendu et édition"
+       }
+      }
+     },
+     "entity:page": {
+      "id": "entity:page",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Mise en page"
+       }
+      }
+     },
+     "entity:io": {
+      "id": "entity:io",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Import et export"
+       }
+      }
+     },
+     "entity:ds": {
+      "id": "entity:ds",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Design system"
+       }
+      }
+     },
+     "entity:adapt": {
+      "id": "entity:adapt",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Adaptateurs"
+       }
+      }
+     },
+     "entity:carte": {
+      "id": "entity:carte",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Carte typée"
+       }
+      }
+     },
+     "entity:sorties": {
+      "id": "entity:sorties",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Sorties SVG et WebGL"
+       }
+      }
+     }
+    },
+    "relations": {
+     "relation:d2d-contient-spec": {
+      "id": "relation:d2d-contient-spec",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:d2d"
+       },
+       {
+        "role": "child",
+        "target": "entity:spec"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:d2d-contient-attest": {
+      "id": "relation:d2d-contient-attest",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:d2d"
+       },
+       {
+        "role": "child",
+        "target": "entity:attest"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:engram-contient-onto": {
+      "id": "relation:engram-contient-onto",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:engram"
+       },
+       {
+        "role": "child",
+        "target": "entity:onto"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:engram-contient-xml": {
+      "id": "relation:engram-contient-xml",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:engram"
+       },
+       {
+        "role": "child",
+        "target": "entity:xml"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:canvas-contient-coeur": {
+      "id": "relation:canvas-contient-coeur",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:canvas"
+       },
+       {
+        "role": "child",
+        "target": "entity:coeur"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:canvas-contient-page": {
+      "id": "relation:canvas-contient-page",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:canvas"
+       },
+       {
+        "role": "child",
+        "target": "entity:page"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:canvas-contient-io": {
+      "id": "relation:canvas-contient-io",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:canvas"
+       },
+       {
+        "role": "child",
+        "target": "entity:io"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:ds-contient-adapt": {
+      "id": "relation:ds-contient-adapt",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:ds"
+       },
+       {
+        "role": "child",
+        "target": "entity:adapt"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:ds-contient-carte": {
+      "id": "relation:ds-contient-carte",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:ds"
+       },
+       {
+        "role": "child",
+        "target": "entity:carte"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:ds-contient-sorties": {
+      "id": "relation:ds-contient-sorties",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+       {
+        "role": "parent",
+        "target": "entity:ds"
+       },
+       {
+        "role": "child",
+        "target": "entity:sorties"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:spec-vers-page": {
+      "id": "relation:spec-vers-page",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:spec"
+       },
+       {
+        "role": "target",
+        "target": "entity:page"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:attest-vers-page": {
+      "id": "relation:attest-vers-page",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:attest"
+       },
+       {
+        "role": "target",
+        "target": "entity:page"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:onto-vers-coeur": {
+      "id": "relation:onto-vers-coeur",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:onto"
+       },
+       {
+        "role": "target",
+        "target": "entity:coeur"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:xml-vers-io": {
+      "id": "relation:xml-vers-io",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:xml"
+       },
+       {
+        "role": "target",
+        "target": "entity:io"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:coeur-vers-adapt": {
+      "id": "relation:coeur-vers-adapt",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:coeur"
+       },
+       {
+        "role": "target",
+        "target": "entity:adapt"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:page-vers-adapt": {
+      "id": "relation:page-vers-adapt",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:page"
+       },
+       {
+        "role": "target",
+        "target": "entity:adapt"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:carte-vers-sorties": {
+      "id": "relation:carte-vers-sorties",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:carte"
+       },
+       {
+        "role": "target",
+        "target": "entity:sorties"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:coeur-vers-sorties": {
+      "id": "relation:coeur-vers-sorties",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:coeur"
+       },
+       {
+        "role": "target",
+        "target": "entity:sorties"
+       }
+      ],
+      "attributes": {}
+     }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": [
+     {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:3f4ecf97ed127193",
+      "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:d2d\":{\"form\":\"container\",\"anatomy\":\"v1\",\"icon\":\"people\",\"text\":{\"kicker\":\"Fournisseur\",\"title\":\"Session cliente d2d-cond\",\"body\":\"Décrit Kalisto, atteste\"}},\"entity:spec\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"link\",\"text\":{\"kicker\":\"Entrée\",\"title\":\"Description de Kalisto\",\"body\":\"Coupures, cadre, habillage\"}},\"entity:attest\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"shield\",\"text\":{\"kicker\":\"Entrée\",\"title\":\"Attestation de compatibilité\",\"body\":\"Vérifie l'habillage anonyme\"}},\"entity:engram\":{\"form\":\"container\",\"anatomy\":\"v1\",\"icon\":\"db\",\"text\":{\"kicker\":\"Sémantique\",\"title\":\"Session engram\",\"body\":\"Ontologie et sémantique\"}},\"entity:onto\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"db\",\"text\":{\"kicker\":\"Sémantique\",\"title\":\"Ontologie de la notation\",\"body\":\"Types et liens\"}},\"entity:xml\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"link\",\"text\":{\"kicker\":\"Sémantique\",\"title\":\"Export sans géométrie\",\"body\":\"Sémantique seule\"}},\"entity:canvas\":{\"form\":\"container\",\"anatomy\":\"v1\",\"icon\":\"window\",\"text\":{\"kicker\":\"Cœur\",\"title\":\"Session bpmn-canvas\",\"body\":\"Cœur, mise en page, échanges\"}},\"entity:coeur\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"window\",\"text\":{\"kicker\":\"Lib\",\"title\":\"Rendu et édition\",\"body\":\"Affiche, édite, personnalise\"}},\"entity:page\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"window\",\"text\":{\"kicker\":\"Lib\",\"title\":\"Mise en page\",\"body\":\"Positions, coupures, pages\"}},\"entity:io\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"link\",\"text\":{\"kicker\":\"Lib\",\"title\":\"Import et export\",\"body\":\"Formats externes\"}},\"entity:ds\":{\"form\":\"container\",\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"Intégration\",\"title\":\"Design system\",\"body\":\"Portage, carte, rendus\"}},\"entity:adapt\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"Composant\",\"title\":\"Adaptateurs\",\"body\":\"Svelte, Vue, React, Angular\"}},\"entity:carte\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"window\",\"text\":{\"kicker\":\"Composant\",\"title\":\"Carte typée\",\"body\":\"Activité ou composant\"}},\"entity:sorties\":{\"form\":\"card\",\"anatomy\":\"v1\",\"icon\":\"server\",\"text\":{\"kicker\":\"Composant\",\"title\":\"Sorties SVG et WebGL\",\"body\":\"Document et canevas\"}}},\"legend\":\"none\"}"
+     },
+     {
+      "namespace": "sentropic:ds-layout-hints",
+      "schemaVersion": "2",
+      "scope": {
+       "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:325924b44049dddc",
+      "source": "{\"aspect\":\"free\",\"fanIn\":\"separate\",\"fanOut\":\"separate\",\"grids\":{\"root\":{\"cells\":{\"entity:canvas\":{\"column\":\"c1\",\"justify\":\"stretch\"},\"entity:d2d\":{\"column\":\"c0\",\"justify\":\"stretch\"},\"entity:ds\":{\"column\":\"c2\",\"justify\":\"stretch\"},\"entity:engram\":{\"column\":\"c0\",\"justify\":\"stretch\"}},\"stage_columns\":[\"c0\",\"c1\",\"c2\"],\"transverse_bands\":[{\"id\":\"haut\",\"items\":[\"entity:d2d\",\"entity:canvas\",\"entity:ds\"]},{\"id\":\"bas\",\"items\":[\"entity:engram\"]}]}},\"legend\":\"none\",\"mode\":\"stage-columns\",\"stacks\":{\"entity:canvas\":{\"align\":\"center\",\"axis\":\"column\"},\"entity:d2d\":{\"align\":\"center\",\"axis\":\"column\"},\"entity:ds\":{\"align\":\"center\",\"axis\":\"column\"},\"entity:engram\":{\"align\":\"center\",\"axis\":\"column\"}},\"vocabulary\":\"ds-layout-hints@2\"}"
+     }
+    ]
+   }
+  },
+  {
+   "id": "ordre-des-lots",
+   "source": "bpmn-plan",
+   "alt": "Ordre de passage des treize lots, du gel de l'ancien BPMN au retrait du moteur d'édition actuel, dans le respect des dépendances.",
+   "scene": {
+    "documentId": "document:ordre-des-lots",
+    "schemaVersion": {
+     "major": 1,
+     "minor": 1
+    },
+    "revision": 1,
+    "profileRefs": [
+     "process@1"
+    ],
+    "typeDefinitions": {},
+    "entities": {
+     "entity:gel": {
+      "id": "entity:gel",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Inventaire et gel de l'ancien"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "1"
+       }
+      }
+     },
+     "entity:base": {
+      "id": "entity:base",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Base bpmn-canvas publiée"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "2"
+       }
+      }
+     },
+     "entity:spec": {
+      "id": "entity:spec",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Description de Kalisto"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "3"
+       }
+      }
+     },
+     "entity:kalisto": {
+      "id": "entity:kalisto",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Alignement Kalisto"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "4"
+       }
+      }
+     },
+     "entity:onto": {
+      "id": "entity:onto",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Ontologie engram stable"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "5"
+       }
+      }
+     },
+     "entity:modele": {
+      "id": "entity:modele",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Ontologie en modèle public"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "6"
+       }
+      }
+     },
+     "entity:portage": {
+      "id": "entity:portage",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Portage quatre frameworks"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "7"
+       }
+      }
+     },
+     "entity:retrait": {
+      "id": "entity:retrait",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Retrait de l'ancien BPMN"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "8"
+       }
+      }
+     },
+     "entity:refs": {
+      "id": "entity:refs",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Références de la carte"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "9"
+       }
+      }
+     },
+     "entity:carte": {
+      "id": "entity:carte",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Carte typée"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "10"
+       }
+      }
+     },
+     "entity:scene": {
+      "id": "entity:scene",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Scène et sortie SVG"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "11"
+       }
+      }
+     },
+     "entity:webgl": {
+      "id": "entity:webgl",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Sortie WebGL et édition"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "12"
+       }
+      }
+     },
+     "entity:fin": {
+      "id": "entity:fin",
+      "profile": "process@1",
+      "type": "step",
+      "attributes": {
+       "name": {
+        "kind": "text",
+        "value": "Retrait du moteur actuel"
+       },
+       "kind": {
+        "kind": "enum",
+        "value": "task"
+       },
+       "stepNumber": {
+        "kind": "text",
+        "value": "13"
+       }
+      }
+     }
+    },
+    "relations": {
+     "relation:gel-base": {
+      "id": "relation:gel-base",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:gel"
+       },
+       {
+        "role": "target",
+        "target": "entity:base"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:base-spec": {
+      "id": "relation:base-spec",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:base"
+       },
+       {
+        "role": "target",
+        "target": "entity:spec"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:spec-kalisto": {
+      "id": "relation:spec-kalisto",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:spec"
+       },
+       {
+        "role": "target",
+        "target": "entity:kalisto"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:kalisto-onto": {
+      "id": "relation:kalisto-onto",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:kalisto"
+       },
+       {
+        "role": "target",
+        "target": "entity:onto"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:onto-modele": {
+      "id": "relation:onto-modele",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:onto"
+       },
+       {
+        "role": "target",
+        "target": "entity:modele"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:modele-portage": {
+      "id": "relation:modele-portage",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:modele"
+       },
+       {
+        "role": "target",
+        "target": "entity:portage"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:portage-retrait": {
+      "id": "relation:portage-retrait",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:portage"
+       },
+       {
+        "role": "target",
+        "target": "entity:retrait"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:retrait-refs": {
+      "id": "relation:retrait-refs",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:retrait"
+       },
+       {
+        "role": "target",
+        "target": "entity:refs"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:refs-carte": {
+      "id": "relation:refs-carte",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:refs"
+       },
+       {
+        "role": "target",
+        "target": "entity:carte"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:carte-scene": {
+      "id": "relation:carte-scene",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:carte"
+       },
+       {
+        "role": "target",
+        "target": "entity:scene"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:scene-webgl": {
+      "id": "relation:scene-webgl",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:scene"
+       },
+       {
+        "role": "target",
+        "target": "entity:webgl"
+       }
+      ],
+      "attributes": {}
+     },
+     "relation:webgl-fin": {
+      "id": "relation:webgl-fin",
+      "profile": "process@1",
+      "type": "transition",
+      "endpoints": [
+       {
+        "role": "source",
+        "target": "entity:webgl"
+       },
+       {
+        "role": "target",
+        "target": "entity:fin"
+       }
+      ],
+      "attributes": {}
+     }
+    },
+    "ports": {},
+    "resources": {},
+    "extensions": []
+   }
+  }
+ ]
+}
