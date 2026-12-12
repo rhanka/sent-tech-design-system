@@ -155,13 +155,10 @@ export type LevelOrientation = "rows" | "columns";
 export const ROOT_LEVEL_KEY = "root";
 
 /**
- * Owner r3 light-spacing budget (09/12, PR #440, option D): a labelled link
- * between two sibling nodes straightens instead of detouring when widening
- * the gap between its ends by at most this many world units — and by at most
- * {@link STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO} of the parent zone extent
- * along the gap axis — makes room for the straight link plus its label.
- * Beyond the budget the current (detour) routing stands and the layout
- * reports one `label-spacing-budget-exhausted` warning for the link.
+ * Owner r3 light-spacing budget (09/12, PR #440, option D), superseded by
+ * RD-26 O-2 §4 (owner ruling): a straight labelled link now widens its gap
+ * up to the label footprint, at most the absolute 240 cap. These constants
+ * are retained for API compatibility and no longer bound the layout.
  */
 export const STRAIGHT_LABEL_MAX_EXTRA_GAP = 48;
 /** Parent-zone growth cap of the light-spacing budget, as a share of its extent along the gap axis. */
@@ -337,6 +334,7 @@ export interface LayoutFit {
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */
 export type LayoutWarningCode =
   | "channel-unresolved"
+  | "gutter-slack-exceeded"
   | "card-icon-missing"
   | "flow-bundled"
   | "badge-unplaced"
