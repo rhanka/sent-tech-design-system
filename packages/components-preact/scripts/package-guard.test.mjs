@@ -104,10 +104,22 @@ test("non-registry dependency specs are rejected in every dependency field", () 
     "workspace:*",
     "workspace:0.1.0",
     "git+https://github.com/rhanka/sent-tech-design-system.git",
+    "git://github.com/rhanka/sent-tech-design-system.git",
     "https://example.com/x.tgz",
+    "git@github.com:rhanka/sent-tech-design-system.git",
     "npm:@sentropic/design-system-react@0.41.0",
     "./local-package",
     "/abs/path",
+    // Review r2, P3: the hosted-git forms npm accepts next to `git+`, and the
+    // scheme-less `owner/repo` shorthand that resolved a repository clone.
+    "github:rhanka/sent-tech-design-system",
+    "gitlab:rhanka/sent-tech-design-system",
+    "bitbucket:rhanka/sent-tech-design-system",
+    "gist:11081aaa281",
+    "rhanka/sent-tech-design-system",
+    "rhanka/sent-tech-design-system.git",
+    "rhanka/sent-tech-design-system#v0.1.0",
+    "rhanka/sent-tech-design-system#semver:^0.1.0",
   ]) {
     assert.match(
       violationsFor({ dependencies: { "lucide-preact": spec } }).join("\n"),
@@ -118,6 +130,27 @@ test("non-registry dependency specs are rejected in every dependency field", () 
       violationsFor({ devDependencies: { typescript: spec } }).join("\n"),
       /not a registry version/,
       `${spec} must be rejected in devDependencies`,
+    );
+  }
+});
+
+test("a scoped package name is never mistaken for a git shorthand, and devDependencies keep their looser range rule", () => {
+  // The shorthand rule keys on the SPEC; a scoped NAME with an ordinary registry
+  // range stays valid, in both fields.
+  assert.deepEqual(
+    violationsFor({
+      dependencies: { "@sentropic/design-system-themes": "^0.16.1", "lucide-preact": "0.562.0" },
+      devDependencies: { "@testing-library/preact": "3.2.6", "@types/react": "^19.3.0", typescript: "5.9.3" },
+    }),
+    [],
+  );
+  // A dev tool may carry a dist-tag or a range the consumer fields refuse:
+  // both resolve from the registry, so the shorthand rule must not catch them.
+  for (const spec of ["latest", "next", "^5.9.3", "~5.9.3", "5.x", ">=5.9.3 <6"]) {
+    assert.deepEqual(
+      violationsFor({ devDependencies: { typescript: spec } }),
+      [],
+      `${spec} must stay accepted in devDependencies`,
     );
   }
 });

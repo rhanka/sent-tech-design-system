@@ -27,19 +27,20 @@
  * The Chromium is the one already listening on CDP 9333 (the owner's long-lived
  * headless browser): this script opens ONE about:blank target on it, drives it
  * over the page-level protocol and closes it again. It never launches a second
- * browser and never touches the existing pages.
+ * browser and never touches the existing pages. The static server, the page
+ * session and the Chromium lookup are shared with
+ * `search-a11y.browser.test.mjs` through `lib/harness.mjs`.
  *
  * Run with:  npm run test:browser   (from packages/components-preact)
  * Env:       CHROME_BIN (used only when nothing listens on 9333),
  *            SMOKE_CDP_PORT (default 9333),
  *            PR447_PREVIEW_DIR (PNG destination)
  */
-import { spawn } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import http from "node:http";
-import { homedir, tmpdir } from "node:os";
-import { dirname, extname, join, resolve } from "node:path";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { PageSession, buildFixture, ensureBrowser, serve, withThemeStylesheet } from "./lib/harness.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const PACKAGE_DIR = resolve(HERE, "..", "..");
@@ -102,174 +103,6 @@ function needBuild() {
   }
 }
 
-const MIME = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".json": "application/json",
-  ".svg": "image/svg+xml",
-};
-
-function serve(roots) {
-  const server = http.createServer((request, response) => {
-    const path = decodeURIComponent(new URL(request.url ?? "/", "http://x").pathname);
-    for (const [prefix, root] of Object.entries(roots)) {
-      if (path !== prefix && !path.startsWith(`${prefix}/`)) continue;
-      const relative = path.slice(prefix.length).replace(/^\//, "");
-      const file = relative === "" ? join(root, "index.html") : join(root, relative);
-      if (!file.startsWith(root) || !existsSync(file)) continue;
-      response.writeHead(200, { "content-type": MIME[extname(file)] ?? "application/octet-stream" });
-      response.end(readFileSync(file));
-      return;
-    }
-    response.writeHead(404, { "content-type": "text/plain" });
-    response.end(`no route for ${path}`);
-  });
-  return new Promise((done) => {
-    server.listen(0, "127.0.0.1", () => done({ server, port: server.address().port }));
-  });
-}
-
-// --- DevTools protocol, page level ----------------------------------------
-
-function httpJson(method, path) {
-  return new Promise((done, reject) => {
-    const request = http.request({ host: "127.0.0.1", port: PORT, path, method, timeout: 2000 }, (response) => {
-      let body = "";
-      response.on("data", (chunk) => { body += chunk; });
-      response.on("end", () => {
-        try {
-          done(JSON.parse(body));
-        } catch {
-          reject(new Error(`${method} ${path} answered ${body.slice(0, 200)}`));
-        }
-      });
-    });
-    request.on("error", reject);
-    request.on("timeout", () => request.destroy(new Error(`timed out: ${path}`)));
-    request.end();
-  });
-}
-
-async function cdpBrowserAlive() {
-  try {
-    const version = await httpJson("GET", "/json/version");
-    return typeof version.webSocketDebuggerUrl === "string";
-  } catch {
-    return false;
-  }
-}
-
-function findChrome() {
-  const candidates = [
-    process.env.CHROME_BIN,
-    "/snap/bin/chromium",
-    "/usr/bin/chromium",
-    "/usr/bin/chromium-browser",
-    "/usr/bin/google-chrome",
-    "/usr/bin/google-chrome-stable",
-  ].filter(Boolean);
-  const cache = join(homedir(), ".cache", "ms-playwright");
-  if (existsSync(cache)) {
-    for (const entry of readdirSync(cache).filter((name) => name.startsWith("chromium-")).sort().reverse()) {
-      for (const tail of ["chrome-linux/chrome", "chrome-linux64/chrome"]) candidates.push(join(cache, entry, tail));
-    }
-  }
-  for (const candidate of candidates) {
-    if (existsSync(candidate)) return candidate;
-  }
-  throw new Error("No Chromium binary found and nothing listens on the CDP port. Set CHROME_BIN.");
-}
-
-async function ensureBrowser(work) {
-  if (await cdpBrowserAlive()) {
-    console.log(`using the Chromium already listening on CDP ${PORT}`);
-    return undefined;
-  }
-  const executable = findChrome();
-  console.log(`starting ${executable} on CDP ${PORT}`);
-  const child = spawn(
-    executable,
-    [
-      "--headless=new",
-      "--no-sandbox",
-      "--disable-dev-shm-usage",
-      "--hide-scrollbars",
-      "--force-device-scale-factor=1",
-      `--remote-debugging-port=${PORT}`,
-      `--user-data-dir=${join(work, "chrome-profile")}`,
-      "about:blank",
-    ],
-    { stdio: "ignore" },
-  );
-  for (let attempt = 0; attempt < 150; attempt += 1) {
-    if (await cdpBrowserAlive()) return child;
-    await new Promise((done) => setTimeout(done, 100));
-  }
-  child.kill("SIGKILL");
-  throw new Error(`Chromium did not open CDP on ${PORT}`);
-}
-
-class PageSession {
-  static async open() {
-    const target = await httpJson("PUT", "/json/new?about:blank");
-    const session = new PageSession(target.id);
-    await session.connect(target.webSocketDebuggerUrl);
-    await session.send("Page.enable");
-    await session.send("Runtime.enable");
-    return session;
-  }
-
-  constructor(targetId) {
-    this.targetId = targetId;
-    this.nextId = 0;
-    this.pending = new Map();
-    this.exceptions = [];
-  }
-
-  connect(url) {
-    return new Promise((done, reject) => {
-      const socket = new WebSocket(url);
-      this.socket = socket;
-      socket.addEventListener("open", () => done());
-      socket.addEventListener("error", (event) => reject(new Error(`CDP socket error: ${event?.message ?? "unknown"}`)));
-      socket.addEventListener("message", (event) => {
-        const message = JSON.parse(String(event.data));
-        if (message.id !== undefined) {
-          const entry = this.pending.get(message.id);
-          this.pending.delete(message.id);
-          if (message.error) entry.reject(new Error(`${message.error.message} (${message.error.code})`));
-          else entry.resolve(message.result);
-          return;
-        }
-        if (message.method === "Runtime.exceptionThrown") {
-          this.exceptions.push(message.params?.exceptionDetails?.exception?.description ?? message.method);
-        }
-      });
-    });
-  }
-
-  send(method, params = {}) {
-    const id = (this.nextId += 1);
-    return new Promise((done, reject) => {
-      this.pending.set(id, { resolve: done, reject });
-      this.socket.send(JSON.stringify({ id, method, params }));
-    });
-  }
-
-  async evaluate(expression, { awaitPromise = false } = {}) {
-    const result = await this.send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise });
-    if (result.exceptionDetails !== undefined) {
-      throw new Error(`evaluate failed: ${result.exceptionDetails.exception?.description ?? expression}`);
-    }
-    return result.result?.value;
-  }
-
-  async close() {
-    try { this.socket.close(); } catch { /* already closed */ }
-    try { await httpJson("GET", `/json/close/${this.targetId}`); } catch { /* already gone */ }
-  }
-}
 
 // --- Renders and comparison ----------------------------------------------
 
@@ -355,32 +188,9 @@ function compare(reference, candidate, { tolerance = TOLERANCE } = {}) {
   return details;
 }
 
-// Vite writes absolute asset URLs by default; `base: "./"` keeps each variant
-// self-contained, which is what lets the bare copy drop one <link> and work.
-async function buildFixture(name, plugins, work) {
-  const { build } = await import("vite");
-  const outDir = join(work, name);
-  await build({
-    root: join(FIXTURES, name),
-    base: "./",
-    configFile: false,
-    envDir: false,
-    logLevel: "warn",
-    plugins,
-    build: { outDir, emptyOutDir: false, modulePreload: false },
-  });
-  return outDir;
-}
 
-function withThemeCss(outDir) {
-  const html = readFileSync(join(outDir, "index.html"), "utf8");
-  cpSync(THEME_CSS, join(outDir, "theme.css"));
-  writeFileSync(
-    join(outDir, "index.html"),
-    html.replace("</head>", `    <link rel="stylesheet" href="./theme.css" />\n  </head>`),
-  );
-  return outDir;
-}
+/** Add the theme stylesheet (checked-in build output) to a fixture build. */
+const withThemeCss = (outDir) => withThemeStylesheet(outDir, THEME_CSS);
 
 // The negative control: same build, component stylesheet removed. The theme
 // variables stay, so only the component layout is gone - exactly the defect the
@@ -404,9 +214,13 @@ async function main() {
   let page;
   try {
     console.log("building the two fixtures");
-    const preactDir = withThemeCss(await buildFixture("preact", [], work));
+    const preactDir = withThemeCss(
+      await buildFixture({ fixturesDir: FIXTURES, name: "preact", outDir: join(work, "preact") }),
+    );
     const sveltePlugin = (await import("@sveltejs/vite-plugin-svelte")).svelte({ configFile: false });
-    const svelteDir = withThemeCss(await buildFixture("svelte", [sveltePlugin], work));
+    const svelteDir = withThemeCss(
+      await buildFixture({ fixturesDir: FIXTURES, name: "svelte", plugins: [sveltePlugin], outDir: join(work, "svelte") }),
+    );
     const bareDir = withoutComponentCss(preactDir, join(work, "preact-bare"));
 
     const listening = await serve({ "/preact-bare": bareDir, "/preact": preactDir, "/svelte": svelteDir });
@@ -414,8 +228,8 @@ async function main() {
     const origin = `http://127.0.0.1:${listening.port}`;
     ok(`served the three builds on ${origin}`);
 
-    chrome = await ensureBrowser(work);
-    page = await PageSession.open();
+    chrome = await ensureBrowser({ port: PORT, work });
+    page = await PageSession.open(PORT);
 
     let mismatches = 0;
     let negativeControlDivergences = 0;

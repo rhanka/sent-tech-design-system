@@ -46,6 +46,7 @@
     "measure:port:check": "node scripts/port-metrics.mjs --check",
     "styles:write": "node scripts/build-styles.mjs --write",
     "test:browser": "node tests/browser/screens.browser.test.mjs",
+    "test:browser:a11y": "node tests/browser/search-a11y.browser.test.mjs",
     "probe:preact": "node scripts/probe-preact-major.mjs --write"
   },
   "dependencies": {
