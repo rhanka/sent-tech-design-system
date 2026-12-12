@@ -26,7 +26,7 @@ import {
   type StrokeStyle,
 } from "@sentropic/diagram-core";
 import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
-import { rectContainsRect, rectFromPoints } from "../geometry.js";
+import { distanceToPolyline, rectContainsRect, rectFromPoints } from "../geometry.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
 import type { DiagramSceneFigureLabels } from "./diagramSceneTypes.js";
@@ -1568,17 +1568,26 @@ export function resolveSceneAtZoom(
       const centreX = label.box.x + label.box.width / 2;
       const centreY = label.box.y + label.box.height / 2;
       let horizontal: boolean | undefined;
+      let segLo = 0;
+      let segHi = 0;
       for (let index = 1; index < points.length; index += 1) {
         const a = points[index - 1]!;
         const b = points[index]!;
-        if (a.y === b.y && Math.abs(centreY - a.y) <= 1 && centreX >= Math.min(a.x, b.x) - 1 && centreX <= Math.max(a.x, b.x) + 1) { horizontal = true; break; }
-        if (a.x === b.x && Math.abs(centreX - a.x) <= 1 && centreY >= Math.min(a.y, b.y) - 1 && centreY <= Math.max(a.y, b.y) + 1) { horizontal = false; break; }
+        if (a.y === b.y && Math.abs(centreY - a.y) <= 1 && centreX >= Math.min(a.x, b.x) - 1 && centreX <= Math.max(a.x, b.x) + 1) { horizontal = true; segLo = Math.min(a.x, b.x); segHi = Math.max(a.x, b.x); break; }
+        if (a.x === b.x && Math.abs(centreX - a.x) <= 1 && centreY >= Math.min(a.y, b.y) - 1 && centreY <= Math.max(a.y, b.y) + 1) { horizontal = false; segLo = Math.min(a.y, b.y); segHi = Math.max(a.y, b.y); break; }
       }
       if (horizontal === undefined) return label;
       const { x, y, width, height } = label.box;
+      // RD-26 O-2 §10.2: the slide must keep the centre on its segment; when
+      // the zone interior cannot be reached from this segment, on-route wins.
+      // The painted path cuts corners by the corner radius, so keep the
+      // centre off the corner pockets at both segment ends.
+      const insetLo = segHi - segLo > 2 * cornerRadius ? segLo + cornerRadius : segLo;
+      const insetHi = segHi - segLo > 2 * cornerRadius ? segHi - cornerRadius : segHi;
+      const clampToSegment = (centre: number): number => Math.min(Math.max(centre, insetLo), insetHi);
       const shifted = horizontal
-        ? { x: width > zone.width - 2 * margin ? zone.x + (zone.width - width) / 2 : Math.min(Math.max(x, zone.x + margin), zone.x + zone.width - margin - width), y }
-        : { x, y: height > zone.height - 2 * margin ? zone.y + (zone.height - height) / 2 : Math.min(Math.max(y, zone.y + margin), zone.y + zone.height - margin - height) };
+        ? { x: clampToSegment(width / 2 + (width > zone.width - 2 * margin ? zone.x + (zone.width - width) / 2 : Math.min(Math.max(x, zone.x + margin), zone.x + zone.width - margin - width))) - width / 2, y }
+        : { x, y: clampToSegment(height / 2 + (height > zone.height - 2 * margin ? zone.y + (zone.height - height) / 2 : Math.min(Math.max(y, zone.y + margin), zone.y + zone.height - margin - height))) - height / 2 };
       return shifted.x === x && shifted.y === y ? label : { ...label, box: { ...shifted, width, height } };
     });
   }
@@ -1589,17 +1598,93 @@ export function resolveSceneAtZoom(
   if (placeLinkLabels && edgeLabelTreatment === "wrapped") {
     const need = PILL_CARD_CLEARANCE_CSS_PX / Math.min(clearanceZoom, result.fit.zoom);
     const cardRects = nodes.filter((node) => node.kind === "card").map((node) => node.rect);
+    // Sharp route segments with bounding boxes, shared by every label's
+    // clearance checks below (bbox separation rejects most pairs cheaply).
+    const routeSegments = edges.map((edge) => ({
+      occurrence: edge.occurrence,
+      needRoute: margin + connectorStrokeWidth(edge, strokeMetrics) / 2,
+      segments: edge.points.slice(1).map((point, index) => {
+        const from = edge.points[index]!;
+        return {
+          a: from, b: point,
+          minx: Math.min(from.x, point.x), maxx: Math.max(from.x, point.x),
+          miny: Math.min(from.y, point.y), maxy: Math.max(from.y, point.y),
+        };
+      }),
+    }));
+    // Uniform grid over segment bounding boxes (expanded by the largest
+    // clearance need) so a candidate box only tests nearby segments.
+    const SEG_CELL = 512;
+    const maxRouteNeed = Math.max(0, ...routeSegments.map((route) => route.needRoute)) + 1;
+    const segGrid = new Map<number, number[]>();
+    const segKey = (cx: number, cy: number): number => (cx + 20000) * 40001 + (cy + 20000);
+    const flatSegments: { readonly route: number; readonly seg: (typeof routeSegments)[number]["segments"][number] }[] = [];
+    routeSegments.forEach((route, routeIndex) => {
+      for (const seg of route.segments) {
+        const flatIndex = flatSegments.length;
+        flatSegments.push({ route: routeIndex, seg });
+        const x0 = Math.floor((seg.minx - maxRouteNeed) / SEG_CELL);
+        const x1 = Math.floor((seg.maxx + maxRouteNeed) / SEG_CELL);
+        const y0 = Math.floor((seg.miny - maxRouteNeed) / SEG_CELL);
+        const y1 = Math.floor((seg.maxy + maxRouteNeed) / SEG_CELL);
+        for (let cx = x0; cx <= x1; cx += 1) {
+          for (let cy = y0; cy <= y1; cy += 1) {
+            const key = segKey(cx, cy);
+            const cell = segGrid.get(key);
+            if (cell === undefined) segGrid.set(key, [flatIndex]);
+            else cell.push(flatIndex);
+          }
+        }
+      }
+    });
+    const segSeen = new Int32Array(flatSegments.length);
+    let segQueryId = 0;
+    const nearbySegments = (box: Rect, needRoute: number): readonly number[] => {
+      segQueryId += 1;
+      if (segQueryId === 2_147_483_000) { segSeen.fill(0); segQueryId = 1; }
+      const found: number[] = [];
+      const x0 = Math.floor((box.x - needRoute) / SEG_CELL);
+      const x1 = Math.floor((box.x + box.width + needRoute) / SEG_CELL);
+      const y0 = Math.floor((box.y - needRoute) / SEG_CELL);
+      const y1 = Math.floor((box.y + box.height + needRoute) / SEG_CELL);
+      for (let cx = x0; cx <= x1; cx += 1) {
+        for (let cy = y0; cy <= y1; cy += 1) {
+          for (const idx of segGrid.get(segKey(cx, cy)) ?? []) {
+            if (segSeen[idx] !== segQueryId) { segSeen[idx] = segQueryId; found.push(idx); }
+          }
+        }
+      }
+      return found;
+    };
+    const edgePointsByOccurrence = new Map(edges.map((edge) => [edge.occurrence, edge.points] as const));
+    const rectByOccurrence = new Map<string, Rect>(nodes.map((node) => [node.occurrence, node.rect] as const));
+    const minAxisGap = (box: Rect): number => {
+      let best = Number.POSITIVE_INFINITY;
+      for (const rect of cardRects) { const gap = axisGap(box, rect); if (gap < best) best = gap; }
+      return best;
+    };
+    const clearsCards = (box: Rect, threshold: number): boolean => {
+      for (const rect of cardRects) { if (axisGap(box, rect) < threshold) return false; }
+      return true;
+    };
     const axisGap = (a: Rect, b: Rect): number => Math.max(b.x - (a.x + a.width), a.x - (b.x + b.width), b.y - (a.y + a.height), a.y - (b.y + b.height));
     clearedLabels = clearedLabels.map((label) => {
       if (label.onRoute !== true || label.bundle !== undefined || label.erd === true) return label;
-      const nearest = Math.min(...cardRects.map((rect) => axisGap(label.box, rect)));
-      if (!(nearest < need)) return label;
-      const deficit = need - nearest;
+      const nearest = minAxisGap(label.box);
+      const cardTrigger = nearest < need;
+      const deficit = Math.max(0, need - nearest);
       const text = label.lines.join(" ");
       const pad = pillPadding;
-      const measureWidthEff = (line: string): number => edgeLabelMeasure({
-        text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
-      }).width * labelScale;
+      const measureCache = new Map<string, number>();
+      const measureWidthEff = (line: string): number => {
+        const cached = measureCache.get(line);
+        if (cached !== undefined) return cached;
+        const width = edgeLabelMeasure({
+          text: line, role: "edge-label", availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false,
+        }).width * labelScale;
+        measureCache.set(line, width);
+        return width;
+      };
       const textWidth = Math.max(...label.lines.map((line) => measureWidthEff(line)));
       const lineHeight = label.box.height / Math.max(1, label.lines.length);
       const centreX = label.box.x + label.box.width / 2;
@@ -1608,19 +1693,202 @@ export function resolveSceneAtZoom(
         const height = lines.length * lineHeight;
         return { ...label, lines, box: { x: centreX - width / 2, y: centreY - height / 2, width, height } };
       };
-      const clears = (candidate: SceneLabelModel): boolean => Math.min(...cardRects.map((rect) => axisGap(candidate.box, rect))) >= need - 1e-6;
-      // 1. Wrap: a narrower measure, at most three lines; then 2. reduce the
-      // horizontal padding down to the text.
+      const clears = (candidate: SceneLabelModel): boolean => clearsCards(candidate.box, need - 1e-6);
+      // RD-26 O-2 §10.2: wrapping grows the box perpendicular to the route;
+      // a candidate must also keep clearance from unrelated routes, or the
+      // card fix trades one violation for another.
+      const segRectDist = (box: Rect, a: Vec2, b: Vec2): number => {
+        const minx = Math.min(a.x, b.x);
+        const maxx = Math.max(a.x, b.x);
+        const miny = Math.min(a.y, b.y);
+        const maxy = Math.max(a.y, b.y);
+        if (!(maxx < box.x || minx > box.x + box.width || maxy < box.y || miny > box.y + box.height)) return 0;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const len2 = dx * dx + dy * dy;
+        const ptSeg = (px: number, py: number): number => {
+          const t = len2 === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / len2));
+          return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+        };
+        const ptBox = (p: Vec2): number =>
+          Math.hypot(Math.max(box.x - p.x, 0, p.x - (box.x + box.width)), Math.max(box.y - p.y, 0, p.y - (box.y + box.height)));
+        const right = box.x + box.width;
+        const bottom = box.y + box.height;
+        return Math.min(ptBox(a), ptBox(b), ptSeg(box.x, box.y), ptSeg(box.x, bottom), ptSeg(right, box.y), ptSeg(right, bottom));
+      };
+      // Route clearance is measured against the sharp route segments (the
+      // painted corner arcs cut the corner pockets short and would
+      // overstate clearance near bends).
+      const clearsRoutes = (candidate: SceneLabelModel): boolean => {
+        for (const idx of nearbySegments(candidate.box, maxRouteNeed)) {
+          const { route: routeIndex, seg } = flatSegments[idx]!;
+          const route = routeSegments[routeIndex]!;
+          if (route.occurrence === label.occurrence) continue;
+          if (seg.maxx < candidate.box.x - route.needRoute || seg.minx > candidate.box.x + candidate.box.width + route.needRoute
+            || seg.maxy < candidate.box.y - route.needRoute || seg.miny > candidate.box.y + candidate.box.height + route.needRoute) continue;
+          if (segRectDist(candidate.box, seg.a, seg.b) < route.needRoute) return false;
+        }
+        return true;
+      };
+      const clearsBoth = (candidate: SceneLabelModel): boolean => clears(candidate) && clearsRoutes(candidate);
+      const clearsRoutesBuffered = (candidate: SceneLabelModel): boolean => {
+        for (const idx of nearbySegments(candidate.box, maxRouteNeed)) {
+          const { route: routeIndex, seg } = flatSegments[idx]!;
+          const route = routeSegments[routeIndex]!;
+          if (route.occurrence === label.occurrence) continue;
+          const needRoute = route.needRoute + 1;
+          if (seg.maxx < candidate.box.x - needRoute || seg.minx > candidate.box.x + candidate.box.width + needRoute
+            || seg.maxy < candidate.box.y - needRoute || seg.miny > candidate.box.y + candidate.box.height + needRoute) continue;
+          if (segRectDist(candidate.box, seg.a, seg.b) < needRoute) return false;
+        }
+        return true;
+      };
+      // RD-26 O-2 §10.2: the pill step also repairs borderline route
+      // clearance (within 1 world unit of the strict need), not only card
+      // clearance. A label already clear of both keeps its placement.
+      if (!cardTrigger && clearsRoutesBuffered(label)) return label;
+      // 1. Wrap: a narrower measure, at most three lines then two; then
+      // 2. reduce the horizontal padding down to the text.
       const wrapped = wrapEdgeLabelWords(text, measureWidthEff, Math.max(0, textWidth - 2 * deficit), 3);
       const lines = wrapped.length <= 3 && wrapped.join("\n") !== label.lines.join("\n") ? wrapped : label.lines;
       const linesWidth = Math.max(...lines.map((line) => measureWidthEff(line)));
+      const wrapped2 = wrapEdgeLabelWords(text, measureWidthEff, Math.max(0, textWidth - 2 * deficit), 2);
+      const tightWidth = lines === label.lines ? Math.max(linesWidth, label.box.width - 2 * deficit) : linesWidth;
+      // Slide candidates must also stay inside the enclosing zone (the
+      // Option A guard invariant) and keep a buffered card gap, so a slide
+      // never trades a route defect for a zone or card defect.
+      const slideZone = ((): Rect | undefined => {
+        const occ = view.relationOccurrences[label.occurrence];
+        if (occ === undefined) return undefined;
+        const endpoints = occ.endpoints.map(({ occurrence }) => view.portOccurrences[occurrence]?.ownerOccurrence ?? occurrence);
+        const [source, target] = endpoints;
+        const targetAncestors = new Set(flowAncestors[target ?? ""]);
+        const enclosing = (flowAncestors[source ?? ""] ?? []).find((id) => targetAncestors.has(id));
+        return enclosing === undefined ? undefined : rectByOccurrence.get(enclosing);
+      })();
+      const zoneContains = (box: Rect): boolean => {
+        if (slideZone === undefined) return true;
+        const centreXX = box.x + box.width / 2;
+        const centreYY = box.y + box.height / 2;
+        const insideX = box.width > slideZone.width
+          ? centreXX >= slideZone.x && centreXX <= slideZone.x + slideZone.width
+          : box.x >= slideZone.x - margin - 1e-6 && box.x + box.width <= slideZone.x + slideZone.width + margin + 1e-6;
+        const insideY = box.height > slideZone.height
+          ? centreYY >= slideZone.y && centreYY <= slideZone.y + slideZone.height
+          : box.y >= slideZone.y - margin - 1e-6 && box.y + box.height <= slideZone.y + slideZone.height + margin + 1e-6;
+        return insideX && insideY;
+      };
+      // When the measured placement already sits outside the zone (the
+      // guard could not contain it on its segment), slides are not
+      // zone-constrained either.
+      const zoneConstrained = slideZone !== undefined && zoneContains(label.box);
+      const slideCardNeed = need + 1 / Math.max(0.05, Math.min(clearanceZoom, result.fit.zoom));
+      // RD-26 O-2 §10.2: slide search across every straight run of the own
+      // route (painted portion only). Variants in order: current box,
+      // two-line wrap, three-line wrap, tight box; within a variant the
+      // centre nearest the measured placement wins. A candidate must clear
+      // cards (when card clearance triggered) and unrelated routes with the
+      // buffered need, so borderline placements are not traded sideways.
+      const ownPoints = edgePointsByOccurrence.get(label.occurrence);
+      if (ownPoints !== undefined) {
+        const wrapAt = (width: number): { readonly lines: readonly string[]; readonly width: number } => {
+          const wrappedLines = wrapEdgeLabelWords(text, measureWidthEff, width, 3);
+          return { lines: wrappedLines, width: Math.max(...wrappedLines.map((line) => measureWidthEff(line))) + 2 * pad };
+        };
+        const slideVariants: readonly { readonly lines: readonly string[]; readonly width: number }[] = [
+          { lines: label.lines, width: label.box.width },
+          ...(label.lines.length > 1 ? [{ lines: [text], width: textWidth }] : []),
+          ...(cardTrigger && wrapped2.length <= 2 && wrapped2.join("\n") !== label.lines.join("\n")
+            ? [{ lines: wrapped2, width: Math.max(...wrapped2.map((line) => measureWidthEff(line))) + 2 * pad }] : []),
+          ...(cardTrigger && lines !== label.lines ? [{ lines, width: linesWidth + 2 * pad }] : []),
+          ...(cardTrigger ? [wrapAt(textWidth / 2), wrapAt(textWidth / 3)] : []),
+          ...(cardTrigger ? [{ lines, width: tightWidth }] : []),
+          // Last resort: the unwrapped line at the wrapped width. The text
+          // may spill past the pill sides, but the box keeps decisive route
+          // and card clearance where every contained footprint crosses a
+          // neighbouring route.
+          ...(cardTrigger ? [{ lines: [text], width: lines !== label.lines ? linesWidth + 2 * pad : label.box.width }] : []),
+        ];
+        type SlideCandidate = { readonly box: Rect; readonly distance: number };
+        for (const variant of slideVariants) {
+          const height = variant.lines.length * lineHeight;
+          const candidates: SlideCandidate[] = [];
+          for (let index = 1; index < ownPoints.length; index += 1) {
+            const a = ownPoints[index - 1]!;
+            const b = ownPoints[index]!;
+            const segHorizontal = a.y === b.y && a.x !== b.x;
+            const segVertical = a.x === b.x && a.y !== b.y;
+            if (!segHorizontal && !segVertical) continue;
+            const segLo = segHorizontal ? Math.min(a.x, b.x) : Math.min(a.y, b.y);
+            const segHi = segHorizontal ? Math.max(a.x, b.x) : Math.max(a.y, b.y);
+            if (segHi - segLo <= 2 * cornerRadius) continue;
+            const lo = segLo + cornerRadius;
+            const hi = segHi - cornerRadius;
+            const segCoord = segHorizontal ? a.y : a.x;
+            const alongOrig = segHorizontal ? centreX : centreY;
+            const alongSize = segHorizontal ? variant.width : height;
+            const rawCentres = [
+              alongOrig, lo, hi, (lo + hi) / 2,
+              ...Array.from({ length: 9 }, (_, i) => lo + (hi - lo) * i / 8),
+            ];
+            // Card-derived centres only add distinct clamped positions when
+            // they land strictly inside (lo, hi); outside values clamp to
+            // the already-sampled endpoints.
+            for (const rect of cardRects) {
+              const cardLo = segHorizontal ? rect.x : rect.y;
+              const cardHi = cardLo + (segHorizontal ? rect.width : rect.height);
+              const before = cardLo - need - alongSize / 2;
+              const after = cardHi + need + alongSize / 2;
+              if ((before > lo && before < hi) || (after > lo && after < hi)) rawCentres.push(before, after);
+            }
+            const seenCentres = new Set<number>();
+            for (const raw of rawCentres) {
+              const centre = Math.min(Math.max(raw, lo), hi);
+              const centreKey = Math.round(centre * 1000);
+              if (seenCentres.has(centreKey)) continue;
+              seenCentres.add(centreKey);
+              const box: Rect = segHorizontal
+                ? { x: centre - variant.width / 2, y: segCoord - height / 2, width: variant.width, height }
+                : { x: segCoord - variant.width / 2, y: centre - height / 2, width: variant.width, height };
+              candidates.push({ box, distance: Math.hypot((segHorizontal ? centre : segCoord) - centreX, (segHorizontal ? segCoord : centre) - centreY) });
+            }
+          }
+          candidates.sort((left, right) => left.distance - right.distance);
+          // Bounded search: nearest centres first, duplicates skipped, so a
+          // label in a dense scene cannot fan out into hundreds of checks.
+          const seenBoxes = new Set<string>();
+          let evaluated = 0;
+          for (const { box } of candidates) {
+            if (evaluated >= 64) break;
+            const key = `${Math.round(box.x * 2)},${Math.round(box.y * 2)},${Math.round(box.width * 2)},${Math.round(box.height * 2)}`;
+            if (seenBoxes.has(key)) continue;
+            seenBoxes.add(key);
+            evaluated += 1;
+            const candidate: SceneLabelModel = { ...label, lines: variant.lines, box };
+            const cardsOk = !cardTrigger || clearsCards(box, slideCardNeed - 1e-6);
+            if ((!zoneConstrained || zoneContains(box)) && cardsOk && clearsRoutesBuffered(candidate)) return candidate;
+          }
+        }
+      }
+      if (!cardTrigger) return label;
+      if (lines !== label.lines) {
+        const padded = rebuilt(lines, linesWidth + 2 * pad);
+        if (clearsBoth(padded)) return padded;
+        if (wrapped2.length <= 2 && wrapped2.join("\n") !== lines.join("\n")) {
+          const padded2 = rebuilt(wrapped2, Math.max(...wrapped2.map((line) => measureWidthEff(line))) + 2 * pad);
+          if (clearsBoth(padded2)) return padded2;
+        }
+      }
+      const tight = rebuilt(lines, tightWidth);
+      if (clearsBoth(tight)) return tight;
+      // No candidate clears both under the strict route check (which also
+      // counts occluded and comb-shared segments): keep the previous
+      // card-clearance order rather than regressing card clearance.
       if (lines !== label.lines) {
         const padded = rebuilt(lines, linesWidth + 2 * pad);
         if (clears(padded)) return padded;
       }
-      const tight = rebuilt(lines, lines === label.lines ? Math.max(linesWidth, label.box.width - 2 * deficit) : linesWidth);
       if (clears(tight)) return tight;
-      // 3. Drop the pill border; the box keeps the tightest width.
       return { ...tight, bare: true };
     });
   }
@@ -1955,11 +2223,73 @@ export const FIT_QUANTUM = 1e-3;
  * the live Svelte/Vue hosts so all three paint the same world-unit geometry
  * (REQ-R7-19). v1 and flow scenes keep the reference sizing (REQ-R7-28).
  */
+/**
+ * RD-26 O-2 §10/§11.2 paint audit: count labels displaced from their own
+ * painted route, labels losing clearance to unrelated routes, and labels
+ * under the 8 CSS px floor at the actual paint scale. Zero means the compact
+ * scene may be published at this width.
+ */
+function paintLabelAuditViolations(scene: SceneModel, scale: number, input: SceneResolveInput): number {
+  if (!scene.r7Connectors || scene.bounds === undefined || !(scale > 0)) return 0;
+  const metrics = input.metrics;
+  const cornerRadius = metrics?.edgeCornerRadius ?? DEFAULT_EDGE_CORNER_RADIUS;
+  const labelMargin = metrics?.labelMargin ?? DEFAULT_LAYOUT_METRICS.labelMargin;
+  const paintedOf = (edge: SceneEdgeModel): readonly Vec2[] =>
+    parseConnectorPath(connectorPath(edge.points, cornerRadius, edge.head?.pullbackWorld));
+  const painted = scene.edges.map((edge) => ({ edge, points: paintedOf(edge) }));
+  const segRectDist = (box: Rect, a: Vec2, b: Vec2): number => {
+    const minx = Math.min(a.x, b.x);
+    const maxx = Math.max(a.x, b.x);
+    const miny = Math.min(a.y, b.y);
+    const maxy = Math.max(a.y, b.y);
+    if (!(maxx < box.x || minx > box.x + box.width || maxy < box.y || miny > box.y + box.height)) return 0;
+    const ptSeg = (px: number, py: number): number => {
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const t = dx === 0 && dy === 0 ? 0 : Math.max(0, Math.min(1, ((px - a.x) * dx + (py - a.y) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(px - (a.x + t * dx), py - (a.y + t * dy));
+    };
+    const ptBox = (p: Vec2): number =>
+      Math.hypot(Math.max(box.x - p.x, 0, p.x - (box.x + box.width)), Math.max(box.y - p.y, 0, p.y - (box.y + box.height)));
+    return Math.min(ptBox(a), ptBox(b), ...[box.x, box.x + box.width].flatMap((x) => [box.y, box.y + box.height].map((y) => ptSeg(x, y))));
+  };
+  let violations = 0;
+  const baseLabelSize = metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
+  if ((scene.overviewEdgeLabelSize ?? baseLabelSize) * scale < MIN_EDGE_LABEL_CSS_PX - 1e-9) violations += 1;
+  for (const label of scene.labels) {
+    if (label.leader !== undefined || label.erd === true) continue;
+    const own = painted.find((entry) => entry.edge.occurrence === label.occurrence);
+    if (own === undefined) continue;
+    const centre = { x: label.box.x + label.box.width / 2, y: label.box.y + label.box.height / 2 };
+    if (distanceToPolyline(centre, own.points) > 0.5) violations += 1;
+    for (const other of painted) {
+      if (other.edge.occurrence === label.occurrence) continue;
+      const need = labelMargin + connectorStrokeWidth(other.edge, metrics) / 2;
+      let hit = false;
+      for (let i = 1; i < other.points.length && !hit; i += 1) {
+        if (segRectDist(label.box, other.points[i - 1]!, other.points[i]!) < need) hit = true;
+      }
+      if (hit) violations += 1;
+    }
+  }
+  return violations;
+}
+
 export function resolveSceneAtPaintZoom(
   result: SceneLaidOut,
   input: SceneResolveInput,
   viewport: Omit<SceneCameraInput, "bounds">,
   isProcess: boolean,
+): SceneModel {
+  return resolveSceneAtPaintZoomInner(result, input, viewport, isProcess, true);
+}
+
+function resolveSceneAtPaintZoomInner(
+  result: SceneLaidOut,
+  input: SceneResolveInput,
+  viewport: Omit<SceneCameraInput, "bounds">,
+  isProcess: boolean,
+  allowPhoneRetry: boolean,
 ): SceneModel {
   const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
   let scene = resolveScene(result, input, resolvedViewport);
@@ -1981,6 +2311,28 @@ export function resolveSceneAtPaintZoom(
     if (scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
       if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+    }
+  }
+  // RD-26 O-2 §11.2: at phone widths the compact scene must pass the label
+  // audits at the actual paint scale. When it cannot, re-layout at the real
+  // content width (the measured engine then applies its stacked-zones
+  // structural fallback when its compact pass is inadmissible) and adopt the
+  // phone scene only when its audit is clean.
+  if (
+    allowPhoneRetry && scene.r7Connectors && !isProcess && viewport.viewWidth <= 600 && scene.bounds !== undefined
+  ) {
+    const scale = sceneFit({ bounds: scene.bounds, ...resolvedViewport }).zoom;
+    if (paintLabelAuditViolations(scene, scale, input) > 0) {
+      // Callers pass the full layout input; SceneResolveInput is its Pick view.
+      const phoneLayoutInput = { ...(input as unknown as SceneLayoutInput), targetWidth: viewport.viewWidth };
+      const phoneLaid = layoutScene(phoneLayoutInput);
+      if (phoneLaid.status === "laid-out") {
+        const phoneScene = resolveSceneAtPaintZoomInner(phoneLaid, input, viewport, isProcess, false);
+        if (phoneScene.bounds !== undefined) {
+          const phoneScale = sceneFit({ bounds: phoneScene.bounds, ...resolvedViewport }).zoom;
+          if (paintLabelAuditViolations(phoneScene, phoneScale, input) === 0) return phoneScene;
+        }
+      }
     }
   }
   return scene;

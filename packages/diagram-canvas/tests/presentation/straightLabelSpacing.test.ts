@@ -90,6 +90,8 @@ const isStraight = (points: readonly { x: number; y: number }[]): boolean =>
 
 describe("owner r3: A then D in the Atelier zone (a-01)", () => {
   it("states the chosen budgets", () => {
+    // RD-26 O-2 §4 supersedes the r3 +48/12% budget (constants retained for
+    // API compatibility); the responsive unzoom floor still applies.
     expect(STRAIGHT_LABEL_MAX_EXTRA_GAP).toBe(48);
     expect(STRAIGHT_LABEL_MAX_ZONE_GROWTH_RATIO).toBe(0.12);
     expect(RESPONSIVE_UNZOOM_FLOOR_RATIO).toBe(0.85);
@@ -151,9 +153,12 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
     const warning = laid.warnings.find((candidate) => candidate.code === "label-spacing-budget-exhausted");
     expect(warning).toBeDefined();
     expect(warning!.refs).toEqual(["occurrence:r.guichet.registre"]);
-    expect(warning!.details?.reason).toBe("extra-gap-budget");
-    expect(Number(warning!.details?.extraGap)).toBeGreaterThan(STRAIGHT_LABEL_MAX_EXTRA_GAP);
-    expect(Number(warning!.details?.maxExtraGap)).toBeLessThanOrEqual(STRAIGHT_LABEL_MAX_EXTRA_GAP);
+    // RD-26 O-2 §4: the +48 budget is superseded; only the absolute 240 cap
+    // remains, and this label needs more than that.
+    expect(warning!.details?.reason).toBe("axis-cap");
+    expect(Number(warning!.details?.neededGap)).toBeGreaterThan(240);
+    expect(Number(warning!.details?.extraGap)).toBeGreaterThan(240 - Number(warning!.details?.currentGap));
+    expect(Number(warning!.details?.maxExtraGap)).toBeLessThanOrEqual(240);
 
     // Current routing stands: the gap is unwidened and the route detours.
     const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(1440, 900), false);
