@@ -1179,7 +1179,7 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       expect(
         container.querySelector(".st-review-authorship__sponsor")?.textContent,
         sponsorCase.expectedLine,
-      ).toBe(` · ${sponsorCase.expectedLine}`);
+      ).toBe(`· ${sponsorCase.expectedLine}`);
       expect(container.querySelector('[role="img"]')?.getAttribute("aria-label")).toBe(
         sponsorCase.expectedName,
       );
@@ -1213,6 +1213,79 @@ describe("DS-3: full non-English label pack across the review kit", () => {
       "Commentaire de Claude Reviewer, agent",
     );
     blank.container.remove();
+  });
+
+  it("splits the sponsor line so only the lead plus the first name word is unbreakable, separator in its own aria-hidden element", () => {
+    const longAlice: CollaborationActor = {
+      ...ALICE,
+      actorId: "user-alice-long",
+      displayLabel: "Alice Martin Beaumont Whitmore",
+    };
+    const longHugo: CollaborationActor = {
+      actorId: "user-hugo-long",
+      kind: "human",
+      displayLabel: "Hugo Beaumont Whitmore Sinclair",
+      color: "#0e7490",
+    };
+    const cases: Array<{ sponsor: CollaborationActor; lead: string; rest: string }> = [
+      { sponsor: longAlice, lead: "· au nom d'Alice", rest: " Martin Beaumont Whitmore" },
+      { sponsor: longHugo, lead: "· au nom d'Hugo", rest: " Beaumont Whitmore Sinclair" },
+      { sponsor: BOB, lead: "· au nom de Bob", rest: " Tremblay" },
+    ];
+    for (const testCase of cases) {
+      const { container } = render(CommentAuthorship, {
+        props: { author: AGENT, sponsor: testCase.sponsor, labels: FR_LABELS },
+      });
+      const sponsorEl = container.querySelector(".st-review-authorship__sponsor");
+      const separator = container.querySelector(".st-review-authorship__separator");
+      const lead = container.querySelector(".st-review-authorship__sponsor-lead");
+      const rest = container.querySelector(".st-review-authorship__sponsor-rest");
+      expect(separator?.textContent, testCase.lead).toBe("·");
+      expect(separator?.getAttribute("aria-hidden")).toBe("true");
+      expect(lead?.textContent).toBe(testCase.lead);
+      expect(rest?.textContent).toBe(testCase.rest);
+      // Lead + rest reproduce the full sponsor line (the accessible name is
+      // unchanged, asserted by the elision test above).
+      expect(sponsorEl?.textContent).toBe(`${testCase.lead}${testCase.rest}`);
+      container.remove();
+    }
+
+    // No author and no badge before the sponsor: no separator element at all,
+    // and the lead is the bare template plus first word.
+    const noAuthor: CollaborationActor = { ...ALICE, displayLabel: "" };
+    const orphanFree = render(CommentAuthorship, {
+      props: { author: noAuthor, sponsor: longAlice, labels: FR_LABELS },
+    });
+    expect(orphanFree.container.querySelector(".st-review-authorship__separator")).toBeNull();
+    expect(
+      orphanFree.container.querySelector(".st-review-authorship__sponsor-lead")?.textContent,
+    ).toBe("au nom d'Alice");
+    expect(
+      orphanFree.container.querySelector(".st-review-authorship__sponsor-rest")?.textContent,
+    ).toBe(" Martin Beaumont Whitmore");
+    orphanFree.container.remove();
+
+    // ReviewModeToggle: same split — dot in its own aria-hidden element
+    // inside the tiny count chunk, absent when the visible label is empty.
+    const toggle = render(ReviewModeToggle, {
+      props: { mode: "view", openCount: 3, label: "Révision", labels: FR_LABELS },
+    });
+    expect(
+      toggle.container.querySelector(".st-review-toggle__separator")?.textContent,
+    ).toBe("·");
+    expect(
+      toggle.container.querySelector(".st-review-toggle__separator")?.getAttribute("aria-hidden"),
+    ).toBe("true");
+    expect(toggle.container.querySelector(".st-review-toggle__count")?.textContent).toBe("· 3");
+    expect(within(toggle.container).getByRole("button").textContent).toContain("Révision · 3");
+    toggle.container.remove();
+
+    const unlabelled = render(ReviewModeToggle, {
+      props: { mode: "view", openCount: 3, label: "", labels: FR_LABELS },
+    });
+    expect(unlabelled.container.querySelector(".st-review-toggle__separator")).toBeNull();
+    expect(unlabelled.container.querySelector(".st-review-toggle__count")?.textContent).toBe("3");
+    unlabelled.container.remove();
   });
 
   it("consumes a distinctive synthetic pack where French equals English (P1-3)", () => {
