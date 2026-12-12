@@ -305,3 +305,42 @@ export function renderArchimateTable(document: SemanticDocument): string {
     '<table><caption>Relationships</caption><thead><tr><th scope="col">Type</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Label</th></tr></thead>' +
     `<tbody>${relationships}</tbody></table></details>`;
 }
+
+/** What the notation says about one archimate@2 entity: silhouette, layer and corner icon. */
+export interface ArchimateVisual {
+  readonly shape: NotationV2Shape;
+  readonly layer: Exclude<NotationV2LayerToken, "junction">;
+  readonly icon?: string;
+  readonly grouping: boolean;
+  readonly operator?: "and" | "or";
+}
+
+/** Notation lookup shared by the legacy box and the Sparx-faithful scene painter. */
+export function archimateVisualOf(document: SemanticDocument, entity: Entity): ArchimateVisual | undefined {
+  const visual = notationForEntity(document, entity);
+  if (!visual?.shape || !visual.layerToken) return undefined;
+  // The drawing specification gives Gap a square dashed box. The notation pin describes a wave.
+  const shape = visual.icon === "gap" ? "rect-square" : visual.shape;
+  const operator = shape === "circle-junction" ? (visual.variant === "or" ? "or" : "and") : undefined;
+  return {
+    shape,
+    layer: visual.layerToken as Exclude<NotationV2LayerToken, "junction">,
+    ...(visual.icon === undefined ? {} : { icon: visual.icon }),
+    grouping: shape === "frame-dashed-tab",
+    ...(operator === undefined ? {} : { operator }),
+  };
+}
+
+/** The four layer paints (fill, border, ink, icon ink) as theme tokens with the base hues as fallback. */
+export function archimateLayerPaint(layer: Exclude<NotationV2LayerToken, "junction">) {
+  const [fill, border, ink, iconInk] = colors[layer];
+  return {
+    fill: token(`${layer}Fill`, fill),
+    border: token(`${layer}Border`, border),
+    ink: token(`${layer}Text`, ink),
+    icon: token(`${layer}Icon`, iconInk),
+  };
+}
+
+/** A diagramArchimate token reference with its fallback, for painters outside this module. */
+export const archimateToken = token;

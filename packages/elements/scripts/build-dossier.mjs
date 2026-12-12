@@ -177,16 +177,28 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1355 * 1024;
-// 1,355 KiB raw / 357 KiB gzip: the 1,344/352 budgets held until the ERD
-// L4/L5 deterministic routing landed (erdPlan/erdRoute in diagram-canvas,
-// pulled into the kit through DiagramSceneFigure). CI measured 1,386,903
-// raw / 364,758 gzip; trimming the dead `erdSlots` allocator first did
-// not move the bundle (already tree-shaken). These are the smallest KiB
-// multiples above the CI measurement. Earlier step: Button's
-// leading `icon` prop had pulled Icon.svelte + icons.ts into the review
-// closure (measured 1,336,105 raw / 347,032 gzip under the 1,344/352 caps).
-const gzipBudget = 357 * 1024;
+const rawBudget = 1393 * 1024;
+// 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
+// 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
+// prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
+// ~7 KiB gzip, measured 1,336,105 raw and 347,032 gzip).
+// ArchiMate 3.2 notation painter (PR #444): gzip budget 352 -> 353 KiB (measured 360,977 gzip, raw 1,375,325 unchanged under budget).
+// PR #444 r5: budgets 1,344/353 -> 1,346/354 KiB after trimming the painter first
+// (shared measurer/reporter helpers; measured 1,378,096 -> 1,377,734 raw locally).
+// CI at 2957fb40d measured 1,376,743 raw / 361,516 gzip before the r5 head/text fixes.
+// PR #444 after merging main: budgets 1,346/354 -> 1,357/358 KiB. CI measured
+// 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
+// the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
+// reading (1,750 and 1,862 bytes spare).
+// ERD L4/L5 deterministic routing (PR #445) brings its own painter into the
+// kit (erdPlan/erdRoute in diagram-canvas, pulled in through DiagramSceneFigure):
+// +36,878 raw / +12,374 gzip bytes over main's own 1,387,890 raw / 363,646 gzip
+// reading on this workstation. Merge of PR #444 and PR #445 therefore sits at
+// 1,424,768 raw / 376,020 gzip, so budgets move to 1,393/370 KiB: the smallest
+// whole-KiB steps leaving at least 1 KiB of headroom on the larger reading
+// (1,699 raw and 1,773 gzip bytes spare once CI's reading is accounted for —
+// CI reads raw 35 bytes lighter and gzip 1,087 bytes heavier than here).
+const gzipBudget = 370 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
