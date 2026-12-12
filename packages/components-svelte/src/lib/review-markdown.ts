@@ -7,7 +7,15 @@ import {
   MAX_SECTION_KEY_LENGTH,
   ReviewAdapterError,
   type AnchorPayload,
+  type ReviewAdapterErrorCode,
 } from "@sentropic/design-system-review-core";
+import {
+  defaultFormatAnchorLabel,
+  defaultReviewLabels,
+  fillLabel,
+  type ReviewAnchorLabelFormatter,
+  type ReviewLabels,
+} from "./review-labels.js";
 
 export type MarkdownInline =
   | { type: "text"; text: string }
@@ -370,19 +378,39 @@ function clampString(value: string, maxLength: number): string {
   return `${cps.slice(0, maxLength - 1).join("")}…`;
 }
 
-/** Derives a <= 140-char quote or element label from a decoded `AnchorPayload` (SPEC-r6 §3). */
-export function formatAnchorLabel(anchor: AnchorPayload | null, maxLength = 140): string {
-  if (anchor === null) return "Unattached";
-  if (anchor.t === "text") {
-    return clampString(anchor.q.exact, maxLength);
+/**
+ * Derives an anchor label from a decoded `AnchorPayload` (SPEC-r6 §3).
+ * Two additive call shapes:
+ * - `formatAnchorLabel(anchor, maxLength)` keeps the historical signature:
+ *   the excerpt is clamped to `maxLength` characters instead of the default 60.
+ * - `formatAnchorLabel(anchor, { labels, formatAnchorLabel })` uses the label
+ *   pack and/or a host formatter override.
+ * Defaults to `defaultFormatAnchorLabel`: a quoted excerpt of the anchored text
+ * (clamped to ~60 chars) or the neutral `labels.anchorElement` copy — never a
+ * CSS selector, an anchor id or a path.
+ */
+export function formatAnchorLabel(
+  anchor: AnchorPayload | null,
+  options?: { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null },
+): string;
+// Historical overload declared last so `Parameters<typeof formatAnchorLabel>`
+// keeps exposing the numeric signature to existing type-level consumers.
+export function formatAnchorLabel(
+  anchor: AnchorPayload | null,
+  maxLength?: number,
+): string;
+export function formatAnchorLabel(
+  anchor: AnchorPayload | null,
+  maxLengthOrOptions?:
+    | number
+    | { labels?: ReviewLabels; formatAnchorLabel?: ReviewAnchorLabelFormatter | null },
+): string {
+  if (typeof maxLengthOrOptions === "number") {
+    return defaultFormatAnchorLabel(anchor, defaultReviewLabels, maxLengthOrOptions);
   }
-  if (anchor.t === "element") {
-    const raw = anchor.aid ? `#${anchor.aid}` : anchor.sel;
-    return clampString(raw, maxLength);
-  }
-  const xPct = Math.round(anchor.rect.x * 100);
-  const yPct = Math.round(anchor.rect.y * 100);
-  return clampString(`Region (${xPct}%, ${yPct}%)`, maxLength);
+  const { labels = defaultReviewLabels, formatAnchorLabel: formatter } = maxLengthOrOptions ?? {};
+  if (formatter) return formatter(anchor);
+  return defaultFormatAnchorLabel(anchor, labels);
 }
 
 /**
@@ -395,42 +423,138 @@ export function formatPinAriaLabel(options: {
   unreadCount?: number;
   resolved?: boolean;
   excerpt?: string;
+  labels?: ReviewLabels;
 }): string {
-  const { index, count, unreadCount = 0, resolved = false, excerpt } = options;
-  const parts: string[] = [
-    `Thread ${index}`,
-    `${count} ${count === 1 ? "comment" : "comments"}`,
+  const {
+    index,
+    count,
+    unreadCount = 0,
+    resolved = false,
+    excerpt,
+    labels = defaultReviewLabels,
+  } = options;
+  // Optional segments are decided before interpolation: an absent part is never
+  // interpolated into a template, so a localized template cannot keep a dangling
+  // separator and no separator-splitting can ever alter an excerpt.
+  const segments: string[] = [
+    fillLabel(labels.pinLabel, {
+      index,
+      count: fillLabel(count === 1 ? labels.commentCountOne : labels.commentCountMany, { count }),
+    }),
   ];
   if (unreadCount > 0) {
-    parts.push(`${unreadCount} unread`);
+    segments.push(fillLabel(labels.panelUnreadCount, { count: unreadCount }));
   }
   if (resolved) {
-    parts.push("resolved");
+    segments.push(labels.pinResolved);
   }
-  if (excerpt && excerpt.trim().length > 0) {
-    parts.push(`on '${clampString(excerpt, 60)}'`);
+  if (excerpt !== undefined && excerpt.length > 0) {
+    const trimmedExcerpt = clampString(excerpt, excerptMaxLength(labels));
+    if (trimmedExcerpt.length > 0) {
+      segments.push(fillLabel(labels.pinOn, { excerpt: trimmedExcerpt }));
+    }
   }
-  return parts.join(", ");
+  return segments
+    .map((segment) => segment.trim())
+    .filter((segment) => segment.length > 0)
+    .join(", ");
 }
 
-/** Normalize adapter/composer errors, mapping server 400 cap errors to a consistent message. */
-export function formatReviewError(error: unknown): string {
+/** Longest excerpt kept inside the ASCII-double-quoted pin template. */
+function excerptMaxLength(labels: ReviewLabels): number {
+  const quoted = labels.pinOn.match(/["“]([\s\S]*)["”]/);
+  if (quoted === null) return 60;
+  return Math.max(12, 60 - quoted[1]!.replace("{excerpt}", "").length);
+}
+
+/**
+ * Localized copy per package-defined adapter error code. The shipped fixture
+ * adapter generates English copy for each of them; when the host overrides the
+ * mapped key the pack copy wins, otherwise the historical adapter message is
+ * preserved. A code missing from this mapping keeps the host-authored message.
+ */
+const ADAPTER_ERROR_LABEL_KEYS: Partial<Record<ReviewAdapterErrorCode, keyof ReviewLabels>> = {
+  NOT_FOUND: "adapterNotFound",
+  FORBIDDEN: "adapterForbidden",
+  SECTION_KEY_TOO_LONG: "anchorTooLong",
+  PROVENANCE_TOOL_CALL_ID_REQUIRED: "adapterProvenanceRequired",
+  INVALID_ASSIGNEE: "adapterInvalidAssignee",
+  INVALID_BODY: "adapterInvalidBody",
+  INVALID_STATE: "adapterInvalidState",
+  INVALID_TARGET: "adapterInvalidTarget",
+};
+
+/**
+ * Normalize adapter/composer errors, mapping the package-defined error codes to
+ * pack copy. Host-authored messages (unknown adapter codes, ordinary errors
+ * raised by host callbacks) stay external to the pack.
+ *
+ * A code maps onto the pack only when its key carries a localization override
+ * (its value differs from `defaultReviewLabels`); otherwise the adapter's
+ * historical message is preserved byte-for-byte, so hosts that pass no
+ * `labels` see the exact copy every previous release showed.
+ */
+export function formatReviewError(
+  error: unknown,
+  labels: ReviewLabels = defaultReviewLabels,
+): string {
+  const tooLong = fillLabel(labels.anchorTooLong, { limit: MAX_SECTION_KEY_LENGTH });
   if (error instanceof ReviewAdapterError) {
-    if (error.code === "SECTION_KEY_TOO_LONG") {
-      return `Selection anchor exceeds the ${MAX_SECTION_KEY_LENGTH}-character limit.`;
+    const labelKey = ADAPTER_ERROR_LABEL_KEYS[error.code];
+    if (labelKey !== undefined) {
+      if (labelKey === "anchorTooLong") return tooLong;
+      return labels[labelKey] !== defaultReviewLabels[labelKey]
+        ? labels[labelKey]
+        : error.message;
     }
     return error.message;
   }
   if (error instanceof Error) {
+    // Historical `main` matching: the message regex, or a `code` exactly equal
+    // to "section_key_too_long". Case-insensitive `code` matching (including
+    // "anchor_too_long", e.g. `AnchorTooLongError`) applies only when the
+    // host-localized `anchorTooLong` copy is actually overridden, so without an
+    // override every host-authored message is preserved byte-for-byte (P2-7).
+    const code = (error as { code?: unknown }).code;
+    const anchorTooLongOverridden =
+      labels.anchorTooLong !== defaultReviewLabels.anchorTooLong;
     if (
+      code === "section_key_too_long" ||
       /section_key_too_long|SECTION_KEY_TOO_LONG|ANCHOR_TOO_LONG/i.test(error.message) ||
-      ((error as { code?: unknown }).code === "section_key_too_long")
+      (anchorTooLongOverridden &&
+        typeof code === "string" &&
+        /^(?:section_key_too_long|anchor_too_long)$/i.test(code))
     ) {
-      return `Selection anchor exceeds the ${MAX_SECTION_KEY_LENGTH}-character limit.`;
+      return tooLong;
     }
     return error.message;
   }
-  return "Action failed. Please try again.";
+  return labels.actionFailed;
+}
+
+/**
+ * Localized copy for a failed `tryEncodeAnchor()` result. The structured code
+ * maps onto the pack (`ANCHOR_TOO_LONG` -> `anchorTooLong` filled with the
+ * result's cap, `INVALID_ANCHOR` -> `anchorInvalid`) when the mapped key
+ * carries a localization override; otherwise the codec's historical English
+ * message is preserved byte-for-byte.
+ */
+export function formatAnchorEncodeError(
+  result: {
+    code: "ANCHOR_TOO_LONG" | "INVALID_ANCHOR";
+    message: string;
+    maxLength: number;
+  },
+  labels: ReviewLabels = defaultReviewLabels,
+): string {
+  if (result.code === "ANCHOR_TOO_LONG") {
+    return labels.anchorTooLong !== defaultReviewLabels.anchorTooLong
+      ? fillLabel(labels.anchorTooLong, { limit: result.maxLength })
+      : result.message;
+  }
+  return labels.anchorInvalid !== defaultReviewLabels.anchorInvalid
+    ? labels.anchorInvalid
+    : result.message;
 }
 
 const FOCUSABLE_SELECTOR = [
