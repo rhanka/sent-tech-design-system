@@ -204,13 +204,13 @@ function fnv1a64(content: string): string {
 
 describe("archimate@2 long text through the Focus path", () => {
   const long = "Enregistrement des sinistres de la région nord pour l'ensemble des agences et des partenaires courtiers du réseau";
-  const withLongTitle = () => {
+  const withLongTitle = (title: string = long) => {
     const { scene } = load("information-structure");
     const extensions = (scene as unknown as { extensions: { namespace: string; source: string }[] }).extensions.map((ext) => {
       if (ext.namespace !== "sentropic:diagram-presentation") return ext;
       const source = JSON.parse(ext.source) as { entities: Record<string, { text: { title: string } }> };
       const first = Object.keys(source.entities)[0]!;
-      source.entities[first]!.text.title = long;
+      source.entities[first]!.text.title = title;
       const next = JSON.stringify(source);
       return { ...ext, source: next, contentHash: fnv1a64(next) };
     });
@@ -235,6 +235,29 @@ describe("archimate@2 long text through the Focus path", () => {
     expect(overflow[0]!.hiddenLength).toBe(long.length - paintedKept.length);
     expect(drawing.svg).toContain('data-archimate-truncated="title"');
     expect(drawing.svg).toContain("…");
+  });
+
+  it("propagates card-overflow with a whitespace-normalised hidden count through drawDossierDiagram diagnostics", () => {
+    const separators = ["    ", "\t", "\n", "  \t  ", " "];
+    const spaced = long.split(" ").map((word, index) => (index === 0 ? word : separators[index % separators.length] + word)).join("");
+    const layout = { ...dossierDiagramLayout(readDossierScene("long-spaced", withLongTitle(spaced))), targetWidth: 992 };
+    const drawing = drawDossierDiagram("long-spaced", "long-spaced", layout, []);
+    const overflow = drawing.diagnostics.filter((d) => (d as { code?: string }).code === "card-overflow") as { slot: string; text: string; hiddenLength: number }[];
+    expect(overflow.map((d) => d.slot)).toEqual(["title"]);
+    expect(overflow[0]!.text).toBe(spaced);
+    // the diagnostic counts exactly the source characters after the last shown word in the
+    // painted SVG, whitespace runs before shown words included, through the public draw path
+    const cardAt = drawing.svg.indexOf('data-archimate-truncated="title"');
+    expect(cardAt).toBeGreaterThanOrEqual(0);
+    const cardSvg = drawing.svg.slice(cardAt, drawing.svg.indexOf("data-scene-occurrence", cardAt));
+    const titles = [...cardSvg.matchAll(/data-archimate-role="title"[^>]*>([^<]*)</g)].map((m) => m[1]!.replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
+    expect(titles.at(-1)).toContain("…");
+    const shownWords = titles.join(" ").replace(/…$/, "").split(" ");
+    const matches = [...spaced.matchAll(/\S+/gu)];
+    const lastShown = matches[shownWords.length - 1]!;
+    expect(lastShown[0]).toBe(shownWords.at(-1));
+    expect(overflow[0]!.hiddenLength).toBe(spaced.length - (lastShown.index + lastShown[0].length));
+    expect(overflow[0]!.hiddenLength).toBeGreaterThan(0);
   });
 
   it("propagates a zone tab overflow through drawDossierDiagram diagnostics", () => {
