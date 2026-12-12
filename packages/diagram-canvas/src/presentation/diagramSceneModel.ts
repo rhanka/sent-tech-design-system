@@ -551,8 +551,10 @@ export interface SceneNodeModel {
  * hidden along its whole run inside the zone while its label, painted last,
  * stays visible. The frame also paints its own footer text where routes run:
  * the connector layer is masked over it (`sceneConnectorMask`), so a route
- * leaving a zone passes behind its footer text. A `box` is atomic (card, collapsed zone, ERD card, legend
- * key, label node): a route ends on its border and stays under it.
+ * leaving a zone passes behind its footer text. A `box` is atomic (card, collapsed zone, legend
+ * key, label node): a route ends on its border and stays under it. An ERD card paints on the
+ * `frame` plane: its notation ends every relationship with a cardinality marker and labels the
+ * connector, so the card must sit under both (DESIGN-r2 §10.2).
  *
  * The order matches the scene frame (`scene.ts`): a container sits on a
  * negative plane, a connector between two cards on plane 0, under the cards.
@@ -564,6 +566,12 @@ export function scenePaintPlane(
 ): ScenePaintPlane {
   if (node.kind === "process" && node.processBox?.kind === "lane") return "frame";
   if (node.kind === "state" && node.stateBox?.variant === "composite" && (node.z ?? 0) < 0) return "frame";
+  // RC2: an ERD paints cards, then connectors, then IE cardinality markers,
+  // then relationship pills (DESIGN-r2 §10.2). Painting a card as a `box` puts
+  // it above the connectors, so it hides the markers its own relationships end
+  // with. The plane is part of the shared scene model, so the static SVG and
+  // every framework host obey the same order from one rule.
+  if (node.kind === "erd") return "frame";
   return node.kind === "zone" && !node.collapsed ? "frame" : "box";
 }
 

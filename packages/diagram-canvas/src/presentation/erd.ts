@@ -92,21 +92,23 @@ export function wrapErdText(text: string, width: number, measure?: LineMeasurer,
     measure ? measure({ text: value, role: 'edge-label', availableWidth: Number.MAX_SAFE_INTEGER, allocatedLines: 1, folded: false }).width * fontSize / ERD_GEOMETRY.fontSize : 0);
   const lines: string[] = [];
   let line = '';
-  for (const word of text.replace(/([a-z0-9])([A-Z])/g, '$1​$2').split(/(?<=[_|(),.s​])/u)) {
-    const clean = word.replaceAll('​', '');
-    if (line && size(line + clean) > width) {
+  // RC3: the break class carried a literal `s` where it meant `\s`, so every
+  // word offered a break after an `s`, and the per-character fallback then cut
+  // a word that did not fit its column. Break opportunities are now whitespace,
+  // identifier punctuation and the lower-to-upper camel boundary only, and a
+  // word is never split: it opens a new line when it does not fit the current
+  // one, and keeps its own line when it is wider than the column so the full
+  // text survives the wrap (measured ellipsis is a later lot).
+  const words = text.replace(/([a-z0-9])([A-Z])/g, '$1\u200b$2').split(/(?<=[\s_|(),.;:\u200b])/u);
+  for (const word of words) {
+    const clean = word.replaceAll('\u200b', '');
+    if (line !== '' && size((line + clean).trimEnd()) > width) {
       lines.push(line);
       line = '';
     }
-    for (const ch of clean) {
-      if (line && size(line + ch) > width) {
-        lines.push(line);
-        line = '';
-      }
-      line += ch;
-    }
+    line += clean;
   }
-  if (line || !lines.length)
+  if (line !== '' || lines.length === 0)
     lines.push(line);
   return lines;
 }
@@ -137,11 +139,27 @@ export function measureErdCard(document: SemanticDocument, entity: EntityRef, co
   });
   return { title, titleLines, width: t.width, height: y, headerHeight, rows, collapsed, keyWidth, radius: t.radius };
 }
-const ink = 'var(--st-semantic-text-primary)';
-const paper = 'var(--st-semantic-surface-default)';
-const subtle = 'var(--st-semantic-surface-subtle)';
-const border = 'var(--st-semantic-border-strong)';
-const strokeWidth = 'var(--st-component-diagramErd-strokeWidth)';
+const ink = 'var(--st-semantic-text-primary, #172033)';
+const paper = 'var(--st-semantic-surface-default, #ffffff)';
+const subtle = 'var(--st-semantic-surface-subtle, #f8fafc)';
+const border = 'var(--st-semantic-border-strong, #64748b)';
+const strokeWidth = 'var(--st-component-diagramErd-strokeWidth, 1.5)';
+/**
+ * RC8: every token-dependent paint carries its own fallback, because a card
+ * also paints outside a host stylesheet (isolated file, `img`, print). The
+ * fallback is the token value, so a themed host paints exactly what a
+ * stylesheet-less surface paints.
+ */
+const SIZE_FALLBACK: Readonly<Record<string, number>> = { fontSize: ERD_GEOMETRY.fontSize, titleFontSize: ERD_GEOMETRY.titleFontSize, lineHeight: ERD_GEOMETRY.lineHeight };
+/**
+ * RC8b: the fallback carries its unit. These sizes are presentation attributes,
+ * and a bare `18` is not a valid `<length>`, so an inline host — where the
+ * document's `svg:root` token block does not match, unlike a standalone file —
+ * dropped the declaration and painted 16 px body text while every attribute
+ * assertion still read 18.
+ */
+const tokenSize = (size: string): string => 'var(--st-component-diagramErd-' + size + ', ' + (SIZE_FALLBACK[size] ?? ERD_GEOMETRY.fontSize) + 'px)';
+const fontFamily = 'var(--st-component-diagramErd-fontFamily, var(--st-font-mono, ui-monospace, monospace))';
 /** Half of the card stroke in world units: the body sits inside the border, never on it. */
 const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
 /**
@@ -154,7 +172,7 @@ const strokeInset = ERD_GEOMETRY.strokeWidth / 2;
  */
 export function renderErdCardSvg(card: ErdCard): string {
   const t = ERD_GEOMETRY;
-  const text = (lines: readonly string[], x: number, y: number, size = 'fontSize', attributes = '') => lines.map((line, i) => '<text x="' + x + '" y="' + (y + i * t.lineHeight) + '" font-size="var(--st-component-diagramErd-' + size + ')"' + attributes + '>' + escapeErdXml(line) + '</text>').join('');
+  const text = (lines: readonly string[], x: number, y: number, size = 'fontSize', attributes = '') => lines.map((line, i) => '<text x="' + x + '" y="' + (y + i * t.lineHeight) + '" font-size="' + tokenSize(size) + '"' + attributes + '>' + escapeErdXml(line) + '</text>').join('');
   const surface = '<rect data-erd-card-surface="" width="' + card.width + '" height="' + card.height + '" rx="' + card.radius + '" fill="' + paper + '" stroke="' + border + '" stroke-width="' + strokeWidth + '"/>';
   const body = '<g data-erd-card-body="" transform="translate(' + strokeInset + ' ' + strokeInset + ')">';
   const band = '<rect data-erd-header-band="" width="' + (card.width - strokeInset) + '" height="' + card.headerHeight + '" fill="' + subtle + '"/>';
@@ -178,7 +196,13 @@ export function renderErdCardSvg(card: ErdCard): string {
   // The left accent closes the card: painted over the body so the stripes and
   // rules never interrupt it, exactly like the r7 card's `border-left`.
   const accent = '<rect data-erd-card-accent="" width="' + t.accentWidth + '" height="' + card.height + '" fill="' + border + '"/>';
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="st-diagramErdCard" aria-hidden="true" width="100%" height="100%" viewBox="0 0 ' + card.width + ' ' + card.height + '" style="color:' + ink + ';font-family:var(--st-component-diagramErd-fontFamily);fill:currentColor">' + surface + body + band + header + fold + rows + '</g>' + accent + '</svg>';
+  // RC1: a card is a plain group with explicit geometry, never a nested
+  // percentage-sized SVG. `width="100%"` resolved against the host viewport
+  // instead of the card frame, so every card painted at a size the layout
+  // never computed and then covered the connectors and markers around it. The
+  // frame travels on data attributes, so a serialized SVG stays readable
+  // without a DOM.
+  return '<g data-erd-card="" class="st-diagramErdCard" data-erd-card-width="' + card.width + '" data-erd-card-height="' + card.height + '" style="color:' + ink + ';font-family:' + fontFamily + ';fill:currentColor">' + surface + body + band + header + fold + rows + '</g>' + accent + '</g>';
 }
 export interface ErdMarker {
   readonly lines: readonly (readonly [
