@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:5296c23ee2d6eb78069763d9bb1334caa0364268b87765b1cd369e9102140fe7",
+  "digest": "sha256:3b1ae3ad9d7f692b6a2471437234eb80dcc37e947d8bf9c0db3c3e6257ffc9c6",
   "entryDigest": "sha256:9c1f532cb2f5a34731db649dd3a2e3b304df65370976a967eaa7d7975ccfaef1",
   "format": "component-contract/v1",
   "frameworks": {
@@ -770,6 +770,8 @@
             "properties": {
               "code": {
                 "enum": [
+                  "label-budget-exhausted",
+                  "route-obstructed",
                   "erd-missing-pk",
                   "erd-multiple-pk",
                   "erd-dangling-fk",
@@ -2188,6 +2190,7 @@
             "properties": {
               "code": {
                 "enum": [
+                  "route-obstructed",
                   "document-invalid",
                   "target-width-invalid",
                   "entity-profile-unsupported",
@@ -6886,6 +6889,8 @@
             "properties": {
               "code": {
                 "enum": [
+                  "label-budget-exhausted",
+                  "route-obstructed",
                   "erd-missing-pk",
                   "erd-multiple-pk",
                   "erd-dangling-fk",
@@ -8304,6 +8309,7 @@
             "properties": {
               "code": {
                 "enum": [
+                  "route-obstructed",
                   "document-invalid",
                   "target-width-invalid",
                   "entity-profile-unsupported",

@@ -1334,7 +1334,10 @@ function layoutMeasuredPass(
   const headerWrapsToContent = sourceView === undefined;
   const zoneWidthOf = (floor: number, contentWidth: number, hasContent: boolean): number => {
     const outer = hasContent && headerWrapsToContent ? contentWidth : Math.max(floor, contentWidth);
-    return narrowRestackActive ? Math.min(outer, narrowZoneMax) : outer;
+    // A leaf card wider than the phone frame (460 px `v1`) cannot be painted
+    // narrower, so a frame never narrows below the cards it holds: the drawing
+    // scales to the column instead of leaving cards painted past their frame.
+    return narrowRestackActive ? Math.min(outer, Math.max(narrowZoneMax, hasContent && phoneLeafOverflows() ? contentWidth : 0)) : outer;
   };
   const isStretchedBox = (id: EntityRef): boolean => {
     const kind = kinds.get(id);
@@ -1370,6 +1373,9 @@ function layoutMeasuredPass(
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
+  /** True when some leaf card's anatomy is wider than the phone frame itself. */
+  const phoneLeafOverflows = (): boolean =>
+    narrowRestackActive && options.phoneKeepsWideCards === true && [...kinds].some(([id, kind]) => kind === "leaf" && cardWidthOf(representativeOf(id)) > narrowZoneMax);
   const topRootOf = (id: EntityRef): EntityRef => {
     let current = id;
     let parent = placementParentOf(current);
@@ -2411,7 +2417,8 @@ function layoutMeasuredPass(
         const entry = presentation.entities[occurrence];
         const folded = kind !== "leaf";
         const anatomyWidth = cardWidthOf(occurrence);
-        const narrowCap = folded ? narrowZoneMax : narrowLeafMax;
+        // A leaf wider than the phone frame is never capped below its anatomy.
+        const narrowCap = folded ? narrowZoneMax : (options.phoneKeepsWideCards === true && anatomyWidth > narrowZoneMax ? anatomyWidth : narrowLeafMax);
         const cap = narrowRestackActive ? narrowCap : Infinity;
         const foldedWidth = cap <= anatomyWidth ? cap : undefined;
         let measured = entry === undefined ? { width: FIXED_CARD_WIDTH, height: FIXED_CARD_HEIGHT }
@@ -2487,7 +2494,7 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          outer = Math.min(outer, narrowZoneMax);
+          outer = Math.min(outer, Math.max(narrowZoneMax, phoneLeafOverflows() ? stackLayout.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
           narrowHeaderHeight = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2510,7 +2517,7 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
         if (narrowRestackActive) {
-          outer = Math.min(outer, narrowZoneMax);
+          outer = Math.min(outer, Math.max(narrowZoneMax, phoneLeafOverflows() ? gridLayout.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
           narrowHeaderHeightGrid = headerHeightOf(id, outer);
         }
         outerWidths.set(id, outer);
@@ -2564,7 +2571,7 @@ function layoutMeasuredPass(
           ? headerAt(id, innerWidthOf(outer)).height
           : headerHeight;
       if (narrowRestackActive) {
-        outer = Math.min(outer, narrowZoneMax);
+        outer = Math.min(outer, Math.max(narrowZoneMax, phoneLeafOverflows() ? level.width + (ordered.length > 0 ? 2 * contentInset : 0) : 0));
         narrowHeaderHeightLevel = headerHeightOf(id, outer);
       }
       outerWidths.set(id, outer);

@@ -450,6 +450,9 @@ export interface SceneLayoutInput {
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
   readonly minReadableScale?: number;
+  readonly phoneKeepsWideCards?: boolean;
+  /** Opt-in wrapped `process@1` layout (Focus dossier path); default off. */
+  readonly processRowWrap?: boolean;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -491,6 +494,8 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
+    ...(input.phoneKeepsWideCards === undefined ? {} : { phoneKeepsWideCards: input.phoneKeepsWideCards }),
+    ...(input.processRowWrap === undefined ? {} : { processRowWrap: input.processRowWrap }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),
@@ -1341,7 +1346,9 @@ export function resolveSceneAtZoom(
     ? Math.max(0, connectorStrokeWidth(edge, strokeMetrics) - baseLinkStrokeWidth) / (2 * clearanceZoom)
     : 0;
   const allBlockers = [...labelBlockers, ...edges.flatMap(edge => edge.head === undefined ? [] : [edge.head.box])];
-  const clearedLabels = linkLabels?.labels ?? (result.fit.narrowCards
+  // A flow whose layout anchored its own pills (wrapped process) keeps them
+  // exactly on their edge: the paint-time clearing would push them aside.
+  const clearedLabels = linkLabels?.labels ?? (isProcessDoc && result.labelBoxes !== undefined ? labels : result.fit.narrowCards
     ? attachPortraitLabels(labels, edges.map(edge => ({
       occurrence: edge.occurrence,
       points: edge.points,

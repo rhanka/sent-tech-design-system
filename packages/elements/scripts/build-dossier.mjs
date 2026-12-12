@@ -177,7 +177,6 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1357 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -190,7 +189,18 @@ const rawBudget = 1357 * 1024;
 // 1,387,783 raw / 364,730 gzip, locally 1,387,818 raw / 363,643 gzip; these are
 // the smallest whole-KiB steps leaving at least 1 KiB of headroom on the larger
 // reading (1,750 and 1,862 bytes spare).
-const gzipBudget = 358 * 1024;
+// PR #443 (Focus interim readable diagrams) merged with PR #444: main's
+// 1,357/358 KiB is the base and this branch adds its own delta on top of it.
+// The two features share one renderer bundle, so the delta is read off the
+// merged build rather than added from the branch's pre-#444 steps: the merge
+// measures 1,407,834 raw / 370,584 gzip locally, and each cap takes the
+// smallest whole-KiB step that leaves at least 1 KiB of headroom, 1,376 KiB
+// raw (1,190 bytes spare) and 364 KiB gzip (2,152 bytes spare). Gzip takes one
+// extra KiB because CI's zlib has measured ~1.1-1.2 KiB above local on the two
+// previous readings (364,730 against 363,643 for PR #444, 362,047 against
+// 360,866 for this branch), which still leaves ~1 KiB spare on the CI reading.
+const rawBudget = 1376 * 1024;
+const gzipBudget = 364 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
