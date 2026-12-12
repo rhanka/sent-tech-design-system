@@ -5584,7 +5584,12 @@ function readMeasuredGraph(
     if (isContainment) {
       const parent = role("parent") as EntityRef | undefined;
       const child = role("child") as EntityRef | undefined;
-      if (parent !== undefined && child !== undefined) parentOf.set(child, parent);
+      if (parent !== undefined && child !== undefined) {
+        parentOf.set(child, parent);
+        // archimate@2: an element that nests others by containment (an actor around
+        // its actors, an organization...) is the frame of its parts, whatever its type.
+        if (relation.profile === ARCHIMATE2_PROFILE_ID && kinds.get(parent) === "node") kinds.set(parent, "container");
+      }
       continue;
     }
     const end = (name: string): { entity: EntityRef; port?: import("@sentropic/diagram-core").PortRef } | undefined => {

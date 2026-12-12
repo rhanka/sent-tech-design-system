@@ -21,8 +21,8 @@
      "kind": "document"
     },
     "validation": "validated",
-    "contentHash": "fnv1a64:966868d225037eac",
-    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:a\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A\",\"subtitle\":\"Rôles réunis\"}},\"entity:a1\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A.1\",\"subtitle\":\"Rôles réunis\"}},\"entity:a11\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.1\",\"body\":\"Couche métier\"}},\"entity:a12\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.2\",\"body\":\"Couche métier\"}},\"entity:a13\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.3\",\"body\":\"Couche métier\"}},\"entity:a14\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.4\",\"body\":\"Couche métier\"}},\"entity:a2\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A.2\",\"subtitle\":\"Rôles réunis\"}},\"entity:a21\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.1\",\"body\":\"Couche métier\"}},\"entity:a22\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.2\",\"body\":\"Couche métier\"}},\"entity:a23\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.3\",\"body\":\"Couche métier\"}},\"entity:a24\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.4\",\"body\":\"Couche métier\"}},\"entity:a3\":{\"text\":{\"kicker\":\"Regroupement\",\"title\":\"A.3\",\"subtitle\":\"Rôles réunis\"}},\"entity:a31\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.1\",\"body\":\"Couche métier\"}},\"entity:a32\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.2\",\"body\":\"Couche métier\"}},\"entity:a33\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.3\",\"body\":\"Couche métier\"}},\"entity:a34\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.4\",\"body\":\"Couche métier\"}}},\"legend\":\"none\"}"
+    "contentHash": "fnv1a64:8b5401d7a0fdc280",
+    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:a\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A\"}},\"entity:a1\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1\"}},\"entity:a11\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.1\"}},\"entity:a12\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.2\"}},\"entity:a13\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.3\"}},\"entity:a14\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.1.4\"}},\"entity:a2\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2\"}},\"entity:a21\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.1\"}},\"entity:a22\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.2\"}},\"entity:a23\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.3\"}},\"entity:a24\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.2.4\"}},\"entity:a3\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3\"}},\"entity:a31\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.1\"}},\"entity:a32\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.2\"}},\"entity:a33\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.3\"}},\"entity:a34\":{\"text\":{\"kicker\":\"Acteur métier\",\"title\":\"A.3.4\"}}},\"legend\":\"none\"}"
    },
    {
     "namespace": "sentropic:ds-layout-hints",
@@ -39,30 +39,38 @@
    "entity:a": {
     "id": "entity:a",
     "profile": "archimate@2",
-    "type": "grouping",
+    "type": "business-actor",
     "attributes": {
      "name": {
       "kind": "text",
       "value": "A"
      },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
      "aspect": {
       "kind": "enum",
-      "value": "composite"
+      "value": "active"
      }
     }
    },
    "entity:a1": {
     "id": "entity:a1",
     "profile": "archimate@2",
-    "type": "grouping",
+    "type": "business-actor",
     "attributes": {
      "name": {
       "kind": "text",
       "value": "A.1"
      },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
      "aspect": {
       "kind": "enum",
-      "value": "composite"
+      "value": "active"
      }
     }
    },
@@ -145,15 +153,19 @@
    "entity:a2": {
     "id": "entity:a2",
     "profile": "archimate@2",
-    "type": "grouping",
+    "type": "business-actor",
     "attributes": {
      "name": {
       "kind": "text",
       "value": "A.2"
      },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
      "aspect": {
       "kind": "enum",
-      "value": "composite"
+      "value": "active"
      }
     }
    },
@@ -236,15 +248,19 @@
    "entity:a3": {
     "id": "entity:a3",
     "profile": "archimate@2",
-    "type": "grouping",
+    "type": "business-actor",
     "attributes": {
      "name": {
       "kind": "text",
       "value": "A.3"
      },
+     "layer": {
+      "kind": "enum",
+      "value": "business"
+     },
      "aspect": {
       "kind": "enum",
-      "value": "composite"
+      "value": "active"
      }
     }
    },

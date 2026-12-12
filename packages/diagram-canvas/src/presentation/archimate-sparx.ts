@@ -118,7 +118,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined) return "";
-  if (visual.grouping) return renderGroupingZone(input, entity, visual);
+  if (visual.grouping || input.zone === true) return renderGroupingZone(input, entity, visual);
   if (visual.operator !== undefined) {
     const ink = archimateToken("junctionBorder", "#0f172a");
     const circle = visual.operator === "or"
@@ -163,11 +163,15 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   return `<g class="st-diagramArchimateCard" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-card="${w}x${h}" data-archimate-header="${g.band}">${svg}<g text-anchor="middle" font-family="${FONT}">${body}</g></g>`;
 }
 
-/** A grouping: dashed frame with its tab, as zone (expanded) or as a card-sized box (folded). */
+/**
+ * A frame with its tab, as zone (expanded) or as a card-sized box (folded). A grouping is dashed;
+ * any other element that nests its parts (an actor around actors) keeps a solid frame in its layer colours.
+ */
 function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): string {
   const { width: w, height: h, text, measure } = input;
   const paint = archimateLayerPaint(visual.layer);
-  const tabFill = archimateToken("groupingTabFill", "#e2e8f0");
+  const nested = !visual.grouping;
+  const tabFill = nested ? paint.fill : archimateToken("groupingTabFill", "#e2e8f0");
   const widthOf = (value: string, role: "kicker" | "title", size: number, weight: number) => {
     const m = measure(value, role, WHOLE, 1);
     const units = Math.max(0, ...(m.lineWidths ?? []));
@@ -176,13 +180,13 @@ function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visu
   const kicker = kickerOf(entity, text).toUpperCase();
   const tabWidth = Math.min(w, Math.max(widthOf(kicker, "kicker", g.tabKicker, 400), widthOf(text.title, "title", g.tabTitle, 700)) + 26);
   const sub = text.subtitle ?? text.body;
-  const frame = `<rect width="${w}" height="${h}" fill="${archimateToken("groupingFill", "#f8fafc")}" stroke="${paint.border}" stroke-width="1.5" stroke-dasharray="7 5"/>` +
+  const frame = `<rect width="${w}" height="${h}" fill="${archimateToken("groupingFill", "#f8fafc")}" stroke="${paint.border}" stroke-width="1.5"${nested ? "" : ' stroke-dasharray="7 5"'}/>` +
     `<rect width="${tabWidth}" height="${g.tab}" fill="${tabFill}" stroke="${paint.border}" stroke-width="1.5"/>`;
   const label = `<text data-archimate-role="kicker" x="12" y="20" font-size="${g.tabKicker}" letter-spacing="0.5" fill="${paint.icon}">${esc(kicker)}</text>` +
     `<text data-archimate-role="title" x="12" y="43" font-size="${g.tabTitle}" font-weight="700" fill="${paint.ink}">${esc(text.title)}</text>`;
   const note = input.collapsed === true && sub !== undefined && sub.trim() !== ""
     ? `<text data-archimate-role="body" x="12" y="${g.tab + 28}" font-size="${g.desc.size}" fill="${paint.ink}" fill-opacity="0.85">${esc(sub)}</text>` : "";
-  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-zone="${input.collapsed === true ? "collapsed" : "expanded"}" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}">${frame}<g font-family="${FONT}">${label}${note}</g></g>`;
+  return `<g class="st-diagramArchimateCard st-diagramArchimateZone" data-archimate-type="${esc(entity.type)}" data-archimate-shape="${visual.shape}" data-archimate-layer="${visual.layer}" data-archimate-nested="${nested}" data-archimate-zone="${input.collapsed === true ? "collapsed" : "expanded"}" data-archimate-zone-padding="${ARCHIMATE_ZONE_PADDING.top} ${ARCHIMATE_ZONE_PADDING.right} ${ARCHIMATE_ZONE_PADDING.bottom} ${ARCHIMATE_ZONE_PADDING.left}">${frame}<g font-family="${FONT}">${label}${note}</g></g>`;
 }
 
 export { ARCHIMATE_CARD, ARCHIMATE_MARK_VIEWBOX };

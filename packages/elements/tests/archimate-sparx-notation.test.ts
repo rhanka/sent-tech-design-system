@@ -73,7 +73,9 @@ function crossings(svg: string): number {
 
 describe.each(IDS)("archimate@2 golden scene %s", (id) => {
   const { scene } = load(id);
-  const leaves = Object.entries(scene.entities).filter(([, e]) => e.type !== "grouping").map(([k]) => k);
+  // a zone is any element that is the parent of a groupingContainment relation (a grouping, or an actor around actors)
+  const parents = new Set(Object.values(scene.relations).filter((r) => r.type === "groupingContainment").map((r) => r.endpoints.find((e) => e.role === "parent")!.target));
+  const leaves = Object.keys(scene.entities).filter((k) => !parents.has(k));
 
   it.each([992, 380])("draws every element on the 260 x 146.25 card at %i", (width) => {
     const { svg } = draw(id, width);
@@ -159,5 +161,36 @@ describe("Focus path: archimate@2 dossier diagram at 992 and 380", () => {
     const wide = draw("cross-layer-relationships", 992);
     expect(wide.svg).toContain("data-archimate-card");
     expect(new Set(wide.diagnostics.map((d) => (d as { code: string }).code))).toEqual(new Set(["route-spacing-conflict", "channel-capacity-exceeded"]));
+  });
+});
+
+describe("archimate@2 text and nesting (no filler, actors as frames)", () => {
+  it.each(IDS)("%s carries no filler body: the type label is the kicker, the name the title", (id) => {
+    const { scene } = load(id);
+    expect(JSON.stringify(scene)).not.toContain("Couche");
+    const { svg } = draw(id, 992);
+    expect(svg).not.toContain('data-archimate-role="body"');
+  });
+
+  it("the Focus gate accepts a card with only a kicker and a title, and refuses none for the missing body", () => {
+    for (const id of FOCUS_GATE) {
+      const { title, scene } = load(id);
+      expect(() => prepareDossierDiagram(id, title, readDossierScene(id, scene), { targetWidth: 992 })).not.toThrow();
+    }
+  });
+
+  it("organization nests actors inside actors: a business-actor is a frame, drawn solid with its own type label", () => {
+    const { scene } = load("organization");
+    const parents = new Set(Object.values(scene.relations).filter((r) => r.type === "groupingContainment").map((r) => r.endpoints.find((e) => e.role === "parent")!.target));
+    const actorParents = [...parents].filter((p) => scene.entities[p]!.type === "business-actor");
+    expect(actorParents.length).toBeGreaterThan(0);
+    const { svg } = draw("organization", 992);
+    const zones = cardsOf(svg).filter((c) => c.zone);
+    expect(zones.map((z) => z.occurrence.replace("occurrence:e.", "entity:")).sort()).toEqual([...parents].sort());
+    for (const parent of actorParents) {
+      const z = zones.find((c) => c.occurrence === `occurrence:e.${parent.slice(7)}`)!;
+      expect(attrOf(z.attrs, "data-archimate-type")).toBe("business-actor");
+      expect(attrOf(z.attrs, "data-archimate-nested")).toBe("true");
+    }
   });
 });

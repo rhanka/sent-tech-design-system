@@ -21,8 +21,8 @@
      "kind": "document"
     },
     "validation": "validated",
-    "contentHash": "fnv1a64:cb84c22ccac41d65",
-    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:ga\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A\",\"body\":\"Couche motivation\"}},\"entity:g1\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.1\",\"body\":\"Couche motivation\"}},\"entity:g2\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.2\",\"body\":\"Couche motivation\"}},\"entity:g3\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.3\",\"body\":\"Couche motivation\"}},\"entity:pa\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe A\",\"body\":\"Couche motivation\"}},\"entity:pb\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe B\",\"body\":\"Couche motivation\"}},\"entity:pc\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe C\",\"body\":\"Couche motivation\"}}},\"legend\":\"none\"}"
+    "contentHash": "fnv1a64:bb2444070716fe9c",
+    "source": "{\"anatomy\":\"v2\",\"align\":\"center\",\"entities\":{\"entity:ga\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A\"}},\"entity:g1\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.1\"}},\"entity:g2\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.2\"}},\"entity:g3\":{\"text\":{\"kicker\":\"Objectif\",\"title\":\"Objectif A.3\"}},\"entity:pa\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe A\"}},\"entity:pb\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe B\"}},\"entity:pc\":{\"text\":{\"kicker\":\"Principe\",\"title\":\"Principe C\"}}},\"legend\":\"none\"}"
    },
    {
     "namespace": "sentropic:ds-layout-hints",
