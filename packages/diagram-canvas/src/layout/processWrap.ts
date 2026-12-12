@@ -53,9 +53,13 @@ export interface WrapInput {
    * exhausting one edge's cap refuses only that edge, while exhausting the
    * scene cap stops the whole routing. The per-edge cap is ONE allowance
    * shared by every attempt (strict/plain/extended lanes) and every pass
-   * for that edge, never refreshed per attempt. The label caps bound the
-   * candidate and collision checks of label placement per label and for
-   * the whole scene (all passes).
+   * for that edge, never refreshed per attempt: once it is spent the edge
+   * is skipped by every later attempt and pass (no scene allowance is
+   * consumed) and reported unrouted. The label caps bound ALL label work:
+   * preparation (segment collection, index builds and insertions),
+   * lookup traversal and candidate/collision work. The per-label cap
+   * bounds the candidate and collision work of one label; the scene cap
+   * bounds the sum of every label-work counter, across all passes.
    */
   readonly budgets?: {
     readonly maxPopsPerEdge?: number;
@@ -81,10 +85,14 @@ export interface WrapOutput {
   readonly gridNodes: number;
   /** CUMULATIVE: true when ANY pass stopped a label scan early because a label budget ran out, even if a later pass placed every label. */
   readonly labelBudgetExceeded: boolean;
-  /** Labels of the SELECTED layout left unplaced because a label budget ran out in some pass (a subset of `unplacedLabels`). */
+  /** Labels of the SELECTED layout left unplaced because a label budget ran out in the SELECTED pass (a subset of `unplacedLabels`); the boolean above stays cumulative across passes. */
   readonly labelBudgetExceededLabels: readonly string[];
-  /** Candidate and collision checks spent on label placement, across every pass. */
+  /** Candidate and collision checks spent on label placement (charged per label and per scene), across every pass. */
   readonly labelCandidatesChecked: number;
+  /** Preparation units spent (segment collection, spatial-index builds and insertions), charged to the scene label budget only. */
+  readonly labelPreparationChecked: number;
+  /** Lookup units spent (lazy spatial-index traversal and the own-arrowhead check), charged to the scene label budget only. */
+  readonly labelLookupChecked: number;
   readonly width: number;
   readonly height: number;
   /** True when at least one row holds two columns. */
@@ -443,6 +451,8 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     readonly labelBudgetExceeded: boolean;
     readonly labelBudgetExceededLabels: readonly string[];
     readonly labelCandidatesChecked: number;
+    readonly labelPreparationChecked: number;
+    readonly labelLookupChecked: number;
   }
   /** Extents, integer shift and canonical ordering shared by every exit path. */
   const finish = (
@@ -497,6 +507,8 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       labelBudgetExceeded: meta.labelBudgetExceeded,
       labelBudgetExceededLabels: budgetLabels,
       labelCandidatesChecked: meta.labelCandidatesChecked,
+      labelPreparationChecked: meta.labelPreparationChecked,
+      labelLookupChecked: meta.labelLookupChecked,
       width: Math.ceil(maxX) - Math.floor(minX) + 2 * inset,
       height: Math.ceil(maxY) - Math.floor(minY) + 2 * inset,
       multiColumn: rows.some((row) => row.length > 1),
@@ -539,6 +551,8 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       labelBudgetExceeded: false,
       labelBudgetExceededLabels: [],
       labelCandidatesChecked: 0,
+      labelPreparationChecked: 0,
+      labelLookupChecked: 0,
     });
   }
   let pitch = FILL_PITCH;
@@ -572,6 +586,8 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       labelBudgetExceeded: false,
       labelBudgetExceededLabels: [],
       labelCandidatesChecked: 0,
+      labelPreparationChecked: 0,
+      labelLookupChecked: 0,
     });
   }
   const nx = xs.length;
@@ -698,6 +714,12 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
    * deliberately does not clear this map.
    */
   const popsByEdge = new Map<string, number>();
+  /**
+   * Edges whose shared per-edge allowance is spent. Such an edge is skipped
+   * by every later attempt and pass (it consumes no scene allowance) and is
+   * reported unrouted in that pass, which the caller turns into a refusal.
+   */
+  const exhaustedEdges = new Set<string>();
   /** Scene-wide routing budget only; a per-edge cap never sets this. */
   let sceneBudgetExceeded = false;
 
@@ -730,6 +752,13 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     const sourceRect = rects.get(job.from);
     const targetRect = rects.get(job.to);
     if (sourceStep === undefined || targetStep === undefined || sourceRect === undefined || targetRect === undefined) return undefined;
+    // An edge whose shared allowance is already spent is rejected BEFORE any
+    // work (and before either budget counter moves): later attempts and
+    // passes skip it entirely and it stays unrouted.
+    if (exhaustedEdges.has(job.id) || (popsByEdge.get(job.id) ?? 0) >= maxPopsPerEdge) {
+      exhaustedEdges.add(job.id);
+      return undefined;
+    }
     const mode = job.back ? "back" : "fwd";
     const usable = (port: Port): boolean => {
       if (usedPorts.has(port.key) || excluded?.has(port.key) === true) return false;
@@ -787,17 +816,23 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       if (key > dist[state]!) continue;
       // Every later state costs at least `key`, and a target adds more: nothing can beat the best.
       if (key >= bestCost) break;
-      totalPops += 1;
-      if (totalPops > maxPopsTotal) {
+      // BOTH allowances are checked before either counter moves, so an
+      // exhausted edge never consumes scene allowance. The per-edge
+      // allowance is SHARED across attempts and passes (see `popsByEdge`):
+      // exhaustion stops THIS edge's search only (a best route found so
+      // far still counts), marks it exhausted for every later attempt and
+      // pass, and never sets the scene flag; other relations keep theirs.
+      const spentOnEdge = popsByEdge.get(job.id) ?? 0;
+      if (spentOnEdge >= maxPopsPerEdge) {
+        exhaustedEdges.add(job.id);
+        break;
+      }
+      if (totalPops >= maxPopsTotal) {
         sceneBudgetExceeded = true;
         break;
       }
-      // The per-edge allowance is SHARED across attempts and passes (see
-      // `popsByEdge`): exhaustion stops THIS edge's search only (a best
-      // route found so far still counts); other relations keep theirs.
-      const spentOnEdge = (popsByEdge.get(job.id) ?? 0) + 1;
-      popsByEdge.set(job.id, spentOnEdge);
-      if (spentOnEdge > maxPopsPerEdge) break;
+      totalPops += 1;
+      popsByEdge.set(job.id, spentOnEdge + 1);
       const node = (state / 4) | 0;
       const dir = state % 4;
       // A turn right after a very short run is a jog (a 6 px step between two nearby grid lines).
@@ -872,104 +907,169 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   };
   const labels = new Map<string, Rect>();
   const unplaced: string[] = [];
-  const takenLabels: Rect[] = [];
-  // Label work budget: EVERY candidate and EVERY collision comparison is
-  // counted, per label and for the whole scene across every pass, so the
-  // placement work itself (not just the number of candidates) is bounded
-  // even when several re-routing passes run. Exhaustion keeps the best
-  // candidate found so far (deterministic fallback, same scan order every
-  // run); a label with no candidate by then is reported in
-  // `labelBudgetExceededLabels`. Exhaustion is CUMULATIVE: once any pass
-  // hits a label budget the flag stays set for the final result, whatever
-  // layout a later pass selects, and once the SCENE budget is spent no
-  // further segment collection, collision work or retry pass happens.
+  // Label work budget: preparation (segment collection, index builds and
+  // insertions), lookup traversal (lazy index walks and the own-arrowhead
+  // check) and every candidate/collision check all draw on ONE scene pool,
+  // and candidate/collision work also draws on the per-label allowance, so
+  // the placement work itself — not just the number of candidates — is
+  // bounded even when several re-routing passes run. Once the scene pool
+  // is spent no further preparation, lookup, candidate or retry-pass work
+  // happens. Exhaustion mid-scan keeps the best candidate found so far
+  // (deterministic fallback, same scan order every run); a label with no
+  // candidate by then is budget-unplaced in THAT pass. The cumulative flag
+  // stays set once any pass hits a budget, whatever layout a later pass
+  // selects; `labelBudgetExceededLabels` is snapshot from the SELECTED pass
+  // (see the pass loop), so it only ever names labels whose selected-layout
+  // failure really was a budget exhaustion.
   let labelCandidatesChecked = 0;
+  let labelPreparationChecked = 0;
+  let labelLookupChecked = 0;
+  const labelWorkSpent = (): number => labelCandidatesChecked + labelPreparationChecked + labelLookupChecked;
   let cumulativeLabelBudgetExceeded = false;
-  const cumulativeBudgetLabels = new Set<string>();
-  const noteBudgetHit = (id: string, placed: boolean): void => {
+  /** Budget-unplaced labels of the pass currently being solved (reset per pass). */
+  let passBudgetLabels = new Set<string>();
+  const notePassBudgetHit = (id: string): void => {
     cumulativeLabelBudgetExceeded = true;
-    if (!placed) cumulativeBudgetLabels.add(id);
+    passBudgetLabels.add(id);
+  };
+  /** One preparation unit (a segment collected, or one index cell entry inserted): scene pool only. */
+  const spendPrep = (): boolean => {
+    if (labelWorkSpent() >= maxLabelCandidatesTotal) return false;
+    labelPreparationChecked += 1;
+    return true;
+  };
+  // Uniform-grid spatial index (64 px cells). The box index is static and
+  // built once for the whole layout; segment and arrowhead indexes are
+  // built once per pass (routes are final during the label phase); the
+  // taken-label index starts empty each pass and is updated incrementally
+  // as labels are placed, never rebuilt per label. Every insertion is
+  // charged to the preparation budget, and a build that runs out midway
+  // aborts (returns `undefined`) instead of doing further work.
+  const CELL = 64;
+  const cellRange = (rect: Rect): readonly [number, number, number, number] => [
+    Math.floor(rect.x / CELL), Math.floor((rect.x + rect.width) / CELL),
+    Math.floor(rect.y / CELL), Math.floor((rect.y + rect.height) / CELL),
+  ];
+  const insertIntoIndex = (grid: Map<string, number[]>, rect: Rect, index: number): boolean => {
+    const [x0, x1, y0, y1] = cellRange(rect);
+    for (let cy = y0; cy <= y1; cy += 1) {
+      for (let cx = x0; cx <= x1; cx += 1) {
+        if (!spendPrep()) return false;
+        const key = `${cx},${cy}`;
+        const cell = grid.get(key) ?? [];
+        cell.push(index);
+        grid.set(key, cell);
+      }
+    }
+    return true;
+  };
+  const buildIndexBudgeted = (rects: readonly Rect[]): Map<string, number[]> | undefined => {
+    const grid = new Map<string, number[]>();
+    for (let index = 0; index < rects.length; index += 1) {
+      if (!insertIntoIndex(grid, rects[index]!, index)) return undefined;
+    }
+    return grid;
+  };
+  let boxIndexCache: Map<string, number[]> | undefined;
+  interface LabelContext {
+    readonly boxIndex: Map<string, number[]>;
+    readonly segmentIndex: Map<string, number[]>;
+    readonly segments: readonly Rect[];
+    readonly segmentOwners: readonly string[];
+    readonly headIndex: Map<string, number[]>;
+    readonly takenIndex: Map<string, number[]>;
+    readonly takenRects: Rect[];
+  }
+  /**
+   * Per-pass label preparation: collect every routed segment once (charged
+   * per segment) and build the segment/arrowhead indexes once. Returns
+   * `undefined` when the scene label budget runs out during preparation —
+   * the caller then does no further label work in this pass.
+   */
+  const buildLabelContext = (): LabelContext | undefined => {
+    if (boxIndexCache === undefined) {
+      boxIndexCache = buildIndexBudgeted(boxes);
+      if (boxIndexCache === undefined) return undefined;
+    }
+    const segments: Rect[] = [];
+    const segmentOwners: string[] = [];
+    for (const [id, route] of routes) {
+      for (let k = 0; k + 1 < route.length; k += 1) {
+        if (!spendPrep()) return undefined;
+        const a = route[k]!;
+        const b = route[k + 1]!;
+        segments.push({ x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2 });
+        segmentOwners.push(id);
+      }
+    }
+    const segmentIndex = buildIndexBudgeted(segments);
+    if (segmentIndex === undefined) return undefined;
+    const headIndex = buildIndexBudgeted(headObstacles);
+    if (headIndex === undefined) return undefined;
+    return { boxIndex: boxIndexCache, segmentIndex, segments, segmentOwners, headIndex, takenIndex: new Map(), takenRects: [] };
+  };
+  /**
+   * Lazy spatial lookup: yields matching rect indexes one at a time, charging
+   * every visited cell and entry to the lookup budget, and stops the moment
+   * the budget is spent (the caller's `spendUnit` reports the exhaustion).
+   * Nothing is materialized beyond the candidate being examined.
+   */
+  const nearbyEntries = function* (
+    grid: ReadonlyMap<string, readonly number[]>,
+    query: Rect,
+    spendUnit: () => boolean,
+  ): Generator<number> {
+    const seen = new Set<number>();
+    const [x0, x1, y0, y1] = cellRange(query);
+    for (let cy = y0; cy <= y1; cy += 1) {
+      for (let cx = x0; cx <= x1; cx += 1) {
+        if (!spendUnit()) return;
+        for (const index of grid.get(`${cx},${cy}`) ?? []) {
+          if (!spendUnit()) return;
+          if (seen.has(index)) continue;
+          seen.add(index);
+          yield index;
+        }
+      }
+    }
   };
   // Hard rule: the label centre lies on a segment of ITS OWN route and the
   // pill touches no other route, no box, no other label and no arrowhead. A
   // pill may overhang a short segment (the centre stays on it). With no such
   // spot the label is reported unplaced; it is never moved beside its edge.
-  const placeLabel = (job: RouteJob, route: readonly Vec2[]): Rect | undefined => {
+  const placeLabel = (job: RouteJob, route: readonly Vec2[], ctx: LabelContext): Rect | undefined => {
     const size = job.label!;
-    // Scene budget already spent: skip segment collection and every
-    // collision check for this label (and, via `solve`, for the rest).
-    if (labelCandidatesChecked >= maxLabelCandidatesTotal) {
-      noteBudgetHit(job.id, false);
+    // Scene budget already spent: no lookup or collision work for this
+    // label (and, via `solve`, for the rest of the pass).
+    if (labelWorkSpent() >= maxLabelCandidatesTotal) {
+      notePassBudgetHit(job.id);
       return undefined;
     }
     const ownHead = headOf(route);
-    // Other routes' segments, flattened once per label (not per candidate).
-    const otherSegments: Rect[] = [];
-    for (const [id, other] of routes) {
-      if (id === job.id) continue;
-      for (let k = 0; k + 1 < other.length; k += 1) {
-        const a = other[k]!;
-        const b = other[k + 1]!;
-        otherSegments.push({ x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2 });
-      }
-    }
-    // Uniform-grid spatial index (64 px cells), built once per label over
-    // boxes, taken labels, arrowheads and other segments: a candidate only
-    // pays collision comparisons against rects sharing one of its cells,
-    // and every comparison it does pay is budgeted below.
-    const CELL = 64;
-    const cellRange = (rect: Rect): readonly [number, number, number, number] => [
-      Math.floor(rect.x / CELL), Math.floor((rect.x + rect.width) / CELL),
-      Math.floor(rect.y / CELL), Math.floor((rect.y + rect.height) / CELL),
-    ];
-    const buildIndex = (rects: readonly Rect[]): Map<string, number[]> => {
-      const grid = new Map<string, number[]>();
-      rects.forEach((rect, index) => {
-        const [x0, x1, y0, y1] = cellRange(rect);
-        for (let cy = y0; cy <= y1; cy += 1) {
-          for (let cx = x0; cx <= x1; cx += 1) {
-            const key = `${cx},${cy}`;
-            const cell = grid.get(key) ?? [];
-            cell.push(index);
-            grid.set(key, cell);
-          }
-        }
-      });
-      return grid;
-    };
-    const nearby = (grid: ReadonlyMap<string, readonly number[]>, rects: readonly Rect[], query: Rect): Rect[] => {
-      const seen = new Set<number>();
-      const found: Rect[] = [];
-      const [x0, x1, y0, y1] = cellRange(query);
-      for (let cy = y0; cy <= y1; cy += 1) {
-        for (let cx = x0; cx <= x1; cx += 1) {
-          for (const index of grid.get(`${cx},${cy}`) ?? []) {
-            if (!seen.has(index)) {
-              seen.add(index);
-              found.push(rects[index]!);
-            }
-          }
-        }
-      }
-      return found;
-    };
-    const inflatedTaken = takenLabels.map((taken) => inflate(taken, margin));
-    const boxIndex = buildIndex(boxes);
-    const takenIndex = buildIndex(inflatedTaken);
-    const headIndex = buildIndex(headObstacles);
-    const segmentIndex = buildIndex(otherSegments);
     let best: { readonly box: Rect; readonly score: number } | undefined;
     let ownChecks = 0;
     let budgetHit = false;
-    // One unit of label work (a candidate, or one collision comparison):
-    // false once the per-label or the scene allowance is spent.
+    // One candidate/collision unit (a generated candidate, or one collision
+    // comparison): false once the per-label or the scene allowance is spent.
     const spend = (): boolean => {
-      if (ownChecks >= maxLabelCandidatesPerLabel || labelCandidatesChecked >= maxLabelCandidatesTotal) {
+      if (ownChecks >= maxLabelCandidatesPerLabel || labelWorkSpent() >= maxLabelCandidatesTotal) {
         budgetHit = true;
         return false;
       }
       ownChecks += 1;
       labelCandidatesChecked += 1;
+      return true;
+    };
+    // One lookup unit (a visited index cell or entry, or the own-arrowhead
+    // check): charged to the scene pool only. A per-label exhaustion still
+    // stops lookup work within one yielded entry, because the caller's
+    // comparison `spend()` fails on that entry and breaks the scan.
+    const spendLookup = (): boolean => {
+      if (labelWorkSpent() >= maxLabelCandidatesTotal) {
+        budgetHit = true;
+        return false;
+      }
+      labelLookupChecked += 1;
       return true;
     };
     scan: for (const relaxed of [false, true]) {
@@ -997,36 +1097,47 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
           const box: Rect = { x: centre.x - size.width / 2, y: centre.y - size.height / 2, width: size.width, height: size.height };
           const padded = inflate(box, margin);
           if (narrow ? padded.x < -OVERHANG || padded.x + padded.width > input.targetWidth - 10 + OVERHANG : padded.x < 0 || padded.x + padded.width > canvasWidth + SRC_APPROACH) continue;
-          // Each collision comparison below is budgeted and spatially
-          // indexed; running out mid-candidate rejects the candidate.
+          // Lazy lookups: traversal is charged per visited cell/entry and
+          // stops at exhaustion; each yielded rect then costs one budgeted
+          // comparison. Running out mid-candidate rejects the candidate and
+          // ends the scan (no further lookup work happens).
           let rejected = false;
-          for (const rect of nearby(boxIndex, boxes, padded)) {
+          for (const index of nearbyEntries(ctx.boxIndex, padded, spendLookup)) {
             if (!spend()) break scan;
-            if (overlaps(rect, padded)) { rejected = true; break; }
+            if (overlaps(boxes[index]!, padded)) { rejected = true; break; }
           }
+          if (budgetHit) break scan;
           if (rejected) continue;
-          for (const rect of nearby(takenIndex, inflatedTaken, padded)) {
+          for (const index of nearbyEntries(ctx.takenIndex, padded, spendLookup)) {
             if (!spend()) break scan;
-            if (overlaps(rect, padded)) { rejected = true; break; }
+            if (overlaps(ctx.takenRects[index]!, padded)) { rejected = true; break; }
           }
+          if (budgetHit) break scan;
           if (rejected) continue;
+          if (!spendLookup()) break scan;
           if (overlaps(ownHead, box)) continue;
-          for (const rect of nearby(headIndex, headObstacles, box)) {
+          for (const index of nearbyEntries(ctx.headIndex, box, spendLookup)) {
             if (!spend()) break scan;
-            if (overlaps(rect, box)) { rejected = true; break; }
+            if (overlaps(headObstacles[index]!, box)) { rejected = true; break; }
           }
+          if (budgetHit) break scan;
           if (rejected) continue;
-          for (const rect of nearby(segmentIndex, otherSegments, box)) {
+          for (const index of nearbyEntries(ctx.segmentIndex, box, spendLookup)) {
+            if (ctx.segmentOwners[index] === job.id) continue;
             if (!spend()) break scan;
-            if (overlaps(box, rect)) { rejected = true; break; }
+            if (overlaps(box, ctx.segments[index]!)) { rejected = true; break; }
           }
+          if (budgetHit) break scan;
           if (rejected) continue;
           const score = ratioCost - Math.min(length, 600) * 0.05;
           if (best === undefined || score < best.score) best = { box, score };
         }
       }
     }
-    if (budgetHit) noteBudgetHit(job.id, best !== undefined);
+    if (budgetHit) {
+      cumulativeLabelBudgetExceeded = true;
+      if (best === undefined) passBudgetLabels.add(job.id);
+    }
     return best?.box;
   };
 
@@ -1049,7 +1160,6 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     headObstacles.length = 0;
     labels.clear();
     unplaced.length = 0;
-    takenLabels.length = 0;
   };
   /**
    * One full pass: route every edge (spaced lanes first, then plain, then the
@@ -1058,50 +1168,75 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
    */
   const solve = (excludedByJob: ReadonlyMap<string, ReadonlySet<string>>): void => {
     resetState();
+    passBudgetLabels = new Set<string>();
     for (const job of jobs) {
-      if (sceneBudgetExceeded) {
+      if (sceneBudgetExceeded || exhaustedEdges.has(job.id)) {
+        // Scene budget spent, or this edge's own allowance spent in an
+        // earlier attempt/pass: skip it without consuming any allowance;
+        // it is unrouted in this pass.
         unrouted.push(job.id);
         continue;
       }
       const excluded = excludedByJob.get(job.id);
       const candidate =
         routeJob(job, false, true, excluded) ??
-        (sceneBudgetExceeded ? undefined : routeJob(job, false, false, excluded)) ??
-        (sceneBudgetExceeded ? undefined : routeJob(job, true, false, excluded));
+        (sceneBudgetExceeded || exhaustedEdges.has(job.id) ? undefined : routeJob(job, false, false, excluded)) ??
+        (sceneBudgetExceeded || exhaustedEdges.has(job.id) ? undefined : routeJob(job, true, false, excluded));
       if (candidate === undefined) unrouted.push(job.id);
       else commit(job, candidate);
     }
     const labelled = jobs.filter((job) => job.label !== undefined && routes.has(job.id)).sort((left, right) => byCodeUnit(left.id, right.id));
+    if (labelled.length === 0) return;
+    // Preparation for the whole label phase, charged once per pass. When
+    // the scene label budget runs out during it, no further label work
+    // happens in this pass: every label is budget-unplaced.
+    const ctx = buildLabelContext();
+    if (ctx === undefined) {
+      for (const job of labelled) {
+        notePassBudgetHit(job.id);
+        unplaced.push(job.id);
+      }
+      return;
+    }
     for (const job of labelled) {
-      // Scene label budget spent: skip segment collection and collision
-      // work entirely; the label is budget-unplaced, never silently dropped.
-      if (labelCandidatesChecked >= maxLabelCandidatesTotal) {
-        noteBudgetHit(job.id, false);
+      // Scene label budget spent: skip lookup and collision work entirely;
+      // the label is budget-unplaced, never silently dropped.
+      if (labelWorkSpent() >= maxLabelCandidatesTotal) {
+        notePassBudgetHit(job.id);
         unplaced.push(job.id);
         continue;
       }
-      const box = placeLabel(job, routes.get(job.id)!);
+      const box = placeLabel(job, routes.get(job.id)!, ctx);
       if (box === undefined) unplaced.push(job.id);
       else {
         labels.set(job.id, box);
-        takenLabels.push(box);
+        // Incremental taken-label index update (charged per cell entry);
+        // if the scene pool runs out here it is spent, so the partial
+        // index is never queried — the loop head marks the rest.
+        const inflated = inflate(box, margin);
+        const takenIndex = ctx.takenRects.length;
+        ctx.takenRects.push(inflated);
+        insertIntoIndex(ctx.takenIndex, inflated, takenIndex);
       }
     }
   };
   // A label with no spot sends its edge to other ports on the next pass (bounded).
   const excludedByJob = new Map<string, Set<string>>();
-  let best: { routes: Map<string, Vec2[]>; labels: Map<string, Rect>; unplaced: string[]; unrouted: string[] } | undefined;
+  let best: { routes: Map<string, Vec2[]>; labels: Map<string, Rect>; unplaced: string[]; unrouted: string[]; budgetLabels: string[] } | undefined;
   const MAX_PASSES = 8;
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     solve(excludedByJob);
     const score = unrouted.length * 1000 + unplaced.length;
     const bestScore = best === undefined ? Number.POSITIVE_INFINITY : best.unrouted.length * 1000 + best.unplaced.length;
-    if (score < bestScore) best = { routes: new Map(routes), labels: new Map(labels), unplaced: [...unplaced], unrouted: [...unrouted] };
+    // Snapshot THIS pass's budget-unplaced labels with the layout: the
+    // reported diagnostics must name the selected pass's real causes,
+    // never a discarded pass's exhaustion.
+    if (score < bestScore) best = { routes: new Map(routes), labels: new Map(labels), unplaced: [...unplaced], unrouted: [...unrouted], budgetLabels: [...passBudgetLabels] };
     // No retry pass once the scene label budget is spent: another pass
-    // could not check a single candidate. `cumulativeLabelBudgetExceeded`
-    // (set in every pass) is reported from the final result below,
+    // could not do a single unit of label work. The cumulative flag (set
+    // in every pass) is reported from the final result below,
     // independently of which pass the selection above kept.
-    if (score === 0 || sceneBudgetExceeded || labelCandidatesChecked >= maxLabelCandidatesTotal) break;
+    if (score === 0 || sceneBudgetExceeded || labelWorkSpent() >= maxLabelCandidatesTotal) break;
     for (const id of unplaced) {
       const route = routes.get(id);
       const job = jobs.find((candidate) => candidate.id === id);
@@ -1123,12 +1258,15 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     budgetExceeded: sceneBudgetExceeded,
     gridBudgetExceeded: false,
     gridNodes: nodeCount,
-    // Cumulative across every pass, independent of the selected layout;
-    // the label list is the selected layout's unplaced labels that hit a
-    // budget in some pass.
+    // The flag is cumulative across every pass, independent of the
+    // selected layout; the label list is the SELECTED pass's own
+    // budget-unplaced snapshot, so a discarded pass's exhaustion never
+    // misattributes a geometric failure of the selected layout.
     labelBudgetExceeded: cumulativeLabelBudgetExceeded,
-    labelBudgetExceededLabels: best!.unplaced.filter((id) => cumulativeBudgetLabels.has(id)),
+    labelBudgetExceededLabels: best!.budgetLabels.filter((id) => best!.unplaced.includes(id)),
     labelCandidatesChecked,
+    labelPreparationChecked,
+    labelLookupChecked,
   });
 }
 
