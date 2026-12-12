@@ -620,7 +620,7 @@ for (const host of hosts) describe(`${host.name} load without interaction`, () =
   });
   for (const { name, input, selector } of cardlessCases) {
     it(`should preserve manual zoom and pan on ${name} until a new font load`, async () => {
-      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(200);
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(340);
       vi.stubGlobal('innerHeight', 900);
       const fonts = Object.assign(new EventTarget(), { ready: Promise.resolve() });
       Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });

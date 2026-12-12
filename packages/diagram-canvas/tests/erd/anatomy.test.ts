@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { convertEngramErdScene, type EngramErdScene, type SemanticDocument } from '@sentropic/diagram-core';
+import { convertEngramErdScene, type EngramErdScene, type EntityRef, type SemanticDocument } from '@sentropic/diagram-core';
 import {
   ERD_CARD_GEOMETRY,
   ERD_GEOMETRY,
@@ -31,10 +31,10 @@ const measure = cardLineMeasurer();
 const hub = convertEngramErdScene(loadErdFixture('erd-hub-12'));
 const core = convertEngramErdScene(loadErdFixture('erd-core-4'));
 
-const entityNamed = (document: SemanticDocument, name: string): string =>
+const entityNamed = (document: SemanticDocument, name: string): EntityRef =>
   Object.values(document.entities).find(entity => erdText(entity.attributes, 'name') === name)!.id;
 
-const fieldCount = (document: SemanticDocument, entity: string): number =>
+const fieldCount = (document: SemanticDocument, entity: EntityRef): number =>
   Object.values(document.ports).filter(port => port.owner === entity).length;
 
 /** A scene whose single class carries no key at all (erd@1 relaxation is L7). */
