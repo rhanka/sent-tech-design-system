@@ -2,8 +2,9 @@
 // (not private, public access, a real semver version), the licence and the
 // third-party notices are filed, the tarball carries exactly the allowlisted
 // files, one JS entry point plus the component stylesheet, the adapter side
-// effects a bundler must keep, and every runtime dependency resolves from the
-// registry (never a path, a link, a git URL or a workspace alias).
+// effects a bundler must keep, and every dependency spec resolves from the
+// registry (never a path, a link, a git URL, a workspace alias or a
+// `owner/repo` shorthand), `devDependencies` included.
 //
 // Usage: `node scripts/package-guard.mjs --check`
 import { readFileSync, statSync } from "node:fs";
@@ -31,8 +32,21 @@ const SCAFFOLD_VERSION_PREFIX = "0.0.0-p";
 const REGISTRY_SPEC_RE =
   /^(?:\^|~)?(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*)?(?:\+(?:[0-9a-zA-Z-]+)(?:\.[0-9a-zA-Z-]+)*)?$/;
 // Any dependency field carrying one of these never reaches a consumer intact.
+// `github:`/`gitlab:`/`bitbucket:`/`gist:` are the hosted-git schemes npm
+// accepts next to `git+`; a bare `git:` is a protocol URL, not a registry
+// version either.
 const NON_REGISTRY_SPEC_RE =
-  /^(?:file|link|portal|workspace|git|git\+[a-z]+|https?|ssh|npm|patch):|^\.{0,2}\//i;
+  /^(?:file|link|portal|workspace|git|git\+[a-z]+|github|gitlab|bitbucket|gist|https?|ssh|npm|patch):|^\.{0,2}\//i;
+// Hosted-git shorthand (`owner/repo`, `owner/repo#v1.2.3`, `owner/repo.git`)
+// carries no scheme at all, so the rule above never saw it: npm resolves it by
+// cloning the repository, which is exactly the non-reproducible install the
+// guard exists to refuse. A leading `@` is excluded, so a package NAME
+// (`@scope/name`, never a spec) and a `npm:` alias stay where they belong.
+const GIT_SHORTHAND_SPEC_RE = /^[A-Za-z0-9_][A-Za-z0-9_.-]*\/[A-Za-z0-9_.-]+(?:\.git)?(?:#.*)?$/;
+// The scp-like SSH form (`git@github.com:owner/repo.git`) is a git remote too:
+// `user@host:path` has neither a scheme nor a leading path segment, so both
+// rules above miss it. No registry version contains `@…:`, so this is safe.
+const SCP_LIKE_GIT_SPEC_RE = /^[^\s/@]+@[^\s/:]+:/;
 
 // The tarball contract, in one place: `files` must be exactly this list. A new
 // packaged directory, a broadened negation or a dropped notice fails here and
@@ -173,12 +187,21 @@ export function checkPackaging(dir = packageDir) {
   }
 
   // Every dependency a consumer or an installer resolves must come from the
-  // registry: no `file:`, `link:`, `workspace:`, git or URL spec, and - for
-  // the two fields that reach a consumer - a pinned semver range rather than a
-  // tag, a `||` union or a bare `*`.
+  // registry: no `file:`, `link:`, `workspace:`, git or URL spec, no hosted-git
+  // shorthand (`owner/repo`) — in `devDependencies` too, where a shorthand is
+  // the usual way a workspace reference sneaks back in — and, for the fields
+  // that reach a consumer, a pinned semver range rather than a tag, a `||`
+  // union or a bare `*`. `devDependencies` stay looser on purpose: a developer
+  // tool may carry a caret range or a dist-tag, both of which resolve from the
+  // registry.
   for (const field of ["dependencies", "peerDependencies", "optionalDependencies", "devDependencies"]) {
     for (const [name, spec] of Object.entries(manifest[field] ?? {})) {
-      if (typeof spec !== "string" || NON_REGISTRY_SPEC_RE.test(spec)) {
+      if (
+        typeof spec !== "string" ||
+        NON_REGISTRY_SPEC_RE.test(spec) ||
+        GIT_SHORTHAND_SPEC_RE.test(spec) ||
+        SCP_LIKE_GIT_SPEC_RE.test(spec)
+      ) {
         violations.push(
           `package.json: ${field}.${name} is ${JSON.stringify(spec)}, not a registry version.`,
         );

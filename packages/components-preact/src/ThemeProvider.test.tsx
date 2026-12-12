@@ -10,6 +10,14 @@ afterEach(cleanup);
 
 const styleSelector = `style[data-st-theme-provider="${sentTechTheme.id}"]`;
 
+/** The sheet of one theme CONFIGURATION: the id alone no longer identifies it. */
+const styleSelectorFor = (id: string, namespace = "st") =>
+  `style[data-st-theme-provider="${id}"][data-st-theme-namespace="${namespace}"]`;
+
+/** The scope selector the provider compiles a configuration to. */
+const scopeFor = (id: string, namespace = "st") =>
+  `[data-st-theme="${id}"][data-st-theme-namespace="${namespace}"]`;
+
 describe("ThemeProvider (Preact)", () => {
   it("scopes its children and injects the compiled theme CSS", () => {
     render(
@@ -119,7 +127,7 @@ describe("ThemeProvider (Preact)", () => {
     const wrapper = screen.getByTestId("forge-child").parentElement;
     expect(wrapper?.getAttribute("data-st-theme")).toBe(forgeTheme.id);
     expect(document.head.querySelector(forgeSelector)?.textContent).toBe(
-      compileTheme(forgeTheme, { selector: `[data-st-theme="${forgeTheme.id}"]`, namespace: "st" }),
+      compileTheme(forgeTheme, { selector: scopeFor(forgeTheme.id), namespace: "st" }),
     );
     unmount();
     expect(document.head.querySelector(forgeSelector)).toBeNull();
@@ -185,6 +193,91 @@ describe("ThemeProvider (Preact)", () => {
       expect(document.head.contains(preExisting)).toBe(true);
     } finally {
       preExisting.remove();
+    }
+  });
+
+  // Review r2, P2-2: ownership followed the theme id, so a second provider of
+  // the same theme with another namespace overwrote the first one's CSS, and
+  // the unmount of either one left the survivor with the wrong variables.
+  // Ownership AND CSS scope are now keyed by the whole configuration.
+  it("gives two providers of one theme with different namespaces one sheet each, scoped to its own subtree", () => {
+    const stSelector = styleSelectorFor(forgeTheme.id, "st");
+    const acmeSelector = styleSelectorFor(forgeTheme.id, "acme");
+    const stCss = compileTheme(forgeTheme, { selector: scopeFor(forgeTheme.id, "st"), namespace: "st" });
+    const acmeCss = compileTheme(forgeTheme, { selector: scopeFor(forgeTheme.id, "acme"), namespace: "acme" });
+
+    const st = render(
+      <ThemeProvider theme={forgeTheme}>
+        <span data-testid="st-child">St</span>
+      </ThemeProvider>,
+    );
+    const acme = render(
+      <ThemeProvider theme={forgeTheme} namespace="acme">
+        <span data-testid="acme-child">Acme</span>
+      </ThemeProvider>,
+    );
+
+    expect(
+      document.head.querySelectorAll(`style[data-st-theme-provider="${forgeTheme.id}"]`),
+    ).toHaveLength(2);
+    const stStyle = document.head.querySelector(stSelector);
+    const acmeStyle = document.head.querySelector(acmeSelector);
+    // Neither sheet carries the other's CSS: no overwrite, no shared element.
+    expect(stStyle?.textContent).toBe(stCss);
+    expect(acmeStyle?.textContent).toBe(acmeCss);
+    expect(stStyle?.textContent).toContain("--st-semantic-text-primary");
+    expect(stStyle?.textContent).not.toContain("--acme-semantic-text-primary");
+    expect(acmeStyle?.textContent).toContain("--acme-semantic-text-primary");
+    expect(acmeStyle?.textContent).not.toContain("--st-semantic-text-primary");
+    // Each wrapper matches the scope of its own configuration only.
+    for (const [testId, namespace] of [["st-child", "st"], ["acme-child", "acme"]]) {
+      const wrapper = screen.getByTestId(testId).parentElement;
+      expect(wrapper?.getAttribute("data-st-theme")).toBe(forgeTheme.id);
+      expect(wrapper?.getAttribute("data-st-theme-namespace")).toBe(namespace);
+    }
+
+    // Unmount order 1: the default-namespace provider goes first.
+    st.unmount();
+    expect(document.head.querySelector(stSelector)).toBeNull();
+    expect(document.head.querySelector(acmeSelector)?.textContent).toBe(acmeCss);
+    acme.unmount();
+    expect(document.head.querySelector(acmeSelector)).toBeNull();
+  });
+
+  it("keeps the surviving configuration intact when the other namespace unmounts first", () => {
+    const stSelector = styleSelectorFor(forgeTheme.id, "st");
+    const acmeSelector = styleSelectorFor(forgeTheme.id, "acme");
+    const stCss = compileTheme(forgeTheme, { selector: scopeFor(forgeTheme.id, "st"), namespace: "st" });
+    const st = render(<ThemeProvider theme={forgeTheme}>St</ThemeProvider>);
+    const acme = render(<ThemeProvider theme={forgeTheme} namespace="acme">Acme</ThemeProvider>);
+
+    // Unmount order 2: the custom namespace goes first.
+    acme.unmount();
+    expect(document.head.querySelector(acmeSelector)).toBeNull();
+    expect(document.head.querySelector(stSelector)?.textContent).toBe(stCss);
+    st.unmount();
+    expect(document.head.querySelector(stSelector)).toBeNull();
+  });
+
+  it("adopts only the sheet of its own configuration and never removes a foreign one", () => {
+    const forgeAcme = styleSelectorFor(forgeTheme.id, "acme");
+    const foreign = document.createElement("style");
+    foreign.dataset.stThemeProvider = forgeTheme.id;
+    foreign.dataset.stThemeNamespace = "acme";
+    foreign.textContent = "[data-st-theme] { --acme-handwritten: 1; }";
+    document.head.appendChild(foreign);
+    try {
+      const { unmount } = render(<ThemeProvider theme={forgeTheme}>Body</ThemeProvider>);
+      expect(
+        document.head.querySelectorAll(`style[data-st-theme-provider="${forgeTheme.id}"]`),
+      ).toHaveLength(2);
+      expect(foreign.textContent).toBe("[data-st-theme] { --acme-handwritten: 1; }");
+      unmount();
+      expect(document.head.contains(foreign)).toBe(true);
+      expect(document.head.querySelector(styleSelectorFor(forgeTheme.id, "st"))).toBeNull();
+      expect(document.head.querySelector(forgeAcme)).toBe(foreign);
+    } finally {
+      foreign.remove();
     }
   });
 

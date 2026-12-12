@@ -271,6 +271,10 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
 
+### The Preact publication gate
+
+`preact-publish.yml`'s `verify` job is a prerequisite of both `release-guard` and `publish`, and it now ends with the two browser checks, run against the built `dist` in a pinned Chrome for Testing (`browser-actions/setup-chrome`, `CHROME_BIN`): `npm --workspace @sentropic/design-system-preact run test:browser` renders the two screens from the package and from the Svelte baselines at 1440 and 412, compares the geometry and the computed styles (a stylesheet-less negative control must diverge), and writes the PNGs; `... run test:browser:a11y` reads the Search field's computed accessible name from Chromium before and after typing. Both are local `npm run` commands too, but the gate is the point: a screen that shipped unstyled, drifted, or a field whose accessible name absorbed the clear button can no longer reach a tag. `scripts/verify-workflow-invariants.test.mjs` fails if either step loses its pinned Chrome setup or its `CHROME_BIN`.
+
 ### Verifying the Preact provenance attestation
 
 `preact-publish.yml` publishes with an explicit `--provenance`, because this first publication authenticates with the temporary granular token rather than Trusted Publishing — the only flow npm signs automatically; the `publish` job's `id-token: write` permission supplies the OIDC token npm uses to sign, and the job installs npm 11.6.2, which supports the flag. Right after pushing the `preact-v<version>` tag, the release gate is the registry side:

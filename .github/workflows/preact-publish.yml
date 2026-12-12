@@ -62,6 +62,29 @@ jobs:
           npm --workspace @sentropic/design-system-preact run build
           npm --workspace @sentropic/design-system-preact run check
           npm --workspace @sentropic/design-system-preact test
+      # Same pinned Chrome for Testing setup as verify.yml, elements-publish.yml
+      # and graph-golden: a runner has no browser, and both Preact browser checks
+      # need a real one (jsdom has no layout and no accessibility tree).
+      - name: Set up Chrome for the Preact browser checks
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@48ad923757ca74d66703209fe939badbdf80f2f4 # v2.2.0
+        with:
+          chrome-version: stable
+          install-dependencies: true
+      # The publication gate, not a local convenience:
+      #   - tests/browser/screens.browser.test.mjs renders the two screens from
+      #     the BUILT package and from the Svelte baselines and compares their
+      #     geometry and computed styles (with a stylesheet-less negative
+      #     control), so a screen that ships unstyled or drifted cannot be tagged;
+      #   - tests/browser/search-a11y.browser.test.mjs reads the Search field's
+      #     COMPUTED accessible name from Chromium before and after typing, which
+      #     is the only place that name can be observed.
+      - name: Preact browser checks (visual parity, Search accessible name)
+        env:
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: |-
+          npm --workspace @sentropic/design-system-preact run test:browser
+          npm --workspace @sentropic/design-system-preact run test:browser:a11y
       - name: Verify publishable licensing
         run: npm run licensing:check
       - name: Build workspace for package smoke

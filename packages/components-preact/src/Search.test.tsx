@@ -36,4 +36,24 @@ describe("Search (Preact)", () => {
     fireEvent.click(clear);
     expect(onClear).toHaveBeenCalledTimes(1);
   });
+
+  // Review r3, P2-1: a <button> nested in a <label> contributes its accessible
+  // name to the label's text alternative, so the input was announced as
+  // "S Clear search". The button is a sibling of the label; the port-only rules
+  // of src/styles.css keep it over the field box. The accessible name itself is
+  // asserted in tests/browser/search-a11y.browser.test.mjs, where a real
+  // Chromium computes it.
+  it("renders the clear button outside the label, so it cannot name the input", () => {
+    const { container } = render(<Search label="S" value="abc" onClear={() => {}} />);
+    const field = container.querySelector(".st-field") as HTMLElement;
+    const label = field.querySelector("label") as HTMLLabelElement;
+    const clear = screen.getByRole("button", { name: "Clear search" });
+    expect(label.contains(clear)).toBe(false);
+    expect(field.contains(clear)).toBe(true);
+    expect(clear.getAttribute("aria-label")).toBe("Clear search");
+    // The label still names the input through `for`.
+    expect(label.getAttribute("for")).toBe(
+      (label.querySelector(".st-search__control") as HTMLInputElement).id,
+    );
+  });
 });
