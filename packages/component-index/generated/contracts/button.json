@@ -1,7 +1,7 @@
 {
   "componentId": "button",
   "contractSource": "derived",
-  "digest": "sha256:da8dc9ebc0efe06a76660f93459910a4b124aae6b49c52277ca9ea657964cb71",
+  "digest": "sha256:f55eb06ff53dbc59cf7c943379d5e7e7d59ddb1879d5f50d6f66bfcc1bb47943",
   "entryDigest": "sha256:a4446f517e17b52a5a0a0160f022561c96203b6e14aec679cbb10c39318c2063",
   "format": "component-contract/v1",
   "frameworks": {
@@ -280,6 +280,7 @@
               "upload",
               "copy",
               "link",
+              "share",
               "trash",
               "more-horizontal",
               "history",

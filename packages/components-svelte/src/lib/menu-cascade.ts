@@ -140,6 +140,9 @@ export interface MenuHostContext {
   /** Set by OverflowMenu: the inner Menu renders the flat `st-overflowMenu__*`
    * DOM instead of `st-menu*` rows (internal only, never a public prop). */
   overflowClasses?: boolean;
+  /** H05: set by a host whose flat menu must close on Tab (reader header);
+   * the inner Menu calls `requestClose({ focusTrigger: false })` on Tab. */
+  flatKeyboardClose?: boolean;
 }
 
 /** True when the viewport is too narrow for the panel: the caller must apply
