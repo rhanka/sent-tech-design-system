@@ -271,6 +271,19 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
 
+### Verifying the Preact provenance attestation
+
+`preact-publish.yml` publishes with an explicit `--provenance`, because this first publication authenticates with the temporary granular token rather than Trusted Publishing — the only flow npm signs automatically; the `publish` job's `id-token: write` permission supplies the OIDC token npm uses to sign, and the job installs npm 11.6.2, which supports the flag. Right after pushing the `preact-v<version>` tag, the release gate is the registry side:
+
+```bash
+npm view @sentropic/design-system-preact@<version> dist.attestations
+```
+
+It must print an attestation `url` and `"predicateType": "https://slsa.dev/provenance/v1"` — proof that the registry holds a SLSA provenance attestation for that exact version. No output means the publication was not signed, so the release is not accepted. Two deeper checks, when needed:
+
+- `npm audit signatures`, run in a project that installed the package: verifies the registry signature and the provenance attestation of every installed package, binding the installed tarball bytes to the signed statement.
+- `gh attestation verify <tarball> --repo rhanka/sent-tech-design-system` (gh 2.6x): verifies a GitHub *artifact* attestation for a local file; it only applies once the packed tarball carries one (an `actions/attest-build-provenance` step), which the npm publication does not create. Until then the attestation lives on the registry, and the two `npm` commands are the ones that settle it.
+
 ### citation-core
 
 `@sentropic/design-system-citation-core` (workspace `packages/citation-core`) has its own version line and its own publish workflow, `.github/workflows/citation-core-publish.yml`, triggered by a tag `citation-core-v<version>`. The workflow is modelled on `diagram-codecs-publish.yml`: `verify` (build, `check`, tests, licensing gate, pack smoke), `release-guard` (the tag must be an ancestor of the default branch and must match `packages/citation-core/package.json`), `publish` through npm Trusted Publishing (OIDC) with provenance, and `post-publish-check` waiting for registry visibility.

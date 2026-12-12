@@ -125,6 +125,7 @@ export function ListReportPage({
               value={searchValue}
               fluid
               onChange={(event) => handleSearch(event.currentTarget.value)}
+              onClear={() => handleSearch("")}
             />
             {filters.length > 0 ? (
               <FilterBar label={filterBarLabel}>

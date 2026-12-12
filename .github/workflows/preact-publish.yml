@@ -135,7 +135,11 @@ jobs:
           if npm view "@sentropic/design-system-preact@${VERSION}" version --silent > /dev/null 2>&1; then
             echo "@sentropic/design-system-preact@${VERSION} is already on npm: skipped."
           else
-            npm publish --workspace @sentropic/design-system-preact --access public
+            # `--provenance` explicite : cette première publication s'authentifie
+            # par le jeton granulaire et non par Trusted Publishing, donc npm ne
+            # signe pas l'attestation SLSA de lui-même. L'OIDC du job (id-token:
+            # write) suffit à la produire ; vérification dans docs/release.md.
+            npm publish --workspace @sentropic/design-system-preact --access public --provenance
           fi
 
   post-publish-check:

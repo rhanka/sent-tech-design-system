@@ -84,8 +84,10 @@ describe("ObjectPage (Preact)", () => {
     const amount = row.children[0] as HTMLElement;
     expect(amount.className).toBe("st-op__kpi");
     expect(amount.querySelector(".st-op__kpiLabel")?.textContent).toBe("Montant");
-    expect(amount.querySelector(".st-op__kpiValue")?.textContent).toBe("12 400 EUR");
-    expect(amount.querySelector(".st-op__kpiUnit")?.textContent).toBe(" EUR");
+    // The Svelte baseline compiles the unit span without a leading space, so the
+    // rendered text is flush: same bytes in both packages.
+    expect(amount.querySelector(".st-op__kpiValue")?.textContent).toBe("12 400EUR");
+    expect(amount.querySelector(".st-op__kpiUnit")?.textContent).toBe("EUR");
     expect(row.children[1].querySelector(".st-op__kpiUnit")).toBeNull();
   });
 

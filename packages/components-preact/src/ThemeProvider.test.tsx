@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 import { compileTheme, forgeTheme, sentTechTheme } from "@sentropic/design-system-themes";
 import { cleanup, render, screen, waitFor } from "@testing-library/preact";
-import { useLayoutEffect } from "preact/hooks";
+import { useEffect, useLayoutEffect } from "preact/hooks";
 import { afterEach, describe, expect, it } from "vitest";
 import { Button } from "./Button.js";
 import { ThemeProvider } from "./ThemeProvider.js";
@@ -146,5 +146,69 @@ describe("ThemeProvider (Preact)", () => {
     expect(document.head.querySelector(styleSelector)).toBeNull();
     unmount();
     expect(document.head.querySelector(forgeSelector)).toBeNull();
+  });
+
+  // Review r1, P2: two providers sharing a theme id used to lose their
+  // stylesheet when the first one unmounted, because ownership followed the
+  // component that happened to create the element. Ownership is now reference
+  // counted, so the sheet outlives every owner.
+  it("keeps a shared stylesheet until the last provider of that theme unmounts", () => {
+    const first = render(<ThemeProvider theme={sentTechTheme}>First</ThemeProvider>);
+    const second = render(<ThemeProvider theme={sentTechTheme}>Second</ThemeProvider>);
+    const third = render(<ThemeProvider theme={sentTechTheme}>Third</ThemeProvider>);
+    expect(document.head.querySelectorAll(styleSelector)).toHaveLength(1);
+
+    first.unmount();
+    expect(document.head.querySelector(styleSelector)).not.toBeNull();
+    second.unmount();
+    expect(document.head.querySelector(styleSelector)).not.toBeNull();
+    third.unmount();
+    expect(document.head.querySelector(styleSelector)).toBeNull();
+  });
+
+  it("removes a shared stylesheet exactly once, and never a sheet it did not create", () => {
+    const xrefTheme = { ...sentTechTheme, id: "p2-shared-owner" };
+    const first = render(<ThemeProvider theme={xrefTheme}>First</ThemeProvider>);
+    expect(document.head.querySelectorAll(`style[data-st-theme-provider="${xrefTheme.id}"]`)).toHaveLength(1);
+    first.unmount();
+    expect(document.head.querySelector(`style[data-st-theme-provider="${xrefTheme.id}"]`)).toBeNull();
+
+    const preExisting = document.createElement("style");
+    preExisting.dataset.stThemeProvider = xrefTheme.id;
+    document.head.appendChild(preExisting);
+    try {
+      const a = render(<ThemeProvider theme={xrefTheme}>A</ThemeProvider>);
+      const b = render(<ThemeProvider theme={xrefTheme}>B</ThemeProvider>);
+      a.unmount();
+      expect(document.head.contains(preExisting)).toBe(true);
+      b.unmount();
+      expect(document.head.contains(preExisting)).toBe(true);
+    } finally {
+      preExisting.remove();
+    }
+  });
+
+  // The supported pattern of a theme-dependent measurement: a passive effect,
+  // which Preact flushes after the provider's (layout-phase) insertion effect.
+  // The case above pins the limitation this works around.
+  it("exposes the stylesheet to a child passive effect, the documented measurement phase", () => {
+    let seenByLayoutEffect: boolean | undefined;
+    let seenByPassiveEffect: boolean | undefined;
+    function Probe() {
+      useLayoutEffect(() => {
+        seenByLayoutEffect = document.head.querySelector(styleSelector) !== null;
+      }, []);
+      useEffect(() => {
+        seenByPassiveEffect = document.head.querySelector(styleSelector) !== null;
+      }, []);
+      return null;
+    }
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    );
+    expect(seenByLayoutEffect).toBe(false);
+    expect(seenByPassiveEffect).toBe(true);
   });
 });
