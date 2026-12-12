@@ -11,9 +11,10 @@
  *    caller surfaces the existing refused/diagnostic state
  *    (`DossierDiagramError` `diagram-layout-refused` carrying the
  *    `route-obstructed` diagnostics) and NEVER a partial drawing.
- *  - P2-7: renderer level at the 390 px phone target — the painted SVG is
- *    contained (every painted point inside the viewBox, displayed width in
- *    the column) and its effective text size stays readable.
+ *  - P2-7: renderer level at the 390 px phone target — every painted
+ *    element's full bounding box (stroke included, transforms composed)
+ *    lies within the viewBox, and the smallest EMITTED font size at the
+ *    painted scale stays readable (strengthened in r5).
  *  - Diagnostic compatibility: `label-budget-exhausted` is accepted by the
  *    elements diagnostic shape (`source: "diagram-core"`).
  */
@@ -22,6 +23,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { CARD_GEOMETRY, defaultCardMeasure, sceneCardMeasure } from "@sentropic/diagram-canvas/diagramCardModel";
 import { layoutScene } from "@sentropic/diagram-canvas/focus-bridge";
 import { DossierDiagramError } from "../src/focus-diagrams/diagram-source.js";
 import { dossierDiagramLayout, drawDossierDiagram, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
@@ -113,40 +115,171 @@ describe("r4 P1-2: a refused process layout surfaces as the existing diagnostic 
 });
 
 describe("r4 P2-7: renderer containment and readable text at the 390 px phone target", () => {
-  it("paints the narrow SVG contained, unclipped, at or above the readable scale floor", () => {
+  it("every painted element's bounding box lies within the viewBox, and font-size × scale is readable", () => {
     const out = renderDossierDiagramSvg({ id: processSection.id, alt: processSection.alt, scene: processSection.scene });
     const svg = out.narrow.expandedSvg;
-    const root = svg.match(/<svg[^>]*>/)![0];
-    const viewBox = root.match(/viewBox="([^"]+)"/)![1]!.split(" ").map(Number);
-    const displayedWidth = Number(root.match(/ width="([\d.]+)"/)?.[1]);
-    const scale = displayedWidth / viewBox[2]!;
-    // Effective text: 12 px edge labels (14 px titles) at the painted scale.
-    expect(scale).toBeGreaterThanOrEqual(0.75);
-    expect(12 * scale).toBeGreaterThanOrEqual(9);
-    expect(displayedWidth).toBeLessThanOrEqual(396);
-    expect(viewBox[0]).toBeGreaterThanOrEqual(-2);
-    // Containment: every painted connector point and box/label origin lies
-    // inside the viewBox (nothing is clipped by the viewport). The painter
-    // may wrap the drawing in one translated group (the west shift); every
-    // painted coordinate composes with it, as in the interim regression suite.
-    const inside = (x: number, y: number): boolean =>
-      x >= viewBox[0]! - 0.75 && y >= viewBox[1]! - 0.75
-      && x <= viewBox[0]! + viewBox[2]! + 0.75 && y <= viewBox[1]! + viewBox[3]! + 0.75;
-    const shift = svg.match(/<g transform="translate\(([-\d.e]+) ([-\d.e]+)\)">/);
-    const dx = shift === null ? 0 : Number(shift[1]);
-    const dy = shift === null ? 0 : Number(shift[2]);
-    const points: [number, number][] = [];
-    // Connector points only: other `points=` polygons (process box outlines)
-    // carry group-local coordinates, not painted positions.
-    for (const match of svg.matchAll(/data-scene-edge="[^"]+"[^>]*?points="([^"]+)"/g)) {
-      const numbers = match[1]!.match(/-?[\d.]+/g)!.map(Number);
-      for (let i = 0; i + 1 < numbers.length; i += 2) points.push([numbers[i]! + dx, numbers[i + 1]! + dy]);
+    const rootAttrs: Record<string, string> = {};
+    for (const match of svg.match(/<svg[^>]*>/)![0]!.matchAll(/([\w-]+)="([^"]*)"/g)) rootAttrs[match[1]!] = match[2]!;
+    const viewBox = rootAttrs.viewBox!.split(" ").map(Number) as [number, number, number, number];
+    const displayedWidth = Number(rootAttrs.width);
+    const scale = Number(rootAttrs["data-display-scale"]);
+    // The 390 px phone target: viewport width attribute, the printed scale
+    // agrees with width/viewBox, and the fit (bounds width ≤ 390, viewBox
+    // padded by 4 user units) keeps the displayed width within 390 + 4·scale.
+    expect(rootAttrs["data-viewport-width"]).toBe("390");
+    expect(scale).toBeGreaterThan(0);
+    expect(Math.abs(displayedWidth / viewBox[2] - scale)).toBeLessThan(0.002);
+    expect(displayedWidth).toBeLessThanOrEqual(390 + 4 * scale + 0.5);
+
+    // Parse the painted SVG composing nested translate() groups (the only
+    // transforms the painter emits), skipping <defs> templates. Every
+    // painted rect/polygon/polyline/path/line/circle/text contributes its
+    // full bounding box, expanded by half its stroke width (in viewBox
+    // units for non-scaling strokes). Text widths use the production
+    // measurer (sceneCardMeasure over defaultCardMeasure, advances scaled
+    // linearly from the role size to the emitted font size).
+    const measure = sceneCardMeasure(defaultCardMeasure);
+    const textWidth = (text: string, fontSize: number): number => {
+      const role = fontSize >= 14 ? "title" : "body";
+      const roleSize = role === "title" ? CARD_GEOMETRY.title.size : CARD_GEOMETRY.body.size;
+      const widths = measure(text, role, Number.MAX_SAFE_INTEGER, 1).lineWidths ?? [text.length * roleSize];
+      return Math.max(...widths) * (fontSize / roleSize);
+    };
+    interface PaintedBox { readonly kind: string; readonly x0: number; readonly y0: number; readonly x1: number; readonly y1: number }
+    const boxes: PaintedBox[] = [];
+    const fontSizes = new Set<number>();
+    const stack: { dx: number; dy: number; fontSize: number | undefined; inDefs: boolean }[] = [{ dx: 0, dy: 0, fontSize: undefined, inDefs: false }];
+    const pendingTexts: { attrs: Record<string, string>; dx: number; dy: number; fontSize: number; parts: string[] }[] = [];
+    const parseTag = (token: string): { name: string; attrs: Record<string, string>; closing: boolean; selfClosing: boolean } => {
+      const attrs: Record<string, string> = {};
+      for (const match of token.matchAll(/([\w-]+)="([^"]*)"/g)) attrs[match[1]!] = match[2]!;
+      return { name: token.replace(/^<\/?/, "").split(/[\s/>]/)[0]!, attrs, closing: token.startsWith("</"), selfClosing: token.endsWith("/>") };
+    };
+    for (const token of svg.match(/<[^>]+>|[^<]+/g) ?? []) {
+      if (!token.startsWith("<")) {
+        const pending = pendingTexts[pendingTexts.length - 1];
+        if (pending !== undefined) pending.parts.push(token);
+        continue;
+      }
+      const tag = parseTag(token);
+      const cur = stack[stack.length - 1]!;
+      if (tag.closing) {
+        if (tag.name === "g" || tag.name === "defs" || tag.name === "svg") stack.pop();
+        if (tag.name === "text" || tag.name === "tspan") {
+          const pending = pendingTexts.pop();
+          if (pending !== undefined) {
+            const text = pending.parts.join("").trim().replace(/\s+/g, " ");
+            if (text.length > 0) {
+              const width = textWidth(text, pending.fontSize);
+              const anchor = pending.attrs["text-anchor"] ?? "start";
+              const x = Number(pending.attrs.x ?? 0) + pending.dx;
+              const y = Number(pending.attrs.y ?? 0) + pending.dy;
+              const x0 = anchor === "middle" ? x - width / 2 : anchor === "end" ? x - width : x;
+              boxes.push({ kind: "text", x0, y0: y - pending.fontSize * 0.85, x1: x0 + width, y1: y + pending.fontSize * 0.25 });
+            }
+          }
+        }
+        continue;
+      }
+      if (tag.name === "svg") { stack.push({ dx: 0, dy: 0, fontSize: undefined, inDefs: false }); continue; }
+      if (tag.name === "defs") { if (!tag.selfClosing) stack.push({ dx: cur.dx, dy: cur.dy, fontSize: cur.fontSize, inDefs: true }); continue; }
+      if (tag.name === "g") {
+        let dx = cur.dx;
+        let dy = cur.dy;
+        const translate = tag.attrs.transform?.match(/translate\(([-\d.e]+)[ ,]+([-\d.e]+)\)/) ?? undefined;
+        if (translate !== undefined) { dx += Number(translate[1]); dy += Number(translate[2]); }
+        if (!tag.selfClosing) stack.push({ dx, dy, fontSize: tag.attrs["font-size"] !== undefined ? Number(tag.attrs["font-size"]) : cur.fontSize, inDefs: cur.inDefs });
+        continue;
+      }
+      if (tag.name === "text" || tag.name === "tspan") {
+        const fontSize = tag.attrs["font-size"] !== undefined ? Number(tag.attrs["font-size"]) : (cur.fontSize ?? 12);
+        if (!cur.inDefs) fontSizes.add(fontSize);
+        pendingTexts.push({ attrs: tag.attrs, dx: cur.dx, dy: cur.dy, fontSize, parts: [] });
+        continue;
+      }
+      if (cur.inDefs) continue;
+      const strokeWidth = tag.attrs["stroke-width"] !== undefined ? Number(tag.attrs["stroke-width"]) : 0;
+      const pad = tag.attrs.stroke !== undefined && tag.attrs.stroke !== "none" && strokeWidth > 0
+        ? (strokeWidth / 2) * (tag.attrs["vector-effect"] === "non-scaling-stroke" ? 1 / scale : 1)
+        : 0;
+      const addPoints = (points: readonly (readonly [number, number])[]): void => {
+        if (points.length === 0) return;
+        boxes.push({
+          kind: tag.name,
+          x0: Math.min(...points.map((point) => point[0])) - pad,
+          y0: Math.min(...points.map((point) => point[1])) - pad,
+          x1: Math.max(...points.map((point) => point[0])) + pad,
+          y1: Math.max(...points.map((point) => point[1])) + pad,
+        });
+      };
+      if (tag.name === "rect") {
+        const x = Number(tag.attrs.x ?? 0) + cur.dx;
+        const y = Number(tag.attrs.y ?? 0) + cur.dy;
+        addPoints([[x, y], [x + Number(tag.attrs.width ?? 0), y + Number(tag.attrs.height ?? 0)]]);
+      } else if (tag.name === "polygon" || tag.name === "polyline") {
+        const numbers = (tag.attrs.points ?? "").match(/-?[\d.]+(?:e[+-]?\d+)?/gi)?.map(Number) ?? [];
+        const points: [number, number][] = [];
+        for (let i = 0; i + 1 < numbers.length; i += 2) points.push([numbers[i]! + cur.dx, numbers[i + 1]! + cur.dy]);
+        addPoints(points);
+      } else if (tag.name === "path") {
+        const d = tag.attrs.d ?? "";
+        const points: [number, number][] = [];
+        const parts = d.match(/[MLHVQZC]|-?[\d.]+(?:e[+-]?\d+)?/gi) ?? [];
+        let cx = 0;
+        let cy = 0;
+        let cmd = "M";
+        for (let i = 0; i < parts.length;) {
+          const part = parts[i]!;
+          if (/^[MLHVQZC]$/i.test(part)) { cmd = part.toUpperCase(); i += 1; if (cmd === "Z") continue; }
+          if (cmd === "M" || cmd === "L") { cx = Number(parts[i]); cy = Number(parts[i + 1]); i += 2; points.push([cx + cur.dx, cy + cur.dy]); if (cmd === "M") cmd = "L"; }
+          else if (cmd === "H") { cx = Number(parts[i]); i += 1; points.push([cx + cur.dx, cy + cur.dy]); }
+          else if (cmd === "V") { cy = Number(parts[i]); i += 1; points.push([cx + cur.dx, cy + cur.dy]); }
+          // Quadratic/cubic corners: the curve lies in the convex hull of
+          // its control points, so including them is conservative.
+          else if (cmd === "Q") { points.push([Number(parts[i]) + cur.dx, Number(parts[i + 1]) + cur.dy]); cx = Number(parts[i + 2]); cy = Number(parts[i + 3]); i += 4; points.push([cx + cur.dx, cy + cur.dy]); }
+          else if (cmd === "C") { points.push([Number(parts[i]) + cur.dx, Number(parts[i + 1]) + cur.dy]); points.push([Number(parts[i + 2]) + cur.dx, Number(parts[i + 3]) + cur.dy]); cx = Number(parts[i + 4]); cy = Number(parts[i + 5]); i += 6; points.push([cx + cur.dx, cy + cur.dy]); }
+          else i += 1;
+        }
+        addPoints(points);
+      } else if (tag.name === "line") {
+        addPoints([
+          [Number(tag.attrs.x1 ?? 0) + cur.dx, Number(tag.attrs.y1 ?? 0) + cur.dy],
+          [Number(tag.attrs.x2 ?? 0) + cur.dx, Number(tag.attrs.y2 ?? 0) + cur.dy],
+        ]);
+      } else if (tag.name === "circle") {
+        const x = Number(tag.attrs.cx ?? 0) + cur.dx;
+        const y = Number(tag.attrs.cy ?? 0) + cur.dy;
+        const r = Number(tag.attrs.r ?? 0);
+        addPoints([[x - r, y - r], [x + r, y + r]]);
+      }
     }
-    for (const match of svg.matchAll(/data-scene-(?:occurrence|label)="[^"]+"[^>]*transform="translate\(([-\d.e]+) ([-\d.e]+)\)"/g)) {
-      points.push([Number(match[1]) + dx, Number(match[2]) + dy]);
+
+    // Nonempty painted categories: boxes, decision polygons, connector
+    // shafts, arrowheads and texts are all actually painted.
+    const count = (kind: string): number => boxes.filter((box) => box.kind === kind).length;
+    expect(count("rect")).toBeGreaterThan(0);
+    expect(count("polygon")).toBeGreaterThan(0);
+    expect(count("path")).toBeGreaterThan(0);
+    expect(count("text")).toBeGreaterThan(0);
+    expect([...svg.matchAll(/data-scene-edge="[^"]+"/g)].length).toBeGreaterThan(0);
+    expect([...svg.matchAll(/data-connector-part="head"/g)].length).toBeGreaterThan(0);
+    expect(boxes.length).toBeGreaterThan(50);
+
+    // Painted containment: every painted element's full bounding box
+    // (stroke included, transforms composed) lies within the viewBox.
+    for (const box of boxes) {
+      expect(box.x0).toBeGreaterThanOrEqual(viewBox[0]);
+      expect(box.y0).toBeGreaterThanOrEqual(viewBox[1]);
+      expect(box.x1).toBeLessThanOrEqual(viewBox[0] + viewBox[2]);
+      expect(box.y1).toBeLessThanOrEqual(viewBox[1] + viewBox[3]);
     }
-    expect(points.length).toBeGreaterThan(0);
-    for (const [x, y] of points) expect(inside(x, y)).toBe(true);
+
+    // Effective text size from the EMITTED font sizes: the smallest
+    // emitted size at the painted scale stays at or above 9 px readable.
+    expect(fontSizes.size).toBeGreaterThan(0);
+    const minFontSize = Math.min(...fontSizes);
+    expect(minFontSize * scale).toBeGreaterThanOrEqual(9);
+    for (const fontSize of fontSizes) expect(fontSize * scale).toBeGreaterThanOrEqual(9);
   });
 });
 
