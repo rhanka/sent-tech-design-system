@@ -177,13 +177,16 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1344 * 1024;
+const rawBudget = 1346 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
 // ~7 KiB gzip, measured 1,336,105 raw and 347,032 gzip).
 // ArchiMate 3.2 notation painter (PR #444): gzip budget 352 -> 353 KiB (measured 360,977 gzip, raw 1,375,325 unchanged under budget).
-const gzipBudget = 353 * 1024;
+// PR #444 r5: budgets 1,344/353 -> 1,346/354 KiB after trimming the painter first
+// (shared measurer/reporter helpers; measured 1,378,096 -> 1,377,734 raw locally).
+// CI at 2957fb40d measured 1,376,743 raw / 361,516 gzip before the r5 head/text fixes.
+const gzipBudget = 354 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }

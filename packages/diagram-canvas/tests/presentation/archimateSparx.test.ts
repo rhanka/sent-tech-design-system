@@ -279,14 +279,18 @@ describe("archimate@2 relations", () => {
     expect(shaft[0]![0]).toBeLessThanOrEqual(2);
     expect(shaft[shaft.length - 1]![1]).toBe(100);
     expect(shaft[shaft.length - 1]![0]).toBeGreaterThanOrEqual(2);
-    // short total route: both heads and a minimal shaft share the 10 units (scale = (10-6)/21)
+    // short total route: the shaft reservation shrinks before the heads do, so both heads keep
+    // the recognisable minimum scale 0.5 ((10-6)/21 would have given 0.19) and 1 unit of shaft
+    // remains between their cuts (dot cut 4 + arrow cut 5 of the 10 units)
     const short = renderArchimateEdgeSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 10 }], spec });
     for (const point of polygonPoints(short)) {
       expect(point[1]).toBeGreaterThanOrEqual(-1e-9);
       expect(point[1]).toBeLessThanOrEqual(10 + 1e-9);
     }
+    const shortDot = /<circle cx="(-?[\d.]+)" cy="(-?[\d.]+)" r="([\d.]+)"/.exec(short)!;
+    expect(Number(shortDot[3])).toBeCloseTo(4.5 * 0.5, 1);
     const shortShaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 10 }], spec }));
-    expect(dist(shortShaft[0]!, shortShaft[shortShaft.length - 1]!)).toBeGreaterThanOrEqual(5.9);
+    expect(dist(shortShaft[0]!, shortShaft[shortShaft.length - 1]!)).toBeCloseTo(1, 0);
   });
 
   it("trims every shared-fan member at the one canonical head geometry, whatever the order or carrier ids", () => {
@@ -356,6 +360,104 @@ describe("archimate@2 relations", () => {
     const swapped = [member("occurrence:r.a", routes[0]!), member("occurrence:r.z", routes[1]!)];
     expect(renderArchimateHeadLayer(swapped)).toBe(layer);
     expect(renderArchimateHeadLayer([...members].reverse())).toBe(layer);
+  });
+
+  it("never lets a head scale reach zero on routes below, at and just above SHAFT_MIN", () => {
+    const spec = archimateRelationOf(relation("triggering"))!; // arrow: length 12, cut 10
+    const headLength = (length: number): number => {
+      const svg = renderArchimateEdgeSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: length }], spec });
+      expect(svg).not.toMatch(/NaN|Infinity/);
+      const triangle = polygonPoints(svg);
+      expect(triangle).toHaveLength(3);
+      expect(triangle).toContainEqual([0, length]);
+      // the head stays inside its route: no overshoot past the far end, whatever the scale
+      for (const point of triangle) expect(point[1]).toBeGreaterThanOrEqual(-1e-9);
+      const base = triangle.filter((point) => point[1] !== length);
+      const baseCenter: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
+      return dist([0, length], baseCenter);
+    };
+    // below SHAFT_MIN the terminal run is the binding cap: the largest head the route admits
+    expect(headLength(3)).toBeCloseTo(3, 0);
+    expect(headLength(5)).toBeCloseTo(5, 0);
+    // at SHAFT_MIN the reservation is gone and the head holds the recognisable minimum (0.5)
+    expect(headLength(6)).toBeCloseTo(6, 0);
+    // just above, the reservation grows back from zero: the scale stays at the minimum
+    expect(headLength(7)).toBeCloseTo(6, 0);
+    expect(headLength(12)).toBeCloseTo(6, 0);
+    // and reaches full size once the route carries it with the full reservation
+    expect(headLength(18)).toBeCloseTo(12, 0);
+    // the shaft at the minimum: cut 10 * 0.5 = 5 of the 6 units, 1 unit remains inside the route
+    const shaft = pathPoints(renderArchimateShaftSvg({ occurrence: "x", points: [{ x: 0, y: 0 }, { x: 0, y: 6 }], spec }));
+    expect(dist(shaft[0]!, shaft[shaft.length - 1]!)).toBeCloseTo(1, 0);
+  });
+
+  it("does not let a short fan member shrink the shared head its long members can carry", () => {
+    const spec = archimateRelationOf(relation("specialization"))!; // triangle: length 13, cut 12
+    const tip: [number, number] = [100, 200];
+    const longRoute = [{ x: 0, y: 100 }, { x: 100, y: 100 }, { x: 100, y: 200 }];
+    const member = (id: string, points: readonly { x: number; y: number }[]) => ({ occurrence: id, spec, points });
+    const byRoute = (members: ReturnType<typeof member>[]): string => {
+      const shafts = renderArchimateShaftsByOccurrence(members);
+      return members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)![1]}`).sort().join("\n");
+    };
+    for (const shortLength of [5, 6, 7]) {
+      // below, at and just above SHAFT_MIN: under the old rule this member sized the fan at
+      // scale 0 ((5-6)/13 clamped) and erased the head of the long member too
+      const shortRoute = [{ x: 100, y: 200 - shortLength }, { x: 100, y: 200 }];
+      const members = [member("occurrence:r.a", shortRoute), member("occurrence:r.z", longRoute)];
+      const layer = renderArchimateHeadLayer(members);
+      expect([...layer.matchAll(/data-archimate-head="/g)]).toHaveLength(1);
+      const triangle = polygonPoints(layer);
+      const base = triangle.filter((point) => point[1] !== 200);
+      const baseCenter: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
+      // the shared head takes the long member's scale (1): base 13 behind the tip, not the short member's
+      expect(Math.abs(dist(tip, baseCenter) - 13), `short ${shortLength}`).toBeLessThan(0.15);
+      const shafts = renderArchimateShaftsByOccurrence(members);
+      // the long member trims to that head's base (cut 12)
+      const longEnd = pathPoints(shafts.get("occurrence:r.z")!);
+      expect(Math.abs(dist(longEnd[longEnd.length - 1]!, tip) - 12), `short ${shortLength}`).toBeLessThan(0.15);
+      // the short member's route is shorter than the cut: its shaft ends at the tip, untrimmed
+      const shortShaft = pathPoints(shafts.get("occurrence:r.a")!);
+      expect(shortShaft[shortShaft.length - 1]).toEqual(tip);
+      // swapped carrier ids (the short member no longer owns the lowest id): identical output
+      const swapped = [member("occurrence:r.z", shortRoute), member("occurrence:r.a", longRoute)];
+      expect(renderArchimateHeadLayer(swapped)).toBe(layer);
+      expect(byRoute(swapped)).toBe(byRoute(members));
+    }
+  });
+
+  it("canonicalises tip and direction with the scale: a 0.3 tip offset paints one head, invariant under swapped ids", () => {
+    const spec = archimateRelationOf(relation("specialization"))!;
+    // identical travel vectors, tips offset by 0.3 along x: one fan, one canonical tip (100, 200)
+    const routeA = [{ x: 0, y: 100 }, { x: 100, y: 200 }];
+    const routeB = [{ x: 0.3, y: 100 }, { x: 100.3, y: 200 }];
+    const canonicalTip: [number, number] = [100, 200];
+    const member = (id: string, points: readonly { x: number; y: number }[]) => ({ occurrence: id, spec, points });
+    const byRoute = (members: ReturnType<typeof member>[]): string => {
+      const shafts = renderArchimateShaftsByOccurrence(members);
+      return members.map((item) => `${JSON.stringify(item.points)}=${/ d="([^"]+)"/.exec(shafts.get(item.occurrence)!)![1]}`).sort().join("\n");
+    };
+    const members = [member("occurrence:r.a", routeA), member("occurrence:r.b", routeB)];
+    const layer = renderArchimateHeadLayer(members);
+    expect([...layer.matchAll(/data-archimate-head="/g)]).toHaveLength(1);
+    const triangle = polygonPoints(layer);
+    expect(triangle).toContainEqual(canonicalTip);
+    expect(triangle).not.toContainEqual([100.3, 200]);
+    const base = triangle.filter((point) => point[0] !== canonicalTip[0] || point[1] !== canonicalTip[1]);
+    const baseCenter: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
+    expect(Math.abs(dist(canonicalTip, baseCenter) - 13)).toBeLessThan(0.15);
+    // every member's shaft stops at the canonical base: cut 12 measured back from the canonical tip
+    const shafts = renderArchimateShaftsByOccurrence(members);
+    for (const item of members) {
+      const pts = pathPoints(shafts.get(item.occurrence)!);
+      const end = pts[pts.length - 1]!;
+      expect(Math.abs(dist(end, canonicalTip) - 12), item.occurrence).toBeLessThan(0.15);
+    }
+    // swapped occurrence ids and reversed order: the painted head is the same canonical geometry
+    const swapped = [member("occurrence:r.b", routeA), member("occurrence:r.a", routeB)];
+    expect(renderArchimateHeadLayer(swapped)).toBe(layer);
+    expect(renderArchimateHeadLayer([...members].reverse())).toBe(layer);
+    expect(byRoute(swapped)).toBe(byRoute(members));
   });
 });
 
@@ -515,6 +617,53 @@ describe("archimate@2 text stays inside the fixed card", () => {
     expect(title.text).toBe(literal);
     expect(title.hiddenLength).toBe(literal.length - keptPrefix.length);
     expect(title.hiddenLength).toBeGreaterThan(0);
+  });
+
+  it("keeps source offsets through repeated spaces, tabs and newlines when counting hidden characters", () => {
+    const words = Array.from({ length: 40 }, (_, index) => `Word${index}`);
+    const separators = ["    ", "\t", "\n", "  \t  ", " "];
+    const literal = words.map((word, index) => (index === 0 ? word : separators[index % separators.length] + word)).join("");
+    const svg = card(actor, { text: { title: literal, kicker: "Type" } });
+    const titles = linesOf(svg, "title");
+    expect(titles.at(-1)!.endsWith("…")).toBe(true);
+    // the shown words are whole words: the last shown word's end in the source is the kept end,
+    // with every whitespace run before it counted as shown (one normalised space per run)
+    const shownWords = titles.join(" ").replace(/…$/, "").split(" ");
+    const matches = [...literal.matchAll(/\S+/gu)];
+    const lastShown = matches[shownWords.length - 1]!;
+    expect(lastShown[0]).toBe(shownWords.at(-1));
+    const keptEnd = lastShown.index + lastShown[0].length;
+    const title = archimateTextOverflow({ document, entity: actor.id, text: { title: literal, kicker: "Type" }, width: 260, height: 146.25, measure }).find((item) => item.slot === "title")!;
+    expect(title.text).toBe(literal);
+    expect(title.hiddenLength).toBe(literal.length - keptEnd);
+    expect(title.hiddenLength).toBeGreaterThan(0);
+  });
+
+  it("accounts for every independently clipped line, not only the first", () => {
+    const longA = "A".repeat(48);
+    const longB = "B".repeat(48);
+    const filler = "lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore magna aliqua enim ad minim veniam quis nostrud";
+    const literal = `${longA} ${longB} ${filler}`;
+    const svg = card(actor, { text: { title: literal, kicker: "Type" } });
+    const titles = linesOf(svg, "title");
+    expect(titles.length).toBeGreaterThanOrEqual(3);
+    // the two unbreakable tokens each occupy their own line and are clipped independently,
+    // while the filler lines after them are still painted
+    expect(titles[0]!.endsWith("…")).toBe(true);
+    expect(titles[1]!.endsWith("…")).toBe(true);
+    const prefixA = titles[0]!.slice(0, -1), prefixB = titles[1]!.slice(0, -1);
+    expect(longA.startsWith(prefixA) && prefixA.length < longA.length).toBe(true);
+    expect(longB.startsWith(prefixB) && prefixB.length < longB.length).toBe(true);
+    expect(titles[2]).not.toBe("");
+    // hidden = tail after the last shown character + both intermediate clipped remainders
+    const shownFillerWords = titles.slice(2).join(" ").replace(/…$/, "").split(" ").filter(Boolean);
+    const matches = [...literal.matchAll(/\S+/gu)];
+    const lastShown = matches[2 + shownFillerWords.length - 1]!;
+    expect(lastShown[0]).toBe(shownFillerWords.at(-1));
+    const keptEnd = lastShown.index + lastShown[0].length;
+    const expected = (literal.length - keptEnd) + (longA.length - prefixA.length) + (longB.length - prefixB.length);
+    const title = archimateTextOverflow({ document, entity: actor.id, text: { title: literal, kicker: "Type" }, width: 260, height: 146.25, measure }).find((item) => item.slot === "title")!;
+    expect(title.hiddenLength).toBe(expected);
   });
 
   it("contains a long unbreakable label at the smallest zone geometry", () => {

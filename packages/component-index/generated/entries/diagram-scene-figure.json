@@ -10,7 +10,7 @@
   "delivery": [
     {
       "channel": "source",
-      "digest": "sha256:905b16684853d7a6d229c7a0e9201a3b722aa9ae83cf05d0c025f470fa98be37",
+      "digest": "sha256:2a5d125c635ac3350c5b82f446095055a3350e79e9360c6ed5e1f1de4e0029a1",
       "framework": "svelte",
       "package": "@sentropic/design-system-svelte",
       "path": "packages/components-svelte/src/lib/DiagramSceneFigure.svelte",
@@ -29,7 +29,7 @@
     "en": "Diagram scene: measured diagram view with 16:9 row-pack autolayout, zoom capped at the maximum display size, fit to frame, fold transition and numbered flow navigation.",
     "fr": "Scène de diagramme : vue mesurée avec disposition automatique en rangées au format 16:9, zoom plafonné à la taille maximale d’affichage, ajustement au cadre, transition de repli et navigation de scénario numéroté."
   },
-  "digest": "sha256:85c3b6e42c6fd9e2f4b87bbe7044ceb9e2fcfc0c67bc1b5706fd089ded4565e4",
+  "digest": "sha256:9c1f532cb2f5a34731db649dd3a2e3b304df65370976a967eaa7d7975ccfaef1",
   "displayName": "DiagramSceneFigure",
   "format": "component-entry/v1",
   "frameworks": [
