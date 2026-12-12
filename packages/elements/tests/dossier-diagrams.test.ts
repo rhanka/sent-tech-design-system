@@ -316,7 +316,7 @@ it("opens comments from the drawing and keeps its controls interactive in review
   expect(document.querySelector(".st-review-composer__textarea")).not.toBeNull();
 });
 
-it("renders 5-step Mermaid and inline process@1 flows as simple boxes with <=3 LR else TB, straight visible links, no icon, no + button, and a step table", () => {
+it("renders 5-step Mermaid and inline process@1 flows as simple boxes with <=3 LR else wrapped rows, visible links, no icon, no + button, and a step table", () => {
   const threeStep = [
     "flowchart LR",
     's1["Intake"]',
@@ -352,7 +352,9 @@ it("renders 5-step Mermaid and inline process@1 flows as simple boxes with <=3 L
   const figure5 = mount5.host.querySelector('[data-anchor-id="diagram-1"]')!;
   const drawing5 = figure5.querySelector(".st-diagramSceneFigure-world")!;
   const view5Occs = Object.values((views5.diagrams["diagram-1"]!.views.expanded as { entityOccurrences: Record<string, { geometry: { x: number; y: number } }> }).entityOccurrences);
-  expect(new Set(view5Occs.map((occ) => occ.geometry.y)).size).toBe(5);
+  // process@1 now lays out at the 992 px column: five steps no longer stack in
+  // one vertical column but wrap onto rows (3 + 2), still one box per step.
+  expect(new Set(view5Occs.map((occ) => occ.geometry.y)).size).toBe(2);
   expect(drawing5.querySelectorAll("[data-scene-edge]")).toHaveLength(4);
   expect(drawing5.querySelectorAll('[data-scene-edge][data-connector-mode="r7"]')).toHaveLength(4);
   expect(drawing5.innerHTML).not.toContain("st-diagramCard-icon");
