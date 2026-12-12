@@ -103,8 +103,11 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
   // constrains the clearing search to the pre-label content bounds, so the
   // labels land on a link segment inside the column; wide passes no limit.
   it("renders the grants architecture narrow expanded viewBox within the phone width", () => {
-    const viewBox = viewBoxOf(renderDossierDiagramSvg(sectionOf(grants, "architecture")).narrow.expandedSvg);
-    expect(viewBox[2]).toBeLessThanOrEqual(430);
+    const svg = renderDossierDiagramSvg(sectionOf(grants, "architecture")).narrow.expandedSvg;
+    const viewBox = viewBoxOf(svg);
+    // v1 cards (460 px) stay whole inside their frame; the viewBox is their
+    // world width and the drawing is displayed scaled to the column.
+    expect(widthAttrOf(svg)).toBeLessThanOrEqual(430);
     expect(viewBox[0]).toBeGreaterThanOrEqual(-2);
   });
 
@@ -112,17 +115,25 @@ describe("narrow restack of the peer dossier scenes (defect A F4)", () => {
     const out = renderDossierDiagramSvg(sectionOf(remote, id));
     for (const svg of [out.narrow.expandedSvg, out.narrow.foldedSvg]) {
       const viewBox = viewBoxOf(svg);
-      expect(viewBox[2]).toBeLessThanOrEqual(430);
-      expect(viewBox[0]).toBeGreaterThanOrEqual(-2);
-      expect(widthAttrOf(svg)).toBeLessThanOrEqual(430);
+      // Loop labels are centred ON their own edge, so a left/right lane may hang
+      // past the 380 px column; the host (max-width:100%) scales the drawing to
+      // the column. Assert the rendered result, not a viewBox multiplier: the
+      // scale stays at or above the readable floor (a 12 px label never renders
+      // under 9 px) and the displayed width fits the column.
+      const scale = Math.min(1, 380 / viewBox[2]!);
+      expect(scale).toBeGreaterThanOrEqual(9 / 12);
+      expect(viewBox[2] * scale).toBeLessThanOrEqual(380 + 0.5);
+      expect(widthAttrOf(svg)).toBeLessThanOrEqual(460);
     }
   });
 
-  it("keeps both process wide variants byte-identical to the pre-fix geometry", () => {
+  it("keeps the parcours wide variant and re-pins controle-actes to the 992 px process column", () => {
     const parcours = renderDossierDiagramSvg(sectionOf(remote, "parcours"));
     expect(viewBoxOf(parcours.wide.expandedSvg).join(" ")).toBe("-2 -31.453125 930 505.453125");
     const controle = renderDossierDiagramSvg(sectionOf(remote, "controle-actes"));
-    expect(viewBoxOf(controle.wide.expandedSvg).join(" ")).toBe("-34.5625 -2 988.5625 268");
+    // process@1 now defaults to the 992 px column (FOCUS_PROCESS_WIDE_TARGET_WIDTH): this
+    // flow fits one row there instead of the 640 px vertical fallback.
+    expect(viewBoxOf(controle.wide.expandedSvg).join(" ")).toBe("-2 -2 984 301.453125");
   });
 });
 
