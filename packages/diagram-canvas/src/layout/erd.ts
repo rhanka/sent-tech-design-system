@@ -1,29 +1,38 @@
 import { validateDocument, createView, occurrenceRef, viewRef, erdEntityOccurrence, erdPortOccurrence, type SemanticDocument, type ViewDocument, type EntityOccurrence, type PortOccurrence, type RelationOccurrence, type RelationOccurrenceEndpoint, type VisualGroup, type EntityRef } from '@sentropic/diagram-core';
 import { ERD_GEOMETRY as T, measureErdCard, erdFields } from '../presentation/erd.js';
-import { packRows } from './pack.js';
+import { planErdGeometry } from './erdPlan.js';
 import { routeEdges, type RouteRequest } from './route.js';
 import { refusedLayout, resolveRowPack, validateRowPack, type LayoutOptions, type LayoutResult, type LayoutWarning } from './types.js';
 import type { Rect, Vec2 } from '../transform.js';
-/** ERD measurement plugs into the existing variable-size shelf packer and orthogonal router. */
+/**
+ * ERD placement is the shared render plan of DESIGN-r2 §6.1: frames, bands,
+ * channels, slots, label reservations and scale are committed there, and this
+ * module only turns them into occurrences. The router still paints the routes
+ * until the routing lot replaces it; it is not the geometry contract.
+ */
 export function layoutErd(document: SemanticDocument, options: LayoutOptions, source?: ViewDocument): LayoutResult {
   const diagnostics = validateDocument(document, { registry: options.registry, ...(options.bindings ? { bindings: options.bindings } : {}) });
   if (diagnostics.some(d => d.severity === 'error'))
     return refusedLayout([{ code: 'document-invalid', path: 'document', message: 'Invalid ERD document' }], diagnostics);
   if (!Number.isFinite(options.targetWidth) || options.targetWidth <= 0)
     return refusedLayout([{ code: 'target-width-invalid', path: 'targetWidth', message: 'Positive finite width required' }]);
-  const objective = resolveRowPack(options.rowPack), refusals = validateRowPack(objective);
-  if (refusals.length)
-    return refusedLayout(refusals);
+  const rowPackRefusals = validateRowPack(resolveRowPack(options.rowPack));
+  if (rowPackRefusals.length)
+    return refusedLayout(rowPackRefusals);
+  const planned = planErdGeometry(document, { targetWidth: options.targetWidth, ...(options.measureLines === undefined ? {} : { measureLines: options.measureLines }) });
+  if (planned.status === 'infeasible')
+    return refusedLayout([...planned.refusals]);
+  const plan = planned.plan, cardWidth = plan.skeleton.cardWidth;
   const collapsed = new Set(options.collapsed ?? Object.values(source?.groups ?? {}).filter(g => g.collapsed).map(g => g.occurrence!));
   const entities = Object.values(document.entities).sort((a, b) => a.id < b.id ? -1 : 1);
   const ids = new Map(entities.map(e => [e.id, Object.values(source?.entityOccurrences ?? {}).find(o => o.entity === e.id)?.id ?? erdEntityOccurrence(e.id)]));
-  const cards = entities.map(e => measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines));
-  const packed = packRows(cards, { targetAspect: objective.targetAspect, tallBias: objective.tallBias, emptyPenaltyWeight: objective.emptyPenaltyWeight, gapX: Math.max(T.gapInline, options.metrics?.rowGapInline ?? 0), gapY: Math.max(T.gapBlock, options.metrics?.rowGapBlock ?? 0), chromeWidth: 0, chromeHeight: 0 });
+  const cards = new Map(entities.map(e => [e.id, measureErdCard(document, e.id, collapsed.has(ids.get(e.id)!), options.measureLines, cardWidth)]));
+  const frames = new Map(plan.cards.map(card => [card.entity, card.frame]));
   const entityOccurrences: Record<string, EntityOccurrence> = {}, portOccurrences: Record<string, PortOccurrence> = {}, relationOccurrences: Record<string, RelationOccurrence> = {}, groups: Record<string, VisualGroup> = {};
-  const rects = new Map<EntityRef, Rect>(), cardOf = new Map<EntityRef, (typeof cards)[number]>();
-  entities.forEach((entity, index) => {
-    const id = ids.get(entity.id)!, card = cards[index]!, pos = packed.positions[index]!;
-    const geometry = { x: pos.x + T.gapInline, y: pos.y + T.gapBlock, width: card.width, height: card.height };
+  const rects = new Map<EntityRef, Rect>(), cardOf = new Map<EntityRef, ReturnType<typeof measureErdCard>>();
+  entities.forEach(entity => {
+    const id = ids.get(entity.id)!, card = cards.get(entity.id)!, frame = frames.get(entity.id)!;
+    const geometry: Rect = { x: frame.x, y: frame.y, width: frame.width, height: frame.height };
     entityOccurrences[id] = { id, entity: entity.id, geometry };
     rects.set(entity.id, geometry);
     cardOf.set(entity.id, card);
@@ -106,5 +115,12 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
     relationOccurrences[o.id] = { ...o, waypoints: route.slice(fromPort ? 1 : 0, toPort ? route.length - 1 : route.length) };
   }
   const view = { ...createView({ viewId: options.viewId ?? source?.viewId ?? viewRef('erd'), semanticDocumentId: document.documentId, revision: document.revision }), entityOccurrences, portOccurrences, relationOccurrences, groups };
-  return { status: 'laid-out', view, fit: { direction: 'left-to-right', width: packed.width + 2 * T.gapInline, height: packed.height + 2 * T.gapBlock, zoom: 1, pans: packed.width > options.targetWidth, phone: options.targetWidth <= 390 }, warnings, orientations: { root: 'rows' } };
+  const grid = plan.mode === 'grid';
+  // In grid mode the plan owns the scale, so the camera must not fit the grid
+  // again: `erdScale` pins the readable floor and the display cap to the same
+  // value, and `pans` stays false because the plan already guaranteed the
+  // width budget at that scale. Below 600 the phone panels of §9 own the
+  // drawing and are not implemented yet: the L1 contract (1:1 painting with
+  // horizontal scroll) is kept untouched, and `mode` says so in the plan.
+  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: grid ? plan.scale : 1, pans: grid ? false : plan.world.width > options.targetWidth, phone: options.targetWidth <= 390, ...(grid ? { erdScale: plan.scale } : {}) }, warnings, orientations: { root: 'rows' } };
 }

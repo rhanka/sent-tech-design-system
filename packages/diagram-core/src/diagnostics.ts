@@ -13,6 +13,13 @@
 export type DiagnosticCode =
   | "erd-missing-pk" | "erd-multiple-pk" | "erd-dangling-fk" | "erd-missing-end"
   | "erd-duplicate-field" | "erd-invalid-fk-target"
+  /**
+   * No ERD geometry could be committed for the target width (DESIGN-r2 §6.7):
+   * the channel, slot, width, height or scale capacity of every candidate
+   * skeleton was exhausted, or the bounded search budget ran out. A layout
+   * that cannot be committed is refused whole; no partial geometry is published.
+   */
+  | "erd-layout-infeasible"
   // --- The nine named rejected cases of SPEC 3.7 -------------------------
   /** A reference resolves to nothing in its namespace. */
   | "dangling-reference"
