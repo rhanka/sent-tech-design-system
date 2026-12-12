@@ -448,7 +448,10 @@ export function dossierDiagramLayout(scene: SceneDocument): DossierDiagramLayout
     containers,
     ...(hints === undefined ? {} : { hints }),
     phoneKeepsWideCards: true,
-    processRowWrap: true,
+    // Focus-only activation of the wrapped process layout: set here, on the
+    // Focus dossier path, for process@1 scenes only. No other caller sets it;
+    // the engine default stays off (historical geometry).
+    ...(isProcessScene(scene) ? { processRowWrap: true as const } : {}),
     legend: presExt?.legend ?? "none" as const,
     ...(presExt?.legendTitle === undefined ? {} : { legendTitle: presExt.legendTitle }),
     ...(presExt?.legendLabels === undefined ? {} : { legendLabels: presExt.legendLabels }),

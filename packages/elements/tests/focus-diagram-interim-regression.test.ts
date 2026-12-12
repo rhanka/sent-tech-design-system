@@ -16,11 +16,13 @@
  *    width each is really painted) fits inside the viewBox, and the drawing as
  *    displayed fits the column, with no clipping.
  */
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
+import { layoutScene } from "@sentropic/diagram-canvas/focus-bridge";
+import { dossierDiagramLayout } from "../src/focus-diagrams/diagram-layout.js";
 import { renderDossierDiagramSvg } from "../src/ports/diagram-svg.js";
 
 interface Section {
@@ -250,6 +252,20 @@ describe.each(processSections)("process@1 $id", (section) => {
     }
   });
 
+  it("renders at or above the readable floor on the phone column (390 px target)", () => {
+    // Renderer-level containment: the painted scale (SVG width attribute over
+    // viewBox width) keeps a 12 px edge label at or above 9 px on screen, the
+    // displayed drawing fits the phone column, and nothing is clipped (the
+    // topology test above already asserts every painted box/point inside the
+    // viewBox). Geometric viewBox width alone is not the claim.
+    const measured = measureSvg(out.narrow.expandedSvg);
+    const scale = measured.displayedWidth / measured.viewBox.width;
+    expect(scale).toBeGreaterThanOrEqual(0.75);
+    expect(12 * scale).toBeGreaterThanOrEqual(9);
+    expect(measured.displayedWidth).toBeLessThanOrEqual(396);
+    expect(measured.viewBox.x).toBeGreaterThanOrEqual(-2);
+  });
+
   it("keeps the branches of a decision as branches on the phone", () => {
     const measured = measureSvg(out.narrow.expandedSvg);
     const declared = declaredEdges(section);
@@ -282,5 +298,39 @@ describe.each(architectureSections)("generic@2 $id", (section) => {
     expectTopology(section, measured);
     expectCardsInsideZones(section, measured);
     expectInsideViewBox(measured, 1440);
+  });
+});
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? sourceFiles(join(dir, entry.name)) : entry.name.endsWith(".ts") ? [join(dir, entry.name)] : [],
+  );
+}
+
+describe("P1-1: processRowWrap activation is Focus-only", () => {
+  it("opts in only from the Focus dossier layout, for process@1 scenes, and lays out wrapped", () => {
+    const section = processSections[0]!;
+    const layout = dossierDiagramLayout(section.scene as never);
+    expect(layout.processRowWrap).toBe(true);
+    // The real Focus caller path: dossier layout input through the scene
+    // engine produces a laid-out result carrying wrapped label boxes.
+    const result = layoutScene({ ...layout, collapsed: [] });
+    expect(result.status).toBe("laid-out");
+    if (result.status === "laid-out") {
+      expect(result.labelBoxes).toBeDefined();
+      expect(Object.keys(result.labelBoxes ?? {}).length).toBeGreaterThan(0);
+    }
+    // A non-process Focus scene does not opt in.
+    expect(dossierDiagramLayout(architectureSections[0]!.scene as never).processRowWrap).toBeUndefined();
+  });
+
+  it("no other production source activates processRowWrap", () => {
+    const activations: string[] = [];
+    for (const root of [join(here, "..", "src"), join(here, "..", "..", "diagram-canvas", "src")]) {
+      for (const file of sourceFiles(root)) {
+        if (/processRowWrap\s*:\s*true/.test(readFileSync(file, "utf8"))) activations.push(file);
+      }
+    }
+    expect(activations).toEqual([join(here, "..", "src", "focus-diagrams", "diagram-layout.ts")]);
   });
 });

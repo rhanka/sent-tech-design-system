@@ -140,7 +140,9 @@ export type DiagnosticCode =
   | "layout-hint-invalid"
   | "measure-lines-missing"
   | "stretch-unstable"
-  | "row-pack-invalid";
+  | "row-pack-invalid"
+  /** A relation found no valid route (ports, obstacles or routing budget) and carries no waypoints. */
+  | "route-obstructed";
 
 export type DiagnosticSeverity = "error" | "warning";
 

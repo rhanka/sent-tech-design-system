@@ -45,6 +45,22 @@ export interface WrapInput {
   readonly selfLoops: readonly { readonly id: string; readonly from: string; readonly label?: { readonly width: number; readonly height: number } }[];
   readonly targetWidth: number;
   readonly labelMargin: number;
+  /**
+   * Work bounds (defaults in the `MAX_*` constants below). `maxGridNodes` is a
+   * HARD cap: no grid arrays are allocated beyond it, and a scene whose
+   * mandatory lines alone exceed it is refused with `gridBudgetExceeded`
+   * before any allocation. The pop caps split per-edge and scene-wide:
+   * exhausting one edge's cap refuses only that edge, while exhausting the
+   * scene cap stops the whole routing. The label caps bound the candidate
+   * checks of label placement per label and for the whole scene (all passes).
+   */
+  readonly budgets?: {
+    readonly maxPopsPerEdge?: number;
+    readonly maxPopsTotal?: number;
+    readonly maxGridNodes?: number;
+    readonly maxLabelCandidatesPerLabel?: number;
+    readonly maxLabelCandidatesTotal?: number;
+  };
 }
 
 export interface WrapOutput {
@@ -54,8 +70,18 @@ export interface WrapOutput {
   readonly unplacedLabels: readonly string[];
   /** Edges (and self-loops) that found no valid route: they have no entry in `routes`. */
   readonly unroutedEdges: readonly string[];
-  /** True when the routing budget stopped the search before every edge was routed. */
+  /** True when the SCENE routing budget (not one edge's) stopped the search. */
   readonly budgetExceeded: boolean;
+  /** True when the mandatory grid alone exceeds the hard node cap: nothing was allocated or routed. */
+  readonly gridBudgetExceeded: boolean;
+  /** Grid nodes actually allocated (0 when `gridBudgetExceeded`); never above the hard cap. */
+  readonly gridNodes: number;
+  /** True when a label scan stopped early because a label budget ran out. */
+  readonly labelBudgetExceeded: boolean;
+  /** Labels left unplaced because a label budget ran out (a subset of `unplacedLabels` when they are unplaced). */
+  readonly labelBudgetExceededLabels: readonly string[];
+  /** Candidate checks spent on label placement, across every pass. */
+  readonly labelCandidatesChecked: number;
   readonly width: number;
   readonly height: number;
   /** True when at least one row holds two columns. */
@@ -80,8 +106,13 @@ const HALO_FACTOR = 2.2;
 /** Heap pops allowed for one edge, and for the whole scene. */
 const MAX_POPS_PER_EDGE = 120_000;
 const MAX_POPS_TOTAL = 1_200_000;
-/** Soft cap on grid nodes: the filler pitch widens until the grid fits. */
+/** Soft target on grid nodes: the filler pitch widens until the grid fits under it. */
 const MAX_GRID_NODES = 22_000;
+/** HARD cap on allocated grid nodes: checked against mandatory lines before any allocation. */
+const MAX_GRID_NODES_HARD = 100_000;
+/** Label candidate checks allowed for one label (one scan), and for the whole scene across passes. */
+const MAX_LABEL_CANDIDATES_PER_LABEL = 2_000;
+const MAX_LABEL_CANDIDATES_TOTAL = 250_000;
 
 type Side = "R" | "L" | "T" | "B";
 const SIDES: readonly Side[] = ["R", "L", "T", "B"];
@@ -175,6 +206,25 @@ const overlaps = (a: Rect, b: Rect): boolean =>
 const strictlyInside = (rect: Rect, x: number, y: number): boolean =>
   x > rect.x && x < rect.x + rect.width && y > rect.y && y < rect.y + rect.height;
 
+/**
+ * Does an axis-aligned segment pass through a card's OPEN interior (positive
+ * length inside)? Touching or running along a frame edge is fine, so a docking
+ * stub that starts on its own port frame passes, while a stub that crosses a
+ * neighbouring card — or ends inside one — never does.
+ */
+const segmentCrossesInterior = (a: Vec2, b: Vec2, rect: Rect): boolean => {
+  if (Math.abs(a.y - b.y) < 1e-9 && Math.abs(a.x - b.x) < 1e-9) return strictlyInside(rect, a.x, a.y);
+  if (Math.abs(a.y - b.y) < 1e-9) {
+    return a.y > rect.y && a.y < rect.y + rect.height
+      && Math.min(Math.max(a.x, b.x), rect.x + rect.width) - Math.max(Math.min(a.x, b.x), rect.x) > 0;
+  }
+  if (Math.abs(a.x - b.x) < 1e-9) {
+    return a.x > rect.x && a.x < rect.x + rect.width
+      && Math.min(Math.max(a.y, b.y), rect.y + rect.height) - Math.max(Math.min(a.y, b.y), rect.y) > 0;
+  }
+  return true;
+};
+
 class MinHeap {
   private readonly keys: number[] = [];
   private readonly values: number[] = [];
@@ -221,9 +271,13 @@ class MinHeap {
   }
 }
 
-/** Sorted, de-duplicated lines: mandatory ones exact, fillers only when no line is near. */
+/**
+ * Sorted, de-duplicated lines: mandatory ones EXACT (never rounded: a port
+ * coordinate and its grid line are the same number, looked up in a map), fillers
+ * only when no line is near.
+ */
 function mergeLines(mandatory: readonly number[], fillers: readonly number[]): number[] {
-  const lines = [...new Set(mandatory.map((value) => Math.round(value * 100) / 100))].sort((a, b) => a - b);
+  const lines = [...new Set(mandatory)].sort((a, b) => a - b);
   const kept = [...lines];
   for (const filler of [...fillers].sort((a, b) => a - b)) {
     const rounded = Math.round(filler * 100) / 100;
@@ -348,6 +402,104 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const boxes = [...rects.values()];
   const boxObstacles = boxes.map((rect) => inflate(rect, BOX_CLEARANCE));
 
+  // ---- budgets --------------------------------------------------------------
+  const maxPopsPerEdge = input.budgets?.maxPopsPerEdge ?? MAX_POPS_PER_EDGE;
+  const maxPopsTotal = input.budgets?.maxPopsTotal ?? MAX_POPS_TOTAL;
+  const maxGridNodesHard = input.budgets?.maxGridNodes ?? MAX_GRID_NODES_HARD;
+  const maxLabelCandidatesPerLabel = input.budgets?.maxLabelCandidatesPerLabel ?? MAX_LABEL_CANDIDATES_PER_LABEL;
+  const maxLabelCandidatesTotal = input.budgets?.maxLabelCandidatesTotal ?? MAX_LABEL_CANDIDATES_TOTAL;
+
+  // Self-loops are routed like every other edge: from a right/bottom port back
+  // to a top/left port of the same step, last, so they never steal the ports
+  // forward edges need.
+  const straightShot = (job: RouteJob): boolean => {
+    const a = rects.get(job.from);
+    const b = rects.get(job.to);
+    return a !== undefined && b !== undefined && !job.back && a.y + a.height / 2 === b.y + b.height / 2 && b.x > a.x + a.width;
+  };
+  const jobs: RouteJob[] = [
+    ...input.edges.map((edge): RouteJob => ({ ...edge, loop: false })),
+    ...input.selfLoops.map((loop): RouteJob => ({ id: loop.id, from: loop.from, to: loop.from, back: false, loop: true, ...(loop.label === undefined ? {} : { label: loop.label }) })),
+  ].sort((left, right) => {
+    if (left.loop !== right.loop) return left.loop ? 1 : -1;
+    // An edge that can leave straight through a side port toward its neighbour
+    // in the same row goes first, so a decision's single side port is not
+    // taken by an edge that has better exits.
+    const lr = straightShot(left) ? 0 : 1;
+    const rr = straightShot(right) ? 0 : 1;
+    if (lr !== rr) return lr - rr;
+    const l = distanceBetween(rects.get(left.from), rects.get(left.to));
+    const r = distanceBetween(rects.get(right.from), rects.get(right.to));
+    return Number(left.back) - Number(right.back) || l - r || byCodeUnit(left.id, right.id);
+  });
+
+  interface FinishMeta {
+    readonly budgetExceeded: boolean;
+    readonly gridBudgetExceeded: boolean;
+    readonly gridNodes: number;
+    readonly labelBudgetExceeded: boolean;
+    readonly labelBudgetExceededLabels: readonly string[];
+    readonly labelCandidatesChecked: number;
+  }
+  /** Extents, integer shift and canonical ordering shared by every exit path. */
+  const finish = (
+    finalRoutes: ReadonlyMap<string, readonly Vec2[]>,
+    finalLabels: ReadonlyMap<string, Rect>,
+    finalUnplaced: readonly string[],
+    finalUnrouted: readonly string[],
+    meta: FinishMeta,
+  ): WrapOutput => {
+    let minX = Number.POSITIVE_INFINITY;
+    let minY = Number.POSITIVE_INFINITY;
+    let maxX = Number.NEGATIVE_INFINITY;
+    let maxY = Number.NEGATIVE_INFINITY;
+    const grow = (x: number, y: number): void => {
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    };
+    for (const rect of boxes) {
+      grow(rect.x, rect.y);
+      grow(rect.x + rect.width, rect.y + rect.height);
+    }
+    for (const route of finalRoutes.values()) for (const point of route) grow(point.x, point.y);
+    for (const box of finalLabels.values()) {
+      grow(box.x, box.y);
+      grow(box.x + box.width, box.y + box.height);
+    }
+    if (!Number.isFinite(minX)) {
+      minX = 0;
+      minY = 0;
+      maxX = 1;
+      maxY = 1;
+    }
+    // A small paint inset keeps stroke and arrowheads inside the viewBox. The
+    // shift is an integer so every route stays exactly orthogonal.
+    const inset = 6;
+    const shiftX = inset - Math.floor(minX);
+    const shiftY = inset - Math.floor(minY);
+    const shiftRect = (rect: Rect): Rect => ({ x: rect.x + shiftX, y: rect.y + shiftY, width: rect.width, height: rect.height });
+    const sortedById = <T,>(map: ReadonlyMap<string, T>): [string, T][] => [...map].sort((l, r) => byCodeUnit(l[0], r[0]));
+    const budgetLabels = [...meta.labelBudgetExceededLabels].sort(byCodeUnit);
+    return {
+      rects: new Map(sortedById(rects).map(([id, rect]) => [id, shiftRect(rect)] as const)),
+      routes: new Map(sortedById(finalRoutes).map(([id, route]) => [id, route.map((point) => ({ x: point.x + shiftX, y: point.y + shiftY }))] as const)),
+      labels: new Map(sortedById(finalLabels).map(([id, box]) => [id, shiftRect(box)] as const)),
+      unplacedLabels: [...finalUnplaced].sort(byCodeUnit),
+      unroutedEdges: [...finalUnrouted].sort(byCodeUnit),
+      budgetExceeded: meta.budgetExceeded,
+      gridBudgetExceeded: meta.gridBudgetExceeded,
+      gridNodes: meta.gridNodes,
+      labelBudgetExceeded: meta.labelBudgetExceeded,
+      labelBudgetExceededLabels: budgetLabels,
+      labelCandidatesChecked: meta.labelCandidatesChecked,
+      width: Math.ceil(maxX) - Math.floor(minX) + 2 * inset,
+      height: Math.ceil(maxY) - Math.floor(minY) + 2 * inset,
+      multiColumn: rows.some((row) => row.length > 1),
+    };
+  };
+
   // ---- grid -----------------------------------------------------------------
   // Mandatory lines are derived from the ports themselves (and their approach
   // points), so a port can never sit a hair off its grid line.
@@ -373,38 +525,78 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     }
     return { xs: mergeLines(mandatoryX.filter((x) => x >= 4), fillX), ys: mergeLines(mandatoryY.filter((y) => y >= 4), fillY) };
   };
+  // HARD bound, before any node array exists: mandatory lines alone must fit.
+  const mandatoryOnly = mergeLines(mandatoryX.filter((x) => x >= 4), []);
+  const mandatoryOnlyY = mergeLines(mandatoryY.filter((y) => y >= 4), []);
+  if (mandatoryOnly.length * mandatoryOnlyY.length > maxGridNodesHard) {
+    return finish(new Map(), new Map(), [], jobs.map((job) => job.id), {
+      budgetExceeded: true,
+      gridBudgetExceeded: true,
+      gridNodes: 0,
+      labelBudgetExceeded: false,
+      labelBudgetExceededLabels: [],
+      labelCandidatesChecked: 0,
+    });
+  }
   let pitch = FILL_PITCH;
   let lines = buildLines(pitch);
   while (lines.xs.length * lines.ys.length > MAX_GRID_NODES && pitch < 400) {
     pitch = Math.ceil(pitch * 1.3);
     lines = buildLines(pitch);
   }
+  // Past the soft target, fillers keep thinning until the hard cap holds
+  // (guaranteed: the mandatory-only grid already fits it).
+  let widenGuard = 0;
+  while (lines.xs.length * lines.ys.length > maxGridNodesHard && widenGuard < 100) {
+    pitch = Math.ceil(pitch * 1.3);
+    lines = buildLines(pitch);
+    widenGuard += 1;
+  }
   const { xs, ys } = lines;
   const nx = xs.length;
   const ny = ys.length;
   const nodeCount = nx * ny;
   const nodeIndex = (i: number, j: number): number => j * nx + i;
+  // Exact line lookup: ports and grid lines are the same numbers by
+  // construction (integer origins, even sizes), so a map hit is the only
+  // accepted match — no tolerance window can snap to a neighbouring line.
+  const xLineOf = new Map<number, number>(xs.map((value, index) => [value, index] as const));
+  const yLineOf = new Map<number, number>(ys.map((value, index) => [value, index] as const));
+  const lineIndexOf = (map: ReadonlyMap<number, number>, value: number): number => map.get(value) ?? -1;
   const blocked = new Uint8Array(nodeCount);
-  for (let j = 0; j < ny; j += 1) {
-    for (let i = 0; i < nx; i += 1) {
-      if (boxObstacles.some((rect) => strictlyInside(rect, xs[i]!, ys[j]!))) blocked[nodeIndex(i, j)] = 1;
+  // Mark blocked nodes per obstacle interval (binary search), never nodes×boxes.
+  const firstGreater = (values: readonly number[], bound: number): number => {
+    let low = 0;
+    let high = values.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (values[mid]! <= bound) low = mid + 1;
+      else high = mid;
+    }
+    return low;
+  };
+  const lastSmaller = (values: readonly number[], bound: number): number => {
+    let low = 0;
+    let high = values.length;
+    while (low < high) {
+      const mid = (low + high) >> 1;
+      if (values[mid]! < bound) low = mid + 1;
+      else high = mid;
+    }
+    return low - 1;
+  };
+  for (const rect of boxObstacles) {
+    const iLo = firstGreater(xs, rect.x);
+    const iHi = lastSmaller(xs, rect.x + rect.width);
+    const jLo = firstGreater(ys, rect.y);
+    const jHi = lastSmaller(ys, rect.y + rect.height);
+    for (let j = jLo; j <= jHi; j += 1) {
+      for (let i = iLo; i <= iHi; i += 1) blocked[nodeIndex(i, j)] = 1;
     }
   }
-  const lineIndex = (values: readonly number[], value: number): number => {
-    let low = 0;
-    let high = values.length - 1;
-    while (low <= high) {
-      const mid = (low + high) >> 1;
-      const delta = values[mid]! - value;
-      if (Math.abs(delta) < 0.5) return mid;
-      if (delta < 0) low = mid + 1;
-      else high = mid - 1;
-    }
-    return -1;
-  };
   const nodeAt = (point: Vec2): number => {
-    const i = lineIndex(xs, point.x);
-    const j = lineIndex(ys, point.y);
+    const i = lineIndexOf(xLineOf, point.x);
+    const j = lineIndexOf(yLineOf, point.y);
     return i < 0 || j < 0 ? -1 : nodeIndex(i, j);
   };
   // Valid transitions, computed once: nbr[node * 4 + dir] is the neighbour or -1.
@@ -432,18 +624,25 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const unrouted: string[] = [];
   const edgeKey = (a: number, b: number): number => Math.min(a, b) * nodeCount + Math.max(a, b);
 
-  /** Unit grid edges along an axis-aligned segment (both ends must be on grid lines). */
-  const segmentKeys = (a: Vec2, b: Vec2): number[] => {
+  /**
+   * Unit grid edges along an axis-aligned segment (both ends must be EXACTLY
+   * on grid lines). Returns `undefined` for an invalid mapping — a missing
+   * line or a diagonal — so callers must reject, never silently reserve
+   * nothing. A zero-length segment on a line returns an empty array.
+   */
+  const segmentKeys = (a: Vec2, b: Vec2): number[] | undefined => {
+    const i1 = lineIndexOf(xLineOf, a.x);
+    const i2 = lineIndexOf(xLineOf, b.x);
+    const j1 = lineIndexOf(yLineOf, a.y);
+    const j2 = lineIndexOf(yLineOf, b.y);
+    if (i1 < 0 || i2 < 0 || j1 < 0 || j2 < 0) return undefined;
     const keys: number[] = [];
-    const i1 = lineIndex(xs, a.x);
-    const i2 = lineIndex(xs, b.x);
-    const j1 = lineIndex(ys, a.y);
-    const j2 = lineIndex(ys, b.y);
-    if (i1 < 0 || i2 < 0 || j1 < 0 || j2 < 0) return keys;
-    if (j1 === j2) {
+    if (j1 === j2 && i1 !== i2) {
       for (let i = Math.min(i1, i2); i < Math.max(i1, i2); i += 1) keys.push(edgeKey(nodeIndex(i, j1), nodeIndex(i + 1, j1)));
-    } else if (i1 === i2) {
+    } else if (i1 === i2 && j1 !== j2) {
       for (let j = Math.min(j1, j2); j < Math.max(j1, j2); j += 1) keys.push(edgeKey(nodeIndex(i1, j), nodeIndex(i1, j + 1)));
+    } else if (i1 !== i2 || j1 !== j2) {
+      return undefined;
     }
     return keys;
   };
@@ -453,45 +652,26 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       for (let j = 0; j < ny; j += 1) {
         const gap = Math.abs(ys[j]! - a.y);
         if (gap < 0.5 || gap >= LANE_SPACING) continue;
-        for (const key of segmentKeys({ x: a.x, y: ys[j]! }, { x: b.x, y: ys[j]! })) haloEdges.add(key);
+        const keys = segmentKeys({ x: a.x, y: ys[j]! }, { x: b.x, y: ys[j]! });
+        if (keys === undefined) continue;
+        for (const key of keys) haloEdges.add(key);
       }
     } else if (Math.abs(a.x - b.x) < 1e-6) {
       for (let i = 0; i < nx; i += 1) {
         const gap = Math.abs(xs[i]! - a.x);
         if (gap < 0.5 || gap >= LANE_SPACING) continue;
-        for (const key of segmentKeys({ x: xs[i]!, y: a.y }, { x: xs[i]!, y: b.y })) haloEdges.add(key);
+        const keys = segmentKeys({ x: xs[i]!, y: a.y }, { x: xs[i]!, y: b.y });
+        if (keys === undefined) continue;
+        for (const key of keys) haloEdges.add(key);
       }
     }
   };
 
-  // Self-loops are routed like every other edge: from a right/bottom port back
-  // to a top/left port of the same step, last, so they never steal the ports
-  // forward edges need.
-  const straightShot = (job: RouteJob): boolean => {
-    const a = rects.get(job.from);
-    const b = rects.get(job.to);
-    return a !== undefined && b !== undefined && !job.back && a.y + a.height / 2 === b.y + b.height / 2 && b.x > a.x + a.width;
-  };
-  const jobs: RouteJob[] = [
-    ...input.edges.map((edge): RouteJob => ({ ...edge, loop: false })),
-    ...input.selfLoops.map((loop): RouteJob => ({ id: loop.id, from: loop.from, to: loop.from, back: false, loop: true, ...(loop.label === undefined ? {} : { label: loop.label }) })),
-  ].sort((left, right) => {
-    if (left.loop !== right.loop) return left.loop ? 1 : -1;
-    // An edge that can leave straight through a side port toward its neighbour
-    // in the same row goes first, so a decision's single side port is not
-    // taken by an edge that has better exits.
-    const lr = straightShot(left) ? 0 : 1;
-    const rr = straightShot(right) ? 0 : 1;
-    if (lr !== rr) return lr - rr;
-    const l = distanceBetween(rects.get(left.from), rects.get(left.to));
-    const r = distanceBetween(rects.get(right.from), rects.get(right.to));
-    return Number(left.back) - Number(right.back) || l - r || byCodeUnit(left.id, right.id);
-  });
-
   const dist = new Float64Array(nodeCount * 4);
   const parent = new Int32Array(nodeCount * 4);
   let totalPops = 0;
-  let budgetExceeded = false;
+  /** Scene-wide routing budget only; a per-edge cap never sets this. */
+  let sceneBudgetExceeded = false;
 
   const headObstacles: Rect[] = [];
   const headOf = (route: readonly Vec2[]): Rect => {
@@ -508,23 +688,13 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       height: Math.abs(tail.y - b.y) + 2 * pad(dy),
     };
   };
-  const touchesOtherRoute = (box: Rect, own: string): boolean => {
-    for (const [id, route] of routes) {
-      if (id === own) continue;
-      for (let k = 0; k + 1 < route.length; k += 1) {
-        const a = route[k]!;
-        const b = route[k + 1]!;
-        const segment: Rect = { x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2 };
-        if (overlaps(box, segment)) return true;
-      }
-    }
-    return false;
-  };
   interface Candidate {
     readonly route: Vec2[];
     readonly raw: Vec2[];
     readonly chain: readonly number[];
     readonly ports: readonly [Port, Port];
+    /** Validated unit-edge keys per raw segment (stubs included), aligned with `raw`. */
+    readonly segmentKeysList: readonly (readonly number[])[];
   }
   const routeJob = (job: RouteJob, extended: boolean, strictLanes: boolean, excluded: ReadonlySet<string> | undefined): Candidate | undefined => {
     const sourceStep = stepById.get(job.from);
@@ -536,8 +706,13 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     const usable = (port: Port): boolean => {
       if (usedPorts.has(port.key) || excluded?.has(port.key) === true) return false;
       if (port.extra && !extended) return false;
-      // The port-to-approach stub is part of the route: it must be free too.
-      return segmentKeys(port.point, approachPoint(port, SRC_APPROACH)).every((key) => !usedEdges.has(key));
+      // The port-to-approach stub is part of the route: its grid mapping must
+      // be valid, its unit edges free, and it must never cross or end inside
+      // any card (its own frame edge contact at the port point is fine).
+      const approach = approachPoint(port, SRC_APPROACH);
+      const stubKeys = segmentKeys(port.point, approach);
+      if (stubKeys === undefined || !stubKeys.every((key) => !usedEdges.has(key))) return false;
+      return !boxes.some((rect) => segmentCrossesInterior(port.point, approach, rect));
     };
     let sourcePorts = portsOf(sourceRect, sourceStep.centreSidesOnly, job.from, true).filter(usable);
     let targetPorts = portsOf(targetRect, targetStep.centreSidesOnly, job.to, true).filter(usable);
@@ -587,10 +762,13 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       if (key >= bestCost) break;
       pops += 1;
       totalPops += 1;
-      if (pops > MAX_POPS_PER_EDGE || totalPops > MAX_POPS_TOTAL) {
-        budgetExceeded = true;
+      if (totalPops > maxPopsTotal) {
+        sceneBudgetExceeded = true;
         break;
       }
+      // Per-edge exhaustion stops THIS edge's search only (a best route found
+      // so far still counts); independent relations keep their own budget.
+      if (pops > maxPopsPerEdge) break;
       const node = (state / 4) | 0;
       const dir = state % 4;
       // A turn right after a very short run is a jog (a 6 px step between two nearby grid lines).
@@ -637,15 +815,26 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
       raw.push({ x: nodeX(node), y: nodeY(node) });
     }
     raw.push(bestPort.point);
-    return { route: simplify(raw), raw, chain, ports: [first, bestPort] };
+    // Validate the COMPLETE geometry before it can be committed: every raw
+    // segment (both stubs included) must map exactly onto grid lines and
+    // must not cross any card interior. An invalid candidate is refused,
+    // never reserved partially.
+    const segmentKeysList: number[][] = [];
+    for (let k = 0; k + 1 < raw.length; k += 1) {
+      const keys = segmentKeys(raw[k]!, raw[k + 1]!);
+      if (keys === undefined) return undefined;
+      if (boxes.some((rect) => segmentCrossesInterior(raw[k]!, raw[k + 1]!, rect))) return undefined;
+      segmentKeysList.push(keys);
+    }
+    return { route: simplify(raw), raw, chain, ports: [first, bestPort], segmentKeysList };
   };
   /** Reserve the COMPLETE route (port stubs included), its ports and its lane halo. */
   const commit = (job: RouteJob, candidate: Candidate): void => {
-    const { raw, chain, ports } = candidate;
+    const { raw, chain, ports, segmentKeysList } = candidate;
     usedPorts.add(ports[0].key);
     usedPorts.add(ports[1].key);
     for (let k = 0; k + 1 < raw.length; k += 1) {
-      for (const key of segmentKeys(raw[k]!, raw[k + 1]!)) usedEdges.add(key);
+      for (const key of segmentKeysList[k]!) usedEdges.add(key);
       if (k > 0 && k + 2 < raw.length) addHalo(raw[k]!, raw[k + 1]!);
     }
     for (const state of chain) nodeUsed[(state / 4) | 0] = 1;
@@ -655,6 +844,14 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const labels = new Map<string, Rect>();
   const unplaced: string[] = [];
   const takenLabels: Rect[] = [];
+  // Label work budget: candidate checks are counted per label and for the
+  // whole scene across every pass, so placement work is bounded even when
+  // several re-routing passes run. Exhaustion keeps the best candidate found
+  // so far (deterministic fallback, same scan order every run); a label with
+  // no candidate by then is reported in `labelBudgetExceededLabels`.
+  let labelCandidatesChecked = 0;
+  const passBudgetUnplaced: string[] = [];
+  let passLabelBudgetHit = false;
   // Hard rule: the label centre lies on a segment of ITS OWN route and the
   // pill touches no other route, no box, no other label and no arrowhead. A
   // pill may overhang a short segment (the centre stays on it). With no such
@@ -662,8 +859,20 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const placeLabel = (job: RouteJob, route: readonly Vec2[]): Rect | undefined => {
     const size = job.label!;
     const ownHead = headOf(route);
+    // Other routes' segments, flattened once per label (not per candidate).
+    const otherSegments: Rect[] = [];
+    for (const [id, other] of routes) {
+      if (id === job.id) continue;
+      for (let k = 0; k + 1 < other.length; k += 1) {
+        const a = other[k]!;
+        const b = other[k + 1]!;
+        otherSegments.push({ x: Math.min(a.x, b.x) - 1, y: Math.min(a.y, b.y) - 1, width: Math.abs(a.x - b.x) + 2, height: Math.abs(a.y - b.y) + 2 });
+      }
+    }
     let best: { readonly box: Rect; readonly score: number } | undefined;
-    for (const relaxed of [false, true]) {
+    let ownChecks = 0;
+    let budgetHit = false;
+    scan: for (const relaxed of [false, true]) {
       if (best !== undefined) break;
       for (let k = 0; k + 1 < route.length; k += 1) {
         const a = route[k]!;
@@ -679,6 +888,12 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
         const hi = relaxed ? length : length - margin - along / 2;
         const steps = Math.max(1, Math.ceil((hi - lo) / 6));
         for (let n = 0; n <= steps; n += 1) {
+          if (ownChecks >= maxLabelCandidatesPerLabel || labelCandidatesChecked >= maxLabelCandidatesTotal) {
+            budgetHit = true;
+            break scan;
+          }
+          ownChecks += 1;
+          labelCandidatesChecked += 1;
           const offset = lo + ((hi - lo) * n) / steps;
           const ratioCost = Math.abs(offset - length / 2) * 0.02;
           const centre: Vec2 = horizontal
@@ -690,11 +905,15 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
           if (boxes.some((rect) => overlaps(rect, padded))) continue;
           if (takenLabels.some((taken) => overlaps(inflate(taken, margin), padded))) continue;
           if (overlaps(ownHead, box) || headObstacles.some((head) => overlaps(head, box))) continue;
-          if (touchesOtherRoute(box, job.id)) continue;
+          if (otherSegments.some((segment) => overlaps(box, segment))) continue;
           const score = ratioCost - Math.min(length, 600) * 0.05;
           if (best === undefined || score < best.score) best = { box, score };
         }
       }
+    }
+    if (budgetHit) {
+      passLabelBudgetHit = true;
+      if (best === undefined) passBudgetUnplaced.push(job.id);
     }
     return best?.box;
   };
@@ -719,6 +938,8 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
     labels.clear();
     unplaced.length = 0;
     takenLabels.length = 0;
+    passBudgetUnplaced.length = 0;
+    passLabelBudgetHit = false;
   };
   /**
    * One full pass: route every edge (spaced lanes first, then plain, then the
@@ -728,15 +949,15 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   const solve = (excludedByJob: ReadonlyMap<string, ReadonlySet<string>>): void => {
     resetState();
     for (const job of jobs) {
-      if (budgetExceeded) {
+      if (sceneBudgetExceeded) {
         unrouted.push(job.id);
         continue;
       }
       const excluded = excludedByJob.get(job.id);
       const candidate =
         routeJob(job, false, true, excluded) ??
-        (budgetExceeded ? undefined : routeJob(job, false, false, excluded)) ??
-        (budgetExceeded ? undefined : routeJob(job, true, false, excluded));
+        (sceneBudgetExceeded ? undefined : routeJob(job, false, false, excluded)) ??
+        (sceneBudgetExceeded ? undefined : routeJob(job, true, false, excluded));
       if (candidate === undefined) unrouted.push(job.id);
       else commit(job, candidate);
     }
@@ -752,14 +973,14 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   };
   // A label with no spot sends its edge to other ports on the next pass (bounded).
   const excludedByJob = new Map<string, Set<string>>();
-  let best: { routes: Map<string, Vec2[]>; labels: Map<string, Rect>; unplaced: string[]; unrouted: string[] } | undefined;
+  let best: { routes: Map<string, Vec2[]>; labels: Map<string, Rect>; unplaced: string[]; unrouted: string[]; labelBudgetExceeded: boolean; labelBudgetExceededLabels: string[] } | undefined;
   const MAX_PASSES = 8;
   for (let pass = 0; pass < MAX_PASSES; pass += 1) {
     solve(excludedByJob);
     const score = unrouted.length * 1000 + unplaced.length;
     const bestScore = best === undefined ? Number.POSITIVE_INFINITY : best.unrouted.length * 1000 + best.unplaced.length;
-    if (score < bestScore) best = { routes: new Map(routes), labels: new Map(labels), unplaced: [...unplaced], unrouted: [...unrouted] };
-    if (score === 0 || budgetExceeded) break;
+    if (score < bestScore) best = { routes: new Map(routes), labels: new Map(labels), unplaced: [...unplaced], unrouted: [...unrouted], labelBudgetExceeded: passLabelBudgetHit, labelBudgetExceededLabels: [...passBudgetUnplaced] };
+    if (score === 0 || sceneBudgetExceeded) break;
     for (const id of unplaced) {
       const route = routes.get(id);
       const job = jobs.find((candidate) => candidate.id === id);
@@ -777,50 +998,14 @@ export function layoutWrappedProcess(input: WrapInput): WrapOutput {
   unplaced.push(...best!.unplaced);
   unrouted.push(...best!.unrouted);
 
-  // ---- extents --------------------------------------------------------------
-  let minX = Number.POSITIVE_INFINITY;
-  let minY = Number.POSITIVE_INFINITY;
-  let maxX = Number.NEGATIVE_INFINITY;
-  let maxY = Number.NEGATIVE_INFINITY;
-  const grow = (x: number, y: number): void => {
-    minX = Math.min(minX, x);
-    minY = Math.min(minY, y);
-    maxX = Math.max(maxX, x);
-    maxY = Math.max(maxY, y);
-  };
-  for (const rect of boxes) {
-    grow(rect.x, rect.y);
-    grow(rect.x + rect.width, rect.y + rect.height);
-  }
-  for (const route of routes.values()) for (const point of route) grow(point.x, point.y);
-  for (const box of labels.values()) {
-    grow(box.x, box.y);
-    grow(box.x + box.width, box.y + box.height);
-  }
-  if (!Number.isFinite(minX)) {
-    minX = 0;
-    minY = 0;
-    maxX = 1;
-    maxY = 1;
-  }
-  // A small paint inset keeps stroke and arrowheads inside the viewBox. The
-  // shift is an integer so every route stays exactly orthogonal.
-  const inset = 6;
-  const shiftX = inset - Math.floor(minX);
-  const shiftY = inset - Math.floor(minY);
-  const shiftRect = (rect: Rect): Rect => ({ x: rect.x + shiftX, y: rect.y + shiftY, width: rect.width, height: rect.height });
-  const sortedById = <T,>(map: ReadonlyMap<string, T>): [string, T][] => [...map].sort((l, r) => byCodeUnit(l[0], r[0]));
-  return {
-    rects: new Map(sortedById(rects).map(([id, rect]) => [id, shiftRect(rect)] as const)),
-    routes: new Map(sortedById(routes).map(([id, route]) => [id, route.map((point) => ({ x: point.x + shiftX, y: point.y + shiftY }))] as const)),
-    labels: new Map(sortedById(labels).map(([id, box]) => [id, shiftRect(box)] as const)),
-    unplacedLabels: [...unplaced].sort(byCodeUnit),
-    unroutedEdges: [...unrouted].sort(byCodeUnit),
-    budgetExceeded,
-    width: Math.ceil(maxX) - Math.floor(minX) + 2 * inset,
-    height: Math.ceil(maxY) - Math.floor(minY) + 2 * inset,
-    multiColumn: rows.some((row) => row.length > 1),
-  };
+  return finish(routes, labels, unplaced, unrouted, {
+    budgetExceeded: sceneBudgetExceeded,
+    gridBudgetExceeded: false,
+    gridNodes: nodeCount,
+    labelBudgetExceeded: best!.labelBudgetExceeded,
+    labelBudgetExceededLabels: best!.labelBudgetExceededLabels,
+    labelCandidatesChecked,
+  });
 }
 
 function distanceBetween(a: Rect | undefined, b: Rect | undefined): number {

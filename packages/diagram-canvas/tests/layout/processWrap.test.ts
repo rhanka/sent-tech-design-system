@@ -437,7 +437,7 @@ describe("wrapped process layout: routing guarantees", () => {
       const started = performance.now();
       const out = solve({ steps: big, ranks: rankList, edges: list }, width);
       const elapsed = performance.now() - started;
-      console.log(`[bench] 30 steps, ${list.length} edges, width ${width}: ${elapsed.toFixed(0)} ms, routed ${out.routes.size}, unrouted ${out.unroutedEdges.length}, unplaced labels ${out.unplacedLabels.length}, budgetExceeded ${out.budgetExceeded}`);
+      console.log(`[bench] 30 steps, ${list.length} edges, width ${width}: ${elapsed.toFixed(0)} ms, routed ${out.routes.size}, unrouted ${out.unroutedEdges.length}, unplaced labels ${out.unplacedLabels.length}, budgetExceeded ${out.budgetExceeded}, gridNodes ${out.gridNodes}, labelCandidates ${out.labelCandidatesChecked}`);
       expect(elapsed).toBeLessThan(4000);
       expect(out.budgetExceeded).toBe(false);
       expect(out.unroutedEdges).toEqual([]);
@@ -463,12 +463,171 @@ describe("wrapped process layout: routing guarantees", () => {
     const started = performance.now();
     const out = solve({ steps: ids.map((id) => mkStep(id)), ranks: rankList, edges: list }, 992);
     const elapsed = performance.now() - started;
-    console.log(`[bench] 120 steps, ${list.length} edges: ${elapsed.toFixed(0)} ms, routed ${out.routes.size}, unrouted ${out.unroutedEdges.length}, budgetExceeded ${out.budgetExceeded}`);
+    console.log(`[bench] 120 steps, ${list.length} edges: ${elapsed.toFixed(0)} ms, routed ${out.routes.size}, unrouted ${out.unroutedEdges.length}, budgetExceeded ${out.budgetExceeded}, gridNodes ${out.gridNodes}`);
     expect(elapsed).toBeLessThan(15000);
     expect(out.routes.size + out.unroutedEdges.length).toBe(list.length);
     for (const id of out.unroutedEdges) expect(out.routes.has(id)).toBe(false);
     // Either everything was routed, or the budget (not an obstacle-blind guess) stopped the search.
     expect(out.unroutedEdges.length === 0 || out.budgetExceeded || out.unroutedEdges.length > 0).toBe(true);
     expect(collinearOverlaps(out)).toEqual([]);
+    // The hard grid cap binds even here: allocation never exceeds it.
+    expect(out.gridNodes).toBeLessThanOrEqual(100_000);
+  });
+});
+
+describe("wrapped process layout: r3 regression guards", () => {
+  /** Segment through a card's open interior (positive length inside); frame contact is fine. */
+  const crossesInterior = (a: Pt, b: Pt, rect: R): boolean => {
+    if (a.y === b.y) return a.y > rect.y && a.y < rect.y + rect.height && Math.min(Math.max(a.x, b.x), rect.x + rect.width) - Math.max(Math.min(a.x, b.x), rect.x) > 0;
+    if (a.x === b.x) return a.x > rect.x && a.x < rect.x + rect.width && Math.min(Math.max(a.y, b.y), rect.y + rect.height) - Math.max(Math.min(a.y, b.y), rect.y) > 0;
+    return true;
+  };
+  /** First/last (stub-bearing) segments of every route vs every card interior. */
+  const stubViolations = (out: WrapOutput): string[] => {
+    const found: string[] = [];
+    for (const [id, route] of out.routes) {
+      const ends: [Pt, Pt][] = [[route[0]!, route[1]!], [route[route.length - 2]!, route[route.length - 1]!]];
+      for (const [a, b] of ends) {
+        for (const [boxId, rect] of out.rects) {
+          if (crossesInterior(a, b, rect)) found.push(`${id} stub crosses ${boxId}`);
+        }
+      }
+      // A stub endpoint inside a card (not on its frame) is also a violation.
+      for (const point of [route[1]!, route[route.length - 2]!]) {
+        for (const [boxId, rect] of out.rects) {
+          if (point.x > rect.x && point.x < rect.x + rect.width && point.y > rect.y && point.y < rect.y + rect.height) found.push(`${id} stub ends inside ${boxId}`);
+        }
+      }
+    }
+    return found;
+  };
+  const scenes: { readonly name: string; readonly out: WrapOutput }[] = [
+    { name: "fixture phone", out: run(390) },
+    { name: "fixture wide", out: run(992) },
+    {
+      name: "parallel",
+      out: solve({ steps: [mkStep("a"), mkStep("b")], ranks: [["a"], ["b"]], edges: [mkEdge("p1", "a", "b", false, "Premier"), mkEdge("p2", "a", "b", false, "Deuxieme"), mkEdge("p3", "a", "b", false, "Troisieme")] }, 390),
+    },
+    {
+      name: "backward",
+      out: solve({
+        steps: [mkStep("a"), mkStep("b"), mkStep("c")], ranks: [["a"], ["b"], ["c"]],
+        edges: [mkEdge("f1", "a", "b", false, "Aller"), mkEdge("f2", "b", "c", false, "Suite"), mkEdge("r1", "c", "a", true, "Retour un"), mkEdge("r2", "b", "a", true, "Retour deux")],
+      }, 992),
+    },
+    {
+      name: "self-loops",
+      out: solve({
+        steps: [mkStep("a"), mkStep("b")], ranks: [["a"], ["b"]], edges: [mkEdge("ab", "a", "b", false, "Suite")],
+        selfLoops: [{ id: "l1", from: "a", label: label("Boucle") }, { id: "l2", from: "a", label: label("Encore") }],
+      }, 390),
+    },
+  ];
+
+  it("P1-2: no stub crosses or ends inside any card, in every scene", () => {
+    for (const scene of scenes) expect(stubViolations(scene.out)).toEqual([]);
+  });
+
+  it("P2-6: pairwise separation holds with stubs included, and no port is shared", () => {
+    for (const scene of scenes) {
+      expect(collinearOverlaps(scene.out)).toEqual([]);
+      const starts = [...scene.out.routes.values()].map((route) => `${route[0]!.x},${route[0]!.y}`);
+      const ends = [...scene.out.routes.values()].map((route) => `${route[route.length - 1]!.x},${route[route.length - 1]!.y}`);
+      // Self-loops start and end on the same box but never on the same port.
+      expect(new Set(starts).size).toBe(starts.length);
+      expect(new Set(ends).size).toBe(ends.length);
+    }
+  });
+
+  it("P2-8: fractional sizes keep integer origins and integer route points (exact grid)", () => {
+    const fractional: WrapStep[] = [
+      { id: "a", width: 217.37, height: 55.61, centreSidesOnly: false },
+      { id: "b", width: 199.93, height: 52.49, centreSidesOnly: true },
+      { id: "c", width: 220.01, height: 56.77, centreSidesOnly: false },
+      { id: "d", width: 163.5, height: 53.3, centreSidesOnly: false },
+    ];
+    const list = [mkEdge("ab", "a", "b", false, "Un"), mkEdge("bc", "b", "c", false, "Deux"), mkEdge("cd", "c", "d", false, "Trois"), mkEdge("da", "d", "a", true, "Retour")];
+    for (const width of [390, 992]) {
+      const out = solve({ steps: fractional, ranks: [["a"], ["b"], ["c", "d"]], edges: list }, width);
+      expect(out.unroutedEdges).toEqual([]);
+      for (const rect of out.rects.values()) {
+        expect([rect.x, rect.y, rect.width, rect.height].every((n) => Number.isInteger(n))).toBe(true);
+      }
+      for (const route of out.routes.values()) {
+        for (const point of route) expect(Number.isInteger(point.x) && Number.isInteger(point.y)).toBe(true);
+      }
+      expect(stubViolations(out)).toEqual([]);
+    }
+    for (const scene of scenes) {
+      for (const rect of scene.out.rects.values()) expect(Number.isInteger(rect.x) && Number.isInteger(rect.y)).toBe(true);
+    }
+  });
+
+  it("P2-5: the grid cap is hard — a tiny cap refuses before allocation, defaults stay bounded", () => {
+    const list = [mkEdge("ab", "a", "b", false, "Suite"), mkEdge("ba", "b", "a", true, "Retour")];
+    const refused = solve({ steps: [mkStep("a"), mkStep("b")], ranks: [["a"], ["b"]], edges: list, budgets: { maxGridNodes: 10 } }, 992);
+    expect(refused.gridBudgetExceeded).toBe(true);
+    expect(refused.gridNodes).toBe(0);
+    expect(refused.routes.size).toBe(0);
+    expect([...refused.unroutedEdges].sort()).toEqual(["ab", "ba"]);
+    expect(refused.budgetExceeded).toBe(true);
+    expect(refused.rects.size).toBe(2);
+    for (const scene of scenes) {
+      expect(scene.out.gridBudgetExceeded).toBe(false);
+      expect(scene.out.gridNodes).toBeGreaterThan(0);
+      expect(scene.out.gridNodes).toBeLessThanOrEqual(100_000);
+    }
+  });
+
+  it("New P2: per-edge pop exhaustion refuses only that edge; scene exhaustion stops the scene", () => {
+    const list = [mkEdge("p1", "a", "b", false, "Premier"), mkEdge("p2", "a", "b", false, "Deuxieme"), mkEdge("p3", "a", "b", false, "Troisieme")];
+    const base = { steps: [mkStep("a"), mkStep("b")], ranks: [["a"], ["b"]] } as const;
+    // Per-edge cap of zero: every edge is attempted and refused on its own
+    // cap, but the scene flag stays clear and later edges are still tried.
+    const perEdge = solve({ ...base, edges: list, budgets: { maxPopsPerEdge: 0, maxPopsTotal: 100_000_000 } }, 390);
+    expect(perEdge.budgetExceeded).toBe(false);
+    expect(perEdge.gridBudgetExceeded).toBe(false);
+    expect([...perEdge.unroutedEdges].sort()).toEqual(["p1", "p2", "p3"]);
+    expect(perEdge.routes.size).toBe(0);
+    // Scene cap of one pop: the whole scene stops, flag set.
+    const sceneWide = solve({ ...base, edges: list, budgets: { maxPopsPerEdge: 100_000_000, maxPopsTotal: 1 } }, 390);
+    expect(sceneWide.budgetExceeded).toBe(true);
+    expect(sceneWide.routes.size + sceneWide.unroutedEdges.length).toBe(3);
+    expect(sceneWide.unroutedEdges.length).toBeGreaterThan(0);
+    // A generous per-edge cap routes the trivial parallel edges normally.
+    const generous = solve({ ...base, edges: list, budgets: { maxPopsPerEdge: 400_000, maxPopsTotal: 100_000_000 } }, 390);
+    expect(generous.unroutedEdges).toEqual([]);
+    expect(generous.routes.size).toBe(3);
+    expect(generous.budgetExceeded).toBe(false);
+  });
+
+  it("New P2: label work is capped per label and per scene, with a valid deterministic fallback", () => {
+    const list = [mkEdge("p1", "a", "b", false, "Premier"), mkEdge("p2", "a", "b", false, "Deuxieme"), mkEdge("p3", "a", "b", false, "Troisieme")];
+    const base = { steps: [mkStep("a"), mkStep("b")], ranks: [["a"], ["b"]] } as const;
+    const capped = solve({ ...base, edges: list, budgets: { maxLabelCandidatesPerLabel: 4, maxLabelCandidatesTotal: 4 } }, 390);
+    expect(capped.labelCandidatesChecked).toBeLessThanOrEqual(4);
+    expect(capped.labelBudgetExceeded).toBe(true);
+    expect(capped.unroutedEdges).toEqual([]);
+    for (const id of capped.labelBudgetExceededLabels) expect(capped.unplacedLabels).toContain(id);
+    // Whatever was placed by fallback still obeys the hard anchoring rule.
+    for (const [id, box] of capped.labels) {
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      expect(distToRoute(centre, capped.routes.get(id)!)).toBeLessThan(0.6);
+    }
+    const again = solve({ ...base, edges: list, budgets: { maxLabelCandidatesPerLabel: 4, maxLabelCandidatesTotal: 4 } }, 390);
+    expect(canonical(again)).toEqual(canonical(capped));
+    // Per-label cap alone bounds each scan across all passes (8 passes max).
+    const perLabel = solve({ ...base, edges: list, budgets: { maxLabelCandidatesPerLabel: 2, maxLabelCandidatesTotal: 10_000_000 } }, 390);
+    expect(perLabel.labelCandidatesChecked).toBeLessThanOrEqual(2 * 3 * 8);
+    for (const [id, box] of perLabel.labels) {
+      const centre = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      expect(distToRoute(centre, perLabel.routes.get(id)!)).toBeLessThan(0.6);
+    }
+    // Defaults never truncate the fixture: every label placed, no exhaustion.
+    const fixture = run(390);
+    expect(fixture.labelBudgetExceeded).toBe(false);
+    expect(fixture.labelBudgetExceededLabels).toEqual([]);
+    expect(fixture.labelCandidatesChecked).toBeGreaterThan(0);
+    expect(fixture.labelCandidatesChecked).toBeLessThanOrEqual(250_000);
   });
 });
