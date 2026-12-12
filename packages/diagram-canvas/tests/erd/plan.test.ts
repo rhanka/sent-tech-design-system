@@ -39,7 +39,7 @@ const MATRIX: Record<Cardinality, Record<Cardinality, 'to' | 'from' | 'lower'>> 
 const pair = (from: Cardinality, to: Cardinality): SemanticDocument => convertEngramErdScene({
   id: 'pair', container: 'schema',
   classes: ['Alpha', 'Beta'].map(name => ({ name, fields: [{ name: 'identifier', type: 'text', pk: true, fk: null, nullable: false }] })),
-  relations: [{ name: 'link', from: { class: 'Alpha', cardinality: from }, to: { class: 'Beta', cardinality: to } }],
+  relations: [{ name: 'link', roleLabel: '', from: { class: 'Alpha', cardinality: from }, to: { class: 'Beta', cardinality: to } }],
 } as EngramErdScene).document;
 
 describe('ERD ranking orientation (L3, §5.1)', () => {
@@ -74,7 +74,7 @@ describe('ERD deterministic ranks and hub bands (L3, §§5.2, 5.3)', () => {
     const cyclic = convertEngramErdScene({
       id: 'cycle', container: 'schema',
       classes: ['A', 'B', 'C'].map(name => ({ name, fields: [{ name: 'identifier', type: 'text', pk: true, fk: null, nullable: false }] })),
-      relations: [['A', 'B'], ['B', 'C'], ['C', 'A']].map(([from, to]) => ({ name: from + to, from: { class: from!, cardinality: '1' }, to: { class: to!, cardinality: '0..n' } })),
+      relations: ([['A', 'B'], ['B', 'C'], ['C', 'A']] as const).map(([from, to]) => ({ name: from + to, roleLabel: '', from: { class: from, cardinality: '1' }, to: { class: to, cardinality: '0..n' } })),
     } as EngramErdScene).document;
     const before = JSON.stringify(cyclic);
     const ranking = erdRanking(cyclic);
@@ -88,7 +88,7 @@ describe('ERD deterministic ranks and hub bands (L3, §§5.2, 5.3)', () => {
     const selfLoop = convertEngramErdScene({
       id: 'self', container: 'schema',
       classes: [{ name: 'Node', fields: [{ name: 'identifier', type: 'text', pk: true, fk: null, nullable: false }] }],
-      relations: [{ name: 'parent', from: { class: 'Node', cardinality: '0..n' }, to: { class: 'Node', cardinality: '0..1' } }],
+      relations: [{ name: 'parent', roleLabel: '', from: { class: 'Node', cardinality: '0..n' }, to: { class: 'Node', cardinality: '0..1' } }],
     } as EngramErdScene).document;
     const ranking = erdRanking(selfLoop);
     expect(ranking.edges).toHaveLength(0);
