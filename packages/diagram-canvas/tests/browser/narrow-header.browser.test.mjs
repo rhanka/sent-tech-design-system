@@ -13,15 +13,18 @@
  * - 520 px: no narrow layout target (above 480), but the figure is still
  *   below 600 px, so `data-header="stacked"` and the same header rows.
  * - 900 px: no `data-header`, title and controls share the first row.
- * - at every width: every PAINTED card box lies inside the painted box of
- *   its enclosing expanded zone (Fix-3 P1-A: the narrow column is sized for
- *   the display scale, cards are painted at their anatomy width), resolved
- *   from the semantic parent ids in `window.narrowHeader.parents` rather than
- *   from a geometric guess, so a card escaped from its zone is reported and
- *   never skipped (r3 P2-1); every expanded zone paints its expected title
- *   lines; and a title is either the original text word for word or, when
- *   ellipsized as a last resort, the head of that original word sequence. No
- *   edge label covers a zone title.
+ * - at every width: the painted occurrence identities equal the fixture's own
+ *   inventory (`window.narrowHeader.expected`) before any geometry is read, so
+ *   a card or a zone the figure never painted fails the run instead of being
+ *   filtered out (r4 P2-3); every PAINTED card box lies inside the painted box
+ *   of its enclosing expanded zone, resolved from the semantic parent ids in
+ *   `window.narrowHeader.parents` rather than from a geometric guess, so a card
+ *   escaped from its zone is reported and never skipped (r3 P2-1); every
+ *   expanded zone paints its expected title lines; and a title is either the
+ *   original text word for word or, when ellipsized as a last resort, a
+ *   non-empty head of that original word sequence that ends on a word boundary
+ *   (`Gover…` for `Governance`, or a bare `…`, is rejected — r4 P2-1). No edge
+ *   label covers a zone title.
  *
  * Run after building diagram-canvas and the themes package:
  *   CHROME_BIN=/path/to/chromium node packages/diagram-canvas/tests/browser/narrow-header.browser.test.mjs
@@ -72,6 +75,14 @@ function readGeometry() {
     .filter((node) => node.kind === "card")
     .map((node) => ({ occ: node.occ, box: box(node.el.querySelector(".st-diagramCard")) }))
     .filter((card) => card.box !== null);
+  // Every painted node, null boxes included: a card or a zone that never
+  // painted would otherwise be filtered out and escape verification (r4
+  // P2-3). The test compares these identities with the fixture's own
+  // inventory before it looks at any geometry.
+  const rendered = {
+    zones: nodes.filter((node) => node.kind === "zone").map((node) => node.occ).sort(),
+    cards: nodes.filter((node) => node.kind === "card").map((node) => node.occ).sort(),
+  };
   // Containment is resolved from the semantic parent (the document's `contains`
   // relations), never from a geometric guess: a card whose semantic parent is
   // not a painted expanded zone is reported, never skipped.
@@ -98,7 +109,9 @@ function readGeometry() {
   }
   // Zone title lines, joined the way the header paints them. An ellipsized
   // last line is a last resort, but the text it shows must still be the head
-  // of the original title, word for word, in order.
+  // of the original title, word for word, in order — and it must end on a
+  // word boundary: `Gover…` for `Governance`, or a bare `…`, hides a word the
+  // reader cannot recover and is never a valid truncation (r4 P2-1).
   const titles = window.narrowHeader.titles;
   const joinLines = (lines) => {
     let joined = "";
@@ -107,6 +120,11 @@ function readGeometry() {
     });
     return joined;
   };
+  /** True when `prefix` is a non-empty head of `full` that the next character of `full` closes at a word boundary. */
+  const isWordBoundaryPrefix = (prefix, full) =>
+    prefix.length > 0
+    && full.startsWith(prefix)
+    && (prefix.length === full.length || !/[\p{L}\p{N}]/u.test(full.charAt(prefix.length)));
   const brokenTitles = [];
   const missingTitles = [];
   for (const zone of zones) {
@@ -118,8 +136,8 @@ function readGeometry() {
     }
     const ellipsized = lines.at(-1).endsWith("…");
     const shown = ellipsized ? [...lines.slice(0, -1), lines.at(-1).slice(0, -1)] : lines;
-    const joined = joinLines(shown);
-    const matches = ellipsized ? full.startsWith(joined) : joined === full;
+    const joined = joinLines(shown).trim();
+    const matches = ellipsized ? isWordBoundaryPrefix(joined, full) : joined === full;
     if (!matches) brokenTitles.push(`${zone.occ}: ${JSON.stringify(lines)} vs ${JSON.stringify(full)}`);
   }
   const headerTexts = zones.map((zone) => ({
@@ -146,6 +164,7 @@ function readGeometry() {
     controls: box(figure.querySelector(".st-diagramSceneFigure-controls")),
     zones: zones.length,
     cards: cards.length,
+    rendered,
     contained,
     cardOverflow,
     unassigned,
@@ -187,6 +206,12 @@ try {
         assert.notEqual(geometry.figure, null, `${host} ${width}: no figure`);
         const label = `${host} ${width}px (target=${geometry.layoutTarget}, header=${geometry.header}, zoom=${geometry.zoom})`;
         assert.ok(geometry.themed, `${label}: the sent-tech theme is not applied`);
+        // Identities before geometry (r4 P2-3): a card or a zone the figure
+        // never painted is missing from `rendered`, so it can no longer slip
+        // through the box filters.
+        const expected = await page.evaluate(() => window.narrowHeader.expected);
+        assert.deepEqual(geometry.rendered.cards, [...expected.cards].sort(), `${label}: painted cards vs the fixture's cards`);
+        assert.deepEqual(geometry.rendered.zones, [...expected.zones].sort(), `${label}: painted zones vs the fixture's zones`);
         if (PHONE_WIDTHS.includes(width)) {
           assert.equal(geometry.layoutTarget, "narrow", `${label}: narrow layout target`);
         }
