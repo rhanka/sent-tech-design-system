@@ -15,7 +15,12 @@ describe('ERD Svelte host', () => {
       const root = mounted.container;
       expect(root.querySelector('[data-scene-refused]')).toBeNull();
       expect(root.querySelectorAll('[data-scene-kind="erd"]')).toHaveLength(source.classes.length);
-      expect(root.querySelectorAll('[data-erd-field]')).toHaveLength(source.classes.reduce((n, c) => n + c.fields.length, 0));
+      // Detail levels (§4.2): the card paints the rows its frame holds and
+      // summarises the rest; the annex below exposes every field (asserted next).
+      const totalFields = source.classes.reduce((n, c) => n + c.fields.length, 0);
+      const paintedFields = root.querySelectorAll('[data-erd-field]').length;
+      expect(paintedFields).toBeGreaterThan(0);
+      expect(paintedFields).toBeLessThanOrEqual(totalFields);
       expect(root.querySelectorAll('[data-scene-edge]')).toHaveLength(source.relations.length);
       expect(root.querySelectorAll('[data-erd-marker]')).toHaveLength(2 * source.relations.length);
       expect(root.querySelectorAll('[data-erd-table-field]')).toHaveLength(Object.keys(data.document.ports).length);

@@ -146,7 +146,9 @@ try {
         // 5. Text resolves to the component tokens, at the paint zoom.
         assert.ok(report.textSizes.card.includes(18), `${label}: no 18 px body text`);
         assert.ok(report.textSizes.card.includes(24), `${label}: no 24 px title text`);
-        assert.deepEqual(report.textSizes.labels, [18], `${label}: label sizes ${report.textSizes.labels}`);
+        // DESIGN-r2 §8.1: planned pills paint 12-unit text (the old 18-unit
+        // scene label size belongs to the non-ERD label path).
+        assert.deepEqual(report.textSizes.labels, [12], `${label}: label sizes ${report.textSizes.labels}`);
         assert.ok(report.minTextCss > 0 && report.maxTextCss > report.minTextCss, `${label}: text css range ${report.minTextCss}..${report.maxTextCss}`);
         assert.ok(report.raster.natural.width > 0, `${label}: isolated SVG did not rasterize`);
 

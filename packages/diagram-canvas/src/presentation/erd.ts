@@ -419,21 +419,27 @@ export interface ErdMarker {
     readonly radius: number;
   };
 }
-/** The outward direction follows the edge away from the card; geometry is token driven. */
-export function erdMarkerGeometry(cardinality: ErdCardinality, anchor: Vec2, direction: Vec2, tokens: {
-  readonly [K in keyof typeof ERD_GEOMETRY]: number;
-} = ERD_GEOMETRY): ErdMarker {
+/**
+ * IE cardinality marker geometry of DESIGN-r2 §7, in local coordinates: `t` is the
+ * distance outward from the card and `v` the perpendicular displacement. Bars span
+ * v = -7..7 at t = 6 (maximum marker) and t = 16 (minimum marker); the crow's foot
+ * joins (11, 0) to (2, -7), (2, 0) and (2, 7); the optional circle has radius 3.5
+ * at t = 16. The envelope is 22 x 16 and the endpoint stub 24.
+ */
+export const ERD_MARKER_GEOMETRY = { near: 6, far: 16, apex: 11, toe: 2, half: 7, radius: 3.5 } as const;
+/** The outward direction follows the edge away from the card. */
+export function erdMarkerGeometry(cardinality: ErdCardinality, anchor: Vec2, direction: Vec2): ErdMarker {
   const n = Math.hypot(direction.x, direction.y) || 1, dx = direction.x / n, dy = direction.y / n;
   const p = (along: number, across: number): Vec2 => ({ x: anchor.x + dx * along - dy * across, y: anchor.y + dy * along + dx * across });
-  const l = tokens.markerLength, h = tokens.markerHalfWidth, g = tokens.markerGap;
+  const g = ERD_MARKER_GEOMETRY;
   const many = cardinality.endsWith('n'), optional = cardinality.startsWith('0');
   const lines: [
     Vec2,
     Vec2
-  ][] = many ? [[p(l / 2, 0), p(g, -h)], [p(l / 2, 0), p(g, 0)], [p(l / 2, 0), p(g, h)]] : [[p(g, -h), p(g, h)]];
+  ][] = many ? [[p(g.apex, 0), p(g.toe, -g.half)], [p(g.apex, 0), p(g.toe, 0)], [p(g.apex, 0), p(g.toe, g.half)]] : [[p(g.near, -g.half), p(g.near, g.half)]];
   if (!optional)
-    lines.push([p(l - g, -h), p(l - g, h)]);
-  return { lines, ...(optional ? { circle: { center: p(l - tokens.markerRadius, 0), radius: tokens.markerRadius } } : {}) };
+    lines.push([p(g.far, -g.half), p(g.far, g.half)]);
+  return { lines, ...(optional ? { circle: { center: p(g.far, 0), radius: g.radius } } : {}) };
 }
 export function renderErdMarkerSvg(cardinality: ErdCardinality, anchor: Vec2, direction: Vec2): string {
   const marker = erdMarkerGeometry(cardinality, anchor, direction);

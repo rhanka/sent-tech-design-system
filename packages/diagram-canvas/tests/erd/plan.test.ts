@@ -24,10 +24,15 @@ const idOf = (document: SemanticDocument, name: string): string =>
 
 const CARDINALITIES = ['1', '0..1', '1..n', '0..n'] as const;
 type Cardinality = (typeof CARDINALITIES)[number];
-// §5.1, row = `from` cardinality, column = `to` cardinality.
+// §5.1, row = `from` cardinality, column = `to` cardinality, with the conductor
+// decision (decide-and-trace) overriding two cells: in a specialization or
+// generalization the supertype sits ABOVE its subtypes, and the supertype end
+// is the optional-one end, so between required-one and optional-one the
+// OPTIONAL-one endpoint is the ranking parent (`1`->`0..1` is `to`, and
+// `0..1`->`1` is `from`). DESIGN-r2 11.2 core acceptance agrees.
 const MATRIX: Record<Cardinality, Record<Cardinality, 'to' | 'from' | 'lower'>> = {
-  '1': { '1': 'to', '0..1': 'from', '1..n': 'from', '0..n': 'from' },
-  '0..1': { '1': 'to', '0..1': 'to', '1..n': 'from', '0..n': 'from' },
+  '1': { '1': 'to', '0..1': 'to', '1..n': 'from', '0..n': 'from' },
+  '0..1': { '1': 'from', '0..1': 'to', '1..n': 'from', '0..n': 'from' },
   '1..n': { '1': 'to', '0..1': 'to', '1..n': 'lower', '0..n': 'lower' },
   '0..n': { '1': 'to', '0..1': 'to', '1..n': 'lower', '0..n': 'lower' },
 };
@@ -116,6 +121,14 @@ describe('ERD render plan (L3, §§3, 6.1-6.3, 6.7)', () => {
     const result = plan(core, 992);
     const ranks = result.ranking.rankOf;
     for (const edge of result.ranking.edges) expect(ranks[edge.from]!).toBeLessThan(ranks[edge.to]!);
+    // Conductor decision / DESIGN 11.2: Party is the supertype and sits ABOVE
+    // Person and Organization in rank and on the page.
+    const party = idOf(core, 'Party');
+    for (const child of ['Person', 'Organization']) {
+      expect(ranks[party]!).toBeLessThan(ranks[idOf(core, child)]!);
+      expect(result.cards.find(card => card.entity === party)!.frame.y)
+        .toBeLessThan(result.cards.find(card => card.entity === idOf(core, child))!.frame.y);
+    }
     for (const size of [...result.channels.inline, ...result.channels.block]) {
       expect(size).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.channelCap);
       expect(size % ERD_PLAN_GEOMETRY.channelStep).toBe(0);
