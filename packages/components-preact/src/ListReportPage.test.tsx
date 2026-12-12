@@ -82,14 +82,26 @@ describe("ListReportPage (Preact)", () => {
     const onsearch = vi.fn();
     renderListReportPage({ onsearch });
     const input = screen.getByRole("searchbox") as HTMLInputElement;
-    const label = screen.getByText("Rechercher une facture");
+    const label = screen.getByText("Rechercher une facture").closest("label") as HTMLLabelElement;
     expect(input.id).not.toBe("");
+    expect(label.className).toBe("st-field__control");
     expect(label.getAttribute("for")).toBe(input.id);
     expect(input.className).toBe("st-search__control st-search__input");
     expect(input.placeholder).toBe("Rechercher…");
     fireEvent.input(input, { target: { value: "Alpha" } });
     expect(onsearch).toHaveBeenCalledWith("Alpha");
     expect(input.value).toBe("Alpha");
+  });
+
+  it("routes the Search clear button through the query state and onsearch(\"\")", () => {
+    const onsearch = vi.fn();
+    renderListReportPage({ onsearch });
+    const input = screen.getByRole("searchbox") as HTMLInputElement;
+    fireEvent.input(input, { target: { value: "abc" } });
+    expect(input.value).toBe("abc");
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(input.value).toBe("");
+    expect(onsearch.mock.calls).toEqual([["abc"], [""]]);
   });
 
   it("renders the filters as a labelled group of pills", () => {

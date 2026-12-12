@@ -112,7 +112,7 @@ export function ObjectPage({
               <span className="st-op__kpiLabel">{kpi.label}</span>
               <span className="st-op__kpiValue">
                 {kpi.value}
-                {kpi.unit ? <span className="st-op__kpiUnit"> {kpi.unit}</span> : null}
+                {kpi.unit ? <span className="st-op__kpiUnit">{kpi.unit}</span> : null}
               </span>
             </div>
           ))}

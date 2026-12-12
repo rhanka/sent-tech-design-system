@@ -17,18 +17,22 @@ export type SideNavProps = HTMLAttributes<HTMLElement> & {
 export function SideNav({ items, label = "Navigation", className, ...rest }: SideNavProps) {
   return (
     <nav {...rest} className={classNames("st-sidenav st-sideNav", className)} aria-label={label}>
-      {items.map((item) => (
-        <a
-          key={item.href}
-          href={item.href}
-          className={classNames(
-            "st-sidenav__link st-sideNav__link",
-            item.active && "st-sidenav__link--active st-sideNav__link--active",
-          )}
-        >
-          {item.label}
-        </a>
-      ))}
+      <ul>
+        {items.map((item) => (
+          <li key={item.href}>
+            <a
+              href={item.href}
+              aria-current={item.active ? "page" : undefined}
+              className={classNames(
+                "st-sidenav__link st-sideNav__link",
+                item.active && "st-sidenav__link--active st-sideNav__link--active",
+              )}
+            >
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ul>
     </nav>
   );
 }
