@@ -75,4 +75,18 @@ if (host === "vue") {
 } else {
   mount(SvelteFigure as never, { target: scene, props });
 }
-Object.assign(window, { narrowHeader: { host, titles } });
+// The scene paints every card and zone as a flat, absolutely positioned node,
+// so the DOM cannot say which zone holds which card. The witness asserts
+// containment against the semantic parent, read from the document's own
+// `contains` relations (hf-narrow r3, P2-1).
+const parents = Object.fromEntries(
+  (Object.values(raw.relations) as unknown as { type: string; endpoints: { role: string; target: string }[] }[])
+    .filter((relation) => relation.type === "contains")
+    .map((relation) => {
+      const parent = relation.endpoints.find((endpoint) => endpoint.role === "parent")!;
+      const child = relation.endpoints.find((endpoint) => endpoint.role === "child")!;
+      const occ = (target: string) => occurrenceRef(`e.${target.replace(/^entity:/, "")}` as never);
+      return [occ(child.target), occ(parent.target)];
+    }),
+);
+Object.assign(window, { narrowHeader: { host, titles, parents } });

@@ -21,7 +21,7 @@ import {
 } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, LegacyFooterCaption } from "../presentation/diagramCardModel.js";
 
-import type { LayoutHints } from "./hints.js";
+import type { LayoutComposition, LayoutHints } from "./hints.js";
 import type { LineMeasurer } from "./measure.js";
 
 /** L-R5: the only two flows the engine draws. */
@@ -231,28 +231,40 @@ export function isNarrowHeaderWidth(width: number): boolean {
 }
 
 /**
- * hf-narrow Fix-3 (P1-B): whether a host forwards a narrow frame width to
- * the engine for these hints. A scene without a composition always does
- * (responsive card packing). A composed scene does only when the phone
- * column can hold everything its author placed side by side:
+ * hf-narrow Fix-3 (P1-B), r3 (P1-3): whether the phone column can hold what
+ * this composition's author placed side by side. It is false when:
  *
- * - no peripheral column on the root grid — the single-column restack keeps
- *   it beside the stack with its `from_band` dropped, stretched over the
- *   whole stack (empty bands), and the legend loses its free cell;
- * - no child grid with several stage columns and no `row` stack — the
- *   restack cannot fold them, so their cards would overflow the column.
+ * - the root grid declares a peripheral column — the single-column restack
+ *   keeps it beside the stack with its `from_band` dropped, stretched over
+ *   the whole stack (empty bands), and the legend loses its free cell;
+ * - a child grid declares several stage columns, or a stack runs as a `row`
+ *   — the restack cannot fold them, so their cards would overflow the
+ *   column.
  *
- * Other compositions keep their nominal layout and pan, exactly as before
- * hf-narrow (the same conservative signals as the elements narrow gate).
+ * One predicate for both readers: the hosts gate forwarding on it through
+ * {@link forwardsNarrowLayoutWidth}, and the engine gates its own restack on
+ * it (`layoutMeasured`), so an explicit `targetWidth` narrows exactly the
+ * compositions a forwarded frame width would.
  */
-export function forwardsNarrowLayoutWidth(hints: LayoutHints | undefined): boolean {
-  const composition = hints?.composition;
-  if (composition === undefined) return true;
+export function supportsNarrowRestack(composition: LayoutComposition): boolean {
   if ((composition.grids.root.peripheral_columns?.length ?? 0) > 0) return false;
   for (const [scope, grid] of Object.entries(composition.grids)) {
     if (scope !== "root" && Array.isArray(grid?.stage_columns) && grid.stage_columns.length > 1) return false;
   }
   return !Object.values(composition.stacks).some((stack) => stack?.axis === "row");
+}
+
+/**
+ * hf-narrow Fix-3 (P1-B): whether a host forwards a narrow frame width to
+ * the engine for these hints. A scene without a composition always does
+ * (responsive card packing). A composed scene does only when the phone
+ * column can hold it — see {@link supportsNarrowRestack}. Other
+ * compositions keep their nominal layout and pan, exactly as before
+ * hf-narrow (the same conservative signals as the elements narrow gate).
+ */
+export function forwardsNarrowLayoutWidth(hints: LayoutHints | undefined): boolean {
+  const composition = hints?.composition;
+  return composition === undefined ? true : supportsNarrowRestack(composition);
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;

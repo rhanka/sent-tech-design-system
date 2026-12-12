@@ -183,6 +183,7 @@ import {
   refusedLayout,
   resolveRowPack,
   ROOT_LEVEL_KEY,
+  supportsNarrowRestack,
   validateRowPack,
   type LayoutMetrics,
   type LayoutOptions,
@@ -1416,9 +1417,16 @@ function layoutMeasuredPass(
   // hf-narrow Fix-2 (P1-1): the restack gate is the same single
   // NARROW_MAX_WIDTH threshold the hosts use to forward the frame width
   // (isNarrowLayoutWidth), not the narrower PHONE_MAX_WIDTH fit report.
+  // hf-narrow r3 (P1-3): composition eligibility is checked HERE too, not
+  // only in the hosts' forwarding gate, so an explicit `targetWidth` (a
+  // consumer passing 414) narrows exactly the compositions a forwarded frame
+  // width would: a peripheral column or an unfoldable child grid keeps its
+  // nominal layout at any narrow width.
   const narrowRestackActive =
     isNarrowLayoutWidth(options.targetWidth) &&
-    composition?.grids.root !== undefined &&
+    composition !== undefined &&
+    supportsNarrowRestack(composition) &&
+    composition.grids.root !== undefined &&
     Array.isArray(composition.grids.root.stage_columns) &&
     composition.grids.root.stage_columns.length > 1 &&
     rootOrder.length > 2;
