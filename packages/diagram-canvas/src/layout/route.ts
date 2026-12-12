@@ -99,6 +99,32 @@ export interface RouteRequest {
   readonly within?: Rect;
 }
 
+/** A gap between two sibling layer zones, and the longitudinal tracks it offers. */
+export interface LayerCorridor {
+  /** True when the corridor runs left-right: the gap between vertically stacked zones. */
+  readonly horizontal: boolean;
+  readonly rect: Rect;
+  /** Coordinates inside the corridor on the axis it separates (`y` for a horizontal corridor). */
+  readonly tracks: readonly number[];
+}
+
+/**
+ * The frame stack of a layered diagram (the archimate@2 layer bands).
+ *
+ * Inter-layer links belong in the corridors BETWEEN the frames: they never
+ * travel along or outside a frame edge. `envelope` is the union of the sibling
+ * frames and no route leaves it, `labels` are the painted frame tabs (exact,
+ * never inflated, so a route goes round its title instead of through it), and
+ * `corridors` carry the tracks the gaps between the frames offer.
+ */
+export interface LayerStack {
+  /** The sibling frames themselves: the layer bands of the stack. */
+  readonly frames: readonly EntityRef[];
+  readonly envelope: Rect;
+  readonly labels: readonly Rect[];
+  readonly corridors: readonly LayerCorridor[];
+}
+
 export interface RouteOutcome {
   readonly routes: ReadonlyMap<RelationRef, readonly Vec2[]>;
   readonly obstructed: readonly RelationRef[];
@@ -692,6 +718,14 @@ export function routeEdges(input: {
    * drawing each take their own lane — and each lane holds its own label.
    */
   readonly lanes?: { readonly xs: readonly number[]; readonly ys: readonly number[] };
+  /**
+   * Sibling layer frames (archimate@2 layer bands) and the corridors between
+   * them. Given a stack, the search adds one grid line per corridor track,
+   * treats each frame label as an exact obstacle, and refuses any unit that
+   * runs outside the frames envelope — so an inter-layer link goes through a
+   * corridor instead of hugging or leaving a frame edge.
+   */
+  readonly layerStack?: LayerStack;
   /** Measured layouts avoid raw interiors even when routing is obstructed. */
   readonly avoidFallbackInteriors?: boolean;
   /** Optional priority subset routed before other requests (deterministic conflict repair). */
@@ -723,7 +757,17 @@ export function routeEdges(input: {
     ...entities.map((id) => grow(id, rects.get(id)!, clearance)),
     // Synthetic ids: never an entity reference, hence never in `passable`.
     ...(input.barriers ?? []).map((rect, index) => grow(`barrier:${String(index)}` as EntityRef, rect, barrierPad)),
+    // A frame label is exact: inflating it by the border clearance would swallow
+    // the corridor track that runs alongside the frame.
+    ...(input.layerStack?.labels ?? []).map((rect, index) => grow(`layer-label:${String(index)}` as EntityRef, rect, 0)),
   ];
+  // A layered diagram keeps every route inside its frames: travel along a row or
+  // a column outside the envelope is what hugs or leaves a frame edge.
+  const envelope = input.layerStack?.envelope;
+  const outsideColumn = (x: number): boolean =>
+    envelope !== undefined && (x < envelope.x - SPACING_EPS || x > envelope.x + envelope.width + SPACING_EPS);
+  const outsideRow = (y: number): boolean =>
+    envelope !== undefined && (y < envelope.y - SPACING_EPS || y > envelope.y + envelope.height + SPACING_EPS);
 
   const withChannels = (pairs: readonly (readonly [number, number])[]): number[] => {
     const starts = new Set<number>();
@@ -799,6 +843,12 @@ export function routeEdges(input: {
   }
   for (const x of input.lanes?.xs ?? []) xValues.push(x);
   for (const y of input.lanes?.ys ?? []) yValues.push(y);
+  // One grid line per corridor track, so an inter-layer route has a line of its
+  // own between two frames instead of the clearance line that hugs a frame edge.
+  for (const corridor of input.layerStack?.corridors ?? []) {
+    if (corridor.horizontal) yValues.push(...corridor.tracks);
+    else xValues.push(...corridor.tracks);
+  }
   const xs = [...new Set(xValues)].sort((a, b) => a - b);
   const ys = [...new Set(yValues)].sort((a, b) => a - b);
   const nx = xs.length;
@@ -974,7 +1024,7 @@ export function routeEdges(input: {
   // MAJ-2: blind single-elbow fallback sliced through cards. Test both elbow
   // orientations and outer-perimeter 2-bend detours against the raw
   // (uninflated) obstacle rectangles before falling back.
-  const rawRects: Rect[] = [...rects.values(), ...(input.barriers ?? [])];
+  const rawRects: Rect[] = [...rects.values(), ...(input.barriers ?? []), ...(input.layerStack?.labels ?? [])];
   const throughRaw = (a: Vec2, b: Vec2): number => {
     let hits = 0;
     for (const rect of rawRects) {
@@ -1421,7 +1471,7 @@ export function routeEdges(input: {
       if (known === 1 || known === 2) return known === 2;
       let count = coverH[unit]!;
       for (const o of excluded) if (coversH(o, i, j)) count -= 1;
-      const blocked = count > 0 || (passableRects.length > 0 && passableWallBlockedH(i, j));
+      const blocked = count > 0 || outsideRow(ys[j]!) || (passableRects.length > 0 && passableWallBlockedH(i, j));
       if (mask !== undefined) mask.horizontal[unit] = blocked ? 2 : 1;
       return blocked;
     };
@@ -1431,12 +1481,12 @@ export function routeEdges(input: {
       if (known === 1 || known === 2) return known === 2;
       let count = coverV[unit]!;
       for (const o of excluded) if (coversV(o, i, j)) count -= 1;
-      const blocked = count > 0 || (passableRects.length > 0 && passableWallBlockedV(i, j));
+      const blocked = count > 0 || outsideColumn(xs[i]!) || (passableRects.length > 0 && passableWallBlockedV(i, j));
       if (mask !== undefined) mask.vertical[unit] = blocked ? 2 : 1;
       return blocked;
     };
-    const blockedHFast = (i: number, j: number) => coverH[j * nx + i]! > 0;
-    const blockedVFast = (i: number, j: number) => coverV[j * nx + i]! > 0;
+    const blockedHFast = (i: number, j: number) => coverH[j * nx + i]! > 0 || outsideRow(ys[j]!);
+    const blockedVFast = (i: number, j: number) => coverV[j * nx + i]! > 0 || outsideColumn(xs[i]!);
     const isBlockedH = excludedEmpty ? blockedHFast : blockedH;
     const isBlockedV = excludedEmpty ? blockedVFast : blockedV;
 

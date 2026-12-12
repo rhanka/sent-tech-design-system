@@ -16,6 +16,12 @@ export const ARCHIMATE_JUNCTION_SIZE = 20;
 export const ARCHIMATE_GAP = 72;
 export const ARCHIMATE_ZONE_PADDING = Object.freeze({ top: 72, right: 24, bottom: 24, left: 24 });
 export const ARCHIMATE_HEADER_ROW = 44;
+/**
+ * Painter metrics of a frame's label tab (see `ARCHIMATE_SPARX_GEOMETRY`):
+ * the title is painted at 21, the tab pads 26 around it and stands inside the
+ * 72 zone padding, so that band bounds the label box the router keeps clear.
+ */
+export const ARCHIMATE_ZONE_TAB = Object.freeze({ titleSize: 21, padding: 26 });
 /** Painted scale cap: the 0.8 px per world unit of the validated reference renders. */
 export const ARCHIMATE_MAX_DISPLAY_SCALE = 0.8;
 /** Readability floor: the 12 unit type label stays at 8 CSS px or more (12 x 2/3). */

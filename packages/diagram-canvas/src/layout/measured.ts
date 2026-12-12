@@ -60,6 +60,7 @@ import {
   type DiagramPresentation,
   type EntityOccurrence,
   type EntityRef,
+  type LayoutGrid,
   type OccurrenceRef,
   type PortOccurrence,
   type PortRef,
@@ -118,7 +119,7 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING } from "./archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, isArchimateDocument } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
@@ -162,7 +163,7 @@ import {
 import { measureBundleLabel } from "./bundleLabel.js";
 import { channelCapacity, channelGap, channelMetrics, type LayoutChannel } from "./channels.js";
 import { chooseOrientation, narrowCardRows, packColumns, packRows, seatShelves, type PackBox } from "./pack.js";
-import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict } from "./route.js";
+import { createRouteRepairMemo, labelDetour, routeEdges, routesConflict, subdivideChannelTracks, type LayerCorridor, type LayerStack } from "./route.js";
 import {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -1361,12 +1362,22 @@ function layoutMeasuredPass(
   // Tiny scenes (two visible roots or fewer) keep the authored layout: there
   // is no multi-zone stack to win back, and forcing vertical docks obstructs
   // their short links (defect B r7 scene).
+  // archimate@2 on a phone: a layered notation reads down the page. Every
+  // authored staged grid — the root AND each nested container — is re-solved
+  // single-column (organization's actors hold four stage columns inside), so
+  // the drawing fits the phone width instead of overflowing it sideways.
+  const archimatePhone =
+    isArchimateDocument(document) &&
+    options.targetWidth > 0 &&
+    options.targetWidth <= PHONE_MAX_WIDTH;
   const narrowRestackActive =
-    options.targetWidth <= PHONE_MAX_WIDTH &&
-    composition?.grids.root !== undefined &&
-    Array.isArray(composition.grids.root.stage_columns) &&
-    composition.grids.root.stage_columns.length > 1 &&
-    rootOrder.length > 2;
+    archimatePhone
+      ? composition?.grids !== undefined && rootOrder.length > 0
+      : options.targetWidth <= PHONE_MAX_WIDTH &&
+        composition?.grids.root !== undefined &&
+        Array.isArray(composition.grids.root.stage_columns) &&
+        composition.grids.root.stage_columns.length > 1 &&
+        rootOrder.length > 2;
   // Reserve the phone column for zones and its padded interior for leaves.
   const narrowZoneMax = options.targetWidth - 10;
   const narrowLeafMax = narrowZoneMax - 2 * contentInset;
@@ -1401,6 +1412,43 @@ function layoutMeasuredPass(
         root: narrowRestackGridForPhone(composition!.grids.root!, stackedOrder),
       },
     };
+  }
+  // archimate@2 phone: the nested staged grids are re-solved single-column too,
+  // each scope ordered by its own relation adjacency (a link between two
+  // children keeps them neighbours), so no card row overflows the column.
+  if (archimatePhone && composition?.grids !== undefined) {
+    const grids = composition.grids;
+    const restacked: Record<string, LayoutGrid> = {};
+    const childScopeOf = (id: EntityRef, members: ReadonlySet<EntityRef>): EntityRef | undefined => {
+      let current: EntityRef | undefined = id;
+      while (current !== undefined) {
+        if (members.has(current)) return current;
+        current = placementParentOf(current);
+      }
+      return undefined;
+    };
+    const adjacencyOrder = (children: readonly EntityRef[]): EntityRef[] => {
+      if (children.length <= 2) return [...children];
+      const members = new Set(children);
+      const weight = new Map<string, number>();
+      const keyOf = (left: EntityRef, right: EntityRef): string =>
+        left < right ? `${left}|${right}` : `${right}|${left}`;
+      for (const edge of graph.edges) {
+        const left = childScopeOf(edge.source.entity, members);
+        const right = childScopeOf(edge.target.entity, members);
+        if (left === undefined || right === undefined || left === right) continue;
+        const key = keyOf(left, right);
+        weight.set(key, (weight.get(key) ?? 0) + 1);
+      }
+      return sortNarrowStackByAdjacency(children, (left, right) => weight.get(keyOf(left, right)) ?? 0);
+    };
+    for (const scopeKey of Object.keys(grids).sort(byString)) {
+      const grid = (grids as Readonly<Record<string, LayoutGrid | undefined>>)[scopeKey];
+      if (grid === undefined) continue;
+      const children = scopeKey === "root" ? rootOrder : placedChildrenOf(scopeKey as EntityRef);
+      restacked[scopeKey] = narrowRestackGridForPhone(grid, adjacencyOrder(children));
+    }
+    composition = { ...composition, grids: restacked as typeof composition.grids };
   }
   const orderedChildren = new Map<EntityRef, EntityRef[]>();
   const orderedChildrenOf = (id: EntityRef): EntityRef[] => {
@@ -3630,7 +3678,153 @@ function layoutMeasuredPass(
           ...(within === undefined ? {} : { within }),
         };
       });
-    let requests = buildRequests(finalDocks);
+    // archimate@2: a fan of one relation type around one hub draws ONE head.
+    // The members keep their own far dock and share the hub end exactly, as they
+    // already do whenever the layout happens to dock them all on the same side;
+    // the painter then groups them into one canonical head instead of one per
+    // member (one composition diamond, not three).
+    const fanHubEndOf = (type: string): "source" | "target" | undefined =>
+      type === "composition" || type === "aggregation" ? "source" : type === "specialization" ? "target" : undefined;
+    // Every relation of a shared archimate fan: the members paint ONE head, so
+    // their shared dock point and shared trunk are exempt from the spacing audit
+    // among themselves, exactly like the members of one comb (§4.6 step 7).
+    const fanGroupOf = new Map<string, string>();
+    const withFanHubDocks = (source: ReadonlyMap<RelationRef, EdgeDocks>): Map<RelationRef, EdgeDocks> => {
+      const docksOf = new Map<RelationRef, EdgeDocks>(source);
+      if (!isArchimateDocument(document)) return docksOf;
+      const fans = new Map<string, { readonly end: "source" | "target"; readonly members: { readonly id: RelationRef; readonly docks: EdgeDocks }[] }>();
+      for (const edge of drawnEdges) {
+        const type = document.relations[edge.relation]?.type;
+        const end = type === undefined ? undefined : fanHubEndOf(type);
+        if (type === undefined || end === undefined) continue;
+        const id = edge.occurrence as unknown as RelationRef;
+        const docks = docksOf.get(id);
+        if (docks === undefined) continue;
+        // An authored port owns its dock: never pull it onto a shared head.
+        if (docks[end].port !== undefined) continue;
+        const key = `${type}|${String(docks[end].entity)}`;
+        const fan = fans.get(key) ?? { end, members: [] };
+        fan.members.push({ id, docks });
+        fans.set(key, fan);
+      }
+      for (const fan of [...fans.values()].sort((left, right) => byString(left.members[0]!.id, right.members[0]!.id))) {
+        if (fan.members.length < 2) continue;
+        // The side the members already agree on (the most of them), then the
+        // slot of the smallest relation id on it: the same deterministic order
+        // the layout uses, and the same dock they share at a wide width.
+        const sideVotes = new Map<PortSide, number>();
+        for (const member of fan.members) {
+          const side = member.docks[fan.end].side;
+          sideVotes.set(side, (sideVotes.get(side) ?? 0) + 1);
+        }
+        const side = [...sideVotes.entries()].sort((left, right) => right[1] - left[1] || byString(left[0], right[0]))[0]![0];
+        const canonical = [...fan.members]
+          .sort((left, right) => byString(left.id, right.id))
+          .find((member) => member.docks[fan.end].side === side)!.docks[fan.end];
+        for (const member of fan.members) fanGroupOf.set(String(member.id), String(fan.members[0]!.id));
+        for (const member of fan.members) {
+          if (member.docks[fan.end] === canonical) continue;
+          docksOf.set(member.id, fan.end === "source"
+            ? { source: canonical, target: member.docks.target }
+            : { source: member.docks.source, target: canonical });
+        }
+      }
+      return docksOf;
+    };
+    let requests = buildRequests(withFanHubDocks(finalDocks));
+    // archimate@2 layer bands: an inter-layer link belongs in the corridor
+    // BETWEEN two sibling frames — never along or outside a frame edge, and
+    // never through a frame's label tab (« Application »). The stack carries
+    // the frame envelope, the label boxes (exact, never inflated) and the
+    // tracks the gaps between the frames offer.
+    const labelBoxOf = (id: EntityRef, rect: Rect): Rect => {
+      const header = headers.get(id);
+      const title = header === undefined ? 0 : header.title.width;
+      const kicker = header?.kicker === undefined ? 0 : header.kicker.width;
+      const painted = (Math.max(title, kicker) * ARCHIMATE_ZONE_TAB.titleSize) / anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id))).title.size;
+      return {
+        x: rect.x,
+        y: rect.y,
+        width: Math.min(rect.width, Math.ceil(painted) + ARCHIMATE_ZONE_TAB.padding),
+        height: Math.min(rect.height, ARCHIMATE_ZONE_PADDING.top),
+      };
+    };
+    const corridorBetween = (a: Rect, b: Rect): LayerCorridor | undefined => {
+      const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y);
+      const above = a.y + a.height <= b.y + 1e-6;
+      const below = b.y + b.height <= a.y + 1e-6;
+      if (above || below) {
+        const lo = above ? a.y + a.height : b.y + b.height;
+        const hi = above ? b.y : a.y;
+        if (!(hi > lo) || overlapX <= 0) return undefined;
+        return {
+          horizontal: true,
+          rect: { x: Math.max(a.x, b.x), y: lo, width: overlapX, height: hi - lo },
+          tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
+        };
+      }
+      const leftOf = a.x + a.width <= b.x + 1e-6;
+      const rightOf = b.x + b.width <= a.x + 1e-6;
+      if (!leftOf && !rightOf) return undefined;
+      const lo = leftOf ? a.x + a.width : b.x + b.width;
+      const hi = leftOf ? b.x : a.x;
+      if (!(hi > lo) || overlapY <= 0) return undefined;
+      return {
+        horizontal: false,
+        rect: { x: lo, y: Math.max(a.y, b.y), width: hi - lo, height: overlapY },
+        tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
+      };
+    };
+    const layerStack: LayerStack | undefined = (() => {
+      if (!isArchimateDocument(document)) return undefined;
+      const siblings = new Map<EntityRef | undefined, { readonly id: EntityRef; readonly rect: Rect }[]>();
+      for (const id of [...rects.keys()].sort(byString)) {
+        if (!isStretchedBox(id)) continue;
+        const parent = placementParentOf(id);
+        const group = siblings.get(parent);
+        if (group === undefined) siblings.set(parent, [{ id, rect: rects.get(id)! }]);
+        else group.push({ id, rect: rects.get(id)! });
+      }
+      const frames: { readonly id: EntityRef; readonly rect: Rect }[] = [];
+      const pairs: { readonly a: Rect; readonly b: Rect; readonly aId: EntityRef; readonly bId: EntityRef }[] = [];
+      for (const [, group] of [...siblings.entries()].sort(([left], [right]) => byString(String(left), String(right)))) {
+        if (group.length < 2) continue;
+        group.sort((left, right) => byString(left.id, right.id));
+        frames.push(...group);
+        for (let first = 0; first < group.length; first += 1) {
+          for (let second = first + 1; second < group.length; second += 1) {
+            const a = group[first]!, b = group[second]!;
+            pairs.push({ a: a.rect, b: b.rect, aId: a.id, bId: b.id });
+          }
+        }
+      }
+      // Two frames share a corridor only when no third frame sits between them:
+      // the gap across a whole band is not a corridor, it is that band.
+      const corridors: LayerCorridor[] = [];
+      for (const pair of pairs) {
+        const corridor = corridorBetween(pair.a, pair.b);
+        if (corridor === undefined || corridor.tracks.length === 0) continue;
+        if (frames.some((frame) => frame.id !== pair.aId && frame.id !== pair.bId
+          && rectsIntersect(frame.rect, corridor.rect))) continue;
+        corridors.push(corridor);
+      }
+      if (frames.length < 2 || corridors.length === 0) return undefined;
+      const minX = Math.min(...frames.map((frame) => frame.rect.x));
+      const minY = Math.min(...frames.map((frame) => frame.rect.y));
+      return {
+        frames: frames.map((frame) => frame.id),
+        envelope: {
+          x: minX,
+          y: minY,
+          width: Math.max(...frames.map((frame) => frame.rect.x + frame.rect.width)) - minX,
+          height: Math.max(...frames.map((frame) => frame.rect.y + frame.rect.height)) - minY,
+        },
+        labels: frames.map((frame) => labelBoxOf(frame.id, frame.rect)),
+        corridors,
+      };
+    })();
+
     // Lanes outside the drawing, over and under it, one label pitch apart:
     // labelled routes going round the drawing spread over them instead of
     // sharing the one clearance line, so each keeps room for its label.
@@ -3674,7 +3868,9 @@ function layoutMeasuredPass(
           height: height + 2 * (spareY + allowance),
         };
       }
-      const lanes = narrowRestackActive
+      // A layered archimate drawing offers its corridors, never a lane outside
+      // the frames: a side lane IS the frame-edge hug the layer stack forbids.
+      const lanes = narrowRestackActive || layerStack !== undefined
         ? 0
         : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareY / pitch));
       for (let lane = 1; lane <= lanes; lane += 1) {
@@ -3685,7 +3881,7 @@ function layoutMeasuredPass(
       // round via the side fell back to an obstructed elbow. One X lane per
       // side mirrors the Y lanes above. Narrow restack disables them: side
       // detours are exactly what widens the phone viewBox.
-      const lanesX = narrowRestackActive
+      const lanesX = narrowRestackActive || layerStack !== undefined
         ? 0
         : Math.min(markSizes.length, OUTER_LANES, 1 + Math.floor(spareX / pitchX));
       for (let lane = 1; lane <= lanesX; lane += 1) {
@@ -3696,8 +3892,12 @@ function layoutMeasuredPass(
     // the ones that may cross the container wall included: a route leaving a
     // zone goes round its title, never through it.
     const sortedBarrierEntries = [...titleBands].sort(([left], [right]) => byString(left, right));
+    // A layer band keeps its painted tab as obstacle (exact, `layerStack.labels`),
+    // not the full-width title reserve: that reserve walls the band off from the
+    // corridor and would force every inter-layer link round the frame edge.
+    const layerFrames = layerStack === undefined ? undefined : new Set(layerStack.frames);
     const sortedBarriers = [
-      ...sortedBarrierEntries.map(([, band]) => band),
+      ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([, band]) => band),
       ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect]),
     ];
     const auditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
@@ -3715,6 +3915,7 @@ function layoutMeasuredPass(
         routeSpacing,
         barriers: sortedBarriers,
         lanes: { xs: outerLanesX, ys: outerLanes },
+        ...(layerStack === undefined ? {} : { layerStack }),
         ...(repairMemo === undefined ? {} : { repairMemo }),
         ...(priority === undefined ? {} : { priority }),
         ...(combPlan !== undefined && combPlan.reservedPolylines.length > 0 ? { reservedRoutes: combPlan.reservedPolylines } : {}),
@@ -3755,6 +3956,7 @@ function layoutMeasuredPass(
             arrowhead,
             passable,
             ...(combGroupId === undefined ? {} : { combGroupId }),
+            ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
           });
         }
         return checkRouteSpacing({
@@ -3885,7 +4087,7 @@ function layoutMeasuredPass(
                 ...(combPlan !== undefined && combPlan.reservedSlots.size > 0 ? { reservedSlots: combPlan.reservedSlots } : {}),
               });
               if (candDocked.fixedOverflows.length > docked.fixedOverflows.length) continue;
-              const candRequests = buildRequests(candDocked.docks);
+              const candRequests = buildRequests(withFanHubDocks(candDocked.docks));
               const candOutcome = runRouter(candRequests, bestPriority);
               const candReport = quickAudit(candOutcome);
               const candScore = scoreOf(candOutcome, candReport);
@@ -4867,6 +5069,7 @@ function layoutMeasuredPass(
         ...(startArrowhead ? { startArrowhead: true } : {}),
         passable,
         ...(combGroupId === undefined ? {} : { combGroupId }),
+        ...(fanGroupOf.has(String(edge.occurrence)) ? { fanGroupId: fanGroupOf.get(String(edge.occurrence))! } : {}),
       });
       if (options.conventions?.arrowDirection === true) {
         const semanticRelation = document.relations[occurrence.relation];

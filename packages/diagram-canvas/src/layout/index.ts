@@ -221,7 +221,7 @@ export {
   type LabelPlacement,
   type PackedLabelEntry,
 } from "./labels.js";
-export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type RouteOutcome, type RouteRequest } from "./route.js";
+export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type LayerCorridor, type LayerStack, type RouteOutcome, type RouteRequest } from "./route.js";
 export * from "./types.js";
 
 export { FLOW_BADGE_FONT_SIZE, FLOW_BADGE_LINE_HEIGHT, DEFAULT_FLOW_TOKENS, type FlowTokens, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "./flows.js";
