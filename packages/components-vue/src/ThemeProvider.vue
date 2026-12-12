@@ -4,6 +4,7 @@ import { computed, onBeforeUnmount, watchEffect } from 'vue';
 import {
   compileTheme,
   sentTechTheme,
+  validateTenantTheme,
   type TenantTheme,
 } from '@sentropic/design-system-themes';
 export type ThemeProviderProps = {
@@ -16,15 +17,28 @@ const props = withDefaults(defineProps<ThemeProviderProps>(), {
   namespace: 'st',
 });
 defineSlots<{ default?: () => unknown }>();
+// Themes arrive as JSON from apps, so values are untrusted: validate before
+// compiling. An invalid theme renders without a style element instead of
+// throwing during render, matching the Svelte provider.
+const validation = computed(() => validateTenantTheme(props.theme));
 const css = computed(() =>
-  compileTheme(props.theme, {
-    selector: `[data-st-theme="${props.theme.id}"]`,
-    namespace: props.namespace,
-  }),
+  validation.value.ok
+    ? compileTheme(validation.value.theme, {
+        selector: `[data-st-theme="${validation.value.theme.id}"]`,
+        namespace: props.namespace,
+      })
+    : '',
 );
 let styleEl: HTMLStyleElement | null = null;
 watchEffect(() => {
-  const theme = props.theme;
+  if (!validation.value.ok) {
+    if (styleEl && styleEl.parentNode) {
+      styleEl.parentNode.removeChild(styleEl);
+    }
+    styleEl = null;
+    return;
+  }
+  const theme = validation.value.theme;
   const selector = `style[data-st-theme-provider="${theme.id}"]`;
   const existing = document.head.querySelector<HTMLStyleElement>(selector);
   if (!existing) {

@@ -1,5 +1,10 @@
 import React from "react";
-import { compileTheme, sentTechTheme, type TenantTheme } from "@sentropic/design-system-themes";
+import {
+  compileTheme,
+  sentTechTheme,
+  validateTenantTheme,
+  type TenantTheme,
+} from "@sentropic/design-system-themes";
 
 export type ThemeProviderProps = {
   theme?: TenantTheme;
@@ -8,16 +13,28 @@ export type ThemeProviderProps = {
 };
 
 export function ThemeProvider({ theme = sentTechTheme, namespace = "st", children }: ThemeProviderProps) {
+  // Themes arrive as JSON from apps, so values are untrusted: validate
+  // before compiling. An invalid theme renders without a style element
+  // instead of throwing during render, matching the Svelte provider.
+  const validation = React.useMemo(() => validateTenantTheme(theme), [theme]);
+  const validId = validation.ok ? validation.theme.id : null;
   const css = React.useMemo(
-    () => compileTheme(theme, { selector: `[data-st-theme="${theme.id}"]`, namespace }),
-    [namespace, theme],
+    () =>
+      validation.ok
+        ? compileTheme(validation.theme, {
+            selector: `[data-st-theme="${validation.theme.id}"]`,
+            namespace,
+          })
+        : "",
+    [namespace, validation],
   );
 
   React.useInsertionEffect(() => {
-    const selector = `style[data-st-theme-provider="${theme.id}"]`;
+    if (!validId) return;
+    const selector = `style[data-st-theme-provider="${validId}"]`;
     const existing = document.head.querySelector<HTMLStyleElement>(selector);
     const style = existing ?? document.createElement("style");
-    style.dataset.stThemeProvider = theme.id;
+    style.dataset.stThemeProvider = validId;
     style.textContent = css;
 
     if (!existing) {
@@ -29,7 +46,7 @@ export function ThemeProvider({ theme = sentTechTheme, namespace = "st", childre
         style.parentNode.removeChild(style);
       }
     };
-  }, [css, theme.id]);
+  }, [css, validId]);
 
   return <div data-st-theme={theme.id}>{children}</div>;
 }

@@ -220,6 +220,22 @@ describe("React design system catalogue", () => {
     expect(style?.textContent).toContain("--st-semantic-text-primary");
   });
 
+  it("renders ThemeProvider children without a style element for an invalid tenant theme", () => {
+    const invalidTheme = {
+      id: "probe",
+      label: "Probe",
+      mode: "light",
+      tokens: { probe: { color: "red;}body{color:red" } },
+    } as unknown as typeof sentTechTheme;
+    render(
+      <ThemeProvider theme={invalidTheme}>
+        <Button>Still here</Button>
+      </ThemeProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Still here" })).toBeTruthy();
+    expect(document.head.querySelector("style[data-st-theme-provider='probe']")).toBeNull();
+  });
+
   it("keeps lightweight interactions wired", () => {
     const onChange = vi.fn();
     render(<Accordion items={[{ id: "a", title: "Toggle me", content: "Hidden body" }]} onChange={onChange} />);

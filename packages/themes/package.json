@@ -1,6 +1,6 @@
 {
   "name": "@sentropic/design-system-themes",
-  "version": "0.22.0",
+  "version": "0.23.0",
   "license": "MIT",
   "type": "module",
   "publishConfig": {
@@ -23,11 +23,13 @@
     },
     "./css/sent-tech.css": "./css/sent-tech.css",
     "./css/forge.css": "./css/forge.css",
-    "./css/entropic.css": "./css/entropic.css"
+    "./css/entropic.css": "./css/entropic.css",
+    "./schema/tenant-theme.schema.json": "./schema/tenant-theme.schema.json"
   },
   "files": [
     "dist",
-    "css"
+    "css",
+    "schema"
   ],
   "dependencies": {
     "@sentropic/design-system-tokens": "0.22.0"

@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — Tenant theme value validator (Themes 0.23.0)
+
+- `@sentropic/design-system-themes` (`0.22.0` → `0.23.0`): tenant themes arrive as JSON from apps, so token values are now validated as untrusted input before they reach the `{@html <style>…</style>}` injection in `ThemeProvider`:
+  - New `validateTenantTheme(input)` (`{ ok: true, theme } | { ok: false, errors: [{ path, reason }] }`) and `assertTenantThemeValues(input)`, with a closed per-kind grammar (hex/rgb/hsl/transparent/currentColor colours; px/rem/em/%/ch or bare lengths; font stacks; weights incl. variable 650; line heights; letter spacing; single and layered shadows; durations; cubic-bezier/easing keywords; z-index integers; opacity; field/focus/tabs/cursor/transition/transform enums; SVG path/viewBox/dasharray geometry; `data:image/svg+xml` select chevrons only). Every rejection names the token path.
+  - Legitimate extensions beyond the brief's list, each observed in shipped themes and covered by tests: `oklch()`, `color-mix()`, `linear-gradient()`, camelCase `var(--st-*)` references, `inherit` sizes, unitless SVG counts/widths, `outline-color` shorthands, text-enum `var()` aliases, `transition: all` + `border`/`background`/`opacity`/`outline-offset`, `indicatorMode: background`, negative lengths, multi-value box lengths, `ch` units.
+  - New structural JSON Schema `schema/tenant-theme.schema.json`, exported as `./schema/tenant-theme.schema.json`.
+  - `compileTheme`, `compileThemeStyleTag` and `compileThemeWithModes` validate values, check the selector/namespace options, and refuse any output containing `</style` (case-insensitive) as defence in depth. `ThemeProvider` validates first and renders no style element for an invalid theme.
+  - Tests: one per injection vector (`}`, `;`, `<`, `</style`, `url(`, `expression(`, `@import`, comments, newline, plus `javascript:`, `!important`), structure/error-path cases, and a sweep running every `packages/theme-*` through the validator (all valid) and the compiler (no `</style` in output). No publication.
+
 ## Unreleased — Focus-bridge occurrenceRef re-export (Diagram Canvas 0.32.0)
 
 - `@sentropic/diagram-canvas` `0.32.0` (next minor above `0.31.0`, no version is reused): `occurrenceRef` joins the `focus-bridge` re-exports from `@sentropic/diagram-core`, so the published `./focus-bridge` entry carries every symbol `@sentropic/design-system-svelte` re-exports from it. The exact pins move with the canvas: `apps/docs`, `components-svelte`, `components-vue`, `diagram-codecs` and `elements` pin canvas `0.32.0`, and `package-lock.json` follows. No consumer version changes in this entry: Elements `0.22.0` is already published pinning canvas `0.31.0` and is not republished, so its `0.32.0` workspace pin ships only with the next Elements bump. Publish order: `diagram-canvas-v0.32.0` first, then each pinning consumer at its next version tag.

@@ -8,12 +8,14 @@ import {
   attributeCatalog,
   catalogReexports,
   declarations,
+  driftPaths,
   hours,
   lcsLength,
   lineCount,
   portRate,
   projectLot,
   reach,
+  staleReason,
   testCases,
   tokens,
   tokensTouched,
@@ -217,4 +219,43 @@ test("projectLot revises the sampled categories only and keeps the plan share of
   assert.equal(none.keptPlanHours, 10);
   assert.equal(none.revisedHours, null);
   assert.equal(none.revisedCategoryHours, null);
+});
+
+test("driftPaths names the figures a fresh measurement no longer reproduces", () => {
+  const committed = {
+    port: {
+      totals: { preactLines: 746 },
+      modules: [
+        { module: "Button", preactLines: 31 },
+        { module: "ThemeProvider", preactLines: 41, tests: 6 },
+      ],
+    },
+    lots: [{ lot: "P4c", lines: 6095 }],
+  };
+  const measured = {
+    port: {
+      totals: { preactLines: 763 },
+      modules: [
+        { module: "Button", preactLines: 31 },
+        { module: "ThemeProvider", preactLines: 58, tests: 7 },
+      ],
+    },
+    lots: [{ lot: "P4c", lines: 6095 }],
+  };
+  // Rows are labelled by their module, lots by their lot, so the reason reads
+  // as a metric name and not as an array index.
+  assert.deepEqual(driftPaths(committed, measured), [
+    "port.totals.preactLines 746 -> 763",
+    "port.modules[ThemeProvider].preactLines 41 -> 58",
+    "port.modules[ThemeProvider].tests 6 -> 7",
+  ]);
+  assert.deepEqual(driftPaths(committed, committed), []);
+  assert.equal(
+    staleReason(committed, measured, 2),
+    "3 figure(s) drifted: port.totals.preactLines 746 -> 763, port.modules[ThemeProvider].preactLines 41 -> 58, and 1 more",
+  );
+  // A row count, or a key, that appears and disappears is its own figure.
+  assert.deepEqual(driftPaths({ port: { modules: [1, 2] } }, { port: { modules: [1, 2, 3] } }), ["port.modules.length 2 -> 3"]);
+  assert.deepEqual(driftPaths({ baseRef: "aaa" }, { baseRef: "aaa", w3: { planHours: 10 } }), ["w3 missing -> {\"planHours\":10}"]);
+  assert.equal(staleReason(committed, committed), "the JSON figures match, so the text report differs");
 });
