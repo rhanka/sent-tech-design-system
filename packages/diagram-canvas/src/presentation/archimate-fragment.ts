@@ -9,17 +9,26 @@
 import type { SemanticDocument } from "@sentropic/diagram-core";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import type { SceneEdgeModel, SceneNodeModel } from "./diagramSceneModel.js";
-import { archimateEntityOf, renderArchimateEdgeSvg, renderArchimateSparxCard } from "./archimate-sparx.js";
+import {
+  archimateEntityOf,
+  archimateTextOverflow,
+  archimateZoneTab,
+  renderArchimateHeadLayer,
+  renderArchimateShaftSvg,
+  renderArchimateSparxCard,
+  type ArchimateEdgePaint,
+  type ArchimateSparxNodeInput,
+  type ArchimateTextOverflow,
+} from "./archimate-sparx.js";
 
 /** True when the scene node is an archimate@2 element (card or zone). */
 export function isArchimateNode(document: SemanticDocument, node: SceneNodeModel): boolean {
   return (node.kind === "card" || node.kind === "zone") && archimateEntityOf(document, node.entity) !== undefined;
 }
 
-/** The node's drawing in its own box coordinates (origin = top left of the node). */
-export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
+function nodeInput(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): ArchimateSparxNodeInput {
   const text = node.presentation?.text;
-  return renderArchimateSparxCard({
+  return {
     document,
     entity: node.entity,
     text: {
@@ -33,24 +42,42 @@ export function archimateNodeFragment(document: SemanticDocument, node: SceneNod
     zone: node.kind === "zone",
     collapsed: node.collapsed,
     measure,
-  });
+  };
 }
 
-/** The edge's shaft and heads in scene coordinates, or undefined when the edge is not an archimate relation. */
-export function archimateEdgeFragment(
-  edge: SceneEdgeModel,
-  options: { readonly radius: number; readonly ink: string },
-): string | undefined {
-  if (edge.archimate === undefined) return undefined;
-  // A shared fan paints its head once: the carrier draws it, the other members do not.
-  const shared = edge.combCarrier === undefined || edge.combCarrier === edge.occurrence;
-  return renderArchimateEdgeSvg({
-    occurrence: edge.occurrence,
-    points: edge.points,
-    spec: edge.archimate,
-    drawSourceHead: shared,
-    drawTargetHead: shared,
-    radius: options.radius,
-    ink: options.ink,
-  });
+/** The node's drawing in its own box coordinates (origin = top left of the node). */
+export function archimateNodeFragment(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): string {
+  return renderArchimateSparxCard(nodeInput(document, node, measure));
+}
+
+export interface ArchimateEdgeOptions { readonly radius: number; readonly ink: string }
+
+const paintOf = (edge: SceneEdgeModel, options: ArchimateEdgeOptions): ArchimateEdgePaint | undefined =>
+  edge.archimate === undefined
+    ? undefined
+    : { occurrence: edge.occurrence, points: edge.points, spec: edge.archimate, radius: options.radius, ink: options.ink };
+
+/** The painted tab of an archimate@2 zone: exactly the box the live reader makes clickable to fold it. */
+export function archimateNodeTab(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): { readonly width: number; readonly height: number } | undefined {
+  return archimateZoneTab(nodeInput(document, node, measure));
+}
+
+/** The edge's shaft in scene coordinates (trimmed at its heads), or undefined when the edge is not an archimate relation. */
+export function archimateEdgeFragment(edge: SceneEdgeModel, options: ArchimateEdgeOptions): string | undefined {
+  const paint = paintOf(edge, options);
+  return paint === undefined ? undefined : renderArchimateShaftSvg(paint);
+}
+
+/**
+ * Every archimate relation head of the scene, painted once and above all shafts. A shared fan's head
+ * has one owner (the member with the lowest occurrence id) and every member's shaft stops at it,
+ * so the result does not depend on the order of `edges`.
+ */
+export function archimateHeadLayer(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): string {
+  return renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+}
+
+/** The text slots a node's drawing cuts short (ellipsis), as overflow diagnostics. */
+export function archimateNodeOverflow(document: SemanticDocument, node: SceneNodeModel, measure: CardLineMeasure): readonly ArchimateTextOverflow[] {
+  return archimateTextOverflow(nodeInput(document, node, measure));
 }

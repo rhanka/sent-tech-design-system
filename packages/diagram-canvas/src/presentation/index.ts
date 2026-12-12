@@ -172,12 +172,17 @@ export type { StateBoxModel, StateBoxVariant } from "./lifecycle.js";
 export { measureArchimateBox, renderArchimateNodeSvg, renderArchimateTable } from "./archimate.js";
 export type { ArchimateBox, ArchimateBoxOptions } from "./archimate.js";
 export {
+  ARCHIMATE_LINE_PATTERNS,
   ARCHIMATE_RELATION_STYLES,
   ARCHIMATE_SPARX_GEOMETRY,
   archimateEntityOf,
   archimatePolyPath,
   archimateRelationOf,
+  archimateTextOverflow,
+  archimateZoneTab,
   renderArchimateEdgeSvg,
+  renderArchimateHeadLayer,
+  renderArchimateShaftSvg,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
 export type {
@@ -187,6 +192,8 @@ export type {
   ArchimateRelationStyle,
   ArchimateSparxNodeInput,
   ArchimateSparxText,
+  ArchimateTextOverflow,
+  ArchimateTextSlot,
 } from "./archimate-sparx.js";
 export {
   ARCHIMATE_CARD,
@@ -200,3 +207,4 @@ export {
   isArchimateDocument,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
+export { archimateEdgeFragment, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";

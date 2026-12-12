@@ -47,7 +47,7 @@ describe.each(IDS)("archimate@2 %s: live DOM and static SVG", (id) => {
     const { containers: _containers, legendTitle: _legendTitle, flows, ...props } = layout;
     live.push(mount(DiagramSceneFigure, {
       target,
-      props: { targetWidth: DEFAULT_SCENE_TARGET_WIDTH, ...props, ...(flows === undefined ? {} : { flows }), label: title },
+      props: { ...props, ...(flows === undefined ? {} : { flows }), label: title },
       intro: false,
     }));
     await tick();
@@ -64,5 +64,25 @@ describe.each(IDS)("archimate@2 %s: live DOM and static SVG", (id) => {
     expect(actual.titles).toEqual(expected.titles);
     // the live reader no longer paints the generic card with its icon for these nodes
     expect(target.querySelector(".st-diagramCard, [data-diagram-icon]")).toBeNull();
+  });
+});
+
+describe.each(["organization", "cross-layer-relationships"] as const)("archimate@2 %s: the fold hitbox is the painted tab", (id) => {
+  it("sizes every live toggle from the tab geometry the shared painter draws", async () => {
+    const { title, scene } = load(id);
+    const layout = { ...dossierDiagramLayout(readDossierScene(id, scene)), targetWidth: DEFAULT_SCENE_TARGET_WIDTH };
+    const staticDom = document.createElement("div");
+    staticDom.innerHTML = drawDossierDiagram(id, title, layout, []).svg;
+    const target = document.body.appendChild(document.createElement("div"));
+    const { containers: _containers, legendTitle: _legendTitle, flows, ...props } = layout;
+    live.push(mount(DiagramSceneFigure, { target, props: { ...props, ...(flows === undefined ? {} : { flows }), label: title }, intro: false }));
+    await tick();
+    const painted = [...staticDom.querySelectorAll("[data-archimate-tab]")].map((el) => el.getAttribute("data-archimate-tab")!).sort();
+    const toggles = [...target.querySelectorAll<HTMLElement>(".st-diagramArchimate-toggle")]
+      .map((el) => `${parseFloat(el.style.width)}x${parseFloat(el.style.height)}`).sort();
+    expect(painted.length).toBeGreaterThan(0);
+    expect(toggles).toEqual(painted);
+    // not the old fixed 54 x 54 square: a tab follows its label
+    expect(painted.some((tab) => tab !== "54x54")).toBe(true);
   });
 });

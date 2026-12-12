@@ -38,14 +38,34 @@ export const ARCHIMATE_SCENE_METRICS = Object.freeze({
 
 export const ARCHIMATE2_PROFILE_REF = "archimate@2" as const;
 
-/** True when the document draws archimate@2 elements. */
-export function isArchimateDocument(document: { readonly profileRefs: readonly string[] }): boolean {
-  return document.profileRefs.includes(ARCHIMATE2_PROFILE_REF);
+interface ProfiledDocument {
+  readonly profileRefs: readonly string[];
+  readonly entities: Readonly<Record<string, { readonly profile: string }>>;
+  readonly relations: Readonly<Record<string, { readonly profile: string }>>;
+}
+
+const archimateOnly = new WeakMap<object, boolean>();
+
+/**
+ * True when the document is an archimate@2 view: it declares the profile and every
+ * entity and relation belongs to it. A mixed-profile document (archimate@2 beside
+ * generic@2 or process@1) is NOT an archimate view: the document-wide geometry, metrics
+ * and display scale stay those of the other profiles, and only the archimate@2 nodes
+ * themselves keep the Sparx card (size, painter), which are scoped per entity.
+ */
+export function isArchimateDocument(document: ProfiledDocument): boolean {
+  const cached = archimateOnly.get(document);
+  if (cached !== undefined) return cached;
+  const value = document.profileRefs.includes(ARCHIMATE2_PROFILE_REF) &&
+    Object.values(document.entities).every(entity => entity.profile === ARCHIMATE2_PROFILE_REF) &&
+    Object.values(document.relations).every(relation => relation.profile === ARCHIMATE2_PROFILE_REF);
+  archimateOnly.set(document, value);
+  return value;
 }
 
 /** The metrics of a document: archimate@2 defaults under any host override. */
 export function withArchimateMetrics(
-  document: { readonly profileRefs: readonly string[] },
+  document: ProfiledDocument,
   metrics: Partial<LayoutMetrics> | undefined,
 ): Partial<LayoutMetrics> | undefined {
   return isArchimateDocument(document) ? { ...ARCHIMATE_SCENE_METRICS, ...metrics } : metrics;

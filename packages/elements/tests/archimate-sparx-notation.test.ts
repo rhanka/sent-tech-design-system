@@ -111,7 +111,7 @@ describe.each(IDS)("archimate@2 golden scene %s", (id) => {
 
   it("gives each relation type its own dash", () => {
     const { svg } = draw(id, 992);
-    const dashOf: Record<string, string | undefined> = { realization: "7 5", flow: "7 5", influence: "7 5", access: "2 4" };
+    const dashOf: Record<string, string | undefined> = { realization: "0.1 5", flow: "7 5", influence: "7 5", access: "0.1 5" };
     for (const m of svg.matchAll(/data-archimate-relation="([^"]+)"[^>]*? d="[^"]*" fill="none" stroke="[^"]*" stroke-width="2"( stroke-linejoin="round")?( stroke-dasharray="([^"]+)")?/g)) {
       expect(m[4]).toBe(dashOf[m[1]!]);
     }
@@ -192,5 +192,43 @@ describe("archimate@2 text and nesting (no filler, actors as frames)", () => {
       expect(attrOf(z.attrs, "data-archimate-type")).toBe("business-actor");
       expect(attrOf(z.attrs, "data-archimate-nested")).toBe("true");
     }
+  });
+});
+
+/** Same FNV-1a 64 as the dossier source reader, to re-seal an edited extension. */
+function fnv1a64(content: string): string {
+  let hash = 0xcbf2_9ce4_8422_2325n;
+  for (const byte of new TextEncoder().encode(content)) hash = ((hash ^ BigInt(byte)) * 0x0000_0100_0000_01b3n) & 0xffff_ffff_ffff_ffffn;
+  return `fnv1a64:${hash.toString(16).padStart(16, "0")}`;
+}
+
+describe("archimate@2 long text through the Focus path", () => {
+  const long = "Enregistrement des sinistres de la région nord pour l'ensemble des agences et des partenaires courtiers du réseau";
+  const withLongTitle = () => {
+    const { scene } = load("information-structure");
+    const extensions = (scene as unknown as { extensions: { namespace: string; source: string }[] }).extensions.map((ext) => {
+      if (ext.namespace !== "sentropic:diagram-presentation") return ext;
+      const source = JSON.parse(ext.source) as { entities: Record<string, { text: { title: string } }> };
+      const first = Object.keys(source.entities)[0]!;
+      source.entities[first]!.text.title = long;
+      const next = JSON.stringify(source);
+      return { ...ext, source: next, contentHash: fnv1a64(next) };
+    });
+    return { ...scene, extensions } as typeof scene;
+  };
+
+  it("keeps the card text inside the card and reports the cut as an overflow diagnostic", () => {
+    const layout = { ...dossierDiagramLayout(readDossierScene("long", withLongTitle())), targetWidth: 992 };
+    const drawing = drawDossierDiagram("long", "long", layout, []);
+    const overflow = drawing.diagnostics.filter((d) => (d as { code?: string }).code === "card-overflow") as { slot: string; text: string; hiddenLength: number }[];
+    expect(overflow.map((d) => d.slot)).toEqual(["title"]);
+    expect(overflow[0]!.text).toBe(long);
+    expect(overflow[0]!.hiddenLength).toBeGreaterThan(0);
+    expect(drawing.svg).toContain('data-archimate-truncated="title"');
+    expect(drawing.svg).toContain("…");
+  });
+
+  it("refuses a wide drawing whose card text is cut, like any other card overflow", () => {
+    expect(() => prepareDossierDiagram("long", "long", readDossierScene("long", withLongTitle()), { targetWidth: 992 })).toThrow(/card-overflow/);
   });
 });
