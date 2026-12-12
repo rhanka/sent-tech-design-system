@@ -1,9 +1,0 @@
-done collapsed=undefined scale=0.3
-done collapsed=["occurrence:zone-immo"] scale=0.3
-collapsed=["occurrence:zone-engram"] occurrence:rel-arch-04 clearance -0.525 < 1.200 at occurrence:rel-arch-01 box={"x":538.7034079625,"y":921.4565972222222,"width":426.43554429722235,"height":78.58680555555557} seg=[{"x":10.25,"y":990.1467013888889},{"x":1033.5923602222224,"y":990.1467013888889}]
-done collapsed=["occurrence:zone-engram"] scale=0.3
-done collapsed=["occurrence:zone-extractors"] scale=0.3
-done collapsed=["occurrence:zone-assembly"] scale=0.3
-collapsed=["occurrence:zone-graph-json"] occurrence:rel-arch-10 clearance -0.525 < 1.200 at occurrence:rel-arch-13 box={"x":1532.9586175152776,"y":1480.3940972222222,"width":166.4810454722222,"height":78.58680555555557} seg=[{"x":1449.5986805027776,"y":1549.084201388889},{"x":2298.4496000000004,"y":1549.084201388889}]
-done collapsed=["occurrence:zone-graph-json"] scale=0.3
-done collapsed=["occurrence:zone-cluster-mesh"] scale=0.3

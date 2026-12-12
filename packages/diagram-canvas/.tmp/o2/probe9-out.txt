@@ -1,5 +1,0 @@
-== h2-aspect-16-9 collapsed=["occurrence:zone-immo"] labelSize=27.203125
-rel-arch-04 box={"x":4.078819888888859,"y":1090.0625,"width":543.8423602222223,"height":39.293402777777786} lines=["analysé en AST · Svelte & HTTP statique"]
-  vs occurrence:rel-arch-02 sw=3.5 need=5.75 dist=26.97 seg=[{"x":232,"y":1059.09375},{"x":244,"y":1063.09375}] emph=undefined headPull=13.5
-  ownPoints=[{"x":276,"y":242},{"x":276,"y":1366.28125},{"x":608,"y":1366.28125}] ownEmph=undefined ownHeadPull=13.5
-nodesNear=[["occurrence:actor-claude",3228,0,460,200],["occurrence:comp-assemble",1452,341,460,231],["occurrence:ext-data",608,341,460,231],["occurrence:ext-spec",608,644,460,231],["occurrence:ext-track",608,948,460,231],["occurrence:ext-ui",608,1251,460,231],["occurrence:mcp-tools-read",1673,1468,460,231],["occurrence:mcp-tools-traverse",1673,1771,460,231],["occurrence:mesh-oauth",2567,171,460,200],["occurrence:mesh-route",2567,443,460,231],["occurrence:mesh-tenancy",2567,746,460,200],["occurrence:store-relations",1468,839,460,231]]
