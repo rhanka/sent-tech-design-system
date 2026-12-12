@@ -100,9 +100,11 @@ export interface RouteRequest {
   /**
    * The frame stack both ends belong to (an archimate@2 layer stack): its own
    * envelope, never a sibling stack's. Scoped to this relation only — a relation
-   * whose ends are not both inside a stack has no envelope and routes normally —
-   * and the layout keeps it only while it does not obstruct the route (see
-   * `RouteOutcome.escaped` and the `route-corridor-escape` diagnostic).
+   * whose ends are not both inside a stack has no envelope and routes normally.
+   * Unlike `within`, no search tier relaxes it here: a relation held in its
+   * envelope that finds nothing comes back `obstructed` with the elbow fallback,
+   * and the LAYOUT retries it once as an ordinary obstacle-aware route before
+   * keeping that elbow (see the `route-corridor-escape` diagnostic).
    */
   readonly envelope?: Rect;
 }
