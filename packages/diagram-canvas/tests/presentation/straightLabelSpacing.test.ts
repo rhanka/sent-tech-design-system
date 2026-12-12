@@ -22,7 +22,16 @@ const THEME_METRICS = {
   linkRelatedStrokeWidth: 3.5, linkEmphasisStrokeWidth: 5, edgeLabelSize: 18,
 };
 
-function a01Input(labelText: string, targetWidth: number) {
+interface A01Options {
+  /**
+   * Owner ruling of 12/12 (Rule A): the r7 label box and its readability floor
+   * belong to the scenes that ask for r7. `arrowhead: "arrow"` is the default
+   * head, so the opt-in adds the contract and changes no geometry.
+   */
+  readonly r7?: boolean;
+}
+
+function a01Input(labelText: string, targetWidth: number, options: A01Options = {}) {
   const document = {
     documentId: "document:arch", schemaVersion: { major: 1, minor: 1 }, revision: 0,
     profileRefs: ["generic@2"], typeDefinitions: {}, ports: {}, resources: {}, extensions: [],
@@ -44,6 +53,7 @@ function a01Input(labelText: string, targetWidth: number) {
       "occurrence:e.registre": { form: "card", text: { kicker: "APPLICATION", title: "Registre", body: "Inscrit la réservation" } },
       "occurrence:e.atelier": { form: "container", text: { kicker: "ATELIER", subtitle: "Atelier" } },
     },
+    ...(options.r7 === true ? { relations: { "occurrence:r.guichet.registre": { arrowhead: "arrow" } } } : {}),
   };
   return {
     document: document as never,
@@ -66,6 +76,27 @@ const VIEWPORTS = [
 const viewportOf = (width: number, height: number) => (
   { viewWidth: width, windowHeight: height, portrait: false, maxDisplayScale: 0.62, minReadableScale: 0.30, fitToWindow: false }
 );
+
+/** The blanket a-01 pill, measured on the DC-2a reference at every width: the
+ * label sat under the route, one line, pinned to the layout zoom. */
+const BLANKET_BOX = { x: 480.04, y: 351.263889, width: 117.42, height: 22 };
+
+/**
+ * The r7 a-01 pill per width, measured independently of the code under test:
+ * the wrapped box on the route, one entry per `at()` width.
+ */
+const R7_BOXES = new Map<number, { lines: readonly string[]; overview: number | undefined; box: typeof BLANKET_BOX }>([
+  [360, { lines: ["inscrit", "le", "prêt"], overview: 24.59375, box: { x: 498.422778, y: 194.1875, width: 80.654445, height: 98.375 } }],
+  [412, { lines: ["inscrit", "le prêt"], overview: 21.484375, box: { x: 495.091284, y: 214.729167, width: 73.817433, height: 57.291667 } }],
+  [1440, { lines: ["inscrit le", "prêt"], overview: undefined, box: { x: 491.617328, y: 219.375, width: 80.765344, height: 48 } }],
+]);
+
+const expectBox = (actual: typeof BLANKET_BOX, expected: typeof BLANKET_BOX) => {
+  expect(actual.x).toBeCloseTo(expected.x, 3);
+  expect(actual.y).toBeCloseTo(expected.y, 3);
+  expect(actual.width).toBeCloseTo(expected.width, 3);
+  expect(actual.height).toBeCloseTo(expected.height, 3);
+};
 
 const overlaps = (a: { x: number; y: number; width: number; height: number }, b: typeof a): boolean =>
   a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -119,19 +150,56 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
     const gap = Math.abs(edge.points[1]!.x - edge.points[0]!.x);
     expect(gap).toBeGreaterThan(96);
     expect(gap).toBeLessThanOrEqual(96 + STRAIGHT_LABEL_MAX_EXTRA_GAP);
-    expect(zone.rect.width).toBeGreaterThan(1048);
+    expect(zone.rect.width).toBeCloseTo(1077.5, 6);
     expect(zone.rect.width - 1048).toBeLessThanOrEqual(0.12 * 1048 + 1e-9);
 
-    // Option A: the (possibly wrapped) label stays on the route, inside the
-    // zone border, clear of both cards, whole words preserved.
+    // Rule A (owner ruling of 12/12): a-01 authors no connector style, so it
+    // does not ask for r7 and keeps its own recorded label box — the measured
+    // one-line label of the DC-2a reference, clear of both cards, never a pill
+    // on the route.
+    expect(scene.r7LabelContract).toBe(false);
+    expect(scene.overviewEdgeLabelSize).toBeUndefined();
+    expect(label.onRoute).toBeUndefined();
+    expect(label.lines).toEqual(["inscrit le prêt"]);
+    expectBox(label.box, BLANKET_BOX);
+    for (const card of cards) expect(overlaps(label.box, card.rect)).toBe(false);
+  });
+
+  it.each(VIEWPORTS)("r7 opt-in: wrapped pill centred on the route inside the zone at $width px", ({ width, height }) => {
+    const expected = R7_BOXES.get(width)!;
+    const input = a01Input("inscrit le prêt", width, { r7: true });
+    const laid = layoutScene(input) as SceneLaidOut;
+    expect(laid.status).toBe("laid-out");
+    expect(laid.warnings.map((warning) => warning.code)).not.toContain("label-spacing-budget-exhausted");
+
+    const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(width, height), false);
+    const edge = scene.edges.find((candidate) => String(candidate.occurrence).includes("guichet.registre"))!;
+    const label = scene.labels.find((candidate) => String(candidate.occurrence).includes("guichet.registre"))!;
+    const zone = scene.nodes.find((node) => String(node.occurrence).includes("atelier"))!;
+
+    // The opt-in adds the contract, not the route: the same straight link and
+    // the same widened zone as the blanket fixture.
+    expect(scene.r7LabelContract).toBe(true);
+    expect(edge.points.length).toBe(2);
+    expect(isStraight(edge.points)).toBe(true);
+    expect(zone.rect.width).toBeCloseTo(1077.5, 6);
+
+    // Option A: the wrapped label stays on the route, inside the zone border,
+    // clear of both cards, whole words preserved.
     expect(label.onRoute).toBe(true);
+    expect(label.lines).toEqual(expected.lines);
     expect(label.lines.join(" ")).toBe("inscrit le prêt");
+    expect(scene.overviewEdgeLabelSize === undefined ? undefined : scene.overviewEdgeLabelSize).toBe(expected.overview);
+    if (expected.overview !== undefined) expect(scene.overviewEdgeLabelSize).toBeCloseTo(expected.overview, 6);
+    expectBox(label.box, expected.box);
     expect(centreOnPaintedRoute(edge.points, label.box)).toBe(true);
     expect(label.box.x).toBeGreaterThanOrEqual(zone.rect.x);
     expect(label.box.y).toBeGreaterThanOrEqual(zone.rect.y);
     expect(label.box.x + label.box.width).toBeLessThanOrEqual(zone.rect.x + zone.rect.width);
     expect(label.box.y + label.box.height).toBeLessThanOrEqual(zone.rect.y + zone.rect.height);
-    for (const card of cards) expect(overlaps(label.box, card.rect)).toBe(false);
+    for (const card of scene.nodes.filter((node) => node.kind === "card")) {
+      expect(overlaps(label.box, card.rect), String(card.occurrence)).toBe(false);
+    }
   });
 
   it("keeps the layout deterministic", () => {
@@ -167,8 +235,27 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
     const zone = scene.nodes.find((node) => String(node.occurrence).includes("atelier"))!;
     expect(zone.rect.width).toBe(1048);
 
-    // Option A guard: even in fallback the pill stays inside the zone.
+    // Rule A: the blanket fallback keeps the measured two-line label under the
+    // detour; it overhangs its zone by ~10 units, which the r7 treatment below
+    // is the one that forbids.
     const label = scene.labels.find((candidate) => String(candidate.occurrence).includes("guichet.registre"))!;
+    expect(scene.r7LabelContract).toBe(false);
+    expect(label.lines).toEqual(["inscrit le prêt à la maison de retraite", "prolongée"]);
+    expectBox(label.box, { x: 329.236011, y: 377.263889, width: 323.527978, height: 44 });
+    expect(label.box.y + label.box.height).toBeGreaterThan(zone.rect.y + zone.rect.height);
+  });
+
+  it("keeps the r7 pill inside its zone on the fallback route", () => {
+    const input = a01Input("inscrit le prêt à la maison de retraite prolongée", 1440, { r7: true });
+    const laid = layoutScene(input) as SceneLaidOut;
+    expect(laid.status).toBe("laid-out");
+    const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(1440, 900), false);
+    const label = scene.labels.find((candidate) => String(candidate.occurrence).includes("guichet.registre"))!;
+    const zone = scene.nodes.find((node) => String(node.occurrence).includes("atelier"))!;
+    expect(scene.r7LabelContract).toBe(true);
+    expect(label.onRoute).toBe(true);
+    expect(label.lines.join(" ")).toBe("inscrit le prêt à la maison de retraite prolongée");
+    // Option A guard: even in fallback the pill stays inside the zone.
     expect(label.box.x).toBeGreaterThanOrEqual(zone.rect.x);
     expect(label.box.y).toBeGreaterThanOrEqual(zone.rect.y);
     expect(label.box.x + label.box.width).toBeLessThanOrEqual(zone.rect.x + zone.rect.width);
@@ -181,8 +268,8 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
     expect(responsiveUnzoomAllowed(0.34, 0.34 * 0.84)).toBe(false);
     expect(responsiveUnzoomAllowed(0, 0.3)).toBe(false);
 
-    const input = a01Input("inscrit le prêt", 360);
-    const laid = layoutScene(input) as SceneLaidOut;
+    const blanket = a01Input("inscrit le prêt", 360);
+    const laid = layoutScene(blanket) as SceneLaidOut;
     expect(laid.status).toBe("laid-out");
     // Unwidened a-01 width is 1048 world units (two 460 cards, the 96 gap and
     // 32 of zone padding): its 360 px fit is (360 - 2) / 1048. The light
@@ -192,18 +279,22 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
     expect(ratio).toBeLessThan(1);
     expect(ratio).toBeGreaterThanOrEqual(RESPONSIVE_UNZOOM_FLOOR_RATIO);
 
-    // Text stays at or above the 8 px r7 readability floor at the paint fit.
-    const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(360, 800), false);
+    // Text stays at or above the 8 px r7 readability floor at the paint fit —
+    // an r7 promise, so the scene must ask for r7 (owner ruling of 12/12).
+    const input = a01Input("inscrit le prêt", 360, { r7: true });
+    const r7Laid = layoutScene(input) as SceneLaidOut;
+    const scene = resolveSceneAtPaintZoom(r7Laid, input, viewportOf(360, 800), false);
     if (scene.bounds === undefined) throw new Error("scene without bounds");
     const { zoom } = sceneFit({ bounds: scene.bounds, ...viewportOf(360, 800) });
     const labelCssPx = (scene.overviewEdgeLabelSize ?? 18) * zoom;
     expect(labelCssPx).toBeGreaterThanOrEqual(8);
+    expect(labelCssPx).toBeLessThan(8.3);
   });
 
   // PR #440 r5: the pill border is thicker (link stroke width, 3.5 world units
   // painted inside the box), so the pill outer edge must keep 6 CSS px from every card.
   it.each(VIEWPORTS)("pill outer edge keeps 6 CSS px from both cards at $width px", ({ width, height }) => {
-    const input = a01Input("inscrit le prêt", width);
+    const input = a01Input("inscrit le prêt", width, { r7: true });
     const laid = layoutScene(input) as SceneLaidOut;
     const scene = resolveSceneAtPaintZoom(laid, input, viewportOf(width, height), false);
     const label = scene.labels.find((candidate) => String(candidate.occurrence).includes("guichet.registre"))!;
@@ -215,5 +306,14 @@ describe("owner r3: A then D in the Atelier zone (a-01)", () => {
       if (label.bare !== true) expect(gap * zoom, String(card.occurrence)).toBeGreaterThanOrEqual(6);
       else expect(gap, "bare pill never overlaps a card").toBeGreaterThan(0);
     }
+    // Recorded gaps, in CSS px, at the paint fit: the wrap keeps its distance
+    // at every width the owner listed.
+    const recorded = new Map<number, readonly [number, number]>([
+      [360, [7.444362, 7.444362]], [412, [7.254688, 12.384688]], [1440, [9.682743, 18.052743]],
+    ]).get(width)!;
+    const cards = scene.nodes.filter((node) => node.kind === "card");
+    cards.forEach((card, index) => {
+      expect(rectGap(label.box, card.rect) * zoom).toBeCloseTo(recorded[index]!, 3);
+    });
   });
 });

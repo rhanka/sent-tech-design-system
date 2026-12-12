@@ -40,6 +40,10 @@ function a01Input(labelText: string, treatment?: EdgeLabelTreatment) {
       "occurrence:e.registre": { form: "card", text: { kicker: "APPLICATION", title: "Registre", body: "Inscrit la réservation" } },
       "occurrence:e.atelier": { form: "container", text: { kicker: "ATELIER", subtitle: "Atelier" } },
     },
+    // Owner ruling of 12/12 (Rule A): every case of this file asserts the r7
+    // label-box treatment, so the scene must ask for r7. The authored head is
+    // the default `arrow`, so the opt-in changes no geometry.
+    relations: { "occurrence:r.guichet.registre": { arrowhead: "arrow" } },
   };
   return {
     document: document as never,

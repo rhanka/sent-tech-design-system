@@ -14,6 +14,7 @@
 import {
   CURRENT_SCHEMA_VERSION,
   DIAGRAM_PRESENTATION_CONTRACT_PIN,
+  DIAGRAM_PRESENTATION_V2_CONTRACT_PIN,
   documentRef,
   entityRef,
   occurrenceRef,
@@ -51,7 +52,18 @@ export interface ArrivalScene {
 
 export type ArrivalShape = "side-by-side" | "three-zones" | "parallel-pair";
 
-export function arrivalScene(shape: ArrivalShape): ArrivalScene {
+export interface ArrivalSceneOptions {
+  /**
+   * Opts the scene into the r7 label-box contract (`isR7LabelContract`): an
+   * authored relation style, here the default `arrow` head, adds the contract
+   * without touching geometry. Owner ruling of 12/12 (Rule A): the pill and
+   * the readability floor belong to the scenes that ask for r7, so a test that
+   * asserts them must ask for them.
+   */
+  readonly r7Label?: boolean;
+}
+
+export function arrivalScene(shape: ArrivalShape, options: ArrivalSceneOptions = {}): ArrivalScene {
   const layout = shape === "side-by-side"
     ? {
         zones: ["zone-work"],
@@ -136,15 +148,22 @@ export function arrivalScene(shape: ArrivalShape): ArrivalScene {
     extensions: [],
   };
 
-  const presentation: DiagramPresentation = {
-    contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
+  const presentation = {
+    // Authored relation styles only persist under the @2 pin; every other shape
+    // keeps the @1 pin the reference scenes were captured with.
+    contractPin: options.r7Label === true
+      ? { ...DIAGRAM_PRESENTATION_V2_CONTRACT_PIN }
+      : { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
     entities: Object.fromEntries([
       ...layout.zones.map((zone) => [occurrenceOf(zone), { form: "container" as const, text: { title: zone.replace(/^zone-/, "") } }]),
       ...layout.cards.map((card) => [occurrenceOf(card.id), { form: "card" as const, text: { title: card.id } }]),
     ]),
     legends: {},
     categoryTokens: [],
-  };
+    ...(options.r7Label === true
+      ? { relations: Object.fromEntries(linkIds.map((id) => [id, { arrowhead: "arrow" as const }])) }
+      : {}),
+  } as DiagramPresentation;
 
   const relationOccurrences: Record<string, RelationOccurrence> = {};
   layout.links.forEach((link, index) => {
