@@ -1,11 +1,12 @@
 # Release
 
-Sent Tech Design System publishes twenty-four public npm packages from this private workspace root:
+Sent Tech Design System publishes twenty-six public npm packages from this private workspace root:
 
 - `@sentropic/design-system-tokens`, `@sentropic/design-system-themes` (tag `core-v<version>`, published tokens first, then themes, via the `core-v` run of `npm-publish.yml`)
 - `@sentropic/design-system-svelte`
 - `@sentropic/design-system-skills`
 - `@sentropic/design-system-react`
+- `@sentropic/design-system-preact` (tag `preact-v<version>`, its own release line through `preact-publish.yml`; the JSX source of truth for the Preact and the emitted React builds, first published at `0.1.0`)
 - `@sentropic/design-system-vue`
 - `@sentropic/design-system-angular`
 - `@sentropic/design-system-theme-canada`
@@ -266,6 +267,7 @@ Measured on 2026-09-25 against the registry (`npm view <name> version` for each 
 | `@sentropic/design-system-review-core` | 0.1.0 | E404 (measured 2026-11-20) | bootstrap in `review-core-publish.yml`, tag `review-core-v<version>` |
 | `@sentropic/diagram-codecs` | 0.1.0 | unverified (new package, lot E2; `npm view @sentropic/diagram-codecs version` returns E404 until the first tag) | bootstrap in `diagram-codecs-publish.yml`, tag `diagram-codecs-v<version>` |
 | `@sentropic/design-system-citation-core` | 0.2.0 | E404 (measured 2026-12-05) | bootstrap in `citation-core-publish.yml`, tag `citation-core-v<version>` |
+| `@sentropic/design-system-preact` | 0.1.0 | unverified (never published; `private: true` in this repository until its first release lot, 2026-12-12, so no workflow here ever published it — run `npm view @sentropic/design-system-preact version` before the first tag) | bootstrap in `preact-publish.yml`, tag `preact-v<version>` |
 
 For the packages in the table (`@sentropic/diagram-canvas` and `@sentropic/diagram-codecs` pending their registry measurement), follow the bootstrap checklist above. The seven names whose registry version is behind the repository (`design-system-angular`, `dataviz-core`, `dataviz-react`, `dataviz-svelte`, `dataviz-vue`, `graph`, `design-system-skills`) exist on npm and need nothing but their tag, with the trusted publisher declared.
 

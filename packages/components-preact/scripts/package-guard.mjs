@@ -1,6 +1,7 @@
-// Packaging guard of lot P0: the package stays private until the plan says
-// otherwise (lot P8 ships the release candidate), with a licence file, a
-// single public entry point and the adapter side effects a bundler must keep.
+// Packaging guard of the first public release: the manifest is publishable
+// (not private, public access, a real version), the licence and the
+// third-party notices are filed, one public entry point, and the adapter side
+// effects a bundler must keep.
 //
 // Usage: `node scripts/package-guard.mjs --check`
 import { readFileSync, statSync } from "node:fs";
@@ -12,6 +13,11 @@ const packageDir = dirname(dirname(fileURLToPath(import.meta.url)));
 // Same floor as the repository licensing gate: below this a licence file is
 // a placeholder, not a licence.
 const MIN_LICENSE_BYTES = 300;
+const MIN_NOTICES_BYTES = 300;
+// Semver, without the empty-prerelease form: `0.0.0-p0.0` was the scaffold
+// version, and a manifest that still carries it cannot be published as-is.
+const SEMVER_RE = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const SCAFFOLD_VERSION_PREFIX = "0.0.0-p";
 
 function fileSize(absPath) {
   try {
@@ -26,25 +32,39 @@ export function checkPackaging(dir = packageDir) {
   const violations = [];
   const manifest = JSON.parse(readFileSync(join(dir, "package.json"), "utf8"));
 
-  // Private until P8: npm refuses to publish the package, by workflow or by
-  // hand. The repository licensing and notices gates follow publishable
-  // packages, so they skip this one until the flag is removed with the
-  // notices, the gate count and the publish workflow (spike section 9.8).
-  if (manifest.private !== true) {
-    violations.push(`package.json: "private" is ${JSON.stringify(manifest.private)}, expected true until lot P8.`);
+  // Publishable, and ready for `npm publish` by hand as well as by workflow:
+  // npm refuses a `private: true` manifest, and a scoped package publishes as
+  // restricted unless `publishConfig.access` says otherwise.
+  if (manifest.private === true) {
+    violations.push(`package.json: "private" is true; the package cannot be published.`);
+  } else if (manifest.private !== undefined && typeof manifest.private !== "boolean") {
+    violations.push(`package.json: "private" is ${JSON.stringify(manifest.private)}, expected absent or false.`);
   }
-  if (manifest.publishConfig !== undefined) {
-    violations.push(`package.json: publishConfig must stay absent while the package is private.`);
+  if (manifest.publishConfig?.access !== "public") {
+    violations.push(`package.json: publishConfig.access must be "public" (found ${JSON.stringify(manifest.publishConfig?.access ?? null)}).`);
+  }
+  if (typeof manifest.version !== "string" || !SEMVER_RE.test(manifest.version)) {
+    violations.push(`package.json: version ${JSON.stringify(manifest.version)} is not a semver release version.`);
+  } else if (manifest.version.startsWith(SCAFFOLD_VERSION_PREFIX)) {
+    violations.push(`package.json: version ${JSON.stringify(manifest.version)} is still the scaffold placeholder.`);
   }
 
-  // Licence declared and filed, even while private: the gate that will cover
-  // the package on publication day reads exactly these two.
+  // Licence declared and filed. The repository licensing gate re-derives the
+  // notices from package-lock.json and the installed upstreams, and measures
+  // the tarball; this guard only asserts the two files a consumer receives are
+  // there at all, so it fails in the package's own `npm test` as well.
   if (typeof manifest.license !== "string" || manifest.license.trim() === "") {
     violations.push(`package.json: manifest declares no usable "license" field.`);
   }
   const licenseSize = fileSize(join(dir, "LICENSE"));
   if (licenseSize === null || licenseSize < MIN_LICENSE_BYTES) {
     violations.push(`LICENSE: missing or placeholder (${licenseSize ?? "absent"} bytes, floor ${MIN_LICENSE_BYTES}).`);
+  }
+  const noticesSize = fileSize(join(dir, "LICENSE.THIRD-PARTY.md"));
+  if (noticesSize === null || noticesSize < MIN_NOTICES_BYTES) {
+    violations.push(
+      `LICENSE.THIRD-PARTY.md: missing or placeholder (${noticesSize ?? "absent"} bytes, floor ${MIN_NOTICES_BYTES}). Run: npm run notices:generate`,
+    );
   }
 
   // One public entry point. The adapters stay internal: component modules
@@ -108,5 +128,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     for (const violation of violations) console.error(`[package-guard] ${violation}`);
     process.exit(1);
   }
-  console.log(`[package-guard] private, licensed, single export, adapter side effects kept.`);
+  console.log(`[package-guard] publishable, licensed with notices, single export, adapter side effects kept.`);
 }

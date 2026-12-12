@@ -311,6 +311,15 @@ const DECLARED_TOKEN_BOOTSTRAPS = {
     // successful `npm publish`. Measured E404 (never published) on 2026-12-05.
     removeWhen: "@sentropic/design-system-citation-core has had a first successful npm publish",
   },
+  "preact-publish.yml": {
+    // Remove this entry — and the bootstrap step/secret it names in the
+    // workflow — the day @sentropic/design-system-preact has a first
+    // successful `npm publish`. The package was `private: true` until its
+    // first release lot (2026-12-12) and has never been published under this
+    // name: npm cannot hold a trusted publisher for a package that does not
+    // exist yet.
+    removeWhen: "@sentropic/design-system-preact has had a first successful npm publish",
+  },
 };
 
 const BOOTSTRAP_COMMENT_PATTERN = /bootstrap|amor[cç]age/i;
@@ -519,6 +528,7 @@ test("the AC-L7a tarball guard runs in a built CI job and pack-smoke shards cove
     "@sentropic/design-system-rich-text",
     "@sentropic/design-system-review-core",
     "@sentropic/design-system-citation-core",
+    "@sentropic/design-system-preact",
     "@sentropic/diagram-core",
     "@sentropic/diagram-canvas",
   ]) {

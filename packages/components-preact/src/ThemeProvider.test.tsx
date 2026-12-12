@@ -1,5 +1,5 @@
 import { signal } from "@preact/signals";
-import { sentTechTheme } from "@sentropic/design-system-themes";
+import { compileTheme, forgeTheme, sentTechTheme } from "@sentropic/design-system-themes";
 import { cleanup, render, screen, waitFor } from "@testing-library/preact";
 import { useLayoutEffect } from "preact/hooks";
 import { afterEach, describe, expect, it } from "vitest";
@@ -100,5 +100,51 @@ describe("ThemeProvider (Preact)", () => {
     });
     unmount();
     expect(document.head.querySelector(styleSelector)).toBeNull();
+  });
+
+  // Tenant-theme parity with `components-react/src/ThemeProvider.tsx` and the
+  // Svelte provider: the accepted input is a `TenantTheme` of
+  // `@sentropic/design-system-themes` (id, label, mode, tokens, optional
+  // tokensDark), the stylesheet is `compileTheme(theme, { selector:
+  // [data-st-theme="<id>"], namespace })` and the wrapper carries
+  // `data-st-theme="<id>"`. Pinned on a second tenant theme (forge), not the
+  // default, so narrowing the input to `sentTechTheme` fails here.
+  it("accepts any tenant theme of the themes package and compiles it with the React options", () => {
+    const forgeSelector = `style[data-st-theme-provider="${forgeTheme.id}"]`;
+    const { unmount } = render(
+      <ThemeProvider theme={forgeTheme}>
+        <span data-testid="forge-child">Body</span>
+      </ThemeProvider>,
+    );
+    const wrapper = screen.getByTestId("forge-child").parentElement;
+    expect(wrapper?.getAttribute("data-st-theme")).toBe(forgeTheme.id);
+    expect(document.head.querySelector(forgeSelector)?.textContent).toBe(
+      compileTheme(forgeTheme, { selector: `[data-st-theme="${forgeTheme.id}"]`, namespace: "st" }),
+    );
+    unmount();
+    expect(document.head.querySelector(forgeSelector)).toBeNull();
+  });
+
+  it("defaults the namespace like React and Svelte, and honours a custom one", () => {
+    const forgeSelector = `style[data-st-theme-provider="${forgeTheme.id}"]`;
+    const { unmount } = render(<ThemeProvider theme={forgeTheme}>Body</ThemeProvider>);
+    expect(document.head.querySelector(forgeSelector)?.textContent).toContain("--st-semantic-text-primary");
+    unmount();
+    render(<ThemeProvider theme={forgeTheme} namespace="acme">Body</ThemeProvider>);
+    const custom = document.head.querySelector(forgeSelector)?.textContent ?? "";
+    expect(custom).toContain("--acme-semantic-text-primary");
+    expect(custom).not.toContain("--st-semantic-text-primary");
+  });
+
+  it("swaps one tenant theme for another without leaving the first stylesheet behind", async () => {
+    const theme = signal(sentTechTheme);
+    const { unmount } = render(<ThemeProvider theme={theme}>Body</ThemeProvider>);
+    const forgeSelector = `style[data-st-theme-provider="${forgeTheme.id}"]`;
+    expect(document.head.querySelector(styleSelector)).not.toBeNull();
+    theme.value = forgeTheme;
+    await waitFor(() => expect(document.head.querySelector(forgeSelector)).not.toBeNull());
+    expect(document.head.querySelector(styleSelector)).toBeNull();
+    unmount();
+    expect(document.head.querySelector(forgeSelector)).toBeNull();
   });
 });
