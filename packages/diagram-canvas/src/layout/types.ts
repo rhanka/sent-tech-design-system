@@ -21,7 +21,7 @@ import {
 } from "@sentropic/diagram-core";
 import type { AlignPinned, AnatomyPinned, DepthPinned, LegacyFooterCaption } from "../presentation/diagramCardModel.js";
 
-import type { LayoutHints } from "./hints.js";
+import type { LayoutComposition, LayoutHints } from "./hints.js";
 import type { LineMeasurer } from "./measure.js";
 
 /** L-R5: the only two flows the engine draws. */
@@ -201,9 +201,70 @@ export const DEFAULT_LAYOUT_METRICS: LayoutMetrics = {
 export const PHONE_MIN_WIDTH = 320;
 export const PHONE_MAX_WIDTH = 390;
 
-/** Select the portrait layout from a positive figure width through 480 CSS px. */
+/**
+ * hf-narrow Fix-2 (P1-1): the single narrow-layout threshold, in CSS px.
+ * The hosts forward the frame width as `targetWidth` up to this width, the
+ * composed narrow restack applies up to this width, and the nominal-plan
+ * cache keys the width up to this width — one threshold in all three
+ * places, so a 414 px or 480 px phone restacks like a 390 px one instead
+ * of keeping the wide multi-column grid. This is distinct from
+ * {@link PHONE_MAX_WIDTH}, which only feeds the `fit.phone` report.
+ */
+export const NARROW_MAX_WIDTH = 480;
+
+/** Select the portrait layout from a positive figure width through {@link NARROW_MAX_WIDTH} CSS px. */
 export function isNarrowLayoutWidth(width: number): boolean {
-  return width > 0 && width <= 480;
+  return width > 0 && width <= NARROW_MAX_WIDTH;
+}
+
+/**
+ * hf-narrow Fix-3: below this figure width, in CSS px, the scene figure header
+ * stacks the title on its own full-width row above the camera controls. The
+ * hosts read it against the measured frame width (`data-header="stacked"`),
+ * not against the viewport, so a narrow figure in a wide page stacks too.
+ */
+export const NARROW_HEADER_MAX_WIDTH = 599;
+
+/** Whether a measured figure width stacks the header (see {@link NARROW_HEADER_MAX_WIDTH}). */
+export function isNarrowHeaderWidth(width: number): boolean {
+  return width > 0 && width <= NARROW_HEADER_MAX_WIDTH;
+}
+
+/**
+ * hf-narrow Fix-3 (P1-B), r3 (P1-3): whether the phone column can hold what
+ * this composition's author placed side by side. It is false when:
+ *
+ * - the root grid declares a peripheral column — the single-column restack
+ *   keeps it beside the stack with its `from_band` dropped, stretched over
+ *   the whole stack (empty bands), and the legend loses its free cell;
+ * - a child grid declares several stage columns, or a stack runs as a `row`
+ *   — the restack cannot fold them, so their cards would overflow the
+ *   column.
+ *
+ * One predicate for both readers: the hosts gate forwarding on it through
+ * {@link forwardsNarrowLayoutWidth}, and the engine gates its own restack on
+ * it (`layoutMeasured`), so an explicit `targetWidth` narrows exactly the
+ * compositions a forwarded frame width would.
+ */
+export function supportsNarrowRestack(composition: LayoutComposition): boolean {
+  if ((composition.grids.root.peripheral_columns?.length ?? 0) > 0) return false;
+  for (const [scope, grid] of Object.entries(composition.grids)) {
+    if (scope !== "root" && Array.isArray(grid?.stage_columns) && grid.stage_columns.length > 1) return false;
+  }
+  return !Object.values(composition.stacks).some((stack) => stack?.axis === "row");
+}
+
+/**
+ * hf-narrow Fix-3 (P1-B): whether a host forwards a narrow frame width to
+ * the engine for these hints. A scene without a composition always does
+ * (responsive card packing). A composed scene does only when the phone
+ * column can hold it — see {@link supportsNarrowRestack}. Other
+ * compositions keep their nominal layout and pan, exactly as before
+ * hf-narrow (the same conservative signals as the elements narrow gate).
+ */
+export function forwardsNarrowLayoutWidth(hints: LayoutHints | undefined): boolean {
+  const composition = hints?.composition;
+  return composition === undefined ? true : supportsNarrowRestack(composition);
 }
 /** L-R7: the drawing scales down to this at most, then pans inside the canvas. */
 export const MIN_ZOOM = 0.75;
@@ -246,6 +307,16 @@ export interface LayoutOptions {
   readonly targetWidth: number;
   /** Effective host readability floor for automatic portrait packing. */
   readonly minReadableScale?: number;
+  /**
+   * hf-narrow Fix-3 (P1-A): the display scale a host paints a narrow drawing
+   * at when it fits, in (0, 1) — the scene figure camera cap, token
+   * `diagramScene.maxDisplayScale` (0.62). The composed narrow restack then
+   * lays its phone column out in world px as `targetWidth / maxDisplayScale`,
+   * so the painted column fills the frame. Absent (static renders painted at
+   * 1:1), the column stays `targetWidth - 10` world px. Read only by the
+   * narrow restack.
+   */
+  readonly maxDisplayScale?: number;
   /** The view reference of the produced view. Defaults to `view:layout`. */
   readonly viewId?: ViewRef;
   readonly metrics?: Partial<LayoutMetrics>;

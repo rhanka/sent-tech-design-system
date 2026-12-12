@@ -1071,6 +1071,151 @@ it.each([[390, 844], [414, 736]])("uses two cards per row on a %i × %i phone", 
   expect(view.zoom()).toBeGreaterThanOrEqual(DEFAULT_MIN_READABLE_SCALE);
 });
 
+it("hf-narrow Fix-2 (P1-1): the composed website scene is readable and stacked at 360, 390, 414 and 480 px", async () => {
+  // One single threshold (NARROW_MAX_WIDTH = 480) governs both the host
+  // forwarding and the engine restack, so every width up to 480 restacks.
+  for (const width of [360, 390, 414, 480]) {
+  setWindow(width, 844);
+  const fixturePath = resolve(
+    dirname(fileURLToPath(import.meta.url).replace(/^\/@fs(?=\/)/, "")),
+    "../../../diagram-canvas/tests/layout/fixtures/hf-narrow-sentropic-tools.json",
+  );
+  const raw = JSON.parse(readFileSync(fixturePath, "utf8")) as {
+    entities: Record<string, { id: string; type: string; attributes: Record<string, { value?: string }> }>;
+    extensions: readonly { namespace: string; source: string }[];
+  };
+  const presentationExt = JSON.parse(
+    raw.extensions.find((entry) => entry.namespace === "sentropic:diagram-presentation")!.source,
+  ) as { entities: Record<string, { anatomy?: string; icon?: string; text?: { kicker?: string; body?: string; footer?: string } }> };
+  const hintsV2 = JSON.parse(
+    raw.extensions.find((entry) => entry.namespace === "sentropic:ds-layout-hints")!.source,
+  ) as DsLayoutHintsV2;
+  const entities: Record<string, unknown> = {};
+  for (const entity of Object.values(raw.entities)) {
+    const local = entity.id.replace(/^entity:/, "");
+    const occ = occurrenceRef(`e.${local}`);
+    const title = entity.attributes["name"]?.value ?? local;
+    entities[occ] = entity.type === "container"
+      ? { form: "container", anatomy: "v1", text: { title } }
+      : {
+          form: "card",
+          anatomy: presentationExt.entities[entity.id]?.anatomy ?? "v1",
+          icon: presentationExt.entities[entity.id]?.icon ?? "none",
+          text: {
+            title,
+            kicker: presentationExt.entities[entity.id]?.text?.kicker ?? "",
+            body: presentationExt.entities[entity.id]?.text?.body ?? "",
+            footer: presentationExt.entities[entity.id]?.text?.footer ?? "",
+          },
+        };
+  }
+  const view = mount({
+    document: raw as unknown as SceneDocument,
+    presentation: {
+      contractPin: { ...DIAGRAM_PRESENTATION_CONTRACT_PIN },
+      entities,
+      legends: {},
+      categoryTokens: [],
+    } as unknown as ScenePresentation,
+    hints: lowerLayoutHintsV2(hintsV2) as unknown as NonNullable<DiagramSceneFigureProps["hints"]>,
+  }, { title: "Vue d'ensemble de la gouvernance de l'IA, des outils et du design system" });
+  await tick();
+
+  // Fit: the composed narrow restack wins at phone width.
+  expect(view.figure.dataset.layoutTarget).toBe("narrow");
+  expect(view.zoom()).toBeGreaterThanOrEqual(0.5);
+  expect(view.readout()).not.toBe("14 %");
+
+  // All 7 zones stacked single-column in authored (band) order.
+  const zoneOrder = ["agents", "coordination", "decision", "design", "memoire", "plateforme", "vitrine"];
+  const zoneRects = zoneOrder.map((zone) => view.rectOf(zone));
+  for (let i = 1; i < zoneRects.length; i += 1) {
+    expect(zoneRects[i]!.y).toBeGreaterThan(zoneRects[i - 1]!.y);
+    expect(zoneRects[i]!.x).toBe(zoneRects[0]!.x);
+  }
+
+  // No card overflows its zone.
+  const containment: Record<string, readonly string[]> = {
+    agents: ["cli"],
+    coordination: ["h2a"],
+    decision: ["track", "focus"],
+    plateforme: ["mesh", "connecteurs", "pages"],
+    design: ["composants", "diagrammes"],
+    vitrine: ["site", "apps"],
+    memoire: ["engram"],
+  };
+  for (const [zone, cards] of Object.entries(containment)) {
+    const zoneRect = view.rectOf(zone);
+    for (const card of cards) {
+      const rect = view.rectOf(card);
+      expect(rect.x).toBeGreaterThanOrEqual(zoneRect.x - 0.5);
+      expect(rect.y).toBeGreaterThanOrEqual(zoneRect.y - 0.5);
+      expect(rect.x + rect.width).toBeLessThanOrEqual(zoneRect.x + zoneRect.width + 0.5);
+      expect(rect.y + rect.height).toBeLessThanOrEqual(zoneRect.y + zoneRect.height + 0.5);
+    }
+  }
+
+  // Fix-3 (P1-A): every card keeps its painted (anatomy) width inside its
+  // zone: the phone column is laid out at the 0.62 display scale.
+  for (const cards of Object.values(containment)) {
+    for (const card of cards) expect(view.rectOf(card).width).toBe(460);
+  }
+
+  // Header: title on its own row above the controls. Fix-3 (P1-C): the
+  // stacked header follows the measured figure width (`data-header`), not a
+  // raw-px media query (token lint); attribute selectors outrank the base
+  // title and controls rules whatever their order.
+  const caption = view.root.querySelector("figcaption.st-diagramSceneFigure-title");
+  const controls = view.root.querySelector(".st-diagramSceneFigure-controls");
+  expect(caption?.textContent?.trim()).toContain("Vue d'ensemble");
+  expect(caption !== null && controls !== null && (caption.compareDocumentPosition(controls) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  expect(view.figure.dataset.header).toBe("stacked");
+  const source = readFileSync(
+    resolve(dirname(fileURLToPath(import.meta.url).replace(/^\/@fs(?=\/)/, "")), "DiagramSceneFigure.svelte"),
+    "utf8",
+  );
+  expect(source).not.toContain("@media (max-width: 599px)");
+  expect(source).toContain('.st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-title');
+  view.unmount();
+  }
+});
+
+it("hf-narrow Fix-3 (P1-B): a composition with peripheral columns keeps its nominal layout on a phone", async () => {
+  setWindow(390, 844);
+  const tools = entityRef("tools");
+  const hints = {
+    composition: {
+      grids: {
+        root: {
+          stage_columns: ["c0", "c1"],
+          transverse_bands: [{ id: "b0", items: [entityRef("a"), entityRef("b")] }, { id: "b1", items: [entityRef("c")] }],
+          peripheral_columns: [{ id: "side", side: "start", items: [tools] }],
+          cells: { [entityRef("a")]: { column: "c0" }, [entityRef("b")]: { column: "c1" }, [entityRef("c")]: { column: "c0" } },
+        },
+      },
+      stacks: {}, aspect: "free", fanIn: "separate", fanOut: "separate", legend: "host",
+    },
+  } as unknown as NonNullable<DiagramSceneFigureProps["hints"]>;
+  const view = mount({ ...sceneOf("peripheral-phone", ["a", "b", "c", "tools"].map(id => ({ id }))), hints });
+  await tick();
+  // No narrow restack: the scene keeps its authored grid, as on main.
+  expect(view.figure.dataset.sceneRefused).toBeUndefined();
+  expect(view.figure.querySelector("[data-scene-occurrence]")).not.toBeNull();
+  expect(view.figure.dataset.layoutTarget).toBeUndefined();
+  expect(view.layouts.at(-1)?.status).toBe("laid-out");
+  // The header still stacks below 600 px.
+  expect(view.figure.dataset.header).toBe("stacked");
+  view.unmount();
+});
+
+it("hf-narrow Fix-3 (P1-C): a wide figure keeps the shared header row", async () => {
+  setWindow(1024, 768);
+  const view = mount(sceneOf("wide-header", ["a", "b"].map(id => ({ id }))));
+  await tick();
+  expect(view.figure.dataset.header).toBeUndefined();
+  view.unmount();
+});
+
 it("uses single-card rows when the theme's readability floor prevents pairing", async () => {
   setWindow(390, 844);
   setToken("--st-component-diagramScene-minReadableScale", "0.50");

@@ -1,9 +1,10 @@
 import { computed, nextTick, onMounted, onUnmounted, shallowRef, watch } from 'vue';
-import { clampZoom, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
+import { clampZoom, DEFAULT_MAX_DISPLAY_SCALE, DEFAULT_MIN_READABLE_SCALE, FIT_ASPECT, NARROW_FIT_ASPECT, isNarrowLayoutWidth, isR7ConnectorPresentation, resolveMinReadableScale, zoomReadout, type Rect } from '@sentropic/diagram-canvas';
 import { sceneCardMeasure, cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, type CardLineMeasure } from './diagramCardModel.js';
 import { DEFAULT_EDGE_LABEL_SIZE, DEFAULT_SCENE_TARGET_WIDTH, parseCssLengthPx, parseScale, resolveEdgeLabelSizeToken, resolveZoom, scaleEdgeLabelMeasurer, sceneFit, scenePlacement, WHEEL_ZOOM_RATE, ZOOM_STEP_RATIO, type SceneModel, type SceneNodeModel } from './diagramSceneModel.js';
 import { committedWorldScale, measureRenderedBounds, shouldRefitRenderedBounds } from './diagramRenderedBounds.js';
 import { measureRenderedSceneFont } from './diagramFontMeasure.js';
+import { forwardsNarrowLayoutWidth, isNarrowHeaderWidth } from './diagramNarrowGate.js';
 import type { DiagramSceneFigureProps, DiagramSceneCamera } from './DiagramSceneFigure.types.js';
 
 /** Shared client measurement and camera policy for both Vue scene hosts. */
@@ -31,9 +32,16 @@ export function useDiagramSceneViewport(
     const frameEl = shallowRef<HTMLElement>();
     const viewportEl = shallowRef<HTMLElement>();
     const frameWidth = shallowRef<number>();
-    // Responsive card packing leaves authored compositions on their nominal layout.
-    const layoutWidth = computed(() => props.targetWidth ?? (props.hints?.composition === undefined
-        && frameWidth.value !== undefined && isNarrowLayoutWidth(frameWidth.value) ? frameWidth.value : undefined));
+    // Responsive card packing also drives authored compositions at a narrow
+    // frame width: the engine restacks a composed root grid single-column
+    // below the phone width (hf-narrow). Wide frames keep the nominal layout,
+    // and so does a composition with peripheral columns (hf-narrow Fix-3,
+    // `forwardsNarrowLayoutWidth`).
+    const layoutWidth = computed(() => props.targetWidth ?? (frameWidth.value !== undefined
+        && isNarrowLayoutWidth(frameWidth.value) && forwardsNarrowLayoutWidth(props.hints) ? frameWidth.value : undefined));
+    // hf-narrow Fix-3 (P1-C): below a 600 px figure width the header stacks
+    // the title above the controls (`data-header="stacked"`).
+    const headerStacked = computed(() => frameWidth.value !== undefined && isNarrowHeaderWidth(frameWidth.value));
     const portrait = computed(() => getPortrait?.() === true);
     const viewWidth = shallowRef<number>();
     const windowHeight = shallowRef<number>();
@@ -195,9 +203,14 @@ export function useDiagramSceneViewport(
     const ownsSequence = computed(() => props.document.profileRefs.length === 1 && props.document.profileRefs[0] === 'sequence@1');
     const ownsFrameHeight = computed(() => isFlowScene.value || ownsSequence.value);
     const effectiveMaxDisplayScale = computed(() => ownsFrameHeight.value ? 1 : maxDisplayScale.value);
-    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && props.hints?.composition === undefined
+    const portraitScale = computed(() => isNarrowLayoutWidth(layoutWidth.value ?? 0) && forwardsNarrowLayoutWidth(props.hints)
         ? resolveMinReadableScale(minReadableScale.value, effectiveMaxDisplayScale.value)
         : undefined);
+    // hf-narrow Fix-3 (P1-A): the narrow restack lays its phone column out in
+    // world px at the scale this camera paints a fitting drawing at.
+    const narrowDisplayScale = computed(() => portraitScale.value === undefined
+        ? undefined
+        : effectiveMaxDisplayScale.value ?? DEFAULT_MAX_DISPLAY_SCALE);
     const sceneFitInput = computed(() => ({
         viewWidth: frameWidth.value ?? props.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
         windowHeight: windowHeight.value ?? Number.POSITIVE_INFINITY,
@@ -489,7 +502,7 @@ export function useDiagramSceneViewport(
         return `;--st-diagram-overview-edge-label-size:${size}px;--st-diagram-overview-edge-label-line-height:${lineHeight}px`;
     });
     const viewportStyle = computed(() => `height:${viewportHeight.value}px;${fullscreen.value ? '' : props.fitToWindow ? 'max-height:calc(100vh - 24px);max-width:100%;margin-inline:auto;' : ownsFrameHeight.value ? '' : `aspect-ratio:${portrait.value ? NARROW_FIT_ASPECT : FIT_ASPECT};`}overflow-x:${placement.value.overflowX ? 'auto' : 'hidden'};overflow-y:${placement.value.overflowY ? 'auto' : 'hidden'};--st-diagram-zoom:${zoom.value};--st-diagram-label-line-height:${edgeLabelLineHeight.value}px${metricPaintVars.value}${overviewLabelPaintVars.value}`);
-    return { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, portraitScale,
+    return { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, r7Mode, token, layoutWidth, portrait, portraitScale, narrowDisplayScale, headerStacked,
         fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
         viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
         setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, exitFullscreen, onFigureKeydown, getCamera };

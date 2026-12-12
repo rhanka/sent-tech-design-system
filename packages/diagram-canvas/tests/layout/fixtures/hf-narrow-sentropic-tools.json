@@ -1,0 +1,630 @@
+{
+  "documentId": "document:sentropic-toolset",
+  "schemaVersion": {
+    "major": 1,
+    "minor": 1
+  },
+  "revision": 0,
+  "profileRefs": [
+    "generic@2"
+  ],
+  "typeDefinitions": {},
+  "entities": {
+    "entity:agents": {
+      "id": "entity:agents",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Agents de code"
+        }
+      }
+    },
+    "entity:coordination": {
+      "id": "entity:coordination",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Coordination"
+        }
+      }
+    },
+    "entity:decision": {
+      "id": "entity:decision",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Décision"
+        }
+      }
+    },
+    "entity:memoire": {
+      "id": "entity:memoire",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Mémoire"
+        }
+      }
+    },
+    "entity:plateforme": {
+      "id": "entity:plateforme",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Plateforme agentique"
+        }
+      }
+    },
+    "entity:design": {
+      "id": "entity:design",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Design system"
+        }
+      }
+    },
+    "entity:vitrine": {
+      "id": "entity:vitrine",
+      "profile": "generic@2",
+      "type": "container",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Site et apps"
+        }
+      }
+    },
+    "entity:cli": {
+      "id": "entity:cli",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Agents tiers"
+        }
+      }
+    },
+    "entity:track": {
+      "id": "entity:track",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Track"
+        }
+      }
+    },
+    "entity:h2a": {
+      "id": "entity:h2a",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "h2a"
+        }
+      }
+    },
+    "entity:focus": {
+      "id": "entity:focus",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Focus"
+        }
+      }
+    },
+    "entity:engram": {
+      "id": "entity:engram",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Engram"
+        }
+      }
+    },
+    "entity:mesh": {
+      "id": "entity:mesh",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "llm-mesh"
+        }
+      }
+    },
+    "entity:connecteurs": {
+      "id": "entity:connecteurs",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Connecteurs"
+        }
+      }
+    },
+    "entity:pages": {
+      "id": "entity:pages",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Pages"
+        }
+      }
+    },
+    "entity:composants": {
+      "id": "entity:composants",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Composants"
+        }
+      }
+    },
+    "entity:diagrammes": {
+      "id": "entity:diagrammes",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Diagrammes"
+        }
+      }
+    },
+    "entity:site": {
+      "id": "entity:site",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Site public"
+        }
+      }
+    },
+    "entity:apps": {
+      "id": "entity:apps",
+      "profile": "generic@2",
+      "type": "node",
+      "attributes": {
+        "name": {
+          "kind": "text",
+          "value": "Applications"
+        }
+      }
+    }
+  },
+  "relations": {
+    "relation:in-cli": {
+      "id": "relation:in-cli",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:agents"
+        },
+        {
+          "role": "child",
+          "target": "entity:cli"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-track": {
+      "id": "relation:in-track",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:decision"
+        },
+        {
+          "role": "child",
+          "target": "entity:track"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-h2a": {
+      "id": "relation:in-h2a",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:coordination"
+        },
+        {
+          "role": "child",
+          "target": "entity:h2a"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-focus": {
+      "id": "relation:in-focus",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:decision"
+        },
+        {
+          "role": "child",
+          "target": "entity:focus"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-engram": {
+      "id": "relation:in-engram",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:memoire"
+        },
+        {
+          "role": "child",
+          "target": "entity:engram"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-mesh": {
+      "id": "relation:in-mesh",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:plateforme"
+        },
+        {
+          "role": "child",
+          "target": "entity:mesh"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-connecteurs": {
+      "id": "relation:in-connecteurs",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:plateforme"
+        },
+        {
+          "role": "child",
+          "target": "entity:connecteurs"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-pages": {
+      "id": "relation:in-pages",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:plateforme"
+        },
+        {
+          "role": "child",
+          "target": "entity:pages"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-composants": {
+      "id": "relation:in-composants",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:design"
+        },
+        {
+          "role": "child",
+          "target": "entity:composants"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-diagrammes": {
+      "id": "relation:in-diagrammes",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:design"
+        },
+        {
+          "role": "child",
+          "target": "entity:diagrammes"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-site": {
+      "id": "relation:in-site",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:vitrine"
+        },
+        {
+          "role": "child",
+          "target": "entity:site"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:in-apps": {
+      "id": "relation:in-apps",
+      "profile": "generic@2",
+      "type": "contains",
+      "endpoints": [
+        {
+          "role": "parent",
+          "target": "entity:vitrine"
+        },
+        {
+          "role": "child",
+          "target": "entity:apps"
+        }
+      ],
+      "attributes": {}
+    },
+    "relation:lance": {
+      "id": "relation:lance",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "target",
+          "target": "entity:cli"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "lance les sessions"
+        }
+      }
+    },
+    "relation:consigne": {
+      "id": "relation:consigne",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "target",
+          "target": "entity:track"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "consigne les décisions"
+        }
+      }
+    },
+    "relation:construit": {
+      "id": "relation:construit",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "target",
+          "target": "entity:focus"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "construit les dossiers"
+        }
+      }
+    },
+    "relation:interroge": {
+      "id": "relation:interroge",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:h2a"
+        },
+        {
+          "role": "target",
+          "target": "entity:engram"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "interroge la mémoire"
+        }
+      }
+    },
+    "relation:dessine": {
+      "id": "relation:dessine",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:focus"
+        },
+        {
+          "role": "target",
+          "target": "entity:diagrammes"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "dessine les schémas"
+        }
+      }
+    },
+    "relation:assemble": {
+      "id": "relation:assemble",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:site"
+        },
+        {
+          "role": "target",
+          "target": "entity:composants"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "assemble les composants"
+        }
+      }
+    },
+    "relation:affiche": {
+      "id": "relation:affiche",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:site"
+        },
+        {
+          "role": "target",
+          "target": "entity:diagrammes"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "affiche le schéma dépliable"
+        }
+      }
+    },
+    "relation:modeles": {
+      "id": "relation:modeles",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:apps"
+        },
+        {
+          "role": "target",
+          "target": "entity:mesh"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "appelle les modèles"
+        }
+      }
+    },
+    "relation:habille": {
+      "id": "relation:habille",
+      "profile": "generic@2",
+      "type": "link",
+      "endpoints": [
+        {
+          "role": "source",
+          "target": "entity:apps"
+        },
+        {
+          "role": "target",
+          "target": "entity:composants"
+        }
+      ],
+      "attributes": {
+        "label": {
+          "kind": "text",
+          "value": "assemble les composants"
+        }
+      }
+    }
+  },
+  "ports": {},
+  "resources": {},
+  "extensions": [
+    {
+      "namespace": "sentropic:diagram-presentation",
+      "schemaVersion": "2",
+      "scope": {
+        "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:b36a554bdf016ad2",
+      "source": "{\"anatomy\":\"v1\",\"entities\":{\"entity:cli\":{\"anatomy\":\"v1\",\"icon\":\"robot\",\"text\":{\"kicker\":\"Claude Code, Codex, Vibe\",\"body\":\"Écrivent, testent, relisent\",\"footer\":\"éditeurs externes\"}},\"entity:track\":{\"anatomy\":\"v1\",\"icon\":\"check\",\"text\":{\"kicker\":\"@sentropic/track\",\"body\":\"Trace demandes et décisions\",\"footer\":\"dépôt : rhanka/h2a\"}},\"entity:h2a\":{\"anatomy\":\"v1\",\"icon\":\"people\",\"text\":{\"kicker\":\"@sentropic/h2a\",\"body\":\"Coordonne humains et agents\",\"footer\":\"dépôt : rhanka/h2a\"}},\"entity:focus\":{\"anatomy\":\"v1\",\"icon\":\"document\",\"text\":{\"kicker\":\"@sentropic/focus\",\"body\":\"Présente les dossiers de décision\",\"footer\":\"dépôt : rhanka/h2a\"}},\"entity:engram\":{\"anatomy\":\"v1\",\"icon\":\"graph\",\"text\":{\"kicker\":\"@sentropic/engram\",\"body\":\"Mémoire en graphe, avec provenance\",\"footer\":\"dépôt : rhanka/engram\"}},\"entity:mesh\":{\"anatomy\":\"v1\",\"icon\":\"llm\",\"text\":{\"kicker\":\"@sentropic/llm-mesh\",\"body\":\"Accès à plusieurs fournisseurs\",\"footer\":\"dépôt : rhanka/sentropic\"}},\"entity:connecteurs\":{\"anatomy\":\"v1\",\"icon\":\"link\",\"text\":{\"kicker\":\"mcp-connector-*\",\"body\":\"15 connecteurs vers vos outils\",\"footer\":\"dépôt : rhanka/sentropic\"}},\"entity:pages\":{\"anatomy\":\"v1\",\"icon\":\"window\",\"text\":{\"kicker\":\"@sentropic/artifacts\",\"body\":\"Publie des pages partagées\",\"footer\":\"dépôt : rhanka/sentropic\"}},\"entity:composants\":{\"anatomy\":\"v1\",\"icon\":\"window\",\"text\":{\"kicker\":\"design-system-svelte\",\"body\":\"Quatre frameworks, 150 thèmes\",\"footer\":\"sent-tech-design-system\"}},\"entity:diagrammes\":{\"anatomy\":\"v1\",\"icon\":\"map\",\"text\":{\"kicker\":\"diagram-canvas\",\"body\":\"Cartes et zones dépliables\",\"footer\":\"sent-tech-design-system\"}},\"entity:site\":{\"anatomy\":\"v1\",\"icon\":\"web\",\"text\":{\"kicker\":\"sentech-forge\",\"body\":\"Blog, offres, cas, solutions\",\"footer\":\"dépôt : sentech-forge\"}},\"entity:apps\":{\"anatomy\":\"v1\",\"icon\":\"cloud\",\"text\":{\"kicker\":\"Top AI Ideas, Radar immo\",\"body\":\"Produits livrés aux clients\",\"footer\":\"dépôts applicatifs\"}}}}"
+    },
+    {
+      "namespace": "sentropic:ds-layout-hints",
+      "schemaVersion": "2",
+      "scope": {
+        "kind": "document"
+      },
+      "validation": "validated",
+      "contentHash": "fnv1a64:cc8dc2c5eb0ead37",
+      "source": "{\"vocabulary\":\"ds-layout-hints@2\",\"mode\":\"stage-columns\",\"grids\":{\"root\":{\"stage_columns\":[\"amont\",\"pilotage\",\"trace\",\"rendu\"],\"transverse_bands\":[{\"id\":\"haut\",\"items\":[\"entity:agents\",\"entity:coordination\",\"entity:decision\",\"entity:design\"]},{\"id\":\"bas\",\"items\":[\"entity:memoire\",\"entity:plateforme\",\"entity:vitrine\"]}],\"cells\":{\"entity:agents\":{\"column\":\"amont\"},\"entity:coordination\":{\"column\":\"pilotage\"},\"entity:decision\":{\"column\":\"trace\"},\"entity:memoire\":{\"column\":\"amont\"},\"entity:plateforme\":{\"column\":\"trace\"},\"entity:design\":{\"column\":\"rendu\"},\"entity:vitrine\":{\"column\":\"rendu\"}}}}}"
+    }
+  ]
+}

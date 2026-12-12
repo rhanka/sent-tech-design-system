@@ -450,6 +450,8 @@ export interface SceneLayoutInput {
   readonly rowPack?: RowPackOptions;
   readonly targetWidth?: number;
   readonly minReadableScale?: number;
+  /** hf-narrow Fix-3: the host display scale that sizes the narrow phone column ({@link LayoutOptions.maxDisplayScale}). */
+  readonly maxDisplayScale?: number;
   readonly previousOrientation?: SceneOrientations;
 }
 
@@ -491,6 +493,7 @@ export function layoutScene(input: SceneLayoutInput): LayoutResult {
     rowPack: input.rowPack ?? {},
     targetWidth: input.targetWidth ?? DEFAULT_SCENE_TARGET_WIDTH,
     ...(input.minReadableScale === undefined ? {} : { minReadableScale: input.minReadableScale }),
+    ...(input.maxDisplayScale === undefined ? {} : { maxDisplayScale: input.maxDisplayScale }),
     ...(input.previousOrientation === undefined ? {} : { previousOrientation: input.previousOrientation }),
     ...(input.reportSurfaceSame === undefined ? {} : { reportSurfaceSame: input.reportSurfaceSame }),
     ...(input.conventions === undefined ? {} : { conventions: input.conventions }),

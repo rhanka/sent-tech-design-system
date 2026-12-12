@@ -48,7 +48,7 @@ const arrowId = 'diagram-arrow-' + hostId;
 const markerIds = connectorMarkerIds(arrowId);
 const maskId = 'diagram-connector-mask-' + hostId;
 const ownedCache = createLayoutCache();
-const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale,
+const { figureEl, controlsEl, frameEl, viewportEl, measureForNode, measureLines, effectiveMetrics, token, layoutWidth, portrait, portraitScale, narrowDisplayScale, headerStacked,
     fit, zoom, readout, placement, viewportStyle, sceneFitInput, resetToFit,
     viewAll, fullscreen, fallbackFullscreen, fullscreenMode,
     setZoom, zoomIn, zoomOut, fitToFrame, setViewAll, toggleViewAll, toggleFullscreen, onFigureKeydown, getCamera } = useDiagramSceneViewport(
@@ -72,6 +72,7 @@ const layoutKeys = computed(() => [
         JSON.stringify(props.rowPack ?? null),
         layoutWidth.value,
         portraitScale.value,
+        narrowDisplayScale.value,
         measureLines.value,
         measureLines.value.version,
         props.iconBindings,
@@ -105,6 +106,7 @@ const layoutInput = computed<SceneLayoutInput>(() => ({
         ...(props.rowPack === undefined ? {} : { rowPack: props.rowPack }),
         ...(layoutWidth.value === undefined ? {} : { targetWidth: layoutWidth.value }),
         ...(portraitScale.value === undefined ? {} : { minReadableScale: portraitScale.value }),
+        ...(narrowDisplayScale.value === undefined ? {} : { maxDisplayScale: narrowDisplayScale.value }),
 }));
 
 // Returning to a fold restores its original orientation and camera fit.
@@ -323,6 +325,7 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
   <figure ref="figureEl" :class="['st-diagramSceneFigure', { 'st-diagramSceneFigure--compact': compact, 'st-diagramSceneFigure--fitToWindow': fitToWindow, 'st-diagramSceneFigure--fullscreen': fullscreen, 'st-diagramSceneFigure--fullscreenFallback': fallbackFullscreen }]"
     :aria-label="label ?? title" :data-zoom="zoom" :data-zoom-readout="readout"
     :data-layout-target="portrait ? 'narrow' : undefined"
+    :data-header="headerStacked ? 'stacked' : undefined"
     :data-fit-to-window="fitToWindow ? 'true' : undefined"
     :data-view-all="viewAll ? 'true' : undefined" :data-fullscreen="fullscreenMode"
     :data-scene-layout-pending="layoutPass.pending ? '' : undefined"
@@ -527,6 +530,23 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     gap: var(--st-spacing-1, 0.25rem);
     grid-column: 2;
     justify-content: flex-end;
+  }
+  /* hf-narrow Fix-3 (P1-C): below a 600 px figure width
+     (`isNarrowHeaderWidth` on the measured frame width) the header is two
+     rows, whether or not the narrow layout target is set: the title takes
+     its own full-width row above the controls. An attribute, not a raw-px
+     media query (token lint), and it follows the figure width rather than
+     the viewport. The attribute selectors outrank the base title and
+     controls rules whatever the source order. */
+  .st-diagramSceneFigure[data-header="stacked"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-title {
+    grid-column: 1 / -1;
+  }
+  .st-diagramSceneFigure[data-header="stacked"] .st-diagramSceneFigure-controls {
+    grid-column: 1;
+    justify-content: flex-start;
   }
   .st-diagramSceneFigure-controls .st-diagramSceneFigure-viewAll {
     gap: var(--st-component-diagramScene-controlGap, var(--st-spacing-1, 0.25rem));
