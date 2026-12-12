@@ -673,7 +673,14 @@
   }
 
   function onLevelKeyDown(event: KeyboardEvent, depth: number) {
-    if (!hasCascade) return;
+    if (!hasCascade) {
+      // H05c: a flat host menu that opted in closes on Tab (and Shift+Tab)
+      // through the host; focus keeps moving on (no preventDefault, no trap).
+      if (event.key === "Tab" && hostContext?.flatKeyboardClose === true) {
+        hostContext.requestClose({ focusTrigger: false });
+      }
+      return;
+    }
     if (event.key === "Escape") {
       if (depth >= 1) {
         // Esc closes the deepest open level only, one level per press,
@@ -714,6 +721,12 @@
     if (event.defaultPrevented) return;
     // A host owns the global close for nested cascade menus.
     if (isNested && treeHasCascade(items)) return;
+    // H05c: a flat host menu that opted in closes on Tab (and Shift+Tab);
+    // the key is not consumed so focus moves on to the rest of the page.
+    if (event.key === "Tab" && open && hostContext?.flatKeyboardClose === true && !hasCascade) {
+      hostContext.requestClose({ focusTrigger: false });
+      return;
+    }
     if (event.key === "Escape" && open && dismissOnSelect) {
       event.preventDefault();
       cancelAllTimers();
@@ -1072,6 +1085,7 @@
       class={overflowClasses()}
       role="menu"
       aria-label={label}
+      tabindex="-1"
       data-menu-level="0"
       style={overflowPanelStyle()}
     >

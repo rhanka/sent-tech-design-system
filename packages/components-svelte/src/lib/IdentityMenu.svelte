@@ -49,6 +49,12 @@
      * Idéal pour les headers où l'espace est limité.
      */
     compact?: boolean;
+    /**
+     * H13b : taille du déclencheur en mode compact. `"touch"` passe l'avatar
+     * et le bouton de connexion à 2.75rem (header lecteur) ; `"default"`
+     * (défaut) garde le carré 2.25rem. La taille de l'avatar ne change pas.
+     */
+    size?: "default" | "touch";
     class?: string;
   }
 
@@ -83,6 +89,7 @@
     logoutLabel = "Se déconnecter",
     variant = "dropdown",
     compact = false,
+    size = "default",
     class: className,
   }: IdentityMenuProps = $props();
 
@@ -104,7 +111,13 @@
   }
 
   const classes = () =>
-    ["st-identityMenu", compact ? "st-identityMenu--compact" : null, className]
+    [
+      "st-identityMenu",
+      compact ? "st-identityMenu--compact" : null,
+      // H13b : la taille touch n'existe qu'avec le mode compact.
+      compact && size === "touch" ? "st-identityMenu--touch" : null,
+      className
+    ]
       .filter(Boolean)
       .join(" ");
   const initial = $derived(identityInitials(user));
@@ -306,9 +319,12 @@
     {/if}
   </div>
 {:else if compact}
+  <!-- H13b : la connexion compacte est sa propre racine (pas de div hôte),
+       la classe touch se porte donc sur le bouton lui-même. -->
   <button
     type="button"
     class="st-identityMenu__loginCompact"
+    class:st-identityMenu--touch={size === "touch"}
     aria-label={loginLabel}
     onclick={() => onLogin?.()}
   >
@@ -352,6 +368,15 @@
     transition: background-color var(--st-motion-fast, 120ms) ease,
       border-color var(--st-motion-fast, 120ms) ease,
       color var(--st-motion-fast, 120ms) ease;
+  }
+
+  /* H13b : taille touch — le déclencheur connecté (descendant de l'hôte) et
+     le bouton de connexion anonyme (qui est sa propre racine) passent à
+     2.75rem (header lecteur) ; la taille de l'avatar ne change pas. */
+  .st-identityMenu--touch .st-identityMenu__trigger,
+  .st-identityMenu__loginCompact.st-identityMenu--touch {
+    height: var(--st-component-iconButton-touchSize, 2.75rem);
+    width: var(--st-component-iconButton-touchSize, 2.75rem);
   }
 
   .st-identityMenu--compact .st-identityMenu__trigger:hover,
