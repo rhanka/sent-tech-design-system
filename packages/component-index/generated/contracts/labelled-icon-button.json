@@ -1,8 +1,8 @@
 {
   "componentId": "labelled-icon-button",
   "contractSource": "derived",
-  "digest": "sha256:783f5999f12556d841ebd5d3de7de59ae520cdfa16f09ae1f6e660a9423db7b8",
-  "entryDigest": "sha256:be4275d718963f799292cc481a01266012d86b841c102dd23b73e099a4d1c4ea",
+  "digest": "sha256:5523867a126b57eacdb10663abccfe26fd0295e2a57fff84e94d4c82bba6c35d",
+  "entryDigest": "sha256:e0e4d36ebadb4ef2e4da1bc1869c8f45c77a37364a367777335ee4a00cead9fa",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
@@ -73,9 +73,24 @@
           "class": {
             "type": "string"
           },
+          "controls": {
+            "description": "Id of the element this button controls, rendered as aria-controls.",
+            "type": "string"
+          },
           "disabled": {
             "description": "Forwarded to IconButton.",
             "type": "boolean"
+          },
+          "expanded": {
+            "description": "Expansion state, rendered as aria-expanded on the button.",
+            "type": "boolean"
+          },
+          "haspopup": {
+            "description": "Popup kind, rendered as aria-haspopup (\"menu\" or \"dialog\").",
+            "enum": [
+              "menu",
+              "dialog"
+            ]
           },
           "icon": {
             "description": "DS icon rendered inside the button.",
@@ -155,6 +170,7 @@
               "upload",
               "copy",
               "link",
+              "share",
               "trash",
               "more-horizontal",
               "history",
@@ -162,6 +178,14 @@
               "user-plus",
               "list-checks"
             ]
+          },
+          "iconSize": {
+            "description": "Forwarded to Icon; the DS default (18) applies when omitted.",
+            "type": "number"
+          },
+          "iconStrokeWidth": {
+            "description": "Forwarded to Icon; the theme token applies when omitted.",
+            "type": "number"
           },
           "label": {
             "description": "Hover/focus label AND accessible name. The two are the same string by contract.",
@@ -176,7 +200,8 @@
             "enum": [
               "sm",
               "md",
-              "lg"
+              "lg",
+              "touch"
             ]
           },
           "tooltipContent": {
@@ -189,6 +214,10 @@
               "top",
               "bottom"
             ]
+          },
+          "tooltipSuppressed": {
+            "description": "Forwarded to Tooltip as `suppressed`: no tooltip content rendered.",
+            "type": "boolean"
           },
           "variant": {
             "description": "Forwarded to IconButton.",
@@ -206,9 +235,13 @@
         "type": "object"
       },
       "replaced": [],
-      "slots": [],
+      "slots": [
+        {
+          "name": "badge"
+        }
+      ],
       "source": {
-        "declarationDigest": "sha256:0cbc2a143c517a79a5117c7543163377ed7309a4987a3da822248e9cd640499d",
+        "declarationDigest": "sha256:b1b5315d0b7644a0f7ad130c63b86f9d211df34dd84fcf53b84bcadaa380863a",
         "declarationPath": "packages/components-svelte/dist/LabelledIconButton.svelte.d.ts",
         "package": "@sentropic/design-system-svelte",
         "propsType": "LabelledIconButtonProps",

@@ -1,7 +1,7 @@
 {
   "componentId": "typography",
   "contractSource": "derived",
-  "digest": "sha256:8771a526cde6f02adcb1669c92e7fb419ffbd324a65f978c943c8af6d320968a",
+  "digest": "sha256:446f60f3659c75418a8857a44c929ae689acdb6caaaa4c34f40821c9a9597975",
   "entryDigest": "sha256:3420f14c8531637800d1b96d4a66d36a0992973058382842bdf703b2adf47dab",
   "format": "component-contract/v1",
   "frameworks": {
@@ -238,8 +238,8 @@
           },
           "weight": {
             "enum": [
-              "regular",
               "medium",
+              "regular",
               "semibold",
               "bold"
             ]
