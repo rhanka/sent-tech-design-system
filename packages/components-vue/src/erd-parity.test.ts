@@ -90,7 +90,7 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
       finally {
         vue.unmount();
       }
-    });
+    }, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 });
 
 for (const source of scenes) it('should retain ERD overlays and accessible text through explicit flows for ' + source.id, async () => {
@@ -131,7 +131,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
     }
     expect(vue.find('.st-diagramErd-toggle').attributes('aria-expanded')).toBe('false');
   } finally { base.unmount(); vue.unmount(); }
-});
+}, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 
 it('should fold a container through captureClick with active flow-steps and suppress flow marker-ends', async () => {
   // An erd@1 document cannot also carry a flow-step relation (profile

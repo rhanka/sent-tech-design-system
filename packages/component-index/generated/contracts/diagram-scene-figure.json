@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:2789289cf1ce8189ae3458e3fc41a75cd4a8c615bcb5d33a04a0f15b6205cdc3",
+  "digest": "sha256:347cbafe339549edd40b19f26ca6b3bac317c21231150e87e06420ecca30ca26",
   "entryDigest": "sha256:055073ed0696c4a2905e3a53387f115342f6a20d6513eac58bc39c3cc20c745a",
   "format": "component-contract/v1",
   "frameworks": {
@@ -277,6 +277,17 @@
                       "type": "object"
                     },
                     "description": "Lifted parallel relations share a route; semantic occurrences remain intact.",
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "erdLabels": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": "ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1).",
                     "properties": {},
                     "type": "object"
                   },
@@ -776,6 +787,7 @@
                   "erd-missing-end",
                   "erd-duplicate-field",
                   "erd-invalid-fk-target",
+                  "erd-layout-infeasible",
                   "dangling-reference",
                   "reference-type-mismatch",
                   "hierarchy-cycle",
@@ -1973,6 +1985,10 @@
                   "top-to-bottom"
                 ]
               },
+              "erdScale": {
+                "description": "Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both\nthe display cap and the readable floor of the camera, so the applied zoom\nis exactly the planned one instead of a second, independent fit of the same\ndrawing.",
+                "type": "number"
+              },
               "height": {
                 "type": "number"
               },
@@ -2188,6 +2204,7 @@
             "properties": {
               "code": {
                 "enum": [
+                  "erd-layout-infeasible",
                   "document-invalid",
                   "target-width-invalid",
                   "entity-profile-unsupported",
@@ -5523,6 +5540,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "result.erdLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly string[]>>"
+        },
+        {
           "name": "result.flowTargets",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"kind\":{\"const\":\"edge\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"id\":{\"type\":\"string\"},\"kind\":{\"const\":\"bundle\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"id\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"box\":{\"type\":\"string\"},\"kind\":{\"const\":\"internal\"}},\"additionalProperties\":false,\"required\":[\"box\",\"kind\"]}]}",
@@ -6002,6 +6025,17 @@
                     "properties": {},
                     "type": "object"
                   },
+                  "erdLabels": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": "ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1).",
+                    "properties": {},
+                    "type": "object"
+                  },
                   "fit": {
                     "$ref": "#/$defs/LayoutFit"
                   },
@@ -6337,6 +6371,17 @@
                       "type": "object"
                     },
                     "description": "Lifted parallel relations share a route; semantic occurrences remain intact.",
+                    "properties": {},
+                    "type": "object"
+                  },
+                  "erdLabels": {
+                    "additionalProperties": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "description": "ERD pill lines (primary text, then endpoint identifiers), keyed by relation occurrence id (DESIGN-r2 §8.1).",
                     "properties": {},
                     "type": "object"
                   },
@@ -6892,6 +6937,7 @@
                   "erd-missing-end",
                   "erd-duplicate-field",
                   "erd-invalid-fk-target",
+                  "erd-layout-infeasible",
                   "dangling-reference",
                   "reference-type-mismatch",
                   "hierarchy-cycle",
@@ -8089,6 +8135,10 @@
                   "top-to-bottom"
                 ]
               },
+              "erdScale": {
+                "description": "Scale the ERD grid plan committed (DESIGN-r2 §6.1). When present it is both\nthe display cap and the readable floor of the camera, so the applied zoom\nis exactly the planned one instead of a second, independent fit of the same\ndrawing.",
+                "type": "number"
+              },
               "height": {
                 "type": "number"
               },
@@ -8304,6 +8354,7 @@
             "properties": {
               "code": {
                 "enum": [
+                  "erd-layout-infeasible",
                   "document-invalid",
                   "target-width-invalid",
                   "entity-profile-unsupported",
@@ -11562,6 +11613,12 @@
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
         },
         {
+          "name": "args.erdLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly string[]>>"
+        },
+        {
           "name": "args.flowTargets",
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"anyOf\":[{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"kind\":{\"const\":\"edge\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"badge\":{\"type\":\"boolean\"},\"id\":{\"type\":\"string\"},\"kind\":{\"const\":\"bundle\"},\"occurrence\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"badge\",\"id\",\"kind\",\"occurrence\"]},{\"type\":\"object\",\"properties\":{\"box\":{\"type\":\"string\"},\"kind\":{\"const\":\"internal\"}},\"additionalProperties\":false,\"required\":[\"box\",\"kind\"]}]}",
@@ -11692,6 +11749,12 @@
           "reason": "index-signature: open-ended map loses key discipline",
           "replacement": "{\"type\":\"object\",\"properties\":{\"chip\":{\"type\":\"object\",\"properties\":{\"groups\":{\"type\":\"array\",\"items\":{\"$ref\":\"#/$defs/BundleLabelGroup\"}},\"header\":{\"type\":\"string\"},\"layout\":{\"$ref\":\"#/$defs/LineLayout\"}},\"additionalProperties\":false,\"required\":[\"groups\",\"header\",\"layout\"]},\"label\":{\"type\":\"string\"},\"members\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"relations\":{\"type\":\"array\",\"items\":{\"type\":\"string\"}},\"title\":{\"type\":\"string\"}},\"additionalProperties\":false,\"required\":[\"label\",\"members\",\"title\"]}",
           "sourceType": "Readonly<Record<string, { readonly members: readonly string[]; readonly label: string; readonly title: string; readonly relations?: readonly string[] | undefined; chip?: { header: string; groups: BundleLabelGroup[]; layout: LineLayout; } | undefined; }>>"
+        },
+        {
+          "name": "result.erdLabels",
+          "reason": "index-signature: open-ended map loses key discipline",
+          "replacement": "{\"type\":\"array\",\"items\":{\"type\":\"string\"}}",
+          "sourceType": "Readonly<Record<string, readonly string[]>>"
         },
         {
           "name": "result.flowTargets",

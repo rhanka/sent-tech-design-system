@@ -55,15 +55,17 @@ a link-style legend, set `legend` in the `diagram-presentation@2` extension
 (for example, `"right"` places it at the upper right).
 
 For hosts with strict CSP, allow `data:` in `img-src` for the print image.
-The two inline SVG styles used by workflow and ERD cards can be allowed
-by hash. The single-file assembler sets this directive automatically.
+The one inline SVG style used by the workflow and state cards can be
+allowed by hash; ERD entity cards carry their tokens as presentation
+attributes, never as a style. The single-file assembler sets this
+directive automatically.
 
 ```text
-style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI=' 'sha256-b2eSLyLLcgD3hb+HwDPNeExGP0XZcgdOx3WcGPy2jas='
+style-src-attr 'unsafe-hashes' 'sha256-wXq2cG6OxHVpXnhG+zCYsNqgC7yckFuExFIqRbuuMLI='
 ```
 
 The build caps the three Focus kit files (HTML shell, JS and CSS) at
-1,344 KiB raw and 352 KiB gzip combined. It measures each file at gzip level 9.
+1,355 KiB raw and 357 KiB gzip combined. It measures each file at gzip level 9.
 Dossier JSON, optional companions and their per-dossier fallback images add
 to the assembled file size.
 
