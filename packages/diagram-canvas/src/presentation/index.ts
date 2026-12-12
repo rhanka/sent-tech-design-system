@@ -182,7 +182,9 @@ export {
   archimateZoneTab,
   renderArchimateEdgeSvg,
   renderArchimateHeadLayer,
+  renderArchimateShaftLayer,
   renderArchimateShaftSvg,
+  renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
 } from "./archimate-sparx.js";
 export type {
@@ -207,4 +209,4 @@ export {
   isArchimateDocument,
   withArchimateMetrics,
 } from "../layout/archimateGeometry.js";
-export { archimateEdgeFragment, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";
+export { archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";

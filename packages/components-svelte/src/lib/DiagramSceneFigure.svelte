@@ -9,7 +9,7 @@
     renderProcessBoxSvg, renderProcessTable,
     renderSequenceSvg, renderSequenceTable, sequenceGeometry, sequenceSceneStyle,
     renderStateBoxSvg, renderStateTable,
-    archimateEdgeFragment, archimateHeadLayer, archimateNodeFragment, archimateNodeTab, isArchimateNode,
+    archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeTab, isArchimateNode,
     ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument,
     clampZoom,
     createLayoutCache,
@@ -1612,6 +1612,7 @@
                 {/if}
               </div>
             {/snippet}
+            {@const archimateShafts = archimateEdgeFragments(scene.edges, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}
             {@const connectorMask = sceneConnectorMask(scene)}
             {@const extraMarkers = extraConnectorMarkers(scene.edges, markerIds)}
             <!-- Paint order (diagram-canvas `scenePaintPlane`): expanded zone
@@ -1632,7 +1633,7 @@
               <g data-scene-connectors="" mask={connectorMask === undefined ? undefined : `url(#${maskId})`}>
               {#each scene.edges as edge (edge.occurrence)}
                 {#if edge.archimate !== undefined}
-                  <g data-archimate-live-edge={edge.occurrence}>{@html archimateEdgeFragment(edge, { radius: edgeCornerRadius, ink: "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))" })}</g>
+                  <g data-archimate-live-edge={edge.occurrence}>{@html archimateShafts.get(edge.occurrence) ?? ""}</g>
                 {:else if edge.r7}
                   <path marker-end={edge.head === undefined ? connectorMarkerRef(edge, markerIds) : undefined} stroke-dasharray={connectorDashArray(edge.strokeStyle)} style={connectorDashPaint(edge.strokeStyle)} class="st-diagramSceneFigure-edge" data-scene-edge={edge.occurrence} data-comb-carrier={edge.combCarrier} data-connector-mode="r7" data-edge-stroke={edge.strokeStyle} data-edge-arrowhead={edge.arrowhead} data-edge-emphasis={edge.emphasis} data-edge-tip={edge.head === undefined ? undefined : `${edge.head.tip.x},${edge.head.tip.y}`} data-edge-pullback={edge.head === undefined ? undefined : edge.head.pullbackWorld} data-flow-step={edge.flow?.relation} data-flow-bundle={edge.bundle?.id} data-flow-state={stateOf(edge.occurrence)} d={pathOf(edge.points, edge.head?.pullbackWorld ?? 0)} />
                   {#if edge.head !== undefined}

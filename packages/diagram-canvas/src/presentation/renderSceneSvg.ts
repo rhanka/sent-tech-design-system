@@ -34,7 +34,7 @@ import {
 import { PHONE_MAX_WIDTH } from '../layout/types.js';
 import { cardLineMeasurer, cardMeasureFromLines, defaultCardMeasure, sceneCardMeasure, projectCardProps, projectZoneProps, type CardLineMeasure } from './diagramCardModel.js';
 import { renderCardSvg } from './renderCardSvg.js';
-import { archimateEdgeFragment, archimateHeadLayer, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
+import { archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, isArchimateNode } from './archimate-fragment.js';
 import { ARCHIMATE_MAX_DISPLAY_SCALE, ARCHIMATE_MIN_READABLE_SCALE, isArchimateDocument, withArchimateMetrics } from '../layout/archimateGeometry.js';
 import { renderZoneSvg } from './renderZoneSvg.js';
 import { getDiagramGlyph } from './registry.js';
@@ -91,8 +91,9 @@ export function renderSceneSvg(rawInput: SceneLayoutInput, options: { measure?: 
     const strokeAttrs=marker.stroke===undefined?'':` stroke="${escape(marker.stroke)}" stroke-width="${marker.strokeWidth??1.5}"`;
     return `<marker id="${escape(marker.id)}" data-arrowhead-kind="${escape(marker.kind)}" data-arrowhead-emphasis="${escape(marker.emphasis)}" viewBox="${marker.viewBox}" refX="${marker.refX}" refY="${marker.refY}" markerUnits="${marker.markerUnits}" markerWidth="${marker.markerWidth}" markerHeight="${marker.markerHeight}" orient="${marker.orient}"><path d="${marker.path}" fill="${escape(marker.fill)}"${strokeAttrs}/></marker>`;
   }).join('');
+  const archimateShafts=archimateEdgeFragments(scene.edges,{radius:cornerRadius,ink:restingInk});
   const edges=scene.edges.map(edge=>{
-    const archimateEdge=archimateEdgeFragment(edge,{radius:cornerRadius,ink:restingInk});
+    const archimateEdge=archimateShafts.get(edge.occurrence);
     if(archimateEdge!==undefined)return archimateEdge;
     if(!edge.r7){
       const markerAttr=edge.markers===undefined?' marker-end="url(#scene-arrow)"':'';

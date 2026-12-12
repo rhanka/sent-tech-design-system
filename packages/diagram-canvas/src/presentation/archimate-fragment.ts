@@ -15,6 +15,7 @@ import {
   archimateZoneTab,
   renderArchimateHeadLayer,
   renderArchimateShaftSvg,
+  renderArchimateShaftsByOccurrence,
   renderArchimateSparxCard,
   type ArchimateEdgePaint,
   type ArchimateSparxNodeInput,
@@ -62,16 +63,31 @@ export function archimateNodeTab(document: SemanticDocument, node: SceneNodeMode
   return archimateZoneTab(nodeInput(document, node, measure));
 }
 
-/** The edge's shaft in scene coordinates (trimmed at its heads), or undefined when the edge is not an archimate relation. */
+/**
+ * The edge's shaft in scene coordinates (trimmed at its own heads), or undefined when the edge is not
+ * an archimate relation. Standalone only: a scene must paint its shafts through
+ * `archimateEdgeFragments`, which computes each shared fan's canonical head geometry before
+ * trimming any member shaft.
+ */
 export function archimateEdgeFragment(edge: SceneEdgeModel, options: ArchimateEdgeOptions): string | undefined {
   const paint = paintOf(edge, options);
   return paint === undefined ? undefined : renderArchimateShaftSvg(paint);
 }
 
 /**
+ * Every archimate shaft of the scene by occurrence, trimmed with the ONE canonical head geometry
+ * of each shared fan, computed before any shaft is trimmed — the same geometry
+ * `archimateHeadLayer` paints. Non-archimate edges are absent from the map.
+ */
+export function archimateEdgeFragments(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): ReadonlyMap<string, string> {
+  return renderArchimateShaftsByOccurrence(edges.flatMap((edge) => paintOf(edge, options) ?? []));
+}
+
+/**
  * Every archimate relation head of the scene, painted once and above all shafts. A shared fan's head
- * has one owner (the member with the lowest occurrence id) and every member's shaft stops at it,
- * so the result does not depend on the order of `edges`.
+ * has one canonical geometry (one scale, one cut) shared by the painted head and every member shaft
+ * from `archimateEdgeFragments`; the ink owner is the member with the lowest occurrence id, so the
+ * result does not depend on the order of `edges` or on which member carries that id.
  */
 export function archimateHeadLayer(edges: readonly SceneEdgeModel[], options: ArchimateEdgeOptions): string {
   return renderArchimateHeadLayer(edges.flatMap((edge) => paintOf(edge, options) ?? []));

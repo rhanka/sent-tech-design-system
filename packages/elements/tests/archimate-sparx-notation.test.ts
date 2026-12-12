@@ -224,8 +224,41 @@ describe("archimate@2 long text through the Focus path", () => {
     expect(overflow.map((d) => d.slot)).toEqual(["title"]);
     expect(overflow[0]!.text).toBe(long);
     expect(overflow[0]!.hiddenLength).toBeGreaterThan(0);
+    // the diagnostic reaches the draw result and counts exactly the characters after the kept prefix painted in the SVG
+    const cardAt = drawing.svg.indexOf('data-archimate-truncated="title"');
+    expect(cardAt).toBeGreaterThanOrEqual(0);
+    const cardSvg = drawing.svg.slice(cardAt, drawing.svg.indexOf("data-scene-occurrence", cardAt));
+    const titles = [...cardSvg.matchAll(/data-archimate-role="title"[^>]*>([^<]*)</g)].map((m) => m[1]!.replaceAll("&#39;", "'").replaceAll("&amp;", "&"));
+    const paintedKept = titles.join(" ").replace(/…$/, "");
+    expect(titles.length).toBeGreaterThan(0);
+    expect(long.startsWith(paintedKept)).toBe(true);
+    expect(overflow[0]!.hiddenLength).toBe(long.length - paintedKept.length);
     expect(drawing.svg).toContain('data-archimate-truncated="title"');
     expect(drawing.svg).toContain("…");
+  });
+
+  it("propagates a zone tab overflow through drawDossierDiagram diagnostics", () => {
+    const { scene } = load("organization");
+    const parent = Object.values(scene.relations).find((r) => r.type === "groupingContainment")!.endpoints.find((e) => e.role === "parent")!.target;
+    const zoneLong = `${long} ${long} ${long} ${long}`;
+    const withZoneLongTitle = {
+      ...scene,
+      extensions: (scene as unknown as { extensions: { namespace: string; source: string }[] }).extensions.map((ext) => {
+        if (ext.namespace !== "sentropic:diagram-presentation") return ext;
+        const source = JSON.parse(ext.source) as { entities: Record<string, { text: { title: string } }> };
+        source.entities[parent]!.text.title = zoneLong;
+        const next = JSON.stringify(source);
+        return { ...ext, source: next, contentHash: fnv1a64(next) };
+      }),
+    } as typeof scene;
+    const layout = { ...dossierDiagramLayout(readDossierScene("zone-long", withZoneLongTitle)), targetWidth: 992 };
+    const drawing = drawDossierDiagram("zone-long", "zone-long", layout, []);
+    const overflow = drawing.diagnostics.filter((d) => (d as { code?: string }).code === "zone-overflow") as { slot: string; text: string; hiddenLength: number }[];
+    const title = overflow.find((d) => d.slot === "title");
+    expect(title, `zone-overflow diagnostics: ${JSON.stringify(drawing.diagnostics.map((d) => (d as { code?: string }).code))}`).toBeDefined();
+    expect(title!.text).toBe(zoneLong);
+    expect(title!.hiddenLength).toBeGreaterThan(0);
+    expect(drawing.svg).toContain('data-archimate-truncated="title"');
   });
 
   it("refuses a wide drawing whose card text is cut, like any other card overflow", () => {

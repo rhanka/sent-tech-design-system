@@ -128,7 +128,13 @@ export interface ArchimateTextOverflow {
   readonly hiddenLength: number;
 }
 
-interface FitResult { readonly lines: readonly string[]; readonly wanted: number; readonly truncated: boolean }
+interface FitResult {
+  readonly lines: readonly string[];
+  readonly wanted: number;
+  readonly truncated: boolean;
+  /** End index, in the source text, of the kept original prefix (0 when nothing is shown). */
+  readonly keptLength: number;
+}
 
 const TOKENS = /\s+|[^\s·/_.-]+[·/_.-]?|[·/_.-]/gu;
 const ELLIPSIS = "…";
@@ -145,21 +151,36 @@ function pixelWidth(measure: CardLineMeasure, text: string, role: "kicker" | "ti
  * Wrap `text` inside `maxWidth` and `maxLines`, deterministically. Lines break at spaces and at the
  * separators of an identifier. When the text needs more lines than allowed, the last allowed line
  * keeps whole words and ends with an ellipsis; only a single unbreakable token wider than the
- * line is itself shortened (with an ellipsis), since it has no word boundary to cut at.
+ * line is itself shortened (with an ellipsis), since it has no word boundary to cut at. When even
+ * one character plus the ellipsis is wider than the line, the shown line is empty: punctuation
+ * that does not fit is never painted outside the box.
  */
 function fitText(widthOf: (text: string) => number, text: string, maxWidth: number, maxLines: number): FitResult {
-  const tokens = text.replace(/\s*\n\s*/g, " ").match(TOKENS) ?? [];
-  const all: string[] = [];
+  interface SourcedLine { readonly text: string; readonly start: number; readonly end: number }
+  const all: SourcedLine[] = [];
   let line = "";
+  let lineStart = 0;
+  let lineEnd = 0;
+  let hasLine = false;
   let spaced = false;
-  for (const token of tokens) {
+  for (const match of text.matchAll(TOKENS)) {
+    const token = match[0];
     if (/^\s+$/.test(token)) { spaced = true; continue; }
+    const start = match.index, end = start + token.length;
     const candidate = line + (spaced && line !== "" ? " " : "") + token;
     spaced = false;
-    if (line !== "" && widthOf(candidate) > maxWidth) { all.push(line); line = token; } else line = candidate;
+    if (hasLine && widthOf(candidate) > maxWidth) {
+      all.push({ text: line, start: lineStart, end: lineEnd });
+      line = token; lineStart = start;
+    } else {
+      if (!hasLine) lineStart = start;
+      line = candidate;
+    }
+    lineEnd = end;
+    hasLine = true;
   }
-  if (line !== "") all.push(line);
-  if (all.length === 0) return { lines: [], wanted: 0, truncated: false };
+  if (hasLine) all.push({ text: line, start: lineStart, end: lineEnd });
+  if (all.length === 0) return { lines: [], wanted: 0, truncated: false, keptLength: 0 };
   const clip = (value: string): string => {
     if (widthOf(value) <= maxWidth) return value;
     const words = value.split(" ");
@@ -170,23 +191,47 @@ function fitText(widthOf: (text: string) => number, text: string, maxWidth: numb
     }
     let chars = [...words[0]!];
     while (chars.length > 1 && widthOf(chars.join("") + ELLIPSIS) > maxWidth) chars = chars.slice(0, -1);
-    return chars.join("") + ELLIPSIS;
+    const shortened = chars.join("") + ELLIPSIS;
+    return widthOf(shortened) <= maxWidth ? shortened : "";
   };
   const cap = Math.max(0, Math.floor(maxLines));
-  if (cap === 0) return { lines: [], wanted: all.length, truncated: true };
+  if (cap === 0) return { lines: [], wanted: all.length, truncated: true, keptLength: 0 };
   let truncated = false;
-  const kept = all.slice(0, cap).map((value, index) => {
+  let keptLength = 0;
+  let frozen = false;
+  const kept = all.slice(0, cap).map((entry, index) => {
     const last = index === cap - 1 && all.length > cap;
-    const source = last ? all.slice(index).join(" ") : value;
-    const shown = last ? clip(source.endsWith(ELLIPSIS) ? source : source + ELLIPSIS) : widthOf(value) <= maxWidth ? value : clip(value);
-    if (last || shown !== value) truncated = true;
+    const source = last ? all.slice(index).map((item) => item.text).join(" ") : entry.text;
+    const shown = last ? clip(source.endsWith(ELLIPSIS) ? source : source + ELLIPSIS) : widthOf(entry.text) <= maxWidth ? entry.text : clip(entry.text);
+    const clipped = last || shown !== entry.text;
+    if (clipped) truncated = true;
+    if (!frozen) {
+      if (!clipped) {
+        keptLength = entry.end;
+      } else {
+        frozen = true;
+        const prefixLength = shown === "" ? 0 : shown.endsWith(ELLIPSIS) ? shown.length - 1 : shown.length;
+        const entries = last ? all.slice(index) : [entry];
+        let offset = prefixLength;
+        let mapped = entries[entries.length - 1]!.end;
+        for (const item of entries) {
+          if (offset <= item.text.length) { mapped = item.start + offset; break; }
+          offset -= item.text.length + 1;
+        }
+        keptLength = mapped;
+      }
+    }
     return shown;
   });
-  return { lines: kept, wanted: all.length, truncated };
+  return { lines: kept, wanted: all.length, truncated, keptLength };
 }
 
-const hidden = (full: string, lines: readonly string[]) =>
-  Math.max(0, full.replace(/\s+/g, "").length - lines.join("").replace(new RegExp(ELLIPSIS, "g"), "").replace(/\s+/g, "").length);
+/** Characters of `full` after the kept original prefix the fit tracked (whitespace and literal ellipses included). */
+const hidden = (full: string, fit: FitResult) => Math.max(0, full.length - fit.keptLength);
+
+/** Width measurer including the painter's per-glyph letter-spacing, as painted. */
+const withLetterSpacing = (widthOf: (text: string) => number, spacing = 0.5) =>
+  (text: string): number => widthOf(text) + spacing * [...text].length;
 
 interface CardTextLayout {
   readonly kicker: string;
@@ -214,14 +259,15 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
   const width = x1 - x0 - 2 * g.inset;
   const kicker = kickerOf(entity, text).toUpperCase();
   const px = (role: "kicker" | "title" | "body", size: number, bold: boolean) => (value: string) => pixelWidth(measure, value, role, size, bold);
-  const kickerFit = fitText(px("kicker", g.kicker.size, false), kicker, width - g.icon - g.inset, 1);
+  const kickerWidthOf = withLetterSpacing(px("kicker", g.kicker.size, false));
+  const kickerFit = fitText(kickerWidthOf, kicker, width - g.icon - g.inset, 1);
   const hasBody = text.body !== undefined && text.body.trim() !== "";
   const heightOf = hdr ? y1 - y0 - 8 : y1 - 4 - kickBottom;
   const reserve = hasBody ? 4 + g.desc.lineHeight : 0;
-  const titleCap = Math.max(1, Math.floor((heightOf - reserve) / g.title.lineHeight));
+  const titleCap = Math.max(0, Math.floor((heightOf - reserve) / g.title.lineHeight));
   const titleFit = fitText(px("title", g.title.size, true), text.title, width, titleCap);
   const bodyCap = hasBody ? Math.max(0, Math.floor((heightOf - titleFit.lines.length * g.title.lineHeight - 4) / g.desc.lineHeight)) : 0;
-  const bodyFit = hasBody ? fitText(px("body", g.desc.size, false), text.body!, width, bodyCap) : { lines: [], wanted: 0, truncated: false };
+  const bodyFit = hasBody ? fitText(px("body", g.desc.size, false), text.body!, width, bodyCap) : { lines: [], wanted: 0, truncated: false, keptLength: 0 };
   const total = titleFit.lines.length * g.title.lineHeight + (bodyFit.lines.length > 0 ? 4 + bodyFit.lines.length * g.desc.lineHeight : 0);
   const availB = y1 - 4;
   const below = (kickBottom + availB) / 2 - total / 2;
@@ -231,13 +277,13 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
     if (!fit.truncated) return;
     overflow.push({
       code: "card-overflow", slot, entityId: input.entity, neededPx: Math.ceil(fit.wanted * lineHeight), allocatedPx: Math.floor(allocated),
-      text: full, severity: "info", reason: "truncated", hiddenLength: hidden(full, fit.lines),
+      text: full, severity: "info", reason: "truncated", hiddenLength: hidden(full, fit),
     });
   };
   report("kicker", kicker, kickerFit, g.kicker.lineHeight, g.kicker.lineHeight);
   report("title", text.title, titleFit, g.title.lineHeight, titleFit.lines.length * g.title.lineHeight);
   if (hasBody) report("body", text.body!, bodyFit, g.desc.lineHeight, bodyFit.lines.length * g.desc.lineHeight);
-  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
+  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, desc: bodyFit.lines, top, overflow };
 }
 
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
@@ -302,29 +348,30 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTex
   const px = (role: "kicker" | "title" | "body", size: number, bold: boolean) => (value: string) => pixelWidth(measure, value, role, size, bold);
   const inner = Math.max(0, w - g.tabPadding);
   const kicker = kickerOf(entity, text).toUpperCase();
-  const kickerFit = fitText(px("kicker", g.tabKicker, false), kicker, inner, 1);
+  const kickerWidthOf = withLetterSpacing(px("kicker", g.tabKicker, false));
+  const kickerFit = fitText(kickerWidthOf, kicker, inner, 1);
   const titleFit = fitText(px("title", g.tabTitle, true), text.title, inner, g.tabMaxTitleLines);
   const titleWidth = Math.max(0, ...titleFit.lines.map(px("title", g.tabTitle, true)));
-  const kickerWidth = Math.max(0, ...kickerFit.lines.map(px("kicker", g.tabKicker, false)));
+  const kickerWidth = Math.max(0, ...kickerFit.lines.map(kickerWidthOf));
   const tabWidth = Math.min(w, Math.ceil(Math.max(kickerWidth, titleWidth)) + g.tabPadding);
   const tabHeight = titleFit.lines.length > 1 ? g.tabTwoLines : g.tab;
   const sub = text.subtitle ?? text.body;
   const noteTop = tabHeight + 13;
   const noteCap = Math.max(0, Math.floor((h - 6 - noteTop) / g.noteLineHeight));
   const showNote = input.collapsed === true && sub !== undefined && sub.trim() !== "";
-  const noteFit = showNote ? fitText(px("body", g.desc.size, false), sub, Math.max(0, w - 24), noteCap) : { lines: [], wanted: 0, truncated: false };
+  const noteFit = showNote ? fitText(px("body", g.desc.size, false), sub, Math.max(0, w - 24), noteCap) : { lines: [], wanted: 0, truncated: false, keptLength: 0 };
   const overflow: ArchimateTextOverflow[] = [];
   const report = (slot: ArchimateTextSlot, full: string, fit: FitResult, lineHeight: number, allocated: number) => {
     if (!fit.truncated) return;
     overflow.push({
       code: "zone-overflow", slot, entityId: input.entity, neededPx: Math.ceil(fit.wanted * lineHeight), allocatedPx: Math.floor(allocated),
-      text: full, severity: "info", reason: "truncated", hiddenLength: hidden(full, fit.lines),
+      text: full, severity: "info", reason: "truncated", hiddenLength: hidden(full, fit),
     });
   };
   report("kicker", kicker, kickerFit, g.tabKicker, g.tabKicker);
   report("title", text.title, titleFit, g.tabTitleLineHeight, g.tabMaxTitleLines * g.tabTitleLineHeight);
   if (showNote) report("body", sub, noteFit, g.noteLineHeight, noteCap * g.noteLineHeight);
-  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 ? [""] : titleFit.lines, note: noteFit.lines, tabWidth, tabHeight, overflow };
+  return { kicker: kickerFit.lines[0] ?? "", title: titleFit.lines.length === 0 && titleFit.wanted === 0 ? [""] : titleFit.lines, note: noteFit.lines, tabWidth, tabHeight, overflow };
 }
 
 /**
@@ -433,9 +480,8 @@ const HEAD_LENGTH: Readonly<Record<ArchimateHeadKind, number>> = {
 const HEAD_CUT: Readonly<Record<ArchimateHeadKind, number>> = {
   arrow: 10, triangle: 12, open: 0, "open-sm": 0, half: 0, dot: 8, "diamond-filled": 17, "diamond-hollow": 17,
 };
-/** A shaft keeps at least this length between two heads; a head never shrinks below MIN_HEAD_SCALE. */
+/** A shaft keeps at least this length between two heads when the route can hold it. */
 const SHAFT_MIN = 6;
-const MIN_HEAD_SCALE = 0.4;
 const INK_FALLBACK = "var(--st-component-diagramScene-linkStroke, var(--st-semantic-text-primary, #0f172a))";
 const SURFACE = "var(--st-component-diagramScene-labelSurface, #ffffff)";
 
@@ -507,13 +553,17 @@ function trimEnd(points: readonly Pt[], length: number): Pt[] {
   return out;
 }
 
-/**
- * The geometry of one relation, from its route alone: duplicate consecutive points are merged (no
- * zero direction vector), both ends keep the head's clearance (a head shrinks, never below 40 %,
- * when the route is shorter than the heads and a minimal shaft), and the shaft stops where each head
- * begins. The shaft is trimmed at every head the relation draws, whoever paints that head.
- */
-function planEdge(edge: ArchimateEdgePaint): EdgePlan | undefined {
+interface ParsedEdge {
+  readonly raw: readonly Pt[];
+  readonly runStart: number;
+  readonly runEnd: number;
+  readonly d0: Pt;
+  readonly d1: Pt;
+  /** Largest head scale this route admits: the head fits its terminal straight run and both heads plus a minimal shaft fit the total length. */
+  readonly scale: number;
+}
+
+function parseEdge(edge: ArchimateEdgePaint): ParsedEdge | undefined {
   const raw: Pt[] = [];
   for (const q of edge.points) {
     const last = raw[raw.length - 1];
@@ -522,29 +572,114 @@ function planEdge(edge: ArchimateEdgePaint): EdgePlan | undefined {
   if (raw.length < 2) return undefined;
   const n = raw.length;
   const { style } = edge.spec;
-  const total = raw.slice(1).reduce((sum, q, index) => sum + Math.hypot(q[0] - raw[index]![0], q[1] - raw[index]![1]), 0);
+  const segment = (index: number) => Math.hypot(raw[index + 1]![0] - raw[index]![0], raw[index + 1]![1] - raw[index]![1]);
+  const total = raw.slice(1).reduce((sum, _q, index) => sum + segment(index), 0);
+  const runStart = segment(0), runEnd = segment(n - 2);
   const need = (style.source === undefined ? 0 : HEAD_LENGTH[style.source]) + (style.target === undefined ? 0 : HEAD_LENGTH[style.target]);
-  const scale = need === 0 ? 1 : Math.max(MIN_HEAD_SCALE, Math.min(1, (total - SHAFT_MIN) / need));
-  const cutOf = (kind: ArchimateHeadKind | undefined) => kind === undefined ? 0 : Math.min(HEAD_CUT[kind] * scale, total / 2);
-  const d0 = unit(raw[0]!, raw[1]!), d1 = unit(raw[n - 2]!, raw[n - 1]!);
-  let path = trimEnd(raw, cutOf(style.target));
-  path = trimEnd([...path].reverse(), cutOf(style.source)).reverse();
+  let scale = 1;
+  if (need > 0) {
+    scale = Math.min(1, (total - SHAFT_MIN) / need);
+    if (style.source !== undefined) scale = Math.min(scale, runStart / HEAD_LENGTH[style.source]);
+    if (style.target !== undefined) scale = Math.min(scale, runEnd / HEAD_LENGTH[style.target]);
+    scale = Math.max(0, scale);
+  }
+  return { raw, runStart, runEnd, d0: unit(raw[0]!, raw[1]!), d1: unit(raw[n - 2]!, raw[n - 1]!), scale };
+}
+
+/** Identity of one painted head: type, end, kind, tip and direction. Members of a shared fan share it. */
+const fanKey = (type: string, item: HeadPlan) =>
+  [type, item.end, item.kind, r1(item.tip[0]), r1(item.tip[1]), r1(item.dir[0] * 100), r1(item.dir[1] * 100)].join("|");
+
+/**
+ * ONE canonical scale per shared fan, computed from every member before any shaft is trimmed:
+ * the smallest scale any member admits (see `parseEdge`). Every member then trims at the same cut
+ * and the single painted head has exactly that size, whatever the order of `edges` and whatever
+ * their occurrence ids are.
+ */
+function canonicalHeadScales(edges: readonly ArchimateEdgePaint[]): ReadonlyMap<string, number> {
+  const scales = new Map<string, number>();
+  for (const edge of edges) {
+    const parsed = parseEdge(edge);
+    if (parsed === undefined) continue;
+    const { style } = edge.spec;
+    const n = parsed.raw.length;
+    const heads: HeadPlan[] = [];
+    if (style.source !== undefined) heads.push({ kind: style.source, end: "source", tip: parsed.raw[0]!, dir: [-parsed.d0[0], -parsed.d0[1]], scale: parsed.scale });
+    if (style.target !== undefined) heads.push({ kind: style.target, end: "target", tip: parsed.raw[n - 1]!, dir: parsed.d1, scale: parsed.scale });
+    for (const item of heads) {
+      const key = fanKey(edge.spec.type, item);
+      const current = scales.get(key);
+      if (current === undefined || parsed.scale < current) scales.set(key, parsed.scale);
+    }
+  }
+  return scales;
+}
+
+/**
+ * The geometry of one relation, from its route alone: duplicate consecutive points are merged (no
+ * zero direction vector), each head is sized by its terminal straight run (never by the total
+ * length alone, so trimming never walks back around a bend past the head), and the shaft stops
+ * where each head begins. When `canonical` is supplied, a shared head uses the fan's canonical
+ * scale for both its painted size and this shaft's cut; the other end keeps this edge's own scale.
+ */
+function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, number>): EdgePlan | undefined {
+  const parsed = parseEdge(edge);
+  if (parsed === undefined) return undefined;
+  const { raw } = parsed;
+  const n = raw.length;
+  const { style } = edge.spec;
+  const sourceItem: HeadPlan | undefined = style.source === undefined ? undefined : { kind: style.source, end: "source", tip: raw[0]!, dir: [-parsed.d0[0], -parsed.d0[1]], scale: parsed.scale };
+  const targetItem: HeadPlan | undefined = style.target === undefined ? undefined : { kind: style.target, end: "target", tip: raw[n - 1]!, dir: parsed.d1, scale: parsed.scale };
+  const scaleOf = (item: HeadPlan | undefined) =>
+    item === undefined ? parsed.scale : canonical?.get(fanKey(edge.spec.type, item)) ?? item.scale;
+  const sourceScale = scaleOf(sourceItem), targetScale = scaleOf(targetItem);
+  const cutOf = (kind: ArchimateHeadKind | undefined, scale: number) => kind === undefined ? 0 : HEAD_CUT[kind] * scale;
+  let path = trimEnd(raw, cutOf(style.target, targetScale));
+  path = trimEnd([...path].reverse(), cutOf(style.source, sourceScale)).reverse();
   const heads: HeadPlan[] = [];
-  if (style.source !== undefined) heads.push({ kind: style.source, end: "source", tip: raw[0]!, dir: [-d0[0], -d0[1]], scale });
-  if (style.target !== undefined) heads.push({ kind: style.target, end: "target", tip: raw[n - 1]!, dir: d1, scale });
+  if (sourceItem !== undefined) heads.push({ ...sourceItem, scale: sourceScale });
+  if (targetItem !== undefined) heads.push({ ...targetItem, scale: targetScale });
   return { path, heads };
 }
 
 const DOTTED = new Set(["access", "realization"]);
 
-/** The shaft of one relation, trimmed at its heads, with its line pattern. */
-export function renderArchimateShaftSvg(edge: ArchimateEdgePaint): string {
-  const plan = planEdge(edge);
-  if (plan === undefined) return "";
+function shaftSvg(edge: ArchimateEdgePaint, plan: EdgePlan): string {
   const ink = edge.ink ?? INK_FALLBACK;
   const { line } = edge.spec.style;
   const dash = line === undefined ? "" : ` stroke-dasharray="${ARCHIMATE_LINE_PATTERNS[line]}"${DOTTED.has(edge.spec.type) || line === "dotted" ? ' stroke-linecap="round"' : ""}`;
   return `<path data-scene-edge="${esc(edge.occurrence)}" data-connector-mode="r7" data-archimate-relation="${esc(edge.spec.type)}" d="${archimatePolyPath(plan.path, edge.radius ?? 9)}" fill="none" stroke="${ink}" stroke-width="2"${edge.worldStroke === false ? ' vector-effect="non-scaling-stroke"' : ""} stroke-linejoin="round"${dash}/>`;
+}
+
+/**
+ * The shaft of one relation alone, trimmed at its own heads. A relation that shares a fan must be
+ * painted through `renderArchimateShaftsByOccurrence` (or the batched scene fragments), which
+ * computes the fan's canonical head geometry before trimming any member.
+ */
+export function renderArchimateShaftSvg(edge: ArchimateEdgePaint): string {
+  const plan = planEdge(edge);
+  return plan === undefined ? "" : shaftSvg(edge, plan);
+}
+
+/**
+ * The shafts of a set of relations by occurrence, trimmed with the ONE canonical head geometry of
+ * each shared fan (see `canonicalHeadScales`), computed before any shaft is trimmed. Degenerate
+ * routes map to an empty string, like the single-edge painter.
+ */
+export function renderArchimateShaftsByOccurrence(edges: readonly ArchimateEdgePaint[]): ReadonlyMap<string, string> {
+  const canonical = canonicalHeadScales(edges);
+  const shafts = new Map<string, string>();
+  for (const edge of edges) {
+    const plan = planEdge(edge, canonical);
+    shafts.set(edge.occurrence, plan === undefined ? "" : shaftSvg(edge, plan));
+  }
+  return shafts;
+}
+
+/** The shafts of a set of relations, in input order, each trimmed at its fan's canonical head geometry. */
+export function renderArchimateShaftLayer(edges: readonly ArchimateEdgePaint[]): string {
+  const shafts = renderArchimateShaftsByOccurrence(edges);
+  return edges.map((edge) => shafts.get(edge.occurrence) ?? "").join("");
 }
 
 const wrapHead = (plan: HeadPlan, type: string, ink: string) =>
@@ -553,16 +688,19 @@ const wrapHead = (plan: HeadPlan, type: string, ink: string) =>
 /**
  * The heads of a set of relations, painted ONCE each and meant to sit above every shaft. Two relations
  * of the same type whose head has the same tip and direction (the members of a shared fan) own one
- * head; the owner is the member with the lowest occurrence id, whatever the order of `edges`.
+ * head, sized by the fan's canonical scale (`canonicalHeadScales`): every member's shaft, painted
+ * through the batched shaft layer, stops at exactly this head. The ink owner is the member with the
+ * lowest occurrence id, whatever the order of `edges`; the geometry never depends on that choice.
  */
 export function renderArchimateHeadLayer(edges: readonly ArchimateEdgePaint[]): string {
+  const canonical = canonicalHeadScales(edges);
   const owned = new Map<string, { readonly occurrence: string; readonly svg: string }>();
   for (const edge of edges) {
-    const plan = planEdge(edge);
+    const plan = planEdge(edge, canonical);
     if (plan === undefined) continue;
     const ink = edge.ink ?? INK_FALLBACK;
     for (const item of plan.heads) {
-      const key = [edge.spec.type, item.end, item.kind, r1(item.tip[0]), r1(item.tip[1]), r1(item.dir[0] * 100), r1(item.dir[1] * 100)].join("|");
+      const key = fanKey(edge.spec.type, item);
       const current = owned.get(key);
       if (current === undefined || edge.occurrence < current.occurrence) owned.set(key, { occurrence: edge.occurrence, svg: wrapHead(item, edge.spec.type, ink) });
     }
