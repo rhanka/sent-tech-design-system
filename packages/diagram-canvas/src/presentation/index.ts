@@ -171,3 +171,42 @@ export {
 export type { StateBoxModel, StateBoxVariant } from "./lifecycle.js";
 export { measureArchimateBox, renderArchimateNodeSvg, renderArchimateTable } from "./archimate.js";
 export type { ArchimateBox, ArchimateBoxOptions } from "./archimate.js";
+export {
+  ARCHIMATE_LINE_PATTERNS,
+  ARCHIMATE_RELATION_STYLES,
+  ARCHIMATE_SPARX_GEOMETRY,
+  archimateEntityOf,
+  archimatePolyPath,
+  archimateRelationOf,
+  archimateTextOverflow,
+  archimateZoneTab,
+  renderArchimateEdgeSvg,
+  renderArchimateHeadLayer,
+  renderArchimateShaftLayer,
+  renderArchimateShaftSvg,
+  renderArchimateShaftsByOccurrence,
+  renderArchimateSparxCard,
+} from "./archimate-sparx.js";
+export type {
+  ArchimateEdgePaint,
+  ArchimateHeadKind,
+  ArchimateRelationSpec,
+  ArchimateRelationStyle,
+  ArchimateSparxNodeInput,
+  ArchimateSparxText,
+  ArchimateTextOverflow,
+  ArchimateTextSlot,
+} from "./archimate-sparx.js";
+export {
+  ARCHIMATE_CARD,
+  ARCHIMATE_GAP,
+  ARCHIMATE_HEADER_ROW,
+  ARCHIMATE_JUNCTION_SIZE,
+  ARCHIMATE_MAX_DISPLAY_SCALE,
+  ARCHIMATE_MIN_READABLE_SCALE,
+  ARCHIMATE_SCENE_METRICS,
+  ARCHIMATE_ZONE_PADDING,
+  isArchimateDocument,
+  withArchimateMetrics,
+} from "../layout/archimateGeometry.js";
+export { archimateEdgeFragment, archimateEdgeFragments, archimateHeadLayer, archimateNodeFragment, archimateNodeOverflow, archimateNodeTab, isArchimateNode } from "./archimate-fragment.js";

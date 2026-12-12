@@ -8,6 +8,7 @@
     ThreadReadState,
   } from "@sentropic/design-system-review-core";
   import type { CommentRef } from "./review-markdown.js";
+  import type { ReviewAnchorLabelFormatter, ReviewLabels } from "./review-labels.js";
 
   export type CommentThreadProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     thread: ReviewThread;
@@ -24,6 +25,10 @@
     runHrefBuilder?: (runId: string, comment: ReviewComment) => string;
     /** Optional URL builder for `Ref: decision:<id>` / `Ref: track:<id>` chips. */
     refHrefBuilder?: (ref: CommentRef) => string;
+    /** Localized copy override, merged over `defaultReviewLabels`. */
+    labels?: Partial<ReviewLabels>;
+    /** Optional override for the anchor description (quote excerpt by default). */
+    formatAnchorLabel?: ReviewAnchorLabelFormatter | null;
     class?: string;
     onReply?: (threadId: string, body: string) => void | Promise<void>;
     onResolve?: (threadId: string) => void | Promise<void>;
@@ -46,7 +51,6 @@
   import { CheckCircle2, ExternalLink, Link2, Pencil, RotateCcw, Trash2 } from "@lucide/svelte";
   import {
     canEditOrDeleteComment,
-    getCommentStateLabel,
     isCommentUnread,
     type CommentState,
   } from "@sentropic/design-system-review-core";
@@ -61,6 +65,7 @@
     parseCommentBody,
     type MarkdownInline,
   } from "./review-markdown.js";
+  import { fillLabel, resolveReviewLabels } from "./review-labels.js";
 
   let {
     thread,
@@ -71,6 +76,8 @@
     assigneeLabel,
     runHrefBuilder,
     refHrefBuilder,
+    labels: labelsProp,
+    formatAnchorLabel: formatAnchorLabelProp,
     class: className,
     onReply,
     onResolve,
@@ -94,9 +101,17 @@
   let optimisticEdits = $state<Record<string, string>>({});
   let pendingAction = $state<boolean>(false);
 
+  const copy = $derived(resolveReviewLabels(labelsProp));
   const effectiveState = $derived<CommentState>(optimisticState ?? thread.state);
-  const stateLabel = $derived(getCommentStateLabel(effectiveState));
-  const anchorExcerpt = $derived(formatAnchorLabel(thread.anchor, 140));
+  const stateLabel = $derived(
+    effectiveState === "closed" ? copy.stateResolved : copy.stateOpen,
+  );
+  const anchorExcerpt = $derived(
+    formatAnchorLabel(thread.anchor, {
+      labels: copy,
+      formatAnchorLabel: formatAnchorLabelProp ?? null,
+    }),
+  );
   const isOrphan = $derived(thread.anchor === null);
 
   const visibleComments = $derived(
@@ -154,7 +169,7 @@
     try {
       await onResolve(thread.threadId);
     } catch (err) {
-      mutationError = formatReviewError(err);
+      mutationError = formatReviewError(err, copy);
     } finally {
       optimisticState = null;
       pendingAction = false;
@@ -169,7 +184,7 @@
     try {
       await onReopen(thread.threadId);
     } catch (err) {
-      mutationError = formatReviewError(err);
+      mutationError = formatReviewError(err, copy);
     } finally {
       optimisticState = null;
       pendingAction = false;
@@ -183,7 +198,7 @@
     try {
       await onReanchor(thread.threadId);
     } catch (err) {
-      mutationError = formatReviewError(err);
+      mutationError = formatReviewError(err, copy);
     } finally {
       pendingAction = false;
     }
@@ -195,7 +210,9 @@
         const items = threadEl.querySelectorAll<HTMLElement>("[data-comment-id]");
         for (const item of items) {
           if (item.getAttribute("data-comment-id") === commentId) {
-            const btn = item.querySelector<HTMLElement>('button[aria-label="Edit comment"]');
+            // Stable structural attribute: never interpolate translated copy
+            // (quotes/backslashes/newlines in a label would break the selector).
+            const btn = item.querySelector<HTMLElement>("button[data-comment-action='edit']");
             if (btn) {
               btn.focus();
               return;
@@ -239,7 +256,7 @@
       focusEditButtonFor(commentId, invoker);
     } catch (err) {
       optimisticEdits = prev;
-      mutationError = formatReviewError(err);
+      mutationError = formatReviewError(err, copy);
       throw err;
     }
   }
@@ -253,7 +270,7 @@
       await onDeleteComment(commentId);
     } catch (err) {
       optimisticDeletedIds = optimisticDeletedIds.filter((id) => id !== commentId);
-      mutationError = formatReviewError(err);
+      mutationError = formatReviewError(err, copy);
     } finally {
       pendingAction = false;
     }
@@ -297,7 +314,7 @@
   {...rest}
   bind:this={threadEl}
   class={classes}
-  aria-label={`Comment thread ${thread.threadId}`}
+  aria-label={fillLabel(copy.threadSectionLabel, { threadId: thread.threadId })}
   data-thread-id={thread.threadId}
   data-thread-state={effectiveState}
 >
@@ -321,7 +338,7 @@
           </Badge>
           {#if thread.assignedTo}
             <span class="st-review-thread__assignee">
-              Assigned to {assigneeLabel ?? thread.assignedTo}
+              {fillLabel(copy.assignedTo, { name: assigneeLabel ?? thread.assignedTo })}
             </span>
           {/if}
         </div>
@@ -336,7 +353,7 @@
             disabled={pendingAction}
             onclick={handleReanchor}
           >
-            Re-anchor
+            {copy.reanchor}
           </Button>
         {/if}
         {#if effectiveState === "open" && onResolve}
@@ -347,7 +364,7 @@
             disabled={pendingAction}
             onclick={handleResolve}
           >
-            Resolve
+            {copy.resolve}
           </Button>
         {:else if effectiveState === "closed" && onReopen}
           <Button
@@ -357,7 +374,7 @@
             disabled={pendingAction}
             onclick={handleReopen}
           >
-            Reopen
+            {copy.reopen}
           </Button>
         {/if}
       </div>
@@ -391,6 +408,7 @@
             author={comment.authorship.author}
             sponsor={comment.authorship.sponsor}
             size="sm"
+            labels={copy}
           />
 
           <div class="st-review-thread__item-meta">
@@ -398,8 +416,11 @@
               {formatTimestamp(comment.createdAt)}
             </time>
             {#if isEdited}
-              <span class="st-review-thread__edited" title={`Edited ${comment.updatedAt}`}>
-                edited
+              <span
+                class="st-review-thread__edited"
+                title={fillLabel(copy.editedTitle, { date: comment.updatedAt ?? "" })}
+              >
+                {copy.edited}
               </span>
             {/if}
             {#if comment.authorship.runId}
@@ -414,7 +435,7 @@
                 }}
               >
                 <ExternalLink size={12} strokeWidth={2} aria-hidden="true" />
-                <span>Run {comment.authorship.runId}</span>
+                <span>{fillLabel(copy.runLink, { runId: comment.authorship.runId })}</span>
               </a>
             {/if}
             {#if canEditDelete && !isEditing}
@@ -423,7 +444,8 @@
                   <IconButton
                     size="sm"
                     variant="ghost"
-                    aria-label="Edit comment"
+                    aria-label={copy.editComment}
+                    data-comment-action="edit"
                     disabled={pendingAction}
                     onclick={(event) => startEdit(comment.id, event)}
                   >
@@ -434,7 +456,7 @@
                   <IconButton
                     size="sm"
                     variant="danger"
-                    aria-label="Delete comment"
+                    aria-label={copy.deleteComment}
                     disabled={pendingAction}
                     onclick={() => handleDelete(comment.id)}
                   >
@@ -449,7 +471,7 @@
         {#if parsed.resolution !== null}
           <div class="st-review-thread__resolution-banner">
             <CheckCircle2 size={14} strokeWidth={2} aria-hidden="true" />
-            <span>Resolved in {parsed.resolution.version}</span>
+            <span>{fillLabel(copy.resolvedIn, { version: parsed.resolution.version })}</span>
           </div>
         {/if}
 
@@ -459,9 +481,10 @@
               author={comment.authorship.author}
               sponsor={comment.authorship.sponsor}
               initialBody={comment.body}
-              submitLabel="Save"
-              cancelLabel="Cancel"
-              label="Edit comment"
+              submitLabel={copy.save}
+              cancelLabel={copy.cancel}
+              label={copy.editComment}
+              labels={copy}
               autofocus={true}
               trapFocus={true}
               clearOnSubmit={false}
@@ -530,7 +553,7 @@
 
   {#if effectiveState === "closed"}
     <div class="st-review-thread__resolved-notice">
-      <span>Comment resolved. Reopen to reply.</span>
+      <span>{copy.resolvedNotice}</span>
       {#if onReopen}
         <Button
           type="button"
@@ -540,7 +563,7 @@
           onclick={handleReopen}
         >
           <RotateCcw size={14} strokeWidth={2} aria-hidden="true" />
-          <span>Reopen</span>
+          <span>{copy.reopen}</span>
         </Button>
       {/if}
     </div>
@@ -548,9 +571,10 @@
     <div class="st-review-thread__reply">
       <CommentComposer
         author={currentUser}
-        placeholder="Reply…"
-        submitLabel="Reply"
-        label="Reply to thread"
+        placeholder={copy.replyPlaceholder}
+        submitLabel={copy.replySubmit}
+        label={copy.replyLabel}
+        labels={copy}
         autofocus={false}
         trapFocus={false}
         onSubmit={handleReplySubmit}
