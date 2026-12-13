@@ -64,6 +64,11 @@ Rules the generator and `admitSnapshot` enforce:
 
 - `contracts` is sorted by `id`, ids are unique, and the table is non-empty
   (`SNAPSHOT_ARRAY_ORDER`, `SNAPSHOT_DUPLICATE`, `SNAPSHOT_FORMAT`).
+- Every `enum` is emitted in §2.4 order — ascending UTF-16 ordinal order of each
+  member's **JCS form**, not of the member — and admission refuses an unsorted
+  one (`CONTRACT_ORDER`). The generator sorts, so an author may write
+  `["neutral", …, "error"]`: what makes the rule hold is the sort on the way
+  out, not a hand-sorted source.
 - `propsSchema` and every `slots[].children` schema are **closed**
   (`additionalProperties: false` at every level, no `Record<string, …>`, no open
   object anywhere). The gate re-checks closure instead of trusting the file
@@ -105,12 +110,12 @@ pin those numbers. The current values:
 
 | artefact | digest |
 | --- | --- |
-| snapshot `sentropic.focus.preact@1.0.0` | `sha256:b510f6e5854a310a40d993ab85ea2846994c9599de43e0075e3b82fe452fd539` |
+| snapshot `sentropic.focus.preact@1.0.0` | `sha256:85f6ddec31ad10c0f64ee80c9129697bc5ba2a57eb006a6a68b576f0217cc154` |
 | `Card` | `sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e` |
 | `DataTable` | `sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69` |
 | `Tabs` | `sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1` |
-| `Tag` | `sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa` |
-| `Tile` | `sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50` |
+| `Tag` | `sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00` |
+| `Tile` | `sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5` |
 
 `runtimeDigest` covers the shared client runtime (`src/runtime/islands.ts`,
 `src/runtime/dispatch.ts`, `src/comments.ts`) and enters the snapshot digest, so
@@ -131,7 +136,9 @@ checks, anchors, bounds, artifact projection, comment drafts. A rename is a test
 failure, not a silent contract change.
 
 A few codes worth knowing: `SNAPSHOT_REF_MISMATCH` (the dossier pins a digest
-that is not the approved one), `COMPONENT_PROP_UNKNOWN` / `COMPONENT_PROP_INVALID`
+that is not the approved one), `CONTRACT_ORDER` (an enum or an array is not in
+the order the protocol requires, so two implementations would disagree on the
+contract), `COMPONENT_PROP_UNKNOWN` / `COMPONENT_PROP_INVALID`
 (closed props), `COMPONENT_CODE_PROP_FORBIDDEN` (a callback in the document),
 `COMPONENT_SLOT_UNKNOWN` / `COMPONENT_SLOT_TEXT_FORBIDDEN`, `ANCHOR_COLLISION`
 (ids are one global index, nested components included, refused before

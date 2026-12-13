@@ -14,10 +14,10 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { canonicalize, copyWithout, digestOf, digestOfBytes, digestOfText, utf8Encode } from "../canonical.js";
-import type { Check, Contract, ContractSnapshot, ObjectSchema } from "../types.js";
+import type { Check, Contract, ContractSnapshot, ObjectSchema, Scalar } from "../types.js";
 import { CONTRACT_SNAPSHOT_FORMAT } from "../types.js";
 import { documentSchema, sectionSchema } from "../document-schema.js";
-import { deriveSlotsSchema } from "../json-schema.js";
+import { deriveSlotsSchema, sortEnumMembers } from "../json-schema.js";
 import { admitSnapshot, contractDigestOf, snapshotDigestOf } from "../snapshot.js";
 import { CONTRACT_SOURCES } from "./contracts.js";
 import type { ContractSource } from "./contracts.js";
@@ -99,13 +99,40 @@ function runtimeDigestOf(context: GenerateContext): string {
   });
 }
 
+/**
+ * §2.4 order for every `enum` a contract carries.
+ *
+ * WHY HERE AND NOT IN THE AUTHORED SOURCE
+ * The sources read in the order a human writes them (`neutral` first, `error`
+ * last), and that order is not the protocol's: admission refuses an enum that
+ * is not sorted by its JCS form, with CONTRACT_ORDER. Sorting once, on the way
+ * out, means the rule holds for the enums written today and for any enum a
+ * future contract adds — including one nested in a signal or an event payload,
+ * which a fix aimed only at `propsSchema` would miss.
+ *
+ * Exported because the rule is a property of the generator, not of the five
+ * contracts it emits today: the test drives this function with an enum in a
+ * signal and one inside a union branch.
+ */
+export function sortEnumsDeep<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((item) => sortEnumsDeep(item)) as unknown as T;
+  if (value !== null && typeof value === "object") {
+    const walked: { [key: string]: unknown } = {};
+    for (const [key, item] of Object.entries(value)) {
+      walked[key] = key === "enum" && Array.isArray(item) ? sortEnumMembers(item as Scalar[]) : sortEnumsDeep(item);
+    }
+    return walked as T;
+  }
+  return value;
+}
+
 /** Build the snapshot value (digests included) without touching the disk. */
 export function buildSnapshot(context: GenerateContext): ContractSnapshot {
   const runtimeDigest = runtimeDigestOf(context);
   const contracts = [...CONTRACT_SOURCES]
     .sort((left, right) => (left.id < right.id ? -1 : 1))
     .map((source) => {
-      const contract = {
+      const body = sortEnumsDeep({
         id: source.id,
         adapterDigest: adapterDigestOf(context, source),
         status: source.status,
@@ -115,8 +142,8 @@ export function buildSnapshot(context: GenerateContext): ContractSnapshot {
         ...(source.signals === undefined ? {} : { signals: [...source.signals].sort(byName) }),
         ...(source.events === undefined ? {} : { events: [...source.events].sort(byName) }),
         ...(source.checks === undefined ? {} : { checks: [...source.checks].sort(byCheck) }),
-      } as unknown as Contract;
-      return { ...contract, contractDigest: contractDigestOf(contract) } as Contract;
+      }) as unknown as Contract;
+      return { ...body, contractDigest: contractDigestOf(body) } as Contract;
     });
 
   const snapshot = {

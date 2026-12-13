@@ -59,6 +59,24 @@ function scalarKey(value: Scalar): string {
   return canonicalize(value as JsonValue);
 }
 
+/**
+ * §2.4 order of an `enum`: ascending UTF-16 ordinal comparison of each member's
+ * JCS form, not of the member itself.
+ *
+ * The two can disagree: a quote escapes to a two-character sequence that starts
+ * with a backslash, which sorts after `[`, so `a"` precedes `a[` raw and follows
+ * it canonically. Only the canonical spelling is what the protocol can reproduce
+ * offline, so only it may decide the order.
+ */
+export function compareEnumMembers(left: Scalar, right: Scalar): number {
+  return compareOrdinal(scalarKey(left), scalarKey(right));
+}
+
+/** The emitted order of an enum. The generator uses it; admission enforces it. */
+export function sortEnumMembers(values: readonly Scalar[]): Scalar[] {
+  return [...values].sort(compareEnumMembers);
+}
+
 function typesOf(schema: NonUnionSchema): Set<string> {
   const kind = schemaKind(schema);
   if (kind === null) return new Set(["invalid"]);
@@ -176,6 +194,10 @@ export function admitSchema(schema: unknown, path = "", depth = 0): Refusal[] {
         const key = scalarKey(item as Scalar);
         if (seen.has(key)) push("SCHEMA_INVALID", `${path}/enum/${index}`, "duplicate enum value");
         seen.add(key);
+      }
+      const ordered = sortEnumMembers(values as Scalar[]);
+      if (ordered.some((item, index) => scalarKey(item) !== scalarKey(values[index] as Scalar))) {
+        push("CONTRACT_ORDER", `${path}/enum`, "enum values must be sorted by their JCS form");
       }
       break;
     }
