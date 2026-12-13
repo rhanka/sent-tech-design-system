@@ -150,7 +150,9 @@ describe("archimate@2 relations", () => {
     })),
   ];
   type Poly = Extract<Shape, { readonly kind: "poly" }>;
+  type Disc = Extract<Shape, { readonly kind: "disc" }>;
   const isPoly = (shape: Shape): shape is Poly => shape.kind === "poly";
+  const isDisc = (shape: Shape): shape is Disc => shape.kind === "disc";
   const depthIn = (shape: Shape, p: readonly [number, number]): number => {
     if (shape.kind === "disc") return shape.radius - Math.hypot(p[0] - shape.centre[0], p[1] - shape.centre[1]);
     let side = 0;
@@ -194,21 +196,20 @@ describe("archimate@2 relations", () => {
   };
   /** Distance from `p` to the nearest painted head outline (0: attached to a head). */
   const headDistance = (shapes: readonly Shape[], p: readonly [number, number]) => Math.min(...shapes.map((shape) => outlineDistance(shape, p)));
+  /** A disc against a polygon: inside its area, or straddling its outline by less than its radius. */
+  const discClash = (disc: Disc, other: Shape): boolean =>
+    isPoly(other) && (depthIn(other, disc.centre) > 0 || outlineDistance(other, disc.centre) < disc.radius - 1e-9);
   /**
    * True when two painted silhouettes share an AREA (touching is not sharing). Read on the numbers
    * the SVG carries, so a 0.1 px overlap — the dot's `r1` radius against the arrow's `r1` base — is
    * a clash: an exact-geometry test would call the two heads apart.
    */
   const clash = (a: Shape, b: Shape): boolean => {
-    if (a.kind === "disc" && b.kind === "disc") {
+    if (isDisc(a) && isDisc(b)) {
       return Math.hypot(a.centre[0] - b.centre[0], a.centre[1] - b.centre[1]) < a.radius + b.radius - 1e-9;
     }
-    if (a.kind === "disc" || b.kind === "disc") {
-      const disc = (a.kind === "disc" ? a : b);
-      const poly = (a.kind === "disc" ? b : a) as Poly;
-      if (depthIn(poly, disc.centre) > 0) return true;
-      return outlineDistance(poly, disc.centre) < disc.radius - 1e-9;
-    }
+    if (isDisc(a)) return discClash(a, b);
+    if (isDisc(b)) return discClash(b, a);
     // Separating axis theorem over the edges of both polygons.
     for (const [poly, other] of [[a.points, b.points], [b.points, a.points]] as const) {
       for (let index = 0; index < poly.length; index += 1) {
