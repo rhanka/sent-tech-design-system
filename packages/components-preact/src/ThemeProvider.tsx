@@ -1,4 +1,10 @@
-import { compileTheme, sentTechTheme, type TenantTheme } from "@sentropic/design-system-themes";
+import {
+  compileTheme,
+  sentTechTheme,
+  validateCompileOptions,
+  validateTenantTheme,
+  type TenantTheme,
+} from "@sentropic/design-system-themes";
 import { useMemo } from "preact/hooks";
 import { useInsertionEffect } from "./runtime.js";
 import type { ComponentChildren } from "./runtime.js";
@@ -9,6 +15,18 @@ export type ThemeProviderProps = {
   theme?: MaybeSignal<TenantTheme>;
   namespace?: MaybeSignal<string>;
   children?: ComponentChildren;
+};
+
+/**
+ * The accepted render: the validated theme id, the configuration it owns and
+ * its compiled CSS. Everything that reaches `document.head` is built from
+ * these fields only, so no unvalidated value can be read after the gate.
+ */
+type CompiledTheme = {
+  id: string;
+  namespace: string;
+  key: string;
+  css: string;
 };
 
 // One stylesheet per theme CONFIGURATION, OWNED BY REFERENCE COUNT.
@@ -160,6 +178,17 @@ function releaseThemeStylesheet(key: string): void {
  * sheet of this one: mounting and unmounting the ports in either order leaves
  * each port's stylesheet intact until that port's last provider unmounts.
  *
+ * VALIDATION — `theme` and `namespace` are untrusted input (themes arrive as
+ * JSON from apps), so this provider follows the same gate and the same
+ * graceful rejection as `-react`, `-vue`, `-angular` and Svelte:
+ * `validateTenantTheme` accepts or rejects the theme and returns the
+ * normalised one, `validateCompileOptions` accepts or rejects the scope
+ * selector and the namespace it is built from, and only an accepted pair
+ * reaches `compileTheme`. A rejected configuration injects no sheet and throws
+ * nothing — children still render, unstyled — and the sheet of the
+ * configuration it replaced is released through the same reference count, so
+ * a theme that turns invalid never leaves the CSS it used to install behind.
+ *
  * TIMING — read this before measuring anything theme-dependent. The sheet is
  * inserted in an insertion effect. React flushes insertion effects before any
  * layout effect, so a React child measuring in `useLayoutEffect` already sees
@@ -194,17 +223,37 @@ function releaseThemeStylesheet(key: string): void {
 export function ThemeProvider({ theme = sentTechTheme, namespace = "st", children }: ThemeProviderProps) {
   const themeValue = useValue(theme);
   const namespaceValue = useValue(namespace);
-  const selector = themeScope(themeValue.id, namespaceValue);
-  const css = useMemo(
-    () => compileTheme(themeValue, { selector, namespace: namespaceValue }),
-    [namespaceValue, selector, themeValue],
-  );
-  const key = configurationKey(themeValue.id, namespaceValue, selector);
+  // Themes arrive as JSON from apps, so values are untrusted: validate the
+  // theme AND the compile options (namespace, selector) before compiling.
+  // Rejection is graceful and documented: the provider injects no style and
+  // throws nothing, rather than crashing the render on a compiler error.
+  const compiled = useMemo<CompiledTheme | null>(() => {
+    const validation = validateTenantTheme(themeValue);
+    if (!validation.ok) return null;
+    // The scope is the compound selector this port owns — theme id plus
+    // namespace — and it is validated like every other port validates its
+    // selector, so the string that heads the injected sheet is the accepted
+    // one, not merely a derived one.
+    const id = validation.theme.id;
+    const selector = themeScope(id, namespaceValue);
+    const options = validateCompileOptions({ selector, namespace: namespaceValue });
+    if (!options.ok) return null;
+    return {
+      id,
+      namespace: namespaceValue,
+      key: configurationKey(id, namespaceValue, selector),
+      css: compileTheme(validation.theme, options.options),
+    };
+  }, [namespaceValue, themeValue]);
 
   useInsertionEffect(() => {
-    acquireThemeStylesheet(key, themeValue.id, namespaceValue, css);
-    return () => releaseThemeStylesheet(key);
-  }, [css, key, namespaceValue, themeValue.id]);
+    // A rejected configuration acquires nothing, and the cleanup of the
+    // previous effect has already released the sheet of the configuration it
+    // replaced, so no stale CSS survives a rejection.
+    if (compiled === null) return;
+    acquireThemeStylesheet(compiled.key, compiled.id, compiled.namespace, compiled.css);
+    return () => releaseThemeStylesheet(compiled.key);
+  }, [compiled]);
 
   return (
     <div data-st-theme={themeValue.id} data-st-theme-namespace={namespaceValue}>
