@@ -16,6 +16,14 @@ export const ARCHIMATE_JUNCTION_SIZE = 20;
 export const ARCHIMATE_GAP = 72;
 export const ARCHIMATE_ZONE_PADDING = Object.freeze({ top: 72, right: 24, bottom: 24, left: 24 });
 export const ARCHIMATE_HEADER_ROW = 44;
+/**
+ * Painter metrics of a frame's label tab (see `ARCHIMATE_SPARX_GEOMETRY`): the kicker is painted
+ * at 12 and the title at 21, the tab pads 26 around the widest of them, and it stands one line
+ * (54) or two lines (66) tall inside the 72 zone padding. The painter, the router obstacle and
+ * the spacing audit all read THESE numbers, so the box the drawing paints, the box a route goes
+ * round and the box the audit checks against are one and the same.
+ */
+export const ARCHIMATE_ZONE_TAB = Object.freeze({ kickerSize: 12, titleSize: 21, padding: 26, tab: 54, twoLines: 66 });
 /** Painted scale cap: the 0.8 px per world unit of the validated reference renders. */
 export const ARCHIMATE_MAX_DISPLAY_SCALE = 0.8;
 /** Readability floor: the 12 unit type label stays at 8 CSS px or more (12 x 2/3). */
