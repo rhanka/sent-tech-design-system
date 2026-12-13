@@ -1,8 +1,8 @@
 {
   "componentId": "autosave",
   "contractSource": "derived",
-  "digest": "sha256:b395d3b364de54f49989c6bdbc7e19b57ee035b40e89ade68793da25c8b6eef6",
-  "entryDigest": "sha256:a4471b5c869ba4f8debf16b18274d8dffe053b785e932c8ff661633d83207d09",
+  "digest": "sha256:fbf43e41719ad6068a19e0ad85f42223622a65a812129dd0f6f3784716655c63",
+  "entryDigest": "sha256:5a35f67795f33b301cb3880a78f860b68b7c5be6407aee9c02a4b2d5fa5c4615",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

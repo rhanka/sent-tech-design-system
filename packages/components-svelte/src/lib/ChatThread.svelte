@@ -92,7 +92,7 @@
 >
   <div bind:this={listEl} class="st-chatThread__list">
     {#if hasMessages()}
-      {#each messages! as message (message.id)}
+      {#each messages ?? [] as message (message.id)}
         <ChatMessage
           role={message.role ?? "assistant"}
           status={message.status}

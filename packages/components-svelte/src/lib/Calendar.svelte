@@ -8,7 +8,7 @@
 </script>
 
 <script lang="ts">
-  import { ChevronLeft, ChevronRight } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type CalendarProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onchange"> & {

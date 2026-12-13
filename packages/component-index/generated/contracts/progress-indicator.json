@@ -1,8 +1,8 @@
 {
   "componentId": "progress-indicator",
   "contractSource": "derived",
-  "digest": "sha256:c9be75f139492f707d04176a13f41696316e244c36f37367db037926b2da8d3a",
-  "entryDigest": "sha256:e3f5ca353912749d548f4d25b81076a8043d1f7b1266eb830299043d058068db",
+  "digest": "sha256:32b61c272784c7ec44a20147165791be886fd6042bf4fe1d4236f4f54b1c3b23",
+  "entryDigest": "sha256:92d90a44d29c5ecc3835bd63832aaccdcb1d13fa62ea641f650590bbc9c4571b",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

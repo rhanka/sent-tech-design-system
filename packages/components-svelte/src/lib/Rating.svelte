@@ -3,7 +3,7 @@
 </script>
 
 <script lang="ts">
-  import { Star, StarHalf } from "@lucide/svelte";
+  import { Star, StarHalf } from "./lucide/index.js";
   import type { HTMLAttributes } from "svelte/elements";
 
   type RatingProps = Omit<HTMLAttributes<HTMLDivElement>, "class" | "onchange"> & {

@@ -1,8 +1,8 @@
 {
   "componentId": "copy-button",
   "contractSource": "derived",
-  "digest": "sha256:59891a30649f64df5e6394bccee53504211f4d6ef3c047bbfb3ef92274c8cbb0",
-  "entryDigest": "sha256:3ec43c5aa6d69c9784c1b4e1a617cd0a9933cdff9f1013a9e4939696251e7f33",
+  "digest": "sha256:dfd408c3a73a14c40d6e2dbf0994cd5a238b7f3fda7fe964c8ccf16ddaba8a6e",
+  "entryDigest": "sha256:d32128112f344e00d245e2a3ee92d2169ce4850e31edad55816c0015ba44e043",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {
