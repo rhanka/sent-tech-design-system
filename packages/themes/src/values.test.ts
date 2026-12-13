@@ -286,6 +286,164 @@ describe("bounded limits", () => {
   });
 });
 
+describe("ingestion payload bound", () => {
+  // Long but individually valid font stacks: the payload budget must trip
+  // before the leaf budget can, so the test isolates the byte limit.
+  const FAT_FAMILY = "'Inter Variable', 'SF Pro Text', 'Helvetica Neue', Arial, sans-serif";
+
+  it("rejects a token tree above the JSON byte limit", () => {
+    const tokens: Record<string, string> = {};
+    for (let index = 0; index < 4000; index += 1) tokens[`family${index}`] = FAT_FAMILY;
+    const result = validateTenantTheme({ id: "fat", label: "Fat", mode: "light", tokens });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].reason).toMatch(/more than 262144 bytes of JSON/);
+    }
+  });
+
+  it("rejects an oversized string payload in O(1), before measuring it", () => {
+    const result = validateTenantTheme("x".repeat(262_145));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.errors[0].reason).toMatch(/more than 262144 bytes of JSON/);
+    // A payload within the limit is still refused as a non-object theme.
+    expect(firstError("{}")).toBe("Theme must be an object");
+  });
+
+  it("refuses an oversized value on its length read, before the guards scan it", () => {
+    const result = validateTenantTheme(themeAt("color", `#${"a".repeat(1_000_000)}`));
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      // The length precedes the per-value grammar checks: a scanned value would
+      // have reported the 512-character limit instead.
+      expect(result.errors[0].reason).toMatch(/more than 262144 bytes of JSON/);
+      expect(result.errors[0].reason).not.toMatch(/512-character limit/);
+    }
+  });
+
+  it("bounds the top-level property scan", () => {
+    const theme: Record<string, unknown> = { ...sentTechTheme };
+    for (let index = 0; index < 400; index += 1) theme[`extra${index}`] = true;
+    const result = validateTenantTheme(theme);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors.some((error) => /more than 256 top-level properties/.test(error.reason))).toBe(
+        true
+      );
+    }
+  });
+});
+
+describe("undefined entries are accounted like any other entry", () => {
+  it("rejects a TokenTree of undefined-valued keys on the entry budget", () => {
+    const tokens: Record<string, unknown> = {};
+    for (let index = 0; index < 9000; index += 1) tokens[`k${index}`] = undefined;
+    const result = validateTenantTheme({ id: "holes", label: "Holes", mode: "light", tokens });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].path).toMatch(/^tokens\.k/);
+      expect(result.errors[0].reason).toMatch(/more than 8192 entries/);
+    }
+  });
+
+  it("still accepts undefined placeholders inside a tree within the budget", () => {
+    const tokens: Record<string, unknown> = { probe: { color: "#000", skipped: undefined } };
+    expect(validateTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens }).ok).toBe(true);
+  });
+});
+
+describe("diagnostic size is bounded", () => {
+  it("truncates a diagnostic path built from a caller-controlled name", () => {
+    const theme: Record<string, unknown> = { ...sentTechTheme, ["z".repeat(5000)]: true };
+    const result = validateTenantTheme(theme);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const unknown = result.errors.find((error) => /Unknown theme property/.test(error.reason));
+      expect(unknown).toBeDefined();
+      expect(unknown!.path.length).toBeLessThanOrEqual(201);
+      expect(unknown!.reason.length).toBeLessThan(200);
+    }
+  });
+
+  it("does not echo an oversized token key", () => {
+    const tokens: Record<string, unknown> = { probe: { ["k".repeat(1_000_000)]: "red" } };
+    const result = validateTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.errors[0].reason).toMatch(/Invalid token key/);
+      expect(result.errors[0].reason.length).toBeLessThan(200);
+    }
+  });
+
+  it("bounds the aggregate size of the diagnostics", () => {
+    const longKey = "k".repeat(60);
+    const tokens: Record<string, unknown> = {};
+    for (let index = 0; index < 200; index += 1) {
+      tokens[`b${index}`] = { [longKey]: { [longKey]: { [longKey]: "red;evil" } } };
+    }
+    const result = validateTenantTheme({ id: "loud", label: "Loud", mode: "light", tokens });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const total = result.errors.reduce((sum, error) => sum + error.path.length + error.reason.length, 0);
+      expect(total).toBeLessThanOrEqual(8192);
+      expect(result.errors.length).toBeLessThan(50);
+      expect(result.errors[result.errors.length - 1].reason).toMatch(/Diagnostics truncated/);
+    }
+  });
+});
+
+describe("prototype safety: reserved names and prototype-free normalisation", () => {
+  const RESERVED = ["__proto__", "constructor", "prototype"];
+
+  it("rejects the reserved names as token keys", () => {
+    for (const key of RESERVED) {
+      const tokens = JSON.parse(`{"probe":{"${key}":"red"}}`);
+      const result = validateTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens });
+      expect(result.ok, key).toBe(false);
+      if (!result.ok) expect(result.errors[0].reason).toMatch(/Reserved token key/);
+    }
+  });
+
+  it("rejects the reserved names as top-level theme properties", () => {
+    for (const key of RESERVED) {
+      const theme = JSON.parse(
+        `{"id":"probe","label":"Probe","mode":"light","tokens":{"probe":{"color":"#000"}},"${key}":true}`
+      );
+      const result = validateTenantTheme(theme);
+      expect(result.ok, key).toBe(false);
+      if (!result.ok) {
+        expect(result.errors.some((error) => /Reserved theme property/.test(error.reason)), key).toBe(
+          true
+        );
+      }
+    }
+  });
+
+  it("normalises into ordinary own properties, never onto a prototype", () => {
+    const theme = { id: "probe", label: "Probe", mode: "light", tokens: JSON.parse('{"probe":{"color":"#0f172a"}}') };
+    const normalized = normalizeTenantTheme(theme);
+    const probe = (normalized.tokens as Record<string, unknown>).probe as Record<string, unknown>;
+    expect(Object.getPrototypeOf(normalized.tokens)).toBe(Object.prototype);
+    expect(Object.getPrototypeOf(probe)).toBe(Object.prototype);
+    expect(Object.prototype.hasOwnProperty.call(probe, "color")).toBe(true);
+    expect(probe.color).toBe("#0f172a");
+    expect(({} as Record<string, unknown>).color).toBeUndefined();
+  });
+
+  it("keeps the same prototype-free walk for tokensDark", () => {
+    const theme = {
+      id: "probe",
+      label: "Probe",
+      mode: "light",
+      tokens: { probe: { color: "#0f172a" } },
+      tokensDark: { probe: { color: "#f8fafc" } }
+    };
+    const normalized = normalizeTenantTheme(theme);
+    const dark = (normalized.tokensDark as Record<string, unknown>).probe as Record<string, unknown>;
+    expect(Object.getPrototypeOf(normalized.tokensDark)).toBe(Object.prototype);
+    expect(dark.color).toBe("#f8fafc");
+  });
+});
+
 describe("validateTenantTheme error paths", () => {
   it("rejects a non-object theme", () => {
     expect(validateTenantTheme(null)).toEqual({

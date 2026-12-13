@@ -59,14 +59,26 @@
  * outright, and an accepted number must also serialise to a form its kind's
  * grammar matches.
  *
- * BOUNDS: strings are capped at MAX_VALUE_LENGTH, and ONE traversal state —
- * shared by the light and dark trees — bounds the whole theme at
- * MAX_TOKEN_COUNT leaves and MAX_VISITED_ENTRIES visited entries (object
- * nodes included). Traversal stops at once when either budget is exceeded, so
- * neither a wide tree of empty objects nor a doubled pair of trees can turn
- * validation into unbounded work. Diagnostics are capped too: MAX_ERRORS
- * rejections, and MAX_UNKNOWN_PROPERTIES unknown top-level properties before
- * the rest are summarised in a single error.
+ * BOUNDS: ingestion is bounded before anything is enumerated. A string payload
+ * is measured in O(1) against MAX_PAYLOAD_BYTES; an object payload is charged
+ * as it is read, and the top-level scan is a lazy `for…in` bounded by
+ * MAX_THEME_PROPERTIES. Strings are capped at MAX_VALUE_LENGTH, and ONE
+ * traversal state — shared by the light and dark trees — bounds the whole theme
+ * at MAX_TOKEN_COUNT leaves and MAX_VISITED_ENTRIES visited entries (object
+ * nodes and `undefined` placeholders included). Nothing is materialised up
+ * front: no Object.keys/Object.entries, and traversal stops AT ONCE when a
+ * budget is exceeded, the top-level scan included, so neither a wide tree of
+ * empty objects nor a doubled pair of trees can turn validation into unbounded
+ * work. Diagnostics are bounded in count AND size: MAX_ERRORS rejections,
+ * paths truncated to MAX_PATH_LENGTH, MAX_DIAGNOSTIC_CHARS characters in total,
+ * and MAX_UNKNOWN_PROPERTIES unknown top-level properties before the rest are
+ * summarised in a single error.
+ *
+ * PROTOTYPE SAFETY: `__proto__`, `constructor` and `prototype` are rejected as
+ * token keys and as theme properties, and the normalised trees are built on
+ * `Object.create(null)` then converted to ordinary objects at the boundary by
+ * installing every member as an own data property. An admitted key can
+ * therefore never reach a prototype, in either direction.
  *
  * Documented deviations found by running every packages/theme-* through the
  * validator (each is a legitimate existing value, not an attack):
@@ -104,23 +116,58 @@ export type ThemeValidation =
 
 const ID_RE = /^[a-z0-9-]{1,64}$/;
 const KEY_RE = /^[A-Za-z0-9_-]{1,64}$/;
+/** Longest accepted token key, matching KEY_RE. */
+const MAX_KEY_LENGTH = 64;
 const MAX_DEPTH = 10;
 const MAX_ERRORS = 50;
+/** Longest accepted theme id, matching ID_RE. */
+const MAX_ID_LENGTH = 64;
+/** Longest accepted theme label, matching LABEL_RE. */
+const MAX_LABEL_LENGTH = 120;
 /** Longest accepted token value. The longest shipped value (a chevron) is 317. */
 const MAX_VALUE_LENGTH = 512;
 /** Most token leaves one theme may carry, light and dark trees together. */
 const MAX_TOKEN_COUNT = 4096;
 /**
  * Most entries one theme may present, light and dark trees together, counting
- * every object node as well as every leaf. A tree of empty objects carries no
- * leaves at all, so the leaf budget alone cannot bound it.
+ * every object node as well as every leaf — `undefined` placeholders included,
+ * since they are traversed and copied like any other entry. A tree of empty
+ * objects (or of undefined-valued keys) carries no leaves at all, so the leaf
+ * budget alone cannot bound it.
  */
 const MAX_VISITED_ENTRIES = MAX_TOKEN_COUNT * 2;
 /** Most unknown top-level properties reported before the rest are summarised. */
 const MAX_UNKNOWN_PROPERTIES = 8;
+/**
+ * Most top-level properties one theme may present. Only the five THEME_KEYS can
+ * ever be accepted, so the scan stops well before an unbounded enumeration.
+ */
+const MAX_THEME_PROPERTIES = 256;
+/**
+ * Largest accepted ingestion payload, in JSON bytes, light and dark trees
+ * together. The largest shipped theme (`devmtl`) serialises to 29 KB, so 256 KiB
+ * leaves room for a doubled light + dark pair while still bounding a hostile
+ * payload. A string payload is measured once, in O(1), and a token tree is
+ * charged as it is read, so the limit never requires enumerating the input.
+ */
+const MAX_PAYLOAD_BYTES = 262_144;
+/** Estimated JSON syntax cost of one `"key":value,` member. */
+const ENTRY_JSON_OVERHEAD = 4;
+/** Longest diagnostic path kept verbatim; longer paths are truncated. */
+const MAX_PATH_LENGTH = 200;
+/** Total characters of diagnostics one theme may produce, all errors together. */
+const MAX_DIAGNOSTIC_CHARS = 8192;
 
 /** Top-level Theme properties, matching the JSON Schema's additionalProperties: false. */
 const THEME_KEYS = new Set(["id", "label", "mode", "tokens", "tokensDark"]);
+
+/**
+ * Property names that every ordinary object treats specially. The key grammar
+ * accepts them (`__proto__` is `[A-Za-z0-9_-]+`), so they are rejected
+ * explicitly, at the top level and inside token trees alike: a normalised tree
+ * must never carry a key that could reach a prototype, in either direction.
+ */
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 
 // Printable label: 1-120 chars, no control characters and no angle brackets
 // (the label may be rendered into HTML by consumers).
@@ -364,6 +411,72 @@ function trunc(value: string): string {
   return value.length > 80 ? `${value.slice(0, 80)}…` : value;
 }
 
+/** Own-property test: `for…in` also walks inherited enumerable properties. */
+function hasOwn(target: object, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(target, key);
+}
+
+/**
+ * UTF-8 byte length of a string, counted from its code points so no encoder has
+ * to allocate a buffer. Only called on strings the grammar can still accept
+ * (values up to MAX_VALUE_LENGTH, keys up to MAX_KEY_LENGTH), so it never scans
+ * a caller-controlled megabyte.
+ */
+function byteLength(value: string): number {
+  let bytes = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    const code = value.charCodeAt(index);
+    if (code < 0x80) {
+      bytes += 1;
+    } else if (code < 0x800) {
+      bytes += 2;
+    } else if (code >= 0xd800 && code <= 0xdbff && index + 1 < value.length) {
+      const next = value.charCodeAt(index + 1);
+      if (next >= 0xdc00 && next <= 0xdfff) {
+        bytes += 4;
+        index += 1;
+      } else {
+        bytes += 3;
+      }
+    } else {
+      bytes += 3;
+    }
+  }
+  return bytes;
+}
+
+/**
+ * Truncate a diagnostic path, keeping its head and its leaf segment: an
+ * attacker controls both, so a rejection must never echo an unbounded name.
+ */
+function truncatePath(path: string): string {
+  if (path.length <= MAX_PATH_LENGTH) return path;
+  const half = Math.floor((MAX_PATH_LENGTH - 1) / 2);
+  return `${path.slice(0, half)}…${path.slice(-half)}`;
+}
+
+/**
+ * Convert a normalised tree — built on `Object.create(null)` — into ordinary
+ * objects at the boundary. Every member is installed as an own data property,
+ * so no key can ever reach a prototype setter. Depth and entry count are
+ * already bounded by the walk.
+ */
+function toPlainObject(node: unknown): unknown {
+  if (node === null || typeof node !== "object") return node;
+  const source = node as Record<string, unknown>;
+  const plain: Record<string, unknown> = {};
+  for (const key in source) {
+    if (!hasOwn(source, key)) continue;
+    Object.defineProperty(plain, key, {
+      value: toPlainObject(source[key]),
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  }
+  return plain;
+}
+
 type KindName =
   | "general"
   | "color"
@@ -586,25 +699,45 @@ function checkNumber(path: string, value: number, segments: string[], state: Wal
 }
 
 /**
- * One traversal state, shared by the light tree and the dark tree: the leaf
- * and entry budgets are per theme, not per tree. Either budget being exceeded
+ * One traversal state, shared by the top-level scan, the light tree and the
+ * dark tree: the budgets are per theme, not per tree. Any budget being exceeded
  * stops the walk at once, so no further node is visited or copied.
  */
 interface WalkState {
   errors: ThemeValueError[];
   /** Leaves seen so far, both trees together. */
   leaves: number;
-  /** Entries visited so far, both trees together (object nodes and leaves). */
+  /** Entries visited so far, both trees together (object nodes, leaves and undefined placeholders). */
   visited: number;
+  /** JSON bytes charged so far: keys, values and member syntax, top level included. */
+  bytes: number;
+  /** Diagnostic characters kept so far, paths and reasons together. */
+  errorChars: number;
   /** Set as soon as a budget is exceeded; every later step returns at once. */
   stopped: boolean;
   /** Repair the legacy chevron spelling (normalisation only, never the assertion). */
   repairLegacyChevron: boolean;
 }
 
-/** Record one rejection, stopping the walk once the diagnostic budget is full. */
+/**
+ * Record one rejection, truncated to MAX_PATH_LENGTH and bounded by the
+ * aggregate diagnostic budget. Pushing is a no-op once the walk has stopped.
+ */
 function record(state: WalkState, path: string, reason: string): void {
-  state.errors.push({ path, reason });
+  if (state.stopped) return;
+  const entry: ThemeValueError = { path: truncatePath(path), reason };
+  const cost = entry.path.length + entry.reason.length;
+  if (state.errorChars + cost > MAX_DIAGNOSTIC_CHARS) {
+    // Never drop rejections silently: the caller is told the list is partial.
+    state.errors.push({
+      path: "",
+      reason: `Diagnostics truncated: more than ${MAX_DIAGNOSTIC_CHARS} characters of rejections`
+    });
+    state.stopped = true;
+    return;
+  }
+  state.errorChars += cost;
+  state.errors.push(entry);
   if (state.errors.length >= MAX_ERRORS) state.stopped = true;
 }
 
@@ -612,6 +745,21 @@ function record(state: WalkState, path: string, reason: string): void {
 function stop(state: WalkState, path: string, reason: string): void {
   record(state, path, reason);
   state.stopped = true;
+}
+
+/**
+ * Charge the ingestion payload budget and stop the walk as soon as it is
+ * exceeded. Charging happens before the entry is inspected, so an oversized
+ * value is refused without being scanned.
+ */
+function charge(state: WalkState, path: string, bytes: number): boolean {
+  if (state.stopped) return false;
+  state.bytes += bytes;
+  if (state.bytes > MAX_PAYLOAD_BYTES) {
+    stop(state, path, `Unsupported theme payload: more than ${MAX_PAYLOAD_BYTES} bytes of JSON`);
+    return false;
+  }
+  return true;
 }
 
 /**
@@ -623,11 +771,10 @@ function stop(state: WalkState, path: string, reason: string): void {
  */
 function walkTree(node: unknown, segments: string[], base: string, state: WalkState): unknown {
   if (state.stopped) return node;
-  if (node === undefined) return undefined; // TokenTree permits undefined (skipped by the flattener)
-  const isLeaf = typeof node === "number" || typeof node === "string";
 
-  // Bound the total work: every entry counts, object nodes as well as leaves,
-  // because a tree of empty objects carries no leaves at all.
+  // Bound the total work before inspecting the node: every entry counts —
+  // object nodes, leaves and `undefined` placeholders alike — because a tree of
+  // empty objects or of undefined-valued keys carries no leaves at all.
   state.visited += 1;
   if (state.visited > MAX_VISITED_ENTRIES) {
     stop(
@@ -637,19 +784,32 @@ function walkTree(node: unknown, segments: string[], base: string, state: WalkSt
     );
     return node;
   }
-  if (isLeaf) {
+
+  if (node === undefined) return undefined; // TokenTree permits undefined (skipped by the flattener)
+
+  if (typeof node === "number") {
     state.leaves += 1;
     if (state.leaves > MAX_TOKEN_COUNT) {
       stop(state, base, `Unsupported token tree: more than ${MAX_TOKEN_COUNT} token values`);
       return node;
     }
-  }
-
-  if (typeof node === "number") {
+    if (!charge(state, base, ENTRY_JSON_OVERHEAD)) return node;
     checkNumber(base, node, segments, state);
     return node;
   }
   if (typeof node === "string") {
+    state.leaves += 1;
+    if (state.leaves > MAX_TOKEN_COUNT) {
+      stop(state, base, `Unsupported token tree: more than ${MAX_TOKEN_COUNT} token values`);
+      return node;
+    }
+    // Charge before validating: a value longer than MAX_VALUE_LENGTH only has
+    // its length read, and the guards never scan a payload that is too big.
+    if (
+      !charge(state, base, node.length <= MAX_VALUE_LENGTH ? byteLength(node) : node.length)
+    ) {
+      return node;
+    }
     const normalized = checkValue(base, node, segments, state);
     return normalized === null ? node : normalized;
   }
@@ -661,19 +821,35 @@ function walkTree(node: unknown, segments: string[], base: string, state: WalkSt
     record(state, base, "Unsupported token tree: maximum nesting depth exceeded");
     return node;
   }
-  const copy: Record<string, unknown> = {};
-  for (const [key, child] of Object.entries(node as Record<string, unknown>)) {
-    if (!KEY_RE.test(key)) {
+  // Prototype-free copy: no admitted key can reach a prototype here, and the
+  // boundary converts the tree to ordinary objects.
+  const copy = Object.create(null) as Record<string, unknown>;
+  const source = node as Record<string, unknown>;
+  // A `for…in` loop, never Object.entries/Object.keys: those materialise every
+  // entry before any budget can apply. Enumeration here is lazy and the loop
+  // stops at once when a budget is exhausted.
+  for (const key in source) {
+    if (!hasOwn(source, key)) continue;
+    if (state.stopped) return node;
+    if (key.length > MAX_KEY_LENGTH || !KEY_RE.test(key)) {
       record(
         state,
         base,
         `Invalid token key ${JSON.stringify(trunc(key))}: must match /^[A-Za-z0-9_-]{1,64}$/`
       );
-      if (state.stopped) return node;
       continue;
     }
+    if (RESERVED_KEYS.has(key)) {
+      record(
+        state,
+        base,
+        `Reserved token key ${JSON.stringify(key)}: __proto__, constructor and prototype are never token names`
+      );
+      continue;
+    }
+    if (!charge(state, base, ENTRY_JSON_OVERHEAD + key.length)) return node;
     const childPath = base ? `${base}.${key}` : key;
-    copy[key] = walkTree(child, [...segments, key], childPath, state);
+    copy[key] = walkTree(source[key], [...segments, key], childPath, state);
     if (state.stopped) return node;
   }
   return copy;
@@ -691,85 +867,138 @@ interface ValidationMode {
  *
  * Unknown top-level properties are rejected, matching the JSON Schema's
  * `additionalProperties: false`, and only the first MAX_UNKNOWN_PROPERTIES are
- * reported individually.
+ * reported individually. Ingestion is bounded before anything is enumerated: a
+ * string payload is measured in O(1), and the top-level scan is a lazy
+ * `for…in` bounded by MAX_THEME_PROPERTIES and by the payload budget.
  */
 function validateTheme(input: unknown, mode: ValidationMode): ThemeValidation {
-  const errors: ThemeValueError[] = [];
+  const state: WalkState = {
+    errors: [],
+    leaves: 0,
+    visited: 0,
+    bytes: 0,
+    errorChars: 0,
+    stopped: false,
+    repairLegacyChevron: mode.repairLegacyChevron
+  };
 
+  // Ingestion bound, before any other work: `length` is an O(1) read and never
+  // exceeds the UTF-8 byte length, so an oversized JSON text is refused without
+  // being measured or parsed.
+  if (typeof input === "string" && input.length > MAX_PAYLOAD_BYTES) {
+    return {
+      ok: false,
+      errors: [
+        { path: "", reason: `Unsupported theme payload: more than ${MAX_PAYLOAD_BYTES} bytes of JSON` }
+      ]
+    };
+  }
   if (!input || typeof input !== "object" || Array.isArray(input)) {
     return { ok: false, errors: [{ path: "", reason: "Theme must be an object" }] };
   }
   const theme = input as Record<string, unknown>;
 
   let unknownProperties = 0;
-  for (const key of Object.keys(theme)) {
+  let themeProperties = 0;
+
+  // Lazy, bounded top-level scan: Object.keys would materialise every property
+  // before the first budget could apply, and this loop must stop at once when
+  // one is exhausted.
+  for (const key in theme) {
+    if (!hasOwn(theme, key)) continue;
+    if (state.stopped) break;
+    themeProperties += 1;
+    if (themeProperties > MAX_THEME_PROPERTIES) {
+      stop(state, "", `Unsupported theme: more than ${MAX_THEME_PROPERTIES} top-level properties`);
+      break;
+    }
     if (THEME_KEYS.has(key)) continue;
+    if (!charge(state, "", ENTRY_JSON_OVERHEAD + key.length)) break;
+    if (RESERVED_KEYS.has(key)) {
+      record(
+        state,
+        key,
+        `Reserved theme property ${JSON.stringify(trunc(key))}: __proto__, constructor and prototype are never theme properties`
+      );
+      continue;
+    }
     unknownProperties += 1;
     if (unknownProperties > MAX_UNKNOWN_PROPERTIES) continue;
-    errors.push({
-      path: key,
-      reason: `Unknown theme property ${JSON.stringify(trunc(key))}: additionalProperties is false`
-    });
+    record(
+      state,
+      key,
+      `Unknown theme property ${JSON.stringify(trunc(key))}: additionalProperties is false`
+    );
   }
   if (unknownProperties > MAX_UNKNOWN_PROPERTIES) {
-    errors.push({
-      path: "",
-      reason: `Unknown theme properties: reporting the first ${MAX_UNKNOWN_PROPERTIES} of ${unknownProperties}`
-    });
+    record(
+      state,
+      "",
+      `Unknown theme properties: reporting the first ${MAX_UNKNOWN_PROPERTIES} of ${unknownProperties}`
+    );
   }
 
-  if (typeof theme.id !== "string" || theme.id.trim().length === 0) {
-    errors.push({ path: "id", reason: "Theme id is required" });
+  // A length guard before `trim()`: the trim would copy a caller-controlled
+  // string of any size, so oversized values are refused on a length read.
+  if (typeof theme.id !== "string") {
+    record(state, "id", "Theme id is required");
+  } else if (theme.id.length > MAX_ID_LENGTH) {
+    record(state, "id", "Theme id must match /^[a-z0-9-]{1,64}$/");
+  } else if (theme.id.trim().length === 0) {
+    record(state, "id", "Theme id is required");
   } else if (!ID_RE.test(theme.id)) {
-    errors.push({ path: "id", reason: "Theme id must match /^[a-z0-9-]{1,64}$/" });
+    record(state, "id", "Theme id must match /^[a-z0-9-]{1,64}$/");
   }
 
-  if (typeof theme.label !== "string" || theme.label.trim().length === 0) {
-    errors.push({ path: "label", reason: "Theme label is required" });
+  if (typeof theme.label !== "string") {
+    record(state, "label", "Theme label is required");
+  } else if (theme.label.length > MAX_LABEL_LENGTH) {
+    record(
+      state,
+      "label",
+      "Theme label must be printable text (1-120 chars, no angle brackets or control characters)"
+    );
+  } else if (theme.label.trim().length === 0) {
+    record(state, "label", "Theme label is required");
   } else if (!LABEL_RE.test(theme.label)) {
-    errors.push({
-      path: "label",
-      reason: "Theme label must be printable text (1-120 chars, no angle brackets or control characters)"
-    });
+    record(
+      state,
+      "label",
+      "Theme label must be printable text (1-120 chars, no angle brackets or control characters)"
+    );
   }
 
   if (theme.mode !== "light" && theme.mode !== "dark") {
-    errors.push({ path: "mode", reason: "Theme mode must be light or dark" });
+    record(state, "mode", "Theme mode must be light or dark");
   }
 
   let tokens: unknown = theme.tokens;
   let tokensDark: unknown = theme.tokensDark;
 
-  // One state for both trees: the budgets are per theme, and a walk that has
-  // already stopped is not restarted on the dark tree.
-  const state: WalkState = {
-    errors,
-    leaves: 0,
-    visited: 0,
-    stopped: false,
-    repairLegacyChevron: mode.repairLegacyChevron
-  };
-
-  if (!theme.tokens || typeof theme.tokens !== "object" || Array.isArray(theme.tokens)) {
-    errors.push({ path: "tokens", reason: "Theme tokens are required" });
-  } else {
-    tokens = walkTree(theme.tokens, [], "tokens", state);
+  if (!state.stopped) {
+    if (!theme.tokens || typeof theme.tokens !== "object" || Array.isArray(theme.tokens)) {
+      record(state, "tokens", "Theme tokens are required");
+    } else {
+      tokens = walkTree(theme.tokens, [], "tokens", state);
+    }
   }
 
   if (theme.tokensDark !== undefined) {
     if (!state.stopped) {
       if (!theme.tokensDark || typeof theme.tokensDark !== "object" || Array.isArray(theme.tokensDark)) {
-        errors.push({ path: "tokensDark", reason: "Theme tokensDark must be an object when present" });
+        record(state, "tokensDark", "Theme tokensDark must be an object when present");
       } else {
         tokensDark = walkTree(theme.tokensDark, [], "tokensDark", state);
       }
     }
   }
 
-  if (errors.length > 0) return { ok: false, errors };
+  if (state.errors.length > 0) return { ok: false, errors: state.errors };
 
-  const normalized: Record<string, unknown> = { ...theme, tokens };
-  if (tokensDark !== undefined) normalized.tokensDark = tokensDark;
+  // Boundary: the trees were built prototype-free during the walk; hand the
+  // caller ordinary objects, assembled without any prototype-setter path.
+  const normalized: Record<string, unknown> = { ...theme, tokens: toPlainObject(tokens) };
+  if (tokensDark !== undefined) normalized.tokensDark = toPlainObject(tokensDark);
   return { ok: true, theme: normalized as unknown as TenantTheme };
 }
 
