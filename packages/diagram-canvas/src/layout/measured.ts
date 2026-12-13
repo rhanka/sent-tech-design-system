@@ -119,12 +119,13 @@ import {
   type LayoutHints,
 } from "./hints.js";
 import { measureSceneBox } from "./sceneMeasure.js";
-import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, isArchimateDocument } from "./archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_JUNCTION_SIZE, ARCHIMATE_ZONE_PADDING, isArchimateDocument } from "./archimateGeometry.js";
 
 /** Relation types of archimate@2 that share one head through a fan. */
 const ARCHIMATE_FAN_TYPES: ReadonlySet<string> = new Set(["composition", "aggregation", "specialization"]);
 import { DIAGRAM_SCENE_SPACING } from "./spacing.generated.js";
-import { anatomyCardGeometry, anatomyZoneGeometry, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { anatomyCardGeometry, anatomyZoneGeometry, cardMeasureFromLines, COMPLETE_CARD_GEOMETRY, ZONE_GEOMETRY, zoneDepthSurface, zoneDescriptionOf, type DiagramAnatomy } from "../presentation/diagramCardModel.js";
+import { archimateZoneTab } from "../presentation/archimate-sparx.js";
 import {
   collectLegendEntityMarks,
   findLegendPocket,
@@ -3763,20 +3764,32 @@ function layoutMeasuredPass(
     // BETWEEN two sibling frames — never along or outside a frame edge, and
     // never through a frame's label tab (« Application »). The stack carries
     // one envelope and one corridor set per sibling group, the tab boxes the
-    // painter draws (its own sizes and padding, one or two lines) and the tracks
-    // the gaps between the frames offer.
-    const tabBoxOf = (id: EntityRef, rect: Rect): Rect => {
-      const header = headers.get(id);
-      const anatomy = anatomyZoneGeometry(occurrenceAnatomy(representativeOf(id)));
-      const title = header === undefined ? 0 : (header.title.width * ARCHIMATE_ZONE_TAB.titleSize) / anatomy.title.size;
-      const kicker = header?.kicker === undefined ? 0 : (header.kicker.width * ARCHIMATE_ZONE_TAB.kickerSize) / anatomy.kicker.size;
-      const lines = header?.title.lines.length ?? 1;
-      return {
-        x: rect.x,
-        y: rect.y,
-        width: Math.min(rect.width, Math.ceil(Math.max(title, kicker)) + ARCHIMATE_ZONE_TAB.padding),
-        height: Math.min(rect.height, lines > 1 ? ARCHIMATE_ZONE_TAB.twoLines : ARCHIMATE_ZONE_TAB.tab),
-      };
+    // painter draws and the tracks the gaps between the frames offer.
+    //
+    // The tab box is not re-derived here: `archimateZoneTab` is the painter's own geometry — its
+    // uppercase kicker, its 0.5 px letter spacing, its 1.07 bold correction and its two-line wrap —
+    // so the box a link is routed round and the box the audit checks against are the box the
+    // drawing really paints (P2-4). The frame's own box still caps it: a tab is never larger than
+    // the frame it folds.
+    const tabMeasure = cardMeasureFromLines(measure, false);
+    const tabBoxOf = (id: EntityRef, rect: Rect): Rect | undefined => {
+      const slots = slotTexts(document, presentation, representativeOf(id), id);
+      const tab = archimateZoneTab({
+        document,
+        entity: id,
+        text: {
+          title: slots.title ?? "",
+          ...(slots.kicker === undefined ? {} : { kicker: slots.kicker }),
+          ...(slots.subtitle === undefined ? {} : { subtitle: slots.subtitle }),
+          ...(slots.body === undefined ? {} : { body: slots.body }),
+        },
+        width: rect.width,
+        height: rect.height,
+        zone: true,
+        measure: tabMeasure,
+      });
+      if (tab === undefined) return undefined;
+      return { x: rect.x, y: rect.y, width: Math.min(rect.width, tab.width), height: Math.min(rect.height, tab.height) };
     };
     const corridorBetween = (a: Rect, b: Rect): LayerCorridor | undefined => {
       const overlapX = Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x);
@@ -3805,12 +3818,6 @@ function layoutMeasuredPass(
         tracks: subdivideChannelTracks(lo + borderClearance, hi - borderClearance, routeSpacing),
       };
     };
-    /**
-     * The parent each sibling group belongs to, in the same order as `layerStack.groups`: the
-     * corridor constraint a relation inherits is the one of a group whose parent is a REAL frame
-     * ancestor of both its ends (P2-1), so membership never comes from a bounding box.
-     */
-    const stackGroupParents: (EntityRef | undefined)[] = [];
     const layerStack: LayerStack | undefined = (() => {
       if (!isArchimateDocument(document)) return undefined;
       const siblings = new Map<EntityRef | undefined, { readonly id: EntityRef; readonly rect: Rect }[]>();
@@ -3853,7 +3860,6 @@ function layoutMeasuredPass(
           },
           corridors,
         });
-        stackGroupParents.push(parent);
       }
       if (groups.length === 0) return undefined;
       const frames = groups.flatMap((group) => group.frames);
@@ -3862,7 +3868,10 @@ function layoutMeasuredPass(
       return {
         frames,
         groups,
-        labels: frames.map((id) => tabBoxOf(id, rects.get(id)!)),
+        labels: frames.flatMap((id) => {
+          const tab = tabBoxOf(id, rects.get(id)!);
+          return tab === undefined ? [] : [tab];
+        }),
         envelope: {
           x: minX,
           y: minY,
@@ -3872,36 +3881,35 @@ function layoutMeasuredPass(
       };
     })();
     /**
-     * The frames a card is really placed in, innermost first, ending with the level it sits at
-     * (`undefined`: the drawing's root level). The layout already knows this — it is the chain
-     * `placementParentOf` walks — so a sibling stack is joined by ancestry, never by a bounding
-     * box: a card of an unrelated nested stack that happens to lie inside another group's
-     * envelope is not a member of it (P2-1).
+     * The member frame of a sibling group an end really sits in, if any: the innermost frame of that
+     * group on the end's placement chain (a frame counts as its own member). A card placed directly
+     * at the group's level is in no member frame, and two cards of one frame are in the same one —
+     * neither has an inter-frame corridor to travel, whatever their parent has in common (P2-2).
      */
-    const frameAncestryOf = (id: EntityRef): ReadonlySet<EntityRef | undefined> => {
-      const chain = new Set<EntityRef | undefined>();
-      for (let parent = placementParentOf(id); parent !== undefined; parent = placementParentOf(parent)) chain.add(parent);
-      chain.add(undefined);
-      return chain;
+    const memberFrameOf = (id: EntityRef, frames: readonly EntityRef[]): EntityRef | undefined => {
+      if (frames.includes(id)) return id;
+      for (let parent = placementParentOf(id); parent !== undefined; parent = placementParentOf(parent)) {
+        if (frames.includes(parent)) return parent;
+      }
+      return undefined;
     };
     /**
-     * The corridor constraint of one relation: the envelope of the SMALLEST sibling group whose
-     * parent is a frame ancestor of BOTH ends and whose envelope holds both docks. Two ends of
-     * unrelated stacks share no such parent, so they inherit no corridor and route normally; a
-     * dock outside an envelope could not be constrained by it either, so that group is not a
-     * candidate for the relation.
+     * The corridor constraint of one relation: the envelope of the SMALLEST sibling group that has
+     * one of its member frames around EACH end and whose envelope holds both docks — a link between
+     * two frames of one band, never a link inside a single frame and never one between two cards
+     * that merely share an ancestor. A dock outside an envelope could not be constrained by it
+     * either, so that group is not a candidate for the relation.
      */
     const inStack = (point: Vec2, box: Rect): boolean =>
       point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6
       && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
     const corridorOf = (docks: EdgeDocks, source: EntityRef, target: EntityRef): Rect | undefined => {
       if (layerStack === undefined) return undefined;
-      const sourceChain = frameAncestryOf(source), targetChain = frameAncestryOf(target);
       const holding: Rect[] = [];
-      for (let index = 0; index < layerStack.groups.length; index += 1) {
-        const parent = stackGroupParents[index];
-        if (!sourceChain.has(parent) || !targetChain.has(parent)) continue;
-        const box = layerStack.groups[index]!.envelope;
+      for (const group of layerStack.groups) {
+        const sourceMember = memberFrameOf(source, group.frames), targetMember = memberFrameOf(target, group.frames);
+        if (sourceMember === undefined || targetMember === undefined || sourceMember === targetMember) continue;
+        const box = group.envelope;
         if (!inStack(docks.source.point, box) || !inStack(docks.target.point, box)) continue;
         holding.push(box);
       }
@@ -4017,15 +4025,18 @@ function layoutMeasuredPass(
     // boxes — a route the router was allowed to draw beside a tab is not a clearance conflict
     // (P2-3), and a route the router had to keep off the tab is still checked against it.
     const layerFrames = layerStack === undefined ? undefined : new Set(layerStack.frames);
-    const layerTabs = layerStack?.frames.map((id) => tabBoxOf(id, rects.get(id)!)) ?? [];
+    const layerTabs = layerStack?.frames.flatMap((id) => {
+      const tab = tabBoxOf(id, rects.get(id)!);
+      return tab === undefined ? [] : [{ entity: String(id), rect: tab }];
+    }) ?? [];
     const sortedBarriers = [
       ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([, band]) => band),
-      ...layerTabs,
+      ...layerTabs.map((entry) => entry.rect),
       ...(freeCellLegendRect === undefined ? [] : [freeCellLegendRect]),
     ];
     const auditBarriers: { readonly entity?: string; readonly rect: Rect }[] = [
       ...sortedBarrierEntries.filter(([entity]) => layerFrames?.has(entity) !== true).map(([entity, rect]) => ({ entity: String(entity), rect })),
-      ...layerTabs.map((rect, index) => ({ entity: String(layerStack!.frames[index]!), rect })),
+      ...layerTabs,
       ...(freeCellLegendRect === undefined ? [] : [{ rect: freeCellLegendRect }]),
     ];
     measure.checkpoint?.();

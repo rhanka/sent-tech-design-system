@@ -180,6 +180,25 @@ function samePoint(left: Vec2, right: Vec2): boolean {
   return Math.hypot(left.x - right.x, left.y - right.y) <= EPS;
 }
 
+/**
+ * The interior points where the route really TURNS, each with the elbow index the fan rules read
+ * (`points[i]` is elbow `i - 1`, as `segmentsOf` counts them). A point in the middle of a straight
+ * run turns nothing: the router may subdivide a run differently on two members of one fan, and a
+ * join nobody makes is not a neighbouring elbow.
+ */
+function elbowsOf(points: readonly Vec2[]): { readonly point: Vec2; readonly index: number }[] {
+  const elbows: { readonly point: Vec2; readonly index: number }[] = [];
+  for (let index = 1; index + 1 < points.length; index += 1) {
+    const before = points[index - 1]!, point = points[index]!, after = points[index + 1]!;
+    const ux = point.x - before.x, uy = point.y - before.y;
+    const vx = after.x - point.x, vy = after.y - point.y;
+    // A zero cross product means the run goes straight on (no turn at all) or folds back on itself
+    // (a hairpin, which the audit keeps).
+    if (Math.abs(ux * vy - uy * vx) > EPS || ux * vx + uy * vy < 0) elbows.push({ point, index: index - 1 });
+  }
+  return elbows;
+}
+
 function sharedPortStub(
   left: CheckedRoute,
   leftSegIndex: number,
@@ -231,66 +250,140 @@ function sharedPortStub(
   return false;
 }
 
-/**
- * How many segments two members of one fan really share before they diverge: the longest common
- * leading run of points out of a shared source head, or trailing run into a shared target head.
- * The trunk is whatever the two routes agree on — not a fixed segment count, not a fixed elbow —
- * so members that leave their head along several shared segments are exempt on every one of them,
- * and members that diverge at their first bend are exempt on nothing after it.
- */
-function sharedTrunkSegments(left: CheckedRoute, right: CheckedRoute): number {
-  if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return 0;
-  const a = left.points, b = right.points;
-  let points = 0;
-  if (left.fanHubEnd === "source") {
-    while (points < a.length && points < b.length && samePoint(a[points]!, b[points]!)) points += 1;
-  } else {
-    while (points < a.length && points < b.length && samePoint(a[a.length - 1 - points]!, b[b.length - 1 - points]!)) points += 1;
-  }
-  return Math.max(0, points - 1);
+/** The points of a route in the order they are travelled out of its fan hub end. */
+function hubPoints(route: CheckedRoute, hubEnd: "source" | "target"): readonly Vec2[] {
+  return hubEnd === "source" ? route.points : [...route.points].reverse();
 }
+
+/** Distance from the fan hub end to every point of the route, indexed like `route.points`. */
+function hubDistances(route: CheckedRoute): readonly number[] {
+  const distances = route.points.map(() => 0);
+  if (route.fanHubEnd === "target") {
+    for (let index = route.points.length - 2; index >= 0; index -= 1) {
+      distances[index] = distances[index + 1]! + Math.hypot(route.points[index]!.x - route.points[index + 1]!.x, route.points[index]!.y - route.points[index + 1]!.y);
+    }
+  } else {
+    for (let index = 1; index < route.points.length; index += 1) {
+      distances[index] = distances[index - 1]! + Math.hypot(route.points[index]!.x - route.points[index - 1]!.x, route.points[index]!.y - route.points[index - 1]!.y);
+    }
+  }
+  return distances;
+}
+
+/**
+ * How far two members of one fan really travel together out of their shared head, as a distance
+ * along the route: the largest `L` whose whole run `[0, L]` both polylines cover. The two routes are
+ * walked together segment by segment, always consuming the shorter of the two remaining runs, so the
+ * answer is geometric: the same straight run subdivided differently on either side is ONE trunk,
+ * where a point-prefix comparison would see two different point lists and call the run a conflict.
+ * The walk stops at the first difference — a direction the two do not share, or a position they no
+ * longer agree on — so two members that meet again further out share nothing past the split.
+ */
+function sharedTrunkLength(left: CheckedRoute, right: CheckedRoute): number {
+  const hubEnd = left.fanHubEnd;
+  if (hubEnd === undefined || hubEnd !== right.fanHubEnd) return 0;
+  const a = hubPoints(left, hubEnd), b = hubPoints(right, hubEnd);
+  if (a.length < 2 || b.length < 2 || !samePoint(a[0]!, b[0]!)) return 0;
+  const unit = (from: Vec2, to: Vec2): Vec2 => {
+    const length = Math.hypot(to.x - from.x, to.y - from.y) || 1;
+    return { x: (to.x - from.x) / length, y: (to.y - from.y) / length };
+  };
+  let i = 0, j = 0, usedA = 0, usedB = 0, shared = 0;
+  while (i + 1 < a.length && j + 1 < b.length) {
+    const lengthA = Math.hypot(a[i + 1]!.x - a[i]!.x, a[i + 1]!.y - a[i]!.y);
+    const lengthB = Math.hypot(b[j + 1]!.x - b[j]!.x, b[j + 1]!.y - b[j]!.y);
+    const runA = lengthA - usedA, runB = lengthB - usedB;
+    if (runA <= EPS) { i += 1; usedA = 0; continue; }
+    if (runB <= EPS) { j += 1; usedB = 0; continue; }
+    const dirA = unit(a[i]!, a[i + 1]!), dirB = unit(b[j]!, b[j + 1]!);
+    // Same direction of travel, and still on the same point `shared` out: two orthogonal runs that
+    // leave one dock along one line coincide exactly there, and nowhere else.
+    if (Math.abs(dirA.x - dirB.x) > EPS || Math.abs(dirA.y - dirB.y) > EPS) break;
+    if (!samePoint({ x: a[i]!.x + dirA.x * usedA, y: a[i]!.y + dirA.y * usedA }, { x: b[j]!.x + dirB.x * usedB, y: b[j]!.y + dirB.y * usedB })) break;
+    const step = Math.min(runA, runB);
+    shared += step;
+    usedA += step;
+    usedB += step;
+    if (runA <= runB + EPS) { i += 1; usedA = 0; }
+    if (runB <= runA + EPS) { j += 1; usedB = 0; }
+  }
+  return shared > EPS ? shared : 0;
+}
+
+/**
+ * The index of the first segment, counted from the hub, that reaches `shared`: the one where the two
+ * members take leave of each other. A segment that ends exactly on the split (the common case when
+ * one member is subdivided there) IS that segment; one that only starts there is the next one.
+ */
+function splitSegment(distances: readonly number[], shared: number): number {
+  for (let index = 0; index + 1 < distances.length; index += 1) {
+    if (Math.max(distances[index]!, distances[index + 1]!) >= shared - EPS) return index;
+  }
+  return -1;
+}
+
+/** The index of the first elbow, counted from the hub, that sits at or past the split. */
+function splitElbow(distances: readonly number[], shared: number): number {
+  for (let index = 1; index + 1 < distances.length; index += 1) {
+    if (distances[index]! >= shared - EPS) return index - 1;
+  }
+  return -1;
+}
+
+/** The index of a segment counted from the hub (a target-hub route travels its points backwards). */
+const hubSegment = (route: CheckedRoute, segment: number): number =>
+  route.fanHubEnd === "target" ? route.points.length - 2 - segment : segment;
+
+/** The index of an elbow (its point minus one) counted from the hub. */
+const hubElbow = (route: CheckedRoute, elbow: number): number =>
+  route.fanHubEnd === "target" ? route.points.length - 3 - elbow : elbow;
 
 /** The shared trunk out of one head: the only thing two members of a fan may coincide on. */
 function sharesFanTrunk(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
-  const trunk = sharedTrunkSegments(left, right);
-  if (trunk <= 0) return false;
-  return left.fanHubEnd === "source"
-    ? leftIndex < trunk && rightIndex < trunk
-    : leftIndex >= left.points.length - 1 - trunk && rightIndex >= right.points.length - 1 - trunk;
+  const shared = sharedTrunkLength(left, right);
+  if (shared <= 0) return false;
+  const within = (route: CheckedRoute, index: number): boolean => {
+    const distances = hubDistances(route);
+    return Math.max(distances[index]!, distances[index + 1]!) <= shared + EPS;
+  };
+  return within(left, leftIndex) && within(right, rightIndex);
 }
 
-/** The one join where two members of a fan leave the trunk: an elbow ON the shared run. */
+/** The joins where two members of a fan leave the trunk: the elbows ON the shared run. */
 function sharesFanTrunkElbow(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
-  const trunk = sharedTrunkSegments(left, right);
-  if (trunk <= 0) return false;
-  // Elbow `i` of a route is its point `i + 1` (`segmentsOf` skips nothing here: an elbow is
-  // always a real turn between two real segments).
-  return left.fanHubEnd === "source"
-    ? leftIndex + 1 <= trunk && rightIndex + 1 <= trunk
-    : leftIndex + 1 >= left.points.length - 1 - trunk && rightIndex + 1 >= right.points.length - 1 - trunk;
+  const shared = sharedTrunkLength(left, right);
+  if (shared <= 0) return false;
+  const within = (route: CheckedRoute, elbow: number): boolean => hubDistances(route)[elbow + 1]! <= shared + EPS;
+  return within(left, leftIndex) && within(right, rightIndex);
 }
 
 /**
- * The segment where two members of one fan take leave of each other: the first segment past their
- * shared trunk. Both start on the last point they agree on, so the part of it they have in common
- * is exactly the trunk's own continuation — a fan that splits at 40 and at 90 px out is one run
- * for 40 px, not two overlapping routes. It is NOT a licence for the rest of that segment (past the
- * shorter member's turn the run is that member's alone) nor for any later one: the audit still
- * reports a member that doubles back onto another's route further out.
+ * The piece where two members of one fan take leave of each other: the first segment past their
+ * shared trunk, or the first elbow at or past it. Both start on the last point they agree on, so the
+ * part of it they have in common is exactly the trunk's own continuation — a fan that splits at 40
+ * and at 90 px out is one run for 40 px, not two overlapping routes. It is NOT a licence for the
+ * rest of that segment (past the shorter member's turn the run is that member's alone) nor for any
+ * later one: the audit still reports a member that doubles back onto another's route further out.
  */
 function sharesFanDivergence(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
   if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return false;
-  const trunk = sharedTrunkSegments(left, right);
-  const a = left.points, b = right.points;
-  if (left.fanHubEnd === "source") {
-    if (!samePoint(a[0]!, b[0]!)) return false;
-    return leftIndex === trunk && rightIndex === trunk;
-  }
-  if (!samePoint(a[a.length - 1]!, b[b.length - 1]!)) return false;
-  return leftIndex === a.length - 2 - trunk && rightIndex === b.length - 2 - trunk;
+  const shared = sharedTrunkLength(left, right);
+  if (shared <= 0) return false;
+  return hubSegment(left, leftIndex) === hubSegment(left, splitSegment(hubDistances(left), shared))
+    && hubSegment(right, rightIndex) === hubSegment(right, splitSegment(hubDistances(right), shared));
+}
+
+/** The split seen from the other end of the routes: the first elbow the two members take apart. */
+function sharesFanDivergenceElbow(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
+  if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
+  if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return false;
+  const shared = sharedTrunkLength(left, right);
+  if (shared <= 0) return false;
+  return hubElbow(left, leftIndex) === hubElbow(left, splitElbow(hubDistances(left), shared))
+    && hubElbow(right, rightIndex) === hubElbow(right, splitElbow(hubDistances(right), shared));
 }
 
 /**
@@ -306,7 +399,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
   const parsed = input.routes.map((route) => ({
     route,
     segments: segmentsOf(route.points),
-    elbows: route.points.length > 2 ? route.points.slice(1, -1) : [],
+    elbows: elbowsOf(route.points),
   }));
 
   // 1 & 2. Segment overlaps and parallel segment spacing (cross-route and self-hairpins).
@@ -396,18 +489,16 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
 
       // 3. Neighbouring elbows between distinct routes.
       let minElbowDist = Number.POSITIVE_INFINITY;
-      for (let e1i = 0; e1i < left.elbows.length; e1i += 1) {
-        const e1 = left.elbows[e1i]!;
-        for (let e2i = 0; e2i < right.elbows.length; e2i += 1) {
-          const e2 = right.elbows[e2i]!;
-          const dist = Math.hypot(e1.x - e2.x, e1.y - e2.y);
+      for (const e1 of left.elbows) {
+        for (const e2 of right.elbows) {
+          const dist = Math.hypot(e1.point.x - e2.point.x, e1.point.y - e2.point.y);
           // Shared trunk/hub join elbows of the same comb, or the one join where
           // two members of an archimate fan leave their shared head, are exempt
           // among themselves (§4.6 step 7).
           // The split itself belongs to that run: the two corners where the members take their own
           // way sit on the diverging segments, so they are one join however far apart they land.
-          if (sameFan && sharesFanDivergence(left.route, e1i, right.route, e2i)) continue;
-          const fanTrunkJoin = sameFan && sharesFanTrunkElbow(left.route, e1i, right.route, e2i);
+          if (sameFan && sharesFanDivergenceElbow(left.route, e1.index, right.route, e2.index)) continue;
+          const fanTrunkJoin = sameFan && sharesFanTrunkElbow(left.route, e1.index, right.route, e2.index);
           if ((sameComb || fanTrunkJoin) && dist <= EPS) continue;
           if (dist < minElbowDist) minElbowDist = dist;
         }

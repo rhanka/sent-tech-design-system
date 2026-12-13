@@ -12,18 +12,24 @@
  * - one line style and one head pair per relation type, one head per shared fan.
  */
 import { ARCHIMATE2_PROFILE_ID, type Entity, type Relation, type SemanticDocument } from "@sentropic/diagram-core";
-import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING } from "../layout/archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB } from "../layout/archimateGeometry.js";
 import { ARCHIMATE_MARK_VIEWBOX, archimateSparxIconPath } from "./archimate-symbols.js";
 import { archimateLayerPaint, archimateToken, archimateVisualOf, type ArchimateVisual } from "./archimate.js";
 import type { CardLineMeasure } from "./diagramCardModel.js";
 import { escapeErdXml as esc } from "./erd.js";
 
-/** World-unit anatomy of one card. */
+/**
+ * World-unit anatomy of one card. The label tab reads its sizes and its padding from
+ * `ARCHIMATE_ZONE_TAB`, which the layout engine reads too: the tab a route goes round, the barrier
+ * the spacing audit checks and the box painted here are the same numbers and the same geometry
+ * (`archimateZoneTab`).
+ */
 export const ARCHIMATE_SPARX_GEOMETRY = Object.freeze({
   inset: 10, icon: 24, stroke: 2, round: 20, pill: 32, chamfer: 16, band: ARCHIMATE_HEADER_ROW, dogear: 22, bevel: 16,
-  wave: 12, waveK: 34, tab: 54, tabTwoLines: 66,
+  wave: 12, waveK: 34, tab: ARCHIMATE_ZONE_TAB.tab, tabTwoLines: ARCHIMATE_ZONE_TAB.twoLines,
   kicker: { size: 12, lineHeight: 15 }, title: { size: 20, lineHeight: 25 }, desc: { size: 15, lineHeight: 19 },
-  tabKicker: 12, tabTitle: 21, tabTitleLineHeight: 19, tabPadding: 26, tabMaxTitleLines: 2, noteLineHeight: 19,
+  tabKicker: ARCHIMATE_ZONE_TAB.kickerSize, tabTitle: ARCHIMATE_ZONE_TAB.titleSize,
+  tabTitleLineHeight: 19, tabPadding: ARCHIMATE_ZONE_TAB.padding, tabMaxTitleLines: 2, noteLineHeight: 19,
 });
 const g = ARCHIMATE_SPARX_GEOMETRY;
 const BASE_SIZE = { kicker: 22, title: 32, body: 24 } as const; // units of the shared line measurer
@@ -570,21 +576,28 @@ const SHAPE_EPS = 1e-6;
 
 /**
  * The closed silhouette a head paints at `scale`, or undefined for an open head: the shaft stops on
- * it, and no other head may share its area. Same coordinates as `head()`, so painting and geometry
- * can never disagree.
+ * it, and no other head may share its area. The silhouette is the SERIALISED one: the same
+ * arithmetic as `head()` and the same `r1` rounding the document carries, so a comparison of two
+ * shapes is a comparison of the two `<polygon>`/`<circle>` elements the SVG will hold. Exact
+ * coordinates are not enough: a dot of scale 0.5714 at (0,0) and an arrow at (12,0) meet exactly at
+ * x = 5.1428 and do not overlap, but the document paints the dot out to 2.6 + 2.6 = 5.2 and the
+ * arrow from 5.1 — a silent 0.1 px overlap. Every collision decision (`apartAt`, `planEdge`,
+ * `clearCornerRadius`) is therefore taken on these numbers.
  */
 function headShape(kind: ArchimateHeadKind, tip: Pt, d: Pt, scale: number): HeadShape | undefined {
-  const length = HEAD_LENGTH[kind] * scale, half = HEAD_HALF_WIDTH[kind] * scale;
-  const point = (l: number, w: number): Pt => [tip[0] - d[0] * l - d[1] * w, tip[1] - d[1] * l + d[0] * w];
+  const nx = -d[1], ny = d[0];
+  const at = (l: number, w: number): Pt =>
+    [r1(tip[0] - d[0] * l * scale + nx * w * scale), r1(tip[1] - d[1] * l * scale + ny * w * scale)];
+  const length = HEAD_LENGTH[kind], half = HEAD_HALF_WIDTH[kind];
   switch (kind) {
     case "arrow":
     case "triangle":
-      return { kind: "poly", points: [tip, point(length, half), point(length, -half)] };
+      return { kind: "poly", points: [at(0, 0), at(length, half), at(length, -half)] };
     case "dot":
-      return { kind: "disc", centre: point(HEAD_HALF_WIDTH[kind] * scale, 0), radius: HEAD_HALF_WIDTH[kind] * scale };
+      return { kind: "disc", centre: at(half, 0), radius: r1(half * scale) };
     case "diamond-filled":
     case "diamond-hollow":
-      return { kind: "poly", points: [tip, point(length / 2, half), point(length, 0), point(length / 2, -half)] };
+      return { kind: "poly", points: [at(0, 0), at(length / 2, half), at(length, 0), at(length / 2, -half)] };
     default:
       return undefined;
   }
@@ -987,7 +1000,13 @@ function canonicalHeadGeometry(edges: readonly ArchimateEdgePaint[]): ReadonlyMa
   const scales = new Map<string, number>();
   for (const [key, group] of groups) scales.set(key, group.normal === Infinity ? group.any : group.normal);
   const collided = new Set<string>();
-  const ordered = [...pairs].sort((left, right) => (left.occurrence < right.occurrence ? -1 : left.occurrence > right.occurrence ? 1 : 0));
+  // Only a pair whose TWO ends are shared heads is resolved here. `planEdge` may not move a head the
+  // drawing shares, but it does resize the head only this relation paints (`fitOther`) and it shrinks
+  // its own silhouette in two dimensions when the fan's head leaves it no room: a head with one
+  // member is not a fan, and dragging it into the joint fixpoint would shrink a whole fan for a
+  // collision this relation can solve alone (P2-1).
+  const shared = pairs.filter((pair) => (groups.get(pair.sourceKey)?.members ?? 0) > 1 && (groups.get(pair.targetKey)?.members ?? 0) > 1);
+  const ordered = [...shared].sort((left, right) => (left.occurrence < right.occurrence ? -1 : left.occurrence > right.occurrence ? 1 : 0));
   for (let pass = 0; pass < 4; pass += 1) {
     let changed = false;
     for (const pair of ordered) {

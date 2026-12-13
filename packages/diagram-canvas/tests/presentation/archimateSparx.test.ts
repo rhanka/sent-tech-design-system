@@ -10,7 +10,7 @@ import {
   type Relation,
 } from "@sentropic/diagram-core";
 import { describe, expect, it } from "vitest";
-import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_PADDING, withArchimateMetrics } from "../../src/layout/archimateGeometry.js";
+import { ARCHIMATE_CARD, ARCHIMATE_HEADER_ROW, ARCHIMATE_SCENE_METRICS, ARCHIMATE_ZONE_PADDING, ARCHIMATE_ZONE_TAB, withArchimateMetrics } from "../../src/layout/archimateGeometry.js";
 import {
   ARCHIMATE_LINE_PATTERNS,
   ARCHIMATE_RELATION_STYLES,
@@ -18,6 +18,7 @@ import {
   archimateEdgeDiagnostics,
   archimateRelationOf,
   archimateTextOverflow,
+  archimateZoneTab,
   renderArchimateEdgeSvg,
   renderArchimateHeadLayer,
   renderArchimateShaftLayer,
@@ -193,6 +194,37 @@ describe("archimate@2 relations", () => {
   };
   /** Distance from `p` to the nearest painted head outline (0: attached to a head). */
   const headDistance = (shapes: readonly Shape[], p: readonly [number, number]) => Math.min(...shapes.map((shape) => outlineDistance(shape, p)));
+  /**
+   * True when two painted silhouettes share an AREA (touching is not sharing). Read on the numbers
+   * the SVG carries, so a 0.1 px overlap — the dot's `r1` radius against the arrow's `r1` base — is
+   * a clash: an exact-geometry test would call the two heads apart.
+   */
+  const clash = (a: Shape, b: Shape): boolean => {
+    if (a.kind === "disc" && b.kind === "disc") {
+      return Math.hypot(a.centre[0] - b.centre[0], a.centre[1] - b.centre[1]) < a.radius + b.radius - 1e-9;
+    }
+    if (a.kind === "disc" || b.kind === "disc") {
+      const disc = (a.kind === "disc" ? a : b);
+      const poly = (a.kind === "disc" ? b : a) as Poly;
+      if (depthIn(poly, disc.centre) > 0) return true;
+      return outlineDistance(poly, disc.centre) < disc.radius - 1e-9;
+    }
+    // Separating axis theorem over the edges of both polygons.
+    for (const [poly, other] of [[a.points, b.points], [b.points, a.points]] as const) {
+      for (let index = 0; index < poly.length; index += 1) {
+        const p = poly[index]!, q = poly[(index + 1) % poly.length]!;
+        const length = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        const nx = -(q[1] - p[1]) / length, ny = (q[0] - p[0]) / length;
+        const project = (points: readonly (readonly [number, number])[]) => points.reduce(
+          (box, point) => [Math.min(box[0], point[0] * nx + point[1] * ny), Math.max(box[1], point[0] * nx + point[1] * ny)] as const,
+          [Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY] as const,
+        );
+        const left = project(poly), right = project(other);
+        if (Math.min(left[1], right[1]) - Math.max(left[0], right[0]) <= 1e-9) return false;
+      }
+    }
+    return true;
+  };
   /** Deepest overlap of every shaft of `members` with every head the fan paints: 0 is clean. */
   const fanPenetration = (members: readonly { occurrence: string; spec: ArchimateRelationSpec; points: readonly { x: number; y: number }[] }[]): number => {
     const shafts = renderArchimateShaftsByOccurrence(members.map((member) => ({ ...member, radius: 0 })));
@@ -916,6 +948,75 @@ describe("archimate@2 relations", () => {
     // and no shaft enters either shared head, the bent member included
     expect(penetration(pathOutline(shafts.get("occurrence:r.bent")!), shapes)).toBe(0);
   });
+
+  it("validates the SERIALISED silhouettes: the r3 counterexample, tips (0,0) and (12,0)", () => {
+    const spec = archimateRelationOf(relation("assignment"))!; // source dot, target arrow
+    // The counterexample P1 names. A fan of dots converges on (0,0) and a fan of arrows on (12,0),
+    // and a bent relation joins the two shared heads. In EXACT arithmetic the solver stops at scale
+    // 4/7 = 0.5714: the disc reaches 9 * 4/7 = 5.1428 and the arrow starts at 12 - 12 * 4/7 =
+    // 5.1428, so the two silhouettes touch and do not overlap. The DOCUMENT rounds every coordinate
+    // to 0.1: the circle is painted cx = 2.6, r = 2.6 (out to 5.2) and the polygon base sits at 5.1
+    // — a silent 0.1 px overlap, with neither the minimum-scale nor the allocated-length diagnostic
+    // firing. `headShape` therefore serialises like the painter: the solver decides on these numbers.
+    const edges = [
+      { occurrence: "occurrence:r.bent", points: [{ x: 0, y: 0 }, { x: 6, y: 0 }, { x: 6, y: 1 }, { x: 7, y: 1 }, { x: 7, y: 0 }, { x: 12, y: 0 }], spec },
+      { occurrence: "occurrence:r.dot", points: [{ x: 0, y: 0 }, { x: 40, y: 0 }], spec },
+      { occurrence: "occurrence:r.arrow", points: [{ x: -20, y: 0 }, { x: 12, y: 0 }], spec },
+    ];
+    const layer = renderArchimateHeadLayer(edges);
+    const shapes = headShapes(layer);
+    expect(shapes).toHaveLength(4); // one per canonical group: the two shared, the two single
+    const disc = shapes.find((shape) => shape.kind === "disc" && shape.centre[0] < 6);
+    expect(disc?.kind).toBe("disc");
+    const wedge = shapes.find((shape): shape is Poly => isPoly(shape) && shape.points[0]![0] === 12);
+    expect(wedge).toBeDefined();
+    const dot = disc as Extract<Shape, { readonly kind: "disc" }>;
+    // the property the review names: the dot does not reach past the arrow's own base
+    expect(dot.centre[0] + dot.radius).toBeLessThanOrEqual(Math.min(...wedge!.points.map((point) => point[0])) + 1e-9);
+    // and, as painted, no two heads share an area — in this configuration or any other
+    for (let i = 0; i < shapes.length; i += 1) {
+      for (let j = i + 1; j < shapes.length; j += 1) expect(clash(shapes[i]!, shapes[j]!), `${i}/${j}`).toBe(false);
+    }
+    // the bent member still ends on the canonical base of each head, and draws through neither
+    const shafts = renderArchimateShaftsByOccurrence(edges);
+    expect(penetration(pathOutline(shafts.get("occurrence:r.bent")!), shapes)).toBe(0);
+    const reversed = renderArchimateShaftsByOccurrence([...edges].reverse());
+    expect(renderArchimateHeadLayer([...edges].reverse())).toBe(layer);
+    for (const edge of edges) expect(reversed.get(edge.occurrence)).toBe(shafts.get(edge.occurrence));
+  });
+
+  it("resolves a pair of shared heads jointly, and leaves a single head to the relation that paints it", () => {
+    const spec = archimateRelationOf(relation("assignment"))!; // source dot, target arrow
+    // Three members of ONE dot fan at (0,0), all leaving along +y so they share a canonical head:
+    // two long routes that admit the full scale, and one short route whose own arrow at (0,14) lands
+    // inside the shared dot. That short relation is a fan member, but its far head is painted by no
+    // other relation, so it is the one `planEdge` may resize: the fan keeps scale 1 and only the
+    // arrow shrinks (to 5/12). Resolving the pair across the canonical groups would have dragged the
+    // whole fan down to 2/3 for a collision one head could solve on its own (P2-1).
+    const edges = [
+      { occurrence: "occurrence:r.long", points: [{ x: 0, y: 0 }, { x: 0, y: 80 }], spec },
+      { occurrence: "occurrence:r.bent", points: [{ x: 0, y: 0 }, { x: 0, y: 40 }, { x: 60, y: 40 }], spec },
+      { occurrence: "occurrence:r.short", points: [{ x: 0, y: 0 }, { x: 0, y: 14 }], spec },
+    ];
+    const shapes = headShapes(renderArchimateHeadLayer(edges));
+    const disc = shapes.find((shape): shape is Extract<Shape, { readonly kind: "disc" }> => shape.kind === "disc");
+    expect(disc).toBeDefined();
+    const wedge = shapes.find((shape): shape is Poly => isPoly(shape) && shape.points[0]![0] === 0 && shape.points[0]![1] === 14);
+    expect(wedge).toBeDefined();
+    // the fan keeps the scale its own members carry, untouched by the single head beside it
+    expect(disc!.radius).toBe(4.5);
+    expect(disc!.centre[1]).toBeCloseTo(4.5, 6);
+    // the single head is the one that gave way: 5/12 of its nominal length, base clear of the dot
+    const base = Math.min(...wedge!.points.map((point) => point[1]));
+    expect(base).toBeGreaterThanOrEqual(disc!.centre[1] + disc!.radius - 1e-9);
+    expect(14 - base).toBeCloseTo(5, 6);
+    // it is reported, at the painted scale, as the short head it is
+    const diagnostics = archimateEdgeDiagnostics(edges);
+    expect(diagnostics.map((item) => [item.occurrence, item.reason])).toEqual([["occurrence:r.short", "below-minimum-head-scale"]]);
+    expect(diagnostics[0]!.scale).toBeCloseTo(5 / 12, 3);
+    // and the answer does not depend on the order the relations arrive in
+    expect(renderArchimateHeadLayer([...edges].reverse())).toBe(renderArchimateHeadLayer(edges));
+  });
 });
 
 describe("archimate@2 text stays inside the fixed card", () => {
@@ -1008,6 +1109,42 @@ describe("archimate@2 text stays inside the fixed card", () => {
     for (const line of notes) expect(widthOf(line, 15, "body")).toBeLessThanOrEqual(260 - 24 + 0.5);
     expect(notes.at(-1)!.endsWith("…")).toBe(true);
     for (const m of folded.matchAll(/data-archimate-role="body"[^>]* y="([\d.]+)"/g)) expect(Number(m[1])).toBeLessThan(146.25);
+  });
+
+  it("measures the tab it paints, so the router and the audit go round the box the drawing folds", () => {
+    // P2-4: ONE function owns the tab geometry — the kicker's uppercase, its 0.5 px letter spacing,
+    // the 1.07 bold correction and the two-line wrap — and the layout reads its boxes from it
+    // (`tabBoxOf`, for the corridor between bands and for the obstacle the audit checks). The
+    // numbers the layout engine imports are therefore the painter's own, not a second derivation of
+    // them, and the tab reported beside a route is the tab drawn beside it.
+    expect({
+      tab: ARCHIMATE_SPARX_GEOMETRY.tab,
+      twoLines: ARCHIMATE_SPARX_GEOMETRY.tabTwoLines,
+      kickerSize: ARCHIMATE_SPARX_GEOMETRY.tabKicker,
+      titleSize: ARCHIMATE_SPARX_GEOMETRY.tabTitle,
+      padding: ARCHIMATE_SPARX_GEOMETRY.tabPadding,
+    }).toEqual({
+      tab: ARCHIMATE_ZONE_TAB.tab,
+      twoLines: ARCHIMATE_ZONE_TAB.twoLines,
+      kickerSize: ARCHIMATE_ZONE_TAB.kickerSize,
+      titleSize: ARCHIMATE_ZONE_TAB.titleSize,
+      padding: ARCHIMATE_ZONE_TAB.padding,
+    });
+    const grouping = { ...specimens[0]!, id: entityRef("grp"), type: "grouping", attributes: { name: text("g") } } as Entity;
+    const doc = { ...document, entities: { ...document.entities, [grouping.id]: grouping } };
+    const cases = [
+      { title: "Domaine", width: 600, height: 400 },
+      { title: "Gestion des relations clients et des partenaires de distribution", width: 260, height: 400 },
+      { title: "Gestion des relations clients et des partenaires de distribution sur tous les territoires", width: 260, height: 400 },
+      { title: "Domaine", width: 60, height: 40 },
+    ];
+    for (const { title, width, height } of cases) {
+      const input = { document: doc, entity: grouping.id, text: { title, kicker: "Grouping" }, width, height, zone: true, measure } as const;
+      const tab = archimateZoneTab(input);
+      expect(tab, title).toBeDefined();
+      // exactly the box the card paints, at both tab heights and under the frame's own width cap
+      expect(`${tab!.width}x${tab!.height}`, title).toBe(attr(renderArchimateSparxCard(input), "data-archimate-tab"));
+    }
   });
 
   it("paints nothing (not even an ellipsis) when one character plus the ellipsis does not fit the smallest width", () => {

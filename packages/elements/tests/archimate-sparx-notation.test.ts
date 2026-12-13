@@ -315,7 +315,7 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
       boxOf.set(occurrence.entity, occurrence.geometry);
     }
     // Sibling groups of frames, by the parent they share: the ancestry rule, not the boxes.
-    const groups: { parent: string | undefined; box: { x: number; y: number; width: number; height: number } }[] = [];
+    const groups: { parent: string | undefined; members: ReadonlySet<string>; box: { x: number; y: number; width: number; height: number } }[] = [];
     const byParent = new Map<string | undefined, string[]>();
     for (const frame of [...frames].sort()) {
       const parent = parentOf.get(frame);
@@ -327,14 +327,22 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
       const x = Math.min(...boxes.map((box) => box.x)), y = Math.min(...boxes.map((box) => box.y));
       groups.push({
         parent,
+        members: new Set(members),
         box: { x, y, width: Math.max(...boxes.map((box) => box.x + box.width)) - x, height: Math.max(...boxes.map((box) => box.y + box.height)) - y },
       });
     }
-    const ancestry = (entity: string | undefined): Set<string | undefined> => {
-      const chain = new Set<string | undefined>();
-      for (let parent = entity === undefined ? undefined : parentOf.get(entity); parent !== undefined; parent = parentOf.get(parent)) chain.add(parent);
-      chain.add(undefined);
-      return chain;
+    /**
+     * The member frame of a group an end really sits in: the end itself when it is one of the
+     * group's frames, else the innermost ancestor the group owns. An end placed straight at the
+     * group's level is in NO member frame, and two ends of one frame are in the same one — neither
+     * pair has an inter-frame corridor, whatever parent the two share (P2-2).
+     */
+    const memberFrameOf = (entity: string, members: ReadonlySet<string>): string | undefined => {
+      if (members.has(entity)) return entity;
+      for (let parent = parentOf.get(entity); parent !== undefined; parent = parentOf.get(parent)) {
+        if (members.has(parent)) return parent;
+      }
+      return undefined;
     };
     const holds = (point: { x: number; y: number }, box: { x: number; y: number; width: number; height: number }) =>
       point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6 && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
@@ -342,6 +350,8 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
       route.some((point) => !holds(point, box));
     const constrained: string[] = [];
     const escaped: string[] = [];
+    /** Same-frame links that leave the envelope a shared ancestor would have held them in. */
+    const unconstrained: string[] = [];
     // A formed comb paints its members as one trunk, so they are not routed relations at all: the
     // layout keeps its corridor constraint for the plain edges, and so does this oracle.
     const combbed = new Set((drawing.result.combGroups ?? []).flatMap((group) => group.members.map(String)));
@@ -354,12 +364,26 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
       const source = entityOf.get(occurrence.endpoints.find((endpoint) => endpoint.role === "source")!.occurrence);
       const target = entityOf.get(occurrence.endpoints.find((endpoint) => endpoint.role === "target")!.occurrence);
       if (source === undefined || target === undefined) continue;
-      const sourceChain = ancestry(source), targetChain = ancestry(target);
-      const corridor = groups
-        .filter((group) => sourceChain.has(group.parent) && targetChain.has(group.parent))
-        .filter((group) => holds(route[0]!, group.box) && holds(route[route.length - 1]!, group.box))
-        .sort((left, right) => left.box.width * left.box.height - right.box.width * right.box.height)[0]?.box;
-      if (corridor === undefined) continue;
+      // The corridor is the envelope of the smallest group holding a member frame around EACH end
+      // whose envelope holds both docks; same-frame ends are recorded aside, since the corridor a
+      // shared ancestry alone would invent for them is exactly what P2-2 forbids.
+      let corridor: (typeof groups)[number]["box"] | undefined;
+      let sameFrame: (typeof groups)[number]["box"] | undefined;
+      for (const group of groups) {
+        const sourceMember = memberFrameOf(source, group.members), targetMember = memberFrameOf(target, group.members);
+        if (sourceMember === undefined || targetMember === undefined) continue;
+        if (!holds(route[0]!, group.box) || !holds(route[route.length - 1]!, group.box)) continue;
+        if (sourceMember === targetMember) {
+          sameFrame = group.box;
+          continue;
+        }
+        if (corridor === undefined || group.box.width * group.box.height < corridor.width * corridor.height) corridor = group.box;
+      }
+      if (corridor === undefined) {
+        // a same-frame link the ancestry rule would have held, and the route proves the difference
+        if (sameFrame !== undefined && leaves(route, sameFrame)) unconstrained.push(occurrence.id);
+        continue;
+      }
       constrained.push(occurrence.id);
       if (leaves(route, corridor)) escaped.push(occurrence.id);
     }
@@ -368,7 +392,7 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
     const warned = warnings.filter((warning) => warning.code === "route-corridor-escape")
       .flatMap((warning) => warning.refs.map(String));
     const routeOf = (wanted: string) => (view.relationOccurrences[wanted as never] === undefined ? undefined : relationRoute(view, wanted as never));
-    return { constrained, escaped: [...new Set(escaped)].sort(), warned: [...new Set(warned)].sort(), groups, routeOf };
+    return { constrained, escaped: [...new Set(escaped)].sort(), unconstrained: [...new Set(unconstrained)].sort(), warned: [...new Set(warned)].sort(), groups, routeOf };
   };
 
   it("reports exactly the links that really leave their own stack at 380, and none at 1440", () => {
@@ -377,13 +401,23 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
     expect(wide.groups).toHaveLength(1);
     expect(wide.warned).toEqual([]);
     expect(wide.escaped).toEqual([]);
-    expect(wide.constrained.length).toBeGreaterThan(20); // every inter-layer link is constrained
+    // Only the links between two DISTINCT bands carry the stack corridor: the scene's 34 routed
+    // relations are 26 inside a single band and 8 across bands, and sharing an ancestor (here the
+    // root every frame hangs from) is not a corridor between frames (P2-2).
+    expect(wide.constrained).toHaveLength(8);
+    expect(wide.constrained.every((id) => /\.(realization|serving)\./.test(id))).toBe(true);
+    expect(wide.unconstrained).toEqual([]);
     // …the single column: two frames of the same stack sit between the ends of a relation, so the
     // corridor between them is not admissible and the route leaves the stack outright
     const phone = audit("cross-layer-relationships", 380);
-    expect(phone.constrained.length).toBeGreaterThan(0);
-    expect(phone.escaped).toHaveLength(14);
+    expect(phone.constrained).toEqual(wide.constrained);
+    expect(phone.escaped).toHaveLength(8);
     expect(phone.warned).toEqual(phone.escaped);
+    // P2-2, the other way round: the same-frame links really do leave the envelope a shared
+    // ancestry alone would have invented for them, and no warning names any of them — where there
+    // is no inter-frame corridor there is nothing to escape from.
+    expect(phone.unconstrained).toHaveLength(6);
+    for (const id of phone.unconstrained) expect(phone.warned).not.toContain(id);
     // the diagnostic is not a habit: each warned route really does leave the stack's envelope
     const envelope = phone.groups[0]!.box;
     const outside = (point: { x: number; y: number }) => point.x < envelope.x - 1e-6 || point.x > envelope.x + envelope.width + 1e-6
@@ -400,8 +434,10 @@ describe("archimate@2 corridor constraint and its escape diagnostic", () => {
         escapedTotal += result.escaped.length;
       }
     }
-    // not vacuous: the phone column of the cross-layer scene really does lose fourteen links
-    expect(escapedTotal).toBe(14);
+    // not vacuous: the phone column of the cross-layer scene really does lose the eight links that
+    // run BETWEEN two bands — the twenty-six links inside one band have no inter-frame corridor to
+    // lose (P2-2), so they never count here
+    expect(escapedTotal).toBe(8);
   }, 180_000);
 });
 

@@ -395,6 +395,23 @@ describe("archimate fan trunks and hub docks", () => {
     expect(whole.conflicts).toEqual([]);
   });
 
+  it("compares geometric runs, so one straight segment subdivided differently is still one trunk", () => {
+    // The same 60 px run out of the shared head, cut at 20 px on one member and not on the other:
+    // a point-prefix comparison sees two different point lists and calls the coincident run an
+    // overlap, which is what the audit reported before the split was measured by distance.
+    const plain = fan("left", [{ x: 0, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 40 }], "a");
+    const divided = fan("right", [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 60, y: 0 }, { x: 60, y: 20 }, { x: 60, y: 40 }], "b");
+    expect(audit([plain, divided]).conflicts).toEqual([]);
+    // the same run, one member subdivided there and then taking its own way: nothing is shared past
+    // the split at 60, and the two routes do not cross it
+    const leaving = fan("right", [{ x: 0, y: 0 }, { x: 20, y: 0 }, { x: 60, y: 0 }, { x: 120, y: 0 }], "b");
+    expect(audit([plain, leaving]).conflicts).toEqual([]);
+    // the subdivision does NOT license a real overlap past the split: `late` leaves the shared run
+    // after 25 px, turns round and comes back onto the first member's own run at 30..60
+    const late = fan("right", [{ x: 0, y: 0 }, { x: 25, y: 0 }, { x: 25, y: -30 }, { x: 100, y: -30 }, { x: 100, y: 0 }, { x: 30, y: 0 }], "b");
+    expect(overlaps(audit([plain, late]))).toHaveLength(1);
+  });
+
   it("exempts the shared dock at the fan hub end, and only there", () => {
     const coincident = [
       fan("left", [{ x: 0, y: 0 }, { x: 100, y: 0 }], "b"),

@@ -213,7 +213,13 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // that leaves at least 1 KiB of headroom on the larger of the two readings:
 // 1,390 KiB raw (1,617 bytes spare over local, 1,652 over CI) and 369 KiB gzip
 // (1,564 over CI, 2,904 over local).
-const rawBudget = 1390 * 1024;
+// PR #446 r4 (serialised head silhouettes, geometric fan trunks, member-frame
+// corridors, painter-owned tab geometry): locally 1,423,371 raw / 375,472 gzip,
+// i.e. 11 bytes past the raw cap and 2,384 bytes inside the gzip one. Only raw
+// moves, and one KiB is not enough: 1,391 KiB would leave 1,013 bytes, short of
+// the 1 KiB of headroom this file keeps, so raw takes 1,392 KiB (2,037 bytes
+// spare over local, the higher of the two readings last round), gzip stays 369.
+const rawBudget = 1392 * 1024;
 const gzipBudget = 369 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
