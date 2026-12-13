@@ -177,7 +177,7 @@ const manifestBytes = JSON.stringify(manifest);
 writeFileSync(join(packageDir, "dist", "focus-kit-manifest.json"), manifestBytes);
 const kitBytes = files.reduce((sum, file) => sum + file.size, 0);
 const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(join(kitDir, path)), { level: 9 }).length, 0);
-const rawBudget = 1395 * 1024;
+const rawBudget = 1398 * 1024;
 // 1,344 KiB raw / 352 KiB gzip: Elements 0.20.0 reached 1,299,634 raw /
 // 339,945 gzip after state@1 and sequence@1 landed; Button's leading `icon`
 // prop pulls Icon.svelte + icons.ts into the review closure (~36 KiB raw /
@@ -209,16 +209,19 @@ const rawBudget = 1395 * 1024;
 // spare (1,459 bytes). Gzip takes 366 KiB rather than the 365 KiB its own 1 KiB
 // would allow (2,036 bytes spare), so that the documented CI zlib offset -
 // 1,907 bytes on the #441 reading - still leaves about 1 KiB spare.
-// PR #441 lot L3 (hf-narrow profiles, typography and flow badges): the narrow
-// plan grows one module pair (`narrowProfiles`, `narrowTypography`) and prices
-// the painters on the raised roles, on the same renderer bundle. The merged
-// build measures 1,426,665 raw / 376,552 gzip locally, +13,545 raw / +1,768
-// gzip over #441's reading. 1,395 KiB raw is the smallest whole-KiB step
-// leaving at least 1 KiB spare (1,815 bytes). Gzip takes 370 KiB rather than
-// the 369 KiB its own 1 KiB would allow (1,304 bytes spare), so that the
-// documented CI zlib offset - ~1,150 bytes on the previous two readings - still
-// leaves about 1 KiB spare (1,178 bytes).
-const gzipBudget = 370 * 1024;
+// PR #441 lots L3 and L4 merged: L3 prices the narrow profiles, typography and
+// flow badges on the same renderer bundle; L4 adds the `process@1` phone
+// serpent (`diagram-canvas/src/layout/processPhone.ts` plus the chain and
+// measure hooks in `layout/process.ts`). Each lot was measured on its own
+// branch (L3 1,426,665 raw / 376,552 gzip, L4 1,417,003 raw / 373,397 gzip);
+// the merged build is re-measured rather than added up, and it reads 1,430,357
+// raw / 377,651 gzip locally. Each cap keeps the larger of the two branch steps
+// - 1,395 KiB raw and 370 KiB gzip - as a base, then takes the smallest whole-
+// KiB step above the merged reading: 1,398 KiB raw (1,195 bytes spare) and
+// 372 KiB gzip (3,277 bytes spare), the latter two steps above its own 1 KiB so
+// that the documented CI zlib offset - ~1.9 KiB on the #441 reading - still
+// leaves about 1.3 KiB spare.
+const gzipBudget = 372 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
