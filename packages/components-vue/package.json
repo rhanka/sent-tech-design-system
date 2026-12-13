@@ -76,6 +76,8 @@
     "build": "npm run lint:vapor && vue-tsc -p tsconfig.json && node scripts/build-sfc.mjs && node scripts/copy-styles.mjs && node scripts/check-published-types.mjs",
     "check": "npm run check:types",
     "test": "vitest run src",
+    "test:dist": "node --test \"tests/packaging/*.test.mjs\"",
+    "test:dev-mount": "node ../../scripts/consumer-witness/dev-mount.mjs --framework vue",
     "lint:vapor": "node ../../scripts/vue-vapor-lint.mjs",
     "check:types": "vue-tsc -p tsconfig.json --noEmit",
     "build:declarations": "vue-tsc -p tsconfig.json --declaration --emitDeclarationOnly",
