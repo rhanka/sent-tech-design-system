@@ -32,7 +32,14 @@ export type ThemeProviderProps = {
 //
 // A stylesheet that was already in the document when the first provider
 // mounted was not created here (SSR-rendered markup, a hand-inserted sheet, a
-// hoisted copy of this module); it is adopted for its content, never removed.
+// hoisted copy of this module); it is adopted for its content, never removed —
+// but only when it carries the namespace attribute, which is the proof that a
+// provider of THIS port wrote it. A sheet with the theme id and no namespace
+// attribute belongs to another port (see `findThemeStylesheet`): it is left
+// exactly as it is and this provider adds its own sheet next to it. Rewriting
+// it would repoint its selector at `[data-st-theme-namespace]`, an attribute
+// the React, Vue and Angular wrappers never render, so every page that already
+// hosts one of them would lose its theme the moment a Preact island mounts.
 type StylesheetEntry = {
   element: HTMLStyleElement;
   owners: number;
@@ -67,18 +74,24 @@ function configurationKey(themeId: string, namespace: string, selector: string):
 }
 
 /**
- * The sheet already in the document for this configuration, if any. A sheet
- * that carries no namespace attribute was written by another port
- * (`-react`, `-vue`, `-angular` all tag `data-st-theme-provider="<id>"` only)
- * or by an earlier version: it holds the DEFAULT-namespace compile, so it is
- * claimed by the default namespace and by nothing else.
+ * The Preact-owned sheet already in the document for this configuration, if
+ * any. Ownership is proved by the namespace attribute — this provider is the
+ * only writer of it. A sheet that carries the theme id and NO namespace
+ * attribute belongs to another port (`-react`, `-vue` and `-angular` all tag
+ * `data-st-theme-provider="<id>"` and scope on `[data-st-theme="<id>"]`) or to
+ * an earlier version of this one, and it is not this configuration's to touch:
+ * adopting it would rewrite its content with the compound selector and stamp a
+ * namespace attribute on it, so the wrappers of the page that owns it — which
+ * carry the id alone — would stop matching their own stylesheet. It is
+ * therefore never adopted, never rewritten and never removed; this provider
+ * creates a sheet of its own beside it.
  */
 function findThemeStylesheet(themeId: string, namespace: string): HTMLStyleElement | null {
   const candidates = document.head.querySelectorAll<HTMLStyleElement>(
     `style[data-st-theme-provider="${cssAttributeValue(themeId)}"]`,
   );
   for (const candidate of Array.from(candidates)) {
-    if ((candidate.dataset.stThemeNamespace ?? "st") === namespace) return candidate;
+    if (candidate.dataset.stThemeNamespace === namespace) return candidate;
   }
   return null;
 }
@@ -121,10 +134,11 @@ function releaseThemeStylesheet(key: string): void {
  * them unmounts. Two providers of one theme with different namespaces own two
  * sheets that style two disjoint subtrees, so unmounting either leaves the other
  * provider's CSS exactly as it was. A sheet already in the document is adopted
- * (its content is refreshed) and preserved: the one of its own configuration, or
- * — for the DEFAULT namespace only — one carrying the id and no namespace
- * attribute, which is what `-react`, `-vue`, `-angular` and the earlier versions
- * of this provider write.
+ * only when it is of its own configuration, which the namespace attribute
+ * proves: the sheet `-react`, `-vue`, `-angular` and the earlier versions of
+ * this provider write carries the id alone, and it is left untouched — this
+ * provider creates its own sheet beside it rather than rewriting a document
+ * that does not belong to it.
  *
  * TIMING — read this before measuring anything theme-dependent. The sheet is
  * inserted in an insertion effect. React flushes insertion effects before any

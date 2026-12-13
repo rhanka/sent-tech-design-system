@@ -107,7 +107,6 @@ test("non-registry dependency specs are rejected in every dependency field", () 
     "git://github.com/rhanka/sent-tech-design-system.git",
     "https://example.com/x.tgz",
     "git@github.com:rhanka/sent-tech-design-system.git",
-    "npm:@sentropic/design-system-react@0.41.0",
     "./local-package",
     "/abs/path",
     // Review r2, P3: the hosted-git forms npm accepts next to `git+`, and the
@@ -120,15 +119,59 @@ test("non-registry dependency specs are rejected in every dependency field", () 
     "rhanka/sent-tech-design-system.git",
     "rhanka/sent-tech-design-system#v0.1.0",
     "rhanka/sent-tech-design-system#semver:^0.1.0",
+    // Review r4, P3: two specs npm's own parser resolves out of the registry
+    // with no scheme at all, so the denylist of r3 let both through.
+    "foo/bar/baz",
+    "-owner/repo",
+    "owner/repo/v1.2.3",
   ]) {
     assert.match(
       violationsFor({ dependencies: { "lucide-preact": spec } }).join("\n"),
-      /not a registry version/,
+      /not a registry spec/,
       `${spec} must be rejected in dependencies`,
     );
     assert.match(
       violationsFor({ devDependencies: { typescript: spec } }).join("\n"),
-      /not a registry version/,
+      /not a registry spec/,
+      `${spec} must be rejected in devDependencies`,
+    );
+  }
+});
+
+// Review r4, P3: the allowlist states the three registry shapes. A dist-tag, a
+// wider range and an `npm:` alias to a registry package all resolve from the
+// registry; the alias is what the r3 denylist refused wholesale, and it must be
+// refused only where the stricter runtime rule applies.
+test("an npm: alias to a registry package is a registry spec, and only a registry spec", () => {
+  for (const spec of ["npm:@sentropic/design-system-react@0.41.0", "npm:preact@10.29.8", "npm:typescript@^5.9.3"]) {
+    assert.deepEqual(
+      violationsFor({ devDependencies: { typescript: spec } }),
+      [],
+      `${spec} must stay accepted in devDependencies`,
+    );
+    assert.match(
+      violationsFor({ dependencies: { "lucide-preact": spec } }).join("\n"),
+      /not an exact or \^\/~ semver range/,
+      `${spec} must be refused where the runtime rule applies`,
+    );
+  }
+  // An alias is a spec like any other: its target has to be a registry name
+  // plus a registry version. A path, a git URL, a hosted-git shorthand or a
+  // narrowing that smuggles `foo/bar/baz` through are all refused.
+  for (const spec of [
+    "npm:foo/bar",
+    "npm:foo/bar/baz@1.2.3",
+    "npm:@scope/pkg@file:../x",
+    "npm:@scope/pkg@git+https://github.com/o/r.git",
+    "npm:pkg@https://example.com/x.tgz",
+    "npm:pkg@latest@1.2.3",
+    "npm:pkg",
+    "npm:",
+    "npm:@scope/",
+  ]) {
+    assert.match(
+      violationsFor({ devDependencies: { typescript: spec } }).join("\n"),
+      /not a registry spec/,
       `${spec} must be rejected in devDependencies`,
     );
   }
@@ -146,7 +189,8 @@ test("a scoped package name is never mistaken for a git shorthand, and devDepend
   );
   // A dev tool may carry a dist-tag or a range the consumer fields refuse:
   // both resolve from the registry, so the shorthand rule must not catch them.
-  for (const spec of ["latest", "next", "^5.9.3", "~5.9.3", "5.x", ">=5.9.3 <6"]) {
+  // The comparator-with-spaces and hyphen forms are node-semver ranges too.
+  for (const spec of ["latest", "next", "^5.9.3", "~5.9.3", "5.x", ">=5.9.3 <6", ">= 5.9.3", "1.2.3 - 2.0.0", "1.2.x || >=2.0.0"]) {
     assert.deepEqual(
       violationsFor({ devDependencies: { typescript: spec } }),
       [],
