@@ -13,7 +13,7 @@ export {
   type ZoneTagLintEntry,
 } from "./conventions.js";
 export { measureBundleLabel, type BundleLabelGroup } from "./bundleLabel.js";
-export { channelMetrics, channelGap, channelCapacity, type LayoutChannel, type ChannelMetrics } from "./channels.js";
+export { channelMetrics, channelGap, channelCapacity, narrowChannelCapacity, type LayoutChannel, type ChannelMetrics } from "./channels.js";
 export {
   checkRouteSpacing,
   DEFAULT_ROUTE_BORDER_CLEARANCE,
@@ -239,6 +239,22 @@ export {
   type PackedLabelEntry,
 } from "./labels.js";
 export { bendCount, routeEdges, simplifyRoute, subdivideChannelTracks, type RouteOutcome, type RouteRequest } from "./route.js";
+export {
+  NARROW_CORRIDOR_CLEARANCE,
+  NARROW_CORRIDOR_MIN_TRACKS,
+  NARROW_CORRIDOR_PITCH,
+  narrowCorridorTracks,
+  narrowLaneWidth,
+  narrowMaxSimultaneous,
+  narrowRoutesInside,
+  narrowTrackCapacity,
+  planNarrowCorridors,
+  type NarrowCorridor,
+  type NarrowCorridorBox,
+  type NarrowCorridorInput,
+  type NarrowCorridorLink,
+  type NarrowCorridorPlan,
+} from "./narrowCorridors.js";
 export * from "./types.js";
 
 export { FLOW_BADGE_FONT_SIZE, FLOW_BADGE_LINE_HEIGHT, DEFAULT_FLOW_TOKENS, type FlowTokens, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "./flows.js";
