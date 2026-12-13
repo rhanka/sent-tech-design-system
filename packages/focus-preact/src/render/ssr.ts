@@ -15,7 +15,8 @@ import type { ShimNode } from "./dom.js";
 import { serializeChildren } from "./serialize.js";
 import { ADAPTERS } from "../adapters/index.js";
 import type { DsModule } from "../adapters/types.js";
-import type { ComponentSection, ContractSnapshot } from "../types.js";
+import { componentIdOfRef } from "../types.js";
+import type { ComponentSection, ContractSnapshot, DossierSection, JsonValue } from "../types.js";
 import { isTextInstance } from "../validate/index.js";
 import type { AnchorEntry, RenderedInstance } from "../validate/index.js";
 
@@ -31,6 +32,12 @@ export interface RenderOptions {
   plan: RenderedInstance[];
   preserved: { id: string; kind: string; path: string }[];
   anchors: AnchorEntry[];
+  /**
+   * Verified `data:` URL of every embedded asset, by declared asset id (§7.3).
+   * Empty for a static preview: the exporter is the only producer, and the
+   * renderer never reads a file or resolves a document string to a URL.
+   */
+  assets?: Readonly<Record<string, string>>;
 }
 
 export interface IslandDescriptor {
@@ -59,11 +66,36 @@ export function renderVNode(vnode: AnyVNode): string {
   });
 }
 
-function initPayload(instance: RenderedInstance): string {
-  return JSON.stringify(instance.section);
+/**
+ * The section as the render plan carries it (review P1-5).
+ *
+ * A document may name a component with the derived logical id
+ * `ui://sentropic/components/Card`; the plan, the manifest and the runtime all
+ * work on the canonical `Card`, so the payload embedded for hydration is
+ * normalised here rather than resolved again in the browser. Slot children are
+ * normalised too: a nested instance is hydrated from the same payload.
+ */
+function canonicalSection(section: ComponentSection): JsonValue {
+  const copy: { [key: string]: JsonValue } = { ...(section as unknown as { [key: string]: JsonValue }) };
+  copy.component = componentIdOfRef(section.component) ?? section.component;
+  const slots = section.slots;
+  if (slots !== undefined) {
+    const normalised: { [key: string]: JsonValue } = {};
+    for (const [name, children] of Object.entries(slots)) {
+      normalised[name] = (children as unknown as readonly DossierSection[]).map((child) =>
+        typeof child === "string" ? child : canonicalSection(child as unknown as ComponentSection),
+      );
+    }
+    copy.slots = normalised;
+  }
+  return copy;
 }
 
-function instanceVNode(instance: RenderedInstance, ds: DsModule): AnyVNode {
+function initPayload(instance: RenderedInstance): string {
+  return JSON.stringify(canonicalSection(instance.section));
+}
+
+function instanceVNode(instance: RenderedInstance, ds: DsModule, assetUrl: (assetId: string) => string | null): AnyVNode {
   const adapter = ADAPTERS.get(instance.contract.id);
   const section = instance.section;
   if (adapter === undefined) {
@@ -71,7 +103,7 @@ function instanceVNode(instance: RenderedInstance, ds: DsModule): AnyVNode {
   }
   const children = (slot: string): unknown[] =>
     (instance.children.get(slot) ?? []).map((child) =>
-      isTextInstance(child) ? child.text : instanceVNode(child, ds),
+      isTextInstance(child) ? child.text : instanceVNode(child, ds, assetUrl),
     );
   return adapter.render({
     h,
@@ -79,6 +111,10 @@ function instanceVNode(instance: RenderedInstance, ds: DsModule): AnyVNode {
     id: section.id,
     depth: instance.depth,
     interactive: false,
+    // A root instance is anchored by its `<article>`; a nested one has no
+    // wrapper of its own, so its adapter writes `id="anchor-<id>"` (§5, P2-7).
+    anchored: instance.depth > 1,
+    assetUrl,
     values: section.props.values,
     state: (section.props.state ?? {}) as { [key: string]: never },
     children,
@@ -118,11 +154,11 @@ function collect(instance: RenderedInstance, used: Set<string>, islandUsed: Set<
   return islands;
 }
 
-function rootVNode(instance: RenderedInstance, ds: DsModule): AnyVNode {
+function rootVNode(instance: RenderedInstance, ds: DsModule, assetUrl: (assetId: string) => string | null): AnyVNode {
   // `interactive: false` is deliberate: the static render must be the inert
   // variant (all tab panels visible, no listeners), because a reader without
   // JavaScript only ever sees this markup.
-  const inner = instanceVNode(instance, ds);
+  const inner = instanceVNode(instance, ds, assetUrl);
   if (!isIslandRoot(instance)) {
     return h("article", { class: "focus-section", "data-focus-anchor": instance.section.id, id: `anchor-${instance.section.id}` }, inner);
   }
@@ -206,6 +242,8 @@ export function renderDossier(options: RenderOptions): RenderedDocument {
   const islands: IslandDescriptor[] = [];
   for (const instance of roots) islands.push(...collect(instance, used, islandUsed, false));
 
+  const assets = options.assets ?? {};
+  const assetUrl = (assetId: string): string | null => assets[assetId] ?? null;
   const subtitle = options.subtitle ?? `${roots.length} sections composées`;
   // The snapshot line is provenance, not reading: it is the digest a reviewer
   // checks, and in the header it competed with the title for no benefit. It
@@ -219,7 +257,7 @@ export function renderDossier(options: RenderOptions): RenderedDocument {
       subtitle === "" ? null : h("p", { class: "focus-header__subtitle", key: "subtitle" }, subtitle),
     ]),
     h("main", { class: "focus-main", id: "focus-main", key: "main" }, [
-      ...roots.map((instance) => rootVNode(instance, options.ds)),
+      ...roots.map((instance) => rootVNode(instance, options.ds, assetUrl)),
       ...options.preserved.map((section) =>
         h("section", { class: "focus-preserved", key: `preserved-${section.id}`, "data-focus-anchor": section.id }, [
           h("h2", { class: "focus-preserved__title" }, `Section ${section.kind} préservée`),

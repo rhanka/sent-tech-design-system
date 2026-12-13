@@ -13,7 +13,10 @@
  *  - the action kind must be permitted by the event declaration;
  *  - `sort` may only write a signal the contract binds to sorting, `filter` to
  *    filtering, `set`/`toggle` to a declared signal;
- *  - the resolved value must satisfy the signal schema before it is written.
+ *  - the resolved value must satisfy the signal schema before it is written;
+ *  - EVERY declared relational check must hold on the PROSPECTIVE state before
+ *    it is committed (spec §6.4, §7.2: "Checks MUST be evaluated against
+ *    initial instances and prospective runtime state").
  *
  * Everything a document can reach is therefore an enum of kinds, a state name
  * that already exists, and a value validated by a schema that shipped with the
@@ -21,12 +24,33 @@
  */
 
 import { validateValue } from "../json-schema.js";
+import { evaluateChecks } from "../checks.js";
+import type { Refusal } from "../codes.js";
 import type { Action, ComponentSection, Contract, EventDeclaration, JsonValue, Permission, ValueSource } from "../types.js";
 
-/** The state a document may write, abstracted over Signals or a plain map. */
+/**
+ * The state a document may write, abstracted over Signals or a plain map.
+ *
+ * `names()` is part of the contract on purpose: a prospective evaluation needs
+ * the WHOLE state the instance holds, not only the signal being written, or a
+ * relational check that reads another signal would be evaluated against a state
+ * the reader does not have.
+ */
 export interface RuntimeState {
   get(name: string): JsonValue | undefined;
   set(name: string, value: JsonValue): void;
+  names(): string[];
+}
+
+/**
+ * Evidence that the export came from a reader gesture (spec §6.4).
+ *
+ * Only `Event.isTrusted` is read: `dispatchEvent` cannot see a browser event,
+ * so it demands the flag rather than infer a gesture from timing. A synthetic
+ * `dispatchEvent` has no reason to set it, which is the point.
+ */
+export interface GestureEvidence {
+  readonly isTrusted: boolean;
 }
 
 export interface DispatchHooks {
@@ -43,6 +67,8 @@ export interface DispatchInput {
   readonly payload: JsonValue;
   readonly state: RuntimeState;
   readonly hooks?: DispatchHooks;
+  /** Present only when the call comes from a real DOM event. */
+  readonly gesture?: GestureEvidence;
 }
 
 export type DispatchOutcome =
@@ -99,6 +125,40 @@ const REQUIRED_BIND: { readonly [kind: string]: string } = {
   toggle: "value",
 };
 
+/** The whole live state of one instance, as a plain object a pointer can read. */
+function stateRecord(state: RuntimeState): { [key: string]: JsonValue } {
+  const out: { [key: string]: JsonValue } = {};
+  for (const name of state.names()) {
+    const value = state.get(name);
+    if (value !== undefined) out[name] = value;
+  }
+  return out;
+}
+
+/**
+ * The section as it WOULD be after the write: the shape `evaluateChecks` reads.
+ *
+ * Why a copy and not the live section: `props.state` is the validated initial
+ * state, and a check must see the value the reader is about to get. Evaluating
+ * the copy is also what makes the write atomic — a failed check refuses before
+ * `state.set` is reached, so there is never a half-applied mutation.
+ */
+function prospectiveSection(section: ComponentSection, state: RuntimeState, name: string, value: JsonValue): ComponentSection {
+  return {
+    ...section,
+    props: { ...section.props, state: { ...stateRecord(state), [name]: value } },
+  } as ComponentSection;
+}
+
+/** Run every declared check against the prospective state, and refuse on any. */
+function checkProspectively(input: DispatchInput, name: string, value: JsonValue): DispatchOutcome | null {
+  const issues: Refusal[] = [];
+  evaluateChecks(prospectiveSection(input.section, input.state, name, value), input.contract, "", issues);
+  const first = issues[0];
+  if (first === undefined) return null;
+  return refuse(first.code, `prospective /props/state/${name}: ${first.detail}`);
+}
+
 export function dispatchEvent(input: DispatchInput): DispatchOutcome {
   const { contract, section, event, payload, state } = input;
   const hooks = input.hooks ?? {};
@@ -125,6 +185,12 @@ export function dispatchEvent(input: DispatchInput): DispatchOutcome {
   }
 
   if (action.action === "exportComments") {
+    // Spec §6.4: "Require a user gesture for comment export." The evidence is
+    // mandatory and never inferred: a call without it is a refusal, not an
+    // export that happens to look automated.
+    if (input.gesture === undefined || input.gesture.isTrusted !== true) {
+      return refuse("ACTION_GESTURE_REQUIRED", `exportComments ${action.format} needs a trusted user activation`);
+    }
     if (hooks.exportComments === undefined) return refuse("ACTION_TARGET_UNKNOWN", "no comment store is attached to this export");
     hooks.exportComments(action.format);
     return { ok: true, applied: [`exportComments ${action.format}`] };
@@ -140,6 +206,8 @@ export function dispatchEvent(input: DispatchInput): DispatchOutcome {
   if (action.action === "toggle") {
     const current = state.get(action.state);
     if (typeof current !== "boolean") return refuse("STATE_INVALID", `state ${action.state} is not a boolean`);
+    const refusal = checkProspectively(input, action.state, !current);
+    if (refusal !== null) return refusal;
     state.set(action.state, !current);
     return { ok: true, applied: [`toggle ${action.state}`] };
   }
@@ -155,23 +223,54 @@ export function dispatchEvent(input: DispatchInput): DispatchOutcome {
     return refuse("STATE_INVALID", `${first.path} ${first.detail}`);
   }
 
+  const refusal = checkProspectively(input, action.state, resolved.value);
+  if (refusal !== null) return refusal;
   state.set(action.state, resolved.value);
   return { ok: true, applied: [`${action.action} ${action.state}`] };
 }
 
-/** The signal names one instance starts from, in declaration order. */
-export function initialState(contract: Contract, section: ComponentSection): { name: string; value: JsonValue }[] {
-  return (contract.signals ?? []).map((signal) => ({
-    name: signal.name,
-    value: section.props.state?.[signal.name] ?? defaultOf(signal.schema),
-  }));
-}
+export type InitialState =
+  | { readonly ok: true; readonly values: readonly { name: string; value: JsonValue }[] }
+  | { readonly ok: false; readonly code: string; readonly detail: string };
 
-function defaultOf(schema: { [key: string]: unknown } | object): JsonValue {
-  const candidate = schema as { type?: string; minimum?: number; enum?: JsonValue[]; const?: JsonValue };
-  if (candidate.const !== undefined) return candidate.const;
-  if (Array.isArray(candidate.enum) && candidate.enum.length > 0) return candidate.enum[0] as JsonValue;
-  if (candidate.type === "integer" || candidate.type === "number") return typeof candidate.minimum === "number" ? candidate.minimum : 0;
-  if (candidate.type === "boolean") return false;
-  return "";
+/**
+ * The signal values one instance starts from, exactly as the document wrote
+ * them (spec §6.1).
+ *
+ * WHAT IS NOT HERE ANY MORE
+ * A `defaultOf(schema)` fallback. It synthesised an initial value for a signal
+ * the document had omitted, and `??` replaced an explicit `null` with one, so
+ * the reader operated a state the gate never validated. §6.1 is explicit —
+ * "Every declared signal MUST have an explicit initial value in `props.state`",
+ * "Missing, additional or invalid initial states MUST be rejected" — and the
+ * runtime now enforces it instead of repairing it.
+ */
+export function initialState(contract: Contract, section: ComponentSection): InitialState {
+  const signals = contract.signals ?? [];
+  const state = section.props.state;
+  if (signals.length === 0) {
+    if (state !== undefined) return { ok: false, code: "STATE_UNKNOWN", detail: `${contract.id} declares no signal` };
+    return { ok: true, values: [] };
+  }
+  if (!isRecord(state)) {
+    return { ok: false, code: "STATE_MISSING", detail: `${contract.id} declares ${signals.length} signal(s) and the instance carries no state` };
+  }
+  const declared = new Set(signals.map((signal) => signal.name));
+  for (const name of Object.keys(state)) {
+    if (!declared.has(name)) return { ok: false, code: "STATE_UNKNOWN", detail: `${name} is not a declared signal of ${contract.id}` };
+  }
+  const values: { name: string; value: JsonValue }[] = [];
+  for (const signal of signals) {
+    if (!Object.prototype.hasOwnProperty.call(state, signal.name)) {
+      return { ok: false, code: "STATE_MISSING", detail: `signal ${signal.name} has no initial value` };
+    }
+    const value = state[signal.name] as JsonValue;
+    const issues = validateValue(signal.schema, value, `/state/${signal.name}`);
+    if (issues.length > 0) {
+      const first = issues[0] as { path: string; detail: string };
+      return { ok: false, code: "STATE_INVALID", detail: `${first.path} ${first.detail}` };
+    }
+    values.push({ name: signal.name, value });
+  }
+  return { ok: true, values };
 }

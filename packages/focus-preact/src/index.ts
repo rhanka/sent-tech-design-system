@@ -79,6 +79,38 @@ export type {
   ValidateOptions,
 } from "./validate/index.js";
 
+export {
+  ASSET_INVENTORY_FORMAT,
+  EMPTY_INVENTORY,
+  MEDIA_TYPES,
+  assetDataUrl,
+  assetDigestOf,
+  createInventory,
+  inventoryWitness,
+  readAssetInventory,
+  resolveAssets,
+  verifyAssetBytes,
+} from "./assets.js";
+export type { AssetInventory, AssetRecord, AssetResolution, MediaType } from "./assets.js";
+
+export {
+  IMPLEMENTATION_FORMAT,
+  RUNTIME_ENTRY,
+  adapterClosure,
+  adapterDigestOf,
+  adapterEntryPoints,
+  closureBytes,
+  closureWitness,
+  collectClosure,
+  dsModuleOf,
+  runtimeClosure,
+  runtimeDigestOf,
+  verifyImplementationClosure,
+} from "./implementation.js";
+export type { Closure, ClosureEntryPoint, ClosureModule, ClosurePackage, ClosureRoots, ClosureVerification } from "./implementation.js";
+
+export { evaluateChecks } from "./checks.js";
+
 export { SLOT_INSTANCE_DEPTH, acceptsOnlyObjects, admitSchema, deriveSlotsSchema, sortByJcs, sortEnumMembers, sortedStrings, validateValue } from "./json-schema.js";
 export type { ValueIssue } from "./json-schema.js";
 
@@ -89,7 +121,7 @@ export type { GenerateContext, GeneratedFiles } from "./generate/index.js";
 export { READINESS_FORMAT, buildReadiness } from "./generate/readiness.js";
 export type { ReadinessReport, ReadinessRow, ReadinessVerdict } from "./generate/readiness.js";
 
-export { COMMENT_LIMITS, COMMENTS_FORMAT, CommentStore, emitYaml, yamlScalar } from "./comments.js";
+export { COMMENT_ANCHOR_MAX, COMMENT_CEILING, COMMENTS_FORMAT, CommentStore, emitYaml, yamlScalar } from "./comments.js";
 export type { CommentDraft, CommentStoreOptions, DraftInput, DraftResult } from "./comments.js";
 
 export { dispatchEvent, initialState } from "./runtime/dispatch.js";

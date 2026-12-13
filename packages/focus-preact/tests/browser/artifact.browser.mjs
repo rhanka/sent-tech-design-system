@@ -317,8 +317,9 @@ async function main() {
   await page.click('[data-focus-comment-export="yaml"]');
   await new Promise((r) => setTimeout(r, 80));
   const yaml = await page.$eval("[data-focus-comment-output]", (element) => element.textContent ?? "");
-  check(yaml.startsWith("format: focus-comments/v1"), "the YAML export starts with the format key", yaml.split("\n")[0]);
-  check(yaml.includes("anchor: card-decision"), "the YAML export carries the anchor", yaml.slice(0, 120));
+  // Every string is quoted and escaped (review P2-9), keys included.
+  check(yaml.startsWith('"format": "focus-comments/v1"'), "the YAML export starts with the quoted format key", yaml.split("\n")[0]);
+  check(yaml.includes('"anchor": "card-decision"'), "the YAML export carries the quoted anchor", yaml.slice(0, 120));
   const stored = await page.evaluate(() => Object.keys(window.localStorage).length + Object.keys(window.sessionStorage).length);
   check(stored === 0, "nothing was written to storage", String(stored));
 

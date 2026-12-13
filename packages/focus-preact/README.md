@@ -27,6 +27,9 @@ src/generate    contracts, readiness, and the four generated artifacts
 src/adapters    one adapter per F1 component (Card, DataTable, Tabs, Tag, Tile)
 src/render      DOM shim, VNode serialiser, SSR, CSS closure, focus.css
 src/runtime     dispatch (events → local signals) and the islands entry
+src/checks      the declared relational checks, browser-safe (gate and runtime)
+src/implementation  the import closure behind runtimeDigest and adapterDigest
+src/assets      the trusted asset inventory, resolution and byte verification
 src/artifact    the standalone builder (head, CSS, islands, CSP, sizes)
 src/comments    in-memory comment drafts with deterministic JSON and YAML export
 ```
@@ -142,20 +145,34 @@ pin those numbers. The current values:
 
 | artefact | digest |
 | --- | --- |
-| snapshot `sentropic.focus.preact@1.0.0` | `sha256:c7f049f9e4089ca19de9eb3b494f1d27edf8f9ede7e36bf81718c99ef19eb31f` |
-| `Card` | `sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e` |
-| `DataTable` | `sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69` |
-| `Tabs` | `sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1` |
-| `Tag` | `sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00` |
-| `Tile` | `sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5` |
+| snapshot `sentropic.focus.preact@1.0.0` | `sha256:bdaeab4d199e1019e6b25fa36132b0f9deb0da92f6772596768bfdf87eda5ac5` |
+| `Card` | `sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a` |
+| `DataTable` | `sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52` |
+| `Tabs` | `sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad` |
+| `Tag` | `sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340` |
+| `Tile` | `sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed` |
 
-`runtimeDigest` covers the shared client runtime (`src/runtime/islands.ts`,
-`src/runtime/dispatch.ts`, `src/comments.ts`) and enters the snapshot digest, so
-a change in the runtime semantics invalidates every pinned dossier. A contract's
-`adapterDigest` covers its adapter module and the provenance of the DS
-declaration it wraps. **Consequence:** after editing a runtime module or any
-`src/adapters/*.ts`, run `npm run generate` and re-pin `fixtures/*.json` and the
-digest table in `tests/snapshot.test.ts`. Nothing else may move.
+`runtimeDigest` and `adapterDigest` are **import closures**, not bundle bytes
+(spec §2.2). `runtimeDigest` is the closure of `src/runtime/islands.ts`;
+a contract's `adapterDigest` is the closure of its adapter module plus its DS
+module. A closure records every reachable module by package-relative path and
+digest, and every bare package it reaches — `preact`, `preact/hooks`,
+`preact/jsx-runtime`, `@preact/signals`, `lucide-preact` — by name, version,
+specifier and entry digest. So a change to Preact, to Signals, to the DS
+component or to a shared module moves the digest, which is the point: the
+snapshot then describes bytes that are no longer the bytes on disk.
+
+The exporter recomputes both before it renders or embeds anything
+(`verifyImplementationClosure`): a mismatch is `IMPLEMENTATION_DIGEST_MISMATCH`
+and no artifact is produced. The closure is dossier-independent by design — the
+exporter bundles per dossier, so a digest over bundle bytes could not be pinned
+in the snapshot. Declaration provenance (the DS index cell) is not part of the
+digest; it lives in `generated/readiness.v1.json`.
+
+**Consequence:** after editing a runtime module, an adapter, a DS component the
+adapters use, or a shared module they import, run `npm run generate` and re-pin
+`fixtures/*.json` and the digest table in `tests/snapshot.test.ts`. Nothing else
+may move.
 
 ## Refusals
 
@@ -214,11 +231,11 @@ closure only) rather than the snapshot. The builder prints a size report split b
 SSR HTML, runtime JS and CSS, raw and gzip:
 
 ```
-artifact   86648 B (5 components, 3 island(s))
+artifact   97412 B (5 components, 2 island(s))
   ssr-html        12643 B raw     2994 B gzip
-  runtime-js      54298 B raw    20361 B gzip
-  css             17903 B raw     3452 B gzip
-  total           86648 B raw    27341 B gzip
+  runtime-js      61811 B raw    24143 B gzip
+  css             18105 B raw     3483 B gzip
+  total           97412 B raw    33869 B gzip
 ```
 
 Two builds of the same dossier are byte-identical. The server render is complete
@@ -230,6 +247,53 @@ document is never mutated.
 Comment drafts (owner OD3) live in memory and export on demand as JSON or as a
 small deterministic YAML (hand-written emitter, no dependency). Export is a
 `<pre>` on the page: nothing is written to storage, nothing leaves the document.
+
+Every draft is accepted, verbatim: empty, whitespace-only, 1 MiB, leading and
+trailing spaces, any number of them (owner decision « Toujours accepter »,
+review P2-8). Nothing is trimmed and no size or count is refused. The one
+bounded resource is memory, it is documented in `COMMENT_CEILING` (4 MiB of
+retained text per store) and it **warns**: `add()` returns `warning` and
+`overflowing` turns true, the draft is still kept. Refusal is reserved for a
+structural mistake — an anchor the dossier does not declare.
+
+The YAML emitter quotes and escapes every string, keys included, and writes
+control characters as `\u00XX` (review P2-9), so a reader can never turn
+comment text into a number, a boolean or a null. `tests/comments.test.ts`
+round-trips the export through an independent YAML parser and asserts structural
+equality with the JSON value.
+
+Export is gesture-checked (spec §6.4): the panel buttons and the
+`exportComments` action descriptor share one routine, which refuses without a
+trusted user activation (`ACTION_GESTURE_REQUIRED` for the descriptor).
+
+## Assets
+
+A contract may declare `assetProps` (spec §7.3): a pointer into `props.values`
+that must hold a closed `{assetId}` object, plus the media types it accepts.
+`Tile` is the F1 example — `values.image`, `image/png` or `image/webp`.
+
+The obligation is split on purpose:
+
+- the **gate** resolves the id against the trusted inventory and checks the
+  declared media type. It never reads or hashes bytes;
+- the **exporter** verifies every byte it embeds against the inventory digest
+  (`verifyAssetBytes`), then writes a `data:` URL — no path, no fetch, and
+  `img-src data:` already allows it.
+
+The inventory is a committed file, `fixtures/assets/inventory.v1.json`:
+
+```json
+{ "format": "focus-asset-inventory/v1",
+  "assets": [{ "id": "summary-image", "mediaType": "image/png",
+               "file": "summary-image.png", "digest": "sha256:…" }] }
+```
+
+`readAssetInventory` reads the bytes, keeps the declared digest and never
+repairs it: a mismatch fails the build, it does not silently re-pin. An absent
+optional asset is permitted; a present reference that does not resolve, is not a
+closed `{assetId}` object, or names a media type the contract did not declare is
+`COMPONENT_ASSET_INVALID`.
+
 
 ## Readiness of the 222 contracts
 

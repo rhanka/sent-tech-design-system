@@ -2,11 +2,11 @@
   "format": "ds-contract-snapshot/v1",
   "id": "sentropic.focus.preact",
   "version": "1.0.0",
-  "runtimeDigest": "sha256:8604c5ca54c10022194b449b0daa4c548ae0bb1f655a8ec53c01575a67ac1c67",
+  "runtimeDigest": "sha256:47f6d9203560689ea34a826e62f95d8b5f5c214d663d841b51459d866fc84427",
   "contracts": [
     {
       "id": "Card",
-      "adapterDigest": "sha256:4b5b8d4afdbfd7ad4ea7d7785c08391e93f1d52f444b8c53ca9a791bd463652a",
+      "adapterDigest": "sha256:75ef12e2c10e9e5126ed1cebbf07393a0831249aa863d90ad570ee9e01dc75cb",
       "status": "admissible",
       "reason": "Declarative content and a bounded body slot",
       "propsSchema": {
@@ -45,11 +45,11 @@
           "text": true
         }
       ],
-      "contractDigest": "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e"
+      "contractDigest": "sha256:5c3da2692512e5ecfcf4976e5a336b80a5a21f986f69d748ef8dc2dce5d01a6a"
     },
     {
       "id": "DataTable",
-      "adapterDigest": "sha256:885bc762accf0e1463a18149501851ef1f5700fc253d13a2c66c37cb3a8ee329",
+      "adapterDigest": "sha256:079a6bfa49e55f02ed2569b1882dc92273fb198838c85d42da2a075bfe5625ba",
       "status": "admissible-with-actions",
       "reason": "Sort and filter are declarative action descriptors over local signals",
       "propsSchema": {
@@ -184,11 +184,11 @@
           "path": "/props/values/columns"
         }
       ],
-      "contractDigest": "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69"
+      "contractDigest": "sha256:0a4a8bedba088317095f5251c19884719a4f628c68d26633e6c54dbf8ebd6a52"
     },
     {
       "id": "Tabs",
-      "adapterDigest": "sha256:dba9026598cd360193ad159e4fecd2d8dfe8c07a0e7217ac9f278c611456a007",
+      "adapterDigest": "sha256:d74f86cadf9e46f0a01e880138e329bd1dfe8d8c5fb31066eca6b29691aaf0f9",
       "status": "admissible-with-actions",
       "reason": "The active panel is a declarative integer signal, set by the tab-change event",
       "propsSchema": {
@@ -263,11 +263,11 @@
           "right": "/slots/panels"
         }
       ],
-      "contractDigest": "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1"
+      "contractDigest": "sha256:32c09ff1967384872376416cffbee854a1362f054ea4ed76e5336f9073cd31ad"
     },
     {
       "id": "Tag",
-      "adapterDigest": "sha256:6b58c47a3de81131d93b9c21a2e94445623b00dd415582644e994a5a543ae57a",
+      "adapterDigest": "sha256:ebfd416931b504da01afc1571b20d09ee794f0abad07ff7e35596cf62fdb7299",
       "status": "admissible",
       "reason": "Declarative label, tone and size",
       "propsSchema": {
@@ -299,11 +299,11 @@
           "label"
         ]
       },
-      "contractDigest": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
+      "contractDigest": "sha256:b8e255d46f0d212b8648a8d83a9854a6043785b0456868404173bfab29244340"
     },
     {
       "id": "Tile",
-      "adapterDigest": "sha256:eccf2a0f6c2511f7e16bda4715f6af9849b77f6172f0f25d9fc312785112d2e2",
+      "adapterDigest": "sha256:5c5e9c70d8546cf8e9b0c178f8d92c65b483cb10a0c5fb752c8fceba9994f868",
       "status": "admissible",
       "reason": "Declarative title, description and selectable variant; no href prop (navigation is an action)",
       "propsSchema": {
@@ -327,14 +327,36 @@
           },
           "selected": {
             "type": "boolean"
+          },
+          "image": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "assetId": {
+                "type": "string",
+                "maxLength": 128
+              }
+            },
+            "required": [
+              "assetId"
+            ]
           }
         },
         "required": [
           "title"
         ]
       },
-      "contractDigest": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
+      "assetProps": [
+        {
+          "path": "/props/values/image",
+          "mediaTypes": [
+            "image/png",
+            "image/webp"
+          ]
+        }
+      ],
+      "contractDigest": "sha256:fdb990f146fce308f9ec3246b134dd0ba0b6adae628ac436f5fb7d80fa324fed"
     }
   ],
-  "snapshotDigest": "sha256:c7f049f9e4089ca19de9eb3b494f1d27edf8f9ede7e36bf81718c99ef19eb31f"
+  "snapshotDigest": "sha256:bdaeab4d199e1019e6b25fa36132b0f9deb0da92f6772596768bfdf87eda5ac5"
 }

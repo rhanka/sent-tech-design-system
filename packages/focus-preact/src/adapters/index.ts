@@ -32,6 +32,31 @@ export const ADAPTER_MODULES: { readonly [component: string]: string } = {
   Tile: "src/adapters/tile.ts",
 };
 
+/**
+ * DS module per component: the implementation an adapter digest must cover
+ * (spec §2.2, "the trusted adapter and its implementation dependencies").
+ *
+ * WHY THE TABLE IS HERE
+ * An adapter receives its DS component through the render context; it does not
+ * import it, so the pairing cannot be read off the import graph. Keeping it
+ * next to `ADAPTER_MODULES` means the generator, the exporter and the closure
+ * verifier all answer `component -> implementation` from one place, and a
+ * missing entry is a build error rather than a silently narrower digest.
+ */
+export const ADAPTER_DS_MODULES: { readonly [component: string]: string } = {
+  Card: "Card.tsx",
+  DataTable: "DataTable.tsx",
+  Tabs: "Tabs.tsx",
+  Tag: "Tag.tsx",
+  Tile: "Tile.tsx",
+};
+
+export function dsModuleOf(component: string): string {
+  const module = ADAPTER_DS_MODULES[component];
+  if (module === undefined) throw new Error(`no DS module is declared for ${component}`);
+  return module;
+}
+
 /** Components whose own render needs the client runtime. */
 export const INTERACTIVE_COMPONENTS: readonly string[] = ALL.filter((adapter) => adapter.interactive).map(
   (adapter) => adapter.component,

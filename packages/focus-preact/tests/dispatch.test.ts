@@ -18,9 +18,17 @@ function memory(initial: readonly { name: string; value: JsonValue }[] = []): Ru
   const map = new Map<string, JsonValue>(initial.map((entry) => [entry.name, entry.value]));
   return {
     get: (name) => map.get(name),
+    names: () => [...map.keys()].sort(),
     set: (name, value) => void map.set(name, value),
     snapshot: () => Object.fromEntries([...map.entries()].sort(([left], [right]) => (left < right ? -1 : 1))),
   };
+}
+
+/** The admitted seed values, or the refusal that prevented them (review P2-6). */
+function seed(component: string): { name: string; value: JsonValue }[] {
+  const verdict = initialState(contract(component), section(component));
+  if (!verdict.ok) throw new Error(`${verdict.code}: ${verdict.detail}`);
+  return verdict.values as { name: string; value: JsonValue }[];
 }
 
 function section(name: string): ComponentSection {
@@ -32,17 +40,22 @@ function section(name: string): ComponentSection {
 
 describe("declarative actions reach local state", () => {
   it("seeds every declared signal and nothing else", () => {
-    const table = initialState(contract("DataTable"), section("DataTable"));
-    expect(table).toEqual([
-      { name: "query", value: "" },
-      { name: "sortOrder", value: { column: "Option", direction: "asc" } },
-    ]);
-    expect(initialState(contract("Tabs"), section("Tabs"))).toEqual([{ name: "active", value: 0 }]);
-    expect(initialState(contract("Card"), fixture("dossier.demo.json").sections[0] as unknown as ComponentSection)).toEqual([]);
+    expect(initialState(contract("DataTable"), section("DataTable"))).toEqual({
+      ok: true,
+      values: [
+        { name: "query", value: "" },
+        { name: "sortOrder", value: { column: "Option", direction: "asc" } },
+      ],
+    });
+    expect(initialState(contract("Tabs"), section("Tabs"))).toEqual({ ok: true, values: [{ name: "active", value: 0 }] });
+    expect(initialState(contract("Card"), fixture("dossier.demo.json").sections[0] as unknown as ComponentSection)).toEqual({
+      ok: true,
+      values: [],
+    });
   });
 
   it("applies a sort descriptor to the sortOrder signal", () => {
-    const state = memory(initialState(contract("DataTable"), section("DataTable")));
+    const state = memory(seed("DataTable"));
     const outcome = dispatchEvent({
       contract: contract("DataTable"),
       section: section("DataTable"),
@@ -55,7 +68,7 @@ describe("declarative actions reach local state", () => {
   });
 
   it("applies a filter descriptor to the query signal", () => {
-    const state = memory(initialState(contract("DataTable"), section("DataTable")));
+    const state = memory(seed("DataTable"));
     const outcome = dispatchEvent({
       contract: contract("DataTable"),
       section: section("DataTable"),
@@ -68,7 +81,7 @@ describe("declarative actions reach local state", () => {
   });
 
   it("applies a tab change to the active signal", () => {
-    const state = memory(initialState(contract("Tabs"), section("Tabs")));
+    const state = memory(seed("Tabs"));
     expect(
       dispatchEvent({ contract: contract("Tabs"), section: section("Tabs"), event: "tab-change", payload: 1, state }),
     ).toEqual({ ok: true, applied: ["set active"] });
@@ -84,7 +97,7 @@ describe("the dispatcher refuses what the gate would refuse", () => {
       section: section("DataTable"),
       event: overrides.event ?? "sort",
       payload: overrides.payload ?? { column: "Coût", direction: "desc" },
-      state: memory(initialState(asContract, section("DataTable"))),
+      state: memory(seed("DataTable")),
     });
     if (outcome.ok) throw new Error("expected a refusal");
     return { code: outcome.code, detail: outcome.detail };

@@ -22,6 +22,8 @@ import { canonicalize, countNodes, depthOf, escapePointer, scalarsOf, utf8ByteLe
 import type { Refusal } from "../codes.js";
 import { compareRefusals } from "../codes.js";
 import { isObjectSchema, validateValue } from "../json-schema.js";
+import { evaluateChecks } from "../checks.js";
+import { resolvePointer } from "../pointer.js";
 import type {
   Action,
   Check,
@@ -29,23 +31,27 @@ import type {
   ComponentSection,
   Contract,
   ContractDossier,
+  Schema,
   SignalDeclaration,
   SlotDeclaration,
   SnapshotRef,
+  ValueSource,
 } from "../types.js";
 import { DIGEST_PATTERN, HOST_LIMITS, NAME_PATTERN, PROTOCOL_LIMITS, componentIdOfRef } from "../types.js";
 import type { SnapshotHandle } from "../snapshot.js";
+import { EMPTY_INVENTORY, resolveAssets } from "../assets.js";
+import type { AssetInventory } from "../assets.js";
 
-export interface AssetInventory {
-  /** Local asset ids, immutable for the build. */
-  has(id: string): boolean;
-}
+export type { AssetInventory };
 
 export interface ValidateOptions {
   snapshot: SnapshotHandle;
   /** Previous revision of the same dossier, for identity changes. */
   previous?: ContractDossier;
-  /** Local assets available to the build; absent means an empty inventory. */
+  /**
+   * Trusted local inventory (spec §7.3). Absent means an EMPTY inventory: the
+   * gate never assumes an asset exists, so a reference resolves or it does not.
+   */
   assets?: AssetInventory;
   /** Stricter host bounds; defaults to the F1 profile of `types.ts`. */
   limits?: HostLimits;
@@ -229,110 +235,12 @@ export function diffIdentities(previous: ContractDossier, next: ContractDossier)
 // ---------------------------------------------------------------------------
 
 /**
- * RFC 6901 over the own properties of the instance itself.
- *
- * WHAT IS NOT A LOOKUP
- * Array indexing. Spec §7.2 admits no notation for it ("Array indexing,
- * wildcard traversal, inherited properties and traversal into nested component
- * instances MUST NOT be supported"), so a numeric token on an array is absent,
- * not `array[n]`. Admission already refuses such a pointer; this keeps the
- * runtime from disagreeing with the admission proof.
+ * `resolvePointer` is the RFC 6901 walk of `pointer.ts`, shared with the asset
+ * resolver so the two can never disagree about what a declared path reaches.
  */
-export function resolvePointer(root: JsonValue, pointer: string): { found: boolean; value: JsonValue } {
-  if (pointer === "") return { found: true, value: root };
-  if (!pointer.startsWith("/")) return { found: false, value: null };
-  let current: JsonValue = root;
-  for (const raw of pointer.slice(1).split("/")) {
-    if (/~(?![01])/.test(raw)) return { found: false, value: null };
-    const token = raw.replace(/~1/g, "/").replace(/~0/g, "~");
-    if (!isRecord(current) || !Object.prototype.hasOwnProperty.call(current, token)) return { found: false, value: null };
-    current = current[token] as JsonValue;
-  }
-  return { found: true, value: current };
-}
+export { resolvePointer } from "../pointer.js";
 
-function evaluateChecks(section: ComponentSection, contract: Contract, at: string, refusals: Refusal[]): void {
-  const root = section as unknown as JsonValue;
-  const read = (pointer: string): JsonValue | undefined => {
-    const resolved = resolvePointer(root, pointer);
-    if (!resolved.found) {
-      refusals.push(refusal("CHECK_VALUE_ABSENT", at, `pointer ${pointer} resolves to nothing`));
-      return undefined;
-    }
-    return resolved.value;
-  };
-  for (const [index, check] of (contract.checks ?? []).entries()) {
-    const path = `${at}/checks/${index}`;
-    const kind = (check as Check).kind;
-    if (kind === "unique") {
-      const value = read((check as { path: string }).path);
-      if (value === undefined) continue;
-      if (!Array.isArray(value)) {
-        refusals.push(refusal("CHECK_TYPE_MISMATCH", path, "unique expects an array"));
-        continue;
-      }
-      const seen = new Set<string>();
-      for (const item of value) {
-        const key = canonicalize(item);
-        if (seen.has(key)) {
-          refusals.push(refusal("CHECK_FAILED", path, `duplicate member ${key}`));
-          break;
-        }
-        seen.add(key);
-      }
-    } else if (kind === "rowWidth") {
-      const rows = read((check as { rows: string }).rows);
-      const columns = read((check as { columns: string }).columns);
-      if (rows === undefined || columns === undefined) continue;
-      if (!Array.isArray(rows) || !Array.isArray(columns)) {
-        refusals.push(refusal("CHECK_TYPE_MISMATCH", path, "rowWidth expects two arrays"));
-        continue;
-      }
-      for (const [rowIndex, row] of rows.entries()) {
-        if (!Array.isArray(row)) {
-          refusals.push(refusal("CHECK_TYPE_MISMATCH", path, `row ${rowIndex} is not an array`));
-          break;
-        }
-        if (row.length !== columns.length) {
-          refusals.push(refusal("CHECK_FAILED", path, `row ${rowIndex} has ${row.length} cells for ${columns.length} columns`));
-          break;
-        }
-      }
-    } else if (kind === "member") {
-      const value = read((check as { value: string }).value);
-      const array = read((check as { array: string }).array);
-      if (value === undefined || array === undefined) continue;
-      if (!Array.isArray(array)) {
-        refusals.push(refusal("CHECK_TYPE_MISMATCH", path, "member expects an array"));
-        continue;
-      }
-      const key = canonicalize(value);
-      if (!array.some((item) => canonicalize(item) === key)) {
-        refusals.push(refusal("CHECK_FAILED", path, `${key} is not a member of the declared array`));
-      }
-    } else if (kind === "sameLength") {
-      const left = read((check as { left: string }).left);
-      const right = read((check as { right: string }).right);
-      if (left === undefined || right === undefined) continue;
-      if (!Array.isArray(left) || !Array.isArray(right)) {
-        refusals.push(refusal("CHECK_TYPE_MISMATCH", path, "sameLength expects two arrays"));
-        continue;
-      }
-      if (left.length !== right.length) refusals.push(refusal("CHECK_FAILED", path, `${left.length} vs ${right.length}`));
-    } else if (kind === "index") {
-      const value = read((check as { value: string }).value);
-      const array = read((check as { array: string }).array);
-      if (value === undefined || array === undefined) continue;
-      if (typeof value !== "number" || !Number.isInteger(value) || !Array.isArray(array)) {
-        refusals.push(refusal("CHECK_TYPE_MISMATCH", path, "index expects an integer and an array"));
-        continue;
-      }
-      if (value < 0 || value >= array.length) refusals.push(refusal("CHECK_FAILED", path, `${value} is outside 0..${array.length - 1}`));
-    } else {
-      refusals.push(refusal("CHECK_INVALID_PATH", path, "unknown check kind"));
-    }
-  }
-}
+export { evaluateChecks } from "../checks.js";
 
 // ---------------------------------------------------------------------------
 // Actions (spec §6.2, §6.3)
@@ -404,35 +312,60 @@ function admitAction(
   return { action: raw.action as "set" | "sort" | "filter", state, value: admitted };
 }
 
+/**
+ * §6.3, alternative by alternative. Every source is a CLOSED record: an extra
+ * field is a refusal, not an ignored key, because the grammar has four shapes
+ * and none of them is open.
+ *
+ * The literal alternative requires the `value` member to be PRESENT: `{from:
+ * "literal"}` used to validate a synthesised null, which is a document
+ * declaring nothing and a gate inventing a value.
+ */
 function admitValueSource(
   raw: { [key: string]: JsonValue },
   path: string,
   destination: SignalDeclaration,
   refusals: Refusal[],
-): Action extends { value: infer V } ? V : never {
+): ValueSource | null {
+  const keys = Object.keys(raw).sort();
+  const closed = (allowed: readonly string[]): boolean => {
+    const extra = keys.filter((key) => !allowed.includes(key));
+    if (extra.length === 0) return true;
+    refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${path}/${escapePointer(extra[0] as string)}`, `field "${extra[0]}" is not part of the ${String(raw.from)} source`));
+    return false;
+  };
   if (raw.from === "event") {
-    const keys = Object.keys(raw).sort();
-    if (keys.length === 1) return { from: "event" } as never;
-    if (keys.length === 2 && typeof raw.field === "string" && raw.field.length > 0) {
-      return { from: "event", field: raw.field } as never;
+    if (keys.length === 1) {
+      if (!closed(["from"])) return null;
+      return { from: "event" };
     }
-    refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", path, "event source takes an optional field only"));
-    return null as never;
+    if (!closed(["field", "from"])) return null;
+    if (typeof raw.field !== "string" || raw.field.length === 0) {
+      refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${path}/field`, "a field source needs a non-empty field name"));
+      return null;
+    }
+    return { from: "event", field: raw.field };
   }
   if (raw.from === "state") {
-    if (typeof raw.name !== "string" || raw.name.length === 0) {
-      refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${path}/name`, "state source needs a name"));
-      return null as never;
+    if (!closed(["from", "name"])) return null;
+    if (typeof raw.name !== "string" || !NAME_PATTERN.test(raw.name)) {
+      refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${path}/name`, "state source needs a signal name"));
+      return null;
     }
-    return { from: "state", name: raw.name } as never;
+    return { from: "state", name: raw.name };
   }
   if (raw.from === "literal") {
-    const issues = validateValue(destination.schema, (raw.value ?? null) as JsonValue, `${path}/value`);
+    if (!closed(["from", "value"])) return null;
+    if (!Object.prototype.hasOwnProperty.call(raw, "value")) {
+      refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${path}/value`, "a literal source must carry its value"));
+      return null;
+    }
+    const issues = validateValue(destination.schema, raw.value as JsonValue, `${path}/value`);
     for (const issue of issues) refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", issue.path, issue.detail));
-    return (issues.length === 0 ? { from: "literal", value: raw.value as JsonValue } : null) as never;
+    return issues.length === 0 ? { from: "literal", value: raw.value as JsonValue } : null;
   }
   refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${path}/from`, "unknown value source"));
-  return null as never;
+  return null;
 }
 
 function actionPermitted(contract: Contract, eventName: string, action: Action): boolean {
@@ -457,17 +390,47 @@ function payloadSchemaOf(contract: Contract, eventName: string): JsonValue | nul
   return event === undefined ? null : (event.payloadSchema as unknown as JsonValue);
 }
 
-/** A field source requires the field declared AND required in every branch. */
-function eventFieldDeclared(payloadSchema: JsonValue | null, field: string): boolean {
-  if (payloadSchema === null || !isRecord(payloadSchema)) return false;
+/**
+ * The schema of an event field, per §6.3: declared AND required in every
+ * applicable payload branch, and IDENTICAL across those branches ("Their
+ * schemas MUST be identical across those branches").
+ *
+ * WHY IDENTITY IS PART OF THE ADMISSION
+ * A field that is required everywhere but typed differently per branch gives
+ * the destination signal no single schema to match; comparing only the first
+ * branch would let the second one write a value the signal cannot hold.
+ */
+function eventFieldSchema(
+  payloadSchema: JsonValue | null,
+  field: string,
+): { ok: true; schema: Schema } | { ok: false; detail: string } {
+  if (payloadSchema === null || !isRecord(payloadSchema)) return { ok: false, detail: "the event declares no payload schema" };
   if (payloadSchema.type === "object") {
     const properties = payloadSchema.properties;
     const required = payloadSchema.required;
-    if (!isRecord(properties) || !Array.isArray(required)) return false;
-    return Object.prototype.hasOwnProperty.call(properties, field) && required.includes(field);
+    if (!isRecord(properties) || !Array.isArray(required)) return { ok: false, detail: `the payload schema does not declare ${field}` };
+    if (!Object.prototype.hasOwnProperty.call(properties, field)) {
+      return { ok: false, detail: `field "${field}" is not declared by the payload schema` };
+    }
+    if (!required.includes(field)) return { ok: false, detail: `field "${field}" is not required by every payload branch` };
+    return { ok: true, schema: properties[field] as unknown as Schema };
   }
-  if (Array.isArray(payloadSchema.oneOf)) return payloadSchema.oneOf.every((branch) => eventFieldDeclared(branch as JsonValue, field));
-  return false;
+  if (Array.isArray(payloadSchema.oneOf)) {
+    const branches: Schema[] = [];
+    for (const branch of payloadSchema.oneOf) {
+      const resolved = eventFieldSchema(branch as JsonValue, field);
+      if (!resolved.ok) return resolved;
+      branches.push(resolved.schema);
+    }
+    const first = canonicalize(branches[0] as unknown as JsonValue);
+    for (const branch of branches) {
+      if (canonicalize(branch as unknown as JsonValue) !== first) {
+        return { ok: false, detail: `field "${field}" has different schemas across payload branches` };
+      }
+    }
+    return { ok: true, schema: branches[0] as Schema };
+  }
+  return { ok: false, detail: `the payload schema cannot declare field "${field}"` };
 }
 
 // ---------------------------------------------------------------------------
@@ -518,6 +481,7 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
   const refusals: Refusal[] = [];
   const limits = effectiveLimits(options.limits);
   const snapshot = options.snapshot;
+  const inventory = options.assets ?? EMPTY_INVENTORY;
 
   if (!isRecord(input)) {
     return emptyResult([refusal("SECTION_KIND_INVALID", "", "a dossier must be an object")]);
@@ -667,17 +631,9 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
     for (const key of Object.keys(values)) {
       scanRemoteResources(values[key] as JsonValue, `${path}/props/values/${escapePointer(key)}`, declaredAssets, refusals);
     }
-    for (const asset of contract.assetProps ?? []) {
-      const resolved = resolvePointer(section as unknown as JsonValue, asset.path);
-      if (!resolved.found) continue;
-      if (!isRecord(resolved.value) || typeof resolved.value.assetId !== "string") {
-        refusals.push(refusal("COMPONENT_ASSET_INVALID", `${path}${asset.path.slice("/props".length)}`, "an asset property must be a closed {assetId} object"));
-        continue;
-      }
-      if (options.assets !== undefined && !options.assets.has(resolved.value.assetId)) {
-        refusals.push(refusal("COMPONENT_ASSET_INVALID", `${path}${asset.path.slice("/props".length)}`, `asset "${resolved.value.assetId}" is absent from the local inventory`));
-      }
-    }
+    // §7.3: resolution and declared media types only. The bytes belong to the
+    // exporter, which verifies their digests before embedding them.
+    resolveAssets(contract, section, inventory, path, refusals);
 
     // ---- state: exactly the declared signals ----
     const signalSchemas = new Map<string, SignalDeclaration>((contract.signals ?? []).map((signal) => [signal.name, signal]));
@@ -727,10 +683,17 @@ export function validateDossier(input: unknown, options: ValidateOptions): Valid
           if (action.action === "set" || action.action === "sort" || action.action === "filter") {
             const destination = signalSchemas.get(action.state) as SignalDeclaration;
             const payload = payloadSchemaOf(contract, eventName);
+            // §6.3: "For event and state references, source and destination
+            // schemas MUST have identical JCS representations." A field source
+            // has one more obligation: the field must be declared and required
+            // in EVERY payload branch, with the same schema in each.
             if (action.value.from === "event" && "field" in action.value && typeof action.value.field === "string") {
-              if (!eventFieldDeclared(payload, action.value.field)) {
+              const field = eventFieldSchema(payload, action.value.field);
+              if (!field.ok) {
+                refusals.push(refusal("ACTION_VALUE_SOURCE_INVALID", `${eventPath}/value/field`, field.detail));
+              } else if (!sameSchema(field.schema as unknown as JsonValue, destination.schema as unknown as JsonValue)) {
                 refusals.push(
-                  refusal("ACTION_VALUE_SOURCE_INVALID", `${eventPath}/value/field`, `field "${action.value.field}" is not declared and required by every payload branch`),
+                  refusal("ACTION_VALUE_SOURCE_INVALID", `${eventPath}/value`, `field "${action.value.field}" and destination "${action.state}" schemas differ`),
                 );
               }
             } else if (action.value.from === "state") {

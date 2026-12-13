@@ -1,4 +1,4 @@
-import { headingLevel, text } from "./types.js";
+import { anchorId, headingLevel, text } from "./types.js";
 import type { AdapterContext, FocusAdapter } from "./types.js";
 
 /**
@@ -15,10 +15,10 @@ import type { AdapterContext, FocusAdapter } from "./types.js";
 export const cardAdapter: FocusAdapter = {
   component: "Card",
   interactive: false,
-  render({ h, ds, id, depth, values, children }: AdapterContext) {
+  render({ h, ds, id, depth, anchored, values, children }: AdapterContext) {
     const level = headingLevel(depth);
     const subtitle = text(values.subtitle);
-    return h(ds.Card, { className: "focus-card", "data-focus-anchor": id }, [
+    return h(ds.Card, { className: "focus-card", "data-focus-anchor": id, id: anchorId(id, anchored) }, [
       h("header", { class: "focus-card__header", key: "header" }, [
         h(level, { class: "focus-card__title", key: "title" }, text(values.title)),
         subtitle === "" ? null : h("p", { class: "focus-card__subtitle", key: "subtitle" }, subtitle),

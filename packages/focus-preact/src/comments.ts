@@ -1,5 +1,5 @@
 /**
- * Offline comment drafts (owner OD3).
+ * Offline comment drafts (owner OD3, review P2-8 and P2-9).
  *
  * The rule is narrower than "offline support": draft text never leaves the page
  * unless the reader explicitly exports it. So the store below is memory only —
@@ -7,24 +7,47 @@
  * drafts are gone; export is the only way out, and it produces one of the two
  * committed text formats.
  *
- * Both formats are deterministic: same drafts, same clock value, same bytes.
- * The YAML emitter is written here rather than pulled from a dependency because
- * the export shape is closed, small, and must stay byte-stable; `yaml` happens
- * to be installed in the workspace, but a serializer whose output moves with a
- * patch release cannot back a reproducible artifact.
+ * ALWAYS ACCEPT (owner decision « Toujours accepter »)
+ * A draft is stored verbatim: empty, whitespace-only, 1 MiB, leading and
+ * trailing spaces, and any number of them. The store never trims and never
+ * refuses a body — a reviewer who typed a space and hit enter gets the draft
+ * back, not an error. The only bounded resource is memory, and it is bounded by
+ * a documented ceiling (`COMMENT_CEILING`) that WARNS instead of refusing: the
+ * draft is kept, the result carries `warning`, and `overflowing` stays true
+ * until drafts are removed. Refusal is reserved for a structural mistake: an
+ * anchor the dossier does not declare, or an anchor over the id bound (the
+ * anchor is document data, not draft text).
+ *
+ * WHY THE YAML EMITTER IS LOCAL
+ * The export shape is closed and small, and its bytes must be reproducible, so
+ * the emitter lives here rather than in a dependency. Review P2-9 requires that
+ * every string — value and key — is quoted and escaped, so this emitter never
+ * guesses at a plain scalar: `"42"`, `"null"`, `"a, b"` and `"plain"` all come
+ * out double-quoted, and control characters come out as `\u00XX`. A YAML 1.2
+ * reader therefore cannot turn comment text into a number, a boolean or a null.
+ * `tests/comments.test.ts` checks the JSON and YAML exports against an
+ * independent parser and asserts structural equality with the JSON value.
  */
 
 import type { JsonValue } from "./canonical.js";
+import { utf8Encode } from "./canonical.js";
 import type { Refusal, RefusalCode } from "./codes.js";
 
 export const COMMENTS_FORMAT = "focus-comments/v1";
 
-/** Bounds of one draft: a comment box, not a document editor. */
-export const COMMENT_LIMITS = {
-  drafts: 500,
-  body: 8_192,
-  anchor: 128,
-} as const;
+/**
+ * Admitted bound on an anchored id. This is document data, not reader text:
+ * every declared anchor of the dossier is far below it.
+ */
+export const COMMENT_ANCHOR_MAX = 128;
+
+/**
+ * The one bound the store applies to memory, documented so an integrator can
+ * size it: 4 MiB of retained draft text per store. Crossing it is not an error
+ * — the owner decision is to accept every draft — the store keeps the draft and
+ * reports `warning` / `overflowing` so the UI can tell the reader.
+ */
+export const COMMENT_CEILING = { bytes: 4 * 1024 * 1024 } as const;
 
 export interface DraftInput {
   readonly anchor: string;
@@ -41,7 +64,9 @@ export interface CommentDraft {
   readonly at: string;
 }
 
-export type DraftResult = { readonly ok: true; readonly draft: CommentDraft } | { readonly ok: false; readonly refusal: Refusal };
+export type DraftResult =
+  | { readonly ok: true; readonly draft: CommentDraft; readonly warning?: string }
+  | { readonly ok: false; readonly refusal: Refusal };
 
 export interface CommentStoreOptions {
   /** Anchors the document actually declares: an unknown anchor is refused. */
@@ -77,31 +102,37 @@ export class CommentStore {
     return this.drafts.map((draft) => ({ ...draft }));
   }
 
+  /** UTF-8 bytes of the retained draft text: the quantity the ceiling bounds. */
+  retainedBytes(): number {
+    return this.drafts.reduce((total, draft) => total + utf8Encode(draft.body).length, 0);
+  }
+
+  /** True once the retained text is over `COMMENT_CEILING`: report, never refuse. */
+  get overflowing(): boolean {
+    return this.retainedBytes() > COMMENT_CEILING.bytes;
+  }
+
   add(input: DraftInput): DraftResult {
     if (!this.allowed.has(input.anchor)) {
       return refuse("COMMENT_ANCHOR_UNKNOWN", `/drafts/${this.drafts.length}/anchor`, `${input.anchor} is not an anchor of this dossier`);
     }
-    if (input.anchor.length > COMMENT_LIMITS.anchor) {
-      return refuse("COMMENT_BODY_INVALID", `/drafts/${this.drafts.length}/anchor`, `${input.anchor.length} characters exceed ${COMMENT_LIMITS.anchor}`);
+    if (input.anchor.length > COMMENT_ANCHOR_MAX) {
+      return refuse("COMMENT_ANCHOR_UNKNOWN", `/drafts/${this.drafts.length}/anchor`, `${input.anchor.length} characters exceed ${COMMENT_ANCHOR_MAX}`);
     }
-    const body = input.body.trim();
-    if (body === "") return refuse("COMMENT_BODY_INVALID", `/drafts/${this.drafts.length}/body`, "an empty draft is not stored");
-    if (body.length > COMMENT_LIMITS.body) {
-      return refuse("COMMENT_BODY_INVALID", `/drafts/${this.drafts.length}/body`, `${body.length} characters exceed ${COMMENT_LIMITS.body}`);
-    }
-    if (this.drafts.length >= COMMENT_LIMITS.drafts) {
-      return refuse("COMMENT_LIMIT_EXCEEDED", `/drafts/${this.drafts.length}`, `${this.drafts.length} drafts exceed ${COMMENT_LIMITS.drafts}`);
-    }
+    // Verbatim: no trim, no emptiness test, no length test, no count test.
     const draft: CommentDraft = {
       seq: this.nextSeq,
       anchor: input.anchor,
       component: input.component ?? this.components[input.anchor] ?? null,
-      body,
+      body: input.body,
       at: this.clock(),
     };
     this.nextSeq += 1;
     this.drafts = [...this.drafts, draft];
-    return { ok: true, draft: { ...draft } };
+    const warning = this.overflowing
+      ? `retained draft text is ${this.retainedBytes()} bytes, over the documented ${COMMENT_CEILING.bytes}-byte ceiling (drafts are still accepted)`
+      : undefined;
+    return { ok: true, draft: { ...draft }, ...(warning === undefined ? {} : { warning }) };
   }
 
   remove(seq: number): boolean {
@@ -141,44 +172,44 @@ export class CommentStore {
   }
 }
 
-const PLAIN_KEY = /^[A-Za-z][A-Za-z0-9_-]*$/;
-const SAFE_PLAIN =
-  /^[A-Za-z0-9](?:[A-Za-z0-9 .,:;/%_+=<>()[\]-]*[A-Za-z0-9.%)\]])?$/;
-const RESERVED = new Set(["true", "false", "null", "yes", "no", "on", "off", "~", ""]);
 /**
- * Strings a reader could retype as numbers. A comment body of "42" must come
- * back as the string "42", so every numeric-looking shape is quoted: decimal,
- * exponent, hex/octal/binary prefixes, `.inf`/`.nan`, and the YAML 1.1
- * sexagesimal form ("1:30") that older readers still parse as a number.
+ * Double-quote a string and escape everything a YAML reader could reinterpret.
+ * Short escapes for the common controls, `\u00XX` for the rest (C0, DEL, C1,
+ * NEL, the Unicode line/paragraph separators and the BOM).
  */
-const NUMERIC_LIKE = /^[+-]?(?:(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?|0[xob][0-9a-f_]+|\d[\d_]*(?::[0-5]?\d)+|\.(?:inf|nan))$/i;
-
 function quote(text: string): string {
-  return `"${text.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\n/g, "\\n").replace(/\r/g, "\\r").replace(/\t/g, "\\t")}"`;
+  let out = '"';
+  for (const character of text) {
+    const code = character.codePointAt(0) as number;
+    if (character === '"') out += '\\"';
+    else if (character === "\\") out += "\\\\";
+    else if (character === "\n") out += "\\n";
+    else if (character === "\r") out += "\\r";
+    else if (character === "\t") out += "\\t";
+    else if (code < 0x20 || (code >= 0x7f && code <= 0x9f) || code === 0x2028 || code === 0x2029 || code === 0xfeff) {
+      out += `\\u${code.toString(16).padStart(4, "0")}`;
+    } else out += character;
+  }
+  return `${out}"`;
 }
 
-/** A scalar is left plain only when no YAML 1.2 reader could see another type. */
+/**
+ * A scalar, as YAML. Numbers, booleans and null keep their type — they are not
+ * strings — and every string is quoted, keys included, so no reader can turn a
+ * comment body into another type.
+ */
 export function yamlScalar(value: JsonValue): string {
   if (value === null) return "null";
   if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") return Number.isInteger(value) ? String(value) : String(value);
-  if (typeof value === "string") {
-    if (value === "" || RESERVED.has(value.toLowerCase()) || NUMERIC_LIKE.test(value)) return quote(value);
-    if (!SAFE_PLAIN.test(value) || value.startsWith("-") || value.startsWith("?") || value.startsWith(":")) return quote(value);
-    return value;
-  }
+  if (typeof value === "number") return String(value);
+  if (typeof value === "string") return quote(value);
   throw new Error("yamlScalar received a non-scalar");
 }
 
 function keyOf(key: string): string {
-  return PLAIN_KEY.test(key) ? key : quote(key);
+  return quote(key);
 }
 
-/**
- * Deterministic block-style YAML for the closed export shape: mapping keys in
- * insertion order, sequences with `- ` items, no anchors, no flow style, no
- * wrapping, and a scalar quoting rule strict enough for YAML 1.2.
- */
 function isMapping(node: JsonValue): node is { [key: string]: JsonValue } {
   return node !== null && typeof node === "object" && !Array.isArray(node);
 }
@@ -196,7 +227,7 @@ function emptyMarker(node: JsonValue): string {
 /**
  * Deterministic block-style YAML for the closed export shape: mapping keys in
  * insertion order, sequences with `- ` items, no anchors, no flow style, no
- * line wrapping, and a scalar quoting rule strict enough for YAML 1.2 readers.
+ * line wrapping, and every string quoted and escaped (review P2-9).
  */
 export function emitYaml(value: JsonValue): string {
   const lines: string[] = [];

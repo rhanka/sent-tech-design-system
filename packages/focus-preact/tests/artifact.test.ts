@@ -14,7 +14,7 @@ import type { BuildResult } from "../src/artifact/standalone.js";
 import { digestOf } from "../src/canonical.js";
 import type { JsonValue } from "../src/canonical.js";
 import type { ContractDossier } from "../src/types.js";
-import { clone, fixture, paths } from "./helpers.js";
+import { clone, fixture, inventory, paths, snapshot } from "./helpers.js";
 
 let demo: BuildResult;
 let second: BuildResult;
@@ -22,8 +22,8 @@ let dossier: ContractDossier;
 
 beforeAll(async () => {
   dossier = fixture("dossier.demo.json");
-  demo = await buildStandalone(dossier as unknown as JsonValue, { paths: paths() });
-  second = await buildStandalone(dossier as unknown as JsonValue, { paths: paths() });
+  demo = await buildStandalone(dossier as unknown as JsonValue, { paths: paths(), assets: inventory() });
+  second = await buildStandalone(dossier as unknown as JsonValue, { paths: paths(), assets: inventory() });
 }, 180_000);
 
 function inlineScripts(html: string): string[] {
@@ -221,7 +221,7 @@ describe("islands are minimal", () => {
     // The client validates an event against its contract and writes a declared
     // signal, so it needs the signals and events of the island closure — never
     // the props or slot schemas, which stay in the server half.
-    const projection = JSON.parse(clientContracts(["Tabs", "Card", "DataTable", "Unknown"])) as {
+    const projection = JSON.parse(clientContracts(snapshot().handle, ["Tabs", "Card", "DataTable", "Unknown"])) as {
       id: string;
       signals: unknown[];
       events: unknown[];
@@ -255,7 +255,7 @@ describe("islands are minimal", () => {
         },
       ],
     };
-    const result = await buildStandalone(card as unknown as JsonValue, { paths: paths() });
+    const result = await buildStandalone(card as unknown as JsonValue, { paths: paths(), assets: inventory() });
     expect(result.components).toEqual(["Card"]);
     expect(result.islands).toBe(0);
     expect(result.islandComponents).toEqual([]);
@@ -290,7 +290,10 @@ describe("the stylesheet is the closure of the components in use", () => {
     // `className` too: `class` would vanish and the Focus rule would never match.
     expect(demo.html).toMatch(/<section [^>]*class="[^"]*\bfocus-card\b[^"]*"/);
     expect(demo.html).toMatch(/<span [^>]*class="[^"]*\bfocus-tag\b[^"]*"/);
-    expect(demo.html).not.toContain("focus-tile\"");
+    // Tile is the exception: its anchor target and optional picture need a host
+    // element of their own, so the adapter wraps the DS tile and the Focus class
+    // sits on that wrapper (`focus-tile__image` is the embedded picture).
+    expect(demo.html).toMatch(/<div class="focus-tile"[^>]*><img class="focus-tile__image" src="data:image\/png;base64,/);
     expect(demo.html).not.toContain("focus-datatable__table");
   });
 
@@ -334,7 +337,7 @@ describe("sizes are reported, never capped (OD2)", () => {
       section.slots.body = Array.from({ length: 16 }, (_, line) => `${index}.${line} ${"mot ".repeat(600)}`);
       return section as unknown as (typeof big.sections)[number];
     });
-    const result = await buildStandalone(big as unknown as JsonValue, { paths: paths() });
+    const result = await buildStandalone(big as unknown as JsonValue, { paths: paths(), assets: inventory() });
     expect(result.bytes).toBeGreaterThan(200_000);
     expect(result.sizes.total.raw).toBe(result.bytes);
   }, 240_000);
@@ -358,13 +361,13 @@ describe("comment drafts are in the artifact, not in a service (OD3)", () => {
 
 describe("refused dossiers never reach the artifact", () => {
   it("throws with the gate code for an invalid prop", async () => {
-    await expect(buildStandalone(fixture("negative-prop.json") as unknown as JsonValue, { paths: paths() })).rejects.toThrow(
+    await expect(buildStandalone(fixture("negative-prop.json") as unknown as JsonValue, { paths: paths(), assets: inventory() })).rejects.toThrow(
       /COMPONENT_PROP_INVALID/,
     );
   });
 
   it("throws with the gate code for a bad digest", async () => {
-    await expect(buildStandalone(fixture("negative-digest.json") as unknown as JsonValue, { paths: paths() })).rejects.toThrow(
+    await expect(buildStandalone(fixture("negative-digest.json") as unknown as JsonValue, { paths: paths(), assets: inventory() })).rejects.toThrow(
       /COMPONENT_CONTRACT_MISMATCH/,
     );
   });

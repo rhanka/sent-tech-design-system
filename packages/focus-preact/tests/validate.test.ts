@@ -9,10 +9,10 @@ import { HOST_LIMITS, PROTOCOL_LIMITS } from "../src/types.js";
 import type { ContractDossier } from "../src/types.js";
 import type { ValidateOptions } from "../src/validate/index.js";
 import { validateDossier } from "../src/validate/index.js";
-import { clone, fixture, snapshot } from "./helpers.js";
+import { clone, fixture, inventory, snapshot } from "./helpers.js";
 
 function gate(dossier: ContractDossier, options: Partial<ValidateOptions> = {}) {
-  return validateDossier(dossier as unknown as never, { snapshot: snapshot().handle, ...options });
+  return validateDossier(dossier as unknown as never, { snapshot: snapshot().handle, assets: inventory(), ...options });
 }
 
 function only(dossier: ContractDossier) {

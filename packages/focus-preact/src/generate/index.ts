@@ -11,14 +11,19 @@
  * same guarantee `component-index` gives its own generated artifacts.
  */
 
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { canonicalize, copyWithout, digestOf, digestOfBytes, digestOfText, parseStrictJson } from "../canonical.js";
+import { canonicalize, copyWithout, digestOfText } from "../canonical.js";
 import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema } from "../types.js";
 import { CONTRACT_SNAPSHOT_FORMAT } from "../types.js";
 import { documentSchema, sectionSchema } from "../document-schema.js";
 import { deriveSlotsSchema, lookupOf, sortByJcs, sortEnumMembers, sortedStrings } from "../json-schema.js";
 import { admitSnapshot, contractDigestOf, snapshotDigestOf } from "../snapshot.js";
+import {
+  adapterClosure,
+  adapterDigestOf as adapterDigestOfComponent,
+  runtimeClosure,
+  runtimeDigestOf as runtimeDigestOfClosure,
+} from "../implementation.js";
+import type { ClosureRoots } from "../implementation.js";
 import { CONTRACT_SOURCES } from "./contracts.js";
 import type { ContractSource } from "./contracts.js";
 import { buildReadiness, READINESS_FORMAT } from "./readiness.js";
@@ -27,13 +32,6 @@ export const PACKAGE_NAME = "@sentropic/focus-preact";
 export const PACKAGE_VERSION = "0.0.0-f1";
 export const SNAPSHOT_ID = "sentropic.focus.preact";
 export const SNAPSHOT_VERSION = "1.0.0";
-
-/** Runtime modules covered by `runtimeDigest` (shared client runtime only). */
-export const RUNTIME_MODULES = [
-  "src/runtime/islands.ts",
-  "src/runtime/dispatch.ts",
-  "src/comments.ts",
-] as const;
 
 export interface GenerateContext {
   /** `packages/focus-preact`. */
@@ -46,62 +44,23 @@ export interface GeneratedFiles {
   [relativePath: string]: string;
 }
 
+function closureRoots(context: GenerateContext): ClosureRoots {
+  return { packageDir: context.packageDir, repoRoot: context.repoRoot };
+}
+
 /**
- * Raw bytes, never a lossy platform decode. A trusted build input is still
- * decoded by the fatal decoder of `canonical.ts`, so a source file that is not
- * UTF-8 is a refusal instead of a silently rewritten digest.
+ * `adapterDigest` covers the adapter and its implementation dependencies
+ * (spec §2.2): the adapter module, the DS component it renders and every
+ * module either of them can reach, Preact and Signals included. The closed
+ * implementation closure is what the exporter recomputes before embedding a
+ * byte, so generation and verification agree by construction.
  */
-function readBytes(path: string): Uint8Array {
-  return readFileSync(path);
-}
-
-/** Declaration digest and version of one DS contract cell (Preact source of truth). */
-function dsProvenance(context: GenerateContext, source: ContractSource): {
-  package: string;
-  version: string;
-  declarationDigest: string;
-  declarationPath: string;
-} {
-  const path = join(context.repoRoot, "packages", "component-index", "generated", "contracts", `${source.indexId}.json`);
-  const cell = parseStrictJson(readBytes(path)) as unknown as {
-    frameworks: { react: { source: { package: string; version: string; declarationDigest: string; declarationPath: string } } };
-  };
-  const provenance = cell.frameworks.react.source;
-  return {
-    package: provenance.package,
-    version: provenance.version,
-    declarationDigest: provenance.declarationDigest,
-    declarationPath: provenance.declarationPath,
-  };
-}
-
 function adapterDigestOf(context: GenerateContext, source: ContractSource): string {
-  const moduleBytes = readBytes(join(context.packageDir, source.adapter));
-  const ds = dsProvenance(context, source);
-  return digestOf({
-    adapter: {
-      module: source.adapter,
-      digest: digestOfBytes(moduleBytes),
-      dsModule: source.dsModule,
-    },
-    declaration: {
-      package: ds.package,
-      version: ds.version,
-      digest: ds.declarationDigest,
-      path: ds.declarationPath,
-    },
-  });
+  return adapterDigestOfComponent(source.id, adapterClosure(closureRoots(context), source.id, source.dsModule));
 }
 
 function runtimeDigestOf(context: GenerateContext): string {
-  return digestOf({
-    package: PACKAGE_NAME,
-    version: PACKAGE_VERSION,
-    modules: RUNTIME_MODULES.map((module) => ({
-      path: module,
-      digest: digestOfBytes(readBytes(join(context.packageDir, module))),
-    })),
-  });
+  return runtimeDigestOfClosure(runtimeClosure(closureRoots(context)));
 }
 
 /**
@@ -184,6 +143,7 @@ export function buildSnapshot(context: GenerateContext): ContractSnapshot {
         ...(source.signals === undefined ? {} : { signals: source.signals }),
         ...(source.events === undefined ? {} : { events: source.events }),
         ...(source.checks === undefined ? {} : { checks: source.checks }),
+        ...(source.assetProps === undefined ? {} : { assetProps: source.assetProps }),
       } as Contract);
       return { ...body, contractDigest: contractDigestOf(body) } as Contract;
     });

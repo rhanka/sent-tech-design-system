@@ -20,6 +20,11 @@
  * the server render as `[data-focus-island]` with its validated ComponentSection
  * subtree in `data-focus-init`. Nested interactive components hydrate inside
  * that root, never as a second root, so Preact never adopts the same DOM twice.
+ *
+ * WHAT HYDRATION MUST NOT LOSE
+ * Slot text (spec §5 `SlotChild ::= Component | String`) is part of the
+ * document, so a hydrated subtree renders it exactly where the static render
+ * put it. A string child is a text VNode, not a skipped node.
  */
 
 import { h, hydrate } from "preact";
@@ -28,8 +33,9 @@ import { signal } from "@preact/signals";
 import type { Signal } from "@preact/signals";
 import { CommentStore } from "../comments.js";
 import { dispatchEvent, initialState } from "./dispatch.js";
-import type { RuntimeState } from "./dispatch.js";
+import type { GestureEvidence, RuntimeState } from "./dispatch.js";
 import type { AdapterContext, DsModule, FocusAdapter } from "../adapters/types.js";
+import { componentIdOfRef } from "../types.js";
 import type { ComponentSection, Contract, JsonValue } from "../types.js";
 
 /** The adapter seam erases prop types; the runtime only moves VNodes. */
@@ -41,28 +47,47 @@ export interface StartOptions {
   readonly ds: DsModule;
   /** Contract projection of the island closure: signals and events only. */
   readonly contracts: ReadonlyMap<string, Contract>;
+  /** Verified assets of the dossier, already embedded as `data:` URLs. */
+  readonly assets?: ReadonlyMap<string, string>;
   readonly root?: Document;
 }
+
+/** A slot child of a hydrated instance: text stays text (spec §5). */
+type ChildNode = InstanceNode | string;
 
 interface InstanceNode {
   readonly section: ComponentSection;
   readonly contract: Contract;
   readonly depth: number;
-  readonly children: Map<string, InstanceNode[]>;
+  readonly children: Map<string, ChildNode[]>;
+}
+
+/**
+ * Resolve the component of a section to its canonical id (spec §1).
+ *
+ * The render plan already carries canonical ids; this second resolution is the
+ * hydration boundary's own defence, because a payload that reached the DOM from
+ * anywhere else may still hold the logical `ui://sentropic/components/<Id>`
+ * form, and a `Map` lookup on the raw reference would fail silently.
+ */
+function contractOf(section: ComponentSection, contracts: ReadonlyMap<string, Contract>): Contract {
+  const id = componentIdOfRef(section.component);
+  const contract = id === null ? undefined : contracts.get(id);
+  if (contract === undefined) throw new Error(`unknown component ${section.component}`);
+  return contract;
 }
 
 function instanceOf(section: ComponentSection, depth: number, contracts: ReadonlyMap<string, Contract>): InstanceNode {
-  const contract = contracts.get(section.component);
-  if (contract === undefined) throw new Error(`unknown component ${section.component}`);
-  const children = new Map<string, InstanceNode[]>();
+  const contract = contractOf(section, contracts);
+  const children = new Map<string, ChildNode[]>();
   for (const [slot, list] of Object.entries(section.slots ?? {})) {
-    const instances: InstanceNode[] = [];
+    const nodes: ChildNode[] = [];
     for (const node of list) {
-      // A string slot child is text, not an instance (spec §5); nothing to hydrate.
-      if (typeof node === "string") continue;
-      instances.push(instanceOf(node, depth + 1, contracts));
+      // A string slot child is text, not an instance (spec §5): it keeps its
+      // place in the hydrated tree instead of disappearing.
+      nodes.push(typeof node === "string" ? node : instanceOf(node, depth + 1, contracts));
     }
-    children.set(slot, instances);
+    children.set(slot, nodes);
   }
   return { section, contract, depth, children };
 }
@@ -101,10 +126,12 @@ class SignalState implements RuntimeState {
 }
 
 function collectSignals(node: InstanceNode, into: Map<string, Signal<JsonValue>>): void {
-  for (const { name, value } of initialState(node.contract, node.section)) {
-    into.set(`${node.section.id}\u0000${name}`, signal(value));
+  const seeded = initialState(node.contract, node.section);
+  if (!seeded.ok) throw new Error(`instance ${node.section.id} has no initial state: ${seeded.code} ${seeded.detail}`);
+  for (const { name, value } of seeded.values) into.set(`${node.section.id}\u0000${name}`, signal(value));
+  for (const list of node.children.values()) {
+    for (const child of list) if (typeof child !== "string") collectSignals(child, into);
   }
-  for (const list of node.children.values()) for (const child of list) collectSignals(child, into);
 }
 
 interface RenderScope {
@@ -114,6 +141,8 @@ interface RenderScope {
   readonly doc: Document;
   readonly errors: string[];
   readonly island: HTMLElement;
+  readonly assets: ReadonlyMap<string, string>;
+  readonly exportComments: (format: "json" | "yaml", gesture: GestureEvidence) => void;
 }
 
 function focusAnchor(doc: Document, anchor: string): void {
@@ -121,6 +150,12 @@ function focusAnchor(doc: Document, anchor: string): void {
   if (target === null) return;
   target.scrollIntoView({ block: "start" });
   target.focus({ preventScroll: true });
+}
+
+/** Device-independent evidence for one DOM event, never inferred. */
+function gestureOf(event: unknown): GestureEvidence {
+  const trusted = typeof event === "object" && event !== null && (event as { isTrusted?: unknown }).isTrusted === true;
+  return { isTrusted: trusted };
 }
 
 function renderInstance(node: InstanceNode, scope: RenderScope): AnyVNode {
@@ -133,6 +168,7 @@ function renderInstance(node: InstanceNode, scope: RenderScope): AnyVNode {
     id: node.section.id,
     depth: node.depth,
     interactive: true,
+    anchored: node.depth > 1,
     values: node.section.props.values,
     state: new Proxy(
       {},
@@ -143,15 +179,22 @@ function renderInstance(node: InstanceNode, scope: RenderScope): AnyVNode {
         getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
       },
     ) as { [key: string]: never },
-    children: (slot: string) => (node.children.get(slot) ?? []).map((child) => renderInstance(child, scope)),
-    onEvent: (event: string, payload: unknown) => {
+    children: (slot: string) =>
+      (node.children.get(slot) ?? []).map((child) => (typeof child === "string" ? child : renderInstance(child, scope))),
+    onEvent: (event: string, payload: unknown, gesture?: GestureEvidence) => {
       const outcome = dispatchEvent({
         contract: node.contract,
         section: node.section,
         event,
         payload: payload as JsonValue,
         state,
-        hooks: { navigate: (anchor) => focusAnchor(scope.doc, anchor) },
+        hooks: {
+          navigate: (anchor) => focusAnchor(scope.doc, anchor),
+          // The descriptor `{action:"exportComments", format}` reaches the one
+          // trusted export routine, and it carries the gesture it was given.
+          exportComments: (format) => scope.exportComments(format, gesture ?? { isTrusted: false }),
+        },
+        ...(gesture === undefined ? {} : { gesture }),
       });
       if (outcome.ok) return;
       scope.errors.push(`${node.section.id}/${event}: ${outcome.code} ${outcome.detail}`);
@@ -159,6 +202,7 @@ function renderInstance(node: InstanceNode, scope: RenderScope): AnyVNode {
       // eslint-disable-next-line no-console
       console.debug(`[focus] refused ${event} on ${node.section.id}: ${outcome.code} ${outcome.detail}`);
     },
+    assetUrl: (assetId: string) => scope.assets.get(assetId) ?? null,
     accessibleName: node.section.accessibleName,
     caption: node.section.caption,
   };
@@ -186,7 +230,24 @@ function syncTabsVisibility(element: HTMLElement): void {
   }
 }
 
-function hydrateIsland(element: HTMLElement, options: StartOptions): void {
+/**
+ * Every instance carries a stable anchor target (spec §5 "Anchors", R1–R6).
+ *
+ * The server render writes `id="anchor-<id>"` on the root article and on every
+ * nested adapter root; this pass repairs a document whose nested markup arrived
+ * without one, so `navigateAnchor` reaches an instance that was rendered by an
+ * older or third-party builder. It never renames an existing target.
+ */
+function ensureAnchorTargets(doc: Document): void {
+  for (const element of doc.querySelectorAll<HTMLElement>("[data-focus-anchor]")) {
+    const anchor = element.getAttribute("data-focus-anchor");
+    if (anchor === null || anchor === "") continue;
+    if (doc.getElementById(`anchor-${anchor}`) !== null) continue;
+    element.setAttribute("id", `anchor-${anchor}`);
+  }
+}
+
+function hydrateIsland(element: HTMLElement, options: StartOptions, exportComments: RenderScope["exportComments"]): void {
   const raw = element.getAttribute("data-focus-init");
   if (raw === null) return;
   let section: ComponentSection;
@@ -203,6 +264,8 @@ function hydrateIsland(element: HTMLElement, options: StartOptions): void {
     doc: options.root ?? element.ownerDocument,
     errors: [],
     island: element,
+    assets: options.assets ?? new Map(),
+    exportComments,
   };
   try {
     const root = instanceOf(section, 1, options.contracts);
@@ -235,8 +298,21 @@ function anchorsOf(doc: Document): AnchorInfo[] {
   return [...out.entries()].map(([id, component]) => ({ id, component }));
 }
 
-/** Wire the comment panel: memory only, export on demand (owner OD3). */
-export function startComments(doc: Document): CommentStore | null {
+/** What the comment panel exposes to the rest of the runtime. */
+export interface CommentPanel {
+  readonly store: CommentStore;
+  /** One gesture-checked export routine: buttons and action descriptors share it. */
+  exportComments(format: "json" | "yaml", gesture: GestureEvidence): boolean;
+}
+
+/**
+ * Wire the comment panel: memory only, export on demand (owner OD3, spec §6.4).
+ *
+ * The export is refused without a trusted user activation — a click the browser
+ * reports as `isTrusted`, never a timer, a script call or a hydrated descriptor
+ * that forgot to carry its event.
+ */
+export function startComments(doc: Document): CommentPanel | null {
   const panel = doc.querySelector<HTMLElement>("[data-focus-comment-list]")?.closest<HTMLElement>(".focus-comments") ?? null;
   if (panel === null) return null;
   const anchors = anchorsOf(doc);
@@ -272,10 +348,14 @@ export function startComments(doc: Document): CommentStore | null {
     );
   };
 
-  const exportAs = (format: "json" | "yaml"): void => {
+  const exportComments = (format: "json" | "yaml", gesture: GestureEvidence): boolean => {
+    if (gesture.isTrusted !== true) {
+      say("Export refusé : un geste explicite est requis.");
+      return false;
+    }
     if (store.size === 0) {
       say("Aucun brouillon à exporter.");
-      return;
+      return false;
     }
     if (output === null) {
       output = doc.createElement("pre");
@@ -285,9 +365,14 @@ export function startComments(doc: Document): CommentStore | null {
     output.setAttribute("data-focus-comment-output", format);
     output.textContent = format === "json" ? store.toJson() : store.toYaml();
     say(`${store.size} brouillon(s) exporté(s) en ${format === "json" ? "JSON" : "YAML"} — copiez le bloc ci-dessous, rien n'a quitté la page.`);
+    return true;
   };
 
-  addButton?.addEventListener("click", () => {
+  addButton?.addEventListener("click", (event) => {
+    if (gestureOf(event).isTrusted !== true) {
+      say("Ajout refusé : un geste explicite est requis.");
+      return;
+    }
     const result = store.add({ anchor: anchorSelect?.value ?? "", body: body?.value ?? "" });
     if (!result.ok) {
       say(`Refusé : ${result.refusal.code}.`);
@@ -295,22 +380,30 @@ export function startComments(doc: Document): CommentStore | null {
     }
     if (body !== null) body.value = "";
     render();
-    say(`${store.size} brouillon(s) en mémoire.`);
+    // Every draft is accepted (owner decision « Toujours accepter »); the store
+    // only reports that the retained memory has passed its documented ceiling.
+    say(result.warning === undefined ? `${store.size} brouillon(s) en mémoire.` : `${store.size} brouillon(s) — ${result.warning}`);
   });
 
   for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-focus-comment-export]")) {
-    const format = button.getAttribute("data-focus-comment-export");
-    button.addEventListener("click", () => exportAs(format === "yaml" ? "yaml" : "json"));
+    const format = button.getAttribute("data-focus-comment-export") === "yaml" ? "yaml" : "json";
+    button.addEventListener("click", (event) => {
+      exportComments(format, gestureOf(event));
+    });
   }
 
   render();
-  return store;
+  return { store, exportComments };
 }
 
 /** Entry point of the bundled client runtime. */
 export function start(options: StartOptions): void {
   const doc = options.root ?? document;
-  for (const element of doc.querySelectorAll<HTMLElement>("[data-focus-island]")) hydrateIsland(element, options);
-  startComments(doc);
+  const panel = startComments(doc);
+  const exportComments: RenderScope["exportComments"] = (format, gesture) => {
+    panel?.exportComments(format, gesture);
+  };
+  for (const element of doc.querySelectorAll<HTMLElement>("[data-focus-island]")) hydrateIsland(element, options, exportComments);
+  ensureAnchorTargets(doc);
   doc.documentElement.setAttribute("data-focus-islands-ready", "true");
 }

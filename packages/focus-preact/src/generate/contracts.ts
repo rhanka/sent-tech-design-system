@@ -17,7 +17,7 @@
  * side moves `adapterDigest`, then `contractDigest`, then `snapshotDigest`.
  */
 
-import type { Check, Contract, EventDeclaration, ObjectSchema, Schema, SignalDeclaration, SlotDeclaration } from "../types.js";
+import type { AssetProperty, Check, Contract, EventDeclaration, ObjectSchema, Schema, SignalDeclaration, SlotDeclaration } from "../types.js";
 
 /** Provenance of one contract: DS index identity plus the Focus adapter. */
 export interface ContractSource {
@@ -36,6 +36,8 @@ export interface ContractSource {
   signals?: SignalDeclaration[];
   events?: EventDeclaration[];
   checks?: Check[];
+  /** Declared asset properties (spec §7.3), sorted by path by the generator. */
+  assetProps?: readonly AssetProperty[];
 }
 
 const string = (minLength: number, maxLength: number): Schema => ({ type: "string", minLength, maxLength });
@@ -181,8 +183,17 @@ export const CONTRACT_SOURCES: readonly ContractSource[] = [
         description: optionalString(512),
         variant: { enum: ["static", "selectable"] },
         selected: { type: "boolean" },
+        image: {
+          type: "object",
+          additionalProperties: false,
+          properties: { assetId: { type: "string", maxLength: 128 } },
+          required: ["assetId"],
+        },
       },
       required: ["title"],
     },
+    // A local picture only: the id must resolve in the trusted inventory and the
+    // bytes are verified by the exporter, never by the gate (§7.3).
+    assetProps: [{ path: "/props/values/image", mediaTypes: ["image/png", "image/webp"] }],
   },
 ] as const;
