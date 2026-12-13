@@ -100,7 +100,7 @@ for (const source of scenes) it('should retain ERD overlays and accessible text 
   const vue = mount(VueFigure, { props: { ...props, flows: {} } });
   const svelte = render(SvelteFigure, { ...props, flows: {} });
   const selectors = ['.st-diagramSceneFigure-fallback', '.st-diagramErd-fallback', '.st-diagramErd-svg',
-    '.st-diagramErd-toggle', '[data-erd-marker]', '[data-erd-label]', '.st-diagramSceneFigure-edges > polyline:not([data-scene-edge])'];
+    '.st-diagramErd-toggle', '[data-erd-marker]', '[data-erd-label]', '[data-erd-pill]', '.st-diagramSceneFigure-edges > polyline:not([data-scene-edge])'];
   const compare = () => {
     for (const selector of selectors) {
       const expected = [...base.element.querySelectorAll(selector)].map(dom);
@@ -161,4 +161,36 @@ it('should fold a container through captureClick with active flow-steps and supp
     const labelTexts = (host: Element) => [...host.querySelectorAll('[data-scene-label]')].map(node => node.textContent);
     expect(labelTexts(vue.element)).toEqual(labelTexts(svelte.container));
   } finally { vue.unmount(); }
+});
+
+describe('ERD phone panels across the Vue and Svelte hosts (DESIGN-r2 §9)', () => {
+  const source = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
+  for (const width of [340, 360, 390, 412])
+    it('should paint no horizontal overflow at ' + width + ' px in either host', async () => {
+      const data = convertEngramErdScene(source);
+      const props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width };
+      const vue = mount(VueFigure, { props });
+      const svelte = render(SvelteFigure, props);
+      try {
+        await nextTick(); await tick();
+        for (const host of [vue.element, svelte.container]) {
+          const extent = host.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
+          // The rendered overflow: the extent is what the host would scroll.
+          expect(Number.parseFloat(extent.style.width)).toBeLessThanOrEqual(width);
+          expect(host.querySelector('[data-scene-refused]')).toBeNull();
+        }
+        const vuePills = [...vue.element.querySelectorAll<HTMLElement>('[data-erd-pill]')];
+        const sveltePills = [...svelte.container.querySelectorAll<HTMLElement>('[data-erd-pill]')];
+        expect(vuePills).toHaveLength(source.relations.length);
+        expect(sveltePills.map(pill => pill.getAttribute('style'))).toEqual(vuePills.map(pill => pill.getAttribute('style')));
+        for (const pill of vuePills) {
+          expect(pill.style.fontSize).toBe('12px');
+          expect(pill.style.lineHeight).toBe('16px');
+          expect(pill.style.paddingTop).toBe('4px');
+          expect(pill.style.paddingLeft).toBe('8px');
+          expect(pill.style.borderRadius).toBe('999px');
+          expect(pill.style.boxSizing).toBe('border-box');
+        }
+      } finally { vue.unmount(); }
+    }, source.id === 'diagram:archi@1' ? 180_000 : undefined);
 });

@@ -30,7 +30,7 @@ import {
   type ErdDetailLevel
 } from '../presentation/erd.js';
 import type { LineMeasurer } from './measure.js';
-import { ERD_ROUTE_GEOMETRY, routeErd, type ErdPoint, type ErdRouteClass, type ErdRoutedEnd, type ErdRouteRequest, type ErdRouteSolution } from './erdRoute.js';
+import { ERD_ROUTE_GEOMETRY, routeErd, type ErdPoint, type ErdRoute, type ErdRouteClass, type ErdRoutedEnd, type ErdRouteRequest, type ErdRouteSolution } from './erdRoute.js';
 import type { Rect } from '../transform.js';
 
 /** Layout contract of the layered grid (DESIGN-r2 §§3, 5.3, 6.2, 6.3, 6.7, 8.1). */
@@ -57,16 +57,33 @@ export const ERD_PLAN_GEOMETRY = {
   hostPadding: 16,
   /** Grid height budget in CSS px; vertical scrolling is permitted (§3). */
   heightBudget: 3000,
+  /**
+   * Below this content width the phone panels of §9 own the drawing: one
+   * column of panels, no horizontal scroll. A panel stack is meant to be
+   * scrolled vertically, so its height budget is generous instead of a reason
+   * to unzoom the text under its readable floor.
+   */
+  phoneBreakpoint: 600,
+  phoneHeightBudget: 48000,
+  /** Readable text floors in CSS px: body, title and pill (§3.1). */
+  textFloors: { body: 11, title: 12, pill: 8 },
   /** Scale floor of a grid skeleton (§3.1). */
   minScale: 2 / 3,
   /** Slight-unzoom tiers, before a detour may be considered (§3.1). */
   scaleTiers: [1, 0.95, 0.9, 0.85],
   /** At most 28 grid skeletons (§6.7). */
   maxSkeletons: 28,
-  /** At most 5,000,000 candidate evaluations across grid attempts (§6.7). */
-  maxCandidateEvaluations: 5_000_000,
-  /** Evaluations one skeleton may spend before it is abandoned for the next (§6.7). */
-  skeletonEvaluations: 1_500_000,
+  /**
+   * At most 12,000,000 candidate evaluations across grid attempts (§6.7).
+   * Sized from measurement once every operation is charged: archi@1, the dense
+   * 55-relation acceptance scene, spends 4.03M on its first skeleton and lays
+   * out in 2.1 s; engram-session@1 spends 0.54M. The ceiling is the measured
+   * need of the densest scene with headroom for its Phase C growth, not a
+   * number tuned to an undercounted metric.
+   */
+  maxCandidateEvaluations: 12_000_000,
+  /** Evaluations one skeleton may spend before it is abandoned for the next (§6.7); one archi attempt needs 4.03M. */
+  skeletonEvaluations: 6_000_000,
   /** Grid search is skipped past these sizes; panel mode takes over (§6.7). */
   maxGridEntities: 128,
   maxGridRelations: 256,
@@ -399,33 +416,47 @@ export interface ErdPill {
   readonly truncated: boolean;
   readonly width: number;
   readonly height: number;
-  /** Endpoint identifier lines of a field-bound relationship (§8.1). */
+  /** Every painted line — primary then endpoint references — measured and ellipsized (§8.1). */
+  readonly lines: readonly string[];
+  /** Endpoint identifier lines of a field-bound relationship (§8.1), ellipsized like the primary. */
   readonly endpointLines: readonly string[];
 }
 
-/** §8.1 pill of one relationship: measured primary text, at most three lines, 192-unit cap. */
-export function erdPill(document: SemanticDocument, relation: ErdRelation, measure?: LineMeasurer): ErdPill | undefined {
-  const primary = erdText(relation.attributes, 'fromRole') + ' / ' + erdText(relation.attributes, 'toRole');
-  const text = (erdText(relation.attributes, 'fromRole') !== '' && erdText(relation.attributes, 'toRole') !== '')
-    ? primary
+/**
+ * §8.1 pill of one relationship: at most three lines, every one of them
+ * measured and ellipsized to the pill's text budget BEFORE the box is sized,
+ * so a short relationship name with a long field identifier cannot paint
+ * outside the reserved obstacle. The role names are joined when either end
+ * carries one — a single non-empty role is a role, not a reason to fall back
+ * to the relationship name — and the label or name is the last resort.
+ */
+export function erdPill(document: SemanticDocument, relation: ErdRelation, measure?: LineMeasurer, maxWidth: number = ERD_PLAN_GEOMETRY.pill.maxWidth): ErdPill | undefined {
+  const roles = ['fromRole', 'toRole'].map(role => erdText(relation.attributes, role)).filter(role => role !== '');
+  const text = roles.length > 0
+    ? roles.join(' / ')
     : erdText(relation.attributes, 'label') || erdText(relation.attributes, 'name');
   const pill = ERD_PLAN_GEOMETRY.pill;
-  const endpointLines = relation.endpoints.flatMap(end => {
+  const endpointText = relation.endpoints.slice(0, 2).flatMap(end => {
     const port = document.ports[end.target];
     return port === undefined ? [] : [(end.role === 'from' ? 'from' : 'to') + ' ' + port.name];
   });
-  if (text === '' && endpointLines.length === 0) return undefined;
-  const budget = pill.maxWidth - 2 * pill.paddingX;
-  const primaryLine = ellipsizeErdText(text, budget, measure, pill.fontSize);
-  const lines = 1 + Math.min(2, endpointLines.length);
-  const measuredWidth = erdTextWidth(text, measure, pill.fontSize);
+  if (text === '' && endpointText.length === 0) return undefined;
+  const budget = maxWidth - 2 * pill.paddingX;
+  const primary = ellipsizeErdText(text, budget, measure, pill.fontSize);
+  const endpoints = endpointText.map(line => ellipsizeErdText(line, budget, measure, pill.fontSize));
+  const endpointLines = endpoints.map(endpoint => endpoint.line);
+  const lines = [primary.line, ...endpointLines].filter(line => line !== '');
+  // Measured, never counted: the widest PAINTED line plus both paddings, capped
+  // at the budget. Measuring the ellipsized line instead of the source text is
+  // what keeps the box and its paint in agreement.
+  const widest = lines.reduce((max, line) => Math.max(max, erdTextWidth(line, measure, pill.fontSize)), 0);
   return {
     text,
-    primaryLine: primaryLine.line,
-    truncated: primaryLine.truncated,
-    // Measured, never counted: the widest line plus both paddings, capped at 192.
-    width: Math.min(pill.maxWidth, Math.max(2 * pill.paddingX + Math.min(budget, measuredWidth), pill.fontSize * 4)),
-    height: Math.min(pill.maxHeight, lines * pill.lineHeight + 2 * pill.paddingY),
+    primaryLine: primary.line,
+    truncated: primary.truncated || endpoints.some(endpoint => endpoint.truncated),
+    width: Math.min(maxWidth, Math.max(2 * pill.paddingX + Math.min(budget, widest), pill.fontSize * 4)),
+    height: Math.min(pill.maxHeight, lines.length * pill.lineHeight + 2 * pill.paddingY),
+    lines,
     endpointLines
   };
 }
@@ -527,8 +558,8 @@ export interface ErdPlanAudit {
   readonly cssHeight: number;
   readonly withinWidthBudget: boolean;
   readonly withinHeightBudget: boolean;
-  /** True when the phone lot's panel mode would replace this grid (§9). */
-  readonly phonePending: boolean;
+  /** True when the plan is the one-column phone panel stack of §9. */
+  readonly phone: boolean;
   /** Routes by class, proper crossings and relations the router could not place (§11.3). */
   readonly routing: {
     readonly relations: number;
@@ -556,7 +587,14 @@ export interface ErdSolverReport {
 }
 
 export interface ErdRenderPlan {
-  readonly mode: 'grid' | 'phone-pending';
+  /**
+   * `grid`: the layered grid at or above the readable floor of §3.1.
+   * `phone`: the one-column panel stack of §9, chosen below
+   * {@link ERD_PLAN_GEOMETRY.phoneBreakpoint} content width.
+   * `grid-relaxed`: the grid routed only at the camera floor, i.e. explicitly
+   * below the 8 px pill floor — never reported as a plain grid.
+   */
+  readonly mode: 'grid' | 'grid-relaxed' | 'phone';
   readonly targetWidth: number;
   readonly contentWidth: number;
   readonly ranking: ErdRanking;
@@ -621,123 +659,284 @@ const overlaps = (frames: readonly Rect[]): number => {
 type ChannelRef = { readonly kind: 'inline' | 'block' | 'outer'; readonly index: number };
 const channelKey = (ref: ChannelRef): string => ref.kind + ':' + ref.index;
 
+/** §9.3 constants of the phone panel stack: panel inset, facing ports and strip gaps. */
+export const ERD_PHONE_GEOMETRY = {
+  inset: 16,
+  /** Horizontal offset of the two south ports of a phone card (§9.3: 24 and width − 24). */
+  portStart: 24,
+  /** Gap above a strip's horizontal run: marker reach (22) plus the pill clearance. */
+  stripInset: 32,
+  /** §9.3 vertical gap of an unlabelled edge. */
+  plainGap: 48,
+  /** §9.3 vertical gap of a labelled edge is `48 + pillHeight + 16`, i.e. this plus the pill height. */
+  labelledGap: 64,
+  /** Vertical inset above and below each strip (§9.3). */
+  panelInset: 16
+} as const;
+
+/** §9.1 total owner function: the self-loop's entity, else the greater incident degree, else the `to` endpoint. */
+export function erdPhoneOwner(document: SemanticDocument, relationId: string): EntityRef {
+  const relation = document.relations[relationId]!;
+  const ends = relation.endpoints.slice(0, 2).map(end => ({ role: end.role, owner: erdEndpointOwner(document, end.target) }));
+  const first = ends.find(end => end.role === 'from') ?? ends[0]!;
+  const second = ends.find(end => end !== first) ?? first;
+  if (first.owner === second.owner) return first.owner;
+  const incident = (owner: EntityRef): number => Object.values(document.relations)
+    .reduce((sum, candidate) => sum + candidate.endpoints.filter(end => erdEndpointOwner(document, end.target) === owner).length, 0);
+  const a = incident(first.owner), b = incident(second.owner);
+  return a > b ? first.owner : second.owner;
+}
+
+/** The §9.1 panels: one per owning entity, ordered by decreasing relationship count then entity id. */
+export function erdPhonePanels(document: SemanticDocument, relationIds: readonly string[]): { entity: EntityRef; relations: string[] }[] {
+  const owned = new Map<EntityRef, string[]>();
+  for (const id of relationIds) {
+    const owner = erdPhoneOwner(document, id);
+    const list = owned.get(owner);
+    if (list === undefined) owned.set(owner, [id]);
+    else list.push(id);
+  }
+  const panels = [...owned.entries()]
+    .map(([entity, relations]) => ({ entity, relations: [...relations].sort(byCodeUnit) }))
+    .sort((a, b) => b.relations.length - a.relations.length || byCodeUnit(a.entity, b.entity));
+  // An isolated entity owns no strip but is still a panel of the stack: the
+  // drawing gives every entity of the scene a frame (the index and annex repeat
+  // it), and no host has to special-case a missing card.
+  const placed = new Set(panels.map(panel => panel.entity));
+  for (const entity of (Object.keys(document.entities) as EntityRef[]).sort(byCodeUnit))
+    if (!placed.has(entity)) panels.push({ entity, relations: [] });
+  return panels;
+}
+
+/**
+ * Lay the §9 phone stack out (§9.2 independent strips, §9.3 stacked construction).
+ *
+ * Each strip is a U on its owner's south side: two facing ports 24 units from
+ * the card edges, two vertical stubs and one horizontal run of `width − 48`
+ * carrying the pill. No connector leaves its panel, so no two strips can cross
+ * and the drawing is exactly 288 world units wide: the construction fits every
+ * supported phone viewport at scale 1, with the pill at its 12 px type size. The
+ * neighbour of a strip is the pill's endpoint line and the host's annex table
+ * (in-panel reference), not a second routed occurrence.
+ */
+function planErdPhone(
+  document: SemanticDocument, ranking: ErdRanking, relationIds: readonly string[],
+  pills: ReadonlyMap<string, ErdPill | undefined>, contentWidth: number, measure: LineMeasurer | undefined,
+  heightBudget: number
+): { chosen: Candidate; solved: Solved } | { reject: string } {
+  const P = ERD_PHONE_GEOMETRY;
+  const cardWidth = Math.max(...FRAME.phoneWidths);
+  const cardHeight = erdCardHeight(cardWidth);
+  const width = P.inset + cardWidth + P.inset;
+  const portStart = P.portStart, portEnd = cardWidth - P.portStart;
+  const panels = erdPhonePanels(document, relationIds);
+  const frames: ErdFrame[] = [], bands: ErdBand[] = [], block: number[] = [], routes = new Map<string, ErdRoute>();
+  const classes: Record<ErdRouteClass, number> = { straight: 0, corridor: 0, detour: 0 };
+  let visibleFields = 0, cursor = P.inset;
+  for (const panel of panels) {
+    const band = frames.length, rank = ranking.rankOf[panel.entity] ?? 0;
+    bands.push({ rank, index: band, entities: [panel.entity] });
+    frames.push({ entity: panel.entity, rank, band, column: 0, x: P.inset, y: cursor, width: cardWidth, height: cardHeight });
+    visibleFields += measureErdCard(document, panel.entity, false, measure, cardWidth).rows.filter(row => !row.overflow).length;
+    let y = cursor + cardHeight;
+    for (const id of panel.relations) {
+      const pill = pills.get(id);
+      const gap = pill === undefined ? P.plainGap : P.labelledGap + pill.height;
+      const runY = pill === undefined ? y + P.portStart : y + P.stripInset + pill.height / 2;
+      const x0 = P.inset + portStart, x1 = P.inset + portEnd;
+      const points: ErdPoint[] = [{ x: x0, y }, { x: x0, y: runY }, { x: x1, y: runY }, { x: x1, y }];
+      const from: ErdRoutedEnd = { entity: panel.entity, side: 'south', index: 0, coordinate: portStart, point: points[0]! };
+      const to: ErdRoutedEnd = { entity: panel.entity, side: 'south', index: Math.round((portEnd - portStart) / ERD_PLAN_GEOMETRY.slotPitch), coordinate: portEnd, point: points[3]! };
+      routes.set(id, {
+        relation: id, points, from, to, bends: 2, crossings: 0, routeClass: 'corridor',
+        ...(pill === undefined ? {} : { pill: { x: (x0 + x1) / 2 - pill.width / 2, y: runY - pill.height / 2, width: pill.width, height: pill.height } })
+      });
+      classes.corridor += 1;
+      y += gap;
+    }
+    block.push(y - (cursor + cardHeight));
+    cursor = y + 2 * P.panelInset;
+  }
+  const height = cursor + P.inset;
+  const grid: ErdGrid = { frames, width, height, trackX: [], trackY: [] };
+  const scale = Math.min(1, contentWidth / width);
+  if (scale < Math.max(ERD_PLAN_GEOMETRY.minScale, ERD_PLAN_GEOMETRY.textFloors.pill / ERD_PLAN_GEOMETRY.pill.fontSize))
+    return { reject: 'the ' + width + '-unit phone stack does not fit ' + contentWidth };
+  if (height * scale > heightBudget)
+    return { reject: 'the phone stack is ' + round(height * scale) + ' CSS px tall, over the ' + heightBudget + ' budget' };
+  return {
+    chosen: { cardWidth, columns: 1, bands, visibleFields, grid0: grid, scale0: scale },
+    solved: {
+      inline: [], block, outer: [P.inset, P.inset, P.inset, P.inset], grid, scale, commits: 0,
+      solution: { routes, failed: [], crossings: 0, classes }
+    }
+  };
+}
+
 /**
  * Plan the drawing of one ERD document for one viewport width.
  *
- * Grid mode (content width ≥ 600) commits the first candidate of the §5.3
- * ordering that the integrated router can complete: ports, routes, markers'
- * stubs and pills are allocated together, so a candidate that leaves any
- * relationship unrouted is rejected and the next one is tried. Below 600 the
- * phone panels of §9 own the drawing and are not implemented yet, so the same
- * grid is planned with the readable-scale floor of the camera and
- * `mode: 'phone-pending'` says so in the audit instead of silently degrading.
+ * Above the phone breakpoint the layered grid commits the first candidate of
+ * the §5.3 ordering that the integrated router can complete: ports, routes,
+ * markers' stubs and pills are allocated together, so a candidate that leaves
+ * any relationship unrouted is rejected and the next one is tried. Below it,
+ * the §9 panel stack owns the drawing: one column of phone-width panels, the
+ * width budget held at every target width, and the pill floor kept, so the
+ * drawing never scrolls sideways and a relationship label is always readable.
+ *
+ * Work is charged to one cumulative ledger: the skeleton counter, the
+ * candidate evaluations and the rejection log are shared by every pass, so a
+ * second pass at a lower scale can never re-advertise the budget of the first.
  */
 export function planErdGeometry(document: SemanticDocument, options: ErdPlanOptions): ErdPlanResult {
+  const G = ERD_PLAN_GEOMETRY;
   const targetWidth = options.targetWidth;
-  const contentWidth = Math.max(1, targetWidth - 2 * ERD_PLAN_GEOMETRY.hostPadding);
-  const phonePending = contentWidth < 600;
-  const floor = phonePending ? 0.3 : ERD_PLAN_GEOMETRY.minScale;
+  const contentWidth = Math.max(1, targetWidth - 2 * G.hostPadding);
+  const phone = contentWidth < G.phoneBreakpoint;
+  // A panel stack is scrolled vertically on purpose; a grid is bounded.
+  const heightBudget = phone ? G.phoneHeightBudget : G.heightBudget;
+  const readableFloor = Math.max(G.minScale, G.textFloors.pill / G.pill.fontSize);
   const ranking = erdRanking(document);
   const entityCount = Object.keys(document.entities).length;
   const relationCount = Object.keys(document.relations).length;
   if (entityCount === 0) return { status: 'infeasible', refusals: [{ code: 'erd-layout-infeasible', path: 'document.entities', message: 'An ERD plan needs at least one entity' }] };
-  if (!phonePending && (entityCount > ERD_PLAN_GEOMETRY.maxGridEntities || relationCount > ERD_PLAN_GEOMETRY.maxGridRelations))
+  if (entityCount > G.maxGridEntities || relationCount > G.maxGridRelations)
     return {
       status: 'infeasible',
       refusals: [{
         code: 'erd-layout-infeasible',
         path: 'document',
-        message: 'Grid search is bounded to ' + ERD_PLAN_GEOMETRY.maxGridEntities + ' entities and ' + ERD_PLAN_GEOMETRY.maxGridRelations + ' relationships; panel mode is not implemented yet'
+        message: 'Both the grid and the phone panel stack are bounded to ' + G.maxGridEntities + ' entities and ' + G.maxGridRelations + ' relationships'
       }]
     };
 
+  // One ledger, one skeleton counter, one rejection log for the whole plan.
+  const budget: { remaining: number } = { remaining: G.maxCandidateEvaluations };
   let skeletons = 0, rejected = 0;
   let lastRejection: string | undefined;
-  const budget = { remaining: ERD_PLAN_GEOMETRY.maxCandidateEvaluations };
   const relationIds = Object.keys(document.relations).sort(byCodeUnit);
-  const pills = new Map(relationIds.map(id => [id, erdPill(document, document.relations[id]!, options.measureLines)] as const));
+  // A phone panel is the pill's world: its label is ellipsized to the panel it
+  // annotates, so it can be hosted by a horizontal run one panel wide instead of
+  // demanding a full-width crossing. Above the breakpoint the pill keeps 192.
+  const pillWidthFor = (cardWidth: number): number => phone ? Math.min(G.pill.maxWidth, cardWidth) : G.pill.maxWidth;
+  const pillCache = new Map<number, ReadonlyMap<string, ErdPill | undefined>>();
+  const pillsFor = (cardWidth: number): ReadonlyMap<string, ErdPill | undefined> => {
+    const cached = pillCache.get(cardWidth);
+    if (cached !== undefined) return cached;
+    const maxWidth = pillWidthFor(cardWidth);
+    const made = new Map(relationIds.map(id => [id, erdPill(document, document.relations[id]!, options.measureLines, maxWidth)] as const));
+    pillCache.set(cardWidth, made);
+    return made;
+  };
 
-  // Cheap, route-free skeleton list in the §5.3 order; routing then runs lazily in that order.
-  let chosen: Candidate | undefined, solved: Solved | undefined;
-  let relaxed = false;
-  // The readable floor first; only when no skeleton can be routed at it, the same search at the
-  // camera floor, which the audit then reports as below the text floors (never silently).
-  for (const passFloor of phonePending ? [floor] : [floor, 0.3]) {
-  if (chosen !== undefined) break;
-  relaxed = passFloor < floor;
-  skeletons = 0;
-  const candidates: Candidate[] = [];
-  const seen = new Set<string>();
-  for (const cardWidth of FRAME.widths) {
-    for (const columns of ERD_PLAN_GEOMETRY.bandSizes) {
-      if (skeletons >= ERD_PLAN_GEOMETRY.maxSkeletons) break;
+  /** Route-free skeleton list of one pass, in the §5.3 order, charged to the cumulative counter. */
+  const skeletonsOf = (widths: readonly number[], columnsList: readonly number[], passFloor: number): Candidate[] => {
+    const candidates: Candidate[] = [];
+    const seen = new Set<string>();
+    for (const cardWidth of widths) {
+      for (const columns of columnsList) {
+        if (skeletons >= G.maxSkeletons) return candidates;
+        skeletons += 1;
+        if (erdRowCapacity(cardWidth) < 1) {
+          rejected += 1;
+          lastRejection = 'frame of ' + cardWidth + ' holds no row';
+          continue;
+        }
+        const bands = erdBands(ranking, columns);
+        const used = bands.reduce((max, band) => Math.max(max, band.entities.length), 1);
+        const signature = cardWidth + '|' + bands.map(band => band.entities.join(',')).join('/');
+        if (seen.has(signature)) continue;
+        seen.add(signature);
+        const inline = Array.from({ length: Math.max(0, used - 1) }, () => G.channelInline as number);
+        const block = Array.from({ length: Math.max(0, bands.length - 1) }, () => G.channelBlock as number);
+        const grid0 = erdGrid(bands, ranking, cardWidth, used, inline, block);
+        const scale0 = Math.min(1, contentWidth / grid0.width, heightBudget / grid0.height);
+        if (scale0 < passFloor) {
+          rejected += 1;
+          lastRejection = cardWidth + 'px × ' + columns + ': scale ' + round(scale0) + ' is below the ' + round(passFloor) + ' floor';
+          continue;
+        }
+        const visibleFields = grid0.frames.reduce((sum, frame) => sum + measureErdCard(document, frame.entity, false, options.measureLines, cardWidth).rows.filter(row => !row.overflow).length, 0);
+        candidates.push({ cardWidth, columns: used, bands, visibleFields, grid0, scale0 });
+      }
+    }
+    return candidates;
+  };
+  /** §5.3 candidate ordering: visible fields, fewest bands, preferred label floor, greatest initial scale, smallest world area, then width and band size. A single-column grid is a fallback only — except on phone, where it is the contract. */
+  const order = (candidates: readonly Candidate[], singleColumnLast: boolean): Candidate[] => {
+    const labelFloorTarget = 11;
+    const labelFloorReached = (candidate: Candidate): number => candidate.scale0 * G.pill.fontSize >= labelFloorTarget ? 1 : 0;
+    return [...candidates].sort((a, b) =>
+      (singleColumnLast ? (a.columns === 1 ? 1 : 0) - (b.columns === 1 ? 1 : 0) : 0)
+      || b.visibleFields - a.visibleFields
+      || a.bands.length - b.bands.length
+      || labelFloorReached(b) - labelFloorReached(a)
+      || b.scale0 - a.scale0
+      || a.grid0.width * a.grid0.height - b.grid0.width * b.grid0.height
+      || a.cardWidth - b.cardWidth
+      || a.columns - b.columns);
+  };
+  /** Solve one ordered pass; the ledger is charged for exactly what each attempt spent. */
+  const solvePass = (candidates: readonly Candidate[], passFloor: number): { chosen: Candidate; solved: Solved } | undefined => {
+    for (const candidate of candidates) {
+      if (budget.remaining <= 0) {
+        lastRejection = 'the candidate evaluation budget of ' + G.maxCandidateEvaluations + ' is exhausted';
+        return undefined;
+      }
+      const attemptBudget = { remaining: Math.min(G.skeletonEvaluations, budget.remaining) };
+      const before = attemptBudget.remaining;
+      const result = solveSkeleton(document, ranking, candidate, pillsFor(candidate.cardWidth), contentWidth, passFloor, attemptBudget, options.measureLines, heightBudget);
+      budget.remaining -= before - Math.max(0, attemptBudget.remaining);
+      if ('reject' in result) {
+        rejected += 1;
+        lastRejection = candidate.cardWidth + 'px × ' + candidate.columns + ': ' + result.reject;
+        continue;
+      }
+      return { chosen: candidate, solved: result };
+    }
+    return undefined;
+  };
+
+  // §9 phone panels: one constructive skeleton, charged to the same ledger as a
+  // grid skeleton, and built without searching — one column, one strip per
+  // relationship inside its panel, so nothing can overflow the width and no
+  // candidate enumeration can be spent on it. Otherwise the readable grid, then
+  // — only when no grid skeleton routes at the readable floor — the camera
+  // floor, reported as `grid-relaxed`, never as a plain grid.
+  let pass: { chosen: Candidate; solved: Solved } | undefined;
+  let mode: ErdRenderPlan['mode'] = phone ? 'phone' : 'grid';
+  if (phone) {
+    if (skeletons >= G.maxSkeletons) {
+      lastRejection = 'the skeleton budget of ' + G.maxSkeletons + ' is exhausted';
+    } else {
       skeletons += 1;
-      if (erdRowCapacity(cardWidth) < 1) {
+      budget.remaining = Math.max(0, budget.remaining - relationIds.length);
+      const built = planErdPhone(document, ranking, relationIds, pillsFor(Math.max(...FRAME.phoneWidths)), contentWidth, options.measureLines, heightBudget);
+      if ('reject' in built) {
         rejected += 1;
-        lastRejection = 'frame of ' + cardWidth + ' holds no row';
-        continue;
-      }
-      const bands = erdBands(ranking, columns);
-      const used = bands.reduce((max, band) => Math.max(max, band.entities.length), 1);
-      const signature = cardWidth + '|' + bands.map(band => band.entities.join(',')).join('/');
-      if (seen.has(signature)) continue;
-      seen.add(signature);
-      const inline = Array.from({ length: Math.max(0, used - 1) }, () => ERD_PLAN_GEOMETRY.channelInline);
-      const block = Array.from({ length: Math.max(0, bands.length - 1) }, () => ERD_PLAN_GEOMETRY.channelBlock);
-      const grid0 = erdGrid(bands, ranking, cardWidth, used, inline, block);
-      const scale0 = Math.min(1, contentWidth / grid0.width, ERD_PLAN_GEOMETRY.heightBudget / grid0.height);
-      if (scale0 < passFloor) {
-        rejected += 1;
-        lastRejection = cardWidth + 'px × ' + columns + ': scale ' + round(scale0) + ' is below the ' + round(passFloor) + ' floor';
-        continue;
-      }
-      const visibleFields = grid0.frames.reduce((sum, frame) => sum + measureErdCard(document, frame.entity, false, options.measureLines, cardWidth).rows.filter(row => !row.overflow).length, 0);
-      candidates.push({ cardWidth, columns: used, bands, visibleFields, grid0, scale0 });
+        lastRejection = built.reject;
+      } else pass = built;
+    }
+  } else {
+    pass = solvePass(order(skeletonsOf(FRAME.widths, G.bandSizes, readableFloor), true), readableFloor);
+    if (pass === undefined) {
+      pass = solvePass(order(skeletonsOf(FRAME.widths, G.bandSizes, 0.3), true), 0.3);
+      mode = 'grid-relaxed';
     }
   }
-  // §5.3 candidate ordering: visible fields, fewest bands, preferred label floor,
-  // greatest initial scale, smallest world area, then width and band size.
-  // One deviation, from the conductor brief (owner rule « on unzoom »): a
-  // single-column grid is a fallback only — multi-column skeletons are tried
-  // first, so a drawing that fits a 2D grid at the target unzoom never
-  // degenerates into one tall column. Within each group the §5.3 order holds.
-  const labelFloorTarget = 11;
-  const labelFloorReached = (candidate: Candidate): number => candidate.scale0 * ERD_PLAN_GEOMETRY.pill.fontSize >= labelFloorTarget ? 1 : 0;
-  const ordered = [...candidates].sort((a, b) =>
-    (a.columns === 1 ? 1 : 0) - (b.columns === 1 ? 1 : 0)
-    || b.visibleFields - a.visibleFields
-    || a.bands.length - b.bands.length
-    || labelFloorReached(b) - labelFloorReached(a)
-    || b.scale0 - a.scale0
-    || a.grid0.width * a.grid0.height - b.grid0.width * b.grid0.height
-    || a.cardWidth - b.cardWidth
-    || a.columns - b.columns);
-
-  for (const candidate of ordered) {
-    const attemptBudget = { remaining: Math.min(ERD_PLAN_GEOMETRY.skeletonEvaluations, budget.remaining) };
-    const before = attemptBudget.remaining;
-    const result = solveSkeleton(document, ranking, candidate, pills, contentWidth, passFloor, attemptBudget, options.measureLines);
-    budget.remaining -= before - Math.max(0, attemptBudget.remaining);
-    if ('reject' in result) {
-      rejected += 1;
-      lastRejection = candidate.cardWidth + 'px × ' + candidate.columns + ': ' + result.reject;
-      if (budget.remaining <= 0) break;
-      continue;
-    }
-    chosen = candidate;
-    solved = result;
-    break;
-  }
-  }
-  if (chosen === undefined || solved === undefined)
+  if (pass === undefined)
     return {
       status: 'infeasible',
       refusals: [{
         code: 'erd-layout-infeasible',
         path: 'document',
-        message: 'no 16:9 grid skeleton satisfied the channel, slot, route, width, height and scale capacity' + (lastRejection === undefined ? '' : ': ' + lastRejection)
+        message: (phone
+          ? 'no phone panel stack kept the width budget and the ' + G.textFloors.pill + ' px pill floor'
+          : 'no 16:9 grid skeleton satisfied the channel, slot, route, width, height and scale capacity')
+          + (lastRejection === undefined ? '' : ': ' + lastRejection)
       }]
     };
+  const { chosen, solved } = pass;
   const cardWidth = chosen.cardWidth;
   const grid = solved.grid;
   const cards: ErdCardFrame[] = grid.frames.map(frame => {
@@ -755,11 +954,11 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   const routes: ErdPlanRoute[] = relationIds.flatMap(id => {
     const route = solved!.solution.routes.get(id);
     if (route === undefined) return [];
-    const pill = pills.get(id);
+    const pill = pillsFor(cardWidth).get(id);
     return [{
       relation: id, points: route.points, from: route.from, to: route.to,
       ...(route.pill === undefined || pill === undefined ? {} : {
-        pill: { box: route.pill, lines: [pill.primaryLine, ...pill.endpointLines.slice(0, 2)].filter(line => line !== ''), text: pill.text, truncated: pill.truncated, endpointLines: pill.endpointLines }
+        pill: { box: route.pill, lines: pill.lines, text: pill.text, truncated: pill.truncated, endpointLines: pill.endpointLines }
       }),
       routeClass: route.routeClass, bends: route.bends, crossings: route.crossings
     }];
@@ -792,12 +991,16 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
     keylessCards: keyless,
     textWorld,
     textCss,
-    floors: { body: textCss.body >= 11, title: textCss.title >= 12, pill: textCss.pill >= 8 },
+    floors: {
+      body: textCss.body >= G.textFloors.body,
+      title: textCss.title >= G.textFloors.title,
+      pill: textCss.pill >= G.textFloors.pill
+    },
     cssWidth: css.width,
     cssHeight: css.height,
     withinWidthBudget: css.width <= targetWidth,
-    withinHeightBudget: css.height <= ERD_PLAN_GEOMETRY.heightBudget,
-    phonePending,
+    withinHeightBudget: css.height <= heightBudget,
+    phone,
     routing: {
       relations: relationIds.length, routed: routes.length, straight: classes.straight, corridor: classes.corridor, detour: classes.detour,
       crossings: solved.solution.crossings, pills: routes.filter(route => route.pill !== undefined).length
@@ -807,7 +1010,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
   return {
     status: 'planned',
     plan: {
-      mode: phonePending ? 'phone-pending' : 'grid',
+      mode,
       targetWidth,
       contentWidth,
       ranking,
@@ -831,7 +1034,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
         candidateEvaluations: ERD_PLAN_GEOMETRY.maxCandidateEvaluations - budget.remaining,
         channelCommits: solved.commits,
         channelPotential: round(potential(solved.inline) + potential(solved.block) + potential(solved.outer)),
-        ...(relaxed ? { relaxedFloor: true } : {}),
+        ...(mode === 'grid-relaxed' ? { relaxedFloor: true as const } : {}),
         ...(lastRejection === undefined ? {} : { rejectedBecause: lastRejection })
       }
     }
@@ -847,7 +1050,7 @@ export function planErdGeometry(document: SemanticDocument, options: ErdPlanOpti
  */
 function solveSkeleton(
   document: SemanticDocument, ranking: ErdRanking, candidate: Candidate, pills: ReadonlyMap<string, ErdPill | undefined>,
-  contentWidth: number, floor: number, budget: { remaining: number }, measure: LineMeasurer | undefined
+  contentWidth: number, floor: number, budget: { remaining: number }, measure: LineMeasurer | undefined, heightBudget: number
 ): Solved | { reject: string } {
   const { cardWidth, columns, bands } = candidate;
   const G = ERD_PLAN_GEOMETRY;
@@ -909,13 +1112,25 @@ function solveSkeleton(
   inline = inline.map((size, i) => Math.min(G.channelCap, Math.max(size, sizeForTracks(inlineDemand[i]!, 0), Math.ceil(pillInline[i]! / G.channelStep) * G.channelStep)));
   block = block.map((size, i) => Math.min(G.channelCap, Math.max(size, sizeForTracks(blockDemand[i]!, 0), Math.ceil(pillBlock[i]! / G.channelStep) * G.channelStep)));
   outer = outer.map((size, i) => Math.min(G.channelCap, Math.max(size, i === 0 || i === 2 ? G.channelOuterSide : size, sizeForTracks(outerDemand[i]!, 0)))) as unknown as ErdOuter;
+  // §9: a phone panel stack is one column wide. Its exterior side channels may
+  // widen to host the long runs that bypass the panel they come from, but only
+  // up to the widest drawing that still paints the pill at its readable floor:
+  // past that the stack would either break the floor or scroll sideways, and
+  // the contract forbids both. Vertical channels grow freely (the stack is
+  // meant to scroll vertically).
+  const phonePass = contentWidth < G.phoneBreakpoint;
+  const sideBudget = phonePass
+    ? Math.max(G.channelOuterSide, Math.floor(Math.max(0, contentWidth / floor - columns * cardWidth) / 2 / G.channelStep) * G.channelStep)
+    : G.channelCap;
+  if (phonePass) outer = [Math.min(outer[0]!, sideBudget), outer[1], Math.min(outer[2]!, sideBudget), outer[3]];
+  const mayGrow = (ref: ChannelRef): boolean => !phonePass || ref.kind === 'block' || (ref.kind === 'outer' && (ref.index === 1 || ref.index === 3));
   const channelCount = inline.length + block.length + 4;
-  const commitBound = 58 * Math.max(1, channelCount);
+  const commitBound = (phonePass ? 4 : 58) * Math.max(1, channelCount);
   let commits = 0;
 
   const attempt = (inlineSizes: readonly number[], blockSizes: readonly number[], outerSizes: ErdOuter): { grid: ErdGrid; scale: number; solution: ErdRouteSolution } => {
     const grid = erdGrid(bands, ranking, cardWidth, columns, inlineSizes, blockSizes, outerSizes);
-    const scale = Math.min(1, contentWidth / grid.width, G.heightBudget / grid.height);
+    const scale = Math.min(1, contentWidth / grid.width, heightBudget / grid.height);
     const cards = new Map<string, Rect>(grid.frames.map(frame => [frame.entity, { x: frame.x, y: frame.y, width: frame.width, height: frame.height }]));
     const rowCache = new Map<string, ReturnType<typeof measureErdCard>>();
     const rowY = (target: string): number | undefined => {
@@ -975,7 +1190,8 @@ function solveSkeleton(
       return next === undefined ? undefined : { inline: [...state.inline], block: state.block.map((size, i) => (i === ref.index ? next : size)), outer: state.outer };
     }
     const next = bump(state.outer[ref.index]);
-    return next === undefined ? undefined : { inline: [...state.inline], block: [...state.block], outer: state.outer.map((size, i) => (i === ref.index ? next : size)) as unknown as ErdOuter };
+    if (next === undefined || (ref.index === 0 || ref.index === 2 ? next > sideBudget : false)) return undefined;
+    return { inline: [...state.inline], block: [...state.block], outer: state.outer.map((size, i) => (i === ref.index ? next : size)) as unknown as ErdOuter };
   };
 
   /** Channels whose every routing track carries a committed segment (§6.2 capacity). */
@@ -1011,7 +1227,7 @@ function solveSkeleton(
     // Scale first, routing second: a channel vector already below the floor
     // can never recover (sizes never decrease), so reject it unrouted (§6.6).
     const grid0 = erdGrid(bands, ranking, cardWidth, columns, state.inline, state.block, state.outer);
-    const scale0 = Math.min(1, contentWidth / grid0.width, G.heightBudget / grid0.height);
+    const scale0 = Math.min(1, contentWidth / grid0.width, heightBudget / grid0.height);
     if (budget.remaining < 0) return { reject: 'candidate evaluation budget exhausted' };
     if (scale0 < floor) return { reject: 'scale ' + round(scale0) + ' is below the ' + round(floor) + ' floor' };
     current = attempt(state.inline, state.block, state.outer);
@@ -1021,7 +1237,7 @@ function solveSkeleton(
     // (every track of it is used by a committed route), else its first adjacent channel.
     const failing = current.solution.failed[0]!;
     const saturated = saturation(state, current);
-    const refs = adjacent(failing);
+    const refs = adjacent(failing).filter(mayGrow);
     const ordered = [...refs.filter(ref => saturated.has(channelKey(ref))), ...refs.filter(ref => !saturated.has(channelKey(ref)))];
     let next: { inline: number[]; block: number[]; outer: ErdOuter } | undefined;
     for (const ref of ordered) {

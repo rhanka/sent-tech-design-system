@@ -103,12 +103,12 @@ export function layoutErd(document: SemanticDocument, options: LayoutOptions, so
   }
   const warnings: LayoutWarning[] = [];
   const view = { ...createView({ viewId: options.viewId ?? source?.viewId ?? viewRef('erd'), semanticDocumentId: document.documentId, revision: document.revision }), entityOccurrences, portOccurrences, relationOccurrences, groups };
-  const grid = plan.mode === 'grid';
-  // In grid mode the plan owns the scale, so the camera must not fit the grid
-  // again: `erdScale` pins the readable floor and the display cap to the same
-  // value, and `pans` stays false because the plan already guaranteed the
-  // width budget at that scale. Below 600 the phone panels of §9 own the
-  // drawing and are not implemented yet: the L1 contract (1:1 painting with
-  // horizontal scroll) is kept untouched, and `mode` says so in the plan.
-  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: grid ? plan.scale : 1, pans: grid ? false : plan.world.width > options.targetWidth, phone: options.targetWidth <= 390, ...(grid ? { erdScale: plan.scale } : {}) }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
+  // In every ERD mode the plan owns the scale, so the camera must not fit the
+  // drawing again: `erdScale` pins the readable floor and the display cap to the
+  // same value, and `pans` then only reports a width budget the plan already
+  // guaranteed. The phone panel stack of §9 (below 600) commits a one-column
+  // plan at that same pinned scale, so it neither scrolls sideways nor unzooms
+  // its text under the 8 px pill floor; `grid-relaxed` is a grid the plan itself
+  // reports as below that floor, never a plain one.
+  return { status: 'laid-out', view, fit: { direction: 'top-to-bottom', width: plan.world.width, height: plan.world.height, zoom: plan.scale, pans: plan.world.width * plan.scale > options.targetWidth + 1e-6, phone: options.targetWidth <= 390, erdScale: plan.scale }, warnings, orientations: { root: 'rows' }, labelBoxes, erdLabels };
 }

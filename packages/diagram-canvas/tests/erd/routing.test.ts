@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { convertEngramErdScene, type EngramErdScene, type SemanticDocument } from '@sentropic/diagram-core';
 import { cardLineMeasurer } from '../../src/presentation/index.js';
 import { erdText } from '../../src/presentation/erd.js';
-import { planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
-import { ERD_ROUTE_GEOMETRY, erdMarkerEnvelope } from '../../src/layout/erdRoute.js';
+import { ERD_PLAN_GEOMETRY, planErdGeometry, type ErdRenderPlan } from '../../src/layout/erdPlan.js';
+import { ERD_ROUTE_GEOMETRY, erdMarkerEnvelope, routeErd } from '../../src/layout/erdRoute.js';
 import { loadErdFixture } from '../../test-support/erdFixtures.js';
 
 /**
@@ -15,6 +16,7 @@ import { loadErdFixture } from '../../test-support/erdFixtures.js';
  * and hub@992 on a 2D grid rather than one column.
  */
 const measure = cardLineMeasurer();
+const scenes = JSON.parse(readFileSync(new URL('../../../diagram-core/tests/fixtures/erd/ERD-SCENES.json', import.meta.url), 'utf8')).ontologies as EngramErdScene[];
 const docs = Object.fromEntries((['erd-hub-12', 'erd-core-4'] as const).map(name => [name, convertEngramErdScene(loadErdFixture(name)).document])) as Record<string, SemanticDocument>;
 const hub = docs['erd-hub-12']!, core = docs['erd-core-4']!;
 const plan = (document: SemanticDocument, width: number): ErdRenderPlan => {
@@ -161,5 +163,76 @@ describe('ERD routing acceptance (L4, DESIGN-r2 §11.2 wide)', () => {
     expect(route!.from.side).toBe(route!.to.side);
     expect(route!.from.coordinate).not.toBe(route!.to.coordinate);
     expect(route!.from.index).not.toBe(route!.to.index);
+  });
+
+  it('should plan the dense 55-relation archi scene inside its budget and its time bound', () => {
+    const archi = convertEngramErdScene(scenes.find(scene => scene.id === 'diagram:archi@1')!).document;
+    const relations = Object.keys(archi.relations).length;
+    expect(relations).toBeGreaterThanOrEqual(55);
+    const started = performance.now();
+    const result = plan(archi, 1440);
+    const elapsed = performance.now() - started;
+    expect(result.audit.routing.relations).toBe(relations);
+    expect(result.audit.routing.routed).toBe(relations);
+    expect(result.audit.routing.pills).toBe(relations);
+    // Every candidate operation is charged, and the ceiling holds (§6.7 P1.4).
+    expect(result.solver.candidateEvaluations).toBeGreaterThan(0);
+    expect(result.solver.candidateEvaluations).toBeLessThanOrEqual(ERD_PLAN_GEOMETRY.maxCandidateEvaluations);
+    // Dense acceptance schema under a hard time bound: the enumeration is
+    // budgeted, not wall-clock cut, so this only catches a runaway.
+    expect(elapsed).toBeLessThan(20_000);
+  });
+
+  it('should stop the enumeration at once when the routing budget is spent, and charge every operation', () => {
+    const cards = new Map([
+      ['a', { x: 0, y: 0, width: 240, height: 135 }],
+      ['b', { x: 600, y: 0, width: 240, height: 135 }]
+    ]);
+    const requests = [0, 1, 2].map(index => ({ relation: 'r' + index, from: { entity: 'a' }, to: { entity: 'b' } }));
+    const problem = (remaining: number) => ({
+      cards, world: { width: 1000, height: 600 }, trackX: [300, 400, 500], trackY: [200, 300, 400], requests, budget: { remaining }
+    });
+    const generous = problem(1_000_000);
+    expect(routeErd(generous).failed).toEqual([]);
+    expect(generous.budget.remaining).toBeLessThan(1_000_000);
+    // A budget of five evaluations cannot serve three relations: the router
+    // stops the pass the moment the budget is spent and reports the rest as
+    // failed instead of finishing on money it does not have.
+    const tight = problem(5);
+    const solution = routeErd(tight);
+    expect(tight.budget.remaining).toBeLessThan(0);
+    expect(solution.failed.length).toBeGreaterThan(0);
+    expect(solution.routes.size + solution.failed.length).toBe(requests.length);
+  });
+
+  it('should never commit a route that crosses or doubles back over itself', () => {
+    const archi = convertEngramErdScene(scenes.find(scene => scene.id === 'diagram:archi@1')!).document;
+    for (const document of [hub, core, archi]) {
+      const result = plan(document, document === archi ? 1440 : 992);
+      for (const route of result.routes) {
+        const segments = segmentsOf(route.points);
+        for (let i = 0; i < segments.length; i += 1)
+          for (let j = i + 2; j < segments.length; j += 1) {
+            const p = segments[i]!, q = segments[j]!;
+            if (i === 0 && j === segments.length - 1
+              && p.a.x === q.b.x && p.a.y === q.b.y) continue;
+            let overlap: boolean;
+            if (p.horizontal === q.horizontal) {
+              if (p.horizontal ? p.a.y !== q.a.y : p.a.x !== q.a.x) overlap = false;
+              else {
+                const [p0, p1] = p.horizontal ? [Math.min(p.a.x, p.b.x), Math.max(p.a.x, p.b.x)] : [Math.min(p.a.y, p.b.y), Math.max(p.a.y, p.b.y)];
+                const [q0, q1] = p.horizontal ? [Math.min(q.a.x, q.b.x), Math.max(q.a.x, q.b.x)] : [Math.min(q.a.y, q.b.y), Math.max(q.a.y, q.b.y)];
+                overlap = Math.min(p1, q1) - Math.max(p0, q0) > EPS;
+              }
+            } else {
+              const h = p.horizontal ? p : q, v = p.horizontal ? q : p;
+              const x = v.a.x, y = h.a.y;
+              overlap = x > Math.min(h.a.x, h.b.x) + EPS && x < Math.max(h.a.x, h.b.x) - EPS
+                && y > Math.min(v.a.y, v.b.y) + EPS && y < Math.max(v.a.y, v.b.y) - EPS;
+            }
+            expect(overlap, route.relation + ' segments ' + i + '/' + j).toBe(false);
+          }
+      }
+    }
   });
 }, 180_000);
