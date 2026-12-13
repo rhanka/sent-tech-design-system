@@ -231,22 +231,66 @@ function sharedPortStub(
   return false;
 }
 
-/** True for the one segment a fan member draws out of the shared head it belongs to. */
-function isFanTrunkSegment(route: CheckedRoute, segIndex: number): boolean {
-  if (route.fanHubEnd === undefined) return false;
-  return route.fanHubEnd === "source" ? segIndex === 0 : segIndex === Math.max(0, route.points.length - 2);
-}
-
-/** True for the one elbow a fan member turns at on its way out of the shared head. */
-function isFanTrunkElbow(route: CheckedRoute, elbowIndex: number): boolean {
-  if (route.fanHubEnd === undefined) return false;
-  return route.fanHubEnd === "source" ? elbowIndex === 0 : elbowIndex === Math.max(0, route.points.length - 3);
+/**
+ * How many segments two members of one fan really share before they diverge: the longest common
+ * leading run of points out of a shared source head, or trailing run into a shared target head.
+ * The trunk is whatever the two routes agree on — not a fixed segment count, not a fixed elbow —
+ * so members that leave their head along several shared segments are exempt on every one of them,
+ * and members that diverge at their first bend are exempt on nothing after it.
+ */
+function sharedTrunkSegments(left: CheckedRoute, right: CheckedRoute): number {
+  if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return 0;
+  const a = left.points, b = right.points;
+  let points = 0;
+  if (left.fanHubEnd === "source") {
+    while (points < a.length && points < b.length && samePoint(a[points]!, b[points]!)) points += 1;
+  } else {
+    while (points < a.length && points < b.length && samePoint(a[a.length - 1 - points]!, b[b.length - 1 - points]!)) points += 1;
+  }
+  return Math.max(0, points - 1);
 }
 
 /** The shared trunk out of one head: the only thing two members of a fan may coincide on. */
 function sharesFanTrunk(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
   if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
-  return isFanTrunkSegment(left, leftIndex) && isFanTrunkSegment(right, rightIndex);
+  const trunk = sharedTrunkSegments(left, right);
+  if (trunk <= 0) return false;
+  return left.fanHubEnd === "source"
+    ? leftIndex < trunk && rightIndex < trunk
+    : leftIndex >= left.points.length - 1 - trunk && rightIndex >= right.points.length - 1 - trunk;
+}
+
+/** The one join where two members of a fan leave the trunk: an elbow ON the shared run. */
+function sharesFanTrunkElbow(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
+  if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
+  const trunk = sharedTrunkSegments(left, right);
+  if (trunk <= 0) return false;
+  // Elbow `i` of a route is its point `i + 1` (`segmentsOf` skips nothing here: an elbow is
+  // always a real turn between two real segments).
+  return left.fanHubEnd === "source"
+    ? leftIndex + 1 <= trunk && rightIndex + 1 <= trunk
+    : leftIndex + 1 >= left.points.length - 1 - trunk && rightIndex + 1 >= right.points.length - 1 - trunk;
+}
+
+/**
+ * The segment where two members of one fan take leave of each other: the first segment past their
+ * shared trunk. Both start on the last point they agree on, so the part of it they have in common
+ * is exactly the trunk's own continuation — a fan that splits at 40 and at 90 px out is one run
+ * for 40 px, not two overlapping routes. It is NOT a licence for the rest of that segment (past the
+ * shorter member's turn the run is that member's alone) nor for any later one: the audit still
+ * reports a member that doubles back onto another's route further out.
+ */
+function sharesFanDivergence(left: CheckedRoute, leftIndex: number, right: CheckedRoute, rightIndex: number): boolean {
+  if (left.fanGroupId === undefined || left.fanGroupId !== right.fanGroupId) return false;
+  if (left.fanHubEnd === undefined || left.fanHubEnd !== right.fanHubEnd) return false;
+  const trunk = sharedTrunkSegments(left, right);
+  const a = left.points, b = right.points;
+  if (left.fanHubEnd === "source") {
+    if (!samePoint(a[0]!, b[0]!)) return false;
+    return leftIndex === trunk && rightIndex === trunk;
+  }
+  if (!samePoint(a[a.length - 1]!, b[b.length - 1]!)) return false;
+  return leftIndex === a.length - 2 - trunk && rightIndex === b.length - 2 - trunk;
 }
 
 /**
@@ -316,7 +360,8 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
           if (overlap <= EPS) continue;
           const sep = Math.abs(segA.coord - segB.coord);
           // Segments shared by members of the same comb (trunk / hub segment) are exempt among themselves (§4.6 step 7).
-          if ((sameComb || sharesFanTrunk(left.route, segA.index, right.route, segB.index)) && sep <= EPS) continue;
+          if ((sameComb || sharesFanTrunk(left.route, segA.index, right.route, segB.index)
+            || sharesFanDivergence(left.route, segA.index, right.route, segB.index)) && sep <= EPS) continue;
           // A shared port can have a short escape stub. Long overlaps and
           // coincident straight routes remain conflicts.
           if (
@@ -359,7 +404,10 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
           // Shared trunk/hub join elbows of the same comb, or the one join where
           // two members of an archimate fan leave their shared head, are exempt
           // among themselves (§4.6 step 7).
-          const fanTrunkJoin = sameFan && isFanTrunkElbow(left.route, e1i) && isFanTrunkElbow(right.route, e2i);
+          // The split itself belongs to that run: the two corners where the members take their own
+          // way sit on the diverging segments, so they are one join however far apart they land.
+          if (sameFan && sharesFanDivergence(left.route, e1i, right.route, e2i)) continue;
+          const fanTrunkJoin = sameFan && sharesFanTrunkElbow(left.route, e1i, right.route, e2i);
           if ((sameComb || fanTrunkJoin) && dist <= EPS) continue;
           if (dist < minElbowDist) minElbowDist = dist;
         }
@@ -385,6 +433,8 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
     readonly isArrowhead: boolean;
     readonly combGroupId: string | undefined;
     readonly fanGroupId: string | undefined;
+    /** True for the end of the route that carries the fan's one shared head. */
+    readonly fanHub: boolean;
   }
   const docksByEntity = new Map<string, DockPoint[]>();
   const arrowheads: DockPoint[] = [];
@@ -407,6 +457,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       isArrowhead: hasStartArrow,
       combGroupId: route.combGroupId,
       fanGroupId: route.fanGroupId,
+      fanHub: route.fanHubEnd === "source",
     };
     const endEntry: DockPoint = {
       routeId: route.id,
@@ -416,6 +467,7 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
       isArrowhead: hasEndArrow,
       combGroupId: route.combGroupId,
       fanGroupId: route.fanGroupId,
+      fanHub: route.fanHubEnd === "target",
     };
     pushDock(startEntry);
     pushDock(endEntry);
@@ -430,8 +482,9 @@ export function checkRouteSpacing(input: CheckRouteSpacingInput): RouteSpacingRe
         if (a.port !== undefined && a.port === b.port && samePoint(a.point, b.point)) continue;
         // Shared hub dock of members in the same comb is exempt among themselves (§4.6 step 7).
         if (a.combGroupId !== undefined && a.combGroupId === b.combGroupId && samePoint(a.point, b.point)) continue;
-        // Members of one archimate fan share one head, hence one dock point.
-        if (a.fanGroupId !== undefined && a.fanGroupId === b.fanGroupId && samePoint(a.point, b.point)) continue;
+        // Members of one archimate fan share one head, hence one dock point — at the HUB end only.
+        // Their far docks are ordinary docks and owe each other `routeSpacing` like any other.
+        if (a.fanGroupId !== undefined && a.fanGroupId === b.fanGroupId && a.fanHub && b.fanHub && samePoint(a.point, b.point)) continue;
         // Pairs of arrowhead tips on the same entity are counted once below as `arrowhead-spacing`.
         if (a.isArrowhead && b.isArrowhead) continue;
         const dist = Math.hypot(a.point.x - b.point.x, a.point.y - b.point.y);

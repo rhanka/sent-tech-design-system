@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { relationRoute } from "@sentropic/diagram-canvas";
 import { describe, expect, it } from "vitest";
 import { dossierDiagramLayout, drawDossierDiagram, prepareDossierDiagram } from "../src/focus-diagrams/diagram-layout.js";
 import { readDossierScene } from "../src/focus-diagrams/diagram-source.js";
@@ -252,7 +253,8 @@ describe("archimate@2 layer bands route in the corridors between the frames", ()
   });
 
   it("never crosses a painted zone label such as « Application »", () => {
-    const { svg } = wide();
+    const drawing = wide();
+    const { svg, diagnostics } = drawing;
     const zones = zonesOf(svg);
     expect(svg).toContain("Application");
     for (const zone of zones) expect(zone.tab.width).toBeGreaterThan(0);
@@ -263,7 +265,135 @@ describe("archimate@2 layer bands route in the corridors between the frames", ()
         .map((z) => `${route} crosses the ${z.tab.width}x${z.tab.height} label of a zone`);
     });
     expect(crossings).toEqual([]);
+    // P2-3: the router AND the audit read that same painted tab (`tabBoxOf`), never the full-width
+    // title reserve: a link the router draws beside a tab is not a clearance conflict against a
+    // reserve the painter does not draw. This dense scene does report its route spacing, but no
+    // conflict of it is a link the corridor forced too close to a frame's title.
+    const spacing = "routeSpacing" in drawing.result ? drawing.result.routeSpacing : undefined;
+    expect((spacing?.conflicts ?? []).map((conflict) => conflict.kind)).not.toContain("link-to-border");
+    expect(diagnostics.length).toBeGreaterThan(0); // the dense scene does report its own spacing
   });
+});
+
+/**
+ * P1-3 / P2-1: the corridor a relation is held in comes from the docks the layout COMMITS and from
+ * the frames it is really nested in — never from a bounding box — and its `route-corridor-escape`
+ * diagnostic is read back from the final route. This suite re-derives the corridor from outside
+ * (the scene's own `groupingContainment` ancestry, the painted frame boxes, the dock-to-dock route
+ * the view carries) and requires the diagnostic to say exactly what that geometry says: no obsolete
+ * warning, no silent escape — at 1440 where every link fits, and at 380 where the single column
+ * really forces fourteen of them out of their stack.
+ */
+describe("archimate@2 corridor constraint and its escape diagnostic", () => {
+  const audit = (id: string, width: number) => {
+    const drawing = draw(id, width);
+    if (drawing.result.status !== "laid-out") throw new Error(`${id} refused at ${width}`);
+    const { view, warnings } = drawing.result;
+    const { scene } = load(id);
+    // The scene's own containment: a `parent` of a groupingContainment relation is a frame.
+    const parentOf = new Map<string, string>();
+    for (const rel of Object.values(scene.relations)) {
+      if (rel.type !== "groupingContainment") continue;
+      const parent = rel.endpoints.find((endpoint) => endpoint.role === "parent")!.target;
+      const child = rel.endpoints.find((endpoint) => endpoint.role !== "parent")!.target;
+      parentOf.set(child, parent);
+    }
+    const frames = new Set(parentOf.values());
+    const boxOf = new Map<string, { x: number; y: number; width: number; height: number }>();
+    const entityOf = new Map<string, string>();
+    for (const occurrence of Object.values(view.entityOccurrences)) {
+      entityOf.set(occurrence.id, occurrence.entity);
+      boxOf.set(occurrence.entity, occurrence.geometry);
+    }
+    // Sibling groups of frames, by the parent they share: the ancestry rule, not the boxes.
+    const groups: { parent: string | undefined; box: { x: number; y: number; width: number; height: number } }[] = [];
+    const byParent = new Map<string | undefined, string[]>();
+    for (const frame of [...frames].sort()) {
+      const parent = parentOf.get(frame);
+      byParent.set(parent, [...(byParent.get(parent) ?? []), frame]);
+    }
+    for (const [parent, members] of byParent) {
+      if (members.length < 2 || !members.every((member) => boxOf.has(member))) continue;
+      const boxes = members.map((member) => boxOf.get(member)!);
+      const x = Math.min(...boxes.map((box) => box.x)), y = Math.min(...boxes.map((box) => box.y));
+      groups.push({
+        parent,
+        box: { x, y, width: Math.max(...boxes.map((box) => box.x + box.width)) - x, height: Math.max(...boxes.map((box) => box.y + box.height)) - y },
+      });
+    }
+    const ancestry = (entity: string | undefined): Set<string | undefined> => {
+      const chain = new Set<string | undefined>();
+      for (let parent = entity === undefined ? undefined : parentOf.get(entity); parent !== undefined; parent = parentOf.get(parent)) chain.add(parent);
+      chain.add(undefined);
+      return chain;
+    };
+    const holds = (point: { x: number; y: number }, box: { x: number; y: number; width: number; height: number }) =>
+      point.x >= box.x - 1e-6 && point.x <= box.x + box.width + 1e-6 && point.y >= box.y - 1e-6 && point.y <= box.y + box.height + 1e-6;
+    const leaves = (route: readonly { x: number; y: number }[], box: { x: number; y: number; width: number; height: number }) =>
+      route.some((point) => !holds(point, box));
+    const constrained: string[] = [];
+    const escaped: string[] = [];
+    // A formed comb paints its members as one trunk, so they are not routed relations at all: the
+    // layout keeps its corridor constraint for the plain edges, and so does this oracle.
+    const combbed = new Set((drawing.result.combGroups ?? []).flatMap((group) => group.members.map(String)));
+    for (const occurrence of Object.values(view.relationOccurrences)) {
+      // containment is not a link: a groupingContainment relation paints no route
+      if (scene.relations[String(occurrence.relation)]?.type === "groupingContainment") continue;
+      if (combbed.has(String(occurrence.id))) continue;
+      const route = relationRoute(view, occurrence.id);
+      if (route === undefined || route.length < 2) continue;
+      const source = entityOf.get(occurrence.endpoints.find((endpoint) => endpoint.role === "source")!.occurrence);
+      const target = entityOf.get(occurrence.endpoints.find((endpoint) => endpoint.role === "target")!.occurrence);
+      if (source === undefined || target === undefined) continue;
+      const sourceChain = ancestry(source), targetChain = ancestry(target);
+      const corridor = groups
+        .filter((group) => sourceChain.has(group.parent) && targetChain.has(group.parent))
+        .filter((group) => holds(route[0]!, group.box) && holds(route[route.length - 1]!, group.box))
+        .sort((left, right) => left.box.width * left.box.height - right.box.width * right.box.height)[0]?.box;
+      if (corridor === undefined) continue;
+      constrained.push(occurrence.id);
+      if (leaves(route, corridor)) escaped.push(occurrence.id);
+    }
+    // the warning names the relation OCCURRENCE it was raised for, like every other leg of the
+    // pipeline: the id is directly comparable with the routes above
+    const warned = warnings.filter((warning) => warning.code === "route-corridor-escape")
+      .flatMap((warning) => warning.refs.map(String));
+    const routeOf = (wanted: string) => (view.relationOccurrences[wanted as never] === undefined ? undefined : relationRoute(view, wanted as never));
+    return { constrained, escaped: [...new Set(escaped)].sort(), warned: [...new Set(warned)].sort(), groups, routeOf };
+  };
+
+  it("reports exactly the links that really leave their own stack at 380, and none at 1440", () => {
+    const wide = audit("cross-layer-relationships", 1440);
+    // the three bands are siblings at the root: ONE stack, one envelope
+    expect(wide.groups).toHaveLength(1);
+    expect(wide.warned).toEqual([]);
+    expect(wide.escaped).toEqual([]);
+    expect(wide.constrained.length).toBeGreaterThan(20); // every inter-layer link is constrained
+    // …the single column: two frames of the same stack sit between the ends of a relation, so the
+    // corridor between them is not admissible and the route leaves the stack outright
+    const phone = audit("cross-layer-relationships", 380);
+    expect(phone.constrained.length).toBeGreaterThan(0);
+    expect(phone.escaped).toHaveLength(14);
+    expect(phone.warned).toEqual(phone.escaped);
+    // the diagnostic is not a habit: each warned route really does leave the stack's envelope
+    const envelope = phone.groups[0]!.box;
+    const outside = (point: { x: number; y: number }) => point.x < envelope.x - 1e-6 || point.x > envelope.x + envelope.width + 1e-6
+      || point.y < envelope.y - 1e-6 || point.y > envelope.y + envelope.height + 1e-6;
+    for (const id of phone.warned) expect(phone.routeOf(id)!.some(outside), id).toBe(true);
+  }, 120_000);
+
+  it("holds the same bidirectionally on every scene and width", () => {
+    let escapedTotal = 0;
+    for (const id of [...FOCUS_GATE, "cross-layer-relationships"]) {
+      for (const width of [1440, 992, 380]) {
+        const result = audit(id, width);
+        expect(result.warned, `${id} at ${width}`).toEqual(result.escaped);
+        escapedTotal += result.escaped.length;
+      }
+    }
+    // not vacuous: the phone column of the cross-layer scene really does lose fourteen links
+    expect(escapedTotal).toBe(14);
+  }, 180_000);
 });
 
 describe("archimate@2 single-column phone layouts", () => {
