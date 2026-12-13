@@ -38,3 +38,48 @@ describe('ERD Svelte host', () => {
       expect(node.querySelectorAll('[data-erd-field]')).toHaveLength(fields);
     });
 });
+
+describe('ERD Svelte host, phone panels (DESIGN-r2 §9)', () => {
+  const scene = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
+  for (const width of [340, 360, 390, 412])
+    it('should never scroll the drawing sideways at ' + width + ' px', async () => {
+      const data = convertEngramErdScene(scene);
+      const mounted = render(DiagramSceneFigure, { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, targetWidth: width, title: scene.id });
+      await tick();
+      const root = mounted.container;
+      expect(root.querySelector('[data-scene-refused]')).toBeNull();
+      const extent = root.querySelector<HTMLElement>('.st-diagramSceneFigure-extent')!;
+      const contentWidth = Number.parseFloat(extent.style.width);
+      // The rendered overflow, not a plan flag: the drawing's own extent is the
+      // width the host would have to scroll, and it stays inside the viewport.
+      expect(contentWidth).toBeLessThanOrEqual(width);
+      expect(root.querySelectorAll('[data-scene-kind="erd"]')).toHaveLength(scene.classes.length);
+    });
+});
+
+describe('ERD Svelte host, planned pills (DESIGN-r2 §8.1)', () => {
+  it('should paint the planned pill box with the planned typography', async () => {
+    const source = scenes.find(candidate => candidate.id === 'engram:engram-spec@1')!;
+    const data = convertEngramErdScene(source);
+    const mounted = render(DiagramSceneFigure, { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, title: source.id });
+    await tick();
+    const pills = [...mounted.container.querySelectorAll<HTMLElement>('[data-erd-pill]')];
+    expect(pills).toHaveLength(source.relations.length);
+    for (const pill of pills) {
+      // The host owns the typography, the plan owns the box: three lines at 16
+      // plus the 4 px paddings, inside the planned 192-unit cap.
+      const lines = pill.querySelectorAll('span').length;
+      expect(lines).toBeGreaterThan(0);
+      expect(Number.parseFloat(pill.style.height)).toBeCloseTo(lines * 16 + 8, 6);
+      expect(Number.parseFloat(pill.style.width)).toBeLessThanOrEqual(192);
+      // Painted, not just planned: the host carries the plan typography inline,
+      // so it paints the same pill as the SVG path whatever the stylesheet does.
+      expect(pill.style.fontSize).toBe('12px');
+      expect(pill.style.lineHeight).toBe('16px');
+      expect(pill.style.paddingTop).toBe('4px');
+      expect(pill.style.paddingLeft).toBe('8px');
+      expect(pill.style.borderRadius).toBe('999px');
+      expect(pill.style.boxSizing).toBe('border-box');
+    }
+  });
+});

@@ -426,8 +426,8 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
               </div>
               </template>
               </template>
-              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
-                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
+              <div v-for="edgeLabel in scene.labels" :key="edgeLabel.occurrence" class="st-diagramSceneFigure-edgeLabel" :data-scene-label="edgeLabel.occurrence" :data-on-route="edgeLabel.onRoute ? '' : undefined" :data-connector-mode="scene.r7Connectors && !edgeLabel.erd ? 'r7' : undefined" :title="edgeLabel.title" :data-erd-label="edgeLabel.erd || undefined" :data-erd-pill="edgeLabel.erdPill ? '' : undefined" :data-process-pill="scene.processConnectors && !edgeLabel.erd && edgeLabel.bundle === undefined ? '' : undefined"
+                :style="`left:${edgeLabel.box.x}px;top:${edgeLabel.box.y}px;width:${edgeLabel.box.width}px;height:${edgeLabel.box.height}px${(scene.processConnectors || scene.r7Connectors) && !edgeLabel.erd && edgeLabel.bundle === undefined ? ';border-radius:999px' : ''}${edgeLabel.erdPill ? ';box-sizing:border-box;font-size:12px;line-height:16px;padding:4px 8px;border-radius:999px' : ''}${animating ? `;opacity:${eased}` : ''}`">
                 <template v-if="edgeLabel.bundle !== undefined">
                   <strong class="st-diagramSceneFigure-bundleHeader">{{ edgeLabel.bundle.header }}</strong>{{ ' ' }}<div v-for="(group, index) in edgeLabel.bundle.groups" :key="index" class="st-diagramSceneFigure-bundleRelation" :data-bundle-relation="index">
                     <span aria-hidden="true">•</span><div><span v-for="(line, i) in group.lines" :key="i">{{ line }}</span></div>
@@ -696,6 +696,20 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     line-height: var(--st-diagram-edge-label-line-height);
   }
   .st-diagramSceneFigure-edgeLabel > span { display: block; flex: none; height: var(--st-diagram-edge-label-line-height, var(--st-diagram-label-line-height, 22px)); }
+  /* DESIGN-r2 §8.1: an ERD pill is planned, not measured by the host. The host
+     applies the planned typography (12/16 text, 8×4 padding, half-height
+     radius) inside the planned box, so the painted pill equals the plan box:
+     the SVG path, the Svelte host and the Vue host paint the same pill. */
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] {
+    align-items: center;
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: var(--st-diagram-erd-pill-font-size, 12px);
+    justify-content: center;
+    line-height: var(--st-diagram-erd-pill-line-height, 16px);
+    padding: var(--st-diagram-erd-pill-padding-y, 4px) var(--st-diagram-erd-pill-padding-x, 8px);
+  }
+  .st-diagramSceneFigure-edgeLabel[data-erd-pill] > span { height: var(--st-diagram-erd-pill-line-height, 16px); }
   .st-diagramSceneFigure-bundleHeader { display: block; padding: var(--st-component-diagramScene-labelPadding, 4px); font-weight: 400; }
   .st-diagramSceneFigure-bundleRelation { display: flex; align-self: stretch; gap: var(--st-component-diagramScene-bundleMarkerGap, 6px); padding: var(--st-component-diagramScene-labelPadding, 4px); box-shadow: inset 0 var(--st-component-diagramScene-labelBorderWidth, 1px) 0 var(--st-component-diagramScene-labelBorder, var(--st-semantic-border-subtle)); }
   .st-diagramSceneFigure-bundleRelation div { display: flex; flex-direction: column; }
