@@ -2,8 +2,29 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createComponent, foundation, semantic } from "@sentropic/design-system-tokens";
-import { compileTheme, compileThemeWithModes } from "./compile.js";
+import { compileTheme, compileThemeStyleTag, compileThemeWithModes, validateCompileOptions } from "./compile.js";
 import { sentTechTheme } from "./themes/sent-tech.js";
+import { assertTenantTheme } from "./schema.js";
+
+/**
+ * Record the length of every string handed to `String.prototype.trim` while
+ * `run` executes. `trim()` copies the whole string, so this is the observation
+ * that proves a metadata guard runs on the length read and not after the copy.
+ */
+function trimLengthsDuring(run: () => void): number[] {
+  const originalTrim = String.prototype.trim;
+  const lengths: number[] = [];
+  String.prototype.trim = function (this: string): string {
+    lengths.push(this.length);
+    return originalTrim.call(this);
+  };
+  try {
+    run();
+  } finally {
+    String.prototype.trim = originalTrim;
+  }
+  return lengths;
+}
 
 describe("compileTheme", () => {
   it("compiles a tenant theme into scoped CSS variables", () => {
@@ -32,6 +53,15 @@ describe("compileTheme", () => {
     expect(css).toContain('[data-st-theme="icon-override"]');
     expect(css).toContain("--st-component-icon-strokeWidth: 1.5;");
     expect(css).toContain("--st-component-icon-color: rgb(0 90 200);");
+  });
+
+  it("wraps the compiled CSS body in a style tag without asserting on the tag itself", () => {
+    const tag = compileThemeStyleTag(sentTechTheme);
+    expect(tag.startsWith('<style data-st-theme-style="sent-tech">\n')).toBe(true);
+    expect(tag.endsWith("</style>")).toBe(true);
+    // Exactly one closing tag: the wrapper's own. The body must not add one.
+    expect(tag.match(/<\/style>/gi)).toHaveLength(1);
+    expect(tag).toContain(compileTheme(sentTechTheme));
   });
 
   it("rejects malformed themes", () => {
@@ -77,6 +107,48 @@ describe("compileTheme", () => {
       expect(diskCss, `${id}.css archimate businessFill`).toContain("--st-component-diagramArchimate-businessFill:");
       expect(diskCss, `${id}.css archimate nodeWidth`).toContain("--st-component-diagramArchimate-nodeWidth: 260px;");
     }
+  });
+});
+
+describe("tenant theme metadata is bounded before it is copied", () => {
+  // The longest accepted metadata: the label bound is the larger of the two.
+  const MAX_METADATA_LENGTH = 120;
+  const oversized = (character: string) => character.repeat(1_000_000);
+
+  it("refuses an oversized id and an oversized label on their length read", () => {
+    const idLengths = trimLengthsDuring(() => {
+      expect(() =>
+        assertTenantTheme({ id: oversized("a"), label: "Probe", mode: "light", tokens: {} })
+      ).toThrow(/Theme id must match/);
+    });
+    expect(idLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+
+    const labelLengths = trimLengthsDuring(() => {
+      expect(() =>
+        assertTenantTheme({ id: "probe", label: oversized("b"), mode: "light", tokens: {} })
+      ).toThrow(/Theme label must be printable/);
+    });
+    expect(labelLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+  });
+
+  it("keeps the compiler's preliminary assertion on the same bounds", () => {
+    const theme = (id: string) => ({ id, label: "Probe", mode: "light" as const, tokens: {} });
+    // compileTheme runs assertTenantTheme (shape) before normalizeTenantTheme
+    // (values): neither path may copy a caller-controlled metadata string.
+    const idLengths = trimLengthsDuring(() => {
+      expect(() => compileTheme(theme(oversized("a")))).toThrow(/Theme id/);
+    });
+    expect(idLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+
+    const labelLengths = trimLengthsDuring(() => {
+      expect(() => compileTheme({ ...theme("probe"), label: oversized("b") })).toThrow(/Theme label/);
+    });
+    expect(labelLengths.filter((length) => length > MAX_METADATA_LENGTH)).toEqual([]);
+  });
+
+  it("still accepts metadata at the accepted bounds", () => {
+    expect(() => assertTenantTheme({ id: "a".repeat(64), label: "b".repeat(120), mode: "light", tokens: {} })).not.toThrow();
+    expect(() => assertTenantTheme({ id: "probe", label: "Probe", mode: "light", tokens: {} })).not.toThrow();
   });
 });
 
@@ -131,5 +203,106 @@ describe("compileThemeWithModes", () => {
     expect(css).toContain("--st-component-diagramScene-controlIconSize: var(--st-component-button-anatomy-density-sm-fontSize);");
     expect(css).toContain("--st-component-diagramScene-controlGap: var(--st-spacing-1);");
     expect(css).toContain("--st-component-diagramScene-fullscreenPadding: var(--st-spacing-4);");
+  });
+});
+
+describe("compile options: fail-closed selector grammar", () => {
+  const rejected = [
+    [":root;", "declaration delimiter"],
+    ["@media screen", "at-rule"],
+    ["/*x*/", "comment"],
+    ["\\3a root", "backslash escape"],
+    ["a{}", "rule braces"],
+    [":root {}", "rule braces after :root"],
+    [':root[x=1]', "unquoted attribute"],
+    [":root:hover", "unsupported pseudo-class"],
+    [":root:not()", "empty :not argument"],
+    [":root:not(*)", "universal selector inside :not"],
+    [":root:not(:root)", "pseudo-class inside :not"],
+    [":root:not(:not(.a))", "nested :not"],
+    [":root:not(.a, .b)", "comma inside :not"],
+    [":root:not(.a .b)", "descendant combinator inside :not"],
+    [":root:not(.a > .b)", "child combinator inside :not"],
+    [":root:not(.a", "unclosed :not argument"],
+    [":root:not(.a);", "declaration delimiter after :not"],
+    [":root:not(.a){}", "rule braces after :not"],
+    [":root:not(.a) .child", "descendant combinator after :not"],
+    [":root:not(.a):hover", "unsupported pseudo-class after :not"],
+    [":root:not([data-x=1])", "unquoted attribute inside :not"],
+    [':root:not([data-x="a;b"])', "delimiter inside a :not attribute value"],
+    [':root:not([data-x="a"])</style>', "style breakout after :not"],
+    ["div", "type selector"],
+    ["*", "universal selector"],
+    [":root .child", "descendant combinator"],
+    [":root,", "trailing comma"],
+    ['[data-x="a" b]', "unexpected token in attribute"],
+    ['[data-x=""] ;', "trailing delimiter"],
+    ['[data-x="sa\\fe"]', "escape inside attribute value"],
+    [':root\n.rule', "newline"],
+    [':root\u0000', "NUL"],
+    ["!important", "priority"],
+    ["x".repeat(257), "over-long selector"]
+  ] as const;
+
+  for (const [selector, name] of rejected) {
+    it(`rejects the ${name} ${JSON.stringify(selector)}`, () => {
+      const validation = validateCompileOptions({ selector });
+      expect(validation.ok, selector).toBe(false);
+      if (!validation.ok) expect(validation.errors.join("; ")).toMatch(/selector/);
+      expect(() => compileTheme(sentTechTheme, { selector })).toThrow(/selector/);
+      expect(() => compileThemeStyleTag(sentTechTheme, { selector })).toThrow(/selector/);
+      expect(() => compileThemeWithModes(sentTechTheme, { selector })).toThrow(/selector/);
+    });
+  }
+
+  const accepted = [
+    ":root",
+    ".st-scope",
+    '[data-st-theme="sent-tech"]',
+    ':root[data-st-theme="sent-tech"]',
+    ':root.st-scope',
+    '.st-scope[data-st-theme="sent-tech"]',
+    '[data-theme="devmtl"].st-scope',
+    // The docs mode CSS (apps/docs/src/lib/compile-modes.ts) derives its auto
+    // dark selector by appending `:not([data-color-mode="light"])` to the base
+    // selector, for both `:root` and scoped classes: that shape is admitted.
+    ':root:not([data-color-mode="light"])',
+    ":root:not(.dark)",
+    '.app-shell-preview:not([data-color-mode="light"])',
+    '[data-st-theme="sent-tech"]:not([data-color-mode="light"])',
+    ":root:not([data-a=\"b\"][data-c=\"d\"])",
+    ':root, :root:not([data-color-mode="light"])',
+    ':root, [data-theme="devmtl"], [data-st-theme="devmtl"]'
+  ];
+
+  for (const selector of accepted) {
+    it(`accepts the allowlisted selector ${JSON.stringify(selector)}`, () => {
+      expect(validateCompileOptions({ selector }).ok).toBe(true);
+      expect(compileTheme(sentTechTheme, { selector })).toContain(`${selector} {`);
+    });
+  }
+
+  it("accepts and rejects namespaces before compiling", () => {
+    for (const namespace of ["st", "brand", "st-2", "A_b"]) {
+      expect(validateCompileOptions({ namespace }).ok).toBe(true);
+      expect(compileTheme(sentTechTheme, { namespace })).toContain(`--${namespace}-semantic-text-primary`);
+    }
+    for (const namespace of ["1st", "bad namespace", 'st"; color: red;', "-st", "", "a".repeat(33)]) {
+      expect(validateCompileOptions({ namespace }).ok, namespace).toBe(false);
+      expect(() => compileTheme(sentTechTheme, { namespace })).toThrow(/namespace/);
+    }
+  });
+
+  it("never throws from validateCompileOptions, whatever it is handed", () => {
+    for (const input of [null, 42, "selector", [], { selector: 42 }, { namespace: [] }]) {
+      const validation = validateCompileOptions(input as never);
+      expect(validation.ok).toBe(false);
+      if (!validation.ok) expect(validation.errors.length).toBeGreaterThan(0);
+    }
+    expect(validateCompileOptions().ok).toBe(true);
+  });
+
+  it("defaults the selector from the validated theme id", () => {
+    expect(compileTheme(sentTechTheme)).toContain('[data-st-theme="sent-tech"] {');
   });
 });
