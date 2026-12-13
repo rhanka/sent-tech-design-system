@@ -12,17 +12,20 @@
  */
 
 import { canonicalize, copyWithout, digestOfText } from "../canonical.js";
-import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema } from "../types.js";
-import { CONTRACT_SNAPSHOT_FORMAT } from "../types.js";
+import type { Contract, ContractSnapshot, ObjectSchema, Scalar, Schema, SsrNodeEntries } from "../types.js";
+import { CONTRACT_SNAPSHOT_FORMAT, SSR_NODE_ENTRIES_FORMAT } from "../types.js";
 import { documentSchema, sectionSchema } from "../document-schema.js";
 import { deriveSlotsSchema, lookupOf, sortByJcs, sortEnumMembers, sortedStrings } from "../json-schema.js";
 import { admitSnapshot, contractDigestOf, snapshotDigestOf } from "../snapshot.js";
 import {
+  BROWSER_RESOLVE_CONDITIONS,
+  NODE_EXECUTION_CONDITIONS,
   adapterClosure,
   adapterDigestOf as adapterDigestOfComponent,
   declarationOf,
   runtimeClosure,
   runtimeDigestOf as runtimeDigestOfClosure,
+  ssrDependencyClosure,
 } from "../implementation.js";
 import type { ClosureRoots } from "../implementation.js";
 import { CONTRACT_SOURCES } from "./contracts.js";
@@ -66,6 +69,31 @@ function adapterDigestOf(context: GenerateContext, source: ContractSource): stri
 
 function runtimeDigestOf(context: GenerateContext): string {
   return runtimeDigestOfClosure(runtimeClosure(closureRoots(context)));
+}
+
+/**
+ * The approved Node-conditioned SSR entries (review P1-D r10).
+ *
+ * WHY THE BROWSER CLOSURE IS NOT ENOUGH
+ * `runtimeDigest` and `adapterDigest` walk the browser conditions the client
+ * bundle uses, so `preact/hooks` is hashed as `hooks.module.js` and
+ * `@preact/signals` as `signals.module.js`. The server bundle runs under Node's
+ * conditions and loads `hooks.mjs` and `signals.mjs`: files no digest in this
+ * snapshot described, whose digests the renderer computed at load time and
+ * compared with nothing. What is recorded here is the DIFFERENCE between the two
+ * walks — every file a Node resolution adds, and nothing else — so the snapshot
+ * stays a statement about the build rather than a second copy of the source tree.
+ */
+function ssrNodeEntriesOf(context: GenerateContext): SsrNodeEntries {
+  const roots = closureRoots(context);
+  const browser = ssrDependencyClosure(roots, BROWSER_RESOLVE_CONDITIONS);
+  const covered = new Set(browser.modules.map((module) => module.path));
+  return {
+    format: SSR_NODE_ENTRIES_FORMAT,
+    files: ssrDependencyClosure(roots, NODE_EXECUTION_CONDITIONS)
+      .modules.filter((module) => !covered.has(module.path))
+      .map((module) => ({ path: module.path, digest: module.digest })),
+  };
 }
 
 /**
@@ -158,6 +186,7 @@ export function buildSnapshot(context: GenerateContext): ContractSnapshot {
     id: SNAPSHOT_ID,
     version: SNAPSHOT_VERSION,
     runtimeDigest,
+    ssrNodeEntries: ssrNodeEntriesOf(context),
     contracts,
   } as unknown as ContractSnapshot;
   return { ...snapshot, snapshotDigest: snapshotDigestOf(snapshot) } as ContractSnapshot;

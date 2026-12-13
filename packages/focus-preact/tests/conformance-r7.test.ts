@@ -324,7 +324,10 @@ describe("P1-C — structural schema admission completes before relational proof
 // ---------------------------------------------------------------------------
 
 type BuildKeyFn = (paths: FocusPaths, options?: { verifiedDigest?: string }) => string;
-type LoadDsFn = (paths: FocusPaths, options?: { verifiedDigest?: string }) => Promise<DsLoadResult>;
+type LoadDsFn = (
+  paths: FocusPaths,
+  options?: { verifiedDigest?: string; closures?: ReadonlyMap<string, Closure> },
+) => Promise<DsLoadResult>;
 
 describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)", () => {
   it("keys the SSR build on the verified implementation closure", () => {
@@ -353,7 +356,12 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
     const cacheDir = mkdtempSync(join(tmpdir(), "focus-r7-ssr-nodisk-"));
     try {
       const isolated: FocusPaths = { ...paths(), cacheDir };
-      const loaded = await (loadDs as unknown as LoadDsFn)(isolated);
+      const verification = implementation.verifyImplementationClosure(snapshot().value, {
+        ...roots(),
+        dsModule: dsModuleOf,
+      });
+      expect(verification.ok).toBe(true);
+      const loaded = await (loadDs as unknown as LoadDsFn)(isolated, { closures: verification.closures });
       expect(loaded.built).toBe(true);
       expect(loaded.bundleBytes).toBeGreaterThan(0);
       // The r6/r7 loader answered with a `bundlePath` under `.focus-cache`; the
@@ -377,7 +385,10 @@ describe("P1-D — the SSR bundle is bound to the verified closure (§2.2, §10)
     });
     const verified = coverage.verifiedClosureDigest(verification);
     const keyOf = dsBuildKey as unknown as BuildKeyFn;
-    const loaded = await (loadDs as unknown as LoadDsFn)(paths(), { verifiedDigest: verified });
+    const loaded = await (loadDs as unknown as LoadDsFn)(paths(), {
+      verifiedDigest: verified,
+      closures: verification.closures,
+    });
     expect(loaded.key).toBe(keyOf(paths(), { verifiedDigest: verified }));
     expect(loaded.key).not.toBe(keyOf(paths(), { verifiedDigest: `sha256:${"c".repeat(64)}` }));
   }, 180_000);

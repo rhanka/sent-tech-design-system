@@ -33,7 +33,15 @@ describe("snapshot format", () => {
     expect(value.format).toBe("ds-contract-snapshot/v1");
     expect(value.id).toBe("sentropic.focus.preact");
     expect(value.version).toBe("1.0.0");
-    expect(Object.keys(value).sort()).toEqual(["contracts", "format", "id", "runtimeDigest", "snapshotDigest", "version"]);
+    expect(Object.keys(value).sort()).toEqual([
+      "contracts",
+      "format",
+      "id",
+      "runtimeDigest",
+      "snapshotDigest",
+      "ssrNodeEntries",
+      "version",
+    ]);
     expect(value.contracts.map((entry) => entry.id)).toEqual([...F1]);
     const allowed = new Set(["adapterDigest", "assetProps", "checks", "contractDigest", "events", "id", "propsSchema", "reason", "signals", "slots", "status"]);
     for (const entry of value.contracts) {
@@ -73,13 +81,13 @@ describe("digests are recomputable offline from the snapshot alone (P1-9)", () =
     expect(witness.contracts.every((entry) => entry.digest === entry.declared && entry.canonicalBytes > 0)).toBe(true);
     const pinned = Object.fromEntries(contractsOf().map((entry) => [entry.component, entry.digest]));
     expect(pinned).toEqual({
-      Card: "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e",
-      DataTable: "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a",
-      Tabs: "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69",
-      Tag: "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17",
-      Tile: "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b",
+      Card: "sha256:e5d3f1e047d293832b51d4a887363fe4bd162e2340d6b8c3d8de3720948a09ca",
+      DataTable: "sha256:756e98497811ccfcc749c29c783373b5c3380e92c67eaa22714b985cb4a2349d",
+      Tabs: "sha256:bfe499395804912955bb01d34a55c4780a97b153d216d6534fc15183938da211",
+      Tag: "sha256:2c0586400005127c4b290e36096c48277bf57b37224849b985d46a12ea924a09",
+      Tile: "sha256:78965bb736558fe7e6f349b65af83c7ede346a20de2452f01a5ad12e57c14e76",
     });
-    expect(snapshot().value.snapshotDigest).toBe("sha256:6ad3608eab30623cc9aee6c987bce92e9120892879dfce5774aea03884ae8c65");
+    expect(snapshot().value.snapshotDigest).toBe("sha256:cbd67dfa75dfe4890eb2f99389f9e890900a4110f896b0b4e4a25def7c766e78");
   });
 
   it("is the digest the demo dossier pins", () => {

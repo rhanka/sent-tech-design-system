@@ -130,6 +130,7 @@ function syntheticSnapshot(contract_: Mutable): { snapshot: ContractSnapshot; va
     id: base.id,
     version: base.version,
     runtimeDigest: base.runtimeDigest,
+    ssrNodeEntries: base.ssrNodeEntries,
     contracts: [sealed],
   } as Mutable;
   value.snapshotDigest = snapshotDigestOf(value as unknown as ContractSnapshot);

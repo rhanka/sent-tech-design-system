@@ -16,6 +16,8 @@ export type { JsonValue };
 
 export const CONTRACT_SNAPSHOT_FORMAT = "ds-contract-snapshot/v1" as const;
 export const COMPONENT_KIND = "component" as const;
+/** Format of the snapshot's approved Node-conditioned SSR entries (review P1-D r10). */
+export const SSR_NODE_ENTRIES_FORMAT = "focus-ssr-node-entries/v1" as const;
 export const RESOURCE_ID_PREFIX = "ui://sentropic/components/" as const;
 
 /** `Name ::= Letter (Letter | Digit | "_" | "-"){0,127}` (spec §1). */
@@ -221,12 +223,39 @@ export interface Contract {
   assetProps?: AssetProperty[];
 }
 
+/**
+ * One approved entry of the Node-conditioned SSR dependency closure.
+ *
+ * WHY THE SNAPSHOT RECORDS THESE BYTES (review P1-D r10)
+ * `adapterDigest` and `runtimeDigest` walk the BROWSER conditions, which resolve
+ * `preact/hooks` to `hooks.module.js` and `@preact/signals` to
+ * `signals.module.js`. The server build runs under Node's conditions and loads
+ * `hooks.mjs` and `signals.mjs` instead: files no closure of this snapshot
+ * names. Their digests were computed at load time and compared against nothing,
+ * so editing one under the same package version still executed. Recording the
+ * entries here gives the renderer a second approved set to compare against —
+ * absence from both is a refusal, never an assumption.
+ */
+export interface SsrNodeEntry {
+  /** Closure-style recorded path, e.g. `node_modules/preact/hooks/dist/hooks.mjs`. */
+  readonly path: string;
+  readonly digest: string;
+}
+
+/** The approved Node-conditioned entries of the SSR dependency closure. */
+export interface SsrNodeEntries {
+  readonly format: typeof SSR_NODE_ENTRIES_FORMAT;
+  readonly files: SsrNodeEntry[];
+}
+
 export interface ContractSnapshot {
   format: typeof CONTRACT_SNAPSHOT_FORMAT;
   id: string;
   version: string;
   snapshotDigest: string;
   runtimeDigest: string;
+  /** The second approved set the SSR renderer may execute from (review P1-D r10). */
+  ssrNodeEntries: SsrNodeEntries;
   contracts: Contract[];
 }
 

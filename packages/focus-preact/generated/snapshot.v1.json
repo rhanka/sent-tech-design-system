@@ -2,11 +2,36 @@
   "format": "ds-contract-snapshot/v1",
   "id": "sentropic.focus.preact",
   "version": "1.0.0",
-  "runtimeDigest": "sha256:543eea87aa916016255f90ebddb30b424775a57c1dafb298ad0eaa0f82bd176b",
+  "runtimeDigest": "sha256:d1263cca89e9c684359331c31933405b1d08e078f46dadeafbc9d1852c36686f",
+  "ssrNodeEntries": {
+    "format": "focus-ssr-node-entries/v1",
+    "files": [
+      {
+        "path": "node_modules/@preact/signals-core/dist/signals-core.mjs",
+        "digest": "sha256:0c80bc127d72ecb1496ef116ffddae75079829a3af01e7f417c8e5a6474c68b6"
+      },
+      {
+        "path": "node_modules/@preact/signals/dist/signals.mjs",
+        "digest": "sha256:ba8177597f45acaca4d05dcf3966b527d0a8264cfa2b0a87ace92dff324217f8"
+      },
+      {
+        "path": "node_modules/preact/dist/preact.mjs",
+        "digest": "sha256:c30e721ebfdc6e2ad4c18c14d2dfb82667829c8aec27de1207774e3fc16858a8"
+      },
+      {
+        "path": "node_modules/preact/hooks/dist/hooks.mjs",
+        "digest": "sha256:a6ee626f2d01570592dd569a792e3f050154aa02890eead8c223fa3ed5aa3d5a"
+      },
+      {
+        "path": "node_modules/preact/jsx-runtime/dist/jsxRuntime.mjs",
+        "digest": "sha256:43af8eff4027c4d275700d867a65943353e8003dae2681c1632c4a12012db3f3"
+      }
+    ]
+  },
   "contracts": [
     {
       "id": "Card",
-      "adapterDigest": "sha256:041cb80284d8b54abeebacdaa0ad2a4f19fc591b113dad4856aa61b585b915c4",
+      "adapterDigest": "sha256:896ca27232098f6ea38e77bc67b8ac9d680a62f1a5709d186625a6aaf25d82c3",
       "status": "admissible",
       "reason": "Declarative content and a bounded body slot",
       "propsSchema": {
@@ -45,11 +70,11 @@
           "text": true
         }
       ],
-      "contractDigest": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e"
+      "contractDigest": "sha256:e5d3f1e047d293832b51d4a887363fe4bd162e2340d6b8c3d8de3720948a09ca"
     },
     {
       "id": "DataTable",
-      "adapterDigest": "sha256:cf1779f471514b87cca0f91ab263e2a193bb6f5c775649a85b38ef91e06ae710",
+      "adapterDigest": "sha256:bada985ef934b2245c3fafaa5cf1c8c0cfe6b39e4b85461b1639d68074849715",
       "status": "admissible-with-actions",
       "reason": "Sort and filter are declarative action descriptors over local signals",
       "propsSchema": {
@@ -184,11 +209,11 @@
           "path": "/props/values/columns"
         }
       ],
-      "contractDigest": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a"
+      "contractDigest": "sha256:756e98497811ccfcc749c29c783373b5c3380e92c67eaa22714b985cb4a2349d"
     },
     {
       "id": "Tabs",
-      "adapterDigest": "sha256:d4e96748dd9791b447e6379fe1b56e585cbcd0ef49e184f3c6995d98b61fc160",
+      "adapterDigest": "sha256:68fed6a92147d43e5703af218dfc756de2e4538a2154fed5bf6cceb95f07bd76",
       "status": "admissible-with-actions",
       "reason": "The active panel is a declarative integer signal, set by the tab-change event",
       "propsSchema": {
@@ -263,11 +288,11 @@
           "right": "/slots/panels"
         }
       ],
-      "contractDigest": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69"
+      "contractDigest": "sha256:bfe499395804912955bb01d34a55c4780a97b153d216d6534fc15183938da211"
     },
     {
       "id": "Tag",
-      "adapterDigest": "sha256:29f1393fb3575d18d85b90a8946d1b1a78c84aa175a1adad30cfa6726c3c97b1",
+      "adapterDigest": "sha256:5c3b188a655db27439ee42e839b4951876aa32b423fd52cf30e45e70ed875d47",
       "status": "admissible",
       "reason": "Declarative label, tone and size",
       "propsSchema": {
@@ -299,11 +324,11 @@
           "label"
         ]
       },
-      "contractDigest": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17"
+      "contractDigest": "sha256:2c0586400005127c4b290e36096c48277bf57b37224849b985d46a12ea924a09"
     },
     {
       "id": "Tile",
-      "adapterDigest": "sha256:ab414ac73e33f10da6de94bea92753db24a8bd9a55cb5425eac1f5946683013d",
+      "adapterDigest": "sha256:16914b3b15ea36aab64932247ee55f382c20a4172ea6664bfdd0b73ab0d24b79",
       "status": "admissible",
       "reason": "Declarative title, description and selectable variant; no href prop (navigation is an action)",
       "propsSchema": {
@@ -355,8 +380,8 @@
           ]
         }
       ],
-      "contractDigest": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b"
+      "contractDigest": "sha256:78965bb736558fe7e6f349b65af83c7ede346a20de2452f01a5ad12e57c14e76"
     }
   ],
-  "snapshotDigest": "sha256:6ad3608eab30623cc9aee6c987bce92e9120892879dfce5774aea03884ae8c65"
+  "snapshotDigest": "sha256:cbd67dfa75dfe4890eb2f99389f9e890900a4110f896b0b4e4a25def7c766e78"
 }
