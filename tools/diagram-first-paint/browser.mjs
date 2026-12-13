@@ -9,7 +9,7 @@ const { tmpdir } = await import('node:os');
 const { join } = await import('node:path');
 const { buildHarness, root } = await import('./build.mjs');
 const { viewportCases, expectedLegendAnchor, expectedLegendStyles, expectedVisibleCounts, foldTargets } = await import('./scenes.js');
-const { segmentInterval, exposedSegments, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
+const { segmentInterval, exposedSegments, surfaceOccluders, sharedTrackCovers, categoryToneFindings, centredBodyFindings, centredContainerContentFindings, combinedLegendFindings, compactCardFindings, connectorFindings, headOverlapFindings, roundedElbowFindings, linkStrokeWidthFindings, legendFindings, verticalEconomyFindings } = await import('./geometry.mjs');
 const { preview } = await import('vite');
 const { default: puppeteer } = await import('puppeteer-core');
 const assert = (await import('node:assert/strict')).default;
@@ -170,9 +170,9 @@ function measure() {
   // layer of the scene sets a z-index, so document order is paint order.
   // Cards, collapsed zones and numbered badges follow the layer; an expanded
   // zone frame precedes it. A frame that followed it would hide every route
-  // inside the zone, which the connector check below reports. Keep a
-  // conservative opaque interior (excluding rounded corners), so hidden route
-  // portions cannot cause a clearance failure against the text painted over them.
+  // inside the zone, which the connector check below reports. Each opaque
+  // surface is recorded with its painted corner radius; check() decomposes it
+  // into the exact shapes it hides ink with.
   // The connector layer is masked underneath zone footers and on-route labels.
   const group = layer?.querySelector('[data-scene-connectors]');
   const groupMatrix = group?.getScreenCTM();
@@ -184,22 +184,10 @@ function measure() {
   const surfaces = [...world.querySelectorAll('.st-diagramCard,.st-diagramZone,.st-diagramSceneFigure-flowBadge,.st-diagramSceneFigure-legend')].filter(above).flatMap(element => {
     const style = getComputedStyle(element);
     if (!/^rgb\([^/]+\)$/.test(style.backgroundColor) || style.opacity !== '1') return [];
-    const r = box(element);
     const inset = Math.max(...['borderTopLeftRadius', 'borderTopRightRadius', 'borderBottomLeftRadius', 'borderBottomRightRadius']
       .map(key => parseFloat(style[key]) || 0)) * scale;
-    // Decompose every opaque rounded box into its exact union of two central
-    // rectangles and four corner disks so flat sides occlude terminal legs while
-    // curved corners remain unclipped.
-    const radius = Math.min(inset, r.width / 2, r.height / 2);
-    if (radius <= 0) return [r];
-    return [
-      { left: r.left + radius, top: r.top, right: r.right - radius, bottom: r.bottom },
-      { left: r.left, top: r.top + radius, right: r.right, bottom: r.bottom - radius },
-      ...[r.left + radius, r.right - radius].flatMap(x =>
-        [r.top + radius, r.bottom - radius].map(y => ({ x, y, radius }))),
-    ];
+    return [{ ...box(element), radius: inset }];
   });
-  const occluders = [...surfaces, ...cutouts];
   const frameBox = box(frame);
   const scrollbars = [frame.offsetWidth - frame.clientWidth, frame.offsetHeight - frame.clientHeight];
   return { camera: window.__camera, fitToWindow: figure.hasAttribute('data-fit-to-window'),
@@ -278,7 +266,7 @@ function measure() {
       }),
     },
     relations: window.__relations ?? null,
-    labels, paths, leaders, heads, occluders };
+    labels, paths, leaders, heads, surfaces, cutouts };
 }
 
 async function settle(page) {
@@ -407,15 +395,19 @@ function check(state, scene, viewportWidth) {
   }
   assert.equal(state.camera.pans, overflow.some(Boolean), 'camera panning must match overflowing axes');
   assert.deepEqual(state.scroll.slice(4), [0, 0], 'fit starts at the scroll origin');
+  // The shapes opaque surfaces hide connector ink with, built from the same
+  // decomposition the component model uses to seat on-route labels.
+  const occluders = [...state.surfaces.flatMap(surface => surfaceOccluders(surface, surface.radius)),
+    ...state.cutouts];
   const visiblePaths = state.paths.map(path => {
     assert.ok(path.points.length >= 2 && Number.isFinite(path.stroke), `measurable connector ${path.id}`);
     return { ...path, segments: path.points.slice(1).flatMap((point, i) =>
-      exposedSegments(path.points[i], point, state.occluders, path.stroke)) };
+      exposedSegments(path.points[i], point, occluders, path.stroke)) };
   });
   // Every visible relation has a painted connector touching both boxes it
   // joins: a label never floats between two cards without its line.
   assert.deepEqual(connectorFindings({ paths: state.paths, labels: state.connectorLabels, nodes: state.nodes,
-    occluders: state.occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
+    occluders, relations: state.relations ?? undefined, tolerance: 1 }), [], 'connectors');
   if (state.portrait) {
     for (const label of state.labels.filter(label => label.id === label.carrier)) {
       const route = state.paths.find(path => path.id === label.carrier)?.points ?? [];
