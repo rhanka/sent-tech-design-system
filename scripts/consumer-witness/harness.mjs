@@ -180,16 +180,30 @@ bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] });
 
 function linkModule(modulesDir, name, fromDir) {
   const requireFrom = createRequire(path.join(fromDir, "package.json"));
-  let resolved;
+  let manifest;
   try {
-    resolved = path.dirname(requireFrom.resolve(`${name}/package.json`));
+    manifest = requireFrom.resolve(`${name}/package.json`);
   } catch {
+    // Not every package exports its `package.json`, and the entry file is not
+    // always at the package root (`@preact/signals` points into `dist/`), so
+    // walk up from the resolved entry to the nearest package.json instead of
+    // assuming the entry's directory is the package directory.
     try {
-      resolved = path.dirname(requireFrom.resolve(name));
+      let dir = path.dirname(requireFrom.resolve(name));
+      for (;;) {
+        if (existsSync(path.join(dir, "package.json"))) {
+          manifest = path.join(dir, "package.json");
+          break;
+        }
+        const parent = path.dirname(dir);
+        if (parent === dir) return false;
+        dir = parent;
+      }
     } catch {
       return false;
     }
   }
+  const resolved = path.dirname(manifest);
   const linkPath = path.join(modulesDir, name);
   if (existsSync(linkPath)) return true;
   mkdirSync(path.dirname(linkPath), { recursive: true });
@@ -208,8 +222,18 @@ export function stageConsumer({ repoRoot, packageDir, framework, workDir }) {
   mkdirSync(app, { recursive: true });
   mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
 
+  // Every top-level entry of the workspace's node_modules, scope directories
+  // expanded: a bare `@preact` has no package.json to resolve, so the scoped
+  // names have to be linked one by one. The staging directory lives outside
+  // the repo, so nothing falls back to the workspace's own node_modules.
   for (const entry of readdirSync(path.join(repoRoot, "node_modules"), { withFileTypes: true })) {
     if (entry.name.startsWith(".") || entry.name === "@sentropic") continue;
+    if (entry.name.startsWith("@")) {
+      for (const scoped of readdirSync(path.join(repoRoot, "node_modules", entry.name))) {
+        linkModule(modules, `${entry.name}/${scoped}`, repoRoot);
+      }
+      continue;
+    }
     linkModule(modules, entry.name, repoRoot);
   }
   for (const entry of readdirSync(path.join(repoRoot, "node_modules", "@sentropic"))) {
@@ -338,8 +362,13 @@ export function listFiles(dir, base = dir) {
   return found.sort();
 }
 
-export function temporaryWorkdir(repoRoot) {
-  return mkdtempSync(path.join(repoRoot, "tmp", "consumer-witness-"));
+/**
+ * A throwaway directory for one witness run. Under the OS temp dir on purpose:
+ * a fresh CI checkout has no `tmp/`, and a gate that only passes because a
+ * developer happened to have one is not a gate (it failed CI that way once).
+ */
+export function temporaryWorkdir() {
+  return mkdtempSync(path.join(tmpdir(), "st-consumer-witness-"));
 }
 
 /* ---------------------------------------------------------------- audit */

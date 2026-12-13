@@ -150,7 +150,7 @@ export function distConsumableSuite({ framework, packageDir, repoRoot, iconDepen
   });
 
   test("a plain bundler bundles the consumer witness and it mounts", async () => {
-    const work = temporaryWorkdir(repoRoot);
+    const work = temporaryWorkdir();
     try {
       const { app } = stageConsumer({ repoRoot, packageDir, framework, workDir: work });
       const result = await bundle({ repoRoot, app, framework });
