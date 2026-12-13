@@ -16,3 +16,26 @@ test('packed Vue verification rejects missing public names even when export coun
   assertModuleExports('proof', { Chart: {}, toSpec: () => {} }, 2);
   assert.deepEqual(failures, []);
 });
+
+test('every deep-verified package has a registered verifier in the template', async () => {
+  // Regression of the PR-447 r1 finding: @sentropic/design-system-preact was a
+  // deep-verification target with no verifier, so the runner failed
+  // deterministically ("no verifier registered for this package") in CI and in
+  // publication. The runner still refuses to pass silently; this keeps the two
+  // lists from drifting apart in the first place.
+  const { readFileSync } = await import('node:fs');
+  const smoke = readFileSync(new URL('./smoke-pack.mjs', import.meta.url), 'utf8');
+  const start = smoke.indexOf('const deepVerify = {');
+  assert.ok(start > 0, 'smoke-pack.mjs no longer declares a deepVerify map');
+  const block = smoke.slice(start, smoke.indexOf('\n};\n', start));
+  const targets = [...block.matchAll(/^ {2}"([^"]+)": \{/gm)].map((match) => match[1]);
+  // The two names the map keys through a constant rather than a literal.
+  targets.push('@sentropic/design-system-review-core', '@sentropic/design-system-citation-core');
+  assert.ok(targets.includes('@sentropic/design-system-preact'), 'preact is not a deep-verification target');
+
+  const template = readFileSync(new URL('./smoke-pack-verify-template.mjs', import.meta.url), 'utf8');
+  const registered = new Set(
+    [...template.matchAll(/^ {2}"([^"]+)": verify[A-Za-z]+,/gm)].map((match) => match[1]),
+  );
+  assert.deepEqual(targets.filter((name) => !registered.has(name)), []);
+});

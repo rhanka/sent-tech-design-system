@@ -4,14 +4,139 @@ Preact + Signals components for the Sentropic design system, and the **JSX
 source of truth** for two builds: the Preact package and the React tree emitted
 from it by a build-time specifier rewrite.
 
-Status: **lot P0 scaffold** (built on spike S1). Eight modules are ported
-and the lot ports no more. The manifest stays `"private": true` until lot P8
-ships the release candidate: the package is not published and npm refuses to
-publish it; the licensing and notices gates of the repository, which follow
-publishable packages, skip it until then. `scripts/package-guard.mjs --check`
-pins this state (privacy, licence, single export, adapter side effects).
-Findings, measurements and the revised estimate are in
+Status: **0.1.0, first public release**. The port covers the full component
+set, the two screen templates included, and the manifest is publishable: not
+private, `publishConfig.access: public`, `LICENSE` and
+`LICENSE.THIRD-PARTY.md` in the tarball, `preact` and `@preact/signals` as the
+only peers. `scripts/package-guard.mjs --check` pins those invariants.
+Publication runs from `.github/workflows/preact-publish.yml` on a
+`preact-v<version>` tag, with the first-publish bootstrap documented in
+[`docs/release.md`](../../docs/release.md). Findings, measurements and the
+estimate behind the port are in
 [`docs/preact-s1-spike.md`](../../docs/preact-s1-spike.md).
+
+## Screens
+
+`ListReportPage` (app title, filter bar, search, row actions, paginated
+`DataTable`, side navigation) and `ObjectPage` (breadcrumb, entity header with
+status, KPI strip, field sections, related rows) follow
+`packages/components-svelte/src/lib/{ListReportPage,ObjectPage}.svelte`, the
+parity baseline of the programme: same props and sub-types
+(`ListReportPageProps`, `ObjectPageProps`, `ObjectPageBreadcrumbItem`,
+`ObjectPageKpi`, `ObjectPageField`, `ObjectPageColumn`, `ObjectPageRow`,
+`ObjectPageEntityStatus`), same DOM structure, class names and aria
+attributes. Two deliberate divergences: the class names are the Svelte ones
+(`st-lrp__appTitle`, `st-lrp__pageTitle`, `st-lrp__titleActions`, not the
+`app-title`/`title`/`actions` spelling of the Vue and React ports, which are
+simplified copies), and `ObjectPageKpi` carries `unit` rather than the React
+`delta`. `rowActions` is declared and inert in all four ports; it stays
+declared for API parity.
+
+## Styles
+
+The package ships one stylesheet, `dist/styles.css`, published as the
+`@sentropic/design-system-preact/styles.css` subpath — the same mechanism as
+`@sentropic/design-system-react` and `@sentropic/design-system-vue`, and the
+reason the two screens are styled in any consumer without pulling React in:
+
+```js
+import "@sentropic/design-system-preact/styles.css";
+import { ListReportPage, ObjectPage, ThemeProvider } from "@sentropic/design-system-preact";
+```
+
+`dist/styles.css` is **generated, never hand-edited**. `scripts/build-styles.mjs`
+reads the `<style>` block of each baseline Svelte component, unwraps
+`:global(...)` (balanced-paren, so `:global(:where(...))` survives) and
+concatenates the blocks in a fixed order. The coverage is the eleven components
+that own CSS in Svelte: `Button`, `Badge`, `Icon`, `Search`, `FilterBar`,
+`FilterPill`, `DataTable`, `SideNav`, `Breadcrumb`, `ListReportPage`,
+`ObjectPage`. Because the source of truth is the Svelte baseline, the two
+packages cannot drift class-by-class; `npm run check` runs
+`node scripts/build-styles.mjs --check` and fails on any stale byte.
+`npm run styles:write` regenerates it after a Svelte baseline change.
+
+One block of the file is **not** composed: the `port-only rules` at the end
+carry what a ported component needs and the Svelte baseline cannot express, each
+keyed on a DOM shape only the Preact render produces, so no Svelte render ever
+matches one. Today it holds `Search`: the clear button is a **sibling** of the
+`<label>` (a `<button>` nested in a `<label>` contributes its accessible name to
+the label's text alternative, which announced the input as
+`Search invoices Clear search`), and the port-only rules put it back over the
+field box — absolutely positioned at the box's right edge, vertically centred,
+with the input reserving its width. `tests/browser/search-a11y.browser.test.mjs`
+asserts the computed accessible name in Chromium before and after typing, with
+the nested-button markup as its negative control.
+
+Design tokens and theme variables are **not** in this file: they come from
+`@sentropic/design-system-themes` (the `sent-tech` theme, or another tenant
+theme through `ThemeProvider`). The stylesheet is declared in `sideEffects` so a
+bundler keeps it even when no export of it is referenced.
+
+## ThemeProvider timing
+
+`ThemeProvider` compiles the tenant theme and inserts its `<style>` into
+`document.head`, reference-counted **per theme configuration** — theme id,
+namespace and the scope selector it compiles to. Several providers of one
+configuration share a single element, and it leaves the document when the last
+owner unmounts. The configuration is the identity on purpose: one tenant theme
+compiled with `namespace="st"` and with `namespace="acme"` is two different
+sheets, and keying them by id alone made the second provider overwrite the first
+one's CSS. The wrapper declares both halves — `data-st-theme="<id>"` (the
+attribute every port shares) and `data-st-theme-namespace="<namespace>"` — and
+the compiled variables hang on that compound selector, so two providers of one
+theme with different namespaces own two sheets that style two disjoint subtrees:
+unmounting either leaves the other exactly as it was. The sheet itself is tagged
+`data-st-theme-preact="<id>"` — this port's **ownership attribute**, shared with
+no other port — plus `data-st-theme-namespace="<namespace>"`. A sheet already
+present at first mount is adopted only when it carries both for this
+configuration. A sheet carrying `data-st-theme-provider="<id>"` is the one
+`-react`, `-vue` and `-angular` write *and adopt by*, so it belongs to that page,
+not to this provider: it is left byte-for-byte untouched — no rewrite, no
+attribute stamped on it, no removal — and the provider inserts a sheet of its
+own beside it, because rewriting it would repoint its selector at a
+`[data-st-theme-namespace]` wrapper the other ports never render and their
+existing pages would lose their theme the moment a Preact island mounts.
+The isolation is symmetric because the attribute is disjoint: no other port's
+selector matches this element, so a port mounting after a Preact island cannot
+adopt or overwrite its sheet, and unmounting this provider cannot remove a sheet
+another port is still relying on. `src/ThemeProvider.test.tsx` pins the foreign
+sheet with the computed style of a foreign wrapper before mounting, during
+coexistence and after unmounting, and runs the two ports against each other in
+both mounting and both unmounting orders; `react/cross-port-theme.react.test.tsx`
+does the same on the React leg, against the React build of this provider and the
+hand-written React provider of `components-react`.
+
+The sheet is inserted in an **insertion effect**, which Preact does not have:
+`./runtime.js` maps `useInsertionEffect` to `useLayoutEffect`, and Preact runs
+layout effects child-first, so a child's `useLayoutEffect` runs *before* the
+provider writes the sheet and reads the unthemed result. The supported pattern
+for a theme-dependent measurement is therefore a passive `useEffect` (flushed
+after every layout effect of the same commit); a layout-phase measurement has
+to defer by one `requestAnimationFrame`. The full note and a worked example are
+in the `ThemeProvider` JSDoc, and `src/ThemeProvider.test.tsx` pins the
+behaviour on both sides.
+
+## Publication
+
+`npm run build` plus `npm pack` are the release artefacts; the tarball carries
+`dist`, `LICENSE` and `LICENSE.THIRD-PARTY.md` only, and `scripts/package-guard.mjs
+--check` rejects a non-registry dependency spec — including the local shapes npm
+classifies before it parses a version or a tag: an archive name
+(`archive.tgz`, `archive.tar.gz`, `archive.tar-gz`, `1.2.3+foo.tgz`) and anything
+carrying a path separator or a colon — a non-semver version, an unexpected file
+or an extra export. `.github/workflows/preact-publish.yml`
+publishes from a `preact-v<version>` tag with `--provenance` and
+`id-token: write`, so npm records a SLSA build attestation next to the tarball.
+To verify a published version:
+
+```bash
+npm view @sentropic/design-system-preact@<version> dist.attestations
+# must print an attestation url and "predicateType": "https://slsa.dev/provenance/v1"
+npm audit signatures     # in a project that installed the package
+```
+
+`docs/release.md` carries the release-gate wording, the `gh attestation verify`
+caveat and the bootstrap of the first publish.
 
 ## Layout
 
@@ -25,6 +150,8 @@ src/                    Preact tree, the only authored source
                         MaybeSignal, useValue, unwrap
   <Component>.tsx       component modules: preact, preact/hooks, lucide-preact
   *.test.tsx            Preact leg (@testing-library/preact, jsdom)
+  styles.css            GENERATED by scripts/build-styles.mjs from the Svelte
+                        baselines: do not hand-edit, run `npm run styles:write`
 react/                  React twins of the three adapters + React-leg checks
                         (props parity, provenance, adapter paths)
 coverage-manifest.json  P0 hook for the programme coverage manifest (PLAN 2.9):
@@ -32,12 +159,18 @@ coverage-manifest.json  P0 hook for the programme coverage manifest (PLAN 2.9):
                         P5 adapters, the semantic-mapping rows of the port
 scripts/emit-react.mjs  the React emission (specifier rewrite + adapter swap)
 scripts/coverage-manifest.mjs  check of the manifest hook against the tree
+scripts/build-styles.mjs       composes src/styles.css out of the Svelte <style>
+                                blocks (--write, --check, --copy to dist/)
 scripts/package-guard.mjs      check of the private packaging state
 scripts/measure.mjs     bundle-size report
 scripts/port-metrics.mjs        port table, port rate, lines per W3 lot,
                                 projection and reach counts of the spike
 scripts/probe-preact-major.mjs  the same source on another Preact major, in
                                 an isolated project
+tests/browser/          Preact vs Svelte parity fixtures, the Search
+                        accessible-name fixture and the shared CDP harness
+                        (`npm run test:browser` and `test:browser:a11y`,
+                        need a Chromium on :9333)
 measurements/           raw timing log (input) and raw outputs of the two
                         scripts above
 .react-emit/            generated React tree (git-ignored)
@@ -79,12 +212,16 @@ npm run measure      # bundle sizes (after build)
 npm run measure:port        # port metrics -> measurements/port-metrics.{txt,json}
 npm run measure:port:check  # fails when that committed output is stale (part of npm test, hence of CI)
 npm run probe:preact        # Preact 11.2.0 probe (network) -> measurements/preact-major-probe.txt
+npm run styles:write        # regenerate src/styles.css from the Svelte baselines
+npm run test:browser        # Preact vs Svelte screens at 1440 and 412 (Chromium :9333)
+npm run test:browser:a11y   # Search accessible name before and after typing (Chromium :9333)
 ```
 
-`sideEffects` names `dist/runtime.js` and `dist/signals.js`: the first installs
-a Preact `options` hook when it is loaded, the second imports
-`@preact/signals`, which installs its own. Both must stay in a bundle even
-when none of their exports is used.
+`sideEffects` names `dist/runtime.js`, `dist/signals.js` and `dist/styles.css`:
+the first installs a Preact `options` hook when it is loaded, the second imports
+`@preact/signals`, which installs its own, and the third is the shipped
+stylesheet. All three must stay in a bundle even when none of their exports is
+used.
 
 The React leg runs unmodified test files of `packages/components-react`
 against the emitted modules: `vitest.react.config.ts` resolves `./<Module>.js`
