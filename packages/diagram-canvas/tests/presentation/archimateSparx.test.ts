@@ -1018,6 +1018,47 @@ describe("archimate@2 relations", () => {
     // and the answer does not depend on the order the relations arrive in
     expect(renderArchimateHeadLayer([...edges].reverse())).toBe(renderArchimateHeadLayer(edges));
   });
+
+  it("ends a resized single head's shaft on its own painted base, not on the fan's scale", () => {
+    const spec = archimateRelationOf(relation("assignment"))!; // source dot (9), target arrow (12)
+    // Two assignments share the dot at (0,0), so the dot is a fan head at scale 1 and neither
+    // relation may resize it. The short member's arrow at (10,12) is painted by no other relation:
+    // `planEdge` resizes that head alone, and its base then sits 12 * the RESOLVED scale from the
+    // tip. Reading the canonical scale for the shaft end stopped the shaft on (10,0) instead — 4 px
+    // short of the arrow it plugs into, with the two heads still apart (P1-r4).
+    const tip: [number, number] = [10, 12];
+    const edges = [
+      { occurrence: "occurrence:r.long", points: [{ x: 0, y: 0 }, { x: 100, y: 0 }], spec },
+      { occurrence: "occurrence:r.short", points: [{ x: 0, y: 0 }, { x: 9, y: 0 }, { x: 9, y: -20 }, { x: 10, y: -20 }, { x: 10, y: 12 }], spec },
+    ];
+    const layer = renderArchimateHeadLayer(edges);
+    const shapes = headShapes(layer);
+    // the shared dot keeps the scale its long member carries, untouched
+    const disc = shapes.find((shape): shape is Disc => isDisc(shape));
+    expect(disc).toBeDefined();
+    expect(disc!.radius).toBe(4.5);
+    // the single arrow is the head that gave way: read its painted base from the SVG
+    const arrow = shapes.find((shape): shape is Poly => isPoly(shape) && shape.points[0]![0] === tip[0] && shape.points[0]![1] === tip[1]);
+    expect(arrow).toBeDefined();
+    const base = arrow!.points.slice(1);
+    const baseCentre: [number, number] = [(base[0]![0] + base[1]![0]) / 2, (base[0]![1] + base[1]![1]) / 2];
+    const painted = dist(tip, baseCentre) / 12;
+    expect(painted).toBeGreaterThan(0.5);
+    expect(painted).toBeLessThan(0.9);
+    // the shaft ends ON that painted base: attached to the head, never left short of it and never
+    // drawn through it
+    const shafts = renderArchimateShaftsByOccurrence(edges.map((edge) => ({ ...edge, radius: 0 })));
+    const shaft = pathPoints(shafts.get("occurrence:r.short")!);
+    expect(shaft.length).toBeGreaterThan(1);
+    expect(dist(shaft.at(-1)!, baseCentre)).toBeLessThan(0.15);
+    expect(headDistance(shapes, shaft.at(-1)!)).toBeLessThan(0.2);
+    for (const point of shaft) expect(depthIn(arrow!, point), JSON.stringify(point)).toBeLessThanOrEqual(1e-6);
+    // the long member is untouched: its shaft runs from the dot's outline to the arrow's base
+    expect(pathPoints(shafts.get("occurrence:r.long")!)).toEqual([[9, 0], [88, 0]]);
+    // and the order the relations arrive in changes nothing
+    const reversed = renderArchimateShaftsByOccurrence([...edges].reverse().map((edge) => ({ ...edge, radius: 0 })));
+    for (const edge of edges) expect(reversed.get(edge.occurrence)).toBe(shafts.get(edge.occurrence));
+  });
 });
 
 describe("archimate@2 text stays inside the fixed card", () => {

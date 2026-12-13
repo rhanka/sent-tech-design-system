@@ -1110,17 +1110,19 @@ function planEdge(edge: ArchimateEdgePaint, canonical?: ReadonlyMap<string, Cano
       }
     }
   }
-  // Shaft end at each side: the canonical base point for a shared fan (the same exact
-  // coordinates for every member), else the point where this edge's own head begins, cut
-  // along the terminal segment (`parseEdge` sized the head inside that segment). A closed head
-  // is cut at its own outline, so the shaft ends on the silhouette and never inside it.
+  // Shaft end at each side: the base point of the head PAINTED there, cut along the terminal
+  // segment — the canonical tip and direction for a shared fan (the same exact coordinates for
+  // every member), and always the scale resolved above. A head only this relation paints may have
+  // been resized (`fitOther`, the 2D shrink), and its base moves with it: reading the fan's
+  // canonical scale left the shaft stopping 4 px short of its own arrow (P1-r4). A closed head is
+  // cut at its own outline, so the shaft ends on the silhouette and never inside it.
   const sourceBase: Pt = sourceItem === undefined ? raw[0]!
     : sourceCanon !== undefined
-      ? [sourceCanon.tip[0] - sourceCanon.dir[0] * headCut(sourceItem.kind) * sourceCanon.scale, sourceCanon.tip[1] - sourceCanon.dir[1] * headCut(sourceItem.kind) * sourceCanon.scale]
+      ? [sourceCanon.tip[0] - sourceCanon.dir[0] * headCut(sourceItem.kind) * sourceScale, sourceCanon.tip[1] - sourceCanon.dir[1] * headCut(sourceItem.kind) * sourceScale]
       : [raw[0]![0] + parsed.d0[0] * headCut(sourceItem.kind) * sourceScale, raw[0]![1] + parsed.d0[1] * headCut(sourceItem.kind) * sourceScale];
   const targetBase: Pt = targetItem === undefined ? raw[n - 1]!
     : targetCanon !== undefined
-      ? [targetCanon.tip[0] - targetCanon.dir[0] * headCut(targetItem.kind) * targetCanon.scale, targetCanon.tip[1] - targetCanon.dir[1] * headCut(targetItem.kind) * targetCanon.scale]
+      ? [targetCanon.tip[0] - targetCanon.dir[0] * headCut(targetItem.kind) * targetScale, targetCanon.tip[1] - targetCanon.dir[1] * headCut(targetItem.kind) * targetScale]
       : [raw[n - 1]![0] - parsed.d1[0] * headCut(targetItem.kind) * targetScale, raw[n - 1]![1] - parsed.d1[1] * headCut(targetItem.kind) * targetScale];
   const path: Pt[] = [];
   if (n === 2) {
