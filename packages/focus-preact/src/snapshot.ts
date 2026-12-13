@@ -52,6 +52,7 @@ import {
   PROTOCOL_LIMITS,
   SEMVER_PATTERN,
   SNAPSHOT_ID_PATTERN,
+  SSR_NODE_ENTRIES_FORMAT,
   componentIdOfRef,
 } from "./types.js";
 
@@ -102,7 +103,9 @@ const STATUSES: readonly ContractStatus[] = ["admissible", "admissible-with-acti
 /** `bind` names the trusted adapters implement (spec §6.1: never a traversal). */
 export const BIND_NAMES = ["filter", "sort", "activeTab", "expanded", "selection", "value"] as const;
 
-const SNAPSHOT_KEYS = ["format", "id", "version", "snapshotDigest", "runtimeDigest", "contracts"] as const;
+const SNAPSHOT_KEYS = ["format", "id", "version", "snapshotDigest", "runtimeDigest", "ssrNodeEntries", "contracts"] as const;
+/** The snapshot's approved Node-conditioned SSR entries (review P1-D r10). */
+const SSR_NODE_ENTRY_KEYS = ["format", "files"] as const;
 const CONTRACT_KEYS = [
   "id",
   "contractDigest",
@@ -963,6 +966,44 @@ export function preflightSnapshotValue(root: JsonValue, nodeBudget: number = PRO
 // Snapshot admission
 // ---------------------------------------------------------------------------
 
+/**
+ * Admit the approved Node-conditioned SSR entries (review P1-D r10).
+ *
+ * WHAT IS CHECKED AND WHY ONLY THIS
+ * The record is a second approved set, not a protocol declaration: its fields are
+ * closed, the format is the one this package writes, and every entry is a
+ * `(path, digest)` pair whose digest has the protocol shape. Whether the files on
+ * disk still match is the SSR renderer's question, asked at load time — admission
+ * never touches the filesystem.
+ */
+function admitSsrNodeEntries(raw: JsonValue | undefined, refusals: Refusal[]): void {
+  if (!isRecord(raw)) {
+    refusals.push(refusal("SNAPSHOT_FORMAT", "/ssrNodeEntries", "ssrNodeEntries must be an object"));
+    return;
+  }
+  closedRecord(raw, SSR_NODE_ENTRY_KEYS, SSR_NODE_ENTRY_KEYS, "/ssrNodeEntries", refusals);
+  if (raw.format !== SSR_NODE_ENTRIES_FORMAT) {
+    refusals.push(refusal("SNAPSHOT_FORMAT", "/ssrNodeEntries/format", `format must be ${SSR_NODE_ENTRIES_FORMAT}`));
+  }
+  const files = Array.isArray(raw.files) ? (raw.files as unknown[]) : null;
+  if (files === null || files.length === 0) {
+    refusals.push(refusal("SNAPSHOT_FORMAT", "/ssrNodeEntries/files", "files must be a non-empty array"));
+    return;
+  }
+  for (const [index, file] of files.entries()) {
+    if (!isRecord(file)) {
+      refusals.push(refusal("SCHEMA_INVALID", `/ssrNodeEntries/files/${index}`, "an entry must be an object"));
+      continue;
+    }
+    if (typeof file.path !== "string" || file.path === "") {
+      refusals.push(refusal("SCHEMA_INVALID", `/ssrNodeEntries/files/${index}/path`, "path must be a non-empty string"));
+    }
+    if (typeof file.digest !== "string" || !DIGEST_PATTERN.test(file.digest)) {
+      refusals.push(refusal("SCHEMA_INVALID", `/ssrNodeEntries/files/${index}/digest`, "invalid digest"));
+    }
+  }
+}
+
 /** Admit a snapshot value. Never reads files, never contacts a registry. */
 export function admitSnapshot(value: JsonValue): SnapshotAdmission {
   const refusals: Refusal[] = [];
@@ -985,6 +1026,7 @@ export function admitSnapshot(value: JsonValue): SnapshotAdmission {
   if (typeof value.runtimeDigest !== "string" || !DIGEST_PATTERN.test(value.runtimeDigest)) {
     refusals.push(refusal("SNAPSHOT_FORMAT", "/runtimeDigest", "invalid digest"));
   }
+  admitSsrNodeEntries(value.ssrNodeEntries, refusals);
   const contracts = Array.isArray(value.contracts) ? (value.contracts as unknown[]) : null;
   if (contracts === null) {
     refusals.push(refusal("SNAPSHOT_FORMAT", "/contracts", "contracts must be an array"));

@@ -425,6 +425,56 @@ export function packageClosure(
   return drain(walk);
 }
 
+/** The Preact entry points the SSR path loads outside its own bundle (review P1-H). */
+export const SSR_PREACT_SPECIFIERS = ["preact", "preact/hooks", "preact/jsx-runtime"] as const;
+
+/**
+ * The five F1 DS modules the SSR bundle is built from: the default recipe of
+ * `render/ds.ts`, owned here so the generator and the renderer answer "which
+ * modules does the server compile" from one list.
+ */
+export const SSR_ENTRY_MODULES = ["Card", "Tag", "Tile", "DataTable", "Tabs"] as const;
+
+/** The repository entries of those modules, as the closure walk wants them. */
+export function ssrEntryPoints(modules: readonly string[] = SSR_ENTRY_MODULES): ClosureEntryPoint[] {
+  return modules.map((module) => ({ root: "repository" as const, path: `packages/components-preact/src/${module}.tsx` }));
+}
+
+/**
+ * The SSR dependency closure of the five DS modules, under `conditions`.
+ *
+ * WHY BOTH CONDITION SETS ARE ASKED (review P1-D r10)
+ * The snapshot pins the browser walk, and the server compiles the node walk. Run
+ * with `NODE_EXECUTION_CONDITIONS` this is the set of files the SSR bundle
+ * really reads; run with `BROWSER_RESOLVE_CONDITIONS` it is the set the snapshot
+ * already describes. The generator records the DIFFERENCE, which is exactly the
+ * files a Node-only resolution adds — `hooks.mjs` where the browser closure has
+ * `hooks.module.js`, and the same for `@preact/signals`.
+ */
+export function ssrDependencyClosure(
+  roots: ClosureRoots,
+  conditions: ResolveConditions = NODE_EXECUTION_CONDITIONS,
+  read: ReadBytes = defaultRead,
+): Closure {
+  return collectClosure(roots, ssrEntryPoints(), read, { conditions });
+}
+
+/**
+ * The Node-conditioned Preact closure: every file of the ONE Preact instance
+ * the SSR path loads (review P1-H), by recorded path and digest.
+ *
+ * WHY ONE WALK FOR TWO JOBS (review P1-D r10)
+ * The renderer hashes this closure to bind a build to the instance it will load,
+ * and the generator records the same resolution in the snapshot as the second
+ * approved set an SSR module may come from. A second implementation of the walk
+ * could disagree about which file `preact/hooks` resolves to, and the digest the
+ * renderer compares would then not be the digest the snapshot approved — so both
+ * callers ask this same resolution.
+ */
+export function ssrPreactClosure(roots: ClosureRoots, read: ReadBytes = defaultRead): Closure {
+  return packageClosure(roots, SSR_PREACT_SPECIFIERS, read, { conditions: NODE_EXECUTION_CONDITIONS });
+}
+
 function createWalk(roots: ClosureRoots, read: ReadBytes, conditions: ResolveConditions): Walk {
   return { modules: new Map(), packages: new Map(), absolute: new Map(), queue: [], read, roots, conditions };
 }
@@ -548,6 +598,20 @@ export interface ClosureVerification {
 export const RUNTIME_CLOSURE_KEY = "\u0000runtime";
 
 /**
+ * The key of the snapshot's Node-conditioned SSR entries in
+ * `ClosureVerification.closures` (review P1-D r10).
+ *
+ * WHY IT IS IN THE SAME MAP
+ * The SSR renderer already receives the approved browser closure through
+ * `closures`; the recorded Node entries are the second set it may execute from,
+ * and the two are only safe together — a module in neither is refused. Keeping
+ * them in one map means a caller cannot hand the renderer one set without the
+ * other, and the `\u0000` prefix keeps them apart from the contract ids, as the
+ * runtime key already does.
+ */
+export const SSR_NODE_CLOSURE_KEY = "\u0000ssr-node";
+
+/**
  * Recompute the implementation closure of an admitted snapshot and compare it
  * with the digests the snapshot declares.
  *
@@ -568,6 +632,16 @@ export function verifyImplementationClosure(
 
   const runtimeClosureOf = runtimeClosure(roots, read);
   closures.set(RUNTIME_CLOSURE_KEY, runtimeClosureOf);
+  // The second approved set (review P1-D r10): the Node-conditioned entries the
+  // snapshot records. It is not a walk of this build — it is the approval the
+  // renderer compares its own walk against — so it carries no package records
+  // and is keyed apart from the contracts.
+  closures.set(SSR_NODE_CLOSURE_KEY, {
+    modules: (snapshot.ssrNodeEntries?.files ?? [])
+      .map((file) => ({ path: file.path, digest: file.digest }))
+      .sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0)),
+    packages: [],
+  });
   const runtime = runtimeDigestOf(runtimeClosureOf);
   if (runtime !== snapshot.runtimeDigest) {
     refusals.push({

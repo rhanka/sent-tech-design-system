@@ -4,14 +4,14 @@
   "contractSnapshot": {
     "id": "sentropic.focus.preact",
     "version": "1.0.0",
-    "digest": "sha256:6ad3608eab30623cc9aee6c987bce92e9120892879dfce5774aea03884ae8c65"
+    "digest": "sha256:cbd67dfa75dfe4890eb2f99389f9e890900a4110f896b0b4e4a25def7c766e78"
   },
   "sections": [
     {
       "kind": "component",
       "id": "card-decision",
       "component": "Card",
-      "contractDigest": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e",
+      "contractDigest": "sha256:e5d3f1e047d293832b51d4a887363fe4bd162e2340d6b8c3d8de3720948a09ca",
       "props": {
         "values": {
           "title": "Décision demandée",
@@ -25,7 +25,7 @@
             "kind": "component",
             "id": "tag-risk",
             "component": "Tag",
-            "contractDigest": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17",
+            "contractDigest": "sha256:2c0586400005127c4b290e36096c48277bf57b37224849b985d46a12ea924a09",
             "props": {
               "values": {
                 "label": "Risque modéré",
@@ -38,7 +38,7 @@
             "kind": "component",
             "id": "tag-status",
             "component": "Tag",
-            "contractDigest": "sha256:1961f9404cb51780a37ff2c67982c0f7672f4b95b7bb952872d34aaa3076aa17",
+            "contractDigest": "sha256:2c0586400005127c4b290e36096c48277bf57b37224849b985d46a12ea924a09",
             "props": {
               "values": {
                 "label": "Prêt pour revue",
@@ -54,7 +54,7 @@
       "kind": "component",
       "id": "tile-coverage",
       "component": "Tile",
-      "contractDigest": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b",
+      "contractDigest": "sha256:78965bb736558fe7e6f349b65af83c7ede346a20de2452f01a5ad12e57c14e76",
       "props": {
         "values": {
           "title": "Couverture des contrats",
@@ -68,7 +68,7 @@
       "kind": "component",
       "id": "tile-weight",
       "component": "Tile",
-      "contractDigest": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b",
+      "contractDigest": "sha256:78965bb736558fe7e6f349b65af83c7ede346a20de2452f01a5ad12e57c14e76",
       "props": {
         "values": {
           "title": "Poids de l'export",
@@ -81,7 +81,7 @@
       "kind": "component",
       "id": "tile-latency",
       "component": "Tile",
-      "contractDigest": "sha256:21495d7033c2366749a9a7dea2290d0197888cd502f04b3a2ebc978c5d825e0b",
+      "contractDigest": "sha256:78965bb736558fe7e6f349b65af83c7ede346a20de2452f01a5ad12e57c14e76",
       "props": {
         "values": {
           "title": "Temps d'ouverture",
@@ -94,7 +94,7 @@
       "kind": "component",
       "id": "datatable-options",
       "component": "DataTable",
-      "contractDigest": "sha256:cbaff6a4a4d07ca645d98a055872389b5daeae2232cf37ba36062e27d8eac63a",
+      "contractDigest": "sha256:756e98497811ccfcc749c29c783373b5c3380e92c67eaa22714b985cb4a2349d",
       "caption": "Comparaison des options d'export",
       "props": {
         "values": {
@@ -120,7 +120,7 @@
       "kind": "component",
       "id": "tabs-evidence",
       "component": "Tabs",
-      "contractDigest": "sha256:8c6368827e01c77e3b2f1c6e7b2128d59fb0e1f17c743ac3a79c0312ab14cc69",
+      "contractDigest": "sha256:bfe499395804912955bb01d34a55c4780a97b153d216d6534fc15183938da211",
       "accessibleName": "Preuves du dossier",
       "props": {
         "values": {
@@ -139,7 +139,7 @@
             "kind": "component",
             "id": "card-conformite",
             "component": "Card",
-            "contractDigest": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e",
+            "contractDigest": "sha256:e5d3f1e047d293832b51d4a887363fe4bd162e2340d6b8c3d8de3720948a09ca",
             "props": {
               "values": {
                 "title": "Conformité",
@@ -156,7 +156,7 @@
             "kind": "component",
             "id": "card-performance",
             "component": "Card",
-            "contractDigest": "sha256:a4fd9bc03f456bdd4659eea45c95d8a0262cb6867a9fc365ff53924b68312b3e",
+            "contractDigest": "sha256:e5d3f1e047d293832b51d4a887363fe4bd162e2340d6b8c3d8de3720948a09ca",
             "props": {
               "values": {
                 "title": "Performance",

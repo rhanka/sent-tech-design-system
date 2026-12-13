@@ -41,6 +41,16 @@
  * Each load returns the exact input digests esbuild consumed, the recipe digest,
  * the Preact instance digest, the esbuild version and the bundle digest. That is
  * a statement about THIS build, not a claim found on disk on the next run.
+ *
+ * WHY NOTHING RUNS THAT THE SNAPSHOT DID NOT APPROVE (review P1-D r10)
+ * A provenance record describes what executed; it does not authorize it. Every
+ * module this path would execute — the ones the bundler compiles AND the files
+ * it leaves external — is now compared against two approved sets the snapshot
+ * carries: the verified closure behind `runtimeDigest`/`adapterDigest` (browser
+ * conditions) and `ssrNodeEntries` (Node conditions, where `preact/hooks` is
+ * `hooks.mjs` and `@preact/signals` is `signals.mjs`, not their `.module.js`
+ * twins). A module in neither is refused before anything is compiled, and a
+ * module with a different digest is refused too.
  */
 
 import { readFileSync } from "node:fs";
@@ -54,27 +64,31 @@ import { digestOf, digestOfBytes, digestOfText } from "../canonical.js";
 import type { JsonValue } from "../canonical.js";
 import {
   NODE_EXECUTION_CONDITIONS,
+  SSR_ENTRY_MODULES,
+  SSR_PREACT_SPECIFIERS,
   absoluteOfRecorded,
   collectClosure,
   createConsumedBytesPlugin,
   moduleSpecifiersOf,
-  packageClosure,
   resolveBundlerInput,
+  ssrEntryPoints,
+  ssrPreactClosure,
   verifyBundlerCoverage,
 } from "../implementation.js";
 import type { Closure, ClosureModule, ClosureRoots, ConsumedInput, ReadBytes } from "../implementation.js";
+import { RefusalError } from "../codes.js";
 import type { FocusPaths } from "../root.js";
 import type { DsModule } from "../adapters/types.js";
 
 /** The five F1 components, as DS modules (file name without extension). */
-export const DS_MODULES = ["Card", "Tag", "Tile", "DataTable", "Tabs"] as const;
+export const DS_MODULES = SSR_ENTRY_MODULES;
 
 /**
  * The only SSR dependencies that stay outside the bundle: the three entry points
  * of ONE Preact instance. Everything else is bundled and therefore consumed-byte
  * verified.
  */
-export const DS_EXTERNALS = ["preact", "preact/hooks", "preact/jsx-runtime"] as const;
+export const DS_EXTERNALS = SSR_PREACT_SPECIFIERS;
 
 export const DS_PROVENANCE_FORMAT = "focus-ssr-ds-provenance/v1";
 export const DS_PREACT_FORMAT = "focus-ssr-preact-instance/v1";
@@ -179,6 +193,11 @@ export interface DsLoadResult {
 
 export interface LoadDsOptions {
   readonly verifiedDigest?: string;
+  /**
+   * The snapshot's approved module sets: the verified adapter/runtime closures
+   * plus the Node entries of `ssrNodeEntries` (review P1-D r10). Every module the
+   * load would execute must appear here with an equal digest, or nothing is built.
+   */
   readonly closures?: ReadonlyMap<string, Closure>;
   readonly recipe?: Partial<DsBuildRecipe>;
   readonly entrySource?: string;
@@ -284,7 +303,7 @@ export function dsPreactInstance(
 ): DsPreactInstance {
   const roots: ClosureRoots = { packageDir: paths.packageRoot, repoRoot: paths.repoRoot };
   const read = options.read ?? ((path: string) => readFileSync(path));
-  const closure = packageClosure(roots, DS_EXTERNALS, read, { conditions: NODE_EXECUTION_CONDITIONS });
+  const closure = ssrPreactClosure(roots, read);
 
   const entry: DsPreactFile[] = [];
   let packagePath: string | null = null;
@@ -482,6 +501,56 @@ function verifyPreactBytes(preact: DsPreactInstance, roots: ClosureRoots, read: 
 }
 
 /**
+ * Every module the SSR path may execute, keyed by recorded path (review P1-D r10).
+ *
+ * The two approved sets and only them: the closures the snapshot-verified walk
+ * produced (browser conditions, behind `runtimeDigest` / `adapterDigest`) and the
+ * Node-conditioned entries the snapshot records (`ssrNodeEntries`). A caller that
+ * supplies no closure approves nothing, which is what failing closed means.
+ */
+function approvedModulesOf(closures: ReadonlyMap<string, Closure> | undefined): Map<string, ClosureModule> {
+  const approved = new Map<string, ClosureModule>();
+  for (const closure of closures?.values() ?? []) for (const module of closure.modules) approved.set(module.path, module);
+  return approved;
+}
+
+/**
+ * Refuse every module whose bytes the snapshot did not approve (review P1-D r10).
+ *
+ * WHY ABSENCE IS A REFUSAL AND NOT A SKIP
+ * The comparison used to reject only a module BOTH walks recorded with different
+ * digests, and accept the rest silently. The node-conditioned walk legitimately
+ * reaches files the browser walk never names — `preact/hooks` resolves to
+ * `hooks.mjs` on Node and `hooks.module.js` in the browser — so that skip was the
+ * one case that mattered: `hooks.mjs` got a locally computed digest that no
+ * approved digest was ever compared with, and editing it under the same package
+ * version still executed. The same held for `signals.mjs`. A module in neither
+ * approved set is now refused before anything is compiled.
+ */
+function requireSnapshotApproved(
+  modules: readonly { readonly path: string; readonly digest: string }[],
+  approved: Map<string, ClosureModule>,
+): void {
+  for (const module of modules) {
+    const known = approved.get(module.path);
+    if (known === undefined) {
+      throw new RefusalError(
+        "IMPLEMENTATION_CLOSURE_INCOMPLETE",
+        `/${module.path}`,
+        "the SSR path executes a module neither the verified closure nor the snapshot's Node entries record",
+      );
+    }
+    if (known.digest !== module.digest) {
+      throw new RefusalError(
+        "IMPLEMENTATION_DIGEST_MISMATCH",
+        `/${module.path}`,
+        `the SSR input ${module.path} is not the byte sequence the snapshot verified`,
+      );
+    }
+  }
+}
+
+/**
  * Build the SSR DS bundle from verified inputs, import the verified bytes, and
  * prove the Preact instance on the way. Nothing is written to disk.
  */
@@ -496,7 +565,12 @@ export async function loadDs(paths: FocusPaths, options: LoadDsOptions = {}): Pr
 
   const roots: ClosureRoots = { packageDir: paths.packageRoot, repoRoot: paths.repoRoot };
   const read = options.read ?? ((path: string) => readFileSync(path));
+  const approved = approvedModulesOf(options.closures);
   const preact = dsPreactInstance(paths, { read });
+  // The instance SSR is about to load is the second approved set (review P1-D
+  // r10): checked here, before a bundle exists, so a Node-only Preact entry that
+  // the snapshot never approved cannot reach the compiler at all.
+  requireSnapshotApproved(preact.files, approved);
   const recipeDigest = dsRecipeDigest(recipe, entry, toolchain);
   const key = digestOf({
     format: "focus-ssr-ds-key/v1",
@@ -514,25 +588,14 @@ export async function loadDs(paths: FocusPaths, options: LoadDsOptions = {}): Pr
     }
   }
 
-  const entries = recipe.entryModules.map((module) => ({
-    root: "repository" as const,
-    path: `packages/components-preact/src/${module}.tsx`,
-  }));
-  const sourceClosure = collectClosure(roots, entries, read, { conditions: NODE_EXECUTION_CONDITIONS });
+  const sourceClosure = collectClosure(roots, ssrEntryPoints(recipe.entryModules), read, {
+    conditions: NODE_EXECUTION_CONDITIONS,
+  });
 
-  // The bytes SSR will bundle must be the bytes the snapshot-anchored closure
-  // verified: the node-conditioned walk can reach different FILES in
-  // node_modules, never different bytes in a file both walks recorded.
-  if (options.closures !== undefined) {
-    const verified = new Map<string, ClosureModule>();
-    for (const closure of options.closures.values()) for (const module of closure.modules) verified.set(module.path, module);
-    for (const module of sourceClosure.modules) {
-      const known = verified.get(module.path);
-      if (known !== undefined && known.digest !== module.digest) {
-        throw new Error(`the SSR input ${module.path} is not the byte sequence the snapshot verified`);
-      }
-    }
-  }
+  // Every module this build would compile is approved by the snapshot or it is
+  // not built: the node-conditioned walk may reach different FILES in
+  // node_modules, never bytes no approved set records (review P1-D r10).
+  requireSnapshotApproved(sourceClosure.modules, approved);
 
   const tracker = createConsumedBytesPlugin({ read });
   const { build } = await import("esbuild");

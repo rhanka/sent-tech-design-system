@@ -52,6 +52,8 @@ manifest only *references* it by id and digest.
   "id": "sentropic.focus.preact",
   "version": "1.0.0",
   "runtimeDigest": "sha256:…",
+  "ssrNodeEntries": { "format": "focus-ssr-node-entries/v1",
+                      "files": [ { "path": "node_modules/preact/hooks/dist/hooks.mjs", "digest": "sha256:…" } ] },
   "contracts": [
     { "id": "Card", "adapterDigest": "sha256:…", "status": "admissible", "reason": "…",
       "propsSchema": { "type": "object", "additionalProperties": false, "…": "…" },
@@ -67,6 +69,13 @@ Rules the generator and `admitSnapshot` enforce:
 
 - `contracts` is sorted by `id`, ids are unique, and the table is non-empty
   (`SNAPSHOT_ARRAY_ORDER`, `SNAPSHOT_DUPLICATE`, `SNAPSHOT_FORMAT`).
+- `ssrNodeEntries` records the **second approved set**: the files a Node
+  resolution adds to the SSR dependency closure that no browser-conditioned
+  closure in this snapshot names — `preact/hooks` is `hooks.mjs` on the server and
+  `hooks.module.js` in the browser, and `@preact/signals` behaves the same. The
+  generator emits the difference between the two walks with their digests, and
+  the SSR renderer executes nothing that is absent from both sets with an equal
+  digest (`IMPLEMENTATION_CLOSURE_INCOMPLETE`, `IMPLEMENTATION_DIGEST_MISMATCH`).
 - **Every** contractual set is emitted in §2.4 order — ascending UTF-16 ordinal
   order of each member's **JCS form**, not of the member — and admission refuses
   an unsorted one (`CONTRACT_ORDER`): `contracts`, `slots`, `slots[].children`,
