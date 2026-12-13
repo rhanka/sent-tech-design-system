@@ -153,6 +153,21 @@ describe("compile options: fail-closed selector grammar", () => {
     [":root {}", "rule braces after :root"],
     [':root[x=1]', "unquoted attribute"],
     [":root:hover", "unsupported pseudo-class"],
+    [":root:not()", "empty :not argument"],
+    [":root:not(*)", "universal selector inside :not"],
+    [":root:not(:root)", "pseudo-class inside :not"],
+    [":root:not(:not(.a))", "nested :not"],
+    [":root:not(.a, .b)", "comma inside :not"],
+    [":root:not(.a .b)", "descendant combinator inside :not"],
+    [":root:not(.a > .b)", "child combinator inside :not"],
+    [":root:not(.a", "unclosed :not argument"],
+    [":root:not(.a);", "declaration delimiter after :not"],
+    [":root:not(.a){}", "rule braces after :not"],
+    [":root:not(.a) .child", "descendant combinator after :not"],
+    [":root:not(.a):hover", "unsupported pseudo-class after :not"],
+    [":root:not([data-x=1])", "unquoted attribute inside :not"],
+    [':root:not([data-x="a;b"])', "delimiter inside a :not attribute value"],
+    [':root:not([data-x="a"])</style>', "style breakout after :not"],
     ["div", "type selector"],
     ["*", "universal selector"],
     [":root .child", "descendant combinator"],
@@ -185,6 +200,15 @@ describe("compile options: fail-closed selector grammar", () => {
     ':root.st-scope',
     '.st-scope[data-st-theme="sent-tech"]',
     '[data-theme="devmtl"].st-scope',
+    // The docs mode CSS (apps/docs/src/lib/compile-modes.ts) derives its auto
+    // dark selector by appending `:not([data-color-mode="light"])` to the base
+    // selector, for both `:root` and scoped classes: that shape is admitted.
+    ':root:not([data-color-mode="light"])',
+    ":root:not(.dark)",
+    '.app-shell-preview:not([data-color-mode="light"])',
+    '[data-st-theme="sent-tech"]:not([data-color-mode="light"])',
+    ":root:not([data-a=\"b\"][data-c=\"d\"])",
+    ':root, :root:not([data-color-mode="light"])',
     ':root, [data-theme="devmtl"], [data-st-theme="devmtl"]'
   ];
 

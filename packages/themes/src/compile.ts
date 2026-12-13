@@ -19,19 +19,35 @@ export type CompileOptionsValidation =
 //
 //   selector := compound ("," compound)*
 //   compound := ":root" simple* | simple+
-//   simple   := "." ident | "[" ident "=" '"' ident-ish '"' "]"
+//   simple   := "." ident | "[" ident "=" '"' value '"' | ":not(" inner+ ")"
+//   inner    := "." ident | "[" ident "=" '"' value '"'
 //   ident    := [A-Za-z_] [A-Za-z0-9_-]*
+//   value    := [A-Za-z0-9_-]*
 //
 // Supported shapes are therefore `:root`, a single class `.name`, a single
-// attribute selector `[data-x="safe"]`, and their simple combinations (plus a
-// comma-separated list of those, which shipped integration uses). Every other
-// byte — `;`, `{`, `}`, `@`, comment delimiters, backslash escapes, quotes
-// outside an attribute value, newlines and control characters — cannot match,
-// so the grammar fails closed instead of enumerating known-bad characters.
+// attribute selector `[data-x="safe"]`, a single-negation `:not(…)` built from
+// those same two forms, and their simple combinations (plus a comma-separated
+// list of those, which shipped integration uses).
+//
+// `:not(…)` is admitted as its own NON-recursive production because the docs
+// mode CSS needs `:root:not([data-color-mode="light"])` — auto dark that an
+// explicit light choice still beats. Its argument is one or more
+// class/attribute simples only: never another `:not()`, a type, a universal
+// selector, a pseudo-element, a combinator or a comma, so it cannot nest,
+// branch or reach outside the same ident/value alphabet as the rest of the
+// grammar.
+//
+// Every other byte — `;`, `{`, `}`, `@`, comment delimiters, backslash
+// escapes, quotes outside an attribute value, newlines and control characters
+// — cannot match, so the grammar fails closed instead of enumerating
+// known-bad characters.
 const SEL_IDENT = String.raw`[A-Za-z_][A-Za-z0-9_-]*`;
 const SEL_CLASS = String.raw`\.${SEL_IDENT}`;
 const SEL_ATTR = String.raw`\[${SEL_IDENT}="[A-Za-z0-9_-]*"\]`;
-const SEL_SIMPLE = String.raw`(?:${SEL_CLASS}|${SEL_ATTR})`;
+// `:not(…)` argument: the class/attribute forms again, never a nested `:not(`.
+const SEL_INNER = String.raw`(?:${SEL_CLASS}|${SEL_ATTR})+`;
+const SEL_NOT = String.raw`:not\(${SEL_INNER}\)`;
+const SEL_SIMPLE = String.raw`(?:${SEL_CLASS}|${SEL_ATTR}|${SEL_NOT})`;
 const SEL_COMPOUND = String.raw`(?::root${SEL_SIMPLE}*|${SEL_SIMPLE}+)`;
 const SELECTOR_RE = new RegExp(String.raw`^${SEL_COMPOUND}(?: *, *${SEL_COMPOUND})*$`);
 
@@ -59,7 +75,7 @@ export function validateCompileOptions(options: unknown = {}): CompileOptionsVal
       errors.push(`Compile selector must be at most ${MAX_SELECTOR_LENGTH} characters`);
     } else if (!SELECTOR_RE.test(selector)) {
       errors.push(
-        "Invalid compile selector: expected :root, a single class, a single [attr=\"value\"] or their simple combinations"
+        'Invalid compile selector: expected :root, a single class, a single [attr="value"], a :not(…) of those, or their simple combinations'
       );
     }
   }
