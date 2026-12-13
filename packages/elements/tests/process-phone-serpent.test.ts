@@ -280,13 +280,13 @@ describe.each(PHONE_TARGETS)("process@1 serpent at %i px", (targetWidth) => {
   });
 });
 
-/** A linear 5-step chain with a label on every transition, ready to snake. */
-function labelledChain(): Section {
+/** A linear `count`-step chain with a label on every transition, ready to snake. */
+function labelledChain(count: number): Section {
   const base = sectionOf(interim, "ordre-des-lots");
   const text = (value: string) => ({ kind: "text", value });
   const entities: Record<string, unknown> = {};
   const relations: Record<string, unknown> = {};
-  for (let index = 1; index <= 5; index += 1) {
+  for (let index = 1; index <= count; index += 1) {
     entities[`entity:etape-${index}`] = {
       id: `entity:etape-${index}`,
       profile: "process@1",
@@ -294,7 +294,7 @@ function labelledChain(): Section {
       attributes: { name: text(`Étape ${index} du parcours`), kind: { kind: "enum", value: "task" } },
     };
   }
-  for (let index = 1; index < 5; index += 1) {
+  for (let index = 1; index < count; index += 1) {
     relations[`relation:vers-${index + 1}`] = {
       id: `relation:vers-${index + 1}`,
       profile: "process@1",
@@ -306,11 +306,15 @@ function labelledChain(): Section {
       attributes: { label: text(`Validation ${index}`) },
     };
   }
-  return { id: "l4-serif-labelled", alt: "Chaîne étiquetée", scene: { ...base.scene, entities, relations } };
+  return {
+    id: `l4-serif-labelled-${count}`,
+    alt: `Chaîne étiquetée de ${count} étapes`,
+    scene: { ...base.scene, entities, relations },
+  };
 }
 
 describe.each(PHONE_TARGETS)("process@1 labels on the serpent at %i px", (targetWidth) => {
-  const painted = render(labelledChain(), targetWidth);
+  const painted = render(labelledChain(5), targetWidth);
   const rows = rowsOf(painted.boxes);
 
   it("snakes the 5-step chain over 3 rows", () => {
@@ -336,6 +340,34 @@ describe.each(PHONE_TARGETS)("process@1 labels on the serpent at %i px", (target
     expect(minPaintedText(painted)).toBeGreaterThanOrEqual(TEXT_FLOOR);
     expect(aspectOf(painted)).toBeLessThanOrEqual(ASPECT_BAND[1]);
     expect(painted.displayedWidth).toBeLessThanOrEqual(targetWidth + 1);
+  });
+});
+
+describe.each(PHONE_TARGETS)("process@1 even chain at %i px", (targetWidth) => {
+  // §6 asks for even chains as well as odd ones: a full last row must still read
+  // right to left, keep its labels and stay inside the frame.
+  const painted = render(labelledChain(6), targetWidth);
+  const rows = rowsOf(painted.boxes);
+  const chain = chainOf(labelledChain(6));
+
+  it("snakes a 6-step chain over 3 full rows", () => {
+    expect(painted.boxes.size).toBe(6);
+    expect(chain.order).toHaveLength(6);
+    expect(rows.map((row) => row.ids.length)).toEqual([2, 2, 2]);
+    for (let row = 0; row < rows.length; row += 1) {
+      const [left, right] = [rows[row]!.ids[0]!, rows[row]!.ids[1]];
+      const expected = [chain.order[row * 2]!, chain.order[row * 2 + 1]!];
+      expect({ row, ids: row % 2 === 0 ? [left, right] : [right, left] }).toEqual({ row, ids: expected });
+    }
+  });
+
+  it("paints its 5 labels and keeps the drawing in the frame", () => {
+    expect(painted.edges.size).toBe(5);
+    expect(painted.labels.size).toBe(5);
+    expectAllInkInside(painted);
+    expect(minPaintedText(painted)).toBeGreaterThanOrEqual(TEXT_FLOOR);
+    expect(painted.displayedWidth).toBeLessThanOrEqual(targetWidth + 1);
+    expect(aspectOf(painted)).toBeLessThanOrEqual(ASPECT_BAND[1]);
   });
 });
 
