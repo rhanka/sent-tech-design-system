@@ -1,8 +1,8 @@
 {
   "componentId": "stepper",
   "contractSource": "derived",
-  "digest": "sha256:b9c27abf64ce96762099f4dcc93565fb384fae5e84575e12349eb59b0cf496b6",
-  "entryDigest": "sha256:4e9c66b8263d4cd629280e34a388bbcd4103dbcacdbe4fbeaa1525bfb07b4900",
+  "digest": "sha256:cb2bfaa200c734e6e045fc23b195b9975570208406fa03a50fd8202e80bf4b2f",
+  "entryDigest": "sha256:f66c95242ec85042228ccff5f1a2c91a3b8064bfcf06c50a9cc6826c40babc42",
   "format": "component-contract/v1",
   "frameworks": {
     "angular": {

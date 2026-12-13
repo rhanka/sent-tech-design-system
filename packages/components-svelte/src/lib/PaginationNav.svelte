@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { HTMLAttributes } from "svelte/elements";
-  import { ChevronLeft, ChevronRight, Ellipsis } from "@lucide/svelte";
+  import { ChevronLeft, ChevronRight, Ellipsis } from "./lucide/index.js";
 
   type PaginationNavProps = Omit<HTMLAttributes<HTMLElement>, "class"> & {
     page: number;

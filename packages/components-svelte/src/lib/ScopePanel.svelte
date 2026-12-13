@@ -78,6 +78,8 @@
     class: className
   }: ScopePanelProps = $props();
 
+  const asScopeTab = (value: unknown) => value as ScopeTab;
+
   const kindLabel = $derived(KIND_LABELS[scope.kind] ?? scope.kind);
   const unavailable = $derived(sourceState === "unavailable");
   const visibleDecisions = $derived(decisions);
@@ -187,7 +189,7 @@
     label="Décisions ou suivi du périmètre"
     activeValue={activeTab}
     controlled
-    onchange={(value) => onTabChange?.(value as ScopeTab)}
+    onchange={(value) => onTabChange?.(asScopeTab(value))}
     items={[
       { value: "decisions", label: "Décisions", content: decisionsPanel },
       { value: "tracking", label: "Tracking", content: trackingPanel }

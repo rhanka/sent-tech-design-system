@@ -190,6 +190,9 @@
       : selectedIds.filter((id) => id !== row.id);
   }
 
+  const checkedOf = (event: Event) =>
+    (event.currentTarget as HTMLInputElement).checked;
+
   function toggleAllVisible(checked: boolean) {
     if (selectable !== "multiple") return;
     const visibleIds = visibleRows.map((r) => r.id);
@@ -257,7 +260,7 @@
                 checked={allVisibleSelected}
                 indeterminate={someVisibleSelected}
                 aria-label={selectAllLabel}
-                onchange={(e) => toggleAllVisible((e.currentTarget as HTMLInputElement).checked)}
+                onchange={(e) => toggleAllVisible(checkedOf(e))}
               />
               <span class="st-visually-hidden">{selectAllLabel}</span>
             </label>
@@ -326,7 +329,7 @@
                     aria-label={`${selectRowLabel} ${row.id}`}
                     onclick={(e) => e.stopPropagation()}
                     onchange={(e) =>
-                      toggleRow(row, (e.currentTarget as HTMLInputElement).checked)}
+                      toggleRow(row, checkedOf(e))}
                   />
                   <span class="st-visually-hidden">{selectRowLabel}</span>
                 </label>
@@ -341,7 +344,7 @@
                     aria-label={`${selectRowLabel} ${row.id}`}
                     onclick={(e) => e.stopPropagation()}
                     onchange={(e) =>
-                      toggleRow(row, (e.currentTarget as HTMLInputElement).checked)}
+                      toggleRow(row, checkedOf(e))}
                   />
                   <span class="st-visually-hidden">{selectRowLabel}</span>
                 </label>

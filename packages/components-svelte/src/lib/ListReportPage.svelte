@@ -81,6 +81,9 @@
     searchValue = q;
     onsearch?.(q);
   }
+
+  const inputValue = (event: Event) =>
+    (event.target as HTMLInputElement).value;
 </script>
 
 <div class="st-lrp">
@@ -111,7 +114,7 @@
           placeholder={searchPlaceholder}
           value={searchValue}
           fluid
-          oninput={(e) => handleSearch((e.target as HTMLInputElement).value)}
+          oninput={(e) => handleSearch(inputValue(e))}
         />
         {#if filters.length > 0}
           <FilterBar label={filterBarLabel}>
