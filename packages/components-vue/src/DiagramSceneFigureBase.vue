@@ -715,9 +715,10 @@ const worldStyle = computed(() => `transform:translate(${placement.value.transla
     display: flex;
     flex-direction: column;
     font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
-    font-size: var(--st-component-diagramScene-edgeLabelFontSize, 18px);
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
     justify-content: center;
-    line-height: var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px));
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px)));
+    line-height: var(--st-diagram-edge-label-line-height);
     pointer-events: none;
     position: absolute;
     white-space: nowrap;

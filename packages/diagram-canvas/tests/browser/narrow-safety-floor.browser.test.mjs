@@ -1,0 +1,201 @@
+#!/usr/bin/env node
+/**
+ * PR #441 lot L6a browser witness (safety floor):
+ * Over all 16 combinations (sentropic-tools, archimate@2, cluster-mesh,
+ * process@1 × 360/390 × Svelte/Vue), FAILS on any clipped ink or any painted
+ * text under 10 CSS px, or zoom clamped at 0.30. Also verifies 1440 px desktop
+ * stays byte-identical (target = null and zooms unchanged).
+ *
+ * Usage:
+ *   CDP=http://127.0.0.1:9333 node packages/diagram-canvas/tests/browser/narrow-safety-floor.browser.test.mjs [outJson]
+ *
+ * Port 9222 is never used.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import puppeteer from "puppeteer-core";
+import { createServer } from "vite";
+import { svelte } from "@sveltejs/vite-plugin-svelte";
+import vue from "@vitejs/plugin-vue";
+
+const ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
+const CDP = process.env.CDP ?? "http://127.0.0.1:9333";
+if (CDP.includes(":9222")) {
+  throw new Error("port 9222 is forbidden; use CDP 9333 only");
+}
+const outJson = process.argv[2];
+
+const SCENES = ["sentropic-tools", "archimate@2", "cluster-mesh", "process@1"];
+const HOSTS = [
+  { name: "svelte", page: "narrow-safety-floor.html" },
+  { name: "vue", page: "narrow-safety-floor-vue.html" },
+];
+const WIDTHS = [360, 390];
+const HEIGHT = 844;
+const DESKTOP = { width: 1440, height: 900 };
+const DESKTOP_EXPECTED_ZOOMS = {
+  "sentropic-tools": { svelte: 0.397, vue: 0.397 },
+  "archimate@2": { svelte: 0.8, vue: 0.62 },
+  "cluster-mesh": { svelte: 0.3, vue: 0.3 },
+  "process@1": { svelte: 1, vue: 1 },
+};
+
+const server = await createServer({
+  configFile: false,
+  envDir: false,
+  root: ROOT,
+  tsconfig: "tsconfig.base.json",
+  plugins: [svelte(), vue()],
+  optimizeDeps: { noDiscovery: true, include: ["svelte", "svelte/internal/client", "@lucide/svelte", "vue"] },
+  server: { host: "127.0.0.1", port: 0, watch: null },
+});
+await server.listen();
+const port = server.httpServer.address().port;
+
+function readFigure() {
+  const figure = document.querySelector("figure.st-diagramSceneFigure");
+  if (figure === null) return null;
+  const zoom = Number(figure.getAttribute("data-zoom"));
+  const viewport = figure.querySelector(".st-diagramSceneFigure-viewport");
+  const frame = viewport.getBoundingClientRect();
+  const paints = (element) => {
+    if (element.closest("defs,[hidden],[data-flow-hit],[data-flow-node]") !== null) return false;
+    for (let node = element; node !== null && node !== figure; node = node.parentElement) {
+      const style = getComputedStyle(node);
+      if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
+    }
+    return true;
+  };
+  const texts = [];
+  for (const element of figure.querySelectorAll(
+    "[data-scene-label],.st-diagramCard-title,.st-diagramCard-subtitle,.st-diagramCard-kicker,"
+    + ".st-diagramCard-line,.st-diagramCard-detail,.st-diagramCard-footerLine,.st-diagramZone-title,"
+    + ".st-diagramCardHeader-title,.st-diagramSceneFigure-flowBadge,.st-diagramSceneFigure-legendTitle,"
+    + ".st-diagramSceneFigure-legendLabel,svg text",
+  )) {
+    if (!paints(element)) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) continue;
+    const px = Number.parseFloat(getComputedStyle(element).fontSize) * zoom;
+    if (!Number.isFinite(px)) continue;
+    texts.push({ px, cls: (element.getAttribute("class") ?? element.tagName).slice(0, 44) });
+  }
+  const painted = [...figure.querySelectorAll("[data-scene-occurrence],[data-scene-label],[data-flow-badge],[data-scene-legend]")]
+    .filter(paints)
+    .map((element) => element.getBoundingClientRect())
+    .filter((box) => box.width > 0 && box.height > 0);
+  const left = Math.min(...painted.map((box) => box.left));
+  const right = Math.max(...painted.map((box) => box.right));
+  const top = Math.min(...painted.map((box) => box.top));
+  const bottom = Math.max(...painted.map((box) => box.bottom));
+  texts.sort((a, b) => a.px - b.px);
+  const extent = figure.querySelector(".st-diagramSceneFigure-extent");
+  return {
+    zoom,
+    layoutTarget: figure.getAttribute("data-layout-target"),
+    frameWidth: frame.width,
+    frameHeight: frame.height,
+    ink: { left: left - frame.left, right: right - frame.left },
+    painted: { width: right - left, height: bottom - top, ratio: (bottom - top) / (right - left) },
+    scrollWidth: viewport.scrollWidth,
+    clientWidth: viewport.clientWidth,
+    textMin: texts.length === 0 ? null : Math.round(texts[0].px * 100) / 100,
+    textMax: texts.length === 0 ? null : Math.round(texts[texts.length - 1].px * 100) / 100,
+    smallest: texts.slice(0, 3).map((entry) => `${entry.cls}@${entry.px.toFixed(1)}`),
+    world: extent === null ? null : { width: extent.style.width, height: extent.style.height },
+  };
+}
+
+const browser = await puppeteer.connect({ browserURL: CDP, defaultViewport: null });
+const records = [];
+let failures = 0;
+const check = (ok, label, detail) => {
+  if (!ok) failures += 1;
+  console.log(`${ok ? "ok  " : "FAIL"} ${label}${detail === undefined ? "" : ` — ${detail}`}`);
+};
+
+async function measure(host, scene, viewport) {
+  const page = await browser.newPage();
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  page.on("console", (message) => {
+    if (message.type() === "error") errors.push(message.text());
+  });
+  try {
+    await page.setViewport({ ...viewport, deviceScaleFactor: 1, isMobile: viewport.width < 800, hasTouch: viewport.width < 800 });
+    await page.goto(
+      `http://127.0.0.1:${port}/packages/diagram-canvas/tests/browser/${host.page}?scene=${encodeURIComponent(scene)}`,
+      { timeout: 60_000 },
+    );
+    try {
+      await page.waitForFunction(() => {
+        const figure = document.querySelector("figure.st-diagramSceneFigure");
+        return figure !== null && !figure.hasAttribute("data-scene-layout-pending")
+          && figure.querySelector("[data-scene-occurrence],[data-segment]") !== null;
+      }, { timeout: 60_000 });
+    } catch (waitError) {
+      throw new Error(`timeout waiting for ${host.name} ${scene} @${viewport.width} (errors: ${errors.join(" | ") || "none"}): ${waitError instanceof Error ? waitError.message : String(waitError)}`);
+    }
+    await page.evaluate(() => document.fonts.ready);
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    const painted = await page.evaluate(readFigure);
+    return { painted, errors };
+  } finally {
+    await page.close();
+  }
+}
+
+try {
+  for (const host of HOSTS) {
+    for (const scene of SCENES) {
+      for (const width of WIDTHS) {
+        const { painted, errors } = await measure(host, scene, { width, height: HEIGHT });
+        const record = { kind: "narrow", host: host.name, scene, width, height: HEIGHT, painted, errors };
+        records.push(record);
+        const label = `${host.name.padEnd(6)} ${scene.padEnd(15)} @${width}`;
+        if (painted === null) {
+          check(false, label, "no figure");
+          continue;
+        }
+        console.log(
+          `${label} zoom=${painted.zoom} target=${painted.layoutTarget} `
+          + `frame=${Math.round(painted.frameWidth)}x${Math.round(painted.frameHeight)} `
+          + `painted=${painted.painted.width.toFixed(0)}x${painted.painted.height.toFixed(0)} H/W=${painted.painted.ratio.toFixed(2)} `
+          + `text=${painted.textMin}/${painted.textMax} ink=${painted.ink.left.toFixed(1)}..${painted.ink.right.toFixed(1)} `
+          + `scroll=${painted.scrollWidth}/${painted.clientWidth} smallest=${painted.smallest.join(",")}`,
+        );
+        check(painted.layoutTarget === "narrow", `${label} narrow layout`, String(painted.layoutTarget));
+        check(painted.zoom > 0.30 + 1e-6, `${label} zoom above 0.30 floor`, String(painted.zoom));
+        check(painted.textMin !== null && painted.textMin >= 10 - 1e-6, `${label} text >= 10 CSS px`, String(painted.textMin));
+        check(painted.ink.left >= -0.5, `${label} ink left in frame`, painted.ink.left.toFixed(2));
+        check(painted.ink.right <= painted.frameWidth + 0.5, `${label} ink right in frame`, `${painted.ink.right.toFixed(2)} / ${painted.frameWidth}`);
+        check(painted.scrollWidth <= painted.clientWidth + 1, `${label} no horizontal overflow`, `${painted.scrollWidth}/${painted.clientWidth}`);
+        check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
+      }
+    }
+  }
+
+  for (const scene of SCENES) {
+    for (const host of HOSTS) {
+      const { painted, errors } = await measure(host, scene, DESKTOP);
+      const record = { kind: "desktop", host: host.name, scene, width: DESKTOP.width, height: DESKTOP.height, painted, errors };
+      records.push(record);
+      const label = `desktop ${host.name.padEnd(6)} ${scene.padEnd(15)} @1440`;
+      const expectedZoom = DESKTOP_EXPECTED_ZOOMS[scene][host.name];
+      check(painted !== null && painted.layoutTarget === null, `${label} target is null`, String(painted?.layoutTarget));
+      check(painted !== null && Math.abs(painted.zoom - expectedZoom) < 1e-6, `${label} zoom unchanged`, `${painted?.zoom} (expected ${expectedZoom})`);
+      check(errors.length === 0, `${label} no page errors`, errors.slice(0, 2).join(" | "));
+    }
+  }
+} finally {
+  await browser.disconnect();
+  await server.close();
+}
+
+if (outJson !== undefined) {
+  mkdirSync(path.dirname(outJson), { recursive: true });
+  writeFileSync(outJson, `${JSON.stringify(records, null, 2)}\n`);
+}
+console.log(`\n${records.length} records, ${failures} failures`);
+process.exitCode = failures === 0 ? 0 : 1;

@@ -401,6 +401,12 @@ export interface LayoutFit {
    * measured with is the box it draws.
    */
   readonly narrowCardAnatomy?: true;
+  /**
+   * hf-narrow r7 L6a (design §2, §5): the phone 10 CSS px readability floor is
+   * armed for link labels, badges and portrait legends (set on the narrow host
+   * path only; desktop and pre-r7 static callers stay byte-identical).
+   */
+  readonly narrowFloor?: true;
 }
 
 /** A rule the engine could not fully satisfy on this input, reported instead of dropped. */

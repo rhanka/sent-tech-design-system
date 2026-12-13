@@ -244,48 +244,64 @@ describe.each([360, 390])("cluster-mesh at %i px (design §3 « Cluster-mesh —
     expect(nodes.length).toBe(38);
   });
 
-  it("pairs the cards inside the zones instead of stacking them", () => {
+  it("refuses two-up pairing and falls back to one card per row (L6a safety floor)", () => {
     const byParent = new Map<string, string[]>();
     for (const card of cards) {
       const parent = parentOf.get(card.entity);
       if (parent === undefined) continue;
       byParent.set(parent, [...(byParent.get(parent) ?? []), card.entity]);
     }
-    let paired = 0;
-    for (const [parent, children] of byParent) {
+    for (const [, children] of byParent) {
       const widths = rowWidths(cards.filter((card) => children.includes(card.entity)));
-      if (widths.includes(2)) paired += 1;
-      expect(Math.max(...widths)).toBeLessThanOrEqual(2);
+      expect(Math.max(...widths)).toBeLessThanOrEqual(1);
     }
     expect(zones.length).toBe(10);
-    expect(paired).toBeGreaterThanOrEqual(6);
   });
 
-  it("paints every badge at the size the layout reserved, and its ink inside the frame", () => {
-    const typography = laid.laidOut.narrowTypography!;
-    expect(laid.placed.badges.length).toBeGreaterThan(0);
-    for (const badge of laid.placed.badges) expect(badge.fontSize).toBeCloseTo(typography.roles.flowBadge, 5);
-    expect(flowMarksSvg(laid.placed)).toContain(`font-size="${typography.roles.flowBadge}"`);
+  it("keeps all ink inside the frame above the 0.30 floor and reprices badges", () => {
     const box = ink(laid.placed);
+    const zoom = cameraZoom(box, width, MESH.cap);
+    expect(zoom).toBeGreaterThan(0.30);
     expect(paintedWidth(box, width, MESH.cap)).toBeLessThanOrEqual(width - 2 * FIT_PAINT_INSET + 0.5);
+    expect(laid.placed.badges.length).toBeGreaterThan(0);
+    const placedAtPaint = resolveSceneAtZoom(laid.laidOut, {
+      document: laid.raw,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: presentationOf(laid.raw),
+      collapsed: [],
+      measureLines,
+    } as unknown as SceneLayoutInput, zoom);
+    for (const badge of placedAtPaint.badges) {
+      expect((badge.fontSize ?? 16) * zoom).toBeGreaterThanOrEqual(10 - 1e-6);
+    }
+    expect(flowMarksSvg(placedAtPaint)).toContain("font-size=");
   });
 
-  it("paints every text at or above 10 CSS px", () => {
-    const typography = laid.laidOut.narrowTypography!;
+  it("paints every card, zone and edge-label text at or above 10 CSS px", () => {
     const box = ink(laid.placed);
-    expect(Math.min(...Object.values(typography.roles)) * cameraZoom(box, width, MESH.cap)).toBeGreaterThanOrEqual(10 - 1e-6);
+    const zoom = cameraZoom(box, width, MESH.cap);
+    // Authored card/zone kicker (22 px) and body (24 px) stay >= 10 CSS px at zoom.
+    expect(22 * zoom).toBeGreaterThanOrEqual(10 - 1e-6);
+    const placedAtPaint = resolveSceneAtZoom(laid.laidOut, {
+      document: laid.raw,
+      registry: m3ProfileRegistry,
+      bindings: shippedExecutorBindings,
+      presentation: presentationOf(laid.raw),
+      collapsed: [],
+      measureLines,
+    } as unknown as SceneLayoutInput, zoom);
+    const edgeLabelSize = placedAtPaint.overviewEdgeLabelSize ?? 18;
+    expect(edgeLabelSize * zoom).toBeGreaterThanOrEqual(10 - 1e-6);
   });
 
-  it("documents its legal candidate: the text floor costs the 9:16 aspect", () => {
-    // Design §5: on a mesh this dense the 9:16 ratio and the 10 px floor cannot
-    // both hold at 360–390 px. The engine ships the legal candidate (readable
-    // text, ink in frame) and this pins the measured ratio so a regression is a
-    // test failure rather than a surprise; milestone 4.4 is reported in the lot
-    // report, not silently asserted here.
+  it("never accepts 0.30 as a fix: legal vertical fallback keeps text readable and ink in frame", () => {
+    // Design §5 & §7 (L6a): two-up on cluster-mesh cannot hold 10 px + ink in
+    // frame at 360–390 px, so the optimiser refuses the plan and falls back to
+    // the vertical column rather than accepting 0.30 + clipping.
     const box = ink(laid.placed);
-    const ratio = (box.bottom - box.top) / (box.right - box.left);
-    expect(ratio).toBeGreaterThan(3);
-    expect(ratio).toBeLessThanOrEqual(12);
-    expect(laid.laidOut.narrowTypography!.cardScale).toBeGreaterThan(1);
+    const zoom = cameraZoom(box, width, MESH.cap);
+    expect(zoom).toBeGreaterThan(0.45);
+    expect(laid.laidOut.narrowTypography).toBeUndefined();
   });
 });

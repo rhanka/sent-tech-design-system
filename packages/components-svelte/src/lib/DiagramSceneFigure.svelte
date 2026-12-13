@@ -342,11 +342,13 @@
   let maxDisplayScale = $state<number>();
   let minReadableScale = $state<number>();
   // archimate@2 paints the Sparx notation at the static path's scale bounds.
+  // On a narrow phone drawing, `narrowTypography` already raises the 12 px
+  // ArchiMate type label to >= 10 CSS px, so keeping the desktop 2/3 floor
+  // would clip the paired drawing horizontally; narrow uses `minReadableScale`.
   const archimateScene = $derived(isArchimateDocument(semanticDocument));
-  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
-  const effectiveMinReadableScale = $derived(archimateScene ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
-
   const narrow = $derived(isNarrowLayoutWidth(layoutWidth ?? DEFAULT_SCENE_TARGET_WIDTH));
+  const effectiveMaxDisplayScale = $derived(ownsFrameHeight ? 1 : archimateScene ? ARCHIMATE_MAX_DISPLAY_SCALE : maxDisplayScale);
+  const effectiveMinReadableScale = $derived(archimateScene && !narrow ? ARCHIMATE_MIN_READABLE_SCALE : minReadableScale);
   const portraitScale = $derived(narrow && (forwardsNarrowLayoutWidth(hints) || ownsFrameHeight)
     ? resolveMinReadableScale(effectiveMinReadableScale, effectiveMaxDisplayScale)
     : undefined);
@@ -2092,9 +2094,10 @@
     display: flex;
     flex-direction: column;
     font-family: var(--st-component-diagramCard-fontFamily, var(--st-font-sans, Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif));
-    font-size: var(--st-component-diagramScene-edgeLabelFontSize, 18px);
+    font-size: var(--st-diagram-overview-edge-label-size, var(--st-component-diagramScene-edgeLabelFontSize, 18px));
     justify-content: center;
-    line-height: var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px));
+    --st-diagram-edge-label-line-height: var(--st-diagram-overview-edge-label-line-height, var(--st-diagram-label-line-height, var(--st-component-diagramScene-edgeLabelLineHeight, 22px)));
+    line-height: var(--st-diagram-edge-label-line-height);
     pointer-events: none;
     position: absolute;
     white-space: nowrap;

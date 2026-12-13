@@ -4,15 +4,36 @@ import DiagramErdNode from './DiagramErdNode.vue';
 import DiagramProcessNode from './DiagramProcessNode.vue';
 import DiagramCard from './DiagramCard.vue';
 import DiagramZone from './DiagramZone.vue';
+import { archimateNodeFragment, archimateNodeTab, isArchimateNode, type NarrowTypography } from '@sentropic/diagram-canvas';
+import type { SemanticDocument } from '@sentropic/diagram-core';
 import { projectCardProps, projectZoneProps, type DiagramGlyphPaths, type CardLineMeasure } from '@sentropic/diagram-canvas/diagramCardModel';
 import { connectorDashPaint, linkLegendSwatchGeometry, type SceneNodeModel } from '@sentropic/diagram-canvas/diagramSceneModel';
-const props = defineProps<{ node: SceneNodeModel; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
-const context = computed(() => ({ entityId: props.node.entity, ...(props.resolveGlyph === undefined ? {} : { resolveGlyph: props.resolveGlyph }) }));
+const props = defineProps<{ node: SceneNodeModel; document?: SemanticDocument; narrowTypography?: NarrowTypography; narrowMobile?: boolean; measure: CardLineMeasure; containerPadding?: number; completeText?: boolean; hideToggle?: boolean; linkWidths?: { linkStrokeWidth?: number; linkRelatedStrokeWidth?: number; linkEmphasisStrokeWidth?: number }; expand: (title: string) => string; collapse: (title: string) => string; resolveGlyph?: (name: string) => DiagramGlyphPaths | undefined; select: () => void; toggle: () => void }>();
+const isNarrowArchimate = computed(() => props.narrowTypography !== undefined && props.document !== undefined && isArchimateNode(props.document, props.node));
+const archimateSvg = computed(() => !isNarrowArchimate.value || props.document === undefined
+  ? ''
+  : archimateNodeFragment(props.document, props.node, props.measure, { narrowTypography: props.narrowTypography }));
+const archimateTab = computed(() => !isNarrowArchimate.value || props.document === undefined || props.node.kind !== 'zone'
+  ? undefined
+  : archimateNodeTab(props.document, props.node, props.measure, { narrowTypography: props.narrowTypography }));
+const context = computed(() => ({
+  entityId: props.node.entity,
+  ...(props.resolveGlyph === undefined ? {} : { resolveGlyph: props.resolveGlyph }),
+  ...(props.narrowMobile === true ? { narrowMobile: true } : {}),
+}));
 const card = computed(() => {
   if (props.node.kind !== 'card') return undefined;
   const projected = projectCardProps(props.node.presentation, context.value);
   return projected.kind === 'card'
-    ? { ...projected, props: { ...projected.props, ...(props.node.tone === undefined ? {} : { tone: props.node.tone }), ...(props.node.tonePaint === undefined ? {} : { tonePaint: props.node.tonePaint }) } }
+    ? {
+        ...projected,
+        props: {
+          ...projected.props,
+          ...(props.node.tone === undefined ? {} : { tone: props.node.tone }),
+          ...(props.node.tonePaint === undefined ? {} : { tonePaint: props.node.tonePaint }),
+          ...(props.narrowMobile === true ? { width: props.node.rect.width, height: props.node.rect.height } : {}),
+        },
+      }
     : projected;
 });
 const zone = computed(() => {
@@ -30,7 +51,13 @@ const zone = computed(() => {
 <template>
   <DiagramErdNode v-if="node.kind === 'erd' && node.erd" :node="node" :expand="expand" :collapse="collapse" :toggle="toggle" />
   <DiagramProcessNode v-else-if="node.kind === 'process' && node.processBox" :node="node" />
-  <DiagramCard v-else-if="card?.kind === 'card'" v-bind="card.props" :complete-text="completeText" :measure="measure" @select="select" />
+  <template v-else-if="isNarrowArchimate">
+    <div class="st-diagramArchimate-svg" data-archimate-live="" role="presentation" @click="select">
+      <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" width="100%" height="100%" :viewBox="`0 0 ${node.rect.width} ${node.rect.height}`" v-html="archimateSvg" />
+    </div>
+    <button v-if="node.kind === 'zone'" class="st-diagramArchimate-toggle" type="button" :style="archimateTab === undefined ? undefined : `width:${archimateTab.width}px;height:${archimateTab.height}px`" :aria-label="node.collapsed ? expand(node.text) : collapse(node.text)" :aria-expanded="!node.collapsed" @click="toggle" />
+  </template>
+  <DiagramCard v-else-if="card?.kind === 'card'" v-bind="card.props" :complete-text="completeText && !narrowMobile ? true : undefined" :measure="measure" @select="select" />
   <template v-else-if="zone?.kind === 'zone'">
     <DiagramZone v-bind="zone.props" :complete-text="completeText" :measure="measure" @select="select" @toggle="toggle" />
     <div
@@ -73,3 +100,9 @@ const zone = computed(() => {
   </div>
   <div v-else class="st-diagramSceneFigure-label" :data-entity="node.entity">{{ node.text }}</div>
 </template>
+<style>
+.st-diagramArchimate-svg { height: 100%; width: 100%; }
+.st-diagramArchimate-svg svg { display: block; overflow: visible; }
+.st-diagramArchimate-toggle { position: absolute; left: 0; top: 0; padding: 0; background: transparent; border: 0; cursor: pointer; }
+.st-diagramArchimate-toggle:focus-visible { outline: var(--st-component-diagramCard-borderWidth, 2px) solid var(--st-semantic-border-interactive); outline-offset: calc(-1 * var(--st-component-diagramCard-borderWidth, 2px)); }
+</style>

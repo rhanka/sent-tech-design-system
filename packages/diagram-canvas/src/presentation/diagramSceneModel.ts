@@ -27,7 +27,8 @@ import {
   type LinkEmphasis,
   type StrokeStyle,
 } from "@sentropic/diagram-core";
-import type { FlowArrow, FlowBundle, FlowVisibleTarget } from "../layout/flows.js";
+import { FLOW_BADGE_FONT_SIZE, type FlowArrow, type FlowBundle, type FlowVisibleTarget } from "../layout/flows.js";
+import { NARROW_TEXT_FLOOR_CSS_PX } from "../layout/narrowTwoUp.js";
 import { rectContainsRect, rectFromPoints } from "../geometry.js";
 import { computeProcessStepNumbers } from "../layout/process.js";
 import { DEFAULT_FLOW_STRINGS, type Visible } from "./flowModel.js";
@@ -124,7 +125,7 @@ export interface ProcessRoleLegendEntry {
 export interface ProcessRoleLegend {
   readonly title: string;
   readonly rect: Rect;
-  readonly anchor: "right";
+  readonly anchor: "right" | "bottom";
   readonly entries: readonly ProcessRoleLegendEntry[];
   readonly padding: number;
   readonly headerHeight: number;
@@ -991,10 +992,14 @@ export function resolveSceneAtZoom(
   // a 2% margin — a label sized exactly at the floor would otherwise render
   // a fraction under it in a live frame.
   const edgeLabelFloorSlip = 1.02;
-  // Readability floor of the fitted overview: r7 keeps the DC-2a 8 px
-  // reference; ERD role labels hold 12 px (owner report of 02/12).
-  const labelFloor = r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
-  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < labelFloor * edgeLabelFloorSlip
+  // L6a (design §2, §5): on the phone narrow path (`fit.narrowFloor`), reprice
+  // the 18-unit edge-label role to the same 10 CSS px painted floor as card
+  // text. Desktop and pre-r7 static callers stay unchanged (r7 8 px, ERD 12 px).
+  const isNarrow = result.fit.narrowFloor === true;
+  const labelFloor = isNarrow
+    ? Math.max(NARROW_TEXT_FLOOR_CSS_PX, erd ? MIN_ERD_EDGE_LABEL_CSS_PX : 0)
+    : r7Connectors ? MIN_EDGE_LABEL_CSS_PX : erd ? MIN_ERD_EDGE_LABEL_CSS_PX : undefined;
+  const overviewEdgeLabelSize = labelFloor !== undefined && paintZoom !== undefined && baseLabelSize * paintZoom < (isNarrow ? labelFloor : labelFloor * edgeLabelFloorSlip)
     ? Math.ceil(labelFloor * edgeLabelFloorSlip / paintZoom * 64) / 64
     : undefined;
   const labelScale = overviewEdgeLabelSize === undefined ? 1 : overviewEdgeLabelSize / baseLabelSize;
@@ -1077,6 +1082,7 @@ export function resolveSceneAtZoom(
   const edges: SceneEdgeModel[] = [];
   const entries: { id: string; route: readonly Vec2[]; size: { width: number; height: number } }[] = [];
   const labelLines = new Map<string, readonly string[]>();
+  const narrowRewrappedSizes = new Map<string, { readonly width: number; readonly height: number }>();
   const combSuppressedArrowheads = new Set<string>();
   const combCarrierLabels = new Map<string, string>();
   const combCarriers = new Map<string, string>();
@@ -1142,15 +1148,25 @@ export function resolveSceneAtZoom(
         ? stateTransitionLabel(semantic) ?? edgeLabelOf(input.document, occurrence.relation)
         : edgeLabelOf(input.document, occurrence.relation));
     if (label === undefined) continue;
-    const layout = measuredLabels.get(id) ?? edgeLabelMeasure({
-      text: label,
-      role: "edge-label",
-      availableWidth: EDGE_LABEL_ALLOCATION,
-      allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
-      folded: false,
-    });
+    const narrowRewrap = isNarrow && overviewEdgeLabelSize !== undefined && !erd && semantic?.profile !== STATE_PROFILE_ID && result.edgeBundles?.[id] === undefined;
+    const layout = narrowRewrap
+      ? scaleEdgeLabelMeasurer(input.measureLines, overviewEdgeLabelSize, DEFAULT_EDGE_LABEL_SIZE)({
+          text: label,
+          role: "edge-label",
+          availableWidth: 220,
+          allocatedLines: 2,
+          folded: false,
+        })
+      : measuredLabels.get(id) ?? edgeLabelMeasure({
+          text: label,
+          role: "edge-label",
+          availableWidth: EDGE_LABEL_ALLOCATION,
+          allocatedLines: DEFAULT_ALLOCATED_LINES["edge-label"],
+          folded: false,
+        });
     const lines = semantic?.profile === 'erd@1' ? wrapErdText(label, ERD_GEOMETRY.labelWidth, input.measureLines) : layout.lines;
     labelLines.set(id, lines);
+    if (narrowRewrap) narrowRewrappedSizes.set(id, { width: layout.width, height: layout.height });
     entries.push({ id, route: points, size: semantic?.profile === 'erd@1' ? { width: ERD_GEOMETRY.labelWidth, height: lines.length * ERD_GEOMETRY.lineHeight } : { width: layout.width, height: layout.height } });
   }
   const labels: SceneLabelModel[] = [];
@@ -1185,12 +1201,20 @@ export function resolveSceneAtZoom(
   for (const [id, placement] of placements) {
     if (placement === undefined || !labelled.has(id)) continue;
     const { box } = placement;
-    const scaledBox = labelScale === 1 ? box : {
-      x: box.x - box.width * (labelScale - 1) / 2,
-      y: box.y - box.height * (labelScale - 1) / 2,
-      width: box.width * labelScale,
-      height: box.height * labelScale,
-    };
+    const rewrapped = narrowRewrappedSizes.get(id);
+    const scaledBox = rewrapped !== undefined
+      ? {
+          x: box.x + (box.width - rewrapped.width) / 2,
+          y: box.y + (box.height - rewrapped.height) / 2,
+          width: rewrapped.width,
+          height: rewrapped.height,
+        }
+      : labelScale === 1 ? box : {
+          x: box.x - box.width * (labelScale - 1) / 2,
+          y: box.y - box.height * (labelScale - 1) / 2,
+          width: box.width * labelScale,
+          height: box.height * labelScale,
+        };
     const bundle = result.edgeBundles?.[id];
     const chip = bundle?.relations === undefined ? undefined
       : bundle.chip ?? measureBundleLabel(bundle.relations, edgeLabelMeasure, input.metrics?.bundleLabelMaxWidth);
@@ -1209,7 +1233,12 @@ export function resolveSceneAtZoom(
     if (box === undefined) continue;
     const bundle = result.flowBundles?.find((entry) => entry.id === (target.kind === "bundle" ? target.id : ""));
     const text = bundle === undefined ? step.badge : (input.flows?.countTemplate ?? "{n}").replaceAll("{n}",String(bundle.members.length));
-    badges.push({ id: target.occurrence, occurrence: target.occurrence, kind: bundle === undefined ? "step" : "count", text, box, target: target.kind === "bundle" ? { kind: "bundle", id: target.id } : { kind: "edge", occurrence: target.occurrence }, ...(result.narrowTypography === undefined ? {} : { fontSize: result.narrowTypography.roles.flowBadge }) });
+    const narrowBadgeFontSize = result.narrowTypography !== undefined
+      ? result.narrowTypography.roles.flowBadge
+      : isNarrow && paintZoom !== undefined && FLOW_BADGE_FONT_SIZE * paintZoom < NARROW_TEXT_FLOOR_CSS_PX
+        ? Math.ceil(NARROW_TEXT_FLOOR_CSS_PX * edgeLabelFloorSlip / paintZoom * 64) / 64
+        : undefined;
+    badges.push({ id: target.occurrence, occurrence: target.occurrence, kind: bundle === undefined ? "step" : "count", text, box, target: target.kind === "bundle" ? { kind: "bundle", id: target.id } : { kind: "edge", occurrence: target.occurrence }, ...(narrowBadgeFontSize === undefined ? {} : { fontSize: narrowBadgeFontSize }) });
     bounds = bounds === undefined ? box : rectUnion(bounds,box);
   }
   for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) bounds = bounds === undefined ? arrow.box : rectUnion(bounds,arrow.box);
@@ -1337,7 +1366,7 @@ export function resolveSceneAtZoom(
     const placementOptions = {
       ...(clearLimit === undefined ? {} : { limit: clearLimit }),
       ...(result.routeSpacing === undefined ? {} : { routeSpacing: result.routeSpacing.routeSpacing }),
-      ...(bounds === undefined || result.composition?.nominalAspect === undefined ? {} : { nominalFrame: bounds }),
+      ...(bounds === undefined || (result.composition?.nominalAspect === undefined && !isNarrow) ? {} : { nominalFrame: bounds }),
     };
     // A live fold revisit reuses the layout. Reuse its pill geometry when
     // the paint zoom and all placement inputs still match.
@@ -1597,7 +1626,10 @@ export function resolveSceneAtZoom(
       const maxLabelWidth = Math.max(...labels.map(([, label]) => label.length * fontSize * 0.56));
       const width = Math.ceil(padding * 2 + swatchWidth + swatchGap + maxLabelWidth);
       const height = Math.ceil(padding * 2 + headerHeight + headerGap + labels.length * rowHeight + (labels.length - 1) * rowGap);
-      const rect = { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
+      const belowNarrow = isNarrow && result.fit.direction === "top-to-bottom";
+      const rect = belowNarrow
+        ? { x: bounds.x, y: bounds.y + bounds.height + 16, width, height }
+        : { x: bounds.x + bounds.width + 16, y: bounds.y, width, height };
       const entries = labels.map(([category, label], idx) => {
         const swatch = processCategorySwatches.get(category) ?? processCategorySlotSwatch(idx);
         return {
@@ -1612,7 +1644,7 @@ export function resolveSceneAtZoom(
       processLegend = {
         title: legendLocale === "fr" ? "Rôles" : "Roles",
         rect,
-        anchor: "right",
+        anchor: belowNarrow ? "bottom" : "right",
         entries,
         padding,
         headerHeight,
@@ -1732,9 +1764,15 @@ export function resolveSceneAtPaintZoom(
   const resolvedViewport = isProcess ? { ...viewport, maxDisplayScale: 1 } : viewport;
   let scene = resolveScene(result, input, resolvedViewport);
   // Bounded loop mirroring the fitToWindow pass in resolveScene.
-  if (scene.r7Connectors && !isProcess) {
+  const isNarrow = result.fit.narrowFloor === true;
+  if ((scene.r7Connectors || isNarrow) && !isProcess) {
     const labelSize = input.metrics?.edgeLabelSize ?? DEFAULT_EDGE_LABEL_SIZE;
-    let paintZoom = Math.max(LABEL_CLEARANCE_REFERENCE_SCALE, MIN_EDGE_LABEL_CSS_PX / labelSize);
+    const floorPx = isNarrow ? NARROW_TEXT_FLOOR_CSS_PX : MIN_EDGE_LABEL_CSS_PX;
+    let paintZoom = Math.max(
+      LABEL_CLEARANCE_REFERENCE_SCALE,
+      floorPx / labelSize,
+      isNarrow ? floorPx / FLOW_BADGE_FONT_SIZE : 0,
+    );
     for (let pass = 0; pass < 4 && scene.bounds !== undefined; pass += 1) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
       if (!(zoom > 0 && zoom < paintZoom)) break;
@@ -1746,9 +1784,11 @@ export function resolveSceneAtPaintZoom(
     // conservative reference oversize. Single pass: shrinking the world
     // clearances only ever shrinks the bounds, so the final fit stays within
     // a few percent of the zoom the heads were sized at.
-    if (scene.bounds !== undefined) {
+    if (scene.r7Connectors && scene.bounds !== undefined) {
       const { zoom } = sceneFit({ bounds: scene.bounds, ...resolvedViewport });
-      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9) scene = resolveSceneAtZoom(result, input, zoom);
+      if (zoom > LABEL_CLEARANCE_REFERENCE_SCALE + 1e-9 && (!isNarrow || zoom >= paintZoom)) {
+        scene = resolveSceneAtZoom(result, input, zoom);
+      }
     }
   }
   return scene;
