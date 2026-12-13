@@ -334,6 +334,31 @@ jobs:
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
         run: npm --workspace @sentropic/design-system-svelte run test:dist
 
+      # The same guarantee for the four compiled ports (PR #448 follow-up): the
+      # packed tarball carries no TypeScript or SFC source and every shipped
+      # `.js` parses with a plain JavaScript loader, the icon source the package
+      # names is consumable (or absent, for Vue and Angular, which inline the
+      # glyphs), `dist/styles.css` carries the `@layer st-icon` token rules, and
+      # an esbuild consumer witness bundles *and executes* with Accordion,
+      # Button+Icon and DataTable mounted. Angular adds the linker run its
+      # partial declarations need. Guarded per workspace so only the owning
+      # shard pays for it, exactly like the Svelte step above.
+      - name: Dist consumability (react)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-react')
+        run: npm --workspace @sentropic/design-system-react run test:dist
+
+      - name: Dist consumability (vue)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-vue')
+        run: npm --workspace @sentropic/design-system-vue run test:dist
+
+      - name: Dist consumability (angular)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-angular')
+        run: npm --workspace @sentropic/design-system-angular run test:dist
+
+      - name: Dist consumability (preact)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-preact')
+        run: npm --workspace @sentropic/design-system-preact run test:dist
+
       # Browser witnesses B-1..B-3 (artifact-shell lot AS-1, spec §8.2): the
       # workspace `npm test` runs vitest only, which excludes
       # *.browser.test.mjs, so the three `node <file>` rows run here verbatim

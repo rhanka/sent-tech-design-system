@@ -1,0 +1,447 @@
+/**
+ * Consumer witness harness for the framework packages' published `dist/`.
+ *
+ * `packages/components-svelte/tests/packaging/` established the method: the
+ * built `dist/` is staged as a real `node_modules/@sentropic/design-system-*`
+ * inside a throwaway app, and a consumer-shaped toolchain has to use it. This
+ * module is the shared half of the same witness for React, Vue, Angular and
+ * Preact, whose components ship as `.js` rather than `.svelte`:
+ *
+ * - `stageConsumer` copies `package.json` + `dist/` into a throwaway app as an
+ *   installed directory and links every other runtime dependency from this
+ *   workspace, so nothing is installed and nothing is simulated;
+ * - `bundle` runs a real esbuild production bundle of an entry that mounts
+ *   `Accordion` (with its icons), a `Button` carrying an `Icon` and a
+ *   `DataTable` — the three components the consumer reports kept naming;
+ * - `mountInJsdom` executes that bundle against a DOM, so the witness proves a
+ *   mount rather than a parse;
+ * - `packTarball` reads what `npm pack` really ships, which is the only thing a
+ *   consumer ever receives.
+ *
+ * Deliberately NOT here: computed-style proof. jsdom has no cascade worth
+ * trusting (`@layer` included), so the icon token rule is asserted on the CSS
+ * bytes here and on real computed styles in `dev-mount.mjs`, which drives
+ * Chromium over CDP.
+ */
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+/** The four dists this harness serves, keyed by framework. */
+export const FRAMEWORKS = {
+  react: { dir: "components-react", name: "@sentropic/design-system-react" },
+  vue: { dir: "components-vue", name: "@sentropic/design-system-vue" },
+  angular: { dir: "components-angular", name: "@sentropic/design-system-angular" },
+  preact: { dir: "components-preact", name: "@sentropic/design-system-preact" }
+};
+
+/** The witness content: one item open, two rows, one action with an icon. */
+export const ITEMS = [
+  { id: "one", title: "First", content: "First panel body." },
+  { id: "two", title: "Second", content: "Second panel body." },
+  { id: "three", title: "Third", content: "Third panel body." }
+];
+export const COLUMNS = [
+  { key: "name", label: "Name" },
+  { key: "state", label: "State" }
+];
+export const ROWS = [
+  { id: "r1", name: "plume", state: "open" },
+  { id: "r2", name: "sillage", state: "closed" }
+];
+
+export const HTML = [
+  "<!doctype html>",
+  '<html lang="en">',
+  "  <head>",
+  '    <meta charset="utf-8" />',
+  "    <title>DS consumer witness</title>",
+  "  </head>",
+  "  <body>",
+  '    <app-root></app-root>',
+  '    <div id="page"></div>',
+  "  </body>",
+  "</html>",
+  ""
+].join("\n");
+
+/** `require` anchored at the workspace root: esbuild, babel and jsdom live there. */
+export function workspaceRequire(repoRoot) {
+  return createRequire(path.join(repoRoot, "package.json"));
+}
+
+/**
+ * The witness application, as plain JavaScript: no JSX, no SFC, no decorator
+ * syntax — nothing but what a consumer's bundler would hand the browser.
+ */
+export function appSource(framework) {
+  const { name } = FRAMEWORKS[framework];
+  const data = `const items = ${JSON.stringify(ITEMS)};
+const columns = ${JSON.stringify(COLUMNS)};
+const rows = ${JSON.stringify(ROWS)};`;
+
+  if (framework === "react") {
+    return `import React, { createElement as h } from "react";
+import { createRoot } from "react-dom/client";
+import { Accordion, Button, DataTable, Icon } from "${name}";
+import "${name}/styles.css";
+
+${data}
+
+function App() {
+  return h(React.Fragment, null,
+    h("div", { id: "toolbar" }, h(Button, { variant: "secondary", icon: "settings" }, "Settings")),
+    h("div", { id: "icon" }, h(Icon, { name: "settings", title: "Settings icon" })),
+    h("div", { id: "icon-explicit" }, h(Icon, { name: "target", strokeWidth: 1.5 })),
+    h("div", { id: "accordion" }, h(Accordion, { items, open: ["one"] })),
+    h("div", { id: "table" }, h(DataTable, { columns, rows }))
+  );
+}
+
+createRoot(document.getElementById("page")).render(h(App));
+`;
+  }
+  if (framework === "preact") {
+    return `import { h, Fragment, render } from "preact";
+import { Accordion, Button, DataTable, Icon } from "${name}";
+import "${name}/styles.css";
+
+${data}
+
+function App() {
+  return h(Fragment, null,
+    h("div", { id: "toolbar" }, h(Button, { variant: "secondary", icon: "settings" }, "Settings")),
+    h("div", { id: "icon" }, h(Icon, { name: "settings", title: "Settings icon" })),
+    h("div", { id: "icon-explicit" }, h(Icon, { name: "target", strokeWidth: 1.5 })),
+    h("div", { id: "accordion" }, h(Accordion, { items, open: ["one"] })),
+    h("div", { id: "table" }, h(DataTable, { columns, rows }))
+  );
+}
+
+render(h(App), document.getElementById("page"));
+`;
+  }
+  if (framework === "vue") {
+    return `import { createApp, h } from "vue";
+import { Accordion, Button, DataTable, Icon } from "${name}";
+import "${name}/styles.css";
+
+${data}
+
+const App = {
+  name: "WitnessApp",
+  render() {
+    return h("div", null, [
+      h("div", { id: "toolbar" }, [h(Button, { variant: "secondary", icon: "settings" }, () => "Settings")]),
+      h("div", { id: "icon" }, [h(Icon, { name: "settings", title: "Settings icon" })]),
+      h("div", { id: "icon-explicit" }, [h(Icon, { name: "target", strokeWidth: 1.5 })]),
+      h("div", { id: "accordion" }, [h(Accordion, { items, open: ["one"] })]),
+      h("div", { id: "table" }, [h(DataTable, { columns, rows })])
+    ]);
+  }
+};
+
+createApp(App).mount("#page");
+`;
+  }
+  return `import "@angular/compiler";
+import { Component, provideZonelessChangeDetection } from "@angular/core";
+import { bootstrapApplication } from "@angular/platform-browser";
+import { Accordion, Button, DataTable, Icon } from "${name}";
+import "${name}/styles.css";
+
+${data}
+
+let App = class WitnessApp {
+  items = items;
+  columns = columns;
+  rows = rows;
+};
+
+App = Component({
+  selector: "app-root",
+  standalone: true,
+  imports: [Accordion, Button, DataTable, Icon],
+  template: \`
+    <div id="toolbar"><st-button variant="secondary" icon="settings">Settings</st-button></div>
+    <div id="icon"><st-icon name="settings" title="Settings icon"></st-icon></div>
+    <div id="icon-explicit"><st-icon name="target" [strokeWidth]="1.5"></st-icon></div>
+    <div id="accordion"><st-accordion [items]="items" [open]="['one']"></st-accordion></div>
+    <div id="table"><st-data-table [columns]="columns" [rows]="rows"></st-data-table></div>
+  \`
+})(App);
+
+bootstrapApplication(App, { providers: [provideZonelessChangeDetection()] });
+`;
+}
+
+function linkModule(modulesDir, name, fromDir) {
+  const requireFrom = createRequire(path.join(fromDir, "package.json"));
+  let resolved;
+  try {
+    resolved = path.dirname(requireFrom.resolve(`${name}/package.json`));
+  } catch {
+    try {
+      resolved = path.dirname(requireFrom.resolve(name));
+    } catch {
+      return false;
+    }
+  }
+  const linkPath = path.join(modulesDir, name);
+  if (existsSync(linkPath)) return true;
+  mkdirSync(path.dirname(linkPath), { recursive: true });
+  symlinkSync(realpathSync(resolved), linkPath);
+  return true;
+}
+
+/**
+ * The consumer's layout: the package as an installed directory under
+ * `node_modules`, every other dependency linked from this workspace.
+ */
+export function stageConsumer({ repoRoot, packageDir, framework, workDir }) {
+  const { name } = FRAMEWORKS[framework];
+  const app = path.join(workDir, "app");
+  const modules = path.join(workDir, "node_modules");
+  mkdirSync(app, { recursive: true });
+  mkdirSync(path.join(modules, "@sentropic"), { recursive: true });
+
+  for (const entry of readdirSync(path.join(repoRoot, "node_modules"), { withFileTypes: true })) {
+    if (entry.name.startsWith(".") || entry.name === "@sentropic") continue;
+    linkModule(modules, entry.name, repoRoot);
+  }
+  for (const entry of readdirSync(path.join(repoRoot, "node_modules", "@sentropic"))) {
+    if (entry === name.split("/")[1]) continue;
+    const from = path.join(repoRoot, "node_modules", "@sentropic", entry);
+    if (!existsSync(path.join(modules, "@sentropic", entry))) symlinkSync(realpathSync(from), path.join(modules, "@sentropic", entry));
+  }
+
+  const manifest = JSON.parse(readFileSync(path.join(packageDir, "package.json"), "utf8"));
+  const installed = path.join(modules, name);
+  mkdirSync(installed, { recursive: true });
+  cpSync(path.join(packageDir, "package.json"), path.join(installed, "package.json"));
+  cpSync(path.join(packageDir, "dist"), path.join(installed, "dist"), { recursive: true });
+  for (const file of ["LICENSE", "LICENSE.THIRD-PARTY.md"]) {
+    if (existsSync(path.join(packageDir, file))) cpSync(path.join(packageDir, file), path.join(installed, file));
+  }
+  for (const dependency of Object.keys(manifest.dependencies ?? {})) linkModule(modules, dependency, packageDir);
+
+  writeFileSync(path.join(app, "index.html"), HTML);
+  writeFileSync(path.join(app, "main.js"), appSource(framework));
+  return { app, modules, installed, manifest };
+}
+
+/** Babel plugin that runs the Angular linker, exactly as a consumer's build does. */
+function angularLinker(repoRoot) {
+  const require_ = workspaceRequire(repoRoot);
+  const babel = require_("@babel/core");
+  const { createEs2015LinkerPlugin } = require_("@angular/compiler-cli/linker/babel");
+  const logger = { level: 0, debug() {}, info() {}, warn() {}, error() {} };
+  const fileSystem = { exists: () => false, readFile: () => null, resolve: (file) => file };
+  return (code, filename) => {
+    const plugin = createEs2015LinkerPlugin({ fileSystem, logger, sourceMapping: false, unknownDeclarationVersionHandling: "error" });
+    return babel.transformSync(code, { filename, babelrc: false, configFile: false, sourceMaps: false, plugins: [plugin] }).code;
+  };
+}
+
+/**
+ * A real production bundle of the witness app, plus the metafile that says
+ * which files a consumer's bundler actually read.
+ */
+export async function bundle({ repoRoot, app, framework, format = "iife", write = false }) {
+  const esbuild = workspaceRequire(repoRoot)("esbuild");
+  const plugins = [];
+  if (framework === "angular") {
+    const link = angularLinker(repoRoot);
+    plugins.push({
+      name: "angular-linker",
+      setup(build) {
+        build.onLoad({ filter: /design-system-angular[\\/]dist[\\/].*\.js$/ }, (args) => ({
+          contents: link(readFileSync(args.path, "utf8"), args.path),
+          loader: "js",
+          resolveDir: path.dirname(args.path)
+        }));
+      }
+    });
+  }
+  const result = await esbuild.build({
+    absWorkingDir: app,
+    entryPoints: [path.join(app, "main.js")],
+    bundle: true,
+    write,
+    outdir: path.join(app, "dist"),
+    format,
+    platform: "browser",
+    target: "es2022",
+    metafile: true,
+    logLevel: "silent",
+    define: {
+      __VUE_OPTIONS_API__: "true",
+      __VUE_PROD_DEVTOOLS__: "false",
+      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "false",
+      "process.env.NODE_ENV": '"production"'
+    },
+    plugins
+  });
+  const js = result.outputFiles?.find((file) => file.path.endsWith(".js"));
+  const css = result.outputFiles?.find((file) => file.path.endsWith(".css"));
+  return {
+    errors: result.errors.map((error) => `${error.location?.file ?? "?"}: ${error.text}`),
+    warnings: result.warnings.map((warning) => warning.text),
+    inputs: Object.keys(result.metafile.inputs).map((input) => input.replaceAll("\\", "/")),
+    js: js ? js.text : null,
+    css: css ? css.text : null
+  };
+}
+
+/** Execute the bundled witness against a DOM and hand back the document. */
+export async function mountInJsdom({ repoRoot, code, html = HTML }) {
+  const loaded = await import(pathToFileURL(workspaceRequire(repoRoot).resolve("jsdom")).href);
+  const { JSDOM } = loaded.JSDOM ? loaded : loaded.default;
+  const dom = new JSDOM(html, { runScripts: "outside-only", pretendToBeVisual: true });
+  dom.window.eval(code);
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  return dom.window.document;
+}
+
+/** `npm pack` the package and read the tarball a consumer really gets. */
+export function packTarball({ packageDir }) {
+  const destination = mkdtempSync(path.join(tmpdir(), "st-pack-"));
+  const output = execFileSync("npm", ["pack", "--silent", "--pack-destination", destination], {
+    cwd: packageDir,
+    encoding: "utf8",
+    env: { ...process.env, npm_config_update_notifier: "false" }
+  }).trim();
+  const tarball = path.join(destination, output.split("\n").pop().trim());
+  const extract = mkdtempSync(path.join(tmpdir(), "st-unpack-"));
+  execFileSync("tar", ["-xzf", tarball, "-C", extract]);
+  return {
+    root: path.join(extract, "package"),
+    tarball,
+    cleanup() {
+      rmSync(destination, { recursive: true, force: true });
+      rmSync(extract, { recursive: true, force: true });
+    }
+  };
+}
+
+/** Every file under `dir`, package-relative. */
+export function listFiles(dir, base = dir) {
+  const found = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const absolute = path.join(dir, entry.name);
+    if (entry.isDirectory()) found.push(...listFiles(absolute, base));
+    else found.push(path.relative(base, absolute));
+  }
+  return found.sort();
+}
+
+export function temporaryWorkdir(repoRoot) {
+  return mkdtempSync(path.join(repoRoot, "tmp", "consumer-witness-"));
+}
+
+/* ---------------------------------------------------------------- audit */
+
+/**
+ * The #448 defect class, at file level: a shipped source a consumer's bundler
+ * cannot read without a TypeScript (or SFC) toolchain. `*.d.ts` is a
+ * declaration, not a source, so it is excluded.
+ */
+export function typescriptSourceOffenders(files) {
+  return files.filter((file) => /\.(ts|tsx|mts|cts|vue|svelte)$/.test(file) && !file.endsWith(".d.ts"));
+}
+
+/**
+ * Parse every shipped `.js` the way a bundler does: esbuild's `js` loader
+ * rejects TypeScript syntax, which is exactly what a consumer's build meets.
+ */
+export async function javascriptParseOffenders({ repoRoot, root, files }) {
+  const esbuild = workspaceRequire(repoRoot)("esbuild");
+  const offenders = [];
+  for (const file of files) {
+    const absolute = path.join(root, file);
+    try {
+      await esbuild.transform(readFileSync(absolute, "utf8"), { loader: "js", format: "esm" });
+    } catch (error) {
+      offenders.push(`${file}: ${String(error.message).split("\n")[0]}`);
+    }
+  }
+  return offenders;
+}
+
+/** What the shipped stylesheet carries about the icon token rules. */
+export function iconStylesheetFacts(cssText) {
+  return {
+    hasTokenRule: cssText.includes("--st-component-icon-strokeWidth"),
+    hasIconLayer: /@layer\s+st-icon/.test(cssText),
+    // The rule only fires on the DS default stroke, so the selector matters.
+    hasDefaultStrokeSelector: /\.st-icon\[stroke-width=["']?2\.25["']?\]/.test(cssText),
+    bytes: Buffer.byteLength(cssText, "utf8")
+  };
+}
+
+/**
+ * The shape of a third-party icon dependency's shipped entry: the question is
+ * never "is lucide installed" but "does what it ships parse without a
+ * TypeScript toolchain" (the `@lucide/svelte` 0.562.0 answer was no: 1667
+ * `<script lang="ts">` files and no JavaScript counterpart).
+ */
+export async function iconDependencyShape({ repoRoot, name }) {
+  const manifestPath = path.join(repoRoot, "node_modules", name, "package.json");
+  if (!existsSync(manifestPath)) return { name, installed: false };
+  const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
+  const dir = path.dirname(manifestPath);
+  const files = listFiles(dir);
+  const entry = manifest.module ?? manifest.main ?? null;
+  let entryParses = null;
+  if (entry && existsSync(path.join(dir, entry)) && entry.endsWith(".js")) {
+    const esbuild = workspaceRequire(repoRoot)("esbuild");
+    try {
+      await esbuild.transform(readFileSync(path.join(dir, entry), "utf8"), { loader: "js", format: "esm" });
+      entryParses = true;
+    } catch {
+      entryParses = false;
+    }
+  }
+  return {
+    name,
+    installed: true,
+    version: manifest.version,
+    entry,
+    entryParses,
+    tsSourceFiles: files.filter((file) => /\.(ts|tsx)$/.test(file) && !file.endsWith(".d.ts")).length,
+    svelteSourceFiles: files.filter((file) => file.endsWith(".svelte")).length,
+    cssFiles: files.filter((file) => file.endsWith(".css")).length
+  };
+}
+
+/**
+ * The structural pins every framework's witness asserts: the three components
+ * mounted, their icons, and the attributes the stylesheet keys on.
+ */
+export function witnessPins(document) {
+  const text = (selector) => document.querySelector(selector)?.textContent?.replace(/\s+/g, " ").trim() ?? null;
+  const attribute = (selector, name) => document.querySelector(selector)?.getAttribute(name) ?? null;
+  return {
+    accordionTriggers: document.querySelectorAll("#accordion .st-accordion__trigger").length,
+    accordionOpenItems: document.querySelectorAll("#accordion .st-accordion__item--open").length,
+    accordionPanel: text("#accordion .st-accordion__panel"),
+    chevrons: document.querySelectorAll("#accordion svg").length,
+    chevronWidth: attribute("#accordion svg", "width"),
+    chevronPath: document.querySelector("#accordion svg path")?.getAttribute("d") ?? null,
+    buttons: document.querySelectorAll("#toolbar button.st-button").length,
+    buttonIcons: document.querySelectorAll("#toolbar button.st-button svg").length,
+    buttonLabel: text("#toolbar button"),
+    bareIconStroke: attribute("#icon svg", "stroke-width"),
+    bareIconClass: attribute("#icon svg", "class"),
+    bareIconRole: attribute("#icon svg", "role"),
+    bareIconLabel: attribute("#icon svg", "aria-label"),
+    explicitStroke: attribute("#icon-explicit svg", "stroke-width"),
+    explicitMarker: attribute("#icon-explicit svg", "data-st-icon-stroke"),
+    tableRows: document.querySelectorAll("#table tbody tr").length,
+    tableCells: document.querySelectorAll("#table tbody tr td").length,
+    firstRow: text("#table tbody tr")
+  };
+}
