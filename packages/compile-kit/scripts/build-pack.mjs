@@ -81,6 +81,11 @@ function tscBuild(packageDir) {
   });
 }
 
+// components-preact resolves @sentropic/design-system-themes to the workspace
+// package (not a registry copy), whose dist and its tokens dependency a plain
+// `npm ci` does not build.
+tscBuild(join(repo, "packages", "tokens"));
+tscBuild(join(repo, "packages", "themes"));
 tscBuild(join(repo, "packages", "components-preact"));
 tscBuild(join(repo, "packages", "dataviz-core"));
 tscBuild(join(repo, "packages", "dataviz-preact"));

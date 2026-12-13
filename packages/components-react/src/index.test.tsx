@@ -227,6 +227,51 @@ describe("React design system catalogue", () => {
     expect(style?.textContent).toContain("--st-semantic-text-primary");
   });
 
+  it("rejects invalid tenant themes without throwing", () => {
+    const invalidTheme = {
+      id: "probe",
+      label: "Probe",
+      mode: "light",
+      tokens: { probe: { color: "red;}body{color:red" } },
+    } as unknown as typeof sentTechTheme;
+    expect(() =>
+      render(
+        <ThemeProvider theme={invalidTheme}>
+          <Button>Still here</Button>
+        </ThemeProvider>,
+      ),
+    ).not.toThrow();
+    expect(screen.getByRole("button", { name: "Still here" })).toBeTruthy();
+    expect(
+      document.head.querySelector(
+        "style[data-st-theme-provider='probe'], style[data-st-theme-preact='probe']",
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects an unsafe namespace before rendering and removes the style it installed", () => {
+    const { rerender } = render(
+      <ThemeProvider theme={sentTechTheme}>
+        <Button>Inside</Button>
+      </ThemeProvider>,
+    );
+    // Same pair of ownership attributes as the case above: the hand-written
+    // provider tags the sheet `data-st-theme-provider`, the React build emitted
+    // from the Preact source tags it `data-st-theme-preact`.
+    const styleSelector =
+      "style[data-st-theme-provider='sent-tech'], style[data-st-theme-preact='sent-tech']";
+    expect(document.head.querySelector(styleSelector)).not.toBeNull();
+    expect(() =>
+      rerender(
+        <ThemeProvider theme={sentTechTheme} namespace="bad namespace">
+          <Button>Inside</Button>
+        </ThemeProvider>,
+      ),
+    ).not.toThrow();
+    expect(document.head.querySelector(styleSelector)).toBeNull();
+    expect(screen.getByRole("button", { name: "Inside" })).toBeTruthy();
+  });
+
   it("keeps lightweight interactions wired", () => {
     const onChange = vi.fn();
     render(<Accordion items={[{ id: "a", title: "Toggle me", content: "Hidden body" }]} onChange={onChange} />);

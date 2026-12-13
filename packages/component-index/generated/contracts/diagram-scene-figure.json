@@ -1,7 +1,7 @@
 {
   "componentId": "diagram-scene-figure",
   "contractSource": "derived",
-  "digest": "sha256:5437d7a820c8a108f478af117e14c818b4236c970735931d6a6b7ad1cc2a3246",
+  "digest": "sha256:572378d7756c65438a777aa8098ae7b097f48315d8fbf9ea43a8cf6209211112",
   "entryDigest": "sha256:a3bbdd5db422be1ba80430d76b4612cda0552ce7714015ec777e44d15ec4cf38",
   "format": "component-contract/v1",
   "frameworks": {
@@ -2238,6 +2238,7 @@
                   "label-unplaced",
                   "label-budget-exhausted",
                   "route-obstructed",
+                  "route-corridor-escape",
                   "route-spacing-conflict",
                   "row-fill-partial",
                   "zone-overflow",
@@ -8357,6 +8358,7 @@
                   "label-unplaced",
                   "label-budget-exhausted",
                   "route-obstructed",
+                  "route-corridor-escape",
                   "route-spacing-conflict",
                   "row-fill-partial",
                   "zone-overflow",
