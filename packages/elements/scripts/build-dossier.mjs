@@ -207,8 +207,14 @@ const gzipBytes = files.reduce((sum, { path }) => sum + gzipSync(readFileSync(jo
 // leaves at least 1 KiB of headroom on the larger reading: 1,387 KiB raw (1,736
 // bytes spare over local, the higher of the two) and 368 KiB gzip (1,698 bytes
 // spare over local + 1,181, the largest CI-above-local zlib delta recorded above).
-const rawBudget = 1387 * 1024;
-const gzipBudget = 368 * 1024;
+// PR #446 r3 (head clipping, shared-head groups, atomic redock): CI at 5416160bc
+// measured 1,421,708 raw / 376,292 gzip, locally 1,421,743 raw / 374,952 gzip,
+// both past the 1,387/368 KiB caps. Each cap takes the smallest whole-KiB step
+// that leaves at least 1 KiB of headroom on the larger of the two readings:
+// 1,390 KiB raw (1,617 bytes spare over local, 1,652 over CI) and 369 KiB gzip
+// (1,564 over CI, 2,904 over local).
+const rawBudget = 1390 * 1024;
+const gzipBudget = 369 * 1024;
 if (kitBytes > rawBudget || gzipBytes > gzipBudget) {
   throw new Error(`Focus kit exceeds its budget: ${kitBytes}/${rawBudget} raw and ${gzipBytes}/${gzipBudget} gzip bytes`);
 }
