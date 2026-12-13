@@ -319,30 +319,19 @@ jobs:
           git fetch --no-tags --depth=1 origin "$BASE_REF"
           git cat-file -e "$BASE_REF^{commit}"
 
-      - name: test
-        if: matrix.task == 'test'
-        run: node scripts/run-workspaces.mjs test --workspaces="${{ matrix.workspaces }}"
-
-      # Consumability of the published Svelte dist: two defects a consumer
-      # reported against 0.73.0 (TypeScript left in dist/*.svelte, and no
-      # exports entry for `…/Button.svelte`) were invisible to `check` and
-      # `test`, which never read the built dist. The gate resolves a component
-      # deep import through the exports map and compiles every shipped .svelte
-      # with `svelte/compiler` and no preprocessing. Guarded on the `test` task
-      # and on the Svelte workspace so only the owning shard pays for it.
-      - name: Dist consumability (svelte)
-        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
-        run: npm --workspace @sentropic/design-system-svelte run test:dist
-
-      # The same guarantee for the four compiled ports (PR #448 follow-up): the
-      # packed tarball carries no TypeScript or SFC source and every shipped
-      # `.js` parses with a plain JavaScript loader, the icon source the package
-      # names is consumable (or absent, for Vue and Angular, which inline the
-      # glyphs), `dist/styles.css` carries the `@layer st-icon` token rules, and
-      # an esbuild consumer witness bundles *and executes* with Accordion,
+      # The same guarantee for the four compiled ports (PR #448 follow-up).
+      # They run before `test` on purpose: they read the built dist, and a test
+      # failure elsewhere in the shard would otherwise skip them and hide the
+      # packaging evidence (measured: one shard's diagram test timed out and its
+      # Preact gate never ran). Each one checks that the packed tarball carries
+      # no TypeScript or SFC source and that every shipped `.js` parses with a
+      # plain JavaScript loader, that the icon source the package names is
+      # consumable (or absent, for Vue and Angular, which inline the glyphs),
+      # that `dist/styles.css` carries the `@layer st-icon` token rules, and
+      # that an esbuild consumer witness bundles *and executes* with Accordion,
       # Button+Icon and DataTable mounted. Angular adds the linker run its
       # partial declarations need. Guarded per workspace so only the owning
-      # shard pays for it, exactly like the Svelte step above.
+      # shard pays for it, exactly like the Svelte step below.
       - name: Dist consumability (react)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-react')
         run: npm --workspace @sentropic/design-system-react run test:dist
@@ -358,6 +347,21 @@ jobs:
       - name: Dist consumability (preact)
         if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-preact')
         run: npm --workspace @sentropic/design-system-preact run test:dist
+
+      - name: test
+        if: matrix.task == 'test'
+        run: node scripts/run-workspaces.mjs test --workspaces="${{ matrix.workspaces }}"
+
+      # Consumability of the published Svelte dist: two defects a consumer
+      # reported against 0.73.0 (TypeScript left in dist/*.svelte, and no
+      # exports entry for `…/Button.svelte`) were invisible to `check` and
+      # `test`, which never read the built dist. The gate resolves a component
+      # deep import through the exports map and compiles every shipped .svelte
+      # with `svelte/compiler` and no preprocessing. Guarded on the `test` task
+      # and on the Svelte workspace so only the owning shard pays for it.
+      - name: Dist consumability (svelte)
+        if: matrix.task == 'test' && contains(matrix.workspaces, '@sentropic/design-system-svelte')
+        run: npm --workspace @sentropic/design-system-svelte run test:dist
 
       # Browser witnesses B-1..B-3 (artifact-shell lot AS-1, spec §8.2): the
       # workspace `npm test` runs vitest only, which excludes
