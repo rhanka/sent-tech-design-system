@@ -113,6 +113,7 @@ function distFiles(pkgRelDir, ext) {
 const rootManifest = readJson("package.json");
 const richTextManifest = readJson("packages/rich-text/package.json");
 const reactManifest = readJson("packages/components-react/package.json");
+const preactManifest = readJson("packages/components-preact/package.json");
 const vueManifest = readJson("packages/components-vue/package.json");
 const angularManifest = readJson("packages/components-angular/package.json");
 const datavizSvelteManifest = readJson("packages/dataviz-svelte/package.json");
@@ -136,6 +137,7 @@ function distFilesLazy(pkgRelDir, ext) {
 }
 
 const reactComponentFiles = () => distFilesLazy("packages/components-react", "js");
+const preactComponentFiles = () => distFilesLazy("packages/components-preact", "js");
 const vueComponentFiles = () => distFilesLazy("packages/components-vue", "js");
 const angularComponentFiles = () => distFilesLazy("packages/components-angular", "js");
 const svelteComponentFiles = () => distFilesLazy("packages/components-svelte", "svelte");
@@ -289,6 +291,15 @@ const packages = [
   {
     name: "@sentropic/design-system-react",
     get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...reactComponentFiles()]; },
+  },
+  {
+    name: "@sentropic/design-system-preact",
+    // First public release (0.1.0). The package ships the component stylesheet
+    // of its two screens and their components, composed from the Svelte
+    // baselines by scripts/build-styles.mjs; theme variables still come from
+    // @sentropic/design-system-themes.
+    get requiredFiles() { return ["dist/index.js", "dist/index.d.ts", "dist/styles.css", ...preactComponentFiles()]; },
+    absentPatterns: ["\\.srchash$"],
   },
   {
     name: "@sentropic/design-system-skills",
@@ -486,6 +497,17 @@ const deepVerify = {
       ["react-dom", reactManifest.devDependencies["react-dom"]],
     ],
   },
+  "@sentropic/design-system-preact": {
+    // Same closure as React: the component source compiles against the themes
+    // package (and its tokens), and both are packed from the local workspace.
+    closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens"],
+    // The consumer app (cv) runs Preact + Signals, and both are declared as
+    // peerDependencies of the package.
+    peers: [
+      ["preact", preactManifest.devDependencies.preact],
+      ["@preact/signals", preactManifest.devDependencies["@preact/signals"]],
+    ],
+  },
   "@sentropic/design-system-vue": {
     closure: ["@sentropic/design-system-themes", "@sentropic/design-system-tokens", "@sentropic/diagram-canvas", "@sentropic/graph", "@sentropic/design-system-rich-text", reviewCoreName],
     peers: [["vue", vueManifest.devDependencies.vue]],
@@ -600,6 +622,7 @@ const vueExportDirectories = {
 
 const minExportCounts = {
   "@sentropic/design-system-react": () => reactComponentFiles().length,
+  "@sentropic/design-system-preact": () => preactComponentFiles().length,
   "@sentropic/design-system-vue": () => vuePublicExports("components-vue").length,
   "@sentropic/design-system-angular": () => angularComponentFiles().length,
   "@sentropic/dataviz-react": () => datavizReactLibFiles().length,
@@ -880,6 +903,33 @@ try {
       cpSync(join(root, "scripts/smoke-pack-vue-consumer.mjs"), join(strictDir, "check.mjs"));
       run("node", ["check.mjs"], { cwd: strictDir });
       console.log("OK Vue strict peer install and packed Vapor consumer types");
+    }
+
+    // The first public Preact release: a STRICT consumer, without
+    // --legacy-peer-deps, that installs only the tarball and its declared
+    // peers. It deliberately does NOT receive the locally packed themes: the
+    // package declares @sentropic/design-system-themes 0.16.1, so npm must
+    // resolve exactly that from the registry - the deep install above packs the
+    // workspace themes (0.22.0) and can never prove the declaration. The
+    // checker then asserts the resolved version, the ./styles.css subpath, the
+    // public exports, and type-checks a real screens consumer against the
+    // packed declarations.
+    if (deepTargets.some((pkg) => pkg.name === "@sentropic/design-system-preact")) {
+      const strictDir = installProject(
+        [tarballCache.get("@sentropic/design-system-preact")],
+        new Map([
+          ["preact", preactManifest.devDependencies.preact],
+          ["@preact/signals", preactManifest.devDependencies["@preact/signals"]],
+          ["typescript", rootManifest.devDependencies.typescript],
+        ]),
+        { strict: true, dirName: "install-preact-strict" },
+      );
+      for (const file of ["consumer.tsx", "css.d.ts"]) {
+        cpSync(join(root, "scripts", "fixtures", "preact-consumer", file), join(strictDir, file));
+      }
+      cpSync(join(root, "scripts/smoke-pack-preact-consumer.mjs"), join(strictDir, "check.mjs"));
+      run("node", ["check.mjs"], { cwd: strictDir });
+      console.log("OK Preact strict registry-resolved consumer (screens, stylesheet, types)");
     }
   }
 
