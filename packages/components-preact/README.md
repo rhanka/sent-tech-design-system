@@ -122,8 +122,9 @@ behaviour on both sides.
 `dist`, `LICENSE` and `LICENSE.THIRD-PARTY.md` only, and `scripts/package-guard.mjs
 --check` rejects a non-registry dependency spec — including the local shapes npm
 classifies before it parses a version or a tag: an archive name
-(`archive.tgz`, `archive.tar.gz`, `1.2.3+foo.tgz`) and anything carrying a path
-separator — a non-semver version, an unexpected file or an extra export. `.github/workflows/preact-publish.yml`
+(`archive.tgz`, `archive.tar.gz`, `archive.tar-gz`, `1.2.3+foo.tgz`) and anything
+carrying a path separator or a colon — a non-semver version, an unexpected file
+or an extra export. `.github/workflows/preact-publish.yml`
 publishes from a `preact-v<version>` tag with `--provenance` and
 `id-token: write`, so npm records a SLSA build attestation next to the tarball.
 To verify a published version:

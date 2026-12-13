@@ -6,8 +6,8 @@
 // (a semver version or range, a dist-tag, or an `npm:` alias to a registry
 // package) — never a path, a link, a git URL, a workspace alias, a `owner/repo`
 // shorthand, a `foo/bar/baz` directory or an archive name npm unpacks from disk
-// (`archive.tgz`, `archive.tar.gz`, `1.2.3+foo.tgz`) — `devDependencies`
-// included.
+// (`archive.tgz`, `archive.tar.gz`, `archive.tar-gz`, `1.2.3+foo.tgz`) —
+// `devDependencies` included.
 //
 // Usage: `node scripts/package-guard.mjs --check`
 import { readFileSync, statSync } from "node:fs";
@@ -57,10 +57,12 @@ const PINNED_RUNTIME_SPEC_RE =
 // like a version or a tag and npm classifies them before it parses either
 // (review r5, P3; verified against npm-package-arg 12):
 //
-//   - an archive name: `archive.tgz`, `archive.tar.gz` and even `1.2.3+foo.tgz`,
-//     which the semver grammar accepts because build metadata may hold dots;
-//   - anything carrying a path separator (`/` or `\`), which npm reads as a
-//     directory, as it does for `1.2.3/dist`.
+//   - an archive name: `archive.tgz`, `archive.tar.gz`, `archive.tar-gz` and
+//     even `1.2.3+foo.tgz`, which the semver grammar accepts because build
+//     metadata may hold dots;
+//   - anything carrying a path separator (`/` or `\`) or a colon, which npm
+//     reads as a directory, as it does for `1.2.3/dist`, or as a scheme, as it
+//     does for the scp-like `git@host:path`.
 //
 // They are therefore refused BEFORE the allowlist, by `isLocalFileSpec`.
 const COMPARATOR_PREFIX = "(?:<=|>=|<|>|=|\\^|~>|~)?v?";
@@ -80,18 +82,27 @@ const PACKAGE_NAME_RE = /^(?:@[a-z0-9][a-z0-9._~-]*\/)?[a-z0-9][a-z0-9._~-]*$/i;
 // npm's local-file shapes, tested before the allowlist: an archive it would
 // unpack from disk, and a path it would read as a directory. Case-insensitive,
 // because `Archive.TGZ` is the same file on a case-insensitive file system.
-const LOCAL_ARCHIVE_RE = /\.(?:tgz|tar\.gz|tar)$/i;
-const PATH_SEPARATOR_RE = /[/\\]/;
+// `tar-gz` is listed on purpose: `npm-package-arg` 12 classifies
+// `archive.tar-gz` and `1.2.3+foo.tar-gz` as local files while 13 does not, and
+// the guard has to hold under both parsers. The regex is anchored, so it tests
+// the last path segment of the spec, never a suffix in the middle of it.
+const LOCAL_ARCHIVE_RE = /\.(?:tgz|tar\.gz|tar-gz|tar)$/i;
+// A path separator, in either spelling, or a colon — the scheme separator. npm
+// reads a separator as a directory, and a colon as a scheme (`file:`,
+// `git+ssh:`, `https:`) or as the scp-like `git@host:path`. Only the `npm:`
+// alias prefix may carry one, and the alias branch strips it before it calls
+// here.
+const LOCAL_PATH_OR_SCHEME_RE = /[/\\:]/;
 
 /**
  * A spec npm resolves from the file system rather than from the registry.
- * `npm-package-arg` classifies `archive.tgz`, `archive.tar.gz` and
- * `1.2.3+foo.tgz` as local tarballs and any spec with a separator as a local
- * directory, and it does so before it parses a semver or a dist-tag — so this
- * runs before the allowlist, not after it.
+ * `npm-package-arg` classifies `archive.tgz`, `archive.tar.gz`, `archive.tar-gz`
+ * and `1.2.3+foo.tgz` as local tarballs and any spec with a separator as a
+ * local directory, and it does so before it parses a semver or a dist-tag — so
+ * this runs before the allowlist, not after it.
  */
 function isLocalFileSpec(spec) {
-  return LOCAL_ARCHIVE_RE.test(spec) || PATH_SEPARATOR_RE.test(spec);
+  return LOCAL_ARCHIVE_RE.test(spec) || LOCAL_PATH_OR_SCHEME_RE.test(spec);
 }
 
 /** Subtract a semver range in the node-semver grammar (comparator sets joined by `||`). */
