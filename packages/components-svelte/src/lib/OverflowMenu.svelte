@@ -87,6 +87,8 @@
     ...rest
   }: OverflowMenuProps = $props();
 
+  const menuItems = $derived(items as unknown as MenuItem[]);
+
   const rootMenuId = `st-overflowmenu-${++overflowMenuInstanceCounter}`;
 
   let host: HTMLDivElement | undefined = $state();
@@ -360,7 +362,7 @@
   </button>
   {#if open}
     <Menu
-      items={items as unknown as MenuItem[]}
+      items={menuItems}
       label={label}
       submenuSide={submenuSide}
       dense={dense}

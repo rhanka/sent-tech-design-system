@@ -132,6 +132,12 @@
     );
   }
 
+  /** `children` of an action row, `undefined` for divider and group rows. */
+  const childList = (item: MenuItem): MenuItem[] | undefined => {
+    const children = (item as MenuActionItem).children;
+    return Array.isArray(children) ? children : undefined;
+  };
+
   function treeHasCascade(list: MenuItem[]): boolean {
     for (const item of list) {
       if (hasSubMenu(item)) return true;
@@ -143,6 +149,9 @@
   }
 
   const hasCascade = $derived(treeHasCascade(items));
+  const overflowAttributes = $derived(
+    rest as unknown as Omit<HTMLAttributes<HTMLUListElement>, "class">
+  );
 
   function keyOf(item: MenuActionItem): string {
     return item.value;
@@ -1032,8 +1041,8 @@
       >
         {@render menurows(items, 0)}
       </div>
-      {#if openPath.length >= 1 && isAction(items[openPath[0]]) && Array.isArray((items[openPath[0]] as MenuActionItem).children)}
-        {@const level1 = (items[openPath[0]] as MenuActionItem).children as MenuItem[]}
+      {#if openPath.length >= 1 && isAction(items[openPath[0]]) && childList(items[openPath[0]]) !== undefined}
+        {@const level1 = childList(items[openPath[0]]) ?? []}
         <div
           class={["st-menu", "st-menu--submenu", dense ? "st-menu--dense" : null]
             .filter(Boolean)
@@ -1052,7 +1061,7 @@
         </div>
       {/if}
       {#if openPath.length >= 2}
-        {@const mid = (levelItems(1)[openPath[1]] as MenuActionItem | undefined)?.children as MenuItem[] | undefined}
+        {@const mid = childList(levelItems(1)[openPath[1]])}
         {#if mid}
           <div
             class={["st-menu", "st-menu--submenu", dense ? "st-menu--dense" : null]
@@ -1079,7 +1088,7 @@
          divider/group rows). Only reachable when the internal hook is set, so
          standalone Menu DOM is unchanged (AC-01). -->
     <ul
-      {...(rest as unknown as Omit<HTMLAttributes<HTMLUListElement>, "class">)}
+      {...overflowAttributes}
       id={rootId}
       bind:this={host}
       class={overflowClasses()}
