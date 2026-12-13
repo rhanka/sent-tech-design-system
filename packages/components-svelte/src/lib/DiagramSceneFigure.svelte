@@ -1540,7 +1540,7 @@
               >
                 {#if node.kind === "erd" && node.erd}
                   <button class="st-diagramErd-toggle" type="button" aria-label={node.collapsed ? strings.expand(node.erd.title) : strings.collapse(node.erd.title)} aria-expanded={!node.collapsed} style={`--st-erd-header-height: ${node.erd.headerHeight}px`} onclick={() => toggleFold(node)}>{node.erd.title}</button>
-                  <div class="st-diagramErd-svg">{@html renderErdCardSvg(node.erd)}</div>
+                  <div class="st-diagramErd-svg"><svg viewBox={`0 0 ${node.erd.width} ${node.erd.height}`} width="100%" height="100%" aria-hidden="true">{@html renderErdCardSvg(node.erd)}</svg></div>
                 {:else if node.kind === "process" && node.processBox}
                   <div class="st-diagramProcess-svg">{@html processBoxCardSvg(node.processBox)}</div>
                 {:else if node.kind === "state" && node.stateBox}
@@ -1839,9 +1839,17 @@
   .st-diagramSceneFigure-flowBadge:focus-visible, .st-diagramSceneFigure-flowNode:focus-visible { opacity: var(--st-component-diagramScene-flowFullOpacity); outline: var(--st-component-diagramScene-flowOutlineWidth) solid var(--st-component-diagramScene-flowFocusOutline); }
   .st-diagramErd-toggle { position: absolute; inset: 0 0 auto; height: var(--st-erd-header-height); width: 100%; background: transparent; border: 0; color: transparent; cursor: pointer; }
   .st-diagramErd-svg { height: 100%; width: 100%; }
+  /* The card is an SVG fragment (`renderErdCardSvg`), so it is parsed inside an
+     `<svg>` whose viewBox is the plan box: injected into HTML the parser makes
+     an XHTML `G` and every self-closing `<rect/>`/`<path/>` swallows the text
+     that follows it. The stroke of the frame sits on the plan box edge, so the
+     viewport must not clip it. */
+  .st-diagramErd-svg svg { display: block; overflow: visible; }
 
   .st-diagramSceneFigure-edgeLabel[data-erd-label] { background: var(--st-semantic-surface-default); }
-  .st-diagramErd-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
+  /* The annex table stays in the document for assistive technology and is
+     clipped out of the picture, like the scene text rows above it. */
+  .st-diagramErd-fallback { position: absolute; width: var(--st-component-diagramCard-ruleHeight, 1px); height: var(--st-component-diagramCard-ruleHeight, 1px); padding: 0; margin: calc(-1 * var(--st-component-diagramCard-ruleHeight, 1px)); overflow: hidden; clip-path: inset(50%); white-space: nowrap; color: var(--st-semantic-text-primary); }
   .st-diagramProcess-svg { height: 100%; width: 100%; }
   .st-diagramState-svg { height: 100%; width: 100%; }
   .st-diagramState-fallback { grid-column: 1 / -1; overflow: auto; color: var(--st-semantic-text-primary); }
