@@ -102,7 +102,7 @@ import {
   type NarrowPairPlan,
 } from "./narrowTwoUp.js";
 import { narrowPairLevelOf, narrowProfileOf, narrowProfilePlan, type NarrowProfile, type NarrowProfilePlan } from "./narrowProfiles.js";
-import { NARROW_MOBILE_TEXT_FLOOR_CSS_PX, NARROW_ROUTE_INK_GUARD, mobileFontSize, narrowTypography } from "./narrowTypography.js";
+import { NARROW_AUTHORED_ROLES, NARROW_MOBILE_TEXT_FLOOR_CSS_PX, NARROW_ROUTE_INK_GUARD, mobileFontSize, narrowTypography } from "./narrowTypography.js";
 import { narrowMaxSimultaneous, planNarrowCorridors, type NarrowCorridorPlan } from "./narrowCorridors.js";
 import {
   ASPECT_16_9_TARGET,
@@ -933,9 +933,12 @@ export function layoutMeasured(
   // level falls back to one card per row — the fallback the owner allows,
   // decided by the measurer on the painted result, never by a guessed constant.
   const paired = result.status === "laid-out" && options.narrowTwoUp === true;
-  const settled = paired && !narrowPairReadable(document, result, options)
-    ? statePass({ ...probe, allowPairs: false })
-    : narrowedTypographyPriced(document, result, options);
+  const settledProbe: NarrowColumnProbe = paired && !narrowPairReadable(document, result, options)
+    ? { allowPairs: false }
+    : probe;
+  const settled = settledProbe === probe
+    ? narrowedTypographyPriced(document, result, options)
+    : statePass(settledProbe);
   // hf-narrow Fix-3 (P2-A): the display-scaled column reserves
   // NARROW_ROUTE_GUTTERS for the routes beside it. When the routed gutters
   // are much wider (links on both sides of the stack), the fit would zoom the
@@ -944,10 +947,10 @@ export function layoutMeasured(
   // paddings) and keep the narrower drawing. Routed gutters change with the
   // column, so the floor, not a subtraction, bounds the retry to one pass.
   // The nominal plan is shared by both passes.
-  if (settled.status !== "laid-out" || probe.column === undefined || probe.floor === undefined) return settled;
+  if (settled.status !== "laid-out" || settledProbe.column === undefined || settledProbe.floor === undefined) return settled;
   const drawn = drawnWidthOf(document, settled);
-  if (drawn <= (probe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
-  if (probe.floor >= probe.column - 1) return settled;
+  if (drawn <= (settledProbe.column + NARROW_ROUTE_GUTTERS) * NARROW_GUTTER_RETRY_RATIO) return settled;
+  if (settledProbe.floor >= settledProbe.column - 1) return settled;
   const retried = statePass({ floorColumn: true, allowPairs: false });
   return retried.status === "laid-out" && drawnWidthOf(document, retried) < drawn ? retried : settled;
 }
@@ -966,26 +969,41 @@ function narrowPairReadable(
   result: Extract<LayoutResult, { status: "laid-out" }>,
   options: LayoutOptions,
 ): boolean {
-  // hf-narrow r7 L3 (design §2): a drawing that ships a narrow typography keeps
-  // its pair whatever the zoom: the painter raises every glyph to
-  // `max(authored, 10 / zoom)`, so the floor is a property of the text and no
-  // longer of the camera. Paired drawings without one (the composed scene) keep
-  // the r6/r7 L2 test below, byte for byte.
-  if (result.narrowTypography !== undefined) return true;
   const drawn = drawnWidthOf(document, result);
   if (!(drawn > 0)) return true;
+  const usable = Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET);
   const cap = options.maxDisplayScale !== undefined && Number.isFinite(options.maxDisplayScale) && options.maxDisplayScale > 0
     ? options.maxDisplayScale
     : 1;
-  const zoom = Math.min(Math.max(0, options.targetWidth - 2 * FIT_PAINT_INSET) / drawn, cap);
-  /*
-   * hf-narrow r7 L2b (design §2): a drawing whose cards use the phone anatomy
-   * paints no kicker, so its smallest card text is the body — the size the plan
-   * priced the frame on. Pricing the retired kicker here would demote a pair
-   * the drawing already reads.
-   */
-  const smallest = result.fit.narrowCardAnatomy === true ? NARROW_MOBILE_SMALLEST_TEXT_PX : NARROW_SMALLEST_TEXT_PX;
-  return smallest * zoom >= NARROW_TEXT_FLOOR_CSS_PX;
+  const zoom = Math.min(usable / drawn, cap);
+  const minFloor = isArchimateDocument(document)
+    ? resolveMinReadableScale(undefined, options.maxDisplayScale)
+    : resolveMinReadableScale(options.minReadableScale, options.maxDisplayScale);
+  // L6a (design §5, §7): refuse any plan whose ink would overflow the frame or
+  // rely on the 0.30 readability floor — never accept 0.30 + clipping.
+  if (zoom < minFloor - 1e-6) return false;
+  // ArchiMate SVG fragments actually scale every glyph by `archimateScale`;
+  // accept while the raised label stays within the authored title ceiling.
+  if (result.narrowTypography !== undefined && isArchimateDocument(document)) {
+    return NARROW_TEXT_FLOOR_CSS_PX / Math.max(zoom, Number.MIN_VALUE) <= NARROW_AUTHORED_ROLES.archimateTitle + 1e-6;
+  }
+  // Card/zone scenes paint HTML cards at authored world font sizes (kicker 22,
+  // body 24). An expanded zone with a kicker still paints 22 even when leaf
+  // cards retire their kicker under `narrowCardAnatomy`.
+  const collapsedSet = new Set<string>(options.collapsed ?? []);
+  const hasVisibleZoneKicker = Object.keys(result.view.entityOccurrences).some((occ) => {
+    if (collapsedSet.has(occ)) return false;
+    const entry = options.presentation?.entities[occ];
+    return entry?.form === "container" && typeof entry.text?.kicker === "string" && entry.text.kicker.trim() !== "";
+  });
+  const smallest = result.fit.narrowCardAnatomy === true && !hasVisibleZoneKicker
+    ? NARROW_MOBILE_SMALLEST_TEXT_PX
+    : NARROW_SMALLEST_TEXT_PX;
+  // Non-composed flow/profile meshes expand ~10 % at paint time when r7 route
+  // labels and flow badges clear around the boxes (same NARROW_ROUTE_INK_GUARD
+  // design §3 applies to narrowTypography).
+  const effectiveZoom = options.hints?.composition === undefined ? zoom * NARROW_ROUTE_INK_GUARD : zoom;
+  return smallest * effectiveZoom >= NARROW_TEXT_FLOOR_CSS_PX;
 }
 
 /**
@@ -1026,18 +1044,27 @@ function narrowedTypographyPriced(
  */
 function narrowFloorPxOf(profile: NarrowProfile): number {
   return profile === "archimate"
-    ? NARROW_MOBILE_TEXT_FLOOR_CSS_PX
+    ? NARROW_MOBILE_TEXT_FLOOR_CSS_PX * 1.03
     : NARROW_MOBILE_TEXT_FLOOR_CSS_PX / NARROW_ROUTE_INK_GUARD;
 }
 
 /**
- * hf-narrow Fix-3: the drawn width of a laid-out view, world px — the union
- * of its node boxes and edge routes (routes may run left of x = 0, which
- * `fit.width` does not count).
+ * hf-narrow Fix-3 / L6a: the drawn width of a laid-out view, world px — the
+ * union of node boxes, edge routes, placed label boxes, flow badges and arrows.
  */
 function drawnWidthOf(document: SemanticDocument, result: Extract<LayoutResult, { status: "laid-out" }>): number {
   const view = result.view;
-  return buildScene({ document, views: { [view.viewId]: view } }, view.viewId).bounds?.width ?? result.fit.width;
+  const base = buildScene({ document, views: { [view.viewId]: view } }, view.viewId).bounds;
+  let minX = base?.x ?? 0;
+  let maxX = base === undefined ? result.fit.width : base.x + base.width;
+  const include = (rect: Rect): void => {
+    minX = Math.min(minX, rect.x);
+    maxX = Math.max(maxX, rect.x + rect.width);
+  };
+  for (const box of Object.values(result.labelBoxes ?? {})) include(box);
+  for (const box of Object.values(result.badgeBoxes ?? {})) include(box);
+  for (const arrows of Object.values(result.arrowBoxes ?? {})) for (const arrow of arrows) include(arrow.box);
+  return maxX - minX;
 }
 
 function layoutMeasuredPass(
@@ -2752,7 +2779,7 @@ function layoutMeasuredPass(
         // stacks vertically (one per row) so triage sits below intake;
         // LR keeps the two-up narrowCardRows. Wide keeps auto orientation.
         const flowDirection = parseProcessFlowExtension(document)?.direction;
-        if (flowDirection === "TB") {
+        if (flowDirection === "TB" || (narrowProbe?.allowPairs === false && containerEntities.size > 0)) {
           orientation = "rows";
           shelves = boxes.map((_, index) => [index]);
         } else {
@@ -5948,6 +5975,7 @@ function layoutMeasuredPass(
         phone: options.targetWidth <= PHONE_MAX_WIDTH,
         ...(narrowCards ? { narrowCards: true as const } : {}),
         ...(narrowMobileCards ? { narrowCardAnatomy: true as const } : {}),
+        ...(narrowCards && options.narrowTwoUp === true ? { narrowFloor: true as const } : {}),
       },
       warnings,
       measurements,

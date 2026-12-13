@@ -1657,7 +1657,10 @@ export function layoutProcess(
   // 1280px at zoom 1 with horizontal bands instead of a diagonal staircase.
   // Unlaned flows and explicitly authored TB keep the legacy single-level
   // geometry (REQ-R7-28).
-  const useStageLanes = lanes.length > 0 && flowExt?.direction !== "TB";
+  const useStageLanes =
+    lanes.length > 0 &&
+    flowExt?.direction !== "TB" &&
+    !(options.processRowWrap === true && flowExt?.direction === undefined && options.targetWidth <= 390);
   if (useStageLanes) {
     const placed = buildStageGeometryLR(
       steps,
@@ -1940,6 +1943,7 @@ function finishProcessLayout(
       zoom,
       pans: width * zoom > options.targetWidth + 0.5,
       phone: options.targetWidth <= 390,
+      ...(options.processRowWrap === true && options.targetWidth <= 390 ? { narrowFloor: true as const } : {}),
     },
     warnings,
     ...(placed.labelBoxesByRelation === undefined ? {} : { labelBoxes }),
