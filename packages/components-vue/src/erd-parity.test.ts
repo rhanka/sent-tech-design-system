@@ -56,6 +56,59 @@ describe('ERD Vue/Svelte DOM and ARIA parity', () => {
     expect(rules(fallback + svelte.slice(svelte.indexOf('  .st-diagramErd-toggle')))).toEqual(
       rules(shared + styles('src/DiagramSceneFigureBase.vue')));
   });
+  it('should paint every ERD card in the SVG namespace in both hosts', async () => {
+    // F1: `renderErdCardSvg` emits an SVG `<g>` fragment, self-closing `<rect/>`
+    // and `<path/>` included. Injected into an HTML element, the HTML parser
+    // makes an XHTML `G` and every self-closing shape swallows the nodes that
+    // follow it, so the `<text>` becomes a child of a `<path>` — and a `<path>`
+    // paints no child. The card therefore has to live inside an `<svg>`; this
+    // asserts the parsed namespace, not the serialized string.
+    const SVG = 'http://www.w3.org/2000/svg';
+    const source = scenes.find(candidate => candidate.id === 'h2a:h2a-harness@1')!;
+    const data = convertEngramErdScene(source);
+    const props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings };
+    const vue = mount(VueFigure, { props, attachTo: document.body });
+    const svelte = render(SvelteFigure, props);
+    try {
+      await nextTick();
+      await tick();
+      for (const [host, root] of [['vue', vue.element], ['svelte', svelte.container]] as const) {
+        const cards = [...root.querySelectorAll('[data-erd-card]')];
+        expect(cards.length, host).toBe(source.classes.length);
+        for (const card of cards) {
+          const label = `${host} ${card.querySelector('[data-erd-title]')?.textContent ?? '?'}`;
+          expect(card instanceof SVGElement, label).toBe(true);
+          expect(card.namespaceURI, label).toBe(SVG);
+          // The card is drawn inside an `<svg>` whose viewBox is its plan box.
+          const svg = card.closest('svg');
+          expect(svg, label).not.toBeNull();
+          expect(svg!.getAttribute('viewBox'), label).toBe(
+            `0 0 ${card.getAttribute('data-erd-card-width')} ${card.getAttribute('data-erd-card-height')}`,
+          );
+          // A frame (rect), a rule (path) and a run of text (text), all SVG.
+          for (const [selector, localName] of [
+            ['[data-erd-card-surface]', 'rect'],
+            ['[data-erd-header-rule]', 'path'],
+            ['[data-erd-title]', 'text'],
+          ] as const) {
+            const node = card.querySelector(selector);
+            expect(node, `${label} ${selector}`).not.toBeNull();
+            expect(node!.namespaceURI, `${label} ${selector}`).toBe(SVG);
+            expect(node!.localName, `${label} ${selector}`).toBe(localName);
+          }
+          // No shape owns an element: the parser dropped no self-closing tag.
+          for (const shape of card.querySelectorAll('rect, path, circle, polyline')) {
+            expect(shape.childElementCount, `${label} <${shape.localName}>`).toBe(0);
+          }
+          // Every visible row paints its own text, never one concatenated run.
+          expect(card.querySelectorAll('text').length, label).toBeGreaterThan(1);
+        }
+      }
+    } finally {
+      vue.unmount();
+    }
+  });
+
   for (const source of scenes)
     it('should keep identical expanded and folded DOM for ' + source.id, async () => {
       const data = convertEngramErdScene(source), props = { ...data, registry: m3ProfileRegistry, bindings: shippedExecutorBindings, title: source.id };
