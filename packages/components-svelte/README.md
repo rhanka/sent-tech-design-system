@@ -46,7 +46,7 @@ Each Svelte component bundles its own scoped CSS. Wrap your app or preview bound
 
 ## Exports
 
-- `@sentropic/design-system-svelte`: all public Svelte components and TypeScript props (component CSS is scoped inside each `.svelte` file).
+- `@sentropic/design-system-svelte`: all public Svelte components and TypeScript props (component CSS is scoped inside each `.svelte` file; `Icon` imports the shipped `icon.css` instead).
 - `@sentropic/design-system-svelte/<Component>.svelte`: one component from `dist/`, e.g. `@sentropic/design-system-svelte/Button.svelte` — useful to import a single component without pulling the barrel. The same pattern reaches nested entries (`@sentropic/design-system-svelte/presence-badge/LockPresenceBadge.svelte`), and each file resolves with its `Button.svelte.d.ts` declarations. Svelte tooling resolves it through the `svelte` condition; a plain esbuild resolves it through `default`.
 - `@sentropic/design-system-svelte/presence-badge`: collaborative lock presence badge.
 - `@sentropic/design-system-svelte/diagram-icons`: diagram icon primitives.
@@ -82,6 +82,12 @@ Consequences worth knowing:
 - An esbuild-only consumer parses them; reaching a single component is `import Button from "@sentropic/design-system-svelte/Button.svelte"`.
 - Our own gate compiles every shipped file with `svelte/compiler` on each release, bundles the deep import with esbuild and type-checks a consumer against the declarations (`packages/components-svelte/tests/packaging`), so a file that a bundler cannot parse cannot ship. What it does *not* do is reproduce every consumer bundler configuration — if you find an arrangement where a correct tarball still fails to build, that is worth reporting, with the `sha256sum` of the file and the first line that fails.
 
+
+## Component CSS and your dev server
+
+Almost every component keeps its CSS in its own `<style>` block, which Svelte scopes at compile time. `Icon` is the exception: all of its rules are `:global(...)` (they drive the `st-icon` custom properties, nothing Svelte could scope), so it imports a real stylesheet instead — `dist/Icon.svelte` opens with `import "./icon.css"`, and `dist/icon.css` ships beside it. Your bundler has to place that import; the package marks `**/*.css` as side effects so it is not shaken away.
+
+**Use `@sveltejs/vite-plugin-svelte` 7 or newer.** Vite 6 and later append a `?v=<hash>` query to the modules it loads from `node_modules` (the plugin registers `.svelte` in `optimizeDeps.extensions`). Plugin 6.x's `load-compiled-css` looks the compiled CSS up under the query-less filename, misses, and returns nothing, so `vite:css` reads the raw `.svelte` file and hands it to your PostCSS chain as if it were a stylesheet. On a file whose text is not valid CSS that is a hard 500 on the style sub-request and the page never mounts; on the others dev silently drops the real component CSS. Plugin 7 resolves the versioned id as well, so the query stops mattering. Production builds are unaffected either way — only the dev server takes that path.
 
 ## DiagramSceneFigure numbered flows
 

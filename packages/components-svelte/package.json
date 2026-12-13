@@ -101,7 +101,8 @@
     "check": "svelte-check --tsconfig tsconfig.json && svelte-check --tsconfig tsconfig.parity.json",
     "test": "vitest run src",
     "test:browser": "node tests/browser/frame-layer.browser.test.mjs",
-    "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\""
+    "test:dist": "node --conditions=svelte --test \"tests/packaging/*.test.mjs\"",
+    "test:dev-mount": "node tests/packaging/dev-mount.mjs"
   },
   "devDependencies": {
     "@sentropic/design-system-theme-dsfr": "0.2.2",

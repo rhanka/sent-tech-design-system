@@ -147,17 +147,27 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
       join(work, "entry.js"),
       [
         `import Button from "${PACKAGE_NAME}/Button.svelte";`,
-        `import { DataTable } from "${PACKAGE_NAME}";`,
-        "export { Button, DataTable };",
+        // DataTable is the file the 0.73.0 production build died on
+        // (`dist/DataTable.svelte (208:27): Expected ',', got '?'` on
+        // `function alignClass(align?: "start" | "center" | "end")`), so its
+        // deep import is bundled here rather than only reached through the
+        // barrel: any TypeScript left in it fails onLoad below.
+        `import DataTable from "${PACKAGE_NAME}/DataTable.svelte";`,
+        `import { ObjectPage } from "${PACKAGE_NAME}";`,
+        "export { Button, DataTable, ObjectPage };",
         ""
       ].join("\n")
     );
 
     const result = await build({
       absWorkingDir: work,
-      entryPoints: ["entry.js"],
+      entryPoints: ["./entry.js"],
       bundle: true,
       write: false,
+      // `Icon` imports its token rules as a stylesheet, so a bundler has a CSS
+      // output to place: esbuild needs an output path whenever a CSS import is
+      // in the graph, `write: false` included.
+      outdir: work,
       metafile: true,
       format: "esm",
       platform: "browser",
@@ -184,17 +194,31 @@ test("a plain bundler bundles the deep import and the barrel", async () => {
     });
 
     assert.deepEqual(result.errors, []);
-    const inputs = Object.keys(result.metafile.inputs);
-    const wanted = "packages/components-svelte/dist/Button.svelte";
-    assert.ok(
-      inputs.some((input) => input.replaceAll("\\", "/").endsWith(wanted)),
-      `esbuild did not bundle ${wanted}; inputs were:\n${inputs.join("\n")}`
+    const inputs = Object.keys(result.metafile.inputs).map((input) =>
+      input.replaceAll("\\", "/")
     );
+    for (const name of ["Button.svelte", "DataTable.svelte"]) {
+      const wanted = `packages/components-svelte/dist/${name}`;
+      assert.ok(
+        inputs.some((input) => input.endsWith(wanted)),
+        `esbuild did not bundle ${wanted}; inputs were:\n${inputs.join("\n")}`
+      );
+    }
     assert.ok(
       inputs.some((input) => input.includes("components-svelte/dist/index.js")),
       "esbuild did not bundle the barrel entry"
     );
-    assert.ok(result.outputFiles[0].text.length > 1000, "the bundle came out empty");
+    // The CSS the icon token rules ship in must be bundled too, not dropped.
+    assert.ok(
+      inputs.some((input) => input.endsWith("components-svelte/dist/icon.css")),
+      "esbuild did not bundle dist/icon.css"
+    );
+    const bundle = result.outputFiles.find((file) => file.path.endsWith(".js"));
+    assert.ok(bundle && bundle.text.length > 1000, "the bundle came out empty");
+    // …and its rules must survive bundling into the CSS output.
+    const css = result.outputFiles.find((file) => file.path.endsWith(".css"));
+    assert.ok(css, "the bundle emitted no CSS output");
+    assert.match(css.text, /--st-component-icon-strokeWidth/);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
