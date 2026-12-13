@@ -9,6 +9,9 @@
 import { describe, expect, it } from "vitest";
 import { admitSnapshot, contractDigestOf, snapshotDigestOf, snapshotWitness } from "../src/snapshot.js";
 import type { JsonValue } from "../src/canonical.js";
+import { canonicalize } from "../src/canonical.js";
+import { admitSchema, compareOrdinal } from "../src/json-schema.js";
+import { sortEnumsDeep } from "../src/generate/index.js";
 import { CONTRACT_SNAPSHOT_FORMAT } from "../src/types.js";
 import type { ContractSnapshot } from "../src/types.js";
 import { clone, contract, fixture, generated, snapshot } from "./helpers.js";
@@ -71,10 +74,10 @@ describe("digests are recomputable offline from the snapshot alone (P1-9)", () =
       Card: "sha256:1ec68d7bac67071fe8fb0f8901892dd4a599b968e707bd61bf5d72ef526f129e",
       DataTable: "sha256:910f1905a51fa534bf9861360dc8f69cba6f5d6293f706d2ef455e8f026c9b69",
       Tabs: "sha256:c3bf244133746283ff2213f5c5f6620b07021c1c5e0b04c0306fd8a52214fcf1",
-      Tag: "sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa",
-      Tile: "sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50",
+      Tag: "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00",
+      Tile: "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5",
     });
-    expect(snapshot().value.snapshotDigest).toBe("sha256:b510f6e5854a310a40d993ab85ea2846994c9599de43e0075e3b82fe452fd539");
+    expect(snapshot().value.snapshotDigest).toBe("sha256:85f6ddec31ad10c0f64ee80c9129697bc5ba2a57eb006a6a68b576f0217cc154");
   });
 
   it("is the digest the demo dossier pins", () => {
@@ -138,6 +141,105 @@ describe("admission refuses tampering with stable codes", () => {
     expect(codes(open)).toContain("SCHEMA_NOT_CLOSED");
   });
 });
+
+describe("enum order: every enum is §2.4 sorted, and admission enforces it", () => {
+  it("refuses an unsorted enum with CONTRACT_ORDER once the snapshot is re-signed", () => {
+    const tampered = clone(snapshot().value) as unknown as {
+      contracts: { id: string; propsSchema: { properties: { size: { enum: string[] } } }; contractDigest?: string }[];
+      snapshotDigest?: string;
+    } & JsonValue;
+    const tag = tampered.contracts.find((entry) => entry.id === "Tag");
+    if (tag === undefined) throw new Error("Tag must be in the snapshot");
+    tag.propsSchema.properties.size.enum = ["sm", "md"];
+    tag.contractDigest = contractDigestOf(tag as unknown as { [key: string]: JsonValue });
+    tampered.snapshotDigest = snapshotDigestOf(tampered as unknown as { [key: string]: JsonValue });
+    // Re-signing removes both digest refusals: the order is all that is left.
+    expect(codes(tampered)).toEqual(["CONTRACT_ORDER"]);
+    expect(paths(tampered)).toEqual(["/contracts/3/propsSchema/properties/size/enum"]);
+  });
+
+  it("compares JCS forms, not the raw members: an escape moves the order", () => {
+    expect(admitSchema({ enum: ["a[", 'a"'] })).toEqual([]);
+    expect(admitSchema({ enum: ['a"', "a["] }).map((item) => `${item.code} ${item.path}`)).toEqual([
+      "CONTRACT_ORDER /enum",
+    ]);
+  });
+
+  it("sorts every enum of the snapshot and of the two closed artifacts", () => {
+    const targets: [string, unknown][] = [
+      ["snapshot", snapshot().value],
+      ["closed-schemas", generated("closed-schemas.v1.json")],
+      ["component-section", generated("component-section.v2.1.json")],
+    ];
+    for (const [name, value] of targets) {
+      const found = enumsOf(value);
+      expect(found.length, name).toBeGreaterThan(0);
+      for (const entry of found) {
+        const forms = entry.values.map((item) => canonicalize(item as JsonValue));
+        expect(forms, `${name}${entry.path}`).toEqual([...forms].sort(compareOrdinal));
+      }
+    }
+  });
+
+  it("carries the three enums h2a refused in the order §2.4 requires", () => {
+    expect(enumOf("Tag", "size")).toEqual(["md", "sm"]);
+    expect(enumOf("Tag", "tone")).toEqual(["error", "info", "neutral", "success", "warning"]);
+    expect(enumOf("Tile", "variant")).toEqual(["selectable", "static"]);
+  });
+
+  it("sorts an enum the author wrote in another order, wherever it sits", () => {
+    const authored = {
+      propsSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: { tone: { enum: ["neutral", "info", "success", "warning", "error"] } },
+        required: ["tone"],
+      },
+      signals: [
+        {
+          name: "sortOrder",
+          bind: "sort",
+          schema: {
+            type: "object",
+            additionalProperties: false,
+            properties: { direction: { enum: ["desc", "asc"] } },
+            required: ["direction"],
+          },
+        },
+      ],
+      events: [{ name: "format", payloadSchema: { enum: ["yaml", "json"] } }],
+    } as const;
+    expect(admitSchema(authored.propsSchema).map((item) => item.code)).toEqual(["CONTRACT_ORDER"]);
+
+    const emitted = sortEnumsDeep(authored);
+    expect(emitted.propsSchema.properties.tone.enum).toEqual(["error", "info", "neutral", "success", "warning"]);
+    expect(emitted.signals[0]!.schema.properties.direction.enum).toEqual(["asc", "desc"]);
+    expect(emitted.events[0]!.payloadSchema.enum).toEqual(["json", "yaml"]);
+    // What the generator emits is what the gate admits: the two halves agree.
+    expect(admitSchema(emitted.propsSchema)).toEqual([]);
+    expect(admitSchema(emitted.signals[0]!.schema)).toEqual([]);
+    expect(admitSchema(emitted.events[0]!.payloadSchema)).toEqual([]);
+  });
+});
+
+function enumOf(id: string, property: string): unknown {
+  const schema = contract(id).propsSchema.properties[property] as unknown as { enum?: unknown[] };
+  return schema.enum;
+}
+
+/** Every `enum` array of a JSON value, with the path it sits at. */
+function enumsOf(value: unknown, path = "", found: { path: string; values: unknown[] }[] = []): { path: string; values: unknown[] }[] {
+  if (Array.isArray(value)) {
+    for (const [index, item] of value.entries()) enumsOf(item, `${path}/${index}`, found);
+    return found;
+  }
+  if (value === null || typeof value !== "object") return found;
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+    if (key === "enum" && Array.isArray(item)) found.push({ path: `${path}/enum`, values: item });
+    else enumsOf(item, `${path}/${key}`, found);
+  }
+  return found;
+}
 
 function contractsOf(): { component: string; digest: string }[] {
   const value = snapshot().value;

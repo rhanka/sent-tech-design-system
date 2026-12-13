@@ -5,7 +5,7 @@
   "contractSnapshot": {
     "id": "sentropic.focus.preact",
     "version": "1.0.0",
-    "digest": "sha256:b510f6e5854a310a40d993ab85ea2846994c9599de43e0075e3b82fe452fd539"
+    "digest": "sha256:85f6ddec31ad10c0f64ee80c9129697bc5ba2a57eb006a6a68b576f0217cc154"
   },
   "schema": {
     "oneOf": [
@@ -677,7 +677,7 @@
             "const": "Tag"
           },
           "contractDigest": {
-            "const": "sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa"
+            "const": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
           },
           "props": {
             "type": "object",
@@ -694,17 +694,17 @@
                   },
                   "tone": {
                     "enum": [
-                      "neutral",
+                      "error",
                       "info",
+                      "neutral",
                       "success",
-                      "warning",
-                      "error"
+                      "warning"
                     ]
                   },
                   "size": {
                     "enum": [
-                      "sm",
-                      "md"
+                      "md",
+                      "sm"
                     ]
                   }
                 },
@@ -754,7 +754,7 @@
             "const": "Tile"
           },
           "contractDigest": {
-            "const": "sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50"
+            "const": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
           },
           "props": {
             "type": "object",
@@ -775,8 +775,8 @@
                   },
                   "variant": {
                     "enum": [
-                      "static",
-                      "selectable"
+                      "selectable",
+                      "static"
                     ]
                   },
                   "selected": {

@@ -24,7 +24,8 @@ export const REFUSAL_CODES = [
   "SCHEMA_LIMIT_EXCEEDED",
   "SCHEMA_NOT_CLOSED",
   "SCHEMA_UNION_OVERLAP",
-  // snapshot admission (spec §2)
+  // snapshot admission (spec §2, §2.4)
+  "CONTRACT_ORDER",
   "SNAPSHOT_ARRAY_ORDER",
   "SNAPSHOT_DIGEST_MISMATCH",
   "SNAPSHOT_DUPLICATE",

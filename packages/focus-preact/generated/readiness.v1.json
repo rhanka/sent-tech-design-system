@@ -124,7 +124,7 @@
       },
       "focusSnapshot": {
         "status": "admissible",
-        "contractDigest": "sha256:c462f8ae521f7c43b2b175217e5ca77beeef477112340d325dcea8fed354a5aa"
+        "contractDigest": "sha256:5ebacadbc7ee8c78db357e31c0176c1b17ad1e009148f0a9d8b0b5965534aa00"
       },
       "slots": {
         "declared": 0,
@@ -149,7 +149,7 @@
       },
       "focusSnapshot": {
         "status": "admissible",
-        "contractDigest": "sha256:02ad6463bb986345a102d70aa06e12e677273f45e0a61349a7bcdd8e1b9d1d50"
+        "contractDigest": "sha256:58fd4fc95fc72bd9492b55f05b61f7717018681ad940228c4f15d4b2902fdad5"
       },
       "slots": {
         "declared": 0,
