@@ -1,7 +1,7 @@
 /** Shared logical flow interaction; framework hosts bind events and attributes only. */
 import type { FlowStep } from "@sentropic/diagram-core";
 import { DEFAULT_FLOW_TOKENS, type FlowTokens } from "../layout/flows.js";
-import type { SceneModel } from "./diagramSceneModel.js";
+import type { SceneBadgeModel, SceneModel } from "./diagramSceneModel.js";
 
 export type Selection = { readonly kind: "step"; readonly relation: string } | { readonly kind: "node"; readonly entity: string } | null;
 export type Visible = { readonly kind: "edge"; readonly occurrence: string } | { readonly kind: "bundle"; readonly id: string } | { readonly kind: "box"; readonly occurrence: string };
@@ -124,7 +124,9 @@ export function announce(scene:SceneModel,state:FlowState,strings:FlowStrings=DE
   return "";
 }
 export function flowHitSize(zoom:number,tokens:Pick<FlowTokens,"flowBadgeSize"|"flowTargetMinSize">=DEFAULT_FLOW_TOKENS):number { return Math.max(tokens.flowBadgeSize,tokens.flowTargetMinSize/zoom); }
+/** The badge glyph size: the narrow typography's flow badge when the layout priced one, the token otherwise (design §6). */
+const badgeFontSize=(badge:SceneBadgeModel):string=>badge.fontSize===undefined?"var(--st-component-diagramScene-flowBadgeFontSize)":String(badge.fontSize);
 const escape=(s:string)=>s.replaceAll("&","&amp;").replaceAll('"',"&quot;").replaceAll("<","&lt;").replaceAll(">","&gt;");
 export function flowMarksSvg(scene:SceneModel,tokens:FlowTokens=DEFAULT_FLOW_TOKENS):string {
-  return scene.edges.flatMap((edge)=>edge.arrows.map((arrow)=>'<path data-flow-arrow="'+escape(edge.occurrence)+'" d="'+escape(tokens.flowArrowPath)+'" transform="translate('+arrow.tip.x+' '+arrow.tip.y+') rotate('+arrow.angle+') translate('+(-tokens.flowArrowLength)+' '+(-tokens.flowArrowWidth/2)+')" fill="var(--st-component-diagramScene-flowStroke)"/>')).join("")+scene.badges.map((badge)=>'<g data-flow-badge="'+escape(badge.id)+'"><rect x="'+badge.box.x+'" y="'+badge.box.y+'" width="'+badge.box.width+'" height="'+badge.box.height+'" rx="var(--st-component-diagramScene-flowBadgeRadius)" fill="var(--st-component-diagramScene-flowBadgeBackground)"/><text x="'+(badge.box.x+badge.box.width/2)+'" y="'+(badge.box.y+badge.box.height/2)+'" text-anchor="middle" dominant-baseline="central" fill="var(--st-component-diagramScene-flowBadgeText)" font-size="var(--st-component-diagramScene-flowBadgeFontSize)">'+escape(badge.text)+'</text></g>').join("");
+  return scene.edges.flatMap((edge)=>edge.arrows.map((arrow)=>'<path data-flow-arrow="'+escape(edge.occurrence)+'" d="'+escape(tokens.flowArrowPath)+'" transform="translate('+arrow.tip.x+' '+arrow.tip.y+') rotate('+arrow.angle+') translate('+(-tokens.flowArrowLength)+' '+(-tokens.flowArrowWidth/2)+')" fill="var(--st-component-diagramScene-flowStroke)"/>')).join("")+scene.badges.map((badge)=>'<g data-flow-badge="'+escape(badge.id)+'"><rect x="'+badge.box.x+'" y="'+badge.box.y+'" width="'+badge.box.width+'" height="'+badge.box.height+'" rx="var(--st-component-diagramScene-flowBadgeRadius)" fill="var(--st-component-diagramScene-flowBadgeBackground)"/><text x="'+(badge.box.x+badge.box.width/2)+'" y="'+(badge.box.y+badge.box.height/2)+'" text-anchor="middle" dominant-baseline="central" fill="var(--st-component-diagramScene-flowBadgeText)" font-size="'+badgeFontSize(badge)+'">'+escape(badge.text)+'</text></g>').join("");
 }

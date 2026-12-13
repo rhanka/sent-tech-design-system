@@ -27,6 +27,37 @@ export const ARCHIMATE_SPARX_GEOMETRY = Object.freeze({
 });
 const g = ARCHIMATE_SPARX_GEOMETRY;
 const BASE_SIZE = { kicker: 22, title: 32, body: 24 } as const; // units of the shared line measurer
+
+/**
+ * {@link ARCHIMATE_SPARX_GEOMETRY} with its text sizes and line heights scaled
+ * (hf-narrow r7 L3, design §3). A scale of 1 — or none — returns the frozen
+ * object itself, so a desktop card is measured and painted by exactly the same
+ * numbers as before.
+ */
+/** The frozen geometry widened to numbers, so a scaled copy can be built from it. */
+type SparxGeometry = {
+  readonly [K in keyof typeof ARCHIMATE_SPARX_GEOMETRY]: (typeof ARCHIMATE_SPARX_GEOMETRY)[K] extends number
+    ? number
+    : { readonly size: number; readonly lineHeight: number };
+};
+
+function textGeometry(scale: number | undefined): SparxGeometry {
+  if (scale === undefined || !(scale > 0) || scale === 1) return g;
+  const scaled = (role: { readonly size: number; readonly lineHeight: number }) => ({
+    size: role.size * scale,
+    lineHeight: role.lineHeight * scale,
+  });
+  return {
+    ...g,
+    kicker: scaled(g.kicker),
+    title: scaled(g.title),
+    desc: scaled(g.desc),
+    tabKicker: g.tabKicker * scale,
+    tabTitle: g.tabTitle * scale,
+    tabTitleLineHeight: g.tabTitleLineHeight * scale,
+    noteLineHeight: g.noteLineHeight * scale,
+  };
+}
 const WHOLE = Number.MAX_SAFE_INTEGER;
 const r1 = (n: number) => Math.round(n * 10) / 10;
 const FONT = "var(--st-component-diagramArchimate-fontFamily, var(--st-font-sans, system-ui, sans-serif))";
@@ -47,6 +78,13 @@ export interface ArchimateSparxNodeInput {
   readonly zone?: boolean;
   readonly collapsed?: boolean;
   readonly measure: CardLineMeasure;
+  /**
+   * Factor applied to the three text sizes and their line heights (hf-narrow r7
+   * L3, design §3). Absent or 1 paints the frozen geometry; a phone drawing
+   * passes `narrowTypography.archimateScale` so the 12 px type label lands at
+   * 10 CSS px once the camera has zoomed out.
+   */
+  readonly textScale?: number;
 }
 
 /** The archimate@2 entity a scene node draws, or undefined for any other profile. */
@@ -285,7 +323,8 @@ function overflowReporter(code: ArchimateTextOverflow["code"], entityId: string)
 
 interface CardBox { readonly sil: Silhouette; readonly hdr: boolean; readonly kickBottom: number; readonly iy: number }
 
-function cardBox(visual: ArchimateVisual, type: string, w: number, h: number): CardBox {
+function cardBox(visual: ArchimateVisual, type: string, w: number, h: number, scale?: number): CardBox {
+  const g = textGeometry(scale);
   const sil = silhouette(visual, type, w, h, "", "");
   const hdr = hasHeaderBand(visual, type);
   const iy = hdr ? g.inset : sil.face[1] + g.inset;
@@ -295,8 +334,9 @@ function cardBox(visual: ArchimateVisual, type: string, w: number, h: number): C
 
 /** Lay out the text of a card inside its face: width and height are both bounds, never an estimate. */
 function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): CardTextLayout {
+  const g = textGeometry(input.textScale);
   const { width: w, height: h, text, measure } = input;
-  const { sil, hdr, kickBottom } = cardBox(visual, entity.type, w, h);
+  const { sil, hdr, kickBottom } = cardBox(visual, entity.type, w, h, input.textScale);
   const [x0, y0, x1, y1] = sil.face;
   const width = x1 - x0 - 2 * g.inset;
   const kicker = kickerOf(entity, text).toUpperCase();
@@ -323,6 +363,7 @@ function layoutCardText(input: ArchimateSparxNodeInput, entity: Entity, visual: 
 
 /** One archimate@2 element, translate-ready: silhouette, icon, type label, name and optional description. */
 export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string {
+  const g = textGeometry(input.textScale);
   const entity = archimateEntityOf(input.document, input.entity);
   const visual = entity === undefined ? undefined : archimateVisualOf(input.document, entity);
   if (entity === undefined || visual === undefined) return "";
@@ -338,7 +379,7 @@ export function renderArchimateSparxCard(input: ArchimateSparxNodeInput): string
   const paint = archimateLayerPaint(visual.layer);
   const sil = silhouette(visual, entity.type, w, h, paint.fill, paint.border);
   const [x0, , x1] = sil.face;
-  const { iy } = cardBox(visual, entity.type, w, h);
+  const { iy } = cardBox(visual, entity.type, w, h, input.textScale);
   const ix = x1 - g.inset - g.icon - sil.ir;
   const cx = (x0 + x1) / 2;
   const laid = layoutCardText(input, entity, visual);
@@ -379,6 +420,7 @@ interface ZoneTextLayout {
 
 /** The tab of a frame and the note of a folded one, both bounded by the frame's own width and height. */
 function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTextLayout {
+  const g = textGeometry(input.textScale);
   const { width: w, height: h, text, measure } = input;
   const px = pxOf(measure);
   const inner = Math.max(0, w - g.tabPadding);
@@ -407,6 +449,7 @@ function layoutZoneText(input: ArchimateSparxNodeInput, entity: Entity): ZoneTex
  * any other element that nests its parts (an actor around actors) keeps a solid frame in its layer colours.
  */
 function renderGroupingZone(input: ArchimateSparxNodeInput, entity: Entity, visual: ArchimateVisual): string {
+  const g = textGeometry(input.textScale);
   const { width: w, height: h } = input;
   const paint = archimateLayerPaint(visual.layer);
   const nested = !visual.grouping;
